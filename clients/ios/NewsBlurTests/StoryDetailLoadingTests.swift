@@ -1556,13 +1556,11 @@ import XCTest
         attachPanes("Landscape before Next: third article open and fourth title partly visible")
         titles.start()
         motion.start()
-        // StoryDetailLoadingTests.swift starts Next only once the captured setup geometry draws in a steady run of frames.
-        // Setup's WebKit work (WebContent launches and teardown run on the main thread) has stalled a CI runner for a
-        // second just after Next, swallowing the whole title and article animation; steady frames show the main thread
-        // is free before either animation starts.
-        try await requireState("Frames must arrive steadily before Next starts both animations; times=\(titles.sampleTimes)") {
-            let recent = titles.sampleTimes.suffix(8)
-            return recent.count == 8 && zip(recent, recent.dropFirst()).allSatisfy { $1 - $0 < 0.1 }
+        // StoryDetailLoadingTests.swift starts Next once both panes have drawn their starting positions. A busy runner
+        // can stall the main thread through the whole of both animations (CI has, for a second just after Next), so
+        // nothing below depends on how many frames it draws while they run.
+        try await requireState("Both panes must draw their starting positions before Next") {
+            !titles.offsets.isEmpty && titles.lastFrameCell != nil && !motion.positions.isEmpty
         }
         XCTAssertEqual(pages.scrollView.layer.presentation()?.bounds.origin.x ?? -1, 2 * 660, accuracy: 0.5)
         XCTAssertEqual(pages.currentPage.pageIndex, 2)
@@ -1573,27 +1571,51 @@ import XCTest
         pager.animatedScrollRequests.removeAll()
         feed.events.removeAll()
         feed.eventTimes.removeAll()
+        let titleStart = table.contentOffset.y
+        // StoryDetailLoadingTests.swift: where the fourth title is drawn before Next, partly visible at the bottom.
+        let cellStart = try XCTUnwrap(titles.lastFrameCell, "The fourth title must be drawn before Next")
+        let pagerEnd = pages.scrollView.contentOffset.x + pages.scrollView.bounds.width
         let titlesFinished = expectation(description: "The native title reveal animation completes")
-        feed.titleScrollDidFinish = { titlesFinished.fulfill() }
+        var titleOffsetAtCompletion: CGFloat?
+        var titlesCompletedAt: CFTimeInterval?
+        feed.titleScrollDidFinish = {
+            titleOffsetAtCompletion = table.contentOffset.y
+            titlesCompletedAt = CACurrentMediaTime()
+            titlesFinished.fulfill()
+        }
         let articleFinished = expectation(description: "The native article scroll animation completes")
-        pages.nativeScrollDidFinish = { articleFinished.fulfill() }
+        var pagerOffsetAtCompletion: CGFloat?
+        pages.nativeScrollDidFinish = {
+            pagerOffsetAtCompletion = pages.scrollView.contentOffset.x
+            articleFinished.fulfill()
+        }
         let articleStart = articlePages[0].view.convert(CGPoint.zero, to: window).x
         let articleEnd = articleStart - pages.scrollView.bounds.width
         let nextTappedAt = CACurrentMediaTime()
         // StoryDetailLoadingTests.swift drives the same UIButton action and real pager/list/read callbacks as the landscape app.
         next.sendActions(for: .touchUpInside)
+        // StoryDetailLoadingTests.swift reads where Next left both panes before any frame: an animated scroll has not
+        // moved yet, while a snap or a page realigned at once is already at its end.
+        let articleAfterNext = articlePages[0].view.convert(CGPoint.zero, to: window).x
+        let titleOffsetAfterNext = table.contentOffset.y
         // StoryDetailLoadingTests.swift requires the selected title to become read before either animation completes.
         XCTAssertFalse(collection.isStoryUnread(stories[3] as? [AnyHashable: Any]),
                        "Selecting Next must update read state immediately")
         let selectedTitle = try XCTUnwrap(table.cellForRow(at: target) as? FeedDetailTableCell)
         XCTAssertTrue(selectedTitle.isRead, "The selected row must not wait for the article transition to look read")
         // StoryDetailLoadingTests.swift leaves both animations untouched while sampling; drawHierarchy(afterScreenUpdates:true) can complete UIKit animations.
-        await fulfillment(of: [titlesFinished, articleFinished], timeout: 15)
+        await fulfillment(of: [titlesFinished, articleFinished], timeout: SimulatorTestTiming.realWorkTimeout)
         await waitForState("The completed title and article positions reach their displayed frames") {
             guard let titleOffset = titles.offsets.last, let articlePosition = motion.positions.last else { return false }
             let finalArticlePosition = articlePages[0].view.convert(CGPoint.zero, to: window).x
             return abs(titleOffset - table.contentOffset.y) < 0.5 &&
                 abs(articlePosition - finalArticlePosition) < 0.5 && pages.currentPage.pageIndex == 3
+        }
+        // StoryDetailLoadingTests.swift reads the fourth title from a frame drawn after UIKit said the reveal ended, however
+        // long a busy runner takes to draw one, so a stall can't leave its last sample from the middle of the reveal.
+        await waitForState("A frame is drawn after the title reveal completes") {
+            guard let completed = titlesCompletedAt, let drawn = titles.sampleTimes.last else { return false }
+            return drawn > completed
         }
         titles.stop()
         motion.stop()
@@ -1609,24 +1631,45 @@ import XCTest
         XCTAssertEqual(table.rowReloads, 0, "The Next read update must preserve the ongoing title reveal")
         XCTAssertTrue(table.animatedScrollRequests.contains(true), "Next must request an animated title reveal")
         XCTAssertFalse(table.animatedScrollRequests.contains(false), "The read update must not snap or cancel the title reveal")
-        XCTAssertGreaterThan(Set(titles.offsets.map { Int($0.rounded()) }).count, 5)
-        XCTAssertGreaterThan(Set(titles.cellPositions.map { Int($0.rounded()) }).count, 5)
+        let titleMotionFailures = StorySelectionFrameRecorder.motionFailures(
+            positions: titles.offsets, start: titleStart, end: table.contentOffset.y, positionAfterRequest: titleOffsetAfterNext,
+            completedAtEnd: titleOffsetAtCompletion.map { abs($0 - table.contentOffset.y) < 0.5 },
+            animatedRequests: table.animatedScrollRequests)
+        XCTAssertTrue(titleMotionFailures.isEmpty, "The title list must keep its native reveal animation: \(titleMotionFailures)")
         let articleMotionFailures = StorySelectionFrameRecorder.motionFailures(
-            positions: motion.positions, start: articleStart, end: articleEnd,
-            completed: pages.nativeScrollDidFinish == nil, animatedRequests: pager.animatedScrollRequests)
+            positions: motion.positions, start: articleStart, end: articleEnd, positionAfterRequest: articleAfterNext,
+            completedAtEnd: pagerOffsetAtCompletion.map { abs($0 - pagerEnd) < 0.5 },
+            animatedRequests: pager.animatedScrollRequests)
         XCTAssertTrue(articleMotionFailures.isEmpty, "The article must keep its normal page animation: \(articleMotionFailures)")
         for (earlier, later) in zip(titles.offsets, titles.offsets.dropFirst()) {
             XCTAssertGreaterThanOrEqual(later + 0.5, earlier, "Title table bounds must not jump backwards")
         }
-        for (earlier, later) in zip(titles.cellPositions, titles.cellPositions.dropFirst()) {
+        // StoryDetailLoadingTests.swift: the fourth title stays drawn in every frame sampled from Next through the first frame
+        // drawn after UIKit reported the reveal's end, however few frames a busy runner draws in between.
+        let completedAt = try XCTUnwrap(titlesCompletedAt)
+        for (index, time) in titles.sampleTimes.enumerated() where time >= nextTappedAt {
+            XCTAssertNotNil(titles.cellPositions[index], String(
+                format: "The fourth title must be drawn in every frame of its reveal: frame %d, %.3f s after Next, drew none",
+                index, time - nextTappedAt))
+            if time > completedAt { break }
+        }
+        let drawnCells = titles.cellPositions.compactMap { $0 }
+        for (earlier, later) in zip(drawnCells, drawnCells.dropFirst()) {
             XCTAssertLessThanOrEqual(later, earlier + 0.5, "The drawn fourth cell must continuously move up into view")
         }
-        // StoryDetailLoadingTests.swift verifies native completion and visible motion, not frame pacing:
-        // a stalled main thread delays UIScrollView updates even while a compositor clock keeps advancing.
+        // StoryDetailLoadingTests.swift: the reveal leaves the drawn fourth title where the table carried it, its starting
+        // place less the distance the table scrolled. That holds when a runner draws only the start and the end, and fails
+        // when the cell stays put on screen or stops being drawn: a last frame without it fails here, never passes.
+        let cellEnd = try XCTUnwrap(titles.lastFrameCell, "The fourth title must be drawn once its reveal completes")
+        XCTAssertEqual(cellEnd, cellStart - (table.contentOffset.y - titleStart), accuracy: 0.5,
+                       "The fourth title must be drawn where the table's scroll carried it")
+        // StoryDetailLoadingTests.swift checks what a cut or a jump looks like, not how many frames were drawn:
+        // UIScrollView moves on the main thread by the clock, so a stalled runner draws a sound animation as its start
+        // and its end alone (StorySelectionFrameRecorder.motionFailures).
         let body = try await pages.currentPage.webView.evaluateJavaScript("document.querySelector('#NB-story').textContent") as? String
         XCTAssertTrue(body?.contains("Prepared article 4") == true)
         attachPanes("Landscape after Next: fourth title selected and read beside the actual fourth article")
-        print("NEXT_BUTTON_LANDSCAPE reloads=\(table.rowReloads) callbacks=\(feed.events) callback_times=\(feed.eventTimes.map { $0 - nextTappedAt }) times=\(titles.sampleTimes.map { $0 - nextTappedAt }) table=\(titles.offsets) drawn_cell=\(titles.cellPositions) article=\(motion.positions) article_times=\(motion.sampleTimes.map { $0 - nextTappedAt })")
+        print("NEXT_BUTTON_LANDSCAPE reloads=\(table.rowReloads) callbacks=\(feed.events) callback_times=\(feed.eventTimes.map { $0 - nextTappedAt }) times=\(titles.sampleTimes.map { $0 - nextTappedAt }) table=\(titles.offsets) drawn_cell=\(titles.cellPositions.map { $0.map { "\($0)" } ?? "none" }) article=\(motion.positions) article_times=\(motion.sampleTimes.map { $0 - nextTappedAt })")
     }
 
     func test_nativeScrollAnimationSurvivesADelayedMainThreadUpdate() async throws {
@@ -1670,9 +1713,11 @@ import XCTest
         scroll.animatedScrollRequests.removeAll()
         if animated {
             recorder.beforeSample = { [weak recorder] in
-                guard scroll.contentOffset.x > 150 else { return }
+                guard scroll.contentOffset.x > 0 else { return }
                 recorder?.beforeSample = nil
-                // StoryDetailLoadingTests.swift stalls UIKit, without cancelling or changing its native scroll animation.
+                // StoryDetailLoadingTests.swift stalls UIKit at the first frame that moves, longer than the whole native
+                // scroll lasts, without cancelling or changing it: the worst a busy runner can do, with no frame drawn
+                // between the first step and the end, on every machine alike.
                 Thread.sleep(forTimeInterval: 0.35)
                 if interrupt {
                     // StoryDetailLoadingTests.swift cancels an in-flight scroll and snaps to the same destination.
@@ -1681,6 +1726,7 @@ import XCTest
             }
         }
         scroll.setContentOffset(CGPoint(x: 660, y: 0), animated: animated)
+        let positionAfterRequest = article.convert(CGPoint.zero, to: window).x
         try await requireState("The native scroll control reaches its displayed endpoint") {
             recorder.positions.last.map { abs($0) < 0.5 } == true
         }
@@ -1688,15 +1734,16 @@ import XCTest
         recorder.stop()
         XCTAssertNil(recorder.beforeSample)
         let failures = StorySelectionFrameRecorder.motionFailures(
-            positions: recorder.positions, start: 660, end: 0, completed: completion.finished,
+            positions: recorder.positions, start: 660, end: 0, positionAfterRequest: positionAfterRequest,
+            completedAtEnd: completion.offsetAtFinish.map { abs($0 - 660) < 0.5 },
             animatedRequests: scroll.animatedScrollRequests)
         XCTAssertFalse(failures.contains("Wrong endpoint"), "All controls must reach the same destination")
         if interrupt {
-            XCTAssertFalse(failures.contains("Missing intermediate motion"), "The cancelled control must have started moving")
-            XCTAssertTrue(failures.contains("Nonanimated scroll request"), "A snap after intermediate motion must be rejected: \(failures)")
+            XCTAssertFalse(failures.contains("Jumped at once"), "The cancelled control must have started animating, not jumped")
+            XCTAssertTrue(failures.contains("Nonanimated scroll request"), "A snap after the animation started must be rejected: \(failures)")
         } else if !animated {
-            XCTAssertTrue(failures.contains("Missing intermediate motion"))
-            XCTAssertTrue(failures.contains("Missing native completion"))
+            XCTAssertTrue(failures.contains("Jumped at once"), "\(failures)")
+            XCTAssertTrue(failures.contains("Missing native completion"), "\(failures)")
         } else {
             XCTAssertTrue(failures.isEmpty, "An unmodified native scroll animation must not look interrupted: \(failures)")
         }
@@ -3640,20 +3687,29 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
     private(set) var sampleTimes: [CFTimeInterval] = []
     var beforeSample: (() -> Void)?
 
-    static func motionFailures(positions: [CGFloat], start: CGFloat, end: CGFloat, completed: Bool,
-                               animatedRequests: [Bool]) -> [String] {
+    /// StoryDetailLoadingTests.swift: what a cut or a jump of a native scroll looks like, read from the frames the
+    /// runner happened to draw (positions, the first before the request) and from UIKit's own word. UIScrollView moves
+    /// on the main thread by the clock, so a runner that stalls through the animation draws a sound one as its start and
+    /// its end alone; how many frames fall in between says nothing about the app. A snap shows as a non animated
+    /// request, or as a position already at its end when the request returns (positionAfterRequest, read from the model
+    /// before any frame); a cut shows as UIKit's completion arriving before the scroll view reached its end, or never
+    /// (completedAtEnd nil); a restart from elsewhere shows as motion going backwards.
+    static func motionFailures(positions: [CGFloat], start: CGFloat, end: CGFloat, positionAfterRequest: CGFloat,
+                               completedAtEnd: Bool?, animatedRequests: [Bool]) -> [String] {
         guard positions.count > 1 else {
             return ["Missing motion samples"]
         }
         var failures: [String] = []
         if !animatedRequests.contains(true) { failures.append("Missing animated scroll request") }
         if animatedRequests.contains(false) { failures.append("Nonanimated scroll request") }
-        if !completed { failures.append("Missing native completion") }
+        switch completedAtEnd {
+        case nil: failures.append("Missing native completion")
+        case false?: failures.append("Completed before its end")
+        case true?: break
+        }
         if abs(positions[0] - start) > 0.5 { failures.append("Wrong start") }
+        if abs(positionAfterRequest - start) > 0.5 { failures.append("Jumped at once") }
         if abs(positions[positions.count - 1] - end) > 0.5 { failures.append("Wrong endpoint") }
-        let lower = min(start, end), upper = max(start, end)
-        let intermediate = positions.filter { $0 > lower + 0.5 && $0 < upper - 0.5 }
-        if Set(intermediate.map { Int($0.rounded()) }).count < 2 { failures.append("Missing intermediate motion") }
         let direction: CGFloat = end > start ? 1 : -1
         for index in 1..<positions.count {
             let step = positions[index] - positions[index - 1]
@@ -3798,8 +3854,11 @@ private final class NextButtonReadingStories: StoriesCollection {
 }
 
 @MainActor private final class NativeScrollCompletionObserver: NSObject, UIScrollViewDelegate {
-    private(set) var finished = false
-    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { finished = true }
+    /// Where the scroll view was when UIKit first said its scrolling animation ended; nil until it says so.
+    private(set) var offsetAtFinish: CGFloat?
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        if offsetAtFinish == nil { offsetAtFinish = scrollView.contentOffset.x }
+    }
 }
 
 @MainActor private final class NextButtonReadingTable: UITableView {
@@ -3837,7 +3896,11 @@ private final class NextButtonReadingStories: StoriesCollection {
     let target: IndexPath
     private var frameObserver: StoryPresentationFrameObserver?
     private(set) var offsets: [CGFloat] = []
-    private(set) var cellPositions: [CGFloat] = []
+    /// Where each sampled frame drew the target cell, one entry for every frame in sampleTimes, nil for a frame that
+    /// drew none: no cell for the row, or one hidden or transparent.
+    private(set) var cellPositions: [CGFloat?] = []
+    /// Where the latest frame drew the target cell, nil when that frame drew none.
+    var lastFrameCell: CGFloat? { cellPositions.last ?? nil }
     private(set) var sampleTimes: [CFTimeInterval] = []
     init(table: UITableView, window: UIWindow, target: IndexPath) {
         self.table = table
@@ -3854,10 +3917,27 @@ private final class NextButtonReadingStories: StoriesCollection {
         guard let presentation = table.layer.presentation(), let root = window.layer.presentation() else { return }
         offsets.append(presentation.bounds.origin.y)
         sampleTimes.append(now)
-        if let cell = table.cellForRow(at: target)?.layer.presentation() {
-            // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
-            cellPositions.append(cell.convert(CGPoint.zero, to: root).y)
+        cellPositions.append(drawnCellPosition(root: root))
+    }
+
+    /// StoryDetailLoadingTests.swift: where this frame draws the target cell, nil when it draws none. The cell's layer
+    /// and every layer above it up to the window's, each as this frame presents it, must be shown and together not
+    /// transparent; a cell outside the window's layer tree is not drawn.
+    private func drawnCellPosition(root: CALayer) -> CGFloat? {
+        guard let cell = table.cellForRow(at: target), let presented = cell.layer.presentation() else { return nil }
+        var opacity: Float = 1
+        var layer: CALayer? = cell.layer
+        while let model = layer {
+            let shown = model.presentation() ?? model
+            if shown.isHidden { return nil }
+            opacity *= shown.opacity
+            if model === window.layer {
+                // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
+                return opacity > 0.01 ? presented.convert(CGPoint.zero, to: root).y : nil
+            }
+            layer = model.superlayer
         }
+        return nil
     }
 }
 

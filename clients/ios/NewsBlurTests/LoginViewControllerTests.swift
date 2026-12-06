@@ -186,7 +186,9 @@ final class Test_NewsBlurSocketClient: XCTestCase {
             client.connect(username: "fixture", feeds: [])
         }
 
-        await fulfillment(of: [configured, started], timeout: 2)
+        // LoginViewControllerTests.swift waits for both hops themselves: a busy runner starves utility queues and stalls
+        // main for seconds, so the bound is only a safety net (SimulatorTestTiming).
+        await fulfillment(of: [configured, started], timeout: SimulatorTestTiming.realWorkTimeout)
     }
 
     func test_disconnectDuringConfigurationPreventsADelayedConnection() async {
@@ -204,9 +206,16 @@ final class Test_NewsBlurSocketClient: XCTestCase {
 
         client.connect(username: "fixture", feeds: [])
 
-        await fulfillment(of: [configured], timeout: 2)
-        await fulfillment(of: [started], timeout: 0.1)
+        // LoginViewControllerTests.swift waits for the configuration read itself, with SimulatorTestTiming's bound only
+        // as a safety net against a busy runner.
+        await fulfillment(of: [configured], timeout: SimulatorTestTiming.realWorkTimeout)
+        // LoginViewControllerTests.swift lets the main block that read the configuration finish, since it queues the
+        // connection on the client's worker queue, then reads `connected`, which waits on that queue behind the queued
+        // connection. By then a connection that was going to start has started, so the short inverted wait below is
+        // sure however slow the runner is, and stays quick.
+        await MainActor.run {}
         XCTAssertFalse(client.connected)
+        await fulfillment(of: [started], timeout: 0.1)
     }
 }
 
