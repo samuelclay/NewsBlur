@@ -13,8 +13,11 @@ import android.text.style.StyleSpan
 import android.text.util.Linkify
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +46,7 @@ import com.newsblur.subscription.SubscriptionManager
 import com.newsblur.subscription.SubscriptionManagerImpl
 import com.newsblur.subscription.SubscriptionsListener
 import com.newsblur.subscription.TeamPlansColors
+import com.newsblur.subscription.TeamPlansFollow
 import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
 import com.newsblur.team.TeamCallouts
@@ -323,7 +327,13 @@ class SubscriptionActivity : NbActivity() {
         setupTeamPlans()
         setupProTeamCallout()
         // SubscriptionActivity.kt: opened from a callout (TeamCallouts.kt), at the "For teams" row.
-        if (savedInstanceState == null && intent.getBooleanExtra(TeamCallouts.EXTRA_SHOW_TEAM_PLANS, false)) followTeamPlans()
+        followTeamPlans(
+            TeamPlansFollow(
+                askedForRow = intent.getBooleanExtra(TeamCallouts.EXTRA_SHOW_TEAM_PLANS, false),
+                recreated = savedInstanceState != null,
+                touchSlop = ViewConfiguration.get(this).scaledTouchSlop.toFloat(),
+            ),
+        )
     }
 
     /**
@@ -351,30 +361,41 @@ class SubscriptionActivity : NbActivity() {
         line.setOnClickListener { binding.container.smoothScrollTo(0, binding.containerTeamPlans.top) }
     }
 
-    // SubscriptionActivity.kt: whether the screen keeps the "For teams" row at its top, as it does when a callout opened
-    // it, while the cards above change height as Google Play answers; until the reader scrolls it themselves.
-    private var followingTeamPlans = false
-    private var scrollingToTeamPlans = false
+    // SubscriptionActivity.kt: whether the screen keeps the "For teams" row at its top while the cards above change
+    // height, which TeamPlansFollow.kt decides from what the reader does; null when nothing asked for the row.
+    private var teamPlansFollow: TeamPlansFollow? = null
 
-    private fun followTeamPlans() {
-        followingTeamPlans = true
-        binding.container.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
-                if (!scrollingToTeamPlans) followingTeamPlans = false
-            },
-        )
+    private fun followTeamPlans(follow: TeamPlansFollow) {
+        if (!follow.following) return
+        teamPlansFollow = follow
+        binding.container.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> follow.scrolled() })
         // SubscriptionActivity.kt: each scroll waits for the layout that moved the row to end.
         binding.containerTeamPlans.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ ->
-            if (top != oldTop) binding.container.post { scrollToTeamPlans() }
+            if (top != oldTop) binding.container.post { scrollToTeamPlans(follow) }
         }
-        binding.containerTeamPlans.doOnLayout { binding.container.post { scrollToTeamPlans() } }
+        binding.containerTeamPlans.doOnLayout { binding.container.post { scrollToTeamPlans(follow) } }
     }
 
-    private fun scrollToTeamPlans() {
-        if (!followingTeamPlans) return
-        scrollingToTeamPlans = true
-        binding.container.scrollTo(0, binding.containerTeamPlans.top)
-        scrollingToTeamPlans = false
+    private fun scrollToTeamPlans(follow: TeamPlansFollow) {
+        val target = follow.correction(binding.containerTeamPlans.top) ?: return
+        binding.container.scrollTo(0, target)
+    }
+
+    // SubscriptionActivity.kt: what the reader does, which TeamPlansFollow.kt tells from the scroll view's own moves:
+    // every touch, a mouse wheel's scroll and the keys that scroll the screen. Each is passed on unchanged.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        teamPlansFollow?.touch(event.actionMasked, event.rawY)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        teamPlansFollow?.genericMotion(event.actionMasked)
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        teamPlansFollow?.key(event.action, event.keyCode)
+        return super.dispatchKeyEvent(event)
     }
 
     // SubscriptionActivity.kt: the "For teams" row (TeamPlansSection.kt): the team plans' rates and what this account
