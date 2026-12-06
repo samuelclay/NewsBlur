@@ -3564,12 +3564,14 @@ class UserSubscriptionFolders(models.Model):
             sub = subs_by_feed_id.get(feed_id)
             if not sub:
                 continue
-            if is_x_user_address(sub.feed.feed_address):
-                if x_activated >= x_limit:
-                    continue
+            is_x_sub = is_x_user_address(sub.feed.feed_address)
+            if is_x_sub and x_activated >= x_limit:
+                continue
+            updated = UserSubscription.objects.filter(pk=sub.pk, active=False).update(active=True)
+            if not updated:
+                continue
+            if is_x_sub:
                 x_activated += 1
-            sub.active = True
-            sub.save()
             activated += 1
             if sub.feed.active_subscribers <= 0:
                 sub.feed.count_subscribers()

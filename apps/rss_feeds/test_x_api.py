@@ -964,10 +964,22 @@ class Test_XSubscriptionGating(TestCase):
         )
         activated_pks = _auto_unmute_expired_subs(self.archive_user, stale_snapshot)
         self.assertEqual(activated_pks, {sub1.pk})
-        sub0.refresh_from_db()
-        sub1.refresh_from_db()
         self.assertFalse(sub0.active)
         self.assertTrue(sub1.active)
+        self.assertIsNone(sub1.mute_expires_at)
+
+        # If a sibling request already activated a candidate before we acquire the lock,
+        # its in-memory active/mute_expires_at are refreshed while activated_pks stays empty.
+        stale_sub1 = UserSubscription(
+            pk=sub1.pk,
+            user=self.archive_user,
+            feed=feeds[1],
+            active=False,
+            mute_expires_at=datetime.datetime.now() - datetime.timedelta(minutes=5),
+        )
+        self.assertEqual(_auto_unmute_expired_subs(self.archive_user, [stale_sub1]), set())
+        self.assertTrue(stale_sub1.active)
+        self.assertIsNone(stale_sub1.mute_expires_at)
 
         # auto_activate respects the X cap, skips ineligible X feeds without eating max_feed_limit,
         # handles max_feed_limit=None (grandfathered unlimited), and loads subs in one query.

@@ -647,6 +647,17 @@ def _auto_unmute_expired_subs(user, expired_subs):
                 mute_expires_at__isnull=False,
                 mute_expires_at__lte=now,
             ).update(active=True, mute_expires_at=None)
+        refreshed = {
+            row["pk"]: row
+            for row in UserSubscription.objects.filter(pk__in=candidate_pks, user=user).values(
+                "pk", "active", "mute_expires_at"
+            )
+        }
+        for sub in expired_subs:
+            row = refreshed.get(sub.pk)
+            if row is not None:
+                sub.active = row["active"]
+                sub.mute_expires_at = row["mute_expires_at"]
         return set(allowed_ids)
 
 
@@ -702,10 +713,6 @@ def load_feeds(request):
     if unmuted_pks:
         logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(unmuted_pks))
     for sub in user_subs:
-        if sub.pk in unmuted_pks:
-            sub.active = True
-            sub.mute_expires_at = None
-
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
             sub.calculate_feed_scores(silent=True)
@@ -855,9 +862,6 @@ def load_feeds_flat(request):
     if unmuted_pks:
         logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(unmuted_pks))
     for sub in user_subs:
-        if sub.pk in unmuted_pks:
-            sub.active = True
-            sub.mute_expires_at = None
         if not sub.active:
             continue
 
