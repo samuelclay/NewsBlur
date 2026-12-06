@@ -5,7 +5,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.newsblur.network.DeviceReport
 import com.newsblur.network.NotificationApi
 import com.newsblur.preference.PrefsRepo
-import com.newsblur.util.DeviceNotifications
 import com.newsblur.util.NotificationUtils
 import io.mockk.coEvery
 import io.mockk.every
@@ -14,41 +13,65 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 // Test_NotificationDevice.kt: this install's device report (NotificationDevice.kt, POST /notifications/device) and its
 // forget on sign out. The server and Android are stood in for; nothing is sent.
 //
 // The ways it can fail, listed before its code: a permission state reported in the wrong word, or in one the server
-// refuses; app_on not following the app's own switch as DeviceNotifications.kt reads it; a device id that changes, or
-// goes with a sign out; a report on every return to the foreground with nothing changed; a change of token,
-// permission, switch or account not reported; a report with an empty push while the token can't be read, which drops
-// the token the server holds; a report with no one signed in; an older server's 404 asked again on every return, or
-// a report that got no answer never sent again; a forget built after the login is gone, or never sent, or sent before
-// a report already on its way, which would recreate the device for the account signing out.
+// refuses; app_on not the app's own switch alone, so a reader whose switch is on is told to turn it on; a device id
+// that changes, or goes with a sign out; a report on every return to the foreground with nothing changed; a change of
+// token, permission, switch or account not reported; a report with an empty push while the token can't be read, which
+// drops the token the server holds; a report with no one signed in; an older server's 404 asked again on every
+// return, or a report that got no answer never sent again; a forget built after the login is gone, or never sent, or
+// sent before a report already on its way, which would recreate the device for the account signing out; a report
+// that hangs holding the forget back; a sign out that leaves the last report recorded, so the same account signing in
+// again is not reported; the install's id, its permission answer or its last report going with a backup to another
+// phone, or carried over from the preferences file an earlier build of this piece used.
 @OptIn(ExperimentalCoroutinesApi::class)
 class Test_NotificationDevice {
     private val context = mockk<Context>(relaxed = true)
     private val prefsRepo = mockk<PrefsRepo>(relaxed = true)
     private val api = mockk<NotificationApi>()
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     // Test_NotificationDevice.kt: the account's own preferences, which a sign out clears (PrefsRepo.kt logout), and the
-    // install's, which it leaves.
+    // install's own store, which it leaves.
     private val accountPrefs = mutableMapOf<String, Any>()
-    private val install =
-        object : NotificationDevice.InstallStore {
-            override var deviceId: String? = null
-            override var permissionAsked: Boolean = false
+    private val install = MemoryStore()
+
+    class MemoryStore : NotificationDevice.InstallStore {
+        override var deviceId: String? = null
+        override var permissionAsked: Boolean = false
+        override var reported: String? = null
+        override var reportedAt: Long = 0L
+
+        override fun recordReport(
+            said: String?,
+            at: Long,
+        ) {
+            reported = said
+            reportedAt = at
         }
+    }
+
     private var userId: String? = "13"
     private var token: String? = "fcm:token-1"
     private var facts = NotificationDevice.Facts("allowed", true, "Google Pixel 8", "14.3 (300)")
@@ -99,27 +122,29 @@ class Test_NotificationDevice {
         assertEquals("denied", word(26, granted = true, asked = false, channelBlocked = true))
     }
 
-    @Test fun test_a_report_carries_the_apps_own_switch_as_DeviceNotifications_reads_it_and_one_device_id_for_the_install() =
+    @Test fun test_a_report_carries_the_apps_own_switch_alone_with_the_permission_apart_and_one_device_id_for_the_install() =
         runTest {
-            mockkStatic(DeviceNotifications::class, NotificationUtils::class, NotificationManagerCompat::class)
+            mockkStatic(NotificationUtils::class, NotificationManagerCompat::class)
             try {
                 val manager = mockk<NotificationManagerCompat>()
                 every { NotificationManagerCompat.from(any()) } returns manager
                 every { manager.areNotificationsEnabled() } returns true
-                every { NotificationUtils.hasPermissions(any()) } returns true
                 every { NotificationUtils.isStoryChannelBlocked(any()) } returns false
-                // Test_NotificationDevice.kt: the switch is on in the settings, but Android took the permission away, so
-                // DeviceNotifications.kt reads notifications as off on this device.
+                // Test_NotificationDevice.kt: on Android 13, the switch on and the permission never asked: the switch is
+                // on, and the permission says it was not asked, so the checkup never asks for a switch that is on.
                 every { prefsRepo.isEnableNotifications() } returns true
-                every { DeviceNotifications.isOn(any(), any()) } returns false
+                every { NotificationUtils.hasPermissions(any()) } returns false
                 val reading = NotificationDevice(context, prefsRepo, api).also { it.install = install }
                 reading.readToken = { token }
+                reading.readFacts = { NotificationDevice.Facts.read(context, prefsRepo, install, sdk = 33) }
 
                 assertTrue(reading.reportNow())
-                every { DeviceNotifications.isOn(any(), any()) } returns true
+                // Test_NotificationDevice.kt: the switch off with the permission granted.
+                every { prefsRepo.isEnableNotifications() } returns false
+                every { NotificationUtils.hasPermissions(any()) } returns true
                 assertTrue(reading.reportNow())
 
-                assertEquals(listOf(false, true), sent.map { it.appOn })
+                assertEquals(listOf(true to "not_asked", false to "allowed"), sent.map { it.appOn to it.permission })
                 assertEquals("android", sent.first().platform)
                 // Test_NotificationDevice.kt: one device id for the install, kept through a sign out, which clears only
                 // the account's preferences.
@@ -128,7 +153,7 @@ class Test_NotificationDevice {
                 assertEquals(sent.first().deviceId, again.deviceId())
                 assertEquals(1, sent.map { it.deviceId }.toSet().size)
             } finally {
-                unmockkStatic(DeviceNotifications::class, NotificationUtils::class, NotificationManagerCompat::class)
+                unmockkStatic(NotificationUtils::class, NotificationManagerCompat::class)
             }
         }
 
@@ -227,4 +252,87 @@ class Test_NotificationDevice {
             advanceUntilIdle()
             assertEquals(2, events.size)
         }
+
+    @Test fun test_a_sign_out_forgets_the_last_report_so_the_same_account_signing_in_again_is_reported() =
+        runTest {
+            val forget: suspend () -> Int? = { 200 }
+            every { api.prepareForget(any()) } returns forget
+            val device = device()
+            assertTrue(device.reportNow())
+            assertFalse(device.reportNow())
+
+            device.forgetOnSignOut()
+            userId = null
+            accountPrefs.clear()
+            // Test_NotificationDevice.kt: the same account signs in again within the hour; the server forgot the device.
+            userId = "13"
+            now += hour
+            assertTrue(device.reportNow())
+            assertEquals(2, sent.size)
+        }
+
+    @Test fun test_a_report_that_hangs_does_not_hold_the_forget_back_and_is_sent_again_later() =
+        runTest {
+            val events = mutableListOf<String>()
+            coEvery { api.reportDevice(any()) } coAnswers {
+                events += "report"
+                awaitCancellation()
+            }
+            every { api.prepareForget(any()) } answers {
+                val forget: suspend () -> Int? = {
+                    events += "forget"
+                    200
+                }
+                forget
+            }
+            val device = device()
+            device.inBackground = { work -> launch { work() } }
+
+            backgroundScope.launch { device.reportNow() }
+            runCurrent()
+            device.forgetOnSignOut()
+            runCurrent()
+            assertEquals(listOf("report"), events)
+            // Test_NotificationDevice.kt: the report gives up at its deadline, and the forget goes then.
+            advanceTimeBy(21_000)
+            runCurrent()
+            assertEquals(listOf("report", "forget"), events)
+
+            // Test_NotificationDevice.kt: that report was never answered, so the next one is sent.
+            coEvery { api.reportDevice(any()) } answers {
+                sent += firstArg<DeviceReport>()
+                200
+            }
+            assertTrue(device.reportNow())
+            assertEquals(1, sent.size)
+        }
+
+    @Test fun test_two_installs_started_from_copies_of_the_same_preferences_make_ids_of_their_own() {
+        // Test_NotificationDevice.kt: a phone restored from another's backup has the same preferences, the file an earlier
+        // build of this piece kept its id in included; each install has its own no backup folder, which no backup copies.
+        val copied = mockk<android.content.SharedPreferences>(relaxed = true)
+        every { copied.getString("device_id", any()) } returns "id-of-the-other-phone"
+        val removed = mutableListOf<String>()
+
+        fun install(noBackup: File): Context =
+            mockk(relaxed = true) {
+                every { noBackupFilesDir } returns noBackup
+                every { getSharedPreferences(any(), any()) } returns copied
+                every { deleteSharedPreferences(any()) } answers {
+                    removed += firstArg<String>()
+                    true
+                }
+            }
+        val phone = install(folder.newFolder("phone"))
+        val restored = install(folder.newFolder("restored"))
+
+        val phoneId = NotificationDevice(phone, prefsRepo, api).deviceId()
+        val restoredId = NotificationDevice(restored, prefsRepo, api).deviceId()
+
+        assertNotEquals(phoneId, restoredId)
+        assertFalse(phoneId == "id-of-the-other-phone" || restoredId == "id-of-the-other-phone")
+        // Test_NotificationDevice.kt: each keeps its own id for the install's life, and the old file is removed.
+        assertEquals(phoneId, NotificationDevice(phone, prefsRepo, api).deviceId())
+        assertTrue(removed.isNotEmpty() && removed.all { it == "notification_device" })
+    }
 }

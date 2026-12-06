@@ -7,7 +7,6 @@ import com.newsblur.BuildConfig
 import com.newsblur.network.DeviceReport
 import com.newsblur.network.NotificationApi
 import com.newsblur.preference.PrefsRepo
-import com.newsblur.util.DeviceNotifications
 import com.newsblur.util.NBScope
 import com.newsblur.util.NotificationUtils
 import dagger.hilt.EntryPoint
@@ -20,6 +19,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.io.IOException
+import java.util.Properties
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,12 +29,14 @@ import javax.inject.Singleton
 /**
  * NotificationDevice.kt: this install as NewsBlur's notifications know it (apps/notifications, POST
  * /notifications/device). It reports how notifications reach it: whether Android lets the app post them
- * (permission), whether the app's own switch is on (app_on, DeviceNotifications.kt), its Firebase token (push,
- * PushMessaging.kt, empty on F-Droid), a short name and the app's version. It reports once signed in, at launch
- * (PushMessaging.sync), on every return to the foreground (NbApplication.kt), whenever the token, the permission or
- * the switch changes, and with the daily token sync; but not again within a day when nothing it would send has
- * changed. One report is out at a time. A failed report, and an older server's 404, change nothing the reader sees.
- * On sign out it forgets the device (forgetOnSignOut), before the login is cleared.
+ * (permission), whether the app's own switch is on (app_on, PrefsRepo.isEnableNotifications, the switch alone), its
+ * Firebase token (push, PushMessaging.kt, empty on F-Droid), a short name and the app's version. It reports once signed
+ * in, at launch (PushMessaging.sync), on every return to the foreground (NbApplication.kt), whenever the token, the
+ * permission or the switch changes, and with the daily token sync; but not again within a day when nothing it would
+ * send has changed. One report, or token registration (inTurn), is out at a time, and none waits past its deadline.
+ * A failed report, and an older server's 404, change nothing the reader sees. On sign out it forgets the device
+ * (forgetOnSignOut), before the login is cleared; the app sends the server nothing else when it signs out. The
+ * install's own store, its id included, lives where Android's backup and device transfer never take it (InstallStore).
  */
 @Singleton
 class NotificationDevice
@@ -45,7 +49,14 @@ class NotificationDevice
         // Test_NotificationDevice.kt replaces these: the clock, the install's own store, the device as it is now, its
         // push token, and where background work runs.
         internal var clock: () -> Long = { System.currentTimeMillis() }
-        internal var install: InstallStore = InstallStore.of(context)
+
+        // NotificationDevice.kt: made on first use, off the main thread NbApplication.kt makes this on.
+        private var installStore: InstallStore? = null
+        internal var install: InstallStore
+            get() = installStore ?: InstallStore.of(context).also { installStore = it }
+            set(value) {
+                installStore = value
+            }
         internal var readFacts: () -> Facts = { Facts.read(context, prefsRepo, install) }
         internal var readToken: suspend () -> String? = { PushMessaging.currentToken(context) }
         internal var inBackground: (suspend () -> Unit) -> Unit = { work -> NBScope.launch(Dispatchers.IO) { work() } }
@@ -60,14 +71,18 @@ class NotificationDevice
             val appVersion: String,
         ) {
             companion object {
+                // NotificationDevice.kt: app_on is the app's own switch alone, so a reader whose switch is on is never told to
+                // turn it on; whether Android lets the app post is the permission's to say. Whether a push is shown still
+                // goes by both (DeviceNotifications.isOn, StoryPush.kt).
                 fun read(
                     context: Context,
                     prefsRepo: PrefsRepo,
                     install: InstallStore,
+                    sdk: Int = Build.VERSION.SDK_INT,
                 ): Facts =
                     Facts(
-                        permission = readPermission(context, install),
-                        appOn = DeviceNotifications.isOn(context, prefsRepo),
+                        permission = readPermission(context, install, sdk),
+                        appOn = prefsRepo.isEnableNotifications(),
                         name = deviceName(Build.MANUFACTURER, Build.MODEL),
                         appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     )
@@ -76,10 +91,11 @@ class NotificationDevice
                 private fun readPermission(
                     context: Context,
                     install: InstallStore,
+                    sdk: Int,
                 ): String =
                     try {
                         permissionWord(
-                            sdk = Build.VERSION.SDK_INT,
+                            sdk = sdk,
                             granted = NotificationUtils.hasPermissions(context),
                             asked = install.permissionAsked,
                             appEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
@@ -102,68 +118,151 @@ class NotificationDevice
         /**
          * Sends the device report, unless no one is signed in, the token can't be read now (an empty push would drop
          * the token the server holds), or the same report was answered within the last day. An answer, a refusal or an
-         * older server's 404 included, settles it for the day; no answer leaves it to the next report. Returns whether
-         * it was sent.
+         * older server's 404 included, settles it for the day; no answer, or none within REPORT_DEADLINE_MILLIS, leaves
+         * it to the next report. Returns whether it was sent.
          */
-        suspend fun reportNow(): Boolean =
-            sending.withLock {
-                val userId = prefsRepo.getUserId() ?: return@withLock false
-                val push = readToken() ?: return@withLock false
-                val facts = readFacts()
-                val report = DeviceReport(deviceId(), facts.permission, push, facts.appOn, facts.name, facts.appVersion)
-                val said = (listOf("user_id" to userId) + report.fields()).joinToString("\n") { "${it.first}=${it.second}" }
-                val lastSaid = prefsRepo.getString(PREF_REPORTED, "")
-                if (said == lastSaid && clock() - prefsRepo.getLong(PREF_REPORTED_AT, 0L) < SAME_REPORT_MILLIS) {
-                    return@withLock false
-                }
-                val status = api.reportDevice(report)
-                // NotificationDevice.kt: signed out meanwhile, and the sign out cleared what the next account reads.
-                if (prefsRepo.getUserId() != userId) return@withLock true
-                if (status == HTTP_OK || status == HTTP_NOT_FOUND) {
-                    prefsRepo.putString(PREF_REPORTED, said)
-                    prefsRepo.putLong(PREF_REPORTED_AT, clock())
-                }
-                true
-            }
+        suspend fun reportNow(): Boolean = inTurn { withTimeoutOrNull(REPORT_DEADLINE_MILLIS) { send() } ?: false }
 
         /**
-         * PrefsRepo.kt calls this on sign out, before it clears the login: the forget is built with the login now and
-         * goes out after any report already on its way, so no report recreates the device for the account signing out.
-         * Reports wait for the next sign in, since nothing is reported with no one signed in.
+         * Runs a request of this device's in its turn, one at a time, before a forget asked for since: the report, and
+         * the token registration (PushMessaging.kt), either of which arriving after the forget would put the device or
+         * its token back for the account signing out.
+         */
+        suspend fun <T> inTurn(work: suspend () -> T): T = sending.withLock { work() }
+
+        private suspend fun send(): Boolean {
+            val userId = prefsRepo.getUserId() ?: return false
+            val push = readToken() ?: return false
+            val facts = readFacts()
+            val report = DeviceReport(deviceId(), facts.permission, push, facts.appOn, facts.name, facts.appVersion)
+            val said = (listOf("user_id" to userId) + report.fields()).joinToString("\n") { "${it.first}=${it.second}" }
+            if (said == install.reported && clock() - install.reportedAt < SAME_REPORT_MILLIS) return false
+            val status = api.reportDevice(report)
+            // NotificationDevice.kt: signed out meanwhile, and the sign out cleared what the next account reads.
+            if (prefsRepo.getUserId() != userId) return true
+            if (status == HTTP_OK || status == HTTP_NOT_FOUND) install.recordReport(said, clock())
+            return true
+        }
+
+        /**
+         * PrefsRepo.kt calls this on sign out, before it clears the login. The last report is forgotten, so the next
+         * sign in reports, the same account's too. The forget is built with the login now and goes out after any report
+         * or token registration already on its way, so neither puts the device back for the account signing out; it
+         * waits for them at most FORGET_WAIT_MILLIS, then goes anyway, since nothing else tells the server. Reports wait
+         * for the next sign in, since nothing is reported with no one signed in.
          */
         fun forgetOnSignOut() {
+            install.recordReport(null, 0L)
             if (prefsRepo.getUserId() == null) return
             val forget = api.prepareForget(deviceId())
             inBackground {
-                sending.withLock { withTimeoutOrNull(FORGET_DEADLINE_MILLIS) { forget() } }
+                val inTurn = withTimeoutOrNull(FORGET_WAIT_MILLIS) { sending.lock() } != null
+                try {
+                    withTimeoutOrNull(FORGET_DEADLINE_MILLIS) { forget() }
+                } finally {
+                    if (inTurn) sending.unlock()
+                }
             }
         }
 
-        /** The install's own store, which a sign out leaves alone (PrefsRepo.kt clears the account's). */
+        /**
+         * The install's own store: its id, whether Android's permission question was answered, and the last report the
+         * server took with its time. A sign out leaves it (PrefsRepo.kt clears the account's preferences), and Android's
+         * backup and device transfer never take it (InstallFile), so a phone restored from another's backup makes its own
+         * id and reports its own token.
+         */
         interface InstallStore {
             var deviceId: String?
             var permissionAsked: Boolean
+            val reported: String?
+            val reportedAt: Long
+
+            /** The report the server took, and when; null forgets it. */
+            fun recordReport(
+                said: String?,
+                at: Long,
+            )
 
             companion object {
-                private const val FILE = "notification_device"
-                private const val KEY_DEVICE_ID = "device_id"
-                private const val KEY_PERMISSION_ASKED = "permission_asked"
+                // NotificationDevice.kt: the preferences file an earlier build of this piece kept the id in. No released
+                // build wrote it; it is removed and never read, so an install with no id of its own makes one.
+                private const val OLD_PREFERENCES = "notification_device"
 
                 fun of(context: Context): InstallStore {
-                    val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-                    return object : InstallStore {
-                        override var deviceId: String?
-                            get() = prefs.getString(KEY_DEVICE_ID, null)
-                            set(value) {
-                                prefs.edit().putString(KEY_DEVICE_ID, value).apply()
-                            }
-                        override var permissionAsked: Boolean
-                            get() = prefs.getBoolean(KEY_PERMISSION_ASKED, false)
-                            set(value) {
-                                prefs.edit().putBoolean(KEY_PERMISSION_ASKED, value).apply()
-                            }
+                    context.deleteSharedPreferences(OLD_PREFERENCES)
+                    return InstallFile(File(context.noBackupFilesDir, InstallFile.NAME))
+                }
+            }
+        }
+
+        /**
+         * InstallStore in a file of the app's no backup folder (Context.getNoBackupFilesDir), which Android's backup and
+         * device transfer never copy, whatever app/src/main/res/xml/backupscheme.xml and data_extraction_rules.xml say;
+         * those include every shared preferences file. A file that can't be read or written reads as empty.
+         */
+        class InstallFile(
+            private val file: File,
+        ) : InstallStore {
+            override var deviceId: String?
+                get() = read().getProperty(KEY_DEVICE_ID)
+                set(value) = change { it.put(KEY_DEVICE_ID, value) }
+            override var permissionAsked: Boolean
+                get() = read().getProperty(KEY_PERMISSION_ASKED) == "true"
+                set(value) = change { it.put(KEY_PERMISSION_ASKED, value.toString()) }
+            override val reported: String? get() = read().getProperty(KEY_REPORTED)
+            override val reportedAt: Long get() = read().getProperty(KEY_REPORTED_AT)?.toLongOrNull() ?: 0L
+
+            override fun recordReport(
+                said: String?,
+                at: Long,
+            ) = change {
+                it.put(KEY_REPORTED, said)
+                it.put(KEY_REPORTED_AT, said?.let { _ -> at.toString() })
+            }
+
+            private fun Properties.put(
+                key: String,
+                value: String?,
+            ) {
+                if (value == null) remove(key) else setProperty(key, value)
+            }
+
+            private fun read(): Properties =
+                synchronized(LOCK) {
+                    Properties().also { properties ->
+                        try {
+                            if (file.exists()) file.inputStream().use(properties::load)
+                        } catch (_: IOException) {
+                        } catch (_: IllegalArgumentException) {
+                        }
                     }
                 }
+
+            // NotificationDevice.kt: written whole to a file beside it, then put in its place.
+            private fun change(edit: (Properties) -> Unit) {
+                synchronized(LOCK) {
+                    val properties = read()
+                    edit(properties)
+                    try {
+                        file.parentFile?.mkdirs()
+                        val written = File(file.path + ".new")
+                        written.outputStream().use { properties.store(it, null) }
+                        if (!written.renameTo(file)) written.delete()
+                    } catch (_: IOException) {
+                    } catch (_: SecurityException) {
+                    }
+                }
+            }
+
+            companion object {
+                const val NAME = "notification_device.properties"
+
+                // NotificationDevice.kt: one lock for the file, since markPermissionAsked writes it through a store of its own.
+                private val LOCK = Any()
+                private const val KEY_DEVICE_ID = "device_id"
+                private const val KEY_PERMISSION_ASKED = "permission_asked"
+                private const val KEY_REPORTED = "reported"
+                private const val KEY_REPORTED_AT = "reported_at"
             }
         }
 
@@ -179,9 +278,9 @@ class NotificationDevice
             const val PERMISSION_NOT_ASKED = "not_asked"
             const val PERMISSION_UNKNOWN = "unknown"
 
-            private const val PREF_REPORTED = "notification_device_reported"
-            private const val PREF_REPORTED_AT = "notification_device_reported_at"
             private const val SAME_REPORT_MILLIS = 24 * 60 * 60 * 1000L
+            private const val REPORT_DEADLINE_MILLIS = 20_000L
+            private const val FORGET_WAIT_MILLIS = 60_000L
             private const val FORGET_DEADLINE_MILLIS = 15_000L
             private const val HTTP_OK = 200
             private const val HTTP_NOT_FOUND = 404

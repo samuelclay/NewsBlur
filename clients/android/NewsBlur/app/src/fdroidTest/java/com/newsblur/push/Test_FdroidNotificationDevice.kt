@@ -28,11 +28,7 @@ class Test_FdroidNotificationDevice {
             }
             val device =
                 NotificationDevice(mockk<Context>(relaxed = true), prefsRepo, api).also {
-                    it.install =
-                        object : NotificationDevice.InstallStore {
-                            override var deviceId: String? = null
-                            override var permissionAsked: Boolean = true
-                        }
+                    it.install = Test_NotificationDevice.MemoryStore()
                     it.readFacts = { NotificationDevice.Facts("allowed", true, "Fairphone 5", "14.3 (300)") }
                 }
 

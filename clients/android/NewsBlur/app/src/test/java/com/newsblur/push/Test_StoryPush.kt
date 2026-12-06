@@ -193,6 +193,38 @@ class Test_StoryPush {
         coVerify(exactly = 2) { feedApi.registerPushToken("token-1") }
     }
 
+    // Test_StoryPush.kt: the server takes this install's token out of the account's list when a sign out forgets the
+    // device (NotificationDevice.kt), so a sign in must register it again, within the day and with the same token too.
+    // What says it was registered is the account's own preference, which a sign out clears with the rest
+    // (PrefsRepo.kt logout); a memory of it kept for the whole process would skip the registration.
+    @Test fun test_signing_out_and_in_again_registers_the_token_again_but_a_second_launch_within_the_day_does_not() =
+        runTest {
+            val accountPrefs = mutableMapOf<String, Any>()
+            every { prefsRepo.getString(any(), any()) } answers { accountPrefs[firstArg()] as String? ?: secondArg() }
+            every { prefsRepo.putString(any(), any()) } answers { accountPrefs[firstArg()] = secondArg<String>() }
+            every { prefsRepo.getLong(any(), any()) } answers { accountPrefs[firstArg()] as Long? ?: secondArg() }
+            every { prefsRepo.putLong(any(), any()) } answers { accountPrefs[firstArg()] = secondArg<Long>() }
+            coEvery { feedApi.registerPushToken("token-1") } returns NewsBlurResponse()
+            storyPush.clock = { 5_000L }
+
+            assertTrue(storyPush.registerToken("token-1"))
+            // Test_StoryPush.kt: a second launch as the same account within the day sends nothing.
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 1) { feedApi.registerPushToken("token-1") }
+
+            // Test_StoryPush.kt: signed out, and into the same account an hour later.
+            accountPrefs.clear()
+            storyPush.clock = { 5_000L + 60 * 60 * 1000L }
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 2) { feedApi.registerPushToken("token-1") }
+
+            // Test_StoryPush.kt: signed out, and into another account.
+            accountPrefs.clear()
+            every { prefsRepo.getUserId() } returns "14"
+            assertTrue(storyPush.registerToken("token-1"))
+            coVerify(exactly = 3) { feedApi.registerPushToken("token-1") }
+        }
+
     @Test fun test_unchanged_token_is_sent_again_after_a_day() = runTest {
         // apps/notifications/models.py drops a token Firebase reports dead. A device that never sent its token again
         // would stop getting pushes for good.

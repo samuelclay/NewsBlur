@@ -7,14 +7,17 @@ import androidx.core.app.ActivityCompat
 import com.newsblur.activity.NbActivity
 import com.newsblur.domain.Feed
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.spyk
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.After
@@ -41,7 +44,10 @@ class Test_DeviceNotifications {
     @Before fun setUp() {
         // PushMessaging.kt talks to Firebase in the Play build; DeviceNotifications.kt only tells it the switch moved.
         mockkStatic(NotificationUtils::class, ActivityCompat::class, Toast::class, PushMessaging::class)
+        mockkObject(NotificationDevice.Companion)
         every { PushMessaging.sync(any()) } just runs
+        // NotificationDevice.kt keeps the permission's answer in the install's own file, which a unit test has no folder for.
+        every { NotificationDevice.markPermissionAsked(any()) } just runs
         // FeedUtils.kt saves the feed's setting to the server on a background scope, which a unit test must not start.
         every { feedUtils.updateFeedNotifications(any(), any()) } just runs
         every { ActivityCompat.requestPermissions(any(), any(), any()) } just runs
@@ -50,8 +56,10 @@ class Test_DeviceNotifications {
         every { prefsRepo.isEnableNotifications() } returns false
     }
 
-    @After fun tearDown() =
+    @After fun tearDown() {
         unmockkStatic(NotificationUtils::class, ActivityCompat::class, Toast::class, PushMessaging::class)
+        unmockkObject(NotificationDevice.Companion)
+    }
 
     @Test fun test_setting_a_feed_to_notify_turns_on_this_devices_switch() {
         every { NotificationUtils.hasPermissions(any()) } returns true

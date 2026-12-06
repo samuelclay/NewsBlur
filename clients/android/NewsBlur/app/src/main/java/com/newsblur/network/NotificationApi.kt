@@ -1,13 +1,16 @@
 package com.newsblur.network
 
 import com.newsblur.di.ApiOkHttpClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 /**
  * NotificationApi.kt: what this install tells NewsBlur about itself for notifications (apps/notifications/views.py):
@@ -74,12 +77,11 @@ class NotificationApiImpl(
             .build()
     }
 
-    override suspend fun reportDevice(report: DeviceReport): Int? =
-        withContext(Dispatchers.IO) { execute(request(PATH_DEVICE, report.fields(), signedIn = true)) }
+    override suspend fun reportDevice(report: DeviceReport): Int? = execute(request(PATH_DEVICE, report.fields(), signedIn = true))
 
     override fun prepareForget(deviceId: String): suspend () -> Int? {
         val request = request(PATH_DEVICE_FORGET, listOf("device_id" to deviceId), signedIn = true)
-        return { withContext(Dispatchers.IO) { execute(request) } }
+        return { execute(request) }
     }
 
     override suspend fun acknowledgeTest(
@@ -89,7 +91,7 @@ class NotificationApiImpl(
         shown: Boolean,
     ): Int? {
         val fields = listOf("test_id" to testId, "device_id" to deviceId, "ack" to ack, "shown" to shown.toString())
-        return withContext(Dispatchers.IO) { execute(request(PATH_TEST_ACK, fields, signedIn = false)) }
+        return execute(request(PATH_TEST_ACK, fields, signedIn = false))
     }
 
     // NotificationApi.kt: the address and the login are read when the request is built, not when it is sent.
@@ -104,11 +106,29 @@ class NotificationApiImpl(
         return builder.build()
     }
 
-    private fun execute(request: Request): Int? =
-        try {
-            onceClient.newCall(request).execute().use { it.code }
-        } catch (_: IOException) {
-            null
+    // NotificationApi.kt: the call runs on OkHttp's own threads, and a coroutine that gives up on it (NotificationDevice.kt's
+    // deadlines) cancels it.
+    private suspend fun execute(request: Request): Int? =
+        suspendCancellableCoroutine { continuation ->
+            val call = onceClient.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(
+                        call: Call,
+                        e: IOException,
+                    ) {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+
+                    override fun onResponse(
+                        call: Call,
+                        response: Response,
+                    ) {
+                        response.use { if (continuation.isActive) continuation.resume(it.code) }
+                    }
+                },
+            )
         }
 
     companion object {

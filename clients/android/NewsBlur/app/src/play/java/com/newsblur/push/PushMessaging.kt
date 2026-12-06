@@ -34,7 +34,9 @@ object PushMessaging {
         if (storyPush.wantsPushes()) {
             NBScope.launch(Dispatchers.IO) {
                 val token = firebaseToken() ?: return@launch
-                storyPush.registerToken(token)
+                // PushMessaging.kt: in its turn, so a sign out's forget goes after it (NotificationDevice.inTurn), and
+                // registerToken sends nothing once the account has signed out.
+                device.inTurn { storyPush.registerToken(token) }
                 device.reportNow()
             }
         } else {
