@@ -62,8 +62,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         });
 
         if (only_counts_changed) {
-            this.add_extra_classes();
-            this.$('.NB-feed-unread-line').html(this.unread_line());
+            var counts = this.model.unread_counts();
+            this.add_extra_classes(counts);
+            this.$('.NB-feed-unread-line').html(this.unread_line(counts));
             if (!options.instant) this.flash_changes();
         } else if (only_selected_changed) {
             this.select_feed(options);
@@ -89,7 +90,8 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
     // script keeps its punctuation and truncates at its own end (see media/css/reader/reader_rtl.css).
     render: function () {
         var feed = this.model;
-        var extra_classes = this.extra_classes();
+        var counts = feed.unread_counts();
+        var extra_classes = this.extra_classes(counts);
         var $feed = $(_.template('<<%= list_type %> class="feed <% if (selected) { %>selected<% } %> <%= extra_classes %> <% if (highlighted) { %>NB-highlighted<% } %> <% if (toplevel) { %>NB-toplevel<% } %> <% if (disable_hover) { %>NB-no-hover<% } %> <% if (site_color && site_is_light) { %>NB-fl-site-light<% } %>" data-id="<%= feed.id %>"<% if (site_color) { %> style="--fl-site: #<%= site_color %>"<% } %>>\
           <div class="feed_counts">\
           </div>\
@@ -189,7 +191,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             type: this.options.type,
             site_color: this.site_color(),
             site_is_light: !!(this.model.is_light && this.model.is_light()),
-            unread_line: this.options.type == 'feed' ? this.unread_line() : '',
+            unread_line: this.options.type == 'feed' ? this.unread_line(counts) : '',
             disable_hover: this.options.disable_hover,
             extra_classes: extra_classes,
             toplevel: this.options.depth == 0,
@@ -228,7 +230,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         this.$el.replaceWith($feed);
         this.setElement($feed);
-        this.render_counts();
+        this.render_counts(counts);
         this.setup_tooltips();
         this.render_updated_time();
 
@@ -255,10 +257,15 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         return labels[value] || value;
     },
 
-    extra_classes: function () {
+    extra_classes: function (counts) {
         var feed = this.model;
         var extra_classes = '';
-        var starred_feed = NEWSBLUR.assets.starred_feeds.get_feed(feed.id);
+        var has_starred = counts && !_.isUndefined(counts.st) ?
+            counts.st :
+            (function () {
+                var starred_feed = NEWSBLUR.assets.starred_feeds.get_feed(feed.id);
+                return starred_feed && starred_feed.get('count');
+            })();
 
         if (feed.get('ps')) {
             extra_classes += ' unread_positive';
@@ -269,7 +276,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         if (feed.get('ng')) {
             extra_classes += ' unread_negative';
         }
-        if ((starred_feed && starred_feed.get('count')) || feed.is_starred()) {
+        if (has_starred || feed.is_starred()) {
             extra_classes += ' unread_starred';
         }
         if (feed.is_briefing_section && feed.is_briefing_section()) {
@@ -310,14 +317,19 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
     // feed_title_view.js: the unread count written out under the site's name, which only the Large
     // layout shows (css/reader/feed_list_layouts.css). One line for each feed list filter (Focus,
-    // Unread and hidden stories too), so the sidebar's unread_view_* class picks the one to show
-    // and changing the filter never has to redraw a row.
-    unread_line: function () {
+    // Unread, hidden stories too, and Saved), so the sidebar's unread_view_* class picks the one to
+    // show and changing the filter never has to redraw a row.
+    unread_line: function (counts) {
         // A saved tag or a saved search counts stories, not unread ones, so it gets no line.
         if (!this.model.is_feed() && !this.model.is_social()) return '';
-        var counts = this.model.unread_counts();
+        counts = counts || this.model.unread_counts();
+        var starred_count = counts.st || 0;
+        var starred_text = starred_count ?
+            interpolate(ngettext('%(count)s saved', '%(count)s saved', starred_count), { count: Inflector.commas(starred_count) }, true) :
+            gettext('No saved stories');
+        var starred_span = '<span class="NB-feed-unread-line-starred' + (starred_count ? ' NB-feed-unread-line-full' : '') + '">' + _.escape(starred_text) + '</span>';
         if (this.model.is_feed() && !this.model.get('active')) {
-            return '<span class="NB-feed-unread-line-neutral">' + _.escape(gettext('Muted')) + '</span>';
+            return '<span class="NB-feed-unread-line-neutral">' + _.escape(gettext('Muted')) + '</span>' + (starred_count ? starred_span : '');
         }
         var views = { positive: counts.ps, neutral: counts.ps + counts.nt, negative: counts.ps + counts.nt + counts.ng };
         return _.map(views, function (count, view) {
@@ -325,10 +337,10 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
                 interpolate(ngettext('%(count)s unread', '%(count)s unread', count), { count: Inflector.commas(count) }, true) :
                 gettext('All read');
             return '<span class="NB-feed-unread-line-' + view + (count ? ' NB-feed-unread-line-full' : '') + '">' + _.escape(text) + '</span>';
-        }).join('');
+        }).join('') + starred_span;
     },
 
-    render_counts: function () {
+    render_counts: function (counts) {
         if (this.counts_view) {
             this.counts_view.destroy();
         }
@@ -336,7 +348,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             model: this.model,
             include_starred: true,
             feed_chooser: this.options.feed_chooser
-        }).render();
+        }).render(counts);
         this.$('.feed_counts').html(this.counts_view.el);
         if (this.options.type == 'story') {
             this.$('.NB-story-title-indicator-count').html(this.counts_view.$el.clone());
@@ -394,8 +406,8 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         });
     },
 
-    add_extra_classes: function () {
-        var extra_classes = this.extra_classes();
+    add_extra_classes: function (counts) {
+        var extra_classes = this.extra_classes(counts);
         $(this.el).removeClass("unread_positive unread_neutral unread_negative unread_starred");
         $(this.el).addClass(extra_classes);
     },

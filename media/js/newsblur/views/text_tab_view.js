@@ -77,6 +77,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             this.error();
         } else {
             $content.html(this.story.original_text());
+            this.story_detail.mark_lead_image();
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
         }
@@ -114,6 +115,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
 
         var $content = this.$('.NB-feed-story-content');
         $content.html(this.story.story_content());
+        this.story_detail.mark_lead_image();
         this.story_detail.attach_handlers();
     },
 

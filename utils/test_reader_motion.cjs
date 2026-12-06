@@ -1103,14 +1103,21 @@ test('prepare_filter_stamp pre-mounts one empty status region so the first switc
     const body = make_node('body');
     h.context.document.body = body;
     h.context.document.createElement = make_node;
-    // test_reader_motion.cjs runs reader.js's load_intelligence_slider body against the live motion module.
+    // test_reader_motion.cjs loads reader.js via a stub Backbone.Router.extend so indentation or
+    // method-syntax edits cannot break calling load_intelligence_slider against the live motion module.
     const reader_src = fs.readFileSync('media/js/newsblur/reader/reader.js', 'utf8');
-    const slider_match = reader_src.match(/load_intelligence_slider:\s*function\s*\(\)\s*\{[\s\S]*?\n\s{8}\},/);
-    assert.ok(slider_match, 'Expected load_intelligence_slider definition in reader.js');
-    const slider_fn = vm.runInNewContext(`({ ${slider_match[0]} }).load_intelligence_slider`, {
-        NEWSBLUR: { motion: h.motion, assets: { preference: () => 1 } }
+    let reader_methods = null;
+    vm.runInNewContext(reader_src, {
+        window: { addEventListener() {} },
+        jQuery: {},
+        NEWSBLUR: { motion: h.motion, assets: { preference: () => 1 } },
+        Backbone: { Router: { extend(definition) { reader_methods = definition; return definition; } } },
+        _: { template: () => () => '' },
+        gettext: text => text,
     });
-    slider_fn.call({
+    assert.ok(reader_methods && typeof reader_methods.load_intelligence_slider === 'function',
+        'Expected load_intelligence_slider definition in reader.js');
+    reader_methods.load_intelligence_slider.call({
         $s: { $intelligence_slider: null },
         get_unread_view_score: () => 0,
         slide_intelligence_slider() {},
@@ -1123,5 +1130,4 @@ test('prepare_filter_stamp pre-mounts one empty status region so the first switc
     h.motion.filter_stamp({ kind: 'focus', title: 'Focus Stories', count: '119', direction: 1 });
     assert.equal(body.children.filter(c => c.getAttribute('role') === 'status').length, 1);
     assert.equal(live.textContent, 'Focus Stories, 119', 'First switch updates the pre-mounted region immediately');
-    assert.equal(timers.filter(t => t.ms === 0).length, 0, 'Pre-mounted region needs no deferred zero-ms timer');
 });

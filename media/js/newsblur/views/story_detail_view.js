@@ -286,6 +286,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-header-feed').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
         this.generate_gradients();
+        this.mark_lead_image();
     },
 
     update_feed_title: function () {
@@ -312,7 +313,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             site_color: this.feed && this.feed.get('favicon_color'),
             header_dates: this.model.header_dates(),
             reading_minutes: this.model.reading_minutes(),
-            lead_image: this.model.image_url(0),
+            lead_image: this.safe_lead_image_url(this.model.image_url(0)),
             title: this.make_story_title(),
             authors_score: this.classifiers &&
                 this.classifiers.authors[this.model.get('story_authors')],
@@ -345,31 +346,217 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return link.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0];
     },
 
+    // story_detail_view.js: allow only http(s) or single-slash root-relative URLs for header lead
+    // image links and the in-app photo lightbox.
+    safe_lead_image_url: function (url) {
+        if (!url || typeof url !== 'string') return '';
+        var trimmed = url.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (trimmed.charAt(0) === '/' && trimmed.charAt(1) !== '/') return trimmed;
+        return '';
+    },
+
     // story_detail_view.js: the story's own copy of the image a header style draws as its lead
-    // is marked, so headers.css can leave it out of the text instead of showing it twice.
+    // is marked, so headers.css can leave it out of the text instead of showing it twice, and
+    // its alt text is reused as the focusable link's accessible name and lightbox caption.
     mark_lead_image: function () {
-        var lead = this.model.image_url(0);
+        var lead = this.safe_lead_image_url(this.model.image_url(0));
+        this._lead_image_alt = '';
         if (!lead) return;
-        this.$('.NB-feed-story-content img').filter(function () {
+        var $inline = this.$('.NB-feed-story-content img').filter(function () {
             return this.getAttribute('src') == lead;
-        }).first().addClass('NB-feed-story-lead-copy');
+        }).first();
+        if ($inline.length) {
+            $inline.addClass('NB-feed-story-lead-copy');
+            this._lead_image_alt = String($inline.attr('alt') || '').trim();
+        }
+        this.$('.NB-feed-story-lead').attr('aria-label', this._lead_image_alt || gettext('Open lead image'));
     },
 
     // story_detail_view.js: a Header layout that draws the lead image hides the story's own copy of it
-    // (css/reader/story_detail/headers.css), so a click on the header's image opens the image itself.
+    // (css/reader/story_detail/headers.css), so clicking or activating the header's image opens a
+    // lightweight in-app photo lightbox; modifier/middle clicks on the link open natively.
     open_lead_image: function (e) {
-        var lead = this.model.image_url(0);
+        var lead = this.safe_lead_image_url(this.model.image_url(0));
         if (!lead) return;
-        e.preventDefault();
-        e.stopPropagation();
-        window.open(lead, '_blank', 'noopener');
+        if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.which === 2 || e.button === 1)) {
+            if ($(e.target).closest('a.NB-feed-story-lead').length) {
+                e.stopPropagation();
+            }
+            return;
+        }
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        this.open_lead_image_lightbox(lead, this._lead_image_alt || '');
+    },
+
+    // story_detail_view.js: open a single accessible photo lightbox overlay for lead images,
+    // dismissing on Escape, backdrop click, or the close button and restoring focus on close.
+    open_lead_image_lightbox: function (lead, alt_text) {
+        lead = this.safe_lead_image_url(lead);
+        if (!lead) return;
+        if (NEWSBLUR.Views.StoryDetailView._close_lead_lightbox) {
+            NEWSBLUR.Views.StoryDetailView._close_lead_lightbox(true);
+        }
+
+        var previous_focus = document.activeElement;
+        var clean_alt = String(alt_text || '').trim();
+        var reduce_motion = Boolean(
+            (NEWSBLUR.assets && NEWSBLUR.assets.preference && (
+                NEWSBLUR.assets.preference('reduce_motion') ||
+                NEWSBLUR.assets.preference('animations') === false
+            )) ||
+            (typeof window !== 'undefined' && window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        );
+
+        var overlay = document.createElement('div');
+        overlay.className = 'NB-lead-lightbox' + (clean_alt ? ' NB-lead-lightbox-has-caption' : '');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', gettext('Photo preview'));
+
+        var controls = document.createElement('div');
+        controls.className = 'NB-lead-lightbox-controls';
+
+        var open_link = document.createElement('a');
+        open_link.className = 'NB-lead-lightbox-action NB-lead-lightbox-open-link';
+        open_link.setAttribute('href', lead);
+        open_link.setAttribute('target', '_blank');
+        open_link.setAttribute('rel', 'noopener noreferrer');
+        open_link.textContent = gettext('Open image');
+
+        var close_btn = document.createElement('button');
+        close_btn.className = 'NB-lead-lightbox-action NB-lead-lightbox-close';
+        close_btn.setAttribute('type', 'button');
+        close_btn.setAttribute('aria-label', gettext('Close'));
+        close_btn.textContent = '\u00d7';
+
+        controls.appendChild(open_link);
+        controls.appendChild(close_btn);
+        overlay.appendChild(controls);
+
+        var image = document.createElement('img');
+        image.className = 'NB-lead-lightbox-image';
+        image.setAttribute('src', lead);
+        image.setAttribute('alt', clean_alt);
+        overlay.appendChild(image);
+
+        if (clean_alt) {
+            var caption = document.createElement('div');
+            caption.className = 'NB-lead-lightbox-caption';
+            caption.textContent = clean_alt;
+            overlay.appendChild(caption);
+        }
+
+        document.body.appendChild(overlay);
+        if (typeof close_btn.focus === 'function') {
+            close_btn.focus({ preventScroll: true });
+        }
+
+        var closed = false;
+        var removed = false;
+        var remove_timer = null;
+
+        function on_transition_end(e) {
+            if (e.target === overlay) finish_remove();
+        }
+
+        function finish_remove() {
+            if (removed) return;
+            removed = true;
+            if (remove_timer !== null) {
+                clearTimeout(remove_timer);
+                remove_timer = null;
+            }
+            overlay.removeEventListener('transitionend', on_transition_end);
+            if (typeof overlay.remove === 'function') {
+                overlay.remove();
+            } else if (overlay.parentNode) {
+                overlay.parentNode.removeChild(overlay);
+            }
+            if (NEWSBLUR.Views.StoryDetailView._close_lead_lightbox === close) {
+                NEWSBLUR.Views.StoryDetailView._close_lead_lightbox = null;
+            }
+        }
+
+        function handle_keydown(e) {
+            // story_detail_view.js: mirror image_motion.js so modifier keys still update jquery.hotkeys.js
+            // while non-modifier reader shortcuts stay blocked behind the modal dialog.
+            var code = e.keyCode || e.which;
+            if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' ||
+                code === 16 || code === 17 || code === 18 || code === 91 || code === 93 || code === 224) {
+                return;
+            }
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            if (e.key === 'Escape' || e.key === 'Esc' || code === 27) {
+                if (typeof e.preventDefault === 'function') e.preventDefault();
+                close();
+            } else if (e.key === 'Tab' || code === 9) {
+                if (e.shiftKey && document.activeElement === open_link) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    close_btn.focus();
+                } else if (!e.shiftKey && document.activeElement === close_btn) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    open_link.focus();
+                } else if (document.activeElement !== open_link && document.activeElement !== close_btn) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    close_btn.focus();
+                }
+            }
+        }
+
+        function handle_keypress(e) {
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        }
+
+        function close(immediate) {
+            if (!closed) {
+                closed = true;
+                document.removeEventListener('keydown', handle_keydown, true);
+                document.removeEventListener('keypress', handle_keypress, true);
+                if (previous_focus && previous_focus.isConnected && typeof previous_focus.focus === 'function') {
+                    previous_focus.focus({ preventScroll: true });
+                }
+            }
+            if (immediate || reduce_motion || typeof setTimeout !== 'function') {
+                finish_remove();
+            } else if (!removed && remove_timer === null) {
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.classList.remove('NB-lead-lightbox-open');
+                overlay.addEventListener('transitionend', on_transition_end);
+                remove_timer = setTimeout(finish_remove, 180);
+            }
+        }
+
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) close();
+        });
+        close_btn.addEventListener('click', function (e) {
+            if (typeof e.preventDefault === 'function') e.preventDefault();
+            if (typeof e.stopPropagation === 'function') e.stopPropagation();
+            close();
+        });
+        document.addEventListener('keydown', handle_keydown, true);
+        document.addEventListener('keypress', handle_keypress, true);
+        NEWSBLUR.Views.StoryDetailView._close_lead_lightbox = close;
+
+        if (reduce_motion || typeof requestAnimationFrame !== 'function') {
+            overlay.classList.add('NB-lead-lightbox-open');
+        } else {
+            requestAnimationFrame(function () {
+                if (!closed) overlay.classList.add('NB-lead-lightbox-open');
+            });
+        }
     },
 
     // story_detail_view.js: in Cover the image is the header's whole ground, so a click anywhere on it
-    // that is not the title, the site, the author or a tag opens the image.
+    // that is not the title, the site, the author, a tag, or a URL/AI classifier pill opens the image.
     open_cover_image: function (e) {
         if (!$('body').hasClass('NB-sd-header-cover')) return;
-        if ($(e.target).closest('a, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes').length) return;
+        if ($(e.target).closest('a, button, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-url, .NB-feed-story-ai-classifier, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes').length) return;
         this.open_lead_image(e);
     },
 
@@ -455,18 +642,21 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         </div>\
         <div class="NB-feed-story-header <% if (lead_image) { %>NB-has-lead<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (lead_image) { %>--sd-lead: url(&quot;<%- lead_image.replace(/["() ]/g, escape) %>&quot;);<% } %>">\
             <div class="NB-feed-story-header-info">\
+                <% if (lead_image) { %>\
+                    <a class="NB-feed-story-lead NB-feed-story-lead-inside" href="<%- lead_image %>" target="_blank" rel="noopener noreferrer" aria-label="<%- gettext("Open lead image") %>"></a>\
+                <% } %>\
                 <div class="NB-feed-story-preface">\
                     <% if (site_feed) { %>\
                         <div class="NB-feed-story-site">\
                             <span class="NB-feed-story-site-mark">\
                                 <%= $.favicon_html(site_feed) %>\
-                                <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%= site_feed.get("feed_title") %></span>\
+                                <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
                             </span>\
                             <span class="NB-feed-story-site-ago" dir="auto"><%- header_dates.relative %></span>\
                         </div>\
                     <% } %>\
                     <% if (tag || site_feed) { %>\
-                        <div class="NB-feed-story-kicker" dir="auto"><%= tag || site_feed.get("feed_title") %></div>\
+                        <div class="NB-feed-story-kicker" dir="auto"><%- tag || site_feed.get("feed_title") %></div>\
                     <% } %>\
                     <div class="NB-feed-story-leaf" dir="auto">\
                         <span class="NB-feed-story-leaf-month"><%- header_dates.month %></span>\
@@ -491,7 +681,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <% if (site_feed) { %>\
                         <div class="NB-feed-story-site-inline">\
                             <%= $.favicon_html(site_feed) %>\
-                            <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%= site_feed.get("feed_title") %></span>\
+                            <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
                             <span class="NB-feed-story-site-domain" dir="ltr"><%- site_domain %></span>\
                         </div>\
                     <% } %>\
@@ -551,9 +741,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <span class="NB-date" dir="auto"><%= story.get("starred_date") %></span>\
                     </div >\
                 <% } %>\
-                <div class="NB-feed-story-lead NB-feed-story-lead-inside"></div>\
             </div>\
-            <div class="NB-feed-story-lead NB-feed-story-lead-below"></div>\
+            <% if (lead_image) { %>\
+                <a class="NB-feed-story-lead NB-feed-story-lead-below" href="<%- lead_image %>" target="_blank" rel="noopener noreferrer" aria-label="<%- gettext("Open lead image") %>"></a>\
+            <% } %>\
         </div>\
     '),
 
@@ -860,6 +1051,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     render_story_content: function () {
         this.$(".NB-feed-story-show-changes-text").text(this.model.get('showing_diff') ? gettext("Hide story changes") : gettext("Show story changes"));
         this.$(".NB-feed-story-content").html(this.model.story_content());
+        this.mark_lead_image();
 
         this.attach_handlers();
     },

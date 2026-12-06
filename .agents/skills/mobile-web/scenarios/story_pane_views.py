@@ -93,8 +93,8 @@ def run(ctx):
     # story_pane_views.py: a selected story's own view slides in from the side, the way the view buttons do.
     ctx.check(
         "the story pane slides across to the selected story's view",
-        len(in_between(trace)) >= 3,
-        trace[:8],
+        len(set(in_between(trace))) >= 3,
+        (trace[0], trace[-1], len(set(in_between(trace)))),
     )
     ctx.shot("01-story-selected")
 

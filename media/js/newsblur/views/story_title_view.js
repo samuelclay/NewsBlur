@@ -138,6 +138,30 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         return 'style="--st-site: #' + color + ';"';
     },
 
+    _row_date_formatters: {},
+
+    // story_title_view.js: cache Intl.DateTimeFormat instances by language and 12/24-hour clock
+    // preference so story rows reuse formatters instead of rebuilding locale state on every render.
+    row_date_formatters: function (language, hour12) {
+        var key = language + '|' + (hour12 === false ? '24' : 'locale');
+        var cached = this._row_date_formatters[key];
+        if (!cached) {
+            var make_formatter = function (options) {
+                try {
+                    return new Intl.DateTimeFormat(language, options);
+                } catch (e) {
+                    return null;
+                }
+            };
+            cached = this._row_date_formatters[key] = {
+                time: make_formatter({ hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+                weekday: make_formatter({ weekday: 'short' }),
+                month_day: make_formatter({ month: 'short', day: 'numeric' })
+            };
+        }
+        return cached;
+    },
+
     // story_title_view.js: the pieces only some row layouts show. The site's icon is drawn even in a
     // single site's list, where the row has no site name. The section label is the story's first tag;
     // a story with none is labelled with its site where sites are shown. The time comes apart as a
@@ -148,13 +172,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var shows_site = this.options.override_layout == 'split' || NEWSBLUR.reader.flags.river_view || NEWSBLUR.reader.flags.social_view;
         var tag = _.first(this.model.get('story_tags') || []);
         var date = new Date(parseInt(this.model.get('story_timestamp'), 10) * 1000);
+        var valid_date = !isNaN(date.getTime());
         var now = new Date();
         var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
         var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        var formatters = this.row_date_formatters(language, hour12);
         var pad = function (number) { return (number < 10 ? '0' : '') + number; };
         var time_parts = [];
         try {
-            time_parts = new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }).formatToParts(date);
+            if (!valid_date || !formatters.time) throw new Error('unavailable');
+            time_parts = formatters.time.formatToParts(date);
         } catch (e) {
             time_parts = [{ type: 'literal', value: pad(date.getHours()) + ':' + pad(date.getMinutes()) }];
         }
@@ -162,7 +189,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var clock = $.trim(_.pluck(_.reject(time_parts, function (part) { return part.type == 'dayPeriod'; }), 'value').join(''));
         var today = date.toDateString() == now.toDateString();
         var days_ago = (now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000);
-        var day = date.toLocaleDateString(language, days_ago >= 0 && days_ago < 6 ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+        var use_weekday = days_ago >= 0 && days_ago < 6;
+        var day_formatter = use_weekday ? formatters.weekday : formatters.month_day;
+        var day = valid_date && day_formatter ?
+            day_formatter.format(date) :
+            date.toLocaleDateString(language, use_weekday ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
         var stamp = pad(date.getHours()) + ':' + pad(date.getMinutes());
         var link = feed && (feed.get('feed_link') || feed.get('feed_address')) || '';
         return {
@@ -181,7 +212,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-emblem"><%= $.favicon_html(emblem_feed) %></div>\
         <% } %>\
         <% if (kicker) { %>\
-            <div class="NB-storytitles-kicker <% if (kicker_is_site) { %>NB-storytitles-kicker-site<% } %>" dir="auto"><%= kicker %></div>\
+            <div class="NB-storytitles-kicker <% if (kicker_is_site) { %>NB-storytitles-kicker-site<% } %>" dir="auto"><%- kicker %></div>\
         <% } %>\
         <div class="NB-storytitles-clock" dir="auto">\
             <span class="NB-storytitles-clock-lead"><%- clock_lead %></span>\
@@ -1176,15 +1207,17 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
     switch_story_view: function (story, selected, options) {
         // console.log(['switch_story_view title', story, selected, options]);
+        options = options || {};
         if (selected && !options.selected_by_scrolling) {
             var story_view = NEWSBLUR.assets.view_setting(story.get('story_feed_id'), 'view');
             if (story_view != NEWSBLUR.reader.story_view) {
+                var slide = !options.selected_automatically;
                 console.log(['story title, switch story view', NEWSBLUR.reader.story_view]);
                 NEWSBLUR.reader.set_correct_story_view_for_feed();
                 // story_title_view.js: a story picked by hand whose site keeps another view slides the story pane
-                // across to it (reader.js position_story_pane), as the view buttons do.
-                NEWSBLUR.reader.switch_to_correct_view({ slide: true });
-                NEWSBLUR.reader.switch_taskbar_view(null, { slide: true });
+                // across to it (reader.js position_story_pane), as the view buttons do; automatic open selection jumps.
+                NEWSBLUR.reader.switch_to_correct_view({ slide: slide });
+                NEWSBLUR.reader.switch_taskbar_view(null, { slide: slide });
             }
         }
     }

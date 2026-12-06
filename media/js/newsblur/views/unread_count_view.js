@@ -24,12 +24,15 @@ NEWSBLUR.Views.UnreadCount = Backbone.View.extend({
     // = Render =
     // ==========
 
-    render: function () {
+    render: function (prefetched_counts) {
         var unread_class = "";
         var counts;
         var muted = false;
+        // unread_count_view.js: Backbone change handlers pass a model as the first arg, so only
+        // reuse prefetched_counts when given a plain counts object from FeedTitleView.
         if (this.model) {
-            counts = this.model.unread_counts();
+            counts = (prefetched_counts && _.has(prefetched_counts, 'ps')) ?
+                prefetched_counts : this.model.unread_counts();
             if (!this.model.get('active')) muted = true;
         } else if (this.collection) {
             counts = this.collection.unread_counts();

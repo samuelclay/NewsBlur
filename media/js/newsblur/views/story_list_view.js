@@ -647,15 +647,17 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     switch_story_view: function (story, selected, options) {
         // console.log(['switch_story_view list', story, selected, options]);
+        options = options || {};
         if (selected && !options.selected_by_scrolling) {
             var story_view = NEWSBLUR.assets.view_setting(story.get('story_feed_id'), 'view');
             if (story_view != NEWSBLUR.reader.story_view) {
+                var slide = !options.selected_automatically;
                 console.log(['story list, switch story view', NEWSBLUR.reader.story_view]);
                 NEWSBLUR.reader.set_correct_story_view_for_feed();
                 // story_list_view.js: a story picked by hand whose site keeps another view slides the story pane
-                // across to it (reader.js position_story_pane), as the view buttons do.
-                NEWSBLUR.reader.switch_to_correct_view({ slide: true });
-                NEWSBLUR.reader.switch_taskbar_view(null, { slide: true });
+                // across to it (reader.js position_story_pane), as the view buttons do; automatic open selection jumps.
+                NEWSBLUR.reader.switch_to_correct_view({ slide: slide });
+                NEWSBLUR.reader.switch_taskbar_view(null, { slide: slide });
             }
         }
     },

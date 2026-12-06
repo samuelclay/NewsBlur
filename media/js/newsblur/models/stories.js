@@ -142,38 +142,101 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         };
     },
 
+    _header_date_formatters: {},
+
+    // stories.js: reuse Intl formatters across stories by language and clock preference so
+    // rendering a feed of stories does not rebuild six locale formatters per story header.
+    header_date_formatters: function (language, hour12) {
+        var key = language + '|' + (hour12 === false ? '24' : 'locale');
+        var cached = this._header_date_formatters[key];
+        if (!cached) {
+            var relative = null;
+            try {
+                relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+            } catch (e) {
+                relative = null;
+            }
+            var make_date_formatter = function (options) {
+                try {
+                    return new Intl.DateTimeFormat(language, options);
+                } catch (e) {
+                    return null;
+                }
+            };
+            cached = this._header_date_formatters[key] = {
+                relative: relative,
+                short_date: make_date_formatter({ day: 'numeric', month: 'short', year: 'numeric' }),
+                time: make_date_formatter({ hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+                month: make_date_formatter({ month: 'short' }),
+                day: make_date_formatter({ day: 'numeric' }),
+                weekday: make_date_formatter({ weekday: 'short' })
+            };
+        }
+        return cached;
+    },
+
     // stories.js: the other ways a story header can write its date (css/reader/story_detail/headers.css):
     // a short date, how long ago, a sortable one, the time alone, and the parts of a calendar leaf.
     header_dates: function () {
         var date = new Date(parseInt(this.get('story_timestamp'), 10) * 1000);
+        var valid_date = !isNaN(date.getTime());
         var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
         var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        var formatters = this.header_date_formatters(language, hour12);
         var pad = function (number) { return (number < 10 ? '0' : '') + number; };
         var seconds = Math.round((date.getTime() - Date.now()) / 1000);
         var units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
         var unit = _.find(units, function (u) { return Math.abs(seconds) >= u[1]; }) || ['minute', 60];
         var relative;
         try {
-            relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(Math.round(seconds / unit[1]), unit[0]);
+            if (!valid_date || !formatters.relative) throw new Error('unavailable');
+            relative = formatters.relative.format(Math.round(seconds / unit[1]), unit[0]);
         } catch (e) {
             relative = this.formatted_short_date();
         }
+        var format_part = function (formatter, fallback) {
+            return valid_date && formatter ? formatter.format(date) : fallback();
+        };
         return {
-            short_date: date.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' }),
+            short_date: format_part(formatters.short_date, function () { return date.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' }); }),
             relative: relative,
-            sortable: date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()),
-            time: date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }),
-            month: date.toLocaleDateString(language, { month: 'short' }),
-            day: date.toLocaleDateString(language, { day: 'numeric' }),
-            weekday: date.toLocaleDateString(language, { weekday: 'short' })
+            sortable: valid_date ? date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) : '',
+            time: format_part(formatters.time, function () { return date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }); }),
+            month: format_part(formatters.month, function () { return date.toLocaleDateString(language, { month: 'short' }); }),
+            day: format_part(formatters.day, function () { return date.toLocaleDateString(language, { day: 'numeric' }); }),
+            weekday: format_part(formatters.weekday, function () { return date.toLocaleDateString(language, { weekday: 'short' }); })
         };
     },
 
-    // stories.js: minutes to read the story at 240 words a minute, never less than one.
+    // stories.js: minutes to read the story at 240 words a minute, never less than one; cached
+    // per story_content string and scanned without allocating temporary word arrays.
     reading_minutes: function () {
-        var text = (this.get('story_content') || '').replace(/<[^>]*>/g, ' ');
-        var words = _.compact(text.split(/\s+/)).length;
-        return Math.max(1, Math.round(words / 240));
+        var content = this.get('story_content') || '';
+        if (this._reading_minutes_content === content && this._reading_minutes) {
+            return this._reading_minutes;
+        }
+        var words = 0;
+        var in_word = false;
+        for (var i = 0; i < content.length; i++) {
+            var code = content.charCodeAt(i);
+            if (code === 60) {
+                var close = content.indexOf('>', i + 1);
+                if (close !== -1) {
+                    i = close;
+                    in_word = false;
+                    continue;
+                }
+            }
+            if (code === 32 || (code >= 9 && code <= 13) || (code >= 160 && /\s/.test(content.charAt(i)))) {
+                in_word = false;
+            } else if (!in_word) {
+                in_word = true;
+                words++;
+            }
+        }
+        this._reading_minutes_content = content;
+        this._reading_minutes = Math.max(1, Math.round(words / 240));
+        return this._reading_minutes;
     },
 
     formatted_short_date: function () {

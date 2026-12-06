@@ -181,3 +181,92 @@ test('resuming a scrolled unselected story settles visible controls but still an
     h.motion.article_parts(h.view.el);
     assert.deepEqual(h.animations, [arriving]);
 });
+
+test('opening a folder with open_feed_action=newest jumps story view instead of sliding in both handlers', () => {
+    const switch_calls = [];
+    let next_unread_story = null;
+    let page_loads = 0;
+    const context = {
+        window: { addEventListener() {} },
+        jQuery: {},
+        console: { log() {} },
+        NEWSBLUR: {
+            Views: {},
+            assets: {
+                preference: key => (key === 'open_feed_action' ? 'newest' : false),
+                view_setting: (feed_id, setting) => {
+                    if (setting === 'layout') return 'split';
+                    return feed_id === 42 ? 'feed' : 'text';
+                },
+                stories: {
+                    no_more_stories: false,
+                    get_next_unread_story: () => next_unread_story
+                }
+            },
+            reader: {
+                active_feed: 'river:Tech',
+                active_story: null,
+                story_view: 'text',
+                flags: {},
+                set_correct_story_view_for_feed() {},
+                switch_to_correct_view(options) { switch_calls.push({ method: 'switch_to_correct_view', options }); },
+                switch_taskbar_view(view, options) { switch_calls.push({ method: 'switch_taskbar_view', view, options }); }
+            }
+        },
+        Backbone: {
+            Router: { extend: definition => definition },
+            View: { extend: definition => definition }
+        },
+        _: { template: () => () => '', bind: (fn, owner) => fn.bind(owner), contains: (list, item) => list.includes(item) },
+        gettext: text => text
+    };
+    vm.runInNewContext(fs.readFileSync('media/js/newsblur/reader/reader.js', 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync('media/js/newsblur/views/story_title_view.js', 'utf8'), context);
+    vm.runInNewContext(fs.readFileSync('media/js/newsblur/views/story_list_view.js', 'utf8'), context);
+
+    const title_view = Object.create(context.NEWSBLUR.Views.StoryTitleView);
+    const list_view = Object.create(context.NEWSBLUR.Views.StoryListView);
+    const make_story = feed_id => ({
+        get: key => (key === 'story_feed_id' ? feed_id : undefined),
+        set(key, value, options) {
+            if (key === 'selected') {
+                title_view.switch_story_view(this, value, options);
+                list_view.switch_story_view(this, value, options);
+            }
+        }
+    });
+    const reader = Object.create(context.NEWSBLUR.Reader);
+    reader.model = context.NEWSBLUR.assets;
+    reader.active_feed = 'river:Tech';
+    reader.active_story = null;
+    reader.flags = { feed_list_showing_starred: false };
+    reader.counts = { find_next_unread_on_page_of_feed_stories_load: 0 };
+    reader.constants = { FIND_NEXT_UNREAD_STORY_TRIES: 5 };
+    reader.get_total_unread_count = () => 3;
+    reader.load_page_of_feed_stories = () => { page_loads += 1; };
+
+    // First page has an unread story in Feed view while the folder is in Text view.
+    next_unread_story = make_story(42);
+    reader.find_story_with_action_preference_on_open_feed();
+    assert.equal(switch_calls.length, 4);
+    assert.ok(switch_calls.every(call => call.options && call.options.slide === false),
+        'Automatic selection on folder open must pass slide: false in both title and list handlers');
+
+    // Multi-page search started by opening a folder stays non-sliding when page 2 arrives.
+    switch_calls.length = 0;
+    next_unread_story = null;
+    reader.find_story_with_action_preference_on_open_feed();
+    assert.equal(page_loads, 1);
+    next_unread_story = make_story(42);
+    reader.show_next_unread_story(true);
+    assert.equal(switch_calls.length, 4);
+    assert.ok(switch_calls.every(call => call.options && call.options.slide === false),
+        'Continuation of automatic unread search across page load must keep slide: false');
+
+    // Manual selection still slides across to the story site's view.
+    switch_calls.length = 0;
+    reader.show_next_unread_story();
+    assert.equal(switch_calls.length, 4);
+    assert.ok(switch_calls.every(call => call.options && call.options.slide === true),
+        'Manual unread selection must still slide the story pane');
+});

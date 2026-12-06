@@ -573,14 +573,17 @@ body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not
 }
 
 .unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span,
-.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span {
+.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span,
+.unread_view_starred :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span {
     display: none;
 }
 
 .unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-positive,
 .unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-negative,
-.unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > span,
-.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > span {
+.unread_view_starred :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-starred,
+.unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-neutral,
+.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-neutral,
+.unread_view_starred :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.unread_starred):not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-neutral {
     display: inline;
 }
 
