@@ -1069,7 +1069,7 @@ class Test_XAutoActivateConcurrency(TransactionTestCase):
             if worker1_tid and tid == worker1_tid[0]:
                 if not first_holding_lock.is_set():
                     first_holding_lock.set()
-                    release_first.wait(timeout=5)
+                    release_first.wait()
             else:
                 second_in_loop.set()
             return real_is_x_user_address(address)
@@ -1130,9 +1130,9 @@ class Test_XAutoActivateConcurrency(TransactionTestCase):
                 self.assertFalse(second_in_loop.is_set())
             finally:
                 release_first.set()
-            t1.join(timeout=10)
-            if t2.ident is not None:
-                t2.join(timeout=10)
+                t1.join(timeout=10)
+                if t2.ident is not None:
+                    t2.join(timeout=10)
 
         self.assertEqual(errors, [])
         self.assertFalse(t1.is_alive() or t2.is_alive())

@@ -3599,8 +3599,8 @@ class UserSubscriptionFolders(models.Model):
                 feed.count_subscribers()
             except Exception as exc:
                 logging.error(
-                    " ---> Failed to recount subscribers for feed %s during auto_activate for %s: %s"
-                    % (feed.pk, self.user.username, exc)
+                    " ---> Failed to recount subscribers for feed %s during auto_activate for user %s: %s"
+                    % (feed.pk, self.user_id, exc)
                 )
 
 
