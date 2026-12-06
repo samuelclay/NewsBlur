@@ -46,6 +46,8 @@
 // indent (Tree's guides, Cards' edges).
 @property (nonatomic) UIColor *siteColor;
 @property (assign, nonatomic) BOOL inCard;
+// FeedTableCell.h: the last site showing in a card (FeedListLayout.swift) draws the card's rounded foot.
+@property (assign, nonatomic) BOOL closesCard;
 @property (assign, nonatomic) CGFloat contentIndent;
 
 - (void)setupGestures;

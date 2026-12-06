@@ -262,6 +262,11 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         CGFloat margin = FeedListLayout.cardMargin;
         CGRect card = CGRectMake(outerRect.origin.x + margin + 0.5, (folderDepth == 0 ? 0.5 : -FeedListLayout.cardRadius),
                                  outerRect.size.width - margin * 2 - 1, outerRect.size.height + FeedListLayout.cardRadius * 2);
+        // With no site showing under it (a collapsed folder, or one the filter has emptied) the heading is
+        // also the card's foot, so the card ends where the heading does.
+        if ([self.appDelegate.feedsViewController headingClosesCardInSection:section]) {
+            card.size.height = CGRectGetMaxY(headerBounds) - 0.5 - card.origin.y;
+        }
         UIBezierPath *cardPath = [UIBezierPath bezierPathWithRoundedRect:card cornerRadius:FeedListLayout.cardRadius];
         CGContextSaveGState(context);
         CGContextClipToRect(context, headerBounds);

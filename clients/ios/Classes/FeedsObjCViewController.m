@@ -2975,6 +2975,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     // color, and whether it is inside one of Cards' cards, which only the reader's own folders are.
     cell.siteColor = (isSocial || isSaved) ? nil : [FeedListLayout siteColorForHex:[feed[@"favicon_color"] isKindOfClass:[NSString class]] ? feed[@"favicon_color"] : nil];
     cell.inCard = !isTopLevel && indexPath.section > NewsBlurTopSectionAllStories && [FeedListLayout isUserFolder:folderName];
+    cell.closesCard = cell.inCard && [self sectionClosesCard:indexPath.section] &&
+        indexPath.row == [self lastShowingRowInSection:indexPath.section];
     
     [cell setupGestures];
     
@@ -3183,8 +3185,9 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 // FeedsObjCViewController.m: Cards (FeedListLayout.swift). A top folder and the folders inside it are one card,
-// which FolderTitleView.m opens and FeedTableCell.m carries down beside each site. The card is closed under the
-// last section that belongs to the top folder, by that section's footer.
+// which FolderTitleView.m opens and FeedTableCell.m carries down beside each site. The card is closed in the
+// last section that belongs to the top folder, by its last showing site or else its heading; that section's
+// footer is the gap before the next card.
 - (BOOL)sectionClosesCard:(NSInteger)section {
     NSArray *folders = appDelegate.dictFoldersArray;
     if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
@@ -3200,6 +3203,22 @@ static BOOL NBBoolPreferenceValue(id value) {
         if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) return YES;
     }
     return NO;
+}
+
+// FeedsObjCViewController.m: the last row of a section that has any height (a collapsed folder's and a
+// filtered site's rows have none), or -1. In Cards that row draws the card's foot (FeedTableCell.m); with no
+// such row the folder's heading closes the card itself (FolderTitleView.m).
+- (NSInteger)lastShowingRowInSection:(NSInteger)section {
+    NSInteger rowCount = [self tableView:self.feedTitlesTable numberOfRowsInSection:section];
+    for (NSInteger row = rowCount - 1; row >= 0; row--) {
+        NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:section];
+        if ([self tableView:self.feedTitlesTable heightForRowAtIndexPath:indexPath] > 0.01f) return row;
+    }
+    return -1;
+}
+
+- (BOOL)headingClosesCardInSection:(NSInteger)section {
+    return [self sectionClosesCard:section] && [self lastShowingRowInSection:section] < 0;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {

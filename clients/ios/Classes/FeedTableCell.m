@@ -253,11 +253,28 @@ static UIFont *textFont = nil;
     if ([FeedListLayout isCards] && cell.inCard) {
         CGFloat margin = FeedListLayout.cardMargin;
         CGRect card = CGRectMake(rowRect.origin.x + margin, rowRect.origin.y - 1, rowRect.size.width - margin * 2, rowRect.size.height + 2);
-        [FeedListLayout.paperColor setFill];
-        CGContextFillRect(context, card);
-        [FeedListLayout.ruleColor setFill];
-        CGContextFillRect(context, CGRectMake(CGRectGetMinX(card), rowRect.origin.y, 1, rowRect.size.height));
-        CGContextFillRect(context, CGRectMake(CGRectGetMaxX(card) - 1, rowRect.origin.y, 1, rowRect.size.height));
+        if (cell.closesCard) {
+            // FeedTableCell.m: the last site showing in a card is the card's rounded foot, so the card ends
+            // where its last row does and has no more room at the bottom than at the top.
+            CGFloat radius = FeedListLayout.cardRadius;
+            CGRect foot = CGRectMake(CGRectGetMinX(card) + 0.5, rowRect.origin.y - radius * 2,
+                                     card.size.width - 1, rowRect.size.height + radius * 2 - 0.5);
+            UIBezierPath *footPath = [UIBezierPath bezierPathWithRoundedRect:foot cornerRadius:radius];
+            CGContextSaveGState(context);
+            CGContextClipToRect(context, rowRect);
+            [FeedListLayout.paperColor setFill];
+            [footPath fill];
+            [FeedListLayout.ruleColor setStroke];
+            footPath.lineWidth = 1;
+            [footPath stroke];
+            CGContextRestoreGState(context);
+        } else {
+            [FeedListLayout.paperColor setFill];
+            CGContextFillRect(context, card);
+            [FeedListLayout.ruleColor setFill];
+            CGContextFillRect(context, CGRectMake(CGRectGetMinX(card), rowRect.origin.y, 1, rowRect.size.height));
+            CGContextFillRect(context, CGRectMake(CGRectGetMaxX(card) - 1, rowRect.origin.y, 1, rowRect.size.height));
+        }
         leadInset += margin;
         trailInset += margin;
     } else if ([FeedListLayout isCards] && !cell.isSocial) {

@@ -94,11 +94,10 @@ final class FeedListLayout: NSObject {
         }
     }
 
-    /// The margin between a card and the edge of the list, and the height of the piece that closes a card
-    /// under its last site, with the gap to the next card.
+    /// The margin between a card and the edge of the list, and the gap left under a card before the next.
     static let cardMargin: CGFloat = 8
     static let cardRadius: CGFloat = 11
-    static let cardFootHeight: CGFloat = 19
+    static let cardFootHeight: CGFloat = 8
 
     /// Whether a section of the feed list is one of the reader's own folders. Only those are cards, lose
     /// their icon or get a disclosure arrow; All Site Stories, Saved Stories and the rest keep their rows.
@@ -197,8 +196,10 @@ final class FeedListLayout: NSObject {
     }
 }
 
-/// The piece that closes a card under its last site in the Cards layout: the card's rounded foot, then the gap
-/// to the next card. FeedsObjCViewController.m gives it to the table as the footer of a top folder's last section.
+/// The gap under a card in the Cards layout. The card itself is closed by its last site (FeedTableCell.m) or,
+/// when no site is showing, by its heading (FolderTitleView.m), so a card has no more room under its last row
+/// than above its first. FeedsObjCViewController.m gives this to the table as the footer of a top folder's
+/// last section.
 final class FeedListCardFootView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -210,23 +211,5 @@ final class FeedListCardFootView: UIView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override func draw(_ rect: CGRect) {
-        #if targetEnvironment(macCatalyst)
-        // FeedListLayout.swift: the Mac's sidebar rows sit inside an outer margin (MacReaderChrome.swift).
-        let outer = MacSidebarLayout.contentRect(for: self, bounds: bounds)
-        #else
-        let outer = bounds
-        #endif
-        let radius = FeedListLayout.cardRadius
-        let card = CGRect(x: outer.minX + FeedListLayout.cardMargin + 0.5, y: -radius,
-                          width: outer.width - FeedListLayout.cardMargin * 2 - 1, height: radius * 2 - 0.5)
-        let path = UIBezierPath(roundedRect: card, cornerRadius: radius)
-        FeedListLayout.paperColor.setFill()
-        path.fill()
-        FeedListLayout.ruleColor.setStroke()
-        path.lineWidth = 1
-        path.stroke()
     }
 }

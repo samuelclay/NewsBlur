@@ -189,4 +189,8 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)hideNotifier;
 
 - (void)highlightDiscoverySelection;
+// FeedsObjCViewController.h: Cards (FeedListLayout.swift). Whether a folder's heading is also its card's foot,
+// because no site is showing under it (FolderTitleView.m).
+- (BOOL)headingClosesCardInSection:(NSInteger)section;
+
 @end
