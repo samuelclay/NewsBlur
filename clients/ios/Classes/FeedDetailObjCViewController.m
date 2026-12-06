@@ -1196,11 +1196,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
 
     // FeedDetailObjCViewController.m: the bar lays right items out from the right edge and left items from the left,
-    // so each order keeps Style on the left of the gear.
-    NSArray *rightItems = sidebarButton ? @[sidebarButton, settingsBarButton, self.styleBarButton]
-                                        : @[settingsBarButton, self.styleBarButton];
-    NSArray *items = sidebarButton ? @[sidebarButton, self.styleBarButton, settingsBarButton]
-                                   : @[self.styleBarButton, settingsBarButton];
+    // so each order keeps Style on the left of the gear. Skip nil items when called before viewDidLoad builds them.
+    NSMutableArray *rightItems = [NSMutableArray arrayWithCapacity:3];
+    if (sidebarButton) [rightItems addObject:sidebarButton];
+    if (settingsBarButton) [rightItems addObject:settingsBarButton];
+    if (self.styleBarButton) [rightItems addObject:self.styleBarButton];
+
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:3];
+    if (sidebarButton) [items addObject:sidebarButton];
+    if (self.styleBarButton) [items addObject:self.styleBarButton];
+    if (settingsBarButton) [items addObject:settingsBarButton];
     NSArray *storiesItems = storiesSidebarButton ? @[storiesSidebarButton] : nil;
 
     if (appDelegate.detailViewController.isDuoFullscreenReader) {
@@ -1224,7 +1229,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.duoFullscreenFeedsButton.target = appDelegate.detailViewController;
         self.navigationItem.leftItemsSupplementBackButton = NO;
         self.navigationItem.leftBarButtonItems = @[self.duoFullscreenFeedsButton];
-        self.navigationItem.rightBarButtonItems = settingsBarButton ? @[settingsBarButton, self.styleBarButton] : nil;
+        NSMutableArray *duoRightItems = [NSMutableArray arrayWithCapacity:2];
+        if (settingsBarButton) [duoRightItems addObject:settingsBarButton];
+        if (self.styleBarButton) [duoRightItems addObject:self.styleBarButton];
+        self.navigationItem.rightBarButtonItems = duoRightItems.count ? duoRightItems : nil;
         return;
     }
 

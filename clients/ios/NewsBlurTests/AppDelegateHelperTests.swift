@@ -611,7 +611,24 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
         controller.feedViewToolbar.frame = CGRect(x: leading, y: 0, width: 375 - leading - trailing, height: 48)
         controller.layout(for: .portrait)
         let control = try XCTUnwrap(controller.intelligenceControl)
-        // AppDelegateHelperTests.swift requires the original text-bearing images at iPhone SE width.
+        // AppDelegateHelperTests.swift: with the three-button toolbar (add, Style, settings), iPhone SE uses
+        // compact accessible icons sized inside the remaining width, while a wide toolbar restores full labels.
+        let toolbarWidth = controller.feedViewToolbar.bounds.width
+        let expectedCompactWidth: CGFloat
+        if #available(iOS 27.0, *) {
+            expectedCompactWidth = 40 * (min(165, max(0, toolbarWidth - 200)) / 165)
+        } else if #available(iOS 26.0, *) {
+            expectedCompactWidth = 40 * (max(120, min(165, toolbarWidth - 217)) / 165)
+        } else {
+            expectedCompactWidth = 40
+        }
+        for (index, label) in [(1, "Unread"), (2, "Focus"), (3, "Saved")] {
+            XCTAssertEqual(control.widthForSegment(at: index), expectedCompactWidth, accuracy: 0.01)
+            XCTAssertGreaterThanOrEqual(control.widthForSegment(at: index), 34)
+            XCTAssertEqual(control.imageForSegment(at: index)?.accessibilityLabel, label)
+        }
+        controller.feedViewToolbar.frame = CGRect(x: 0, y: 0, width: 430, height: 48)
+        controller.layout(for: .portrait)
         XCTAssertEqual(control.widthForSegment(at: 1), 68)
         XCTAssertEqual(control.widthForSegment(at: 2), 62)
         XCTAssertEqual(control.widthForSegment(at: 3), 60)
@@ -745,20 +762,34 @@ final class AppDelegateHelperTests: XCTestCase {
         controller.addBarButton = UIBarButtonItem(barButtonSystemItem: .add, target: nil, action: nil)
         controller.settingsBarButton = UIBarButtonItem(title: "Settings", style: .plain, target: nil, action: nil)
 
-        // AppDelegateHelperTests.swift covers ClayPad's sidebar, ClayPhone, and a wider phone in both directions.
-        for width: CGFloat in [288, 359, 374, 288] {
+        // AppDelegateHelperTests.swift covers ClayPad's sidebar, ClayPhone, a wider phone, and a full-label bar
+        // in both directions alongside the three toolbar buttons (add, Style, settings).
+        for width: CGFloat in [288, 359, 374, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
+            let minSegmentWidth: CGFloat
             if #available(iOS 27.0, *) {
-                XCTAssertLessThanOrEqual(segmentWidth, width - 144 + 0.01)
-                XCTAssertEqual(segmentWidth, width >= 374 ? 230 : min(165, width - 144), accuracy: 0.01)
+                let available = max(0, width - 200)
+                XCTAssertLessThanOrEqual(segmentWidth, available + 0.01)
+                XCTAssertEqual(segmentWidth, available >= 230 ? 230 : min(165, available), accuracy: 0.01)
+                minSegmentWidth = available >= 230 ? 40 : 40 * (min(165, available) / 165)
+            } else if #available(iOS 26.0, *) {
+                let expected: CGFloat = width >= 396 ? 230 : max(120, min(165, width - 217))
+                XCTAssertEqual(segmentWidth, expected, accuracy: 0.01)
+                minSegmentWidth = width >= 359 ? 34 : 29
             } else {
-                XCTAssertEqual(segmentWidth, width < 352 ? 165 : 230, accuracy: 0.01)
+                XCTAssertEqual(segmentWidth, width < 396 ? 165 : 230, accuracy: 0.01)
+                minSegmentWidth = 40
+            }
+            if width >= 430 {
+                XCTAssertEqual(intelligence.widthForSegment(at: 1), 68, accuracy: 0.01)
+                XCTAssertEqual(intelligence.widthForSegment(at: 2), 62, accuracy: 0.01)
+                XCTAssertEqual(intelligence.widthForSegment(at: 3), 60, accuracy: 0.01)
             }
             XCTAssertEqual(intelligence.numberOfSegments, 4)
             for index in 0..<4 {
-                XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), 34)
+                XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), minSegmentWidth - 0.01)
             }
         }
     }

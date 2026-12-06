@@ -39,12 +39,14 @@ final class StoryHeaderLayout: NSObject {
         let forms = StoryHeaderLayout.dateForms(for: date, now: Date())
         let escape = StoryHeaderLayout.escape
 
+        // StoryHeaderLayout.swift: match StoryDetailObjCViewController.m by adding dir="auto" only in RTL interfaces.
+        let dirAuto = NBLocalization.isRightToLeft ? " dir=\"auto\"" : ""
         let siteTitle = (feed?["feed_title"] as? String) ?? ""
         let hasSite = !siteTitle.isEmpty
         let icon = (favicon ?? "").isEmpty ? "" : "<img class=\"feed_favicon\" src=\"\(escape(favicon ?? ""))\" alt=\"\">"
         let siteName = river
-            ? "<a class=\"NB-feed-story-site-name\" href=\"http://ios.newsblur.com/open-site\" dir=\"auto\">\(escape(siteTitle))</a>"
-            : "<span class=\"NB-feed-story-site-name\" dir=\"auto\">\(escape(siteTitle))</span>"
+            ? "<a class=\"NB-feed-story-site-name\" href=\"http://ios.newsblur.com/open-site\"\(dirAuto)>\(escape(siteTitle))</a>"
+            : "<span class=\"NB-feed-story-site-name\"\(dirAuto)>\(escape(siteTitle))</span>"
 
         var style = ""
         if let color = StoryHeaderLayout.siteColor(feed: feed) {
@@ -69,8 +71,8 @@ final class StoryHeaderLayout: NSObject {
             let ink = (feed?["favicon_text_color"] as? String) == "black" ? "#000" : "#fff"
             band = "<div class=\"NB-feed-story-header-feed\">"
                 + "<a class=\"NB-feed-story-feed\" href=\"http://ios.newsblur.com/open-site\" style=\"color: \(ink);\">"
-                + "\(icon)<span class=\"NB-feed-story-header-title\" dir=\"auto\">\(escape(siteTitle))</span>"
-                + "<span class=\"NB-feed-story-feed-date\" dir=\"auto\">\(escape(longDate))</span>"
+                + "\(icon)<span class=\"NB-feed-story-header-title\"\(dirAuto)>\(escape(siteTitle))</span>"
+                + "<span class=\"NB-feed-story-feed-date\"\(dirAuto)>\(escape(longDate))</span>"
                 + "</a></div>"
         } else {
             band = ""
@@ -79,14 +81,14 @@ final class StoryHeaderLayout: NSObject {
         var above = "<div class=\"NB-feed-story-preface\">"
         if hasSite {
             above += "<div class=\"NB-feed-story-site\"><span class=\"NB-feed-story-site-mark\">\(icon)\(siteName)</span>"
-                + "<span class=\"NB-feed-story-site-ago\" dir=\"auto\">\(escape(forms.ago))</span></div>"
+                + "<span class=\"NB-feed-story-site-ago\"\(dirAuto)>\(escape(forms.ago))</span></div>"
         }
         let firstTag = (story["story_tags"] as? [Any])?.first as? String ?? ""
         let kicker = firstTag.isEmpty ? siteTitle : firstTag
         if !kicker.isEmpty {
-            above += "<div class=\"NB-feed-story-kicker\" dir=\"auto\">\(escape(kicker))</div>"
+            above += "<div class=\"NB-feed-story-kicker\"\(dirAuto)>\(escape(kicker))</div>"
         }
-        above += "<div class=\"NB-feed-story-leaf\" dir=\"auto\">"
+        above += "<div class=\"NB-feed-story-leaf\"\(dirAuto)>"
             + "<span class=\"NB-feed-story-leaf-month\">\(escape(forms.month))</span>"
             + "<span class=\"NB-feed-story-leaf-day\">\(escape(forms.day))</span>"
             + "<span class=\"NB-feed-story-leaf-weekday\">\(escape(forms.weekday))</span>"

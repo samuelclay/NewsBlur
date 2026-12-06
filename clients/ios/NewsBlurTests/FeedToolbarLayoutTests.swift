@@ -2486,10 +2486,32 @@ import WebKit
             controller.viewDidLayoutSubviews()
             parent.layoutIfNeeded()
             let expectedWidth: CGFloat
-            if #available(iOS 27.0, *) { expectedWidth = 375 } else { expectedWidth = 359 }
+            let expectedUnreadSegment: CGFloat
+            if #available(iOS 27.0, *) {
+                expectedWidth = 375
+                expectedUnreadSegment = 40 * (min(165, max(0, expectedWidth - 200)) / 165)
+            } else if #available(iOS 26.0, *) {
+                expectedWidth = 359
+                expectedUnreadSegment = 40 * (max(120, min(165, expectedWidth - 217)) / 165)
+            } else {
+                expectedWidth = 359
+                expectedUnreadSegment = 40
+            }
             XCTAssertEqual(toolbar.bounds.width, expectedWidth, accuracy: 0.5)
-            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68,
+            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), expectedUnreadSegment, accuracy: 0.01,
                            "Changing child margins must not change the toolbar's available width")
+        }
+        // FeedToolbarLayoutTests.swift: a wide bar also preserves the full labeled 68pt Unread segment across back margins.
+        parent.frame = CGRect(x: 0, y: 0, width: 446, height: 667)
+        navigation.view.frame = parent.frame
+        for right: CGFloat in [16, 0, 1, 1.5, 2.5, 16] {
+            parent.layoutMargins = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: right)
+            parent.setNeedsLayout()
+            parent.layoutIfNeeded()
+            controller.viewDidLayoutSubviews()
+            parent.layoutIfNeeded()
+            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68, accuracy: 0.01,
+                           "Changing child margins must keep full labels on wide toolbars")
         }
         withExtendedLifetime(navigation) {}
     }
