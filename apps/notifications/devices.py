@@ -10,10 +10,12 @@ or subscription it held is dropped. The rules, each kept here:
 - A push token is held by one document at most. A report that names a token another document holds takes it from
   that one, as a reinstall keeps its token under a new device_id, so nothing is sent to a token twice. An Apple token
   is bytes in hex and is kept in lower case, so one token is one value whatever case the app wrote it in.
-- An APNs or FCM token a report names is also taken out of every other account's lists that the iOS and Android
-  senders read (models.py MUserNotificationTokens and MUserAndroidTokens), and a forget takes the device's token out of
-  the forgetting account's own, so the senders stop sending a phone the notifications of an account it no longer
-  reports as.
+- An APNs or FCM token a device takes anew is also taken out of every other account's lists that the iOS and Android
+  senders read (models.py MUserNotificationTokens and MUserAndroidTokens). The device records that this cleanup is
+  owed in the same write that stores it, until the cleanup is done, so a report after a failed cleanup does it again.
+  A forget takes the device's token out of the forgetting account's own lists before it deletes the device, so a
+  retried forget finishes. So the senders stop sending a phone the notifications of an account it no longer reports
+  as.
 - At most MAX_DEVICES per account. A report past it drops the account's device reported longest ago.
 - A Web Push subscription is checked before it is stored (_web_subscription), so the sender never has to refuse one on
   its shape alone: its endpoint is an https address on the standard port that resolves to public addresses only.
@@ -59,6 +61,8 @@ APNS_TOKEN_PATTERN = re.compile(r"(?:[0-9A-Fa-f]{2})+")
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9._:-]+")
 BASE64URL_PATTERN = re.compile(r"[A-Za-z0-9_-]+={0,2}")
 PUSH_KINDS = {"ios": "apns", "mac": "apns", "android": "fcm", "web": "web"}
+# devices.py: set on a device that took a native token anew until the other accounts' sender lists are cleaned of it.
+CLEANUP_OWED = "token_cleanup_owed"
 
 
 def report_device(user, values):
@@ -92,26 +96,34 @@ def report_device(user, values):
         document["push_token"] = push["token"]
     if push.get("keys"):
         document["web_keys"] = push["keys"]
-    took_token = _store(device_id, document)
-    # devices.py: the other accounts' lists have no index on their tokens, so they are read only when this report
-    # changed something, never for a report that repeats what the device already held.
-    if took_token and push.get("token") and push["kind"] in ("apns", "fcm"):
+    cleanup_owed = _store(device_id, document)
+    # devices.py: the other accounts' lists have no index on their tokens, so they are read only while the device owes
+    # their cleanup (_store), never for a report that repeats what a cleaned device already held.
+    if cleanup_owed:
         _pull_native_token(push["kind"], push["token"], {"user_id": {"$ne": user.pk}})
+        MNotificationDevice._get_collection().update_one(
+            {"device_id": device_id, "user_id": user.pk, "push_token": push["token"]},
+            {"$unset": {CLEANUP_OWED: ""}},
+        )
     drop_chosen(choose_over_ceiling(user.pk, device_id))
     return _answer(device_id, document), None
 
 
 def forget_device(user, device_id):
-    """Delete `user`'s device `device_id`, as on signing out, and take its token out of `user`'s own lists the senders
-    read. Returns a refusal, or None, the same whether the device was `user`'s, another account's or none at all.
-    """
+    """Delete `user`'s device `device_id`, as on signing out, after taking its token out of `user`'s own lists the
+    senders read, so a forget that fails between the two finds the device again when it is retried. Returns a refusal,
+    or None, the same whether the device was `user`'s, another account's or none at all."""
     if not DEVICE_ID_PATTERN.fullmatch(device_id or ""):
         return INVALID_DEVICE
-    forgotten = MNotificationDevice._get_collection().find_one_and_delete(
-        {"device_id": device_id, "user_id": user.pk}, projection={"push_kind": 1, "push_token": 1}
+    collection = MNotificationDevice._get_collection()
+    forgotten = collection.find_one(
+        {"device_id": device_id, "user_id": user.pk}, {"push_kind": 1, "push_token": 1}
     )
-    if forgotten and forgotten.get("push_token") and forgotten.get("push_kind") in ("apns", "fcm"):
+    if not forgotten:
+        return None
+    if forgotten.get("push_token") and forgotten.get("push_kind") in ("apns", "fcm"):
         _pull_native_token(forgotten["push_kind"], forgotten["push_token"], {"user_id": user.pk})
+    collection.delete_one({"_id": forgotten["_id"], "user_id": user.pk})
     return None
 
 
@@ -205,45 +217,61 @@ def _store(device_id, document):
     """Write `document` as the device `device_id`: over the same account's own, keeping what the senders recorded on
     it, or in place of another account's, keeping nothing of it. A token it names is taken from any other device first.
     Each write names what it read, so a report from another account meanwhile, or another device taking the same
-    token, makes it read again. A device that keeps losing raises, as a fault. Returns whether the device took its
-    token anew: it is new, it moved from another account, or it holds a token it did not hold before."""
+    token, makes it read again. A device that keeps losing raises, as a fault.
+
+    A device that takes an APNs or FCM token anew (it is new, it moved from another account, or it holds a token it did
+    not hold before) owes the cleanup of the other accounts' sender lists, and records that in the same write that
+    stores it (CLEANUP_OWED), until report_device clears it after the cleanup. Returns whether the cleanup is owed now:
+    taken anew by this report, or still owed from an earlier one whose cleanup failed."""
     collection = MNotificationDevice._get_collection()
     token = document.get("push_token")
+    native = bool(token) and document["push_kind"] in ("apns", "fcm")
     for _ in range(REPORT_ATTEMPTS):
         if token:
             collection.update_many(
                 {"push_token": token, "device_id": {"$ne": device_id}},
-                {"$set": {"push_kind": "none"}, "$unset": {"push_token": "", "web_keys": ""}},
+                {
+                    "$set": {"push_kind": "none"},
+                    "$unset": {"push_token": "", "web_keys": "", CLEANUP_OWED: ""},
+                },
             )
-        held = collection.find_one({"device_id": device_id}, {"user_id": 1, "push_token": 1})
+        held = collection.find_one({"device_id": device_id}, {"user_id": 1, "push_token": 1, CLEANUP_OWED: 1})
+        owed = native and (
+            held is None
+            or held.get("user_id") != document["user_id"]
+            or held.get("push_token") != token
+            or bool(held.get(CLEANUP_OWED))
+        )
+        written = dict(document, **{CLEANUP_OWED: True}) if owed else document
         try:
             if held is None:
-                collection.insert_one(dict(document, device_id=device_id))
-                return True
+                collection.insert_one(dict(written, device_id=device_id))
+                return owed
             if held.get("user_id") == document["user_id"]:
-                unset = {field: "" for field in ("push_token", "web_keys") if field not in document}
-                update = {"$set": document}
+                unset = {
+                    field: "" for field in ("push_token", "web_keys", CLEANUP_OWED) if field not in written
+                }
+                update = {"$set": written}
                 if unset:
                     update["$unset"] = unset
                 result = collection.update_one({"_id": held["_id"], "user_id": document["user_id"]}, update)
             else:
                 result = collection.replace_one(
-                    {"_id": held["_id"], "user_id": held.get("user_id")}, dict(document, device_id=device_id)
+                    {"_id": held["_id"], "user_id": held.get("user_id")}, dict(written, device_id=device_id)
                 )
         except DuplicateKeyError:
             continue
         if result.matched_count:
-            return held.get("user_id") != document["user_id"] or held.get("push_token") != token
+            return owed
     raise RuntimeError("Device %s could not be stored after %s attempts" % (device_id, REPORT_ATTEMPTS))
 
 
 def _pull_native_token(kind, token, accounts):
     """Take an APNs or FCM token out of the lists the iOS and Android senders read (models.py MUserNotificationTokens
     and MUserAndroidTokens) of the accounts the filter `accounts` names. Those lists keep an Apple token as the app sent
-    it, so it is matched in the two spellings an app writes, all lower case and all upper case, as exact values. Only
-    the values of the lists change."""
+    it, in any case, so it is matched without regard to case. Only the values of the lists change."""
     if kind == "apns":
-        same_token = {"$in": [token.lower(), token.upper()]}
+        same_token = {"$regex": "^%s$" % re.escape(token), "$options": "i"}
         MUserNotificationTokens._get_collection().update_many(
             dict(accounts, ios_tokens=same_token), {"$pull": {"ios_tokens": same_token}}
         )

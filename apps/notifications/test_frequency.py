@@ -12,7 +12,13 @@ Ways this can fail, listed before the code:
 - a classifier notification is delayed, dropped, or repeated in the summary;
 - a channel turned off, or a setting removed, before the window ends is still sent;
 - two runs of the task, or a run after one that died, send one summary twice, or one that died loses it;
-- an email summary counts more than once against the day's email limit."""
+- an email summary counts more than once against the day's email limit;
+- a story that arrives after a run died is sent in the dead run's batch, or removed unsent;
+- a story a classifier notification sent early in a daily window is in the window's late summary;
+- a story claimed by another notification meanwhile is in a summary, or one a summary sent is sent again;
+- a pair is leased from when its run started, or a run that lost a pair's lease finishes it;
+- one pair's failure stops the run, or loses that pair;
+- a summary nothing was handed over for opens a window that holds the next story."""
 
 import datetime
 
@@ -21,6 +27,7 @@ from django.conf import settings
 from django.core import mail
 from django.test import TestCase
 
+from apps.notifications import frequency
 from apps.notifications.models import (
     MUserClassifierNotification,
     MUserFeedNotification,
@@ -253,6 +260,7 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         self.assertEqual(self.sent_before_dying(), ["browser: 2 new stories"])
 
         self.assertEqual(self.flush(minutes=10), {})
+        self.let_claims_run_out(self.solo)
         self.assertEqual(
             self.flush(minutes=25), {"solo": ["android: 2 new, newest Hail", "iphone: 2 new stories"]}
         )
@@ -275,3 +283,159 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         self.assertEqual(self.flush(minutes=61), {"solo": ["email: weather: 3 new stories"]})
 
         self.assertEqual(int(statistics.hget(emails_sent_key, self.solo.pk) or 0) - before, 1)
+
+    def test_a_story_that_arrives_after_a_run_died_waits_for_the_next_summary(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web", "ios")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+        send_summary_ios = MUserFeedNotification.send_summary_ios
+
+        def dying(sender, *args, **kwargs):
+            # test_frequency.py: the worker stops as it starts the iPhone summary, after the browser's, and only once.
+            if not sender.is_ios:
+                return send_summary_ios(sender, *args, **kwargs)
+            MUserFeedNotification.send_summary_ios = send_summary_ios
+            raise SystemExit("worker stopped")
+
+        self.patch(MUserFeedNotification, "send_summary_ios", new=dying)
+        with self.assertRaises(SystemExit):
+            self.flush(minutes=61)
+        self.assertEqual(self.arrive(self.weather, "Fog"), {})
+        self.let_claims_run_out(self.solo)
+
+        self.assertEqual(self.flush(minutes=31), {"solo": ["iphone: 2 new stories"]})
+        self.assertEqual(self.flush(minutes=61), {"solo": ["browser: Fog", "iphone: Fog"]})
+
+    def test_a_story_a_classifier_sent_early_in_a_daily_window_stays_out_of_its_late_summary(self):
+        self.set_frequency(self.solo, self.weather, "hour_24", "web")
+        MUserClassifierNotification.objects.create(
+            user_id=self.solo.pk,
+            classifier_type="title",
+            classifier_value="Storm",
+            scope="feed",
+            feed_id=self.weather.pk,
+            is_web=True,
+        )
+        self.arrive(self.weather, "Rain")
+        self.assertEqual(
+            self.arrive(self.weather, "Storm warning", "Calm"), {"solo": ["browser: Storm warning"]}
+        )
+
+        # test_frequency.py: the run comes 30 minutes after the daily window ends.
+        self.age_marks(self.solo, (24 * 60 + 30) * 60)
+
+        self.assertEqual(self.flush(minutes=24 * 60 + 30), {"solo": ["browser: Calm"]})
+
+    def test_a_summary_leaves_out_a_story_claimed_meanwhile_and_marks_the_stories_it_sent(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail", "Fog")
+        unread_stories = frequency._unread_stories
+
+        def read_then_claimed_elsewhere(recipient, hashes):
+            # test_frequency.py: a classifier notification claims Fog on the browser after the summary read it.
+            stories = unread_stories(recipient, hashes)
+            MUserClassifierNotification.claim_story_channels(
+                self.solo.pk, self.stories["Fog"].story_hash, is_web=True
+            )
+            return stories
+
+        self.patch(frequency, "_unread_stories", new=read_then_claimed_elsewhere)
+
+        self.assertEqual(self.flush(minutes=61), {"solo": ["browser: 2 new stories"]})
+
+        MUserClassifierNotification.objects.create(
+            user_id=self.solo.pk,
+            classifier_type="title",
+            classifier_value="Wind",
+            scope="feed",
+            feed_id=self.weather.pk,
+            is_web=True,
+        )
+        self.assertEqual(
+            self.sending(
+                lambda: MUserClassifierNotification.push_classifier_notifications(self.weather.pk, 3)
+            ),
+            {},
+        )
+
+    def test_each_pair_is_leased_from_when_it_is_taken(self):
+        desk = self.site("solo-desk")
+        self.follow(self.solo, desk)
+        self.set_frequency(self.solo, self.weather, "hour_1", "ios")
+        self.set_frequency(self.solo, desk, "hour_1", "ios")
+        self.arrive(self.weather, "Rain")
+        self.clock += 60
+        self.arrive(desk, "Desk memo")
+        self.arrive(self.weather, "Wind", "Hail")
+        self.arrive(desk, "Desk lunch", "Desk meeting")
+
+        def slow_first_pair():
+            # test_frequency.py: the first pair's push takes past the lease, and a second run starts during the
+            # next pair's push.
+            self.clock += (frequency.LEASE_SECONDS // 60 + 1) * 60
+            self.on_push = FlushHeldNotifications
+
+        self.on_push = slow_first_pair
+
+        self.assertEqual(self.flush(minutes=61), {"solo": ["iphone: 2 new stories", "iphone: 2 new stories"]})
+        # test_frequency.py: the run that sent the desk's summary also finished it, so its next window holds this.
+        self.assertEqual(self.arrive(desk, "Desk party"), {})
+
+    def test_only_the_run_that_holds_a_pairs_lease_finishes_it(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+        self.clock += 61 * 60
+        pair = frequency.pair_name(self.solo.pk, self.weather.pk, self.solo.pk)
+        first_token = frequency.take_pair(self.r, pair)[0]
+        self.clock += (frequency.LEASE_SECONDS // 60 + 1) * 60
+        second_token = frequency.take_pair(self.r, pair)[0]
+
+        self.assertFalse(frequency.finish_pair(self.r, pair, first_token, True, 60 * 60))
+
+        self.assertEqual(self.r.get(frequency.lease_key(pair)), second_token)
+        self.assertEqual(self.r.zcard(frequency.taking_key(pair)), 2)
+        self.assertTrue(frequency.finish_pair(self.r, pair, second_token, True, 60 * 60))
+
+    def test_a_pair_whose_sending_fails_is_tried_again_later_and_the_run_goes_on(self):
+        desk = self.site("solo-desk")
+        self.follow(self.solo, desk)
+        self.set_frequency(self.solo, self.weather, "hour_1", "email", "web")
+        self.set_frequency(self.solo, desk, "hour_1", "email", "web")
+        self.arrive(self.weather, "Rain")
+        self.clock += 60
+        self.arrive(desk, "Desk memo")
+        self.arrive(self.weather, "Wind", "Hail")
+        self.arrive(desk, "Desk lunch", "Desk meeting")
+        send_summary_email = MUserFeedNotification.send_summary_email
+
+        def failing_once(sender, *args, **kwargs):
+            MUserFeedNotification.send_summary_email = send_summary_email
+            raise RuntimeError("the mail server went away")
+
+        self.patch(MUserFeedNotification, "send_summary_email", new=failing_once)
+
+        self.assertEqual(
+            self.flush(minutes=61), {"solo": ["browser: 2 new stories", "email: solo-desk: 2 new stories"]}
+        )
+        self.let_claims_run_out(self.solo)
+        self.assertEqual(
+            self.flush(minutes=frequency.LEASE_SECONDS // 60 + 1),
+            {"solo": ["browser: 2 new stories", "email: weather: 2 new stories"]},
+        )
+
+    def test_a_summary_no_channel_handed_over_opens_no_window(self):
+        self.set_frequency(self.solo, self.weather, "hour_24", "email")
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        emails_sent_key = "emails_sent:%s" % datetime.datetime.now().strftime("%Y%m%d")
+        statistics.hset(emails_sent_key, self.solo.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+
+        self.assertEqual(self.flush(minutes=24 * 60 + 1), {})
+
+        # test_frequency.py: an hour later, a new day, with the day's emails counted afresh.
+        statistics.hdel(emails_sent_key, self.solo.pk)
+        self.clock += 60 * 60
+        self.assertEqual(self.arrive(self.weather, "Fog"), {"solo": ["email: weather: Fog"]})

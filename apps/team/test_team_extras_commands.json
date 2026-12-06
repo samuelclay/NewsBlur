@@ -1985,21 +1985,21 @@
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:c91468:email",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:c91468:web",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:c91468:android",
-     "86400",
+     "261000",
      "1"
     ],
     [
@@ -2058,21 +2058,21 @@
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:13a841:email",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:13a841:web",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-archive:feed:near-archive:13a841:android",
-     "86400",
+     "261000",
      "1"
     ]
    ],
@@ -4220,21 +4220,21 @@
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ccbd37:email",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ccbd37:web",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ccbd37:android",
-     "86400",
+     "261000",
      "1"
     ],
     [
@@ -4293,21 +4293,21 @@
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ef6179:email",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ef6179:web",
-     "86400",
+     "261000",
      "1"
     ],
     [
      "db1",
      "SETEX",
      "story_notified:user:solo-pro:feed:near-pro:ef6179:android",
-     "86400",
+     "261000",
      "1"
     ]
    ],

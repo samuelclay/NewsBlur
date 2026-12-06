@@ -15,7 +15,9 @@ The ways the team's notification budget (apps/notifications/budget.py) can fail,
 - a team's emails pass the team's pool, or stop its pushes;
 - a person at their own email limit uses up the team's pool, or a team email is not counted against its
   recipient's own limit;
-- a large team's story is sent in one task, or a sub task or its parent run twice send a recipient a story twice."""
+- a large team's story is sent in one task, or a sub task or its parent run twice send a recipient a story twice;
+- a sub task sends to someone the setting no longer reaches, or a batch the broker did not take is lost;
+- a refused team email uses up room the pool gains later, or a story that reached nobody uses a slot of the hour."""
 
 import datetime
 import time
@@ -26,6 +28,7 @@ import redis
 from django.conf import settings
 from django.core import mail
 from django.test import TestCase
+from kombu.exceptions import OperationalError
 
 from apps.notifications import budget, frequency
 from apps.notifications import models as notification_models
@@ -38,7 +41,7 @@ from apps.notifications.models import (
 from apps.notifications.tasks import FlushHeldNotifications, SendTeamNotifications
 from apps.profile.models import Profile
 from apps.social.models import MSocialServices
-from apps.team.models import TeamFolder, TeamMember
+from apps.team.models import Team, TeamFolder, TeamFolderMember, TeamMember
 from apps.team.sites import remove_team_site
 from apps.team.test_team_saves import TeamSavesMixin
 
@@ -285,9 +288,32 @@ class FrequencyMixin(TeamNotificationsMixin):
     def held_keys(self, user):
         """What is held for the person: held stories, their count, a run's finished channels and pending summaries."""
         held = self.r.keys("notify_held*:%s:*" % user.pk) + self.r.keys("notify_flush_done:%s:*" % user.pk)
+        held += self.r.keys("notify_taking*:%s:*" % user.pk)
         return held + [
             pair for pair in self.r.zrange(frequency.FLUSH_KEY, 0, -1) if pair.startswith("%s:" % user.pk)
         ]
+
+    def age_marks(self, user, seconds):
+        """The person's claims and marks of the tests' stories, as they stand so many seconds later: each lives that
+        much less, and one whose time has run out is gone, which the tests' clock cannot make Redis do."""
+        for story_hash in self.titles:
+            for channel in ("email", "web", "ios", "android"):
+                key = MUserClassifierNotification.story_sent_key(user.pk, story_hash, channel)
+                left = self.r.ttl(key)
+                if left > seconds:
+                    self.r.expire(key, left - seconds)
+                elif left >= 0:
+                    self.r.delete(key)
+
+    def let_claims_run_out(self, user):
+        """The claims of the tests' stories that a run which died left on the person's channels, run out as they do
+        after models.py story_claim_ttl, which the tests' clock cannot make Redis do. A mark of a sent story stays.
+        """
+        for story_hash in self.titles:
+            for channel in ("email", "web", "ios", "android"):
+                key = MUserClassifierNotification.story_sent_key(user.pk, story_hash, channel)
+                if self.r.get(key) == "sending":
+                    self.r.delete(key)
 
 
 class Test_TeamNotificationSettings(TeamNotificationsMixin, TestCase):
@@ -567,3 +593,66 @@ class Test_TeamNotificationBudget(FrequencyMixin, TestCase):
 
         self.assertEqual(sent, {username: ["browser: Harbor fair"] for username in self.everyone})
         self.assertEqual((again, queued), ({}, []))
+
+    def test_a_sub_task_sends_only_to_those_the_setting_still_reaches_when_it_runs(self):
+        queued = self.queue_sub_tasks()
+        ferry = self.site("ferry")
+        ferries = self.team_folder("Ferries", audience=[self.marta, self.rosa, self.tomas], feeds=[ferry])
+        self.set_frequency(self.rosa, ferry, "immediately", "web")
+        self.arrive(ferry, "Ferry schedule")
+
+        # test_team_notifications.py: while the sub tasks wait, tomas leaves the team and rosa the folder.
+        self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=self.tomas.pk)
+        TeamFolderMember.objects.filter(team_folder=ferries, user=self.rosa).delete()
+        Team.bump_folders_version(self.team.pk)
+
+        self.assertEqual(
+            self.sending(lambda: [SendTeamNotifications(*args) for args in queued]),
+            {"owner": ["browser: Ferry schedule"], "marta": ["browser: Ferry schedule"]},
+        )
+
+    def test_a_batch_the_broker_did_not_take_is_sent_in_place_and_nobody_twice(self):
+        self.patch(budget, "TEAM_SEND_BATCH", new=3)
+        offered = []
+
+        def publish(*args):
+            offered.append(args)
+            if len(offered) == 2:
+                raise OperationalError("the broker went away")
+
+        self.patch(SendTeamNotifications, "delay", side_effect=publish)
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+
+        self.assertEqual(self.arrive(self.harbor, "Harbor fair"), {"tomas": ["browser: Harbor fair"]})
+
+        # test_team_notifications.py: the first batch's sub task runs, and the second batch reached the broker after all.
+        self.assertEqual(
+            self.sending(lambda: [SendTeamNotifications(*args) for args in offered]),
+            {username: ["browser: Harbor fair"] for username in ("owner", "marta", "rosa")},
+        )
+
+    def test_a_refused_team_email_takes_nothing_from_a_pool_that_grows_later_in_the_day(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email")
+        self.team_pool_left(0)
+        for title in ("Harbor fair", "Harbor ferry"):
+            self.assertEqual(self.emailed(self.arrive(self.harbor, title)), [])
+
+        newcomer = self.reader("newcomer", "pro", premium_expire=self.now + self.days(30))
+        TeamMember.objects.create(team=self.team, user=newcomer)
+
+        emailed = self.emailed(self.arrive(self.harbor, "Harbor dredging"))
+        self.assertTrue(set(self.everyone) <= set(emailed), emailed)
+
+    def test_a_story_that_reached_nobody_uses_no_slot_of_the_hour(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email")
+        self.team_pool_left(0)
+        for fetch in range(4):
+            titles = ["Harbor %s" % (fetch * 3 + number) for number in (1, 2, 3)]
+            self.assertEqual(self.arrive(self.harbor, *titles), {})
+
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email", "web")
+
+        self.assertEqual(
+            self.arrive(self.harbor, "Harbor 13"),
+            {username: ["browser: Harbor 13"] for username in self.everyone},
+        )

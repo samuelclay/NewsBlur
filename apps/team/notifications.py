@@ -19,12 +19,14 @@ import html
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
+from kombu.exceptions import OperationalError
 
 from apps.notifications import budget
 from apps.notifications.models import MUserFeedNotification
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import site_accounts
+from utils import log as logging
 
 
 def feed_notifications(accounts):
@@ -108,8 +110,9 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
     own frequency then holds the story or sends it at once, and the story counts once against the hour if it is sent at
     once to anyone; past the budget it is held for every recipient until the hour ends
     (apps/notifications/frequency.py hold_until). With more than budget.TEAM_SEND_BATCH recipients the sending is
-    spread over SendTeamNotifications sub tasks, which only send. Returns whether the story was sent at once to anyone,
-    or handed to sub tasks to be."""
+    spread over SendTeamNotifications sub tasks, which only send. Returns whether the story was handed over at once to
+    anyone (models.py send_story_now), or to sub tasks to be. A story sent here that reached nobody gives its slot back;
+    one spread over sub tasks keeps it."""
     # notifications.py: frequency.py and tasks.py import this module.
     from apps.notifications import frequency
     from apps.notifications.tasks import SendTeamNotifications
@@ -136,7 +139,7 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
     if len(deliveries) > budget.TEAM_SEND_BATCH and send_now:
         for start in range(0, len(send_now), budget.TEAM_SEND_BATCH):
             batch = send_now[start : start + budget.TEAM_SEND_BATCH]
-            SendTeamNotifications.delay(
+            arguments = (
                 setting.feed_id,
                 story["story_hash"],
                 setting.user_id,
@@ -144,6 +147,15 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
                 [delivery.user_id for delivery, _ in batch],
                 force,
             )
+            try:
+                SendTeamNotifications.delay(*arguments)
+            except OperationalError as error:
+                # notifications.py: a batch the broker did not take is sent here, as its sub task would send it, and
+                # the claims keep a batch that reached the broker after all from sending twice.
+                logging.user(
+                    owner, "~FBTeam notifications: ~FRsending a batch in place, not queued: %s" % error
+                )
+                deliver_team_story(*arguments)
         return True
     sent = False
     for delivery, delivery_usersub in send_now:
@@ -155,18 +167,26 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
 
 def deliver_team_story(feed_id, story_hash, holder_id, team_id, recipient_ids, force=False):
     """A SendTeamNotifications sub task: send one story of the team's setting for a site, kept on holder_id's account,
-    at once to these recipients, as send_team_story decided. It decides nothing again, and each recipient's claims keep
-    it to once a channel however often it runs."""
+    at once to these recipients, as send_team_story decided. It decides nothing again about the story, and each
+    recipient's claims keep it to once a channel however often it runs. Who it reaches is read again when it runs: the
+    holder must still hold the team's setting for the site, and each recipient must still be one of the site's readers
+    on that team (team_recipients); anyone else is sent nothing."""
     setting = MUserFeedNotification.objects(user_id=holder_id, feed_id=feed_id).first()
     usersub = (
         UserSubscription.objects.filter(user_id=holder_id, feed_id=feed_id).select_related("feed").first()
     )
+    holder = User.objects.filter(pk=holder_id).first()
     found = MStory.objects(story_hash=story_hash).first()
-    if not setting or not usersub or not found:
+    if not setting or not usersub or not holder or not found:
         return
+    if site_accounts(holder).team_id != team_id:
+        return
+    readers = {reader.pk: reader for reader in team_recipients(holder, feed_id) or []}
+    recipients = [
+        readers[recipient_id] for recipient_id in sorted(set(recipient_ids)) if recipient_id in readers
+    ]
     story = Feed.format_stories([found])[0]
     story["story_content"] = html.unescape(story["story_content"])
     source = budget.team_source(team_id, "site", feed_id)
-    recipients = list(User.objects.select_related("profile").filter(pk__in=recipient_ids).order_by("pk"))
     for delivery, delivery_usersub in team_deliveries(setting, usersub, recipients):
         delivery.send_story_now(story, delivery_usersub, force=force, team_source=source)

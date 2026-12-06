@@ -47,7 +47,8 @@ DAY_SECONDS = 24 * HOUR_SECONDS
 # budget.py: a team source: the team whose pool its emails come from, and a name of its own for its hourly count.
 TeamSource = collections.namedtuple("TeamSource", ["team_id", "name"])
 
-# budget.py: a slot for one more story this hour, taken only while the hour has one left.
+# budget.py: one more of a count with a limit (ARGV[1]), a story this hour or a team's email today, taken only while
+# there is room; a refusal counts nothing.
 TAKE_SLOT_SCRIPT = """
 local used = tonumber(redis.call('GET', KEYS[1]) or '0')
 if used >= tonumber(ARGV[1]) then
@@ -114,19 +115,21 @@ def take_destination_push(destination, user, apple=False):
 
 
 def take_team_email(source):
-    """Count one more email from the source's team today, and whether the team's pool has room for it. Past the pool
-    team emails stop for the day, which is logged once for the team and day."""
+    """Count one more email from the source's team today, only when the team's pool, as large as the team is now, has
+    room for it, in one step as the story slots are taken. A refusal counts nothing, so a person who joins later in the
+    day brings their whole share. Past the pool team emails stop for the day, which is logged once for the team and
+    day."""
     # budget.py: apps/team/models.py is read only when a team email is sent.
     from apps.team.models import TeamMember
 
     day = today()
     r = _redis()
-    key = team_emails_key(source.team_id, day)
-    sent = r.incr(key)
-    r.expire(key, 2 * DAY_SECONDS)
     people = TeamMember.objects.filter(team_id=source.team_id, status=TeamMember.STATUS_ACTIVE).count()
     pool = TEAM_EMAILS_PER_PERSON_PER_DAY * people
-    if sent <= pool:
+    taken = r.register_script(TAKE_SLOT_SCRIPT)(
+        keys=[team_emails_key(source.team_id, day)], args=[pool, 2 * DAY_SECONDS]
+    )
+    if int(taken):
         return True
     if r.set("notify_team_emails_cut:%s:%s" % (source.team_id, day), 1, nx=True, ex=2 * DAY_SECONDS):
         logging.info(

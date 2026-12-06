@@ -19,7 +19,10 @@ Ways this can fail, listed before the code:
 - the ceiling removes a device that reported again, or moved to another account, after it was chosen;
 - an Apple token that is not whole bytes in hex is stored, or one token written in two cases is held twice;
 - a report that repeats what the device held reads the other accounts' token lists, or a new device, a moved one or
-  a changed token leaves its token in them, or an upper case entry there is missed."""
+  a changed token leaves its token in them, or an upper or mixed case entry there is missed;
+- a cleanup of those lists that failed is never done again;
+- a forget that fails between its two writes leaves the token in the account's lists for good;
+- a page on another port or scheme of the same host is taken, or the site's own page with its default port refused."""
 
 import base64
 import datetime
@@ -92,6 +95,11 @@ class Test_NotificationDevices(TestCase):
         patcher = patch.object(devices, "validate_public_url", side_effect=lambda url: url)
         self.public_address_check = patcher.start()
         self.addCleanup(patcher.stop)
+
+    def patch(self, target, attribute, **kwargs):
+        patcher = patch.object(target, attribute, **kwargs)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
 
     def client_for(self, user):
         # test_devices.py: a fault comes back as a 500 the helpers assert on, rather than raising in the test.
@@ -440,6 +448,74 @@ class Test_NotificationDevices(TestCase):
         self.report(self.ben, "ben-iphone", push="abcd1234")
 
         self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_a_mixed_case_entry_in_another_accounts_list_is_taken_by_a_lower_case_report(self):
+        self.register_the_old_way(self.ana, apns_token="AbCd1234")
+
+        self.report(self.ben, "ben-iphone", push="abcd1234")
+
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_a_report_after_a_failed_cleanup_cleans_the_other_accounts_lists(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        pull_native_token = devices._pull_native_token
+
+        def failing_once(*args):
+            devices._pull_native_token = pull_native_token
+            raise ConnectionError("the database went away")
+
+        self.patch(devices, "_pull_native_token", new=failing_once)
+        self.report(self.ben, "ben-iphone", push="abcd1234", expect=500)
+        self.assertEqual(self.pushed_to(self.ana), ["ABCD1234"])
+
+        self.report(self.ben, "ben-iphone", push="abcd1234")
+
+        self.assertEqual(self.pushed_to(self.ana), [])
+        self.assertNotIn(devices.CLEANUP_OWED, self.stored("ben-iphone"))
+
+    def test_a_forget_that_fails_between_its_writes_finishes_when_retried(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        pull_native_token = devices._pull_native_token
+
+        def failing_once(*args):
+            devices._pull_native_token = pull_native_token
+            raise ConnectionError("the database went away")
+
+        self.patch(devices, "_pull_native_token", new=failing_once)
+        self.forget(self.ana, "ana-iphone", expect=500)
+        self.assertIsNotNone(self.stored("ana-iphone"))
+
+        self.forget(self.ana, "ana-iphone")
+
+        self.assertIsNone(self.stored("ana-iphone"))
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_a_page_on_another_port_or_scheme_of_the_same_host_is_refused(self):
+        other_pages = {
+            "another port": {"HTTP_ORIGIN": "http://testserver:8080"},
+            "another port in the referer": {"HTTP_REFERER": "http://testserver:8080/reader"},
+            "http to a secure request": {"HTTP_ORIGIN": "http://testserver", "secure": True},
+            "another scheme": {"HTTP_ORIGIN": "ftp://testserver"},
+        }
+
+        for label, headers in other_pages.items():
+            with self.subTest(label):
+                self.report(self.ana, "planted", expect=403, headers=headers)
+
+        self.assertIsNone(self.stored("planted"))
+
+    def test_the_sites_own_origin_with_or_without_its_default_port_is_taken(self):
+        own_pages = {
+            "no port": {"HTTP_ORIGIN": "http://testserver"},
+            "the default port": {"HTTP_ORIGIN": "http://testserver:80"},
+            "https to a secure request": {"HTTP_ORIGIN": "https://testserver", "secure": True},
+            "https with its default port": {"HTTP_ORIGIN": "https://testserver:443", "secure": True},
+        }
+
+        for label, headers in own_pages.items():
+            with self.subTest(label):
+                self.assertEqual(self.report(self.ana, "ana-phone", headers=headers)["code"], 1)
 
     def test_a_subscription_on_another_port_is_refused(self):
         endpoints = {
