@@ -320,7 +320,7 @@ class FeedListLayoutStyle(
             decor.dotColor = if (feed.fetchPending) ReaderTextStyle.fade(palette.siteMark(site), 0.5f) else palette.siteMark(site)
             isDrawn = true
         }
-        unreadLine(row, name, isLarge, feed, hasUnread, unreadCount, titlePadding, palette, site, ink)
+        unreadLine(row, name, isLarge, feed, isCounted, hasUnread, unreadCount, titlePadding, palette, site, ink)
 
         when (layout) {
             FeedListLayout.CARDS -> {
@@ -457,6 +457,7 @@ class FeedListLayoutStyle(
         name: TextView,
         isLarge: Boolean,
         feed: Feed,
+        isCounted: Boolean,
         hasUnread: Boolean,
         unreadCount: Int,
         titlePadding: Int,
@@ -465,7 +466,8 @@ class FeedListLayoutStyle(
         ink: Int,
     ) {
         var line = row.findViewById<TextView>(R.id.feed_list_unread_line)
-        if (!isLarge) {
+        val caption = unreadCaption(isLarge, feed.active, isCounted, hasUnread, unreadCount)
+        if (caption == UnreadCaption.HIDDEN) {
             line?.visibility = View.GONE
             return
         }
@@ -491,22 +493,23 @@ class FeedListLayoutStyle(
         }
         line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, name.textSize * 0.86f)
         line.visibility = View.VISIBLE
-        when {
-            !feed.active -> {
+        when (caption) {
+            UnreadCaption.MUTED -> {
                 line.text = context.getString(R.string.feed_list_muted)
                 line.setTextColor(ReaderTextStyle.fade(ink, 0.52f))
                 line.typeface = ReaderTextStyle.typeface(context, "regular")
             }
-            hasUnread -> {
+            UnreadCaption.UNREAD -> {
                 line.text = context.resources.getQuantityString(R.plurals.feed_list_unread_line, unreadCount, unreadCount)
                 line.setTextColor(palette.siteInk(site, ink))
                 line.typeface = ReaderTextStyle.typeface(context, "medium")
             }
-            else -> {
+            UnreadCaption.ALL_READ -> {
                 line.text = context.getString(R.string.feed_list_all_read)
                 line.setTextColor(ReaderTextStyle.fade(ink, 0.52f))
                 line.typeface = ReaderTextStyle.typeface(context, "regular")
             }
+            UnreadCaption.HIDDEN -> Unit
         }
         name.setPaddingRelative(name.paddingStart, (titlePadding - dp(1f)).coerceAtLeast(dp(3f)), name.paddingEnd, bottom + line.lineHeight)
     }
@@ -593,7 +596,29 @@ class FeedListLayoutStyle(
         }
     }
 
+    /** What the Large layout writes beneath a site's name (FeedListLayoutStyle.kt). */
+    internal enum class UnreadCaption { HIDDEN, MUTED, UNREAD, ALL_READ }
+
     companion object {
+        /**
+         * FeedListLayoutStyle.kt chooses the Large layout's secondary caption, hiding it for saved-filter
+         * and fetch-pending rows where [isCounted] is false even though the site is active.
+         */
+        internal fun unreadCaption(
+            isLarge: Boolean,
+            isActive: Boolean,
+            isCounted: Boolean,
+            hasUnread: Boolean,
+            unreadCount: Int,
+        ): UnreadCaption =
+            when {
+                !isLarge -> UnreadCaption.HIDDEN
+                !isActive -> UnreadCaption.MUTED
+                !isCounted -> UnreadCaption.HIDDEN
+                hasUnread && unreadCount > 0 -> UnreadCaption.UNREAD
+                else -> UnreadCaption.ALL_READ
+            }
+
         /** How far a level of folders is indented, in dp, as FolderListAdapter.java indents them. */
         private const val INDENT = 28f
         private const val LEDGER_COLUMN = 40f

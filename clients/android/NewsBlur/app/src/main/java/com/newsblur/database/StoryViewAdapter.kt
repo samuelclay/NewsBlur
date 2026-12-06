@@ -129,9 +129,11 @@ class StoryViewAdapter(
     private val feedUtils: FeedUtils
     private val listener: OnStoryClickListener
     private var fs: FeedSet?
+    @Volatile
     private var listStyle: StoryListStyle
     private var ignoreReadStatus = false
     private var ignoreIntel = false
+    @Volatile
     private var singleFeed = false
     private var textSize: Float
     private val storyMediumTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
@@ -388,8 +390,8 @@ class StoryViewAdapter(
         val startedAt = if (BuildConfig.DEBUG) SystemClock.elapsedRealtime() else 0L
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "start id=${submission.loadId} rows=${submission.stories.size}")
         activeFeedIds = null
-        prefetchSiteDomains(submission.stories)
         val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
+        prefetchSiteDomains(filtered)
         val newItems = withNewStoriesRow(buildDisplayItems(filtered), newStoriesRow)
         val oldItems = synchronized(this) { displayItems.toList() }
         val diff = DiffUtil.calculateDiff(DisplayItemDiffer(oldItems, newItems), false)
@@ -1445,9 +1447,22 @@ class StoryViewAdapter(
         }
     }
 
-    // StoryViewAdapter.kt: Terminal's rows show each site's address, read while the diff is worked out, off the main thread.
+    // StoryViewAdapter.kt: Terminal's mixed-feed rows show each site's address; batch-fetch uncached feed IDs
+    // off the main thread and skip grid or single-feed lists, which never display domains.
     private fun prefetchSiteDomains(stories: List<Story>) {
-        if (rowLayouts.current() == StoryRowLayout.TERMINAL) stories.forEach { siteDomain(it.feedId) }
+        val uncached =
+            uncachedTerminalFeedIds(
+                listStyle = listStyle,
+                singleFeed = singleFeed,
+                layout = StoryRowLayout.of(appearance.value("st_row")),
+                stories = stories,
+                cachedFeedIds = siteDomains.keys,
+            )
+        if (uncached.isEmpty()) return
+        val links = feedUtils.getFeedLinks(uncached)
+        for (feedId in uncached) {
+            siteDomains[feedId] = StoryHeaderFacts.siteDomain(links[feedId])
+        }
     }
 
     // StoryViewAdapter.kt: a story that comes or goes moves every Index numeral after it, on rows the diff leaves alone.
@@ -1532,13 +1547,14 @@ class StoryViewAdapter(
         }
     }
 
-    private fun bindThumbnail(vh: StoryViewHolder, target: ImageView, url: String?, size: Int) {
-        if (vh.lastThumbView === target && vh.lastThumbUrl == url && vh.thumbLoader?.cancel == false) return
+    private fun bindThumbnail(vh: StoryViewHolder, target: ImageView, url: String?, size: Int): Boolean {
+        if (vh.lastThumbView === target && vh.lastThumbUrl == url && vh.thumbLoader?.cancel == false) return false
         vh.thumbLoader?.cancel = true
         target.setImageBitmap(null)
         vh.thumbLoader = thumbnailLoader.displayImage(url, target, size, true)
         vh.lastThumbView = target
         vh.lastThumbUrl = url
+        return true
     }
 
     private fun bindRow(
@@ -1646,7 +1662,9 @@ class StoryViewAdapter(
             // StoryViewAdapter.kt: a layout that draws the image wide keeps its load running, below.
             if (rowLayout.image == StoryRowImage.SIDE) {
                 vh.thumbLoader?.cancel = true
+                vh.rowViews.image?.let(thumbnailLoader::cancel)
                 vh.lastThumbView = null
+                vh.lastThumbUrl = null
             }
             // if in row mode and thumbnail is disabled or missing, don't just hide but collapse
             vh.thumbViewRight.visibility = View.GONE
@@ -1772,11 +1790,18 @@ class StoryViewAdapter(
         val wideImage = rowLayouts.wideImage(vh.rowViews, rowLayout, typography)
         if (wideImage != null) {
             if (!this.thumbnailStyle.isOff() && !TextUtils.isEmpty(story.thumbnailUrl)) {
-                wideImage.visibility = View.VISIBLE
-                bindThumbnail(vh, wideImage, story.thumbnailUrl, wideImage.measuredWidth)
+                // StoryViewAdapter.kt only reveals wideImage when starting a new load so rebinding a story
+                // whose previous image load failed preserves its collapsed missingVisibility state.
+                if (bindThumbnail(vh, wideImage, story.thumbnailUrl, wideImage.measuredWidth)) {
+                    wideImage.visibility = View.VISIBLE
+                } else if (wideImage.visibility != View.VISIBLE) {
+                    wideImage.visibility = wideImage.missingVisibility
+                }
             } else {
                 vh.thumbLoader?.cancel = true
+                thumbnailLoader.cancel(wideImage)
                 vh.lastThumbView = null
+                vh.lastThumbUrl = null
                 wideImage.setImageDrawable(null)
                 wideImage.visibility = wideImage.missingVisibility
             }
@@ -2200,4 +2225,24 @@ class StoryViewAdapter(
         private const val CLUSTER_READ_SENTIMENT_ALPHA_B255 = (255f * 0.15f).toInt()
         private const val CLUSTER_READ_FEED_ICON_ALPHA_B255 = (255f * 0.4f).toInt()
     }
+}
+
+// StoryViewAdapter.kt collects distinct uncached feed IDs only for mixed-feed Terminal row lists.
+internal fun uncachedTerminalFeedIds(
+    listStyle: StoryListStyle,
+    singleFeed: Boolean,
+    layout: StoryRowLayout,
+    stories: List<Story>,
+    cachedFeedIds: Set<String>,
+): Set<String> {
+    if (listStyle != StoryListStyle.LIST || singleFeed || layout != StoryRowLayout.TERMINAL) return emptySet()
+    val missing = LinkedHashSet<String>()
+    for (story in stories) {
+        if (story.isBriefingSummary) continue
+        val feedId = story.feedId
+        if (!feedId.isNullOrEmpty() && feedId !in cachedFeedIds) {
+            missing.add(feedId)
+        }
+    }
+    return missing
 }

@@ -208,19 +208,139 @@ function NB_is_standalone_image(img, inline_contexts) {
 
 // storyDetailView.js marks the story's own copy of its lead image (the address StoryUtil.kt writes on the
 // body), so reading.css can leave it out while a header layout draws that image above the story. An image
-// swapped for its offline copy keeps its address in data-nb-original-src. A site often lists the lead image
-// at a resized address (/t/abc=/400x0/photo.jpg?lossy for /photo.jpg), so when no address matches, the first
-// image with the lead's file name is taken to be the same picture.
-function NB_image_file_name(url) {
-    return (url || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
+// swapped for its offline copy keeps its address in data-nb-original-src. When addresses differ only by a
+// recognized resize or image-proxy transformation (/t/abc=/400x0/photo.jpg?lossy, WordPress -800x600.jpg,
+// width/quality query params, or known proxy paths), they are matched; otherwise the inline image stays visible.
+var NB_IMAGE_RESIZE_PARAMS = {
+    auto: true,
+    crop: true,
+    dpr: true,
+    fit: true,
+    fm: true,
+    format: true,
+    h: true,
+    height: true,
+    lossless: true,
+    lossy: true,
+    q: true,
+    quality: true,
+    resize: true,
+    scale: true,
+    ssl: true,
+    strip: true,
+    upscale: true,
+    w: true,
+    width: true,
+    zoom: true
+};
+
+function NB_try_parse_http_url(raw_url, base_url) {
+    if (!raw_url) return null;
+    try {
+        var parsed = base_url ? new URL(raw_url, base_url) : new URL(raw_url);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function NB_unwrap_image_proxy(parsed) {
+    var host = parsed.hostname.toLowerCase();
+    var path = parsed.pathname;
+
+    // WordPress Jetpack Photon: i0.wp.com/example.com/path/photo.jpg?w=800&ssl=1
+    if (/^i[0-3]\.wp\.com$/.test(host) && path.length > 1) {
+        var photon_target = NB_try_parse_http_url('https://' + path.slice(1) + parsed.search);
+        if (photon_target && photon_target.hostname.indexOf('.') !== -1) return photon_target;
+    }
+
+    // Next.js image optimizer: /_next/image?url=...&w=640&q=75
+    if (path === '/_next/image') {
+        var next_url = parsed.searchParams.get('url');
+        if (next_url) {
+            var next_target = NB_try_parse_http_url(next_url, parsed.origin);
+            if (next_target) return next_target;
+        }
+    }
+
+    // Cloudflare Image Resizing: /cdn-cgi/image/<options>/<inner>
+    var cf_match = path.match(/^\/cdn-cgi\/image\/[^/]+\/(.+)$/);
+    if (cf_match) {
+        var cf_inner = cf_match[1];
+        var cf_target = /^https?:\/\//i.test(cf_inner)
+            ? NB_try_parse_http_url(cf_inner + parsed.search)
+            : NB_try_parse_http_url('/' + cf_inner.replace(/^\/+/, '') + parsed.search, parsed.origin);
+        if (cf_target) return cf_target;
+    }
+
+    // Substack or Cloudinary fetch proxy: /image/fetch/<transforms>/https%3A%2F%2F...
+    var fetch_match = path.match(/^\/(?:[^/]+\/)?image\/fetch\/[^/]+\/(https?(?::\/\/|%3A%2F%2F).+)$/i);
+    if (fetch_match) {
+        var fetched = fetch_match[1];
+        var fetch_encoded = /^https?%3A%2F%2F/i.test(fetched);
+        try {
+            if (fetch_encoded) fetched = decodeURIComponent(fetched);
+        } catch (e) {
+            return null;
+        }
+        var fetch_target = NB_try_parse_http_url(fetch_encoded ? fetched : fetched + parsed.search);
+        if (fetch_target) return fetch_target;
+    }
+
+    // Thumbor resize prefix: /t/<sig>=/400x0/photo.jpg or /unsafe/fit-in/800x600/filters:.../https://...
+    var thumbor_match = path.match(/^\/(?:t|unsafe|thumbor)\/(?:[^/]+=+\/)?(?:fit-in\/)?(?:\d+x\d+:\d+x\d+\/)?(?:\d+x\d+)(?:\/(?:smart|filters:[^/]+))*\/(.+)$/);
+    if (thumbor_match) {
+        var thumbor_inner = thumbor_match[1];
+        var thumbor_encoded = /^https?%3A%2F%2F/i.test(thumbor_inner);
+        try {
+            if (thumbor_encoded) thumbor_inner = decodeURIComponent(thumbor_inner);
+        } catch (e) {
+            return null;
+        }
+        var thumbor_target = /^https?:\/\//i.test(thumbor_inner)
+            ? NB_try_parse_http_url(thumbor_encoded ? thumbor_inner : thumbor_inner + parsed.search)
+            : NB_try_parse_http_url('/' + thumbor_inner.replace(/^\/+/, '') + parsed.search, parsed.origin);
+        if (thumbor_target) return thumbor_target;
+    }
+
+    return null;
+}
+
+function NB_canonical_image_url(raw_url) {
+    var base = typeof document !== 'undefined' && document.baseURI ? document.baseURI : undefined;
+    var parsed = NB_try_parse_http_url(raw_url, base);
+    if (!parsed) return null;
+
+    for (var depth = 0; depth < 2; depth++) {
+        var unwrapped = NB_unwrap_image_proxy(parsed);
+        if (!unwrapped) break;
+        parsed = unwrapped;
+    }
+
+    var path = parsed.pathname;
+    // Cloudinary upload transforms: /<cloud>/image/upload/w_400,c_fill/v123/path.jpg
+    path = path.replace(/^(\/[^/]+\/image\/upload\/)(?:(?:[a-z]{1,3}_[^/,]+(?:,[a-z]{1,3}_[^/,]+)*)\/)+/i, '$1');
+    // WordPress dimension/scaled suffix: photo-800x600.jpg or photo-scaled.jpg -> photo.jpg
+    path = path.replace(/-(?:\d+x\d+|scaled)(?=\.(?:jpe?g|png|gif|webp|avif)$)/i, '');
+
+    var kept = [];
+    parsed.searchParams.forEach(function(value, key) {
+        if (!NB_IMAGE_RESIZE_PARAMS[key.toLowerCase()]) {
+            kept.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+        }
+    });
+    kept.sort();
+
+    return parsed.host.toLowerCase() + path + (kept.length ? '?' + kept.join('&') : '');
 }
 
 function NB_mark_lead_image() {
     var lead = document.body && document.body.getAttribute('data-nb-lead');
     if (!lead) return;
     var imgs = document.querySelectorAll('.NB-story img');
-    var lead_name = NB_image_file_name(lead);
-    var same_name = null;
+    var lead_canonical = NB_canonical_image_url(lead);
+    var resized_match = null;
     for (var i = 0, len = imgs.length; i < len; i++) {
         var img = imgs[i];
         var src = img.getAttribute('data-nb-original-src') || img.getAttribute('src');
@@ -228,9 +348,41 @@ function NB_mark_lead_image() {
             img.classList.add('NB-feed-story-lead-copy');
             return;
         }
-        if (!same_name && lead_name.length > 4 && NB_image_file_name(src) === lead_name) same_name = img;
+        if (!resized_match && lead_canonical && src && NB_canonical_image_url(src) === lead_canonical) {
+            resized_match = img;
+        }
     }
-    if (same_name) same_name.classList.add('NB-feed-story-lead-copy');
+    if (resized_match) resized_match.classList.add('NB-feed-story-lead-copy');
+}
+
+// storyDetailView.js exposes the hidden inline lead copy's alt text, title, and enclosing link so
+// ReadingItemFragment.kt gives header lead taps and long-presses the same actions as inline photos.
+function NB_lead_image_metadata() {
+    var image = document.querySelector('.NB-story img.NB-feed-story-lead-copy');
+    if (!image) return null;
+    var src = image.currentSrc || image.src || image.getAttribute('src') || '';
+    var original_src = image.getAttribute('data-nb-original-src') || null;
+    var cached = /^https:\/\/appassets\.androidplatform\.net\/images\//i.test(src);
+    var browser_src = cached ? original_src : (src || original_src);
+    var link = image.closest('a[href]');
+    var link_url = null;
+    var links_to_photo = false;
+    if (link && link.href && link.href !== src && /^https?:$/i.test(link.protocol) &&
+        link.hostname !== 'appassets.androidplatform.net') {
+        link_url = link.href;
+        links_to_photo = link.href === image.src || link.href === original_src ||
+            /\.(?:jpe?g|png|gif|webp|avif|bmp|ico)$/i.test(link.pathname);
+    }
+    return {
+        src: /^(https?:|data:image\/)/i.test(src) ? src : null,
+        browserSrc: browser_src,
+        alt: image.alt || '',
+        title: image.title || '',
+        link: link_url,
+        linksToPhoto: links_to_photo,
+        naturalWidth: image.naturalWidth || 0,
+        naturalHeight: image.naturalHeight || 0
+    };
 }
 
 // storyDetailView.js also handles cached images and images arriving after WebView.onPageFinished.

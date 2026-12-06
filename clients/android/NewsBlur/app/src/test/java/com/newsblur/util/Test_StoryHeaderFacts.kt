@@ -23,6 +23,18 @@ class Test_StoryHeaderFacts {
     }
 
     @Test
+    fun test_word_count_handles_adjacent_tags_whitespace_and_unclosed_brackets() {
+        assertEquals(0, StoryHeaderFacts.wordCount(null))
+        assertEquals(0, StoryHeaderFacts.wordCount(""))
+        assertEquals(2, StoryHeaderFacts.wordCount("<p>one</p><p>two</p>"))
+        assertEquals(2, StoryHeaderFacts.wordCount("foo<b>bar</b>"))
+        assertEquals(3, StoryHeaderFacts.wordCount("  alpha\t\nbeta\r\ngamma  "))
+        assertEquals(3, StoryHeaderFacts.wordCount("1 < 2"))
+        // Repeated unclosed angle brackets stay linear instead of rescanning to the end.
+        assertEquals(1, StoryHeaderFacts.wordCount("<".repeat(10_000)))
+    }
+
+    @Test
     fun test_a_story_age_is_counted_in_the_largest_unit_that_has_passed() {
         val now = 1_800_000_000_000L
 

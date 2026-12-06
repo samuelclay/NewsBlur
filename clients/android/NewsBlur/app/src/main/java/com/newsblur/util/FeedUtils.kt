@@ -613,6 +613,18 @@ class FeedUtils(
 
     fun getFeed(feedId: String?): Feed? = dbHelper.getFeed(feedId) ?: tryFeedStore.get()?.takeIf { it.feedId == feedId }
 
+    // FeedUtils.kt resolves site links in batched SQLite queries for Terminal mixed-feed rows, falling back to tryFeedStore.
+    fun getFeedLinks(feedIds: Collection<String>): Map<String, String> {
+        if (feedIds.isEmpty()) return emptyMap()
+        val links = dbHelper.getFeedLinks(feedIds)
+        val tryFeed = tryFeedStore.get()
+        if (tryFeed == null || tryFeed.feedId !in feedIds || tryFeed.feedId in links) {
+            return links
+        }
+        val tryLink = tryFeed.feedLink?.takeIf { it.isNotEmpty() } ?: tryFeed.address.orEmpty()
+        return HashMap(links).apply { put(tryFeed.feedId, tryLink) }
+    }
+
     fun getActiveFeedIds(): Set<String> = dbHelper.getAllActiveFeeds()
 
     fun openStatistics(

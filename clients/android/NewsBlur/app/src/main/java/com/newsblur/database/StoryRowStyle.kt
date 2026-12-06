@@ -140,14 +140,7 @@ class StoryRowStyle(
      * How far a read story moves toward the read colors: 1 is fully faded. Dimmer and Faintest go past 1: the
      * read color itself turns see-through by the overshoot, and images and marks sink with it.
      */
-    fun readBlend(): Float =
-        when (appearance.value("st_read")) {
-            "soft" -> 0.5f
-            "weight" -> 0.15f
-            "dim" -> 1.38f
-            "ghost" -> 1.64f
-            else -> 1f
-        }
+    fun readBlend(): Float = readBlendFor(appearance.value("st_read"))
 
     fun readColor(
         unread: Int,
@@ -171,6 +164,12 @@ class StoryRowStyle(
         if (blend <= 1f) return (255 - (255 - faded) * blend).roundToInt()
         return (faded * (2f - blend)).roundToInt().coerceAtLeast(13)
     }
+
+    /** Opacity (0 to 1) for a whole read row such as Cover, given its opacity when Faded. */
+    fun readOpacity(
+        faded: Float,
+        isRead: Boolean,
+    ): Float = readOpacity(faded, isRead, readBlend())
 
     /** The three colors a row draws with before any color is chosen: the byline's, the preview's and the title's. */
     class RowColors(
@@ -578,6 +577,28 @@ class StoryRowStyle(
     companion object {
         private const val SEPARATOR = "  ·  "
         private const val TERMINAL_SEPARATOR = "   "
+        private const val MIN_READ_OPACITY = 13f / 255f
+
+        /** StoryRowStyle.kt maps the stored st_read choice onto its fade multiplier (1f is Faded). */
+        internal fun readBlendFor(choice: String?): Float =
+            when (choice) {
+                "soft" -> 0.5f
+                "weight" -> 0.15f
+                "dim" -> 1.38f
+                "ghost" -> 1.64f
+                else -> 1f
+            }
+
+        /** StoryRowStyle.kt scales a whole read Cover's opacity by [blend], keeping [faded] for Faded and 1f when unread. */
+        internal fun readOpacity(
+            faded: Float,
+            isRead: Boolean,
+            blend: Float,
+        ): Float {
+            if (!isRead) return 1f
+            if (blend <= 1f) return 1f - (1f - faded) * blend
+            return (faded * (2f - blend)).coerceAtLeast(MIN_READ_OPACITY)
+        }
 
         // What a piece of the row is, for the room StoryRowStyle.kt leaves between one piece and the next.
         private const val NONE = 0

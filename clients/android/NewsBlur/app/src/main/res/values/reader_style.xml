@@ -161,6 +161,9 @@
         <item quantity="one">%d min read</item>
         <item quantity="other">%d min read</item>
     </plurals>
+    <!-- reader_style.xml: accessibility label and click action for the story header's lead image (ReadingStoryHeader.kt). -->
+    <string name="story_header_lead_image">Story image</string>
+    <string name="story_header_open_lead_image">Open image</string>
     <string name="story_button_email">Email</string>
     <string name="story_share_copy_url">Copy URL</string>
     <string name="story_share_copy_text">Copy Text</string>

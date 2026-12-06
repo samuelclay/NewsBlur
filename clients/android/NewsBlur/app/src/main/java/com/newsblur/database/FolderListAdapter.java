@@ -452,19 +452,28 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             nameView.setTextSize(textSize * defaultTextSize_childName);
             nameView.setPaddingRelative(nameView.getPaddingStart(), titleVerticalPadding, nameView.getPaddingEnd(), titleVerticalPadding);
             ImageView iconView = v.findViewById(R.id.row_feedfavicon);
-            CustomIcon customFeedIcon = BlurDatabaseHelper.getFeedIcon(f.feedId);
-            if (customFeedIcon != null) {
-                int iconSize = UIUtils.dp2px(context, 19);
-                Bitmap iconBitmap = CustomIconRenderer.renderIcon(context, customFeedIcon, iconSize);
-                if (iconBitmap != null) {
-                    iconView.setImageBitmap(iconBitmap);
+            // FolderListAdapter.java skips favicon loads when icons are off or replaced by Color dots so an
+            // async ImageLoader callback cannot flip a recycled row's icon back to VISIBLE over its dot.
+            boolean hideFavicon = !appearance.isOn("fl_favicons") || layoutStyle.current() == FeedListLayout.COLORDOTS;
+            if (hideFavicon) {
+                iconLoader.cancel(iconView);
+                iconView.setImageDrawable(null);
+            } else {
+                CustomIcon customFeedIcon = BlurDatabaseHelper.getFeedIcon(f.feedId);
+                if (customFeedIcon != null) {
+                    int iconSize = UIUtils.dp2px(context, 19);
+                    Bitmap iconBitmap = CustomIconRenderer.renderIcon(context, customFeedIcon, iconSize);
+                    if (iconBitmap != null) {
+                        iconLoader.cancel(iconView);
+                        iconView.setImageBitmap(iconBitmap);
+                    } else {
+                        iconLoader.preCheck(f.faviconUrl, iconView);
+                        iconLoader.displayImage(f.faviconUrl, iconView);
+                    }
                 } else {
                     iconLoader.preCheck(f.faviconUrl, iconView);
                     iconLoader.displayImage(f.faviconUrl, iconView);
                 }
-            } else {
-                iconLoader.preCheck(f.faviconUrl, iconView);
-                iconLoader.displayImage(f.faviconUrl, iconView);
             }
             TextView neutCounter = v.findViewById(R.id.row_feedneutral);
             TextView posCounter = v.findViewById(R.id.row_feedpositive);

@@ -115,6 +115,7 @@ import com.newsblur.web.NewsblurWebview
 import com.newsblur.web.WebviewActionType
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -441,11 +442,19 @@ class ReadingItemFragment :
     /** The site's address without its scheme, for the Terminal header. Read from the database once the page opens. */
     private var siteDomain = ""
 
+    // ReadingItemFragment.kt caches reading minutes per storyContent instance so header refreshes stay off the UI thread.
+    private var readingMinutesContent: String? = null
+    private var cachedReadingMinutes: Int? = null
+    private var inFlightReadingMinutesContent: String? = null
+    private var readingMinutesJob: Job? = null
+    private var pendingLeadImageRequest = false
+
     private fun storyHeader(): ReadingStoryHeader =
         storyHeader ?: ReadingStoryHeader(binding, readerAppearance, prefsRepo.getResolvedTheme(requireContext()), clusterThumbnailLoader).also {
             // The story's page shows its own copy of the lead image again if the header could not draw it.
             it.onLeadChanged = ::applyStoryBodyClasses
-            it.onLeadTapped = ::openLeadImage
+            it.onLeadTapped = { leadView, url -> openLeadImage(leadView, url, showActions = false) }
+            it.onLeadLongPressed = { leadView, url -> openLeadImage(leadView, url, showActions = true) }
             storyHeader = it
         }
 
@@ -473,15 +482,43 @@ class ReadingItemFragment :
         applyStoryHeader()
     }
 
+    private fun readingMinutesForHeader(layout: StoryHeaderLayout): Int? {
+        if (!layout.showsReadTime) return null
+        val content = storyContent ?: return null
+        if (readingMinutesContent === content) return cachedReadingMinutes
+        ensureReadingMinutes(content)
+        return null
+    }
+
+    private fun ensureReadingMinutes(content: String) {
+        if (inFlightReadingMinutesContent === content && readingMinutesJob?.isActive == true) return
+        readingMinutesJob?.cancel()
+        inFlightReadingMinutesContent = content
+        readingMinutesJob =
+            lifecycleScope.launch {
+                val minutes = withContext(Dispatchers.Default) { StoryHeaderFacts.readingMinutes(content) }
+                if (inFlightReadingMinutesContent === content) {
+                    inFlightReadingMinutesContent = null
+                }
+                if (storyContent !== content) return@launch
+                readingMinutesContent = content
+                cachedReadingMinutes = minutes
+                if (StoryHeaderLayout.of(readerAppearance.value("sd_header")).showsReadTime) {
+                    refreshStoryHeader()
+                }
+            }
+    }
+
     private fun applyStoryHeader() {
         val story = story ?: return
+        val header = storyHeader()
         val barColors =
             try {
                 intArrayOf(Color.parseColor("#$feedColor"), Color.parseColor("#$feedFade"))
             } catch (_: IllegalArgumentException) {
                 intArrayOf(Color.parseColor("#303030"), Color.parseColor("#505050"))
             }
-        storyHeader().apply(
+        header.apply(
             ReadingStoryHeader.Story(
                 siteTitle = feedTitle,
                 siteColor = siteColor,
@@ -496,7 +533,7 @@ class ReadingItemFragment :
                 isAuthorTrained =
                     classifier?.authors?.get(story.authors) in listOf(Classifier.LIKE, Classifier.DISLIKE, Classifier.SUPER_DISLIKE),
                 firstTag = story.tags?.firstOrNull(),
-                readingMinutes = storyContent?.let(StoryHeaderFacts::readingMinutes),
+                readingMinutes = readingMinutesForHeader(header.layout),
                 leadImage = leadImage(),
             ),
         )
@@ -530,6 +567,12 @@ class ReadingItemFragment :
 
     override fun onDestroyView() {
         ReaderAppearance.removeListener(appearanceListener)
+        readingMinutesJob?.cancel()
+        readingMinutesJob = null
+        inFlightReadingMinutesContent = null
+        pendingLeadImageRequest = false
+        storyHeader?.cancelLeads()
+        storyHeader = null
         controlMotion?.close()
         controlMotion = null
         clearBottomInsetListener?.run()
@@ -2233,6 +2276,7 @@ class ReadingItemFragment :
                 onPostExecute = { response ->
                     if (response != null && !response.isError && response.story != null) {
                         storyContent = response.story.content
+                        refreshStoryHeader()
                         reloadStoryContent()
                         binding.readingStoryChanges.setText(
                             if (showChanges) R.string.story_hide_changes else R.string.story_show_changes,
@@ -2909,14 +2953,18 @@ class ReadingItemFragment :
     }
 
     /**
-     * ReadingItemFragment.kt: a tap on the lead image a header layout draws (ReadingStoryHeader.kt) opens it in the
-     * photo viewer, as a tap on the story's own copy would. The header hides that copy, so the photo grows from,
-     * and returns to, the header's image.
+     * ReadingItemFragment.kt: a tap or long-press on the lead image a header layout draws (ReadingStoryHeader.kt)
+     * preserves the hidden inline image's actions: opening an enclosing webpage link on tap, opening the photo
+     * viewer on tap or long-press, and showing title text and Copy/Save/Share/Open Link actions on long-press.
      */
-    private fun openLeadImage(leadView: View, url: String) {
+    private fun openLeadImage(
+        leadView: View,
+        url: String,
+        showActions: Boolean,
+    ) {
         val host = activity ?: return
         val webview = readingWebview ?: return
-        if (view == null || !isResumed || storyImageViewer != null || host.isFinishing) return
+        if (pendingLeadImageRequest || view == null || !isResumed || storyImageViewer != null || host.isFinishing) return
         if (android.os.SystemClock.uptimeMillis() - storyImageHostLaunchedAt < STORY_IMAGE_HOST_LAUNCH_GUARD_MS) return
         if (leadView.width <= 0 || leadView.height <= 0) return
         fun screenRect(): android.graphics.RectF? {
@@ -2927,30 +2975,69 @@ class ReadingItemFragment :
             return android.graphics.RectF(location[0].toFloat(), location[1].toFloat(),
                 (location[0] + leadView.width).toFloat(), (location[1] + leadView.height).toFloat())
         }
-        val origin = screenRect() ?: return
-        val source = com.newsblur.image.StoryImageSource(
-            generation = webview.documentGeneration,
-            token = "lead",
-            url = url,
-            title = "",
-            naturalWidth = leadView.width.toFloat(),
-            naturalHeight = leadView.height.toFloat(),
-            x = 0f,
-            y = 0f,
-            width = leadView.width.toFloat(),
-            height = leadView.height.toFloat(),
-            viewportWidth = leadView.width.toFloat(),
-        )
-        val previewScale = minOf(1f, 1024f / maxOf(leadView.width, leadView.height))
-        val preview = runCatching {
-            android.graphics.Bitmap.createBitmap(maxOf(1, (leadView.width * previewScale).toInt()),
-                maxOf(1, (leadView.height * previewScale).toInt()), android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
-                val canvas = android.graphics.Canvas(bitmap)
-                canvas.scale(previewScale, previewScale)
-                leadView.draw(canvas)
+        if (screenRect() == null) return
+        val generation = webview.documentGeneration
+        pendingLeadImageRequest = true
+        webview.evaluateJavascript("typeof NB_lead_image_metadata === 'function' ? NB_lead_image_metadata() : null;") { result ->
+            pendingLeadImageRequest = false
+            val currentHost = activity ?: return@evaluateJavascript
+            if (view == null || readingWebview !== webview || !isResumed || storyImageViewer != null || currentHost.isFinishing) {
+                return@evaluateJavascript
             }
-        }.getOrNull()
-        presentStoryImage(host, source, preview, origin) { finish -> finish(if (view == null) null else screenRect()) }
+            if (generation != webview.documentGeneration) return@evaluateJavascript
+            if (android.os.SystemClock.uptimeMillis() - storyImageHostLaunchedAt < STORY_IMAGE_HOST_LAUNCH_GUARD_MS) {
+                return@evaluateJavascript
+            }
+            val action =
+                resolveLeadImageAction(
+                    fallbackUrl = url,
+                    metadataJson = result,
+                    showActions = showActions,
+                    fallbackWidth = leadView.width.toFloat(),
+                    fallbackHeight = leadView.height.toFloat(),
+                )
+            when (action) {
+                is LeadImageAction.OpenLink -> UIUtils.handleUri(currentHost, prefsRepo, Uri.parse(action.url))
+                is LeadImageAction.OpenViewer -> {
+                    val origin = screenRect() ?: return@evaluateJavascript
+                    val source =
+                        com.newsblur.image.StoryImageSource(
+                            generation = generation,
+                            token = "lead",
+                            url = action.url,
+                            title = action.title,
+                            naturalWidth = action.naturalWidth,
+                            naturalHeight = action.naturalHeight,
+                            x = 0f,
+                            y = 0f,
+                            width = leadView.width.toFloat(),
+                            height = leadView.height.toFloat(),
+                            viewportWidth = leadView.width.toFloat(),
+                            hoverText = action.hoverText,
+                            showActions = action.showActions,
+                            linkUrl = action.linkUrl,
+                            originalUrl = action.originalUrl,
+                            thumbnailUrl = action.thumbnailUrl,
+                        )
+                    val previewScale = minOf(1f, 1024f / maxOf(leadView.width, leadView.height))
+                    val preview =
+                        runCatching {
+                            android.graphics.Bitmap.createBitmap(
+                                maxOf(1, (leadView.width * previewScale).toInt()),
+                                maxOf(1, (leadView.height * previewScale).toInt()),
+                                android.graphics.Bitmap.Config.ARGB_8888,
+                            ).also { bitmap ->
+                                val canvas = android.graphics.Canvas(bitmap)
+                                canvas.scale(previewScale, previewScale)
+                                leadView.draw(canvas)
+                            }
+                        }.getOrNull()
+                    presentStoryImage(currentHost, source, preview, origin) { finish ->
+                        finish(if (view == null) null else screenRect())
+                    }
+                }
+            }
+        }
     }
 
     // ReadingItemFragment.kt shows the photo viewer for a story's image or its header's lead image.
@@ -3285,3 +3372,109 @@ private data class ReaderHtmlRequest(
 private data class PreparedReaderDocument(
     val html: String,
 )
+
+// ReadingItemFragment.kt resolves a header lead tap or long-press from storyDetailView.js NB_lead_image_metadata().
+internal sealed interface LeadImageAction {
+    data class OpenLink(
+        val url: String,
+    ) : LeadImageAction
+
+    data class OpenViewer(
+        val url: String,
+        val title: String,
+        val hoverText: String?,
+        val showActions: Boolean,
+        val linkUrl: String?,
+        val originalUrl: String?,
+        val thumbnailUrl: String?,
+        val naturalWidth: Float,
+        val naturalHeight: Float,
+    ) : LeadImageAction
+}
+
+internal fun resolveLeadImageAction(
+    fallbackUrl: String,
+    metadataJson: String?,
+    showActions: Boolean,
+    fallbackWidth: Float,
+    fallbackHeight: Float,
+): LeadImageAction {
+    val body =
+        metadataJson
+            ?.takeIf { it.isNotBlank() && it != "null" }
+            ?.let { raw ->
+                runCatching {
+                    com.google.gson.JsonParser
+                        .parseString(raw)
+                        .takeIf { it.isJsonObject }
+                        ?.asJsonObject
+                }.getOrNull()
+            }
+    if (body == null) {
+        return LeadImageAction.OpenViewer(
+            url = fallbackUrl,
+            title = "",
+            hoverText = null,
+            showActions = showActions,
+            linkUrl = null,
+            originalUrl = fallbackUrl.takeIf(com.newsblur.image.StoryImageSource::isWebLink),
+            thumbnailUrl = null,
+            naturalWidth = fallbackWidth,
+            naturalHeight = fallbackHeight,
+        )
+    }
+
+    fun stringField(name: String): String? =
+        body[name]?.takeUnless { it.isJsonNull }?.runCatching { asString }?.getOrNull()
+
+    fun floatField(name: String): Float =
+        body[name]?.takeUnless { it.isJsonNull }?.runCatching { asFloat }?.getOrNull() ?: 0f
+
+    val isPublicWebLink: (String) -> Boolean = { candidate ->
+        com.newsblur.image.StoryImageSource.isWebLink(candidate) &&
+            runCatching { !java.net.URI(candidate).host.equals("appassets.androidplatform.net", ignoreCase = true) }
+                .getOrDefault(false)
+    }
+
+    val link = stringField("link")?.takeIf(isPublicWebLink)
+    val linksToPhoto = body["linksToPhoto"]?.takeUnless { it.isJsonNull }?.runCatching { asBoolean }?.getOrNull() == true
+    if (link != null && !linksToPhoto && !showActions) {
+        return LeadImageAction.OpenLink(link)
+    }
+
+    val resolvedSrc = stringField("src")?.takeIf(com.newsblur.image.StoryImageSource::isAllowedUrl) ?: fallbackUrl
+    val resolvedBrowserSrc = stringField("browserSrc")?.takeIf(isPublicWebLink) ?: resolvedSrc.takeIf(isPublicWebLink)
+    val viewerUrl: String
+    val thumbnailUrl: String?
+    val originalUrl: String?
+    if (link != null && linksToPhoto) {
+        if (link != resolvedBrowserSrc) {
+            viewerUrl = link
+            thumbnailUrl = resolvedSrc.takeIf(com.newsblur.image.StoryImageSource::isAllowedUrl)
+        } else {
+            viewerUrl = resolvedSrc
+            thumbnailUrl = null
+        }
+        originalUrl = link
+    } else {
+        viewerUrl = resolvedSrc
+        thumbnailUrl = null
+        originalUrl = resolvedBrowserSrc
+    }
+
+    val alt = stringField("alt").orEmpty()
+    val titleAttr = stringField("title").orEmpty()
+    val naturalWidth = floatField("naturalWidth").takeIf { it.isFinite() && it > 1f } ?: fallbackWidth
+    val naturalHeight = floatField("naturalHeight").takeIf { it.isFinite() && it > 1f } ?: fallbackHeight
+    return LeadImageAction.OpenViewer(
+        url = viewerUrl,
+        title = alt.ifBlank { titleAttr }.take(500),
+        hoverText = titleAttr.trim().take(2_000).ifBlank { null },
+        showActions = showActions,
+        linkUrl = if (showActions) link else null,
+        originalUrl = originalUrl,
+        thumbnailUrl = thumbnailUrl,
+        naturalWidth = naturalWidth,
+        naturalHeight = naturalHeight,
+    )
+}

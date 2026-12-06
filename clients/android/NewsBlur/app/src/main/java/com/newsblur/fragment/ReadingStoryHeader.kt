@@ -16,6 +16,9 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -94,11 +97,17 @@ class ReadingStoryHeader(
     /** Lead images that could not be had, so the story keeps its own copy of them. */
     private val failedLeads = mutableSetOf<String>()
 
+    /** Pending ImageLoader requests per lead view, cancelled when a layout hides the view. */
+    private val leadRequests = mutableMapOf<StoryLeadImageView, ImageLoader.PhotoToLoad>()
+
     /** Told when a lead image arrives or fails, so the story's page can leave its copy out or bring it back. */
     var onLeadChanged: (() -> Unit)? = null
 
     /** A tap on the lead image the header draws, with the image's address (ReadingItemFragment.kt opens it). */
     var onLeadTapped: ((View, String) -> Unit)? = null
+
+    /** A long-press on the lead image the header draws, opening the viewer with actions and any enclosing link. */
+    var onLeadLongPressed: ((View, String) -> Unit)? = null
 
     init {
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
@@ -863,7 +872,7 @@ class ReadingStoryHeader(
         val url = story.leadImage?.takeIf { drawsLead(it) }
         views.forEach { (place, view) ->
             if (place != layout.lead || url == null) {
-                view.visibility = View.GONE
+                hideLeadView(view)
                 return@forEach
             }
             when (layout) {
@@ -883,15 +892,97 @@ class ReadingStoryHeader(
                 else -> Unit
             }
             view.visibility = View.VISIBLE
-            // The story's own copy of this image is hidden, so the header's is the one to tap. In Cover the
-            // image lies under the title and byline, and a tap anywhere they do not claim reaches it.
-            view.setOnClickListener { onLeadTapped?.invoke(view, url) }
+            bindLeadAccessibilityAndActions(view, url)
             if (view.getTag(R.id.story_header_lead_url) != url) {
+                leadRequests.remove(view)?.cancel = true
                 view.setTag(R.id.story_header_lead_url, url)
                 view.setImageDrawable(null)
-                leadLoader.displayImage(url, view, LEAD_MAX_PX, false)
+                leadLoader.displayImage(url, view, LEAD_MAX_PX, false)?.let { leadRequests[view] = it }
             }
         }
+    }
+
+    /** ReadingStoryHeader.kt cancels any pending lead image load so a view teardown or layout change cannot reveal it. */
+    fun cancelLeads() {
+        listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach(::hideLeadView)
+    }
+
+    private fun hideLeadView(view: StoryLeadImageView) {
+        leadRequests.remove(view)?.cancel = true
+        leadLoader.cancel(view)
+        view.setTag(R.id.story_header_lead_url, null)
+        view.setImageDrawable(null)
+        view.setOnClickListener(null)
+        view.setOnLongClickListener(null)
+        view.isClickable = false
+        view.isLongClickable = false
+        view.isFocusable = false
+        view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        view.contentDescription = null
+        ViewCompat.setAccessibilityDelegate(view, null)
+        view.visibility = View.GONE
+    }
+
+    // ReadingStoryHeader.kt exposes the visible header lead view to tap, long-press, and TalkBack because
+    // reading.css hides the story's inline copy. In Cover the image lies behind title and byline siblings, so
+    // taps they do not claim reach it while TalkBack traverses each node separately.
+    private fun bindLeadAccessibilityAndActions(
+        view: StoryLeadImageView,
+        url: String,
+    ) {
+        val tap = onLeadTapped
+        val longPress = onLeadLongPressed
+        if (tap != null) {
+            view.setOnClickListener { tap.invoke(view, url) }
+        } else {
+            view.setOnClickListener(null)
+            view.isClickable = false
+        }
+        if (longPress != null) {
+            view.setOnLongClickListener {
+                longPress.invoke(view, url)
+                true
+            }
+        } else {
+            view.setOnLongClickListener(null)
+            view.isLongClickable = false
+        }
+        val interactive = tap != null || longPress != null
+        view.isFocusable = interactive
+        view.importantForAccessibility =
+            if (interactive) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        view.contentDescription = if (interactive) context.getString(R.string.story_header_lead_image) else null
+        if (!interactive) {
+            ViewCompat.setAccessibilityDelegate(view, null)
+            return
+        }
+        ViewCompat.setAccessibilityDelegate(
+            view,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    if (tap != null) {
+                        info.addAction(
+                            AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                AccessibilityNodeInfoCompat.ACTION_CLICK,
+                                host.context.getString(R.string.story_header_open_lead_image),
+                            ),
+                        )
+                    }
+                    if (longPress != null) {
+                        info.addAction(
+                            AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
+                                host.context.getString(R.string.image_viewer_show_actions),
+                            ),
+                        )
+                    }
+                }
+            },
+        )
     }
 
     private fun shapeLead(
@@ -915,10 +1006,11 @@ class ReadingStoryHeader(
         loaded: Boolean,
     ) {
         val url = view.getTag(R.id.story_header_lead_url) as? String ?: return
+        leadRequests.remove(view)
         if (loaded) return
         // The story keeps its own copy of an image the header could not draw.
         if (failedLeads.add(url)) {
-            view.visibility = View.GONE
+            hideLeadView(view)
             onLeadChanged?.invoke()
         }
     }

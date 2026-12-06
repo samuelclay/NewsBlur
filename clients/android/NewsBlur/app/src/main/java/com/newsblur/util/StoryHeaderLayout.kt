@@ -89,18 +89,43 @@ enum class StoryHeaderLayout(
  * story_detail_view.js site_domain), so a story reads the same minutes and the same age on every platform.
  */
 object StoryHeaderFacts {
-    private val TAG = Regex("<[^>]*>")
-    private val SPACE = Regex("\\s+")
     private val SCHEME = Regex("^[a-z]+://", RegexOption.IGNORE_CASE)
     private val WWW = Regex("^www\\.", RegexOption.IGNORE_CASE)
 
     private const val WORDS_A_MINUTE = 240f
 
-    /** Minutes to read the story at 240 words a minute, never less than one. */
-    fun readingMinutes(content: String?): Int {
-        val words = content.orEmpty().replace(TAG, " ").split(SPACE).count { it.isNotEmpty() }
-        return maxOf(1, (words / WORDS_A_MINUTE).roundToInt())
+    /** StoryHeaderLayout.kt counts visible words in HTML in one pass without allocating intermediate strings or lists. */
+    internal fun wordCount(content: String?): Int {
+        if (content.isNullOrEmpty()) return 0
+        var words = 0
+        var inWord = false
+        var noMoreClosingAngle = false
+        var i = 0
+        val length = content.length
+        while (i < length) {
+            val ch = content[i]
+            if (ch == '<' && !noMoreClosingAngle) {
+                val close = content.indexOf('>', i + 1)
+                if (close >= 0) {
+                    inWord = false
+                    i = close + 1
+                    continue
+                }
+                noMoreClosingAngle = true
+            }
+            if (ch.isWhitespace()) {
+                inWord = false
+            } else if (!inWord) {
+                words++
+                inWord = true
+            }
+            i++
+        }
+        return words
     }
+
+    /** Minutes to read the story at 240 words a minute, never less than one. */
+    fun readingMinutes(content: String?): Int = maxOf(1, (wordCount(content) / WORDS_A_MINUTE).roundToInt())
 
     /** The site's address without its scheme, its www or its path, for the Terminal header. */
     fun siteDomain(link: String?): String =

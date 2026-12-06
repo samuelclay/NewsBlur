@@ -663,8 +663,17 @@ class StoryRowLayoutStyle(
                     StoryRowLayout.CARD -> ground.setColor(palette.cardPaper)
                     else -> ground.setColor(palette.paper)
                 }
-                // A read Cover fades as a whole, picture and all.
-                val strength = if (layout == StoryRowLayout.COVER && isRead) StoryRowLayoutPalette.COVER_READ_ALPHA else 1f
+                // StoryRowLayoutStyle.kt fades a read Cover as a whole according to the selected st_read strength.
+                val strength =
+                    if (layout == StoryRowLayout.COVER) {
+                        StoryRowStyle.readOpacity(
+                            StoryRowLayoutPalette.COVER_READ_ALPHA,
+                            isRead,
+                            StoryRowStyle.readBlendFor(appearance.value("st_read")),
+                        )
+                    } else {
+                        1f
+                    }
                 ground.alpha = (255 * strength).roundToInt()
                 if (canvas.alpha != strength) canvas.alpha = strength
             }
