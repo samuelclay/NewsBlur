@@ -61,7 +61,9 @@ class NotificationDevice
         internal var readToken: suspend () -> String? = { PushMessaging.currentToken(context) }
         internal var inBackground: (suspend () -> Unit) -> Unit = { work -> NBScope.launch(Dispatchers.IO) { work() } }
 
-        private val sending = Mutex()
+        // NotificationDevice.kt: whose turn it is (inTurn, forgetOnSignOut). Test_NotificationDevice.kt stands in a lock
+        // that times a forget's wait out right after the forget takes its turn.
+        internal var sending: Mutex = Mutex()
 
         // NotificationDevice.kt: how many sign outs have started (forgetOnSignOut). A report reads it as it begins and
         // records itself only if it is unchanged, so the record a sign out clears stays cleared whatever answers after.

@@ -15,9 +15,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -442,6 +445,68 @@ class Test_NotificationDevice {
             // report not done rather than a test that never ends.
             userId = "13"
             now += hour
+            val later = backgroundScope.async { device.reportNow() }
+            runCurrent()
+            assertTrue("A later report is sent", later.isCompleted && later.getCompleted())
+            assertEquals(1, sent.size)
+        }
+
+    // Test_NotificationDevice.kt: a lock that hands everything to a real one, except that once, right after a lock()
+    // returns holding the lock and before its caller's next statement, it runs what the test gives it. It records whether
+    // that lock() had to wait, and whether its caller was cancelled by then with the lock still held.
+    class LockThenRun(
+        private val real: Mutex,
+    ) : Mutex by real {
+        var afterNextLock: (() -> Unit)? = null
+        var waited = false
+        var cancelledHoldingTheLock = false
+
+        override suspend fun lock(owner: Any?) {
+            val held = real.isLocked
+            real.lock(owner)
+            val run = afterNextLock ?: return
+            afterNextLock = null
+            run()
+            waited = held
+            cancelledHoldingTheLock = currentCoroutineContext().job.isCancelled && real.isLocked
+        }
+    }
+
+    @Test fun test_a_forget_whose_wait_runs_out_after_it_took_the_turn_gives_it_back_so_a_later_report_is_sent() =
+        runTest {
+            val events = mutableListOf<String>()
+            every { api.prepareForget(any()) } answers {
+                val forget: suspend () -> Int? = {
+                    events += "forget"
+                    200
+                }
+                forget
+            }
+            val lock = LockThenRun(Mutex())
+            val device = device().also { it.sending = lock }
+            device.inBackground = { work -> launch { work() } }
+
+            // Test_NotificationDevice.kt: something holds the turn when the account signs out, so the forget waits.
+            val heldUntil = CompletableDeferred<Unit>()
+            launch { device.inTurn { heldUntil.await() } }
+            runCurrent()
+            // Test_NotificationDevice.kt: the moment the forget takes the turn, the clock passes the end of its wait, so
+            // the wait's timeout fires after the lock is taken and before the timed block returns.
+            lock.afterNextLock = { advanceTimeBy(60_001) }
+            device.forgetOnSignOut()
+            userId = null
+            runCurrent()
+            assertTrue(events.isEmpty())
+            heldUntil.complete(Unit)
+            runCurrent()
+
+            assertTrue("The forget's lock() waited for the holder", lock.waited)
+            assertTrue("Its wait was cancelled with the turn taken", lock.cancelledHoldingTheLock)
+            assertEquals(listOf("forget"), events)
+
+            // Test_NotificationDevice.kt: the later report waits in the background, so a turn never given back shows as
+            // a report not done rather than a test that never ends.
+            userId = "13"
             val later = backgroundScope.async { device.reportNow() }
             runCurrent()
             assertTrue("A later report is sent", later.isCompleted && later.getCompleted())
