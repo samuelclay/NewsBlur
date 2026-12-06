@@ -50,6 +50,9 @@ object TeamMenus {
         TEAM_CHANGE_FOLDERS,
         TEAM_REMOVE,
         MOVE_TO_TEAM,
+
+        // TeamMenus.kt: on no team, a person's own folder's way to the team plans (TeamCallouts.kt).
+        TEAM_CALLOUT,
     }
 
     sealed interface Menu {
@@ -266,6 +269,14 @@ object TeamMenus {
                         group = group,
                     )
                 }
+            Key.TEAM_CALLOUT ->
+                Entry(
+                    key,
+                    R.string.team_callout_folder,
+                    subtitle = R.string.team_callout_see_team,
+                    icon = R.drawable.ic_team_people,
+                    group = group,
+                )
             Key.FOLDER_SETTINGS, Key.SITE_SETTINGS, Key.EXCEPTION, Key.SEPARATOR -> null
         }
     }

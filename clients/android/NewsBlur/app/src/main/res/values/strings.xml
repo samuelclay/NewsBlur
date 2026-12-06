@@ -2309,6 +2309,12 @@ people together to talk about the world.</string>
     <string name="team_plans_includes_above">Your team\'s %1$s plan includes everything above</string>
     <string name="team_plans_cancel_own_play">The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can\'t cancel it for you.</string>
     <string name="team_plans_open_play_subscriptions">Open Google Play subscriptions</string>
+    <!-- TeamCallouts.kt: for an account on no team, the line under the Premium Pro card (SubscriptionActivity.kt). %1$s is team_callout_see_team, the words that bring the "For teams" row into view. -->
+    <string name="team_callout_pro_line">Reading with coworkers? %1$s</string>
+    <!-- TeamCallouts.kt: the words of team_callout_pro_line that bring the "For teams" row into view, and the second line of team_callout_folder. -->
+    <string name="team_callout_see_team">See Premium Team</string>
+    <!-- TeamCallouts.kt: for an account on no team, in the menu of a folder of their own; it opens the premium screen at its "For teams" row. -->
+    <string name="team_callout_folder">Share this folder with a team</string>
     <string name="team_ended_owner_date">The team\'s plan ended on %1$s, so everyone on it is back on their own plan. Paying for it again brings the team straight back.</string>
     <string name="team_ended_owner">The team\'s plan has ended, so everyone on it is back on their own plan. Paying for it again brings the team straight back.</string>
     <string name="team_ended_teammate">The team\'s plan has ended, so everyone on it is back on their own plan. When %1$s pays for it again, the team comes straight back.</string>

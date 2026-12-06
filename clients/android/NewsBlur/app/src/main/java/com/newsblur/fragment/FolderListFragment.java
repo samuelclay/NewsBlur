@@ -377,6 +377,10 @@ public void checkOpenFolderPreferences() {
                 // (TeamMenuActions.kt). On no team the menu stays exactly as it is.
                 lastTeamMenu = com.newsblur.team.TeamMenuActions.decorate(requireContext(), menu, adapter.getTeam(),
                         adapter.getGroupFolder(groupPosition), null);
+                // FolderListFragment.java: on no team, a person's own folder's way to the team plans, where an editor
+                // has Move to team (TeamCallouts.kt).
+                com.newsblur.team.TeamMenuActions.addCallout(requireContext(), menu, prefsRepo.getTeamPlanViewer(),
+                        adapter.getTeam(), adapter.getGroupFolder(groupPosition));
             }
 
 			break;

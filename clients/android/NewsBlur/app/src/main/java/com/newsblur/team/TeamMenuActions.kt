@@ -18,10 +18,11 @@ import com.newsblur.util.FeedUtils
 /**
  * TeamMenuActions.kt: puts TeamMenus.kt's menus into the feed list's menus (FolderListFragment.java) and does what
  * their team items do. A team row's menu is rebuilt from its entries, in the web's order, with the web's second lines;
- * the person's own folders and sites gain Move to team for an editor; every other row, and every row on no team, keeps
- * the app's own menu exactly. Items the app already has (mark as read, Insta-fetch, statistics, notifications, the
- * trainer, the person's own Change folders and Delete) keep their own ids, so FolderListFragment.java does them as
- * before, and the server acts for the team on a team site.
+ * the person's own folders and sites gain Move to team for an editor; on no team, a person's own folder gains the
+ * callout to the team plans instead (addCallout); every other row keeps the app's own menu exactly. Items the app
+ * already has (mark as read, Insta-fetch, statistics, notifications, the trainer, the person's own Change folders and
+ * Delete) keep their own ids, so FolderListFragment.java does them as before, and the server acts for the team on a
+ * team site.
  */
 object TeamMenuActions {
     /** The team menu put into a row's menu: whether it replaced the app's own, and its entries in order. */
@@ -78,6 +79,27 @@ object TeamMenuActions {
                 Built(replaced = false, entries = entries)
             }
         }
+    }
+
+    /**
+     * Puts "Share this folder with a team", with "See Premium Team" under it, into the menu of a person's own folder
+     * for an account on no team (TeamCallouts.kt), where an editor on a team has Move to team. folder is the row's
+     * folder, or null for a row that is no folder. Returns whether it did.
+     */
+    @JvmStatic
+    fun addCallout(
+        context: Context,
+        menu: Menu,
+        viewer: TeamPlanViewer,
+        team: TeamState?,
+        folder: Folder?,
+    ): Boolean {
+        if (!TeamCallouts.inFolderMenu(viewer, team, folder)) return false
+        val place = TeamMenus.Place(team = null, folder = null)
+        TeamMenus
+            .entries(listOf(TeamMenus.Key.TEAM_CALLOUT), TeamMenus.Kind.FOLDER, place, false, true, null)
+            .forEach { add(context, menu, it.copy(group = EXTRA_GROUP), menu.size(), null) }
+        return true
     }
 
     private fun add(
@@ -155,6 +177,7 @@ object TeamMenuActions {
             TeamMenus.Key.TEAM_CHANGE_FOLDERS -> R.id.menu_team_change_folders
             TeamMenus.Key.TEAM_REMOVE -> R.id.menu_team_remove_site
             TeamMenus.Key.MOVE_TO_TEAM -> R.id.menu_move_to_team
+            TeamMenus.Key.TEAM_CALLOUT -> R.id.menu_team_callout
             TeamMenus.Key.FOLDER_SETTINGS, TeamMenus.Key.SITE_SETTINGS, TeamMenus.Key.EXCEPTION, TeamMenus.Key.SEPARATOR -> 0
         }
 
@@ -176,6 +199,11 @@ object TeamMenuActions {
         feedUtils: FeedUtils,
         syncServiceState: SyncServiceState,
     ) {
+        // TeamMenuActions.kt: the callout is for an account on no team, so it is done before the team is read.
+        if (itemId == R.id.menu_team_callout) {
+            TeamCallouts.openTeamPlans(context)
+            return
+        }
         val team = TeamStateStore.peek() ?: return
         val teamPath = TeamFeedList.teamFolder(team, folder)?.path
         when (itemId) {
@@ -288,5 +316,6 @@ object TeamMenuActions {
             R.id.menu_team_change_folders,
             R.id.menu_team_remove_site,
             R.id.menu_move_to_team,
+            R.id.menu_team_callout,
         )
 }

@@ -3,8 +3,13 @@ package com.newsblur.activity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.text.util.Linkify
 import android.transition.AutoTransition
 import android.transition.TransitionManager
@@ -17,7 +22,9 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import com.android.billingclient.api.ProductDetails
 import com.newsblur.R
@@ -38,6 +45,7 @@ import com.newsblur.subscription.SubscriptionsListener
 import com.newsblur.subscription.TeamPlansColors
 import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
+import com.newsblur.team.TeamCallouts
 import com.newsblur.team.TeamDialogRules
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
@@ -313,6 +321,60 @@ class SubscriptionActivity : NbActivity() {
         renderSubscriptionTiers()
         setupBilling()
         setupTeamPlans()
+        setupProTeamCallout()
+        // SubscriptionActivity.kt: opened from a callout (TeamCallouts.kt), at the "For teams" row.
+        if (savedInstanceState == null && intent.getBooleanExtra(TeamCallouts.EXTRA_SHOW_TEAM_PLANS, false)) followTeamPlans()
+    }
+
+    /**
+     * Under the Premium Pro card, for an account on no team (TeamCallouts.kt), the line whose last words bring the "For
+     * teams" row into view, as the web's reader_premium_upgrade.js make_pro_team_link. It shows only while that row
+     * does (setupTeamPlans), so it never leads to nothing. The whole line is the button, the size of a touch target.
+     */
+    private fun setupProTeamCallout() {
+        val line = binding.textProTeamCallout
+        line.isVisible =
+            binding.containerTeamPlans.isVisible &&
+            TeamCallouts.shown(prefsRepo.getTeamPlanViewer(), prefsRepo.hasStoredTeamState())
+        if (!line.isVisible) return
+        val button = getString(R.string.team_callout_see_team)
+        val text = getString(R.string.team_callout_pro_line, button)
+        line.text =
+            SpannableString(text).apply {
+                val start = text.indexOf(button)
+                if (start >= 0) {
+                    setSpan(ForegroundColorSpan(palette.primaryText), start, start + button.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(StyleSpan(Typeface.BOLD), start, start + button.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        line.setTextColor(palette.secondaryText)
+        line.setOnClickListener { binding.container.smoothScrollTo(0, binding.containerTeamPlans.top) }
+    }
+
+    // SubscriptionActivity.kt: whether the screen keeps the "For teams" row at its top, as it does when a callout opened
+    // it, while the cards above change height as Google Play answers; until the reader scrolls it themselves.
+    private var followingTeamPlans = false
+    private var scrollingToTeamPlans = false
+
+    private fun followTeamPlans() {
+        followingTeamPlans = true
+        binding.container.setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
+                if (!scrollingToTeamPlans) followingTeamPlans = false
+            },
+        )
+        // SubscriptionActivity.kt: each scroll waits for the layout that moved the row to end.
+        binding.containerTeamPlans.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ ->
+            if (top != oldTop) binding.container.post { scrollToTeamPlans() }
+        }
+        binding.containerTeamPlans.doOnLayout { binding.container.post { scrollToTeamPlans() } }
+    }
+
+    private fun scrollToTeamPlans() {
+        if (!followingTeamPlans) return
+        scrollingToTeamPlans = true
+        binding.container.scrollTo(0, binding.containerTeamPlans.top)
+        scrollingToTeamPlans = false
     }
 
     // SubscriptionActivity.kt: the "For teams" row (TeamPlansSection.kt): the team plans' rates and what this account
