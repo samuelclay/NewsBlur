@@ -158,7 +158,7 @@ enum ReaderAppearanceIcon {
                                            "large_right": "image-large-right", "small_right": "image-small-right"],
         "st_image": ["tall": "image-tall", "square": "image-square", "wide": "image-wide"],
         "st_bar": ["inset": "bar-inset", "bar": "bar-bar", "hair": "bar-hair", "none": "bar-none"],
-        "st_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight"],
+        "st_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
         ReaderAppearance.titleSpacingKey: densityIcons,
         "sd_tagsat": ["line": "tagsat-line", "inline": "tagsat-inline"],
     ]
@@ -304,6 +304,8 @@ struct ReaderAppearanceGlyph: View {
         "color": [.circle(5, 8, 3.4, 0.3), .circle(11, 8, 3.4, 1)],
         "read-fade": GlyphPart.bars([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, 0.22]]),
         "read-soft": GlyphPart.bars([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, 0.5]]),
+        "read-dim": GlyphPart.bars([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, 0.13]]),
+        "read-ghost": GlyphPart.bars([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, 0.07]]),
         "read-weight": GlyphPart.bars([[2, 4, 12, 2.8, 1], [2, 10, 12, 1.3, 0.65]]),
         "density": GlyphPart.bars([[2, 3, 12, 2, 1], [2, 7, 12, 2, 1], [2, 11, 12, 2, 1]]),
         "density-compact": GlyphPart.bars([[2, 3.5, 12, 1.8, 0.9], [2, 6.2, 12, 1.8, 0.9], [2, 8.9, 12, 1.8, 0.9], [2, 11.6, 12, 1.8, 0.9]]),

@@ -444,6 +444,8 @@ class ReaderAppearance: NSObject {
         switch value("st_read") {
         case "soft": return 0.72
         case "weight": return 1.0
+        case "dim": return 0.32
+        case "ghost": return 0.18
         default: return 0.5
         }
     }
@@ -553,24 +555,33 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    /// How far a read story moves toward the read colors: 1 is fully faded.
+    /// How far a read story moves toward the read colors: 1 is fully faded. Dimmer and Faintest go past 1:
+    /// the read colors themselves turn see-through (see `mix`), and images and marks sink further.
     @objc static var readBlend: CGFloat {
         switch value("st_read") {
         case "soft": return 0.5
         case "weight": return 0.15
+        case "dim": return 1.38
+        case "ghost": return 1.64
         default: return 1.0
         }
     }
 
     /// Opacity for a read story's image, site icon and marks, given the opacity they have when fully faded.
+    /// Past fully faded they keep falling, in step with the text, but never quite vanish.
     @objc(readAlphaFromFaded:)
     static func readAlpha(faded: CGFloat) -> CGFloat {
-        1 - (1 - faded) * readBlend
+        let blend = readBlend
+        if blend > 1 { return max(0.05, faded * (2 - blend)) }
+        return 1 - (1 - faded) * blend
     }
 
     @objc(mixColor:withColor:amount:)
     static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
         if amount <= 0 { return first }
+        // ReaderAppearance.swift: past 1 the second color is kept and made see-through by the overshoot,
+        // which is how a read story fades further than its read color (readBlend).
+        if amount > 1 { return second.withAlphaComponent(second.cgColor.alpha * max(0.1, 2 - amount)) }
         if amount >= 1 { return second }
         var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
         var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
@@ -1073,7 +1084,8 @@ class ReaderAppearance: NSObject {
                         option("hair", NBLocalization.text("Hairline")), option("none", NBLocalization.text("None")),
                     ]),
                     ReaderAppearanceSetting(key: "st_read", title: NBLocalization.text("Read stories"), options: [
-                        option("fade", NBLocalization.text("Faded")), option("soft", NBLocalization.text("Lightly")), option("weight", NBLocalization.text("Regular weight")),
+                        option("weight", NBLocalization.text("Regular weight")), option("soft", NBLocalization.text("Lightly")), option("fade", NBLocalization.text("Faded")),
+                        option("dim", NBLocalization.text("Dimmer")), option("ghost", NBLocalization.text("Faintest")),
                     ]),
                     ReaderAppearanceSetting(key: titleSpacingKey, title: NBLocalization.text("Spacing"), options: spacingOptions),
                 ]),

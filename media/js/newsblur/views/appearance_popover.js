@@ -63,6 +63,8 @@ NEWSBLUR.Appearance = {
             read: this.svg('<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
             'read-fade': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .22]]),
             'read-soft': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .5]]),
+            'read-dim': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .13]]),
+            'read-ghost': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .07]]),
             'read-weight': this.shapes([[2, 4, 12, 2.8, 1], [2, 10, 12, 1.3, .65]]),
             density: this.shapes([[2, 3, 12, 2, 1], [2, 7, 12, 2, 1], [2, 11, 12, 2, 1]]),
             'density-compact': this.shapes([[2, 3.5, 12, 1.8, .9], [2, 6.2, 12, 1.8, .9], [2, 8.9, 12, 1.8, .9], [2, 11.6, 12, 1.8, .9]]),
@@ -351,7 +353,7 @@ NEWSBLUR.Appearance = {
                     ] },
                     { title: gettext('Row'), controls: [
                         { key: 'bar', def: 'inset', label: gettext('Site color'), icon: 'bar', options: [['inset', gettext('Inset'), 'bar-inset'], ['bar', gettext('Bar'), 'bar-bar'], ['hair', gettext('Hairline'), 'bar-hair'], ['none', gettext('None'), 'bar-none']] },
-                        { key: 'read', def: 'fade', label: gettext('Read stories'), icon: 'read', options: [['fade', gettext('Faded'), 'read-fade'], ['soft', gettext('Lightly'), 'read-soft'], ['weight', gettext('Regular weight'), 'read-weight']] },
+                        { key: 'read', def: 'fade', label: gettext('Read stories'), icon: 'read', options: [['weight', gettext('Regular weight'), 'read-weight'], ['soft', gettext('Lightly'), 'read-soft'], ['fade', gettext('Faded'), 'read-fade'], ['dim', gettext('Dimmer'), 'read-dim'], ['ghost', gettext('Faintest'), 'read-ghost']] },
                         title_density,
                         { pref: 'list_style', label: gettext('List view'), icon: 'list', options: [['stacked', gettext('Stacked'), 'list-stacked'], ['single', gettext('Single line'), 'list-single']] }
                     ] },

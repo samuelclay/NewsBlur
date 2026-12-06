@@ -127,6 +127,38 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
     }
 
+    /* Dimmer and Faintest go past Faded: the read colors themselves let the row show through, and
+     * the image and color bar sink with them. */
+    body.NB-st-read-dim &.read {
+        --st-ink-now: color-mix(in srgb, var(--st-read-ink) 62%, transparent);
+        --st-body-now: color-mix(in srgb, var(--st-read-body) 62%, transparent);
+        --st-meta-now: color-mix(in srgb, var(--st-read-meta) 62%, transparent);
+
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 0.32;
+        }
+
+        & .NB-storytitles-feed-border-outer {
+            opacity: 0.22;
+        }
+    }
+
+    body.NB-st-read-ghost &.read {
+        --st-ink-now: color-mix(in srgb, var(--st-read-ink) 36%, transparent);
+        --st-body-now: color-mix(in srgb, var(--st-read-body) 36%, transparent);
+        --st-meta-now: color-mix(in srgb, var(--st-read-meta) 36%, transparent);
+
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 0.16;
+        }
+
+        & .NB-storytitles-feed-border-outer {
+            opacity: 0.12;
+        }
+    }
+
     /* Unread is bold and read is regular, so nothing has to fade. */
     body.NB-st-read-weight &.read {
         --st-read-ink: color-mix(in srgb, var(--st-ink) 78%, var(--st-meta));
