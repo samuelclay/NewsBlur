@@ -1069,3 +1069,59 @@ test('filter_stamp reuses one non-blocking layer, updates count/title, and honor
     h.motion.filter_stamp({ kind: 'saved', title: 'Saved Stories', count: '6', direction: 1, anchor });
     assert.equal(holder.classList.contains('NB-reduced'), true, 'Reduce motion skips kinetic hop and sparks');
 });
+
+test('prepare_filter_stamp pre-mounts one empty status region so the first switch announces synchronously', () => {
+    const h = harness();
+    const timers = [];
+    h.context.setTimeout = (fn, ms) => { const id = timers.length + 1; timers.push({ id, fn, ms, cleared: false }); return id; };
+    h.context.clearTimeout = id => { const t = timers.find(x => x.id === id); if (t) t.cleared = true; };
+    const make_node = tag => {
+        const classes = new Set();
+        return {
+            tagName: tag.toUpperCase(), style: {}, children: [], parentNode: null, isConnected: true,
+            attributes: {}, textContent: '', innerHTML: '', offsetWidth: 160, offsetHeight: 34,
+            classList: {
+                add(...names) { names.forEach(n => classes.add(n)); },
+                remove(...names) { names.forEach(n => classes.delete(n)); },
+                toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
+            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(n => classes.add(n)); },
+            get className() { return [...classes].join(' '); },
+            setAttribute(k, v) { this.attributes[k] = String(v); },
+            getAttribute(k) { return this.attributes[k] || null; },
+            appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+            insertBefore(child, ref) {
+                child.parentNode = this;
+                const idx = this.children.indexOf(ref);
+                if (idx === -1) this.children.push(child); else this.children.splice(idx, 0, child);
+                return child;
+            },
+            remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; },
+        };
+    };
+    const body = make_node('body');
+    h.context.document.body = body;
+    h.context.document.createElement = make_node;
+    // test_reader_motion.cjs runs reader.js's load_intelligence_slider body against the live motion module.
+    const reader_src = fs.readFileSync('media/js/newsblur/reader/reader.js', 'utf8');
+    const slider_match = reader_src.match(/load_intelligence_slider:\s*function\s*\(\)\s*\{[\s\S]*?\n\s{8}\},/);
+    assert.ok(slider_match, 'Expected load_intelligence_slider definition in reader.js');
+    const slider_fn = vm.runInNewContext(`({ ${slider_match[0]} }).load_intelligence_slider`, {
+        NEWSBLUR: { motion: h.motion, assets: { preference: () => 1 } }
+    });
+    slider_fn.call({
+        $s: { $intelligence_slider: null },
+        get_unread_view_score: () => 0,
+        slide_intelligence_slider() {},
+    });
+    assert.equal(body.children.length, 1, 'Slider init mounts only the empty status region');
+    const live = body.children[0];
+    assert.equal(live.getAttribute('role'), 'status');
+    assert.equal(live.textContent, '');
+
+    h.motion.filter_stamp({ kind: 'focus', title: 'Focus Stories', count: '119', direction: 1 });
+    assert.equal(body.children.filter(c => c.getAttribute('role') === 'status').length, 1);
+    assert.equal(live.textContent, 'Focus Stories, 119', 'First switch updates the pre-mounted region immediately');
+    assert.equal(timers.filter(t => t.ms === 0).length, 0, 'Pre-mounted region needs no deferred zero-ms timer');
+});
