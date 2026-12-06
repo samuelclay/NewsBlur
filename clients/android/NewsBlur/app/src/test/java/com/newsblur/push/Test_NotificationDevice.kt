@@ -13,7 +13,9 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
@@ -23,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -42,7 +45,12 @@ import java.io.File
 // sent before a report already on its way, which would recreate the device for the account signing out; a report
 // that hangs holding the forget back; a sign out that leaves the last report recorded, so the same account signing in
 // again is not reported; the install's id, its permission answer or its last report going with a backup to another
-// phone, or carried over from the preferences file an earlier build of this piece used.
+// phone, or carried over from the preferences file an earlier build of this piece used; the install's own file failing
+// where a store kept in memory does not, such as a sign out writing its forgotten report as a null that throws, or
+// reading back other than what was written; a report begun before a sign out recording itself after the sign out
+// cleared the record, so the same account signing in again within the day is not reported; and a forget whose wait
+// ends as its turn comes leaving the turn taken, so no report or token registration is ever sent again, or a forget
+// that went without its turn giving back the turn another holds.
 @OptIn(ExperimentalCoroutinesApi::class)
 class Test_NotificationDevice {
     private val context = mockk<Context>(relaxed = true)
@@ -335,4 +343,127 @@ class Test_NotificationDevice {
         assertEquals(phoneId, NotificationDevice(phone, prefsRepo, api).deviceId())
         assertTrue(removed.isNotEmpty() && removed.all { it == "notification_device" })
     }
+
+    @Test fun test_a_sign_out_with_the_install_file_forgets_the_report_sends_the_forget_and_keeps_the_id() =
+        runTest {
+            // Test_NotificationDevice.kt: the install's own file, as the app keeps it (NotificationDevice.InstallFile).
+            val file = File(folder.newFolder("no_backup"), NotificationDevice.InstallFile.NAME)
+            val forgot = mutableListOf<String>()
+            every { api.prepareForget(any()) } answers {
+                val deviceId = firstArg<String>()
+                val forget: suspend () -> Int? = {
+                    forgot += deviceId
+                    200
+                }
+                forget
+            }
+            val device = device().also { it.install = NotificationDevice.InstallFile(file) }
+            device.install.permissionAsked = true
+            assertTrue(device.reportNow())
+            val id = device.deviceId()
+
+            // Test_NotificationDevice.kt: the file read back holds what was written.
+            val written = NotificationDevice.InstallFile(file)
+            assertEquals(id, written.deviceId)
+            assertTrue(written.permissionAsked)
+            assertTrue(written.reported.orEmpty().contains("device_id=$id"))
+            assertEquals(now, written.reportedAt)
+
+            device.forgetOnSignOut()
+            userId = null
+
+            val signedOut = NotificationDevice.InstallFile(file)
+            assertNull("The sign out forgets the last report", signedOut.reported)
+            assertEquals(0L, signedOut.reportedAt)
+            assertEquals("and keeps the install's id", id, signedOut.deviceId)
+            assertTrue(signedOut.permissionAsked)
+            assertEquals(listOf(id), forgot)
+        }
+
+    @Test fun test_a_report_out_when_the_sign_out_starts_records_nothing_so_the_same_account_signing_in_again_is_reported() =
+        runTest {
+            val answered = CompletableDeferred<Int?>()
+            coEvery { api.reportDevice(any()) } coAnswers {
+                sent += firstArg<DeviceReport>()
+                answered.await()
+            }
+            val forget: suspend () -> Int? = { 200 }
+            every { api.prepareForget(any()) } returns forget
+            val device = device()
+            device.inBackground = { work -> launch { work() } }
+
+            launch { device.reportNow() }
+            runCurrent()
+            device.forgetOnSignOut()
+            // Test_NotificationDevice.kt: the report answers before PrefsRepo.kt logout clears the login, and the forget
+            // goes after it.
+            answered.complete(200)
+            runCurrent()
+            userId = null
+            accountPrefs.clear()
+            advanceUntilIdle()
+
+            // Test_NotificationDevice.kt: the same account signs in again an hour later; the server forgot the device.
+            coEvery { api.reportDevice(any()) } answers {
+                sent += firstArg<DeviceReport>()
+                200
+            }
+            userId = "13"
+            now += hour
+            assertTrue(device.reportNow())
+            assertEquals(2, sent.size)
+        }
+
+    @Test fun test_a_forget_that_waited_out_its_bound_takes_nothing_back_and_a_later_report_is_sent() =
+        runTest {
+            val events = mutableListOf<String>()
+            every { api.prepareForget(any()) } answers {
+                val forget: suspend () -> Int? = {
+                    events += "forget"
+                    200
+                }
+                forget
+            }
+            val device = device()
+            device.inBackground = { work -> launch { work() } }
+
+            // Test_NotificationDevice.kt: something holds the turn past the forget's wait, such as a token registration
+            // (PushMessaging.kt), and gives it back after the forget went without it.
+            launch { device.inTurn { delay(61_000) } }
+            runCurrent()
+            device.forgetOnSignOut()
+            userId = null
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals(listOf("forget"), events)
+            advanceUntilIdle()
+
+            // Test_NotificationDevice.kt: the later report waits in the background, so a turn never given back shows as a
+            // report not done rather than a test that never ends.
+            userId = "13"
+            now += hour
+            val later = backgroundScope.async { device.reportNow() }
+            runCurrent()
+            assertTrue("A later report is sent", later.isCompleted && later.getCompleted())
+            assertEquals(1, sent.size)
+        }
+
+    @Test fun test_a_forget_that_got_its_turn_gives_it_back_so_a_later_report_is_sent() =
+        runTest {
+            val forget: suspend () -> Int? = { 200 }
+            every { api.prepareForget(any()) } returns forget
+            val device = device()
+            device.inBackground = { work -> launch { work() } }
+
+            device.forgetOnSignOut()
+            userId = null
+            advanceUntilIdle()
+
+            // Test_NotificationDevice.kt: the same account signs in again; its report waits for no one.
+            userId = "13"
+            val later = backgroundScope.async { device.reportNow() }
+            runCurrent()
+            assertTrue("A later report is sent", later.isCompleted && later.getCompleted())
+            assertEquals(1, sent.size)
+        }
 }

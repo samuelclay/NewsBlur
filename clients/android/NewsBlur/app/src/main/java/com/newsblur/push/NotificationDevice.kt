@@ -63,6 +63,13 @@ class NotificationDevice
 
         private val sending = Mutex()
 
+        // NotificationDevice.kt: how many sign outs have started (forgetOnSignOut). A report reads it as it begins and
+        // records itself only if it is unchanged, so the record a sign out clears stays cleared whatever answers after.
+        // The count and the clear, and the check and the record, each happen as one step under signOutLock.
+        private val signOutLock = Any()
+
+        @Volatile private var signOuts = 0
+
         /** What a report says of the device besides its id and token. */
         data class Facts(
             val permission: String,
@@ -119,9 +126,13 @@ class NotificationDevice
          * Sends the device report, unless no one is signed in, the token can't be read now (an empty push would drop
          * the token the server holds), or the same report was answered within the last day. An answer, a refusal or an
          * older server's 404 included, settles it for the day; no answer, or none within REPORT_DEADLINE_MILLIS, leaves
-         * it to the next report. Returns whether it was sent.
+         * it to the next report, and so does a sign out started after it began, whose cleared record it never puts back.
+         * Returns whether it was sent.
          */
-        suspend fun reportNow(): Boolean = inTurn { withTimeoutOrNull(REPORT_DEADLINE_MILLIS) { send() } ?: false }
+        suspend fun reportNow(): Boolean {
+            val signOutsBefore = signOuts
+            return inTurn { withTimeoutOrNull(REPORT_DEADLINE_MILLIS) { send(signOutsBefore) } ?: false }
+        }
 
         /**
          * Runs a request of this device's in its turn, one at a time, before a forget asked for since: the report, and
@@ -130,7 +141,7 @@ class NotificationDevice
          */
         suspend fun <T> inTurn(work: suspend () -> T): T = sending.withLock { work() }
 
-        private suspend fun send(): Boolean {
+        private suspend fun send(signOutsBefore: Int): Boolean {
             val userId = prefsRepo.getUserId() ?: return false
             val push = readToken() ?: return false
             val facts = readFacts()
@@ -140,24 +151,39 @@ class NotificationDevice
             val status = api.reportDevice(report)
             // NotificationDevice.kt: signed out meanwhile, and the sign out cleared what the next account reads.
             if (prefsRepo.getUserId() != userId) return true
-            if (status == HTTP_OK || status == HTTP_NOT_FOUND) install.recordReport(said, clock())
+            if (status == HTTP_OK || status == HTTP_NOT_FOUND) {
+                synchronized(signOutLock) {
+                    if (signOuts == signOutsBefore) install.recordReport(said, clock())
+                }
+            }
             return true
         }
 
         /**
-         * PrefsRepo.kt calls this on sign out, before it clears the login. The last report is forgotten, so the next
-         * sign in reports, the same account's too. The forget is built with the login now and goes out after any report
-         * or token registration already on its way, so neither puts the device back for the account signing out; it
-         * waits for them at most FORGET_WAIT_MILLIS, then goes anyway, since nothing else tells the server. Reports wait
-         * for the next sign in, since nothing is reported with no one signed in.
+         * PrefsRepo.kt calls this on sign out, before it clears the login. The last report is forgotten, and a report
+         * already begun records nothing when it answers, so the next sign in reports, the same account's too. The forget
+         * is built with the login now and goes out after any report or token registration already on its way, so neither
+         * puts the device back for the account signing out; it waits for them at most FORGET_WAIT_MILLIS, then goes
+         * anyway, since nothing else tells the server. Reports wait for the next sign in, since nothing is reported with
+         * no one signed in.
          */
         fun forgetOnSignOut() {
-            install.recordReport(null, 0L)
+            synchronized(signOutLock) {
+                signOuts++
+                install.recordReport(null, 0L)
+            }
             if (prefsRepo.getUserId() == null) return
             val forget = api.prepareForget(deviceId())
             inBackground {
-                val inTurn = withTimeoutOrNull(FORGET_WAIT_MILLIS) { sending.lock() } != null
+                // NotificationDevice.kt: the turn is marked taken in the statement after lock(), with no suspension
+                // between them, so a wait that ends just as the lock is taken still releases it below. A lock() the
+                // wait cancels takes nothing (Mutex.lock releases a lock handed to it as it is cancelled).
+                var inTurn = false
                 try {
+                    withTimeoutOrNull(FORGET_WAIT_MILLIS) {
+                        sending.lock()
+                        inTurn = true
+                    }
                     withTimeoutOrNull(FORGET_DEADLINE_MILLIS) { forget() }
                 } finally {
                     if (inTurn) sending.unlock()
@@ -205,10 +231,10 @@ class NotificationDevice
         ) : InstallStore {
             override var deviceId: String?
                 get() = read().getProperty(KEY_DEVICE_ID)
-                set(value) = change { it.put(KEY_DEVICE_ID, value) }
+                set(value) = change { it.setOrRemove(KEY_DEVICE_ID, value) }
             override var permissionAsked: Boolean
                 get() = read().getProperty(KEY_PERMISSION_ASKED) == "true"
-                set(value) = change { it.put(KEY_PERMISSION_ASKED, value.toString()) }
+                set(value) = change { it.setOrRemove(KEY_PERMISSION_ASKED, value.toString()) }
             override val reported: String? get() = read().getProperty(KEY_REPORTED)
             override val reportedAt: Long get() = read().getProperty(KEY_REPORTED_AT)?.toLongOrNull() ?: 0L
 
@@ -216,11 +242,13 @@ class NotificationDevice
                 said: String?,
                 at: Long,
             ) = change {
-                it.put(KEY_REPORTED, said)
-                it.put(KEY_REPORTED_AT, said?.let { _ -> at.toString() })
+                it.setOrRemove(KEY_REPORTED, said)
+                it.setOrRemove(KEY_REPORTED_AT, said?.let { _ -> at.toString() })
             }
 
-            private fun Properties.put(
+            // NotificationDevice.kt: named so no member of Properties hides it. A member wins over an extension of the
+            // same name, and the member Properties.put throws on a null.
+            private fun Properties.setOrRemove(
                 key: String,
                 value: String?,
             ) {
