@@ -40,9 +40,6 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
     },
 
     initialize_feed: function (feed_id) {
-        var frequency = this.feed.get('notification_frequency');
-        var notifications = this.feed.get('notifications');
-
         NEWSBLUR.Modal.prototype.initialize_feed.call(this, feed_id);
 
         var $site = $(".NB-modal-section-site", this.$modal);

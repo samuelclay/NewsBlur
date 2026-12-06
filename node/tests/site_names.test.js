@@ -51,7 +51,8 @@ function views() {
             },
             classifier_filter_utils: { read_filter_for_matching_view: read_filter => read_filter },
         },
-        Backbone: { View: { extend: methods => methods }, Model: { extend: methods => methods }, Collection: { extend: methods => methods } },
+        // site_names.test.js: a view's second argument holds its static rules, which Backbone puts on the view itself.
+        Backbone: { View: { extend: (methods, statics) => Object.assign(methods, statics) }, Model: { extend: methods => methods }, Collection: { extend: methods => methods } },
         $: Object.assign(target => {
             if (typeof target == 'string' && target.trim().charAt(0) == '<') {
                 drawn.push(target);

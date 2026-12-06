@@ -85,6 +85,9 @@ jobs:
       - name: Test site names drawn as text
         run: node --test node/tests/site_names.test.js
 
+      - name: Test a site's notification channels and frequency
+        run: node --test node/tests/notification_channel_controls.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

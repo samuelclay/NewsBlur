@@ -6,7 +6,8 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         "click .NB-feed-notification-email": "toggle_email",
         "click .NB-feed-notification-ios": "toggle_ios",
         "click .NB-feed-notification-android": "toggle_android",
-        "click .NB-feed-notification-web": "toggle_web"
+        "click .NB-feed-notification-web": "toggle_web",
+        "click .NB-feed-notification-frequency-option": "choose_frequency"
     },
 
     initialize: function (m) {
@@ -14,6 +15,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     render: function () {
         var feed = this.model;
+        var Rules = NEWSBLUR.Views.FeedNotificationView;
         var channel_icons = NEWSBLUR.Views.ClassifierNotificationPopover.CHANNEL_ICONS;
         var $feed = $(_.template('<div class="NB-feed-notification <% if (selected) { %>selected<% } %>">\
             <div class="NB-feed-notification-controls">\
@@ -40,13 +42,25 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
                 <div class="NB-feed-frequency-icon"></div>\
                 <div class="NB-feed-frequency"><%= frequency %></div>\
             <% } %>\
+            <div class="NB-feed-notification-frequency <% if (!offers_frequency) { %>NB-hidden<% } %>">\
+                <div class="NB-feed-notification-frequency-label"><%- gettext("How often") %></div>\
+                <ul class="segmented-control NB-feed-notification-frequency-options" role="group" aria-label="<%- gettext("How often") %>">\
+                    <% _.each(frequency_options, function (option) { %>\
+                        <li class="NB-feed-notification-frequency-option <% if (option.value == notify_frequency) { %>NB-active<% } %>" data-frequency="<%- option.value %>" role="button" aria-pressed="<%= option.value == notify_frequency ? "true" : "false" %>"><%- option.label %></li>\
+                    <% }); %>\
+                </ul>\
+                <div class="NB-feed-notification-frequency-note <% if (!frequency_note) { %>NB-hidden<% } %>"><%- frequency_note %></div>\
+            </div>\
         </div>\
         ', {
             feed: feed,
             selected: this.options.selected,
             popover: this.options.popover,
             frequency: feed && this.frequency(feed.get('average_stories_per_month')),
-            frequency_count: this.frequency_count(),
+            offers_frequency: Rules.offers_frequency(feed),
+            frequency_options: Rules.frequency_options(),
+            notify_frequency: Rules.frequency_of(feed),
+            frequency_note: Rules.frequency_note(Rules.frequency_of(feed)),
             is_email: _.contains(feed.get('notification_types'), 'email'),
             is_ios: _.contains(feed.get('notification_types'), 'ios'),
             is_android: _.contains(feed.get('notification_types'), 'android'),
@@ -79,20 +93,6 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         }
     },
 
-    frequency_count: function () {
-        var freq = this.model.get('notification_frequency');
-        var story_count = this.model.get('stories_per_month') / 30.0;
-
-        if (!freq) freq = 0;
-        if (freq == 0) {
-            return interpolate(ngettext("%(count)s story", "%(count)s stories", Math.ceil(story_count)), { count: Inflector.commas(Math.ceil(story_count)) }, true);
-        } else if (freq < 24) {
-            return interpolate(ngettext("%(count)s story", "%(count)s stories", Math.ceil(story_count)), { count: Inflector.commas(Math.ceil(story_count)) }, true);
-        } else if (freq >= 24) {
-            return interpolate(ngettext("%(count)s story", "%(count)s stories", story_count), { count: Inflector.commas(story_count) }, true);
-        }
-    },
-
     // ==========
     // = Events =
     // ==========
@@ -114,6 +114,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
     },
 
     toggle_type: function (type) {
+        this.keep_held_frequency();
         var notification_types = this.model.get('notification_types') || [];
         var is_type = _.contains(notification_types, type);
         if (is_type) {
@@ -128,10 +129,37 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
             var func = _.contains(notification_types, type) ? "addClass" : "removeClass";
             this.$(".NB-feed-notification-" + type)[func]('NB-active');
         }, this));
+        this.fill_frequency();
+    },
 
+    // feed_notification_view.js: How often. The choice is saved with the channels and filter as they are, in the
+    // same request (assetmodel.js set_notifications_for_feed).
+    choose_frequency: function (e) {
+        var frequency = $(e.currentTarget).attr('data-frequency');
+        if (!_.contains(NEWSBLUR.Views.FeedNotificationView.FREQUENCIES, frequency)) return;
+        if (frequency == NEWSBLUR.Views.FeedNotificationView.frequency_of(this.model)) return;
+        this.keep_held_frequency();
+        this.model.set('notification_frequency', frequency);
+        this.save();
+        this.fill_frequency();
+    },
+
+    // feed_notification_view.js: the How often row as the site's setting is now: there only while a channel is on,
+    // since a setting with none is deleted, with the chosen option pressed and its sentence under it.
+    fill_frequency: function () {
+        var Rules = NEWSBLUR.Views.FeedNotificationView;
+        var frequency = Rules.frequency_of(this.model);
+        var note = Rules.frequency_note(frequency);
+        this.$('.NB-feed-notification-frequency').toggleClass('NB-hidden', !Rules.offers_frequency(this.model));
+        this.$('.NB-feed-notification-frequency-option').each(function () {
+            var pressed = $(this).attr('data-frequency') == frequency;
+            $(this).toggleClass('NB-active', pressed).attr('aria-pressed', pressed ? 'true' : 'false');
+        });
+        this.$('.NB-feed-notification-frequency-note').text(note).toggleClass('NB-hidden', !note);
     },
 
     toggle_focus: function () {
+        this.keep_held_frequency();
         this.model.set('notification_filter', 'focus');
         this.save();
 
@@ -140,6 +168,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
     },
 
     toggle_unread: function () {
+        this.keep_held_frequency();
         this.model.set('notification_filter', 'unread');
         this.save();
 
@@ -147,10 +176,75 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         this.$(".NB-feed-notification-filter-unread").addClass("NB-active");
     },
 
+    // feed_notification_view.js: the frequency the server holds, kept before a change shows so a refusal can put it
+    // back. With no save out, that is what the site shows now, the feed list's after a reload included; while one is
+    // out, it is what the last save left it.
+    keep_held_frequency: function () {
+        if (!this.model.notification_saves_out) {
+            this.model.held_notification_frequency = NEWSBLUR.Views.FeedNotificationView.frequency_of(this.model);
+        }
+    },
+
+    // feed_notification_view.js: a save the server took is what it holds now, and with no channel on it deleted the
+    // setting, frequency included, as the feed list then says. A refused or failed one puts How often back to what
+    // the server last held.
     save: function () {
-        NEWSBLUR.assets.set_notifications_for_feed(this.model, function () {
+        var feed = this.model;
+        var Rules = NEWSBLUR.Views.FeedNotificationView;
+        var held = feed.held_notification_frequency;
+        feed.notification_saves_out = (feed.notification_saves_out || 0) + 1;
+        NEWSBLUR.assets.set_notifications_for_feed(feed, _.bind(function () {
+            feed.notification_saves_out -= 1;
+            var saved = Rules.offers_frequency(feed) ? Rules.frequency_of(feed) : 'immediately';
+            feed.held_notification_frequency = saved;
+            if (!Rules.offers_frequency(feed)) feed.set('notification_frequency', saved);
             NEWSBLUR.reader.make_feed_title_in_stories();
-        });
+        }, this), _.bind(function () {
+            feed.notification_saves_out -= 1;
+            feed.held_notification_frequency = held;
+            feed.set('notification_frequency', held);
+            this.fill_frequency();
+        }, this));
+    }
+
+}, {
+
+    // feed_notification_view.js: how often a site's notifications come (notification_frequency in the feed list,
+    // apps/notifications/views.py): every story as it comes, or the first story of a quiet window at once and the
+    // rest as one summary when it ends.
+    FREQUENCIES: ['immediately', 'hour_1', 'hour_6', 'hour_12', 'hour_24'],
+
+    frequency_options: function () {
+        return [
+            { value: 'immediately', label: gettext("Every story") },
+            { value: 'hour_1', label: gettext("Hourly") },
+            { value: 'hour_6', label: gettext("Every 6 hours") },
+            { value: 'hour_12', label: gettext("Every 12 hours") },
+            { value: 'hour_24', label: gettext("Daily") }
+        ];
+    },
+
+    // feed_notification_view.js: the frequency the feed list gave the site, "immediately" for a setting with none.
+    frequency_of: function (feed) {
+        var frequency = feed.get('notification_frequency');
+        return _.contains(NEWSBLUR.Views.FeedNotificationView.FREQUENCIES, frequency) ? frequency : 'immediately';
+    },
+
+    // feed_notification_view.js: How often is offered while at least one channel is on. A team site's follows its
+    // channels, as everywhere: whoever may change those changes it too, in the same request.
+    offers_frequency: function (feed) {
+        return !_.isEmpty(feed.get('notification_types'));
+    },
+
+    // feed_notification_view.js: the sentence under How often for the chosen frequency, or '' for every story.
+    frequency_note: function (frequency) {
+        var notes = {
+            hour_1: gettext("The first new story arrives at once, then one summary an hour."),
+            hour_6: gettext("The first new story arrives at once, then one summary every 6 hours."),
+            hour_12: gettext("The first new story arrives at once, then one summary every 12 hours."),
+            hour_24: gettext("The first new story arrives at once, then one summary a day.")
+        };
+        return notes[frequency] || '';
     }
 
 });

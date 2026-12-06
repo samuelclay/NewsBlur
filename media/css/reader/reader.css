@@ -24492,6 +24492,87 @@ h5.NB-classifier-section-header {
     width: 82px;
 }
 
+/* reader.css: How often, a row under a site's channels and its Unread or Focus choice, there while a channel is on
+ * (feed_notification_view.js fill_frequency). Its control is the same segmented control as that choice, and its
+ * label and sentence take the muted grey of the site's story count beside it. */
+.NB-feed-notification .NB-feed-notification-frequency {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px 8px;
+    padding: 6px 12px 0 0;
+}
+
+.NB-feed-notification .NB-feed-notification-frequency.NB-hidden {
+    display: none;
+}
+
+.NB-feed-notification .NB-feed-notification-frequency-label,
+.NB-feed-notification .NB-feed-notification-frequency-note {
+    color: #A0A0A0;
+    font-size: 10px;
+}
+
+.NB-feed-notification .NB-feed-notification-frequency-options {
+    margin: 0;
+}
+
+.NB-feed-notification .NB-feed-notification-frequency-note {
+    flex-basis: 100%;
+    text-align: end;
+}
+
+.NB-feed-notification .NB-feed-notification-frequency-note.NB-hidden {
+    display: none;
+}
+
+/* reader.css: in a popover the row runs from the start, its options sharing the width as the channels do. */
+.NB-feedbar-options-notifications .NB-feed-notification .NB-feed-notification-frequency,
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-frequency {
+    justify-content: flex-start;
+    padding: 6px 0 0;
+}
+
+.NB-feedbar-options-notifications .NB-feed-notification .NB-feed-notification-frequency-note,
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-frequency-note {
+    text-align: start;
+}
+
+/* reader.css: five options fit the popover's width only with less room around each than its other switches give. */
+.NB-filter-popover .segmented-control.NB-feed-notification-frequency-options {
+    display: flex;
+    width: 100%;
+}
+
+.NB-filter-popover .segmented-control.NB-feed-notification-frequency-options li {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 4px;
+    white-space: nowrap;
+}
+
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-frequency-label,
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-frequency-note {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.NB-classifier-notification-popover .NB-feed-notification-frequency-options {
+    display: flex;
+    list-style: none;
+    padding: 1px;
+    border-radius: 4px;
+}
+
+.NB-classifier-notification-popover .NB-feed-notification-frequency-option {
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+
 /* Feed notification group (feed + classifier notifications) */
 .NB-feed-notification-group {
     border-bottom: 1px solid #F0F0F0;

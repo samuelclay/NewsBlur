@@ -2624,13 +2624,19 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    set_notifications_for_feed: function (feed, callback) {
+    // assetmodel.js: a site's notification setting (apps/notifications/views.py). notification_frequency is how
+    // often it comes ("immediately", or a summary each "hour_1", "hour_6", "hour_12" or "hour_24"), sent with
+    // the channels and filter whenever the feed list gave one; a request without it leaves the stored value.
+    // error_callback hears a refusal, such as invalid_frequency, which applies nothing of the request.
+    set_notifications_for_feed: function (feed, callback, error_callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/notifications/feed/', {
+            var data = {
                 'feed_id': feed.id,
                 'notification_types': feed.get('notification_types'),
                 'notification_filter': feed.get('notification_filter')
-            }, callback);
+            };
+            if (feed.get('notification_frequency')) data.notification_frequency = feed.get('notification_frequency');
+            this.make_request('/notifications/feed/', data, callback, error_callback);
         } else {
             if ($.isFunction(callback)) callback();
         }
