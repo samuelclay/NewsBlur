@@ -27,7 +27,11 @@ Ways this can fail, listed before the code:
 - a sign out that names its device leaves it, on either route or in the query string or a form body;
 - a sign out that names another account's device forgets it, or a malformed one stops the sign out;
 - a sign out fails because its forget did;
-- a link from another site's page forgets a device through the sign out."""
+- a link from another site's page forgets a device through the sign out;
+- an install that reports its token or subscription under a new device_id is listed twice, loses what was recorded
+  for the token, or loses the token from its own account's lists;
+- another account's device that held the token is removed, or an earlier device that changed its token meanwhile is;
+- a sign out naming the new device_id leaves the earlier one."""
 
 import base64
 import datetime
@@ -361,8 +365,9 @@ class Test_NotificationDevices(TestCase):
 
         holders = list(MNotificationDevice.objects(push_token="aaaa1111").scalar("device_id"))
         self.assertEqual(holders, ["ben-phone"])
-        for device_id in ("ana-old-install", "ana-new-install"):
-            self.assertEqual(self.stored(device_id)["push_kind"], "none")
+        self.assertEqual(
+            (self.stored("ana-old-install"), self.stored("ana-new-install")["push_kind"]), (None, "none")
+        )
 
     def test_an_anonymous_report_is_refused_and_a_get_is_not_a_report(self):
         self.report(None, "anonymous-phone", expect=403)
@@ -520,6 +525,76 @@ class Test_NotificationDevices(TestCase):
         self.forget(self.ana, "ana-iphone")
 
         self.assertIsNone(self.stored("ana-iphone"))
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def ana_device_ids(self):
+        return sorted(MNotificationDevice.objects(user_id=self.ana.pk).scalar("device_id"))
+
+    def test_an_install_that_reports_its_token_under_a_new_id_keeps_one_device(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        self.report(self.ana, "ana-old-install", push="abcd1234")
+        sent = datetime.datetime.utcnow() - datetime.timedelta(days=1)
+        MNotificationDevice._get_collection().update_one(
+            {"device_id": "ana-old-install"}, {"$set": {"last_sent_date": sent}}
+        )
+
+        self.report(self.ana, "ana-new-install", push="ABCD1234", name="Ana's iPhone")
+
+        self.assertEqual(self.ana_device_ids(), ["ana-new-install"])
+        stored = self.stored("ana-new-install")
+        self.assertEqual(
+            (stored["push_token"], stored["name"], stored["last_sent_date"].date()),
+            ("abcd1234", "Ana's iPhone", sent.date()),
+        )
+        self.assertEqual(self.pushed_to(self.ana), ["ABCD1234"])
+
+    def test_a_browser_that_reports_its_subscription_under_a_new_id_keeps_one_device(self):
+        browser = subscription()
+        with WEB_PUSH_ON:
+            self.report(self.ana, "ana-chrome-before", platform="web", push=browser)
+            self.report(self.ana, "ana-chrome-after", platform="web", push=browser)
+
+        self.assertEqual(self.ana_device_ids(), ["ana-chrome-after"])
+        self.assertEqual(self.stored("ana-chrome-after")["push_kind"], "web")
+
+    def test_another_accounts_device_that_held_the_token_is_kept_without_it(self):
+        self.report(self.ben, "ben-iphone", push="abcd1234")
+
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+
+        ben_device = self.stored("ben-iphone")
+        self.assertEqual((ben_device["push_kind"], "push_token" in ben_device), ("none", False))
+        self.assertEqual(self.stored("ana-iphone")["push_token"], "abcd1234")
+
+    def test_an_earlier_device_that_reports_another_token_meanwhile_is_kept(self):
+        self.report(self.ana, "ana-old-install", push="abcd1234")
+        move_earlier = devices._move_earlier
+
+        def old_install_reports_first(*args):
+            # test_devices.py: the earlier id reports a new token after this report read it.
+            devices._move_earlier = move_earlier
+            self.report(self.ana, "ana-old-install", push="eeee5555")
+            return move_earlier(*args)
+
+        self.patch(devices, "_move_earlier", new=old_install_reports_first)
+
+        self.report(self.ana, "ana-new-install", push="abcd1234")
+
+        self.assertEqual(self.ana_device_ids(), ["ana-new-install", "ana-old-install"])
+        self.assertEqual(
+            (self.stored("ana-old-install")["push_token"], self.stored("ana-new-install")["push_token"]),
+            ("eeee5555", "abcd1234"),
+        )
+
+    def test_a_sign_out_naming_the_new_id_leaves_no_device_for_the_install(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        self.report(self.ana, "ana-old-install", push="abcd1234")
+        self.report(self.ana, "ana-new-install", push="abcd1234")
+        client = self.client_for(self.ana)
+
+        client.get("/reader/logout", {"api": 1, "device_id": "ana-new-install"})
+
+        self.assertEqual(self.ana_device_ids(), [])
         self.assertEqual(self.pushed_to(self.ana), [])
 
     def signed_in(self, client):
@@ -691,5 +766,6 @@ class Test_NotificationDevices(TestCase):
         self.assertEqual(
             list(MNotificationDevice.objects(push_token="abcdef0123").scalar("device_id")), ["new-install"]
         )
-        self.assertEqual(self.stored("old-install")["push_kind"], "none")
+        # test_devices.py: the same token in another case is the same install, so its earlier device became the new one.
+        self.assertIsNone(self.stored("old-install"))
         self.assertEqual(self.stored("ana-pixel")["push_token"], "Fcm:AbC")

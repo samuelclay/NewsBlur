@@ -7,9 +7,12 @@ or subscription it held is dropped. The rules, each kept here:
 - One document per device_id, held by the account that reported it last. A device that reports signed in as another
   account starts clean: nothing of the earlier account stays on it, not its token, subscription, name or records. Only
   what the report carries is stored, so one account's notifications never go to a device that now belongs to another.
-- A push token is held by one document at most. A report that names a token another document holds takes it from
-  that one, as a reinstall keeps its token under a new device_id, so nothing is sent to a token twice. An Apple token
-  is bytes in hex and is kept in lower case, so one token is one value whatever case the app wrote it in.
+- A push token is held by one document at most, so nothing is sent to a token twice. A token or subscription names
+  one install, so a report naming one that another document of the same account holds is that install under an
+  earlier device_id (installed again, restored from a backup, or a browser whose storage was cleared): that document
+  becomes the reported one, and the account lists the install once. A report naming one that another account's
+  document holds takes it from that one, which stays as that account's own record. An Apple token is bytes in hex
+  and is kept in lower case, so one token is one value whatever case the app wrote it in.
 - An APNs or FCM token a device takes anew is also taken out of every other account's lists that the iOS and Android
   senders read (models.py MUserNotificationTokens and MUserAndroidTokens). The device records that this cleanup is
   owed in the same write that stores it, until the cleanup is done, so a report after a failed cleanup does it again.
@@ -257,7 +260,9 @@ def _app_on(value):
 def _store(device_id, document):
     """Write `document` as the device `device_id`: over the same account's own, keeping what the senders recorded on
     it (SEND_RECORDS) only while it holds the same token or subscription, or in place of another account's, keeping
-    nothing of it. A token it names is taken from any other device first, and that device loses its records with it.
+    nothing of it. A token it names is taken from any other account's device first, and that device loses its records
+    with it. Another device of the same account holding it is this install under an earlier device_id, which becomes
+    this one (_move_earlier), so the account lists the install once.
     Each write names what it read, the token included, so a report from another account meanwhile, another device
     taking the same token, or another report changing this one's, makes it read again. A device that keeps losing
     raises, as a fault.
@@ -270,9 +275,14 @@ def _store(device_id, document):
     token = document.get("push_token")
     native = bool(token) and document["push_kind"] in ("apns", "fcm")
     for _ in range(REPORT_ATTEMPTS):
+        earlier = None
         if token:
             collection.update_many(
-                {"push_token": token, "device_id": {"$ne": device_id}},
+                {
+                    "push_token": token,
+                    "device_id": {"$ne": device_id},
+                    "user_id": {"$ne": document["user_id"]},
+                },
                 {
                     "$set": {"push_kind": "none"},
                     "$unset": dict(
@@ -281,7 +291,16 @@ def _store(device_id, document):
                     ),
                 },
             )
+            earlier = collection.find_one(
+                {"push_token": token, "device_id": {"$ne": device_id}, "user_id": document["user_id"]},
+                {"device_id": 1, CLEANUP_OWED: 1},
+            )
         held = collection.find_one({"device_id": device_id}, {"user_id": 1, "push_token": 1, CLEANUP_OWED: 1})
+        if earlier is not None:
+            owed = _move_earlier(collection, earlier, held, device_id, document, native)
+            if owed is None:
+                continue
+            return owed
         owed = native and (
             held is None
             or held.get("user_id") != document["user_id"]
@@ -320,6 +339,40 @@ def _store(device_id, document):
         if result.matched_count:
             return owed
     raise RuntimeError("Device %s could not be stored after %s attempts" % (device_id, REPORT_ATTEMPTS))
+
+
+def _move_earlier(collection, earlier, held, device_id, document, native):
+    """_store for a report whose token or subscription another device of the same account holds, `earlier` as it was
+    read: that device is the same install under an earlier device_id, so it becomes this report's device in one write,
+    the token never leaving it, and keeps what the senders recorded for the token. A document already under device_id,
+    `held` as it was read, is deleted first, so a failure between the two leaves the earlier device holding the token.
+    Each write names what it read. Returns whether the cleanup of other accounts' sender lists is owed (still owed from
+    the earlier device), or None when what it read changed, and the report reads again."""
+    if held is not None:
+        removed = collection.delete_one(
+            {"_id": held["_id"], "user_id": held.get("user_id"), "push_token": held.get("push_token")}
+        )
+        if not removed.deleted_count:
+            return None
+    owed = native and bool(earlier.get(CLEANUP_OWED))
+    written = dict(document, device_id=device_id, **({CLEANUP_OWED: True} if owed else {}))
+    update = {"$set": written}
+    unset = {field: "" for field in ("web_keys", CLEANUP_OWED) if field not in written}
+    if unset:
+        update["$unset"] = unset
+    try:
+        result = collection.update_one(
+            {
+                "_id": earlier["_id"],
+                "device_id": earlier["device_id"],
+                "user_id": document["user_id"],
+                "push_token": document["push_token"],
+            },
+            update,
+        )
+    except DuplicateKeyError:
+        return None
+    return owed if result.matched_count else None
 
 
 def _pull_native_token(kind, token, accounts):
