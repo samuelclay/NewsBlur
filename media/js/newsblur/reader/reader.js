@@ -7190,6 +7190,9 @@
             if (unread_view == 0 && !NEWSBLUR.assets.preference('hide_read_feeds')) {
                 unread_view = -1;
             }
+            if (NEWSBLUR.motion && NEWSBLUR.motion.prepare_filter_stamp) {
+                NEWSBLUR.motion.prepare_filter_stamp();
+            }
             this.slide_intelligence_slider(unread_view, true);
         },
 

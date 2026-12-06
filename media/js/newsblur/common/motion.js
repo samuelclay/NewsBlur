@@ -500,6 +500,25 @@ NEWSBLUR.motion = (function () {
         setTimeout(function () { check.remove(); }, 650);
     }
     var filter_stamp_state = null;
+    var filter_stamp_live = null;
+    function ensure_filter_stamp_live() {
+        if (!document.body || !document.createElement) return { node: null, created: false };
+        if (filter_stamp_live && filter_stamp_live.isConnected) {
+            return { node: filter_stamp_live, created: false };
+        }
+        var live = document.createElement('div');
+        live.className = 'NB-filter-stamp-live';
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(live);
+        filter_stamp_live = live;
+        return { node: live, created: true };
+    }
+    // motion.js exports prepare_filter_stamp so reader.js mounts the empty status region during reader startup.
+    function prepare_filter_stamp() {
+        ensure_filter_stamp_live();
+    }
     function filter_stamp_emblem(kind) {
         if (kind === 'all') {
             return '<svg class="NB-filter-stamp-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">' +
@@ -553,13 +572,7 @@ NEWSBLUR.motion = (function () {
             holder.appendChild(dot);
             layer.appendChild(holder);
             document.body.appendChild(layer);
-            var live = document.createElement('div');
-            live.className = 'NB-filter-stamp-live';
-            live.setAttribute('role', 'status');
-            live.setAttribute('aria-live', 'polite');
-            live.setAttribute('aria-atomic', 'true');
-            document.body.appendChild(live);
-            filter_stamp_state = { layer: layer, live: live, holder: holder, pill: pill, badge: badge, label: label, count: count, dot: dot, timer: null, hide_timer: null, visible: false, generation: 0 };
+            filter_stamp_state = { layer: layer, holder: holder, pill: pill, badge: badge, label: label, count: count, dot: dot, timer: null, hide_timer: null, visible: false, generation: 0 };
         }
         var state = filter_stamp_state;
         clearTimeout(state.timer);
@@ -578,9 +591,18 @@ NEWSBLUR.motion = (function () {
         var count_text = options.count !== undefined && options.count !== null ? String(options.count).trim() : '';
         state.count.textContent = count_text;
         state.count.style.display = count_text ? '' : 'none';
-        if (state.live) {
-            if (!state.live.isConnected) document.body.appendChild(state.live);
-            state.live.textContent = count_text ? (options.title + ', ' + count_text) : options.title;
+        var live_info = ensure_filter_stamp_live();
+        if (live_info.node) {
+            var announcement = count_text ? (options.title + ', ' + count_text) : options.title;
+            if (live_info.created) {
+                setTimeout(function () {
+                    if (state.generation === generation && live_info.node.isConnected) {
+                        live_info.node.textContent = announcement;
+                    }
+                }, 0);
+            } else {
+                live_info.node.textContent = announcement;
+            }
         }
         state.badge.innerHTML = filter_stamp_emblem(kind);
         state.badge.setAttribute('data-anim', reduced_now ? 'none' : kind);
@@ -825,7 +847,7 @@ NEWSBLUR.motion = (function () {
     }
     reduced.addEventListener('change', preference_changed);
     return { enter: enter, exit: exit, depart: depart, remove: remove, cascade: cascade, arrive: arrive, article: article,
-        article_parts: article_parts, feedbar_parts: feedbar_parts, watch_parts: watch_parts, pause_parts: pause_parts, unwatch_parts: unwatch_parts, watch: watch, refresh_completed: refresh_completed, filter_stamp: filter_stamp,
+        article_parts: article_parts, feedbar_parts: feedbar_parts, watch_parts: watch_parts, pause_parts: pause_parts, unwatch_parts: unwatch_parts, watch: watch, refresh_completed: refresh_completed, filter_stamp: filter_stamp, prepare_filter_stamp: prepare_filter_stamp,
         reduced: reduce_motion, preference_changed: preference_changed,
         frames: function (frames) { return reduce_motion() ? opacity_frames(frames) : frames; },
         duration: function (milliseconds) { return animations_enabled() && !reduce_motion() ? milliseconds : 0; },
