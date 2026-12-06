@@ -725,6 +725,9 @@ NEWSBLUR.Appearance = {
         $trigger.empty().attr({ 'title': name, 'aria-label': name });
         $trigger.append($(this.icon('sliders')));
         if (!$trigger.hasClass('NB-appearance-trigger-icon')) {
+            // The word Style, then the preset in use, as the taskbar's Style button reads
+            // (templates/reader/feeds_skeleton.xhtml), so the buttons are plainly the same control.
+            $trigger.append($.make('span', { className: 'NB-appearance-trigger-label' }, gettext('Style')));
             $trigger.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
         }
     },

@@ -278,6 +278,13 @@
     height: 12px;
 }
 
+/* The story list's button reads "Style", a rule, then the preset in use, as the taskbar's does. */
+.NB-appearance-trigger .NB-appearance-trigger-label + .NB-appearance-trigger-value {
+    padding-left: 5px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
 /* The feed list's footer floats its buttons around the All / Unread / Focus / Saved slider
  * (reader.css .NB-task-add), so this one floats beside the add button. */
 .NB-task-button.NB-appearance-trigger {
