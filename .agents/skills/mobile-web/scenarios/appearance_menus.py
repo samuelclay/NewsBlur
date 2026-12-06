@@ -9,6 +9,12 @@ Saves nothing: the requests that would store a preference or a read story are an
     folder=Tech          folder to open
     set=st_bar:none,fl_counts:round   preferences to change before shooting (named <name>-set.png)
     detail=reader,cover  Story presets to shoot the story pane in (named detail-<preset>.png)
+    presets=reader,cover Story titles presets to shoot (named preset-<layout>-<preset>.png), with
+                         layouts=split,list,grid,magazine (default list,split), closed=1 to leave no
+                         story open, and site=<feed title> to shoot a single site instead of the folder
+    feeds=airy,cards     Feeds presets to shoot the feed list in (named feeds-<preset>.png); with it,
+                         view=focus picks the feed list filter (all, unread or focus), hover=folder or
+                         hover=site rests the pointer on a row, and set= still applies
 """
 
 import json
@@ -48,6 +54,50 @@ def close_popover(ctx):
     ctx.wait(500)
 
 
+def shoot_feed_list(ctx, options):
+    # Each Feeds preset over a feed list that shows every kind of row: a site with focus and hidden
+    # counts, a muted site, one that fails to fetch, one never fetched, and a collapsed folder.
+    # The rows are chosen with every site showing, then the filter that was asked for is put on.
+    ctx.evaluate("NEWSBLUR.reader.slide_intelligence_slider(-1)")
+    ctx.wait(1500)
+    ctx.evaluate(
+        "(() => { var $list = $('#feed_list ul.folder:not(.NB-root):visible').filter(function () { return $(this).children('.feed:visible').length > 7; }).first();"
+        " var feeds = $list.children('.feed:visible').map(function () { return NEWSBLUR.assets.get_feed($(this).data('id')); }).get();"
+        " feeds[1].set({ ps: 2, nt: 7 }); feeds[2].set({ ps: 0, nt: 0, ng: 3 }); feeds[3].set({ active: false });"
+        " feeds[4].set({ has_exception: true, exception_type: 'feed' }); feeds[5].set({ fetched_once: false, has_exception: false });"
+        " feeds[6].set({ ps: 4, nt: 0 }); $list.children('.feed:visible').first().addClass('selected'); $list.parent().addClass('NB-test-folder'); })()"
+    )
+    view = options.get("view", ["all"])[0]
+    if view != "all":
+        ctx.evaluate("NEWSBLUR.reader.slide_intelligence_slider(%d)" % {"unread": 0, "focus": 1}[view])
+        ctx.wait(1500)
+    # Layouts differ in height, so the folder is brought back to the same place for every shot.
+    scroll = (
+        "(() => { var $scroll = $('.NB-feedlists'); $scroll.scrollTop($scroll.scrollTop() + $('.NB-test-folder').offset().top - $scroll.offset().top - %s); })()"
+        % options.get("scroll", ["260"])[0]
+    )
+    for pair in options.get("set", []):
+        pref, value = pair.split(":")
+        ctx.evaluate(f"NEWSBLUR.assets.preference('{pref}', '{value}')")
+    for theme in options.get("theme", ["light"]):
+        suffix = "" if theme == "light" else "-" + theme
+        ctx.evaluate(f"NEWSBLUR.reader.switch_theme('{theme}')")
+        ctx.wait(800)
+        for preset in options["feeds"]:
+            ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('feeds', '{preset}')")
+            ctx.evaluate(scroll)
+            if "hover" in options:
+                kind = ".folder_title" if options["hover"][0] == "folder" else "ul.folder > .feed"
+                ctx.page.locator(f".NB-test-folder > {kind} >> visible=true").nth(0 if kind == ".folder_title" else 3).hover()
+            ctx.wait(900)
+            ctx.check(f"the {preset} feed list is no wider than its pane", ctx.evaluate("$('.NB-feedlists')[0].scrollWidth <= $('.NB-feedlists')[0].clientWidth + 1"))
+            path = ctx.out / f"feeds-{preset}{suffix}.png"
+            ctx.page.locator(".left-pane >> visible=true").first.screenshot(path=str(path))
+            print(f"shot {path.name}")
+    ctx.evaluate("NEWSBLUR.Appearance.choose_preset('feeds', 'standard')")
+    ctx.check_no_page_errors()
+
+
 def run(ctx):
     options = parse_args(ctx.args)
     folder = options.get("folder", ["Tech"])[0]
@@ -71,15 +121,29 @@ def run(ctx):
     ctx.wait(2500)
 
     if "presets" in options:
-        # Each Story titles preset in Split and in List.
-        for layout in ("list", "split"):
-            ctx.evaluate(f"NEWSBLUR.reader.switch_story_layout('{layout}')")
-            ctx.wait(2500)
-            for preset in options["presets"]:
-                ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('titles', '{preset}')")
-                ctx.wait(1500)
-                ctx.evaluate("(() => { $('#story_titles').scrollTop(0); })()")
-                shot(ctx, f"preset-{layout}-{preset}")
+        # Each Story titles preset in Split and in List (or the layouts named), in each theme.
+        if "site" in options:
+            # A single site's list, where rows carry no site name.
+            feed_id = ctx.evaluate("(() => { var f = NEWSBLUR.assets.feeds.find(function (f) { return f.get('active') && f.get('feed_title') == %s; }) || NEWSBLUR.assets.feeds.find(function (f) { return f.get('active') && f.get('ps') + f.get('nt') > 3; }); return f && f.id; })()" % json.dumps(options["site"][0]))
+            ctx.evaluate(f"NEWSBLUR.assets.view_setting('feed:{feed_id}', {{read_filter: 'all'}})")
+            ctx.evaluate(f"NEWSBLUR.reader.open_feed({feed_id})")
+            ctx.wait(4000)
+        for theme in options.get("theme", ["light"]):
+            suffix = "" if theme == "light" else "-" + theme
+            ctx.evaluate(f"NEWSBLUR.reader.switch_theme('{theme}')")
+            ctx.wait(800)
+            for layout in options.get("layouts", ["list", "split"]):
+                ctx.evaluate(f"NEWSBLUR.reader.switch_story_layout('{layout}')")
+                ctx.wait(2500)
+                if "closed" in options:
+                    # No story open, so a full width layout shows its rows instead of one story.
+                    ctx.evaluate("NEWSBLUR.assets.stories.each(function (s) { s.set('selected', false); })")
+                    ctx.wait(800)
+                for preset in options["presets"]:
+                    ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('titles', '{preset}')")
+                    ctx.wait(1500)
+                    ctx.evaluate("(() => { $('#story_titles').scrollTop(0); $('.NB-feed-story-view, .NB-feed-stories-container, #story_pane .right-pane').scrollTop(0); })()")
+                    shot(ctx, f"preset-{layout}-{preset}{suffix}")
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('titles', 'standard')")
         ctx.check_no_page_errors()
         return
@@ -103,6 +167,10 @@ def run(ctx):
                 print(f"shot {path.name}")
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'standard')")
         ctx.check_no_page_errors()
+        return
+
+    if "feeds" in options:
+        shoot_feed_list(ctx, options)
         return
 
     if "dashboard" in options:

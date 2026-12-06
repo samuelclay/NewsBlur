@@ -195,7 +195,84 @@ NEWSBLUR.Appearance = {
             cover: 'picture', card: 'picture', longform: 'picture'
         };
         var header_presets = _.map(_.rest(headers), function (header) {
-            return { name: header[0], label: header[1], group: header_groups[header[0]], set: _.extend({ sd_header: header[0] }, header_text[header[0]]) };
+            return { name: header[0], label: header[1], group: header_groups[header[0]], layout: true, set: _.extend({ sd_header: header[0] }, header_text[header[0]]) };
+        });
+        // How the feed list itself is drawn (css/reader/feed_list_layouts.css): where counts, icons and
+        // folders sit and what a site's own color does. Each has a preset of the same name that also
+        // sets the text and count choices that suit it.
+        var feed_layouts = [
+            ['standard', gettext('Standard')], ['airy', gettext('Airy')], ['mail', gettext('Mail')],
+            ['dots', gettext('Dots')], ['ledger', gettext('Ledger')], ['terminal', gettext('Terminal')],
+            ['sidebar', gettext('Sidebar')], ['cards', gettext('Cards')], ['tree', gettext('Tree')],
+            ['large', gettext('Large')], ['colordots', gettext('Color dots')],
+            ['tintcounts', gettext('Tinted counts')], ['spine', gettext('Spine')]
+        ];
+        var feed_layout_text = {
+            airy: { fl_ssize: 'l', fl_scolor: 'black', fl_sweight: 'regular', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'plain', fl_cweight: 'regular' },
+            mail: { fl_counts: 'plain' },
+            dots: {},
+            ledger: { fl_sweight: 'medium', fl_favicons: 'off', fl_folders: 'caps', fl_fsize: 's', fl_counts: 'plain' },
+            terminal: { fl_sweight: 'regular', fl_favicons: 'off', fl_fcolor: 'black', fl_fweight: 'semibold', fl_counts: 'plain', fl_cweight: 'regular' },
+            sidebar: { fl_scolor: 'black', fl_sweight: 'medium', fl_fsize: 's', fl_fcolor: 'light', fl_fweight: 'semibold', fl_counts: 'plain', fl_cweight: 'medium' },
+            cards: { fl_sweight: 'medium', fl_fcolor: 'black', fl_counts: 'round' },
+            tree: { fl_sweight: 'medium', fl_counts: 'plain' },
+            large: { fl_ssize: 'l', fl_scolor: 'black', fl_sweight: 'semibold', fl_folders: 'caps', fl_fsize: 's', fl_fcolor: 'light', fl_counts: 'hidden' },
+            colordots: { fl_sweight: 'medium', fl_counts: 'plain' },
+            tintcounts: { fl_sweight: 'semibold', fl_counts: 'round' },
+            spine: { fl_counts: 'plain' }
+        };
+        // The Feeds presets come in families too: the reader's own look, plain lists, ones that change
+        // how folders and sites are built, and ones drawn with each site's color.
+        var feed_preset_groups = [
+            ['newsblur', 'NewsBlur'], ['plain', gettext('Plain')], ['structure', gettext('Structure')],
+            ['color', gettext('Site color')]
+        ];
+        var feed_layout_groups = {
+            airy: 'plain', mail: 'plain', dots: 'plain', ledger: 'plain', terminal: 'plain',
+            sidebar: 'structure', cards: 'structure', tree: 'structure', large: 'structure',
+            colordots: 'color', tintcounts: 'color', spine: 'color'
+        };
+        var feed_layout_presets = _.map(_.rest(feed_layouts), function (layout) {
+            return { name: layout[0], label: layout[1], group: feed_layout_groups[layout[0]], layout: true, set: _.extend({ fl_list: layout[0] }, feed_layout_text[layout[0]]) };
+        });
+        // How a story's row is built in the story list (css/reader/story_titles_rows.css): where the
+        // site and the time sit, what the row is drawn on, and what the image does. Each has a preset
+        // of the same name that also sets the older choices to suit it, and names preview length,
+        // image, list style and spacing like the first seven, so every preset lands on the same row.
+        var title_rows = [
+            ['standard', gettext('Standard')], ['reader', gettext('Reader')], ['inbox', gettext('Inbox')],
+            ['timeline', gettext('Timeline')], ['quiet', gettext('Quiet')], ['terminal', gettext('Terminal')],
+            ['front', gettext('Front Page')], ['gazette', gettext('Gazette')], ['section', gettext('Section')],
+            ['dateline', gettext('Dateline')], ['index', gettext('Index')], ['tinted', gettext('Tinted')],
+            ['chip', gettext('Chip')], ['block', gettext('Block')], ['cover', gettext('Cover')],
+            ['banner', gettext('Banner')], ['card', gettext('Card')]
+        ];
+        var title_row_groups = {
+            reader: 'plain', inbox: 'plain', timeline: 'plain', quiet: 'plain', terminal: 'plain',
+            front: 'print', gazette: 'print', section: 'print', dateline: 'print', index: 'print',
+            tinted: 'color', chip: 'color', block: 'color',
+            cover: 'picture', banner: 'picture', card: 'picture'
+        };
+        var title_row_sets = {
+            reader: { st_place: 'above', st_meta: 'caps', st_bar: 'none', st_dot: 'off', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'small-right' },
+            inbox: { st_title: 'medium', st_place: 'above', st_meta: 'time', st_bar: 'none', st_author: 'off', show_content_preview: 'medium', image_preview: 'none' },
+            timeline: { st_title: 'regular', st_bar: 'none', st_dot: 'off', show_content_preview: 'medium', image_preview: 'large-right' },
+            quiet: { st_title: 'medium', st_size: 'l', st_place: 'between', st_meta: 'quiet', st_msize: 's', st_mcolor: 'lighter', st_bar: 'none', st_dot: 'off', st_author: 'off', st_read: 'soft', show_content_preview: 'title', image_preview: 'none' },
+            terminal: { st_title: 'medium', st_place: 'above', st_meta: 'quiet', st_msize: 's', st_bar: 'none', st_dot: 'off', show_content_preview: 'title', image_preview: 'none' },
+            front: { st_title: 'bold', st_size: 'xl', st_bar: 'none', st_dot: 'off', show_content_preview: 'medium', image_preview: 'large-right' },
+            gazette: { st_title: 'bold', st_size: 'l', st_psize: 'm', st_meta: 'caps', st_msize: 's', st_mcolor: 'black', st_bar: 'none', st_dot: 'off', show_content_preview: 'medium', image_preview: 'none' },
+            section: { st_title: 'bold', st_bar: 'none', st_dot: 'off', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'small-right' },
+            dateline: { st_bar: 'none', st_dot: 'off', show_content_preview: 'medium', image_preview: 'none' },
+            index: { st_title: 'bold', st_place: 'between', st_bar: 'none', st_dot: 'off', st_author: 'off', show_content_preview: 'title', image_preview: 'none' },
+            tinted: { st_place: 'above', st_bar: 'none', st_dot: 'off', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'small-right' },
+            chip: { st_place: 'above', st_meta: 'time', st_bar: 'none', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'small-right' },
+            block: { st_dot: 'off', show_content_preview: 'small', image_preview: 'none' },
+            cover: { st_title: 'bold', st_bar: 'none', st_dot: 'off', st_author: 'off', show_content_preview: 'title', image_preview: 'large-right' },
+            banner: { st_bar: 'none', st_dot: 'off', st_author: 'off', show_content_preview: 'medium', image_preview: 'large-right' },
+            card: { st_bar: 'none', st_dot: 'off', st_author: 'off', st_image: 'square', show_content_preview: 'medium', image_preview: 'large-right' }
+        };
+        var title_row_presets = _.map(_.rest(title_rows), function (row) {
+            return { name: row[0], label: row[1], group: title_row_groups[row[0]], layout: true, set: _.extend({ st_row: row[0], list_style: 'stacked', story_title_density: 'comfortable' }, title_row_sets[row[0]]) };
         });
         this._areas = {
             feeds: {
@@ -203,11 +280,15 @@ NEWSBLUR.Appearance = {
                 prefix: 'fl',
                 note: gettext('The font is shared with story titles.'),
                 presets: [
-                    { name: 'standard', label: gettext('Standard'), set: {} },
-                    { name: 'rounded', label: gettext('Rounded'), set: { fl_counts: 'round' } },
-                    { name: 'quiet', label: gettext('Minimal'), set: { fl_counts: 'plain', fl_fweight: 'medium' } }
-                ],
+                    { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: {} },
+                    { name: 'rounded', label: gettext('Rounded'), group: 'newsblur', set: { fl_counts: 'round' } },
+                    { name: 'quiet', label: gettext('Minimal'), group: 'newsblur', set: { fl_counts: 'plain', fl_fweight: 'medium' } }
+                ].concat(feed_layout_presets),
+                preset_groups: feed_preset_groups,
                 groups: [
+                    { title: gettext('Feed list'), controls: [
+                        { key: 'list', def: 'standard', label: gettext('Layout'), icon: 'list', wraps: true, options: feed_layouts }
+                    ] },
                     { title: gettext('Sites'), controls: [
                         { key: 'lines', def: 'one', label: gettext('Site names'), icon: 'title', options: [['one', gettext('One line'), 'lines-0'], ['two', gettext('Two lines'), 'lines-1']] }
                     ].concat(text_controls(['ssize', 'scolor', 'sweight'], ['m', 'dark', 'bold']), [
@@ -229,22 +310,26 @@ NEWSBLUR.Appearance = {
                     // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline
                     // and preview. Each names the older settings too (preview length, image, list style and
                     // spacing), so moving between presets always lands on the same row.
-                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Headline: capital byline over a large black title, a big image.
-                    { name: 'headline', label: gettext('Headline'), set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_psize: 'l', st_pcolor: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'headline', label: gettext('Headline'), group: 'newsblur', set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_psize: 'l', st_pcolor: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Magazine: a bold title beside a large image, with a long dark preview to read.
-                    { name: 'magazine', label: gettext('Magazine'), set: { st_title: 'bold', st_size: 'l', st_psize: 'm', st_pcolor: 'dark', show_content_preview: 'large', image_preview: 'large-left', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'magazine', label: gettext('Magazine'), group: 'newsblur', set: { st_title: 'bold', st_size: 'l', st_psize: 'm', st_pcolor: 'dark', show_content_preview: 'large', image_preview: 'large-left', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Large: everything a size up, for reading at a distance.
-                    { name: 'large', label: gettext('Large'), set: { st_size: 'xl', st_psize: 'l', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'large', label: gettext('Large'), group: 'newsblur', set: { st_size: 'xl', st_psize: 'l', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
-                    { name: 'soft', label: gettext('Soft'), set: { st_title: 'medium', st_color: 'gray', st_psize: 'm', st_pcolor: 'lighter', st_mcolor: 'lighter', st_meta: 'quiet', st_bar: 'none', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'soft', label: gettext('Soft'), group: 'newsblur', set: { st_title: 'medium', st_color: 'gray', st_psize: 'm', st_pcolor: 'lighter', st_mcolor: 'lighter', st_meta: 'quiet', st_bar: 'none', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Compact: small text, one line of preview, a small square image and tight spacing.
-                    { name: 'compact', label: gettext('Compact'), set: { st_size: 's', st_pcolor: 'light', st_msize: 'xs', st_place: 'between', st_meta: 'time', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked', story_title_density: 'compact' } },
+                    { name: 'compact', label: gettext('Compact'), group: 'newsblur', set: { st_size: 's', st_pcolor: 'light', st_msize: 'xs', st_place: 'between', st_meta: 'time', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked', story_title_density: 'compact' } },
                     // Minimal: a ledger. One line per story in List, no preview or image, and unread is bold
                     // while read is regular, so nothing has to fade.
-                    { name: 'minimal', label: gettext('Minimal'), set: { st_title: 'bold', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single', story_title_density: 'compact' } }
-                ],
+                    { name: 'minimal', label: gettext('Minimal'), group: 'newsblur', set: { st_title: 'bold', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single', story_title_density: 'compact' } }
+                ].concat(title_row_presets),
+                preset_groups: story_preset_groups,
                 groups: [
+                    { title: gettext('Story row'), controls: [
+                        { key: 'row', def: 'standard', label: gettext('Layout'), icon: 'list-stacked', wraps: true, options: title_rows }
+                    ] },
                     // The title's own size beside the rest of the row; the Text group's Size scales the whole row.
                     { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'semibold']) },
                     { title: gettext('Byline'), controls: [
@@ -505,8 +590,10 @@ NEWSBLUR.Appearance = {
                 $.make('div', { className: 'NB-appearance-group-title' }, [$.make('span', gettext('Presets')), $custom])
             ]);
             _.each(area.preset_groups, function (group) {
+                // Within a family the presets that only restyle text come first, then the ones that
+                // change the layout (`layout: true`).
                 var presets = _.sortBy(_.where(area.presets, { group: group[0] }), function (preset) {
-                    return preset.set.sd_header ? 1 : 0;
+                    return preset.layout ? 1 : 0;
                 });
                 var $family = row(group[1], 'preset', preset_options(presets));
                 $families.append($family.addClass('NB-appearance-control-wraps NB-appearance-preset-group'));
