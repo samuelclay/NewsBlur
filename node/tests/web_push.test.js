@@ -58,6 +58,7 @@ function browser(options = {}) {
         subscription_lookup_fails: false,
         register_fails: false,
         install: 'activate',
+        workers: [],
         root: null,
         root_unsubscribed: 0,
         root_unregistered: 0,
@@ -72,17 +73,26 @@ function browser(options = {}) {
             return Promise.resolve(true);
         },
     });
+    // web_push.test.js: a service worker, kept in state.workers so a test can count the statechange listeners left on
+    // each.
     const worker = (url, worker_state) => {
         const listeners = [];
-        return {
+        const made = {
             scriptURL: new URL(url, ORIGIN + '/').href,
             state: worker_state,
+            listeners,
             addEventListener(type, listener) { if (type == 'statechange') listeners.push(listener); },
+            removeEventListener(type, listener) {
+                const at = listeners.indexOf(listener);
+                if (type == 'statechange' && at >= 0) listeners.splice(at, 1);
+            },
             become(next) {
                 this.state = next;
                 listeners.slice().forEach(listener => listener({ target: this }));
             },
         };
+        state.workers.push(made);
+        return made;
     };
     // web_push.test.js: a registration for /push/ whose active worker is the one at url, or none.
     const registration = url => ({
@@ -182,9 +192,24 @@ function browser(options = {}) {
         URL,
         atob: text => Buffer.from(text, 'base64').toString('binary'),
         crypto: { randomUUID: () => 'device-' + (state.device_ids += 1) },
-        setTimeout: (fn, ms) => state.timers.push({ fn, ms }),
+        // web_push.test.js: timers never run on their own; a test fires one (fire) or sees whether it is still pending.
+        setTimeout: (fn, ms) => {
+            const timer = { id: state.timers.length + 1, fn, ms, cleared: false, fired: false };
+            state.timers.push(timer);
+            return timer.id;
+        },
+        clearTimeout: id => {
+            const timer = state.timers.find(each => each.id === id);
+            if (timer) timer.cleared = true;
+        },
         addEventListener() {},
     };
+    state.pending = ms => state.timers.filter(timer => timer.ms == ms && !timer.cleared && !timer.fired);
+    state.fire = timer => {
+        timer.fired = true;
+        timer.fn();
+    };
+    state.listeners_left = () => state.workers.reduce((count, made) => count + made.listeners.length, 0);
     return { w, state };
 }
 
@@ -766,6 +791,74 @@ test('a replacement that never leaves installing is given up after WORKER_WAIT, 
     await loaded.web_push.sync();
     assert.equal(loaded.reports().at(-1).active_worker, ORIGIN + worker_now);
     assert.equal(JSON.parse(loaded.reports().at(-1).data.push).endpoint, 'https://push.example/1');
+});
+
+// web_push.test.js: a browser whose active push worker is this account's (user 23) and still activating, holding a
+// subscription the server took a day ago, so the next report is due.
+function browser_activating() {
+    const b = browser({ permission: 'granted' });
+    b.state.registration = b.state.registration_at(worker_now);
+    b.state.registration.active.state = 'activating';
+    b.state.subscription = b.state.subscription_at('https://push.example/held');
+    b.state.storage.set('NB:notification_device_report', JSON.stringify({ user_id: 23, fingerprint: 'reported a day ago', date: Date.now() - DAY, push_kind: 'web' }));
+    return b;
+}
+
+test("a sync that finds this account's worker active but still activating reports nothing until it has activated, then reports, without registering it again", async function () {
+    const b = browser_activating();
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    assert.equal(loaded.reports().length, 0, 'nothing while it activates');
+    b.state.registration.active.become('activated');
+    await started;
+    assert.deepEqual(loaded.reports().map(request => JSON.parse(request.data.push).endpoint), ['https://push.example/held']);
+    assert.deepEqual(b.state.registered, [], 'the browser was not asked to register it again');
+});
+
+test("a sync whose worker never finishes activating gives it up after WORKER_WAIT and holds the report back", async function () {
+    const b = browser_activating();
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    const waits = b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT);
+    assert.equal(waits.length, 1);
+    b.state.fire(waits[0]);
+    await started;
+    assert.equal(loaded.reports().length, 0);
+    assert.equal(b.state.unsubscribed, 0);
+});
+
+test('a wait that ends with the worker registered leaves no listener on it and no timer pending', async function () {
+    const b = browser_left_by(worker_before);
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.registration.active.scriptURL, ORIGIN + worker_now);
+    assert.equal(b.state.listeners_left(), 0);
+    assert.deepEqual(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT), []);
+});
+
+test('a wait that ends with the worker turned redundant leaves no listener on it and no timer pending', async function () {
+    const b = browser_left_by(worker_before);
+    b.state.install = 'fail';
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.unsubscribed, 1, 'the take over failed');
+    assert.equal(b.state.listeners_left(), 0);
+    assert.deepEqual(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT), []);
+});
+
+test('a wait that runs out leaves no listener on the worker it waited for', async function () {
+    const b = browser_left_by(worker_before);
+    b.state.install = 'hold';
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    assert.equal(b.state.listeners_left(), 1, 'the wait is watching the replacement');
+    b.state.fire(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT)[0]);
+    await started;
+    assert.equal(b.state.listeners_left(), 0);
+    assert.deepEqual(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT), []);
 });
 
 test('signing out unregisters the push worker whatever reading its subscription does, and still forgets the browser and finishes', async function () {

@@ -161,6 +161,13 @@ _.extend(NEWSBLUR.WebPush, {
         }
     },
 
+    // reader_web_push.js: whether a registration's worker at the address wanted is registered: the active one, the
+    // one that shows what arrives, and done activating.
+    is_registered: function (registration, wanted) {
+        var active = registration && registration.active;
+        return !!active && active.scriptURL == wanted && active.state == 'activated';
+    },
+
     worker_url: function (user_id, plain) {
         return NEWSBLUR.WebPush.WORKER_URL + '?user_id=' + encodeURIComponent(user_id) + '&plain=' + encodeURIComponent(plain);
     },
@@ -461,56 +468,81 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         });
     },
 
-    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, answered once it is the
-    // registration's active worker, the one that shows what arrives. During an update the worker of before stays
-    // active until this one has installed and activated, so registering is done only then (when_active). It rejects
-    // when the browser throws or rejects, when the worker asked for turns redundant, and when WORKER_WAIT runs out.
+    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, answered once it is
+    // registered, which means one thing everywhere (is_registered): it is the registration's active worker, the one
+    // that shows what arrives, and it has activated. During an update the worker of before stays active until this one
+    // has installed and activated. When the worker at this address is already the active one, still activating, there
+    // is nothing to register: the wait starts from the registration at hand rather than asking the browser again.
+    // Otherwise the browser is asked to register it, and the wait follows the new worker (when_active).
     register: function (registration) {
-        var self = this;
         var WebPush = NEWSBLUR.WebPush;
         var w = this.window;
         var url = WebPush.worker_url(NEWSBLUR.Globals.user_id, WebPush.plain_line());
         var wanted = new w.URL(url, w.location.href).href;
-        if (registration && registration.active && registration.active.scriptURL == wanted) {
-            return Promise.resolve(registration);
+        if (WebPush.is_registered(registration, wanted)) return Promise.resolve(registration);
+        var active = registration && registration.active;
+        if (active && active.scriptURL == wanted && active.state != 'redundant') {
+            return this.when_active(function () { return registration; }, wanted);
         }
+        return this.when_active(function () {
+            return w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE });
+        }, wanted);
+    },
+
+    // reader_web_push.js: asks for the registration (ask: the browser's register, or the registration at hand), then
+    // answers once its worker at the address wanted is registered (is_registered), following that worker through
+    // installing, waiting and activating. Rejects when the browser throws or rejects, when no worker of the
+    // registration has that address, when the worker turns redundant (its installation failed, another replaced it, or
+    // the registration ended) before it is registered, and when WORKER_WAIT runs out. However the wait ends, it ends
+    // once: the statechange listener is removed and the timer cleared, and a registration answered after the wait ran
+    // out is not watched.
+    when_active: function (ask, wanted) {
+        var w = this.window;
+        var WebPush = NEWSBLUR.WebPush;
         return new Promise(function (resolve, reject) {
-            w.setTimeout(function () {
-                reject(new Error('reader_web_push.js: the push worker did not become active in time'));
+            var registration = null;
+            var watched = null;
+            var ended = false;
+            var timer = null;
+            var end = function (error) {
+                if (ended) return;
+                ended = true;
+                if (timer !== null) w.clearTimeout(timer);
+                if (watched) watched.removeEventListener('statechange', check);
+                if (error) reject(error);
+                else resolve(registration);
+            };
+            var fail = function (error) {
+                end(error || new Error('reader_web_push.js: the push worker could not be registered'));
+            };
+            var check = function () {
+                if (ended) return;
+                try {
+                    if (WebPush.is_registered(registration, wanted)) return end(null);
+                    if (watched && watched.state == 'redundant') return fail(new Error('reader_web_push.js: the push worker turned redundant'));
+                    if (watched) return;
+                    watched = _.find([registration.installing, registration.waiting, registration.active], function (worker) {
+                        return worker && worker.scriptURL == wanted && worker.state != 'redundant';
+                    }) || null;
+                    if (!watched) return fail(new Error('reader_web_push.js: no push worker at the address asked for'));
+                    watched.addEventListener('statechange', check);
+                } catch (e) {
+                    fail(e);
+                }
+            };
+            timer = w.setTimeout(function () {
+                fail(new Error('reader_web_push.js: the push worker did not become active in time'));
             }, WebPush.WORKER_WAIT);
             var asked;
             try {
-                asked = w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE });
+                asked = ask();
             } catch (e) {
-                return reject(e);
+                return fail(e);
             }
-            asked.then(function (registered) {
-                return self.when_active(registered, wanted);
-            }).then(resolve, reject);
-        });
-    },
-
-    // reader_web_push.js: answers once the registration's active worker is the one at the address wanted and has
-    // activated, following that worker through installing, waiting and activating. Rejects when it turns redundant (its
-    // installation failed, another replaced it, or the registration ended) without becoming the active one, or when no
-    // worker of the registration has that address.
-    when_active: function (registration, wanted) {
-        return new Promise(function (resolve, reject) {
-            var watched = null;
-            var check = function () {
-                var active = registration.active;
-                if (active && active.scriptURL == wanted && active.state == 'activated') return resolve(registration);
-                if (watched && watched.state == 'redundant') {
-                    return reject(new Error('reader_web_push.js: the push worker turned redundant'));
-                }
-                if (watched) return;
-                watched = _.find([registration.installing, registration.waiting, active], function (worker) {
-                    return worker && worker.scriptURL == wanted && worker.state != 'redundant';
-                });
-                if (!watched) return reject(new Error('reader_web_push.js: no push worker at the address asked for'));
-                watched.addEventListener('statechange', check);
-            };
-            check();
+            Promise.resolve(asked).then(function (registered) {
+                registration = registered;
+                check();
+            }, fail);
         });
     },
 
