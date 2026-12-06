@@ -293,6 +293,15 @@ def test_status(request, test_id):
     return {"code": 1, "test": found}
 
 
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def health(request):
+    """How notifications reach the asker, and only the asker (apps/notifications/checkups.py notification_health):
+    {code: 1, health: {channels, devices}}."""
+    return {"code": 1, "health": checkups.notification_health(get_user(request))}
+
+
 @required_params(feed_id=int)
 @staff_member_required
 @json.json_view

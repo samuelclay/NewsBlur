@@ -131,12 +131,22 @@ def take_team_email(source):
     )
     if int(taken):
         return True
-    if r.set("notify_team_emails_cut:%s:%s" % (source.team_id, day), 1, nx=True, ex=2 * DAY_SECONDS):
+    if r.set(team_emails_cut_key(source.team_id, day), 1, nx=True, ex=2 * DAY_SECONDS):
         logging.info(
             " ---> ~FRTeam %s notification emails stop for today: ~SB%s~SN, %s for each of %s people"
             % (source.team_id, pool, TEAM_EMAILS_PER_PERSON_PER_DAY, people)
         )
     return False
+
+
+def team_emails_spent(team_id):
+    """Whether the team's email pool for today is spent: as many emails granted as the team as it is now allows."""
+    # budget.py: apps/team/models.py is read only when a team's pool is asked about.
+    from apps.team.models import TeamMember
+
+    people = TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE).count()
+    granted = int(_redis().get(team_emails_key(team_id, today())) or 0)
+    return granted >= TEAM_EMAILS_PER_PERSON_PER_DAY * people
 
 
 def destination_digest(destination, apple=False):
@@ -150,6 +160,10 @@ def destination_pushes_key(digest, day):
 
 def team_emails_key(team_id, day):
     return "notify_team_emails:%s:%s" % (team_id, day)
+
+
+def team_emails_cut_key(team_id, day):
+    return "notify_team_emails_cut:%s:%s" % (team_id, day)
 
 
 def today():

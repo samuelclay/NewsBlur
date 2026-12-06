@@ -21,6 +21,7 @@ The ways the team's notification budget (apps/notifications/budget.py) can fail,
 
 import datetime
 import time
+import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -157,6 +158,23 @@ class FrequencyMixin(TeamNotificationsMixin):
         flush_key = "notify_flush:test:%s" % self.owner.pk
         self.patch(frequency, "FLUSH_KEY", new=flush_key)
         self.addCleanup(self.r.delete, flush_key)
+        # test_team_notifications.py: the day's email counters and the team's email pool and its cut are keyed by ids
+        # the dev server's accounts and teams share, so these tests count in keys of their own.
+        prefix = "test:%s:" % uuid.uuid4().hex
+        emails_sent_key = prefix + "emails_sent"
+        self.patch(notification_models, "emails_sent_key", return_value=emails_sent_key)
+        self.patch(
+            budget,
+            "team_emails_key",
+            side_effect=lambda team_id, day: prefix + "notify_team_emails:%s:%s" % (team_id, day),
+        )
+        self.patch(
+            budget,
+            "team_emails_cut_key",
+            side_effect=lambda team_id, day: prefix + "notify_team_emails_cut:%s:%s" % (team_id, day),
+        )
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        self.addCleanup(statistics.delete, emails_sent_key)
         self.addCleanup(self.delete_budget_state)
         # test_team_notifications.py: a feed list makes each account's social services record, and the next class to
         # reuse these ids must find none.
@@ -226,7 +244,7 @@ class FrequencyMixin(TeamNotificationsMixin):
                 ]
             keys += [
                 budget.team_emails_key(self.team.pk, day),
-                "notify_team_emails_cut:%s:%s" % (self.team.pk, day),
+                budget.team_emails_cut_key(self.team.pk, day),
             ]
         self.r.delete(*keys)
 
@@ -476,7 +494,7 @@ class Test_TeamNotificationBudget(FrequencyMixin, TestCase):
     def emails_sent_today(self, user, count):
         """The person's own notification emails today, as models.py count_email counts them."""
         statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        statistics.hset("emails_sent:%s" % datetime.datetime.now().strftime("%Y%m%d"), user.pk, count)
+        statistics.hset(notification_models.emails_sent_key(), user.pk, count)
 
     def emailed(self, sent):
         return sorted(

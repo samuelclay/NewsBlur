@@ -20,14 +20,13 @@ Ways this can fail, listed before the code:
 - one pair's failure stops the run, or loses that pair;
 - a summary nothing was handed over for opens a window that holds the next story."""
 
-import datetime
-
 import redis
 from django.conf import settings
 from django.core import mail
 from django.test import TestCase
 
 from apps.notifications import frequency
+from apps.notifications import models as notification_models
 from apps.notifications.models import (
     MUserClassifierNotification,
     MUserFeedNotification,
@@ -277,7 +276,7 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         self.arrive(self.weather, "Rain")
         self.arrive(self.weather, "Wind", "Hail", "Fog")
         statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        emails_sent_key = "emails_sent:%s" % datetime.datetime.now().strftime("%Y%m%d")
+        emails_sent_key = notification_models.emails_sent_key()
         before = int(statistics.hget(emails_sent_key, self.solo.pk) or 0)
 
         self.assertEqual(self.flush(minutes=61), {"solo": ["email: weather: 3 new stories"]})
@@ -428,7 +427,7 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
     def test_a_summary_no_channel_handed_over_opens_no_window(self):
         self.set_frequency(self.solo, self.weather, "hour_24", "email")
         statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        emails_sent_key = "emails_sent:%s" % datetime.datetime.now().strftime("%Y%m%d")
+        emails_sent_key = notification_models.emails_sent_key()
         statistics.hset(emails_sent_key, self.solo.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
         self.arrive(self.weather, "Rain")
         self.arrive(self.weather, "Wind", "Hail")

@@ -42,6 +42,7 @@ from pyapns_client import (
     IOSPayloadAlert,
     UnregisteredException,
 )
+from pymongo import UpdateMany
 from pymongo.errors import DuplicateKeyError
 
 from apps.analyzer.models import (
@@ -109,6 +110,45 @@ def fcm_session():
         settings.FCM_SERVICE_ACCOUNT_INFO, scopes=[FCM_SCOPE]
     )
     return AuthorizedSession(credentials)
+
+
+def emails_sent_key():
+    """notifications/models.py: the Redis hash (REDIS_STATISTICS_POOL) of today's notification emails per account,
+    which count_email counts against settings.MAX_EMAILS_SENT_PER_DAY_PER_USER."""
+    return f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
+
+
+def record_device_sends(user_id, kind, outcomes, dropped=()):
+    """notifications/models.py: what a send (MUserFeedNotification.send_apns, send_fcm) did to each token, recorded on
+    the reported devices of this account that hold them (MNotificationDevice): `last_sent_date` (UTC) where the push
+    service accepted it, and `last_failure` {date, reason} where it refused it, with the reason "unregistered" for a
+    token the sender dropped. A token no device of this account holds changes nothing. An Apple token is compared in
+    lower case, as devices.py stores it. One write for all of a send's devices, with one update for those accepted and
+    one for each reason of refusal."""
+    same_token = (lambda token: token.lower()) if kind == "apns" else (lambda token: token)
+    dropped = set(dropped)
+    accepted = sorted({same_token(token) for token, outcome in outcomes.items() if outcome == PUSH_ACCEPTED})
+    refused = defaultdict(set)
+    for token, outcome in outcomes.items():
+        if outcome != PUSH_ACCEPTED:
+            reason = "unregistered" if token in dropped else outcome.split(":", 1)[-1]
+            refused[reason].add(same_token(token))
+    now = datetime.datetime.utcnow()
+    devices = {"user_id": user_id, "push_kind": kind}
+    updates = []
+    if accepted:
+        updates.append(
+            UpdateMany(dict(devices, push_token={"$in": accepted}), {"$set": {"last_sent_date": now}})
+        )
+    for reason, tokens in sorted(refused.items()):
+        updates.append(
+            UpdateMany(
+                dict(devices, push_token={"$in": sorted(tokens)}),
+                {"$set": {"last_failure": {"date": now, "reason": reason}}},
+            )
+        )
+    if updates:
+        MNotificationDevice._get_collection().bulk_write(updates, ordered=False)
 
 
 def fcm_connection(user):
@@ -758,6 +798,7 @@ class MUserFeedNotification(mongo.Document):
         if len(confirmed_ios_tokens) < len(tokens.ios_tokens):
             tokens.ios_tokens = confirmed_ios_tokens
             tokens.save()
+        record_device_sends(self.user_id, "apns", outcomes, dropped=set(outcomes) - set(confirmed_ios_tokens))
         return PUSH_ACCEPTED in outcomes.values()
 
     @staticmethod
@@ -876,6 +917,7 @@ class MUserFeedNotification(mongo.Document):
             if not (team_source and not budget.take_destination_push(token, user))
         ]
         outcomes, dead_tokens = self.push_fcm(user, pushes, log_line, connection=connection)
+        record_device_sends(self.user_id, "fcm", outcomes, dropped=dead_tokens)
 
         if dead_tokens:
             # models.py: pull only the dead tokens, so a token the app registered while this push was in
@@ -995,7 +1037,7 @@ class MUserFeedNotification(mongo.Document):
         the pool, and an email the pool refuses is not counted against the account."""
         # Increment the daily email counter for this user
         r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        emails_sent_date_key = f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
+        emails_sent_date_key = emails_sent_key()
         r.hincrby(emails_sent_date_key, usersub.user_id, 1)
         r.expire(emails_sent_date_key, 60 * 60 * 24)  # Keep for a day
         count = int(r.hget(emails_sent_date_key, usersub.user_id) or 0)
