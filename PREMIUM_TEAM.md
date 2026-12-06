@@ -1166,7 +1166,8 @@ Core:
   - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
   - [x] iOS and macOS: the team dialog with Members, Activity, Folders, Coverage and Billing, the join screen, and the "For teams" row in the premium screen with buying through the App Store
   - [x] Android: the same screens, with buying through Google Play
-  - [ ] iOS, macOS and Android: the callouts for an account on no team (the line on the Premium Pro card, "Share this folder with a team" in the folder menu), a look at the team dialog on a Mac, and a purchase made in each store's test setting once the products of step 3b exist
+  - [x] iOS, macOS and Android: the callouts for an account on no team (the line on the Premium Pro card, "Share this folder with a team" in the folder menu)
+  - [ ] A look at the team dialog on a Mac, and a purchase made in each store's test setting once the products of step 3b exist
 - [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:
   - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
   - [x] b. Every other folder caller on the merged list, and the owner sees every folder
