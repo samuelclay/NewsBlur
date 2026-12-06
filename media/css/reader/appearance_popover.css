@@ -1,0 +1,618 @@
+/* appearance_popover.css: the appearance controls drawn by views/appearance_popover.js in the Feeds
+ * and Story titles menus and inside the Style menu: a label with its icon beside a wrapping row of
+ * options, grouped under small headings, with presets on top.
+ */
+
+.NB-appearance-popover {
+    padding: 12px 14px 14px;
+    /* Never taller than 600px, so the stories it restyles stay in view beside it. */
+    max-height: min(78vh, 600px);
+    overflow-y: auto;
+}
+
+.NB-appearance-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.NB-appearance-heading-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #33322e;
+}
+
+/* The three menus as tabs: one track, the menu that is open raised on it. */
+.NB-appearance-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.06);
+    font-size: 11px;
+    text-shadow: none;
+}
+
+.NB-appearance-tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    color: #6b6a64;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-tab:hover {
+    color: #33322e;
+}
+
+.NB-appearance-tab.NB-active {
+    background: #fff;
+    color: #33322e;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    cursor: default;
+}
+
+.NB-appearance-tab.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-tab .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-dark .NB-appearance-tabs {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-appearance-tab {
+    color: #a5a39c;
+}
+
+.NB-dark .NB-appearance-tab:hover {
+    color: #eceae3;
+}
+
+.NB-dark .NB-appearance-tab.NB-active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #eceae3;
+    box-shadow: none;
+}
+
+.NB-appearance {
+    --ap-ink: #33322e;
+    --ap-meta: #8a8880;
+    --ap-rule: rgba(0, 0, 0, 0.08);
+    --ap-chip: rgba(0, 0, 0, 0.045);
+    --ap-chip-hover: rgba(0, 0, 0, 0.09);
+    --ap-active: #3b6fb8;
+    --ap-active-ink: #fff;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--ap-ink);
+    text-shadow: none;
+}
+
+.NB-appearance-group {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ap-rule);
+}
+
+.NB-appearance-group-title {
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-control {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.NB-appearance-label {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: var(--ap-label-width, 122px);
+    min-height: 26px;
+    font-weight: 600;
+    color: var(--ap-ink);
+}
+
+.NB-appearance-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+
+.NB-appearance-label .NB-appearance-icon {
+    opacity: 0.55;
+}
+
+.NB-appearance-options {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+}
+
+.NB-appearance-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: var(--ap-chip);
+    color: var(--ap-ink);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-option:hover {
+    background: var(--ap-chip-hover);
+}
+
+/* A choice, tab or menu button reached with the keyboard shows where the focus is. */
+.NB-appearance-option:focus-visible,
+.NB-appearance-tab:focus-visible,
+.NB-appearance-trigger:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
+.NB-appearance-option.NB-active {
+    background: var(--ap-active);
+    color: var(--ap-active-ink);
+}
+
+.NB-appearance-option .NB-appearance-icon {
+    opacity: 0.8;
+}
+
+/* A switch that is off reads as off: its icon and name are dimmed. */
+.NB-appearance-toggle:not(.NB-active) {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-custom {
+    display: none;
+    color: var(--ap-meta);
+    font-size: 11px;
+    font-style: italic;
+    font-weight: 500;
+}
+
+.NB-appearance-custom.NB-active {
+    display: inline;
+}
+
+/* Presets in families (the Story menu): a heading with Custom beside it, then a row for each family. */
+.NB-appearance-preset-groups .NB-appearance-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.NB-appearance-preset-groups .NB-appearance-custom {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.NB-appearance-preset-group + .NB-appearance-preset-group {
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px dashed var(--ap-rule);
+}
+
+.NB-appearance-preset-group .NB-appearance-label {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-note {
+    margin-top: 10px;
+    color: var(--ap-meta);
+    font-size: 11px;
+}
+
+/* A choice that needs a premium account. */
+.NB-appearance-option.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-option.NB-disabled:hover {
+    background: var(--ap-chip);
+}
+
+/* reader.css pads the Style menu's old sections itself; the menu's own padding replaces that. */
+.NB-style-popover-container.NB-appearance-popover-container .popover-content {
+    padding: 0;
+}
+
+/* The buttons that open the menus. */
+.NB-appearance-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.NB-feedbar .NB-appearance-trigger {
+    float: right;
+    margin: 3px 0 0 8px;
+    padding: 1px 8px 1px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 16px;
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 10px;
+    line-height: 14px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.NB-appearance-trigger .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* The story list's button reads "Style", a rule, then the preset in use, as the taskbar's does. */
+.NB-appearance-trigger .NB-appearance-trigger-label + .NB-appearance-trigger-value {
+    padding-left: 5px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
+/* The feed list's footer floats its buttons around the All / Unread / Focus / Saved slider
+ * (reader.css .NB-task-add), so this one floats beside the add button. */
+.NB-task-button.NB-appearance-trigger {
+    float: left;
+    display: flex;
+    color: #6b6c66;
+}
+
+.NB-task-button.NB-appearance-trigger .NB-appearance-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Dark and gray themes. */
+.NB-dark .NB-appearance {
+    --ap-ink: #dedcd5;
+    --ap-meta: #8f8d86;
+    --ap-rule: rgba(255, 255, 255, 0.1);
+    --ap-chip: rgba(255, 255, 255, 0.07);
+    --ap-chip-hover: rgba(255, 255, 255, 0.13);
+    --ap-active: #4f86d6;
+}
+
+.NB-dark .NB-appearance-heading-title {
+    color: #dedcd5;
+}
+
+/* The same pill as its neighbors in the header (darkmode.css and graymode.css
+ * .NB-feedbar .NB-feedbar-options). */
+.NB-feedbar .NB-appearance-trigger {
+    font-weight: bold;
+}
+
+/* Hovered, or holding its menu open, it darkens exactly as the options pill beside it does
+ * (reader.css .NB-feedbar .NB-feedbar-options.NB-active). */
+.NB-feedbar .NB-appearance-trigger:hover,
+.NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger {
+    color: #c0c0c0;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    background-color: #303739;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger {
+    background-color: #353535;
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark .NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: #606466;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: #636363;
+}
+
+.NB-dark .NB-task-button.NB-appearance-trigger {
+    color: #a5a39c;
+}
+
+/* reader.css lays the Style button out right to left, so the preset name is ordered between the
+ * word and the arrow. */
+#story_taskbar .NB-taskbar-options .NB-icon {
+    order: -2;
+}
+
+.NB-taskbar-options .NB-appearance-trigger-value {
+    order: -1;
+    margin-left: 5px;
+    padding-left: 6px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
+/* views/appearance_popover.js: a size is written at its own size, so the row reads smallest to largest,
+ * and every chip stays as tall as its neighbors. */
+.NB-appearance-size {
+    justify-content: center;
+    min-width: 30px;
+    font-weight: 600;
+}
+
+.NB-appearance-size-xs {
+    font-size: 9px;
+}
+
+.NB-appearance-size-s {
+    font-size: 11px;
+}
+
+.NB-appearance-size-m {
+    font-size: 13px;
+}
+
+.NB-appearance-size-l {
+    font-size: 15px;
+}
+
+.NB-appearance-size-xl {
+    font-size: 17px;
+}
+
+.NB-appearance-size-xxl {
+    font-size: 19px;
+}
+
+/* Each font's name is set in that font: the story's (reader.css .NB-font-family-*) and the feed list's. */
+.NB-appearance-option[data-pref="story_styling"][data-value="sans-serif"] {
+    font-family: Helvetica, Arial, sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="serif"] {
+    font-family: Palatino, Georgia, serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="gotham"],
+.NB-appearance-option[data-pref="feed_font"][data-value="gotham"] {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="sentinel"] {
+    font-family: 'Sentinel A', 'Sentinel B', serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="whitney"],
+.NB-appearance-option[data-pref="feed_font"][data-value="whitney"] {
+    font-family: 'Whitney SSm A', 'Whitney SSm B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="chronicle"] {
+    font-family: 'Chronicle Display A', 'Chronicle Display B', serif;
+}
+
+.NB-appearance-option[data-pref="feed_font"][data-value="lucida"] {
+    font-family: 'Lucida Grande', 'Lucida Sans Unicode', sans-serif;
+}
+
+/* views/appearance_popover.js: each Buttons and Sharing chip carries the picture its story button has
+ * (reader.css .NB-sideoption-icon and .NB-sideoption-thirdparty-*), so it is clear which button it turns on. */
+.NB-appearance-switch-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: transparent no-repeat center center;
+    background-size: contain;
+    border-radius: 3px;
+}
+
+/* The story buttons' own pictures are gray line drawings, so on a chip that is on they turn white. */
+.NB-appearance-option.NB-active .NB-appearance-switch-icon[class*="show_sideoption_"] {
+    filter: brightness(0) invert(1);
+}
+
+.NB-appearance-switch-icon-show_sideoption_email {
+    background-image: url('/media/embed/icons/nouns/email.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_save {
+    background-image: url('/media/embed/icons/nouns/saved-stories.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_train {
+    background-image: url('/media/embed/icons/nouns/train.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_share {
+    background-image: url('/media/embed/icons/nouns/share.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_related {
+    background-image: url('/media/embed/icons/nouns/direction.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_ask_ai {
+    background-image: url('/media/embed/icons/nouns/prompt.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_listen {
+    background-image: url('/media/embed/icons/nouns/listen.svg');
+}
+
+.NB-appearance-switch-icon-story_share_copyurl {
+    background-image: url('/media/embed/reader/copyurl.png');
+}
+
+.NB-appearance-switch-icon-story_share_copytext {
+    background-image: url('/media/embed/reader/copytext.png');
+}
+
+.NB-appearance-switch-icon-story_share_print {
+    background-image: url('/media/embed/reader/print.png');
+}
+
+.NB-appearance-switch-icon-story_share_facebook {
+    background-image: url('/media/embed/reader/facebook.png');
+}
+
+.NB-appearance-switch-icon-story_share_twitter {
+    background-image: url('/media/embed/reader/twitter.png');
+}
+
+.NB-appearance-switch-icon-story_share_reddit {
+    background-image: url('/media/embed/reader/reddit.png');
+}
+
+.NB-appearance-switch-icon-story_share_readitlater {
+    background-image: url('/media/embed/reader/pocket.png');
+}
+
+.NB-appearance-switch-icon-story_share_tumblr {
+    background-image: url('/media/embed/reader/tumblr.png');
+}
+
+.NB-appearance-switch-icon-story_share_delicious {
+    background-image: url('/media/embed/reader/delicious.png');
+}
+
+.NB-appearance-switch-icon-story_share_blogger {
+    background-image: url('/media/embed/reader/blogger.png');
+}
+
+.NB-appearance-switch-icon-story_share_pinboard {
+    background-image: url('/media/embed/reader/pinboard.png');
+}
+
+.NB-appearance-switch-icon-story_share_raindrop {
+    background-image: url('/media/embed/reader/raindrop.svg');
+}
+
+.NB-appearance-switch-icon-story_share_whatsapp {
+    background-image: url('/media/embed/reader/whatsapp.png');
+}
+
+.NB-appearance-switch-icon-story_share_bluesky {
+    background-image: url('/media/embed/reader/bluesky.svg');
+}
+
+.NB-appearance-switch-icon-story_share_mastodon {
+    background-image: url('/media/embed/welcome/mastodon_logo.svg');
+}
+
+.NB-appearance-switch-icon-story_share_pinterest {
+    background-image: url('/media/embed/reader/pinterest.png');
+}
+
+.NB-appearance-switch-icon-story_share_buffer {
+    background-image: url('/media/embed/reader/buffer.png');
+}
+
+.NB-appearance-switch-icon-story_share_diigo {
+    background-image: url('/media/embed/reader/diigo.png');
+}
+
+.NB-appearance-switch-icon-story_share_evernote {
+    background-image: url('/media/embed/reader/evernote.png');
+}
+
+.NB-appearance-switch-icon-story_share_instapaper {
+    background-image: url('/media/embed/reader/instapaper.png');
+}
+
+.NB-appearance-switch-icon-story_share_livejournal {
+    background-image: url('/media/embed/reader/livejournal.png');
+}
+
+.NB-appearance-switch-icon-story_share_flipboard {
+    background-image: url('/media/embed/reader/flipboard.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_lineme {
+    background-image: url('/media/embed/reader/lineme.png');
+}
+
+.NB-appearance-switch-icon-story_share_hackernews {
+    background-image: url('/media/embed/reader/hackernews.png');
+}
+
+.NB-appearance-switch-icon-story_share_telegram {
+    background-image: url('/media/embed/reader/telegram.png');
+}
+
+.NB-appearance-switch-icon-story_share_linkedin {
+    background-image: url('/media/embed/reader/linkedin.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_readwise {
+    background-image: url('/media/embed/reader/readwise.png');
+}
+
+.NB-appearance-switch-icon-story_share_wallabag {
+    background-image: url('/media/embed/reader/wallabag.svg');
+}
+
+/* views/appearance_popover.js fit_width: a menu is laid out here, unseen and as wide as its widest
+ * row wants to be, to find the width at which nothing wraps. */
+.NB-appearance-measure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.NB-appearance-measure > .NB-appearance-popover {
+    width: max-content;
+    max-height: none;
+}
+
+/* A row meant to wrap (the presets, the story's fonts, Buttons and Sharing chips) takes no part in that
+ * measuring, apart from its name, which still counts toward the column of names. */
+.NB-appearance-measure .NB-appearance-control-wraps .NB-appearance-options {
+    display: none;
+}
+
+.NB-appearance-measure-names .NB-appearance-label {
+    width: auto;
+}
+
+/* The word Custom beside Preset is counted even while a preset is in use, so choosing a setting later
+ * never widens the column. */
+.NB-appearance-measure-names .NB-appearance-custom {
+    display: inline;
+}
+
+.NB-appearance-label {
+    white-space: nowrap;
+}

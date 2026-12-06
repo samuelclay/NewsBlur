@@ -11,6 +11,7 @@ import UIKit
 @objc protocol StoryToolbarDelegate: AnyObject {
     func toolbarDidTapBack()
     func toolbarDidTapSettings()
+    func toolbarDidTapStyle()
     func toolbarDidTapBrowser()
 }
 
@@ -26,6 +27,8 @@ class StoryToolbar: UIView {
     let backButton = UIButton(type: .system)
     /// StoryToolbar.swift: Listen/ListenToolbarButton.swift keeps this button's symbol, tint and visibility current.
     let listenButton = UIButton(type: .system)
+    /// StoryToolbar.swift: opens the Style screen on the open story (ReaderStyleButton.swift), left of the gear.
+    let styleButton = UIButton(type: .system)
     let settingsButton = UIButton(type: .system)
     let browserButton = UIButton(type: .system)
 
@@ -37,7 +40,7 @@ class StoryToolbar: UIView {
     private let backChevron = UIImageView()
     private let backLabel = UILabel()
     private let separator = UIView()
-    /// Listen, settings and browser, so a hidden Listen button closes its gap.
+    /// Listen, Style, settings and browser, so a hidden Listen button closes its gap.
     private let rightStack = UIStackView()
 
     private var buttonFont: UIFont {
@@ -67,7 +70,7 @@ class StoryToolbar: UIView {
     }
 
     func updateMotion() {
-        ReaderMotion.controls([backButton, listenButton, settingsButton, browserButton], in: self)
+        ReaderMotion.controls([backButton, listenButton, styleButton, settingsButton, browserButton], in: self)
     }
 
     override func layoutSubviews() {
@@ -129,6 +132,13 @@ class StoryToolbar: UIView {
         listenButton.isHidden = !ListenToolbarButton.isShown
         rightStack.addArrangedSubview(listenButton)
 
+        // Style button
+        styleButton.setImage(ReaderStyleButton.image(pointSize: 17), for: .normal)
+        styleButton.translatesAutoresizingMaskIntoConstraints = false
+        styleButton.addTarget(self, action: #selector(styleTapped), for: .touchUpInside)
+        ReaderStyleButton.describe(styleButton, area: .detail)
+        rightStack.addArrangedSubview(styleButton)
+
         // Settings (gear) button
         let settingsImage = Utilities.imageNamed("settings", sized: 24)?
             .withRenderingMode(.alwaysTemplate)
@@ -184,11 +194,13 @@ class StoryToolbar: UIView {
             backLabel.centerYAnchor.constraint(equalTo: backButton.centerYAnchor),
             backLabel.trailingAnchor.constraint(lessThanOrEqualTo: backButton.trailingAnchor),
 
-            // Right buttons: Listen, settings, browser
+            // Right buttons: Listen, Style, settings, browser
             rightStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             rightStack.centerYAnchor.constraint(equalTo: centerYAnchor),
             listenButton.widthAnchor.constraint(equalToConstant: 44),
             listenButton.heightAnchor.constraint(equalToConstant: 44),
+            styleButton.widthAnchor.constraint(equalToConstant: 44),
+            styleButton.heightAnchor.constraint(equalToConstant: 44),
             settingsButton.widthAnchor.constraint(equalToConstant: 44),
             settingsButton.heightAnchor.constraint(equalToConstant: 44),
             browserButton.widthAnchor.constraint(equalToConstant: 44),
@@ -214,6 +226,7 @@ class StoryToolbar: UIView {
         backChevron.tintColor = tint
         backLabel.textColor = tint
         settingsButton.tintColor = tint
+        styleButton.tintColor = tint
         browserButton.tintColor = tint
         // StoryToolbar.swift leaves listenButton's tint to ListenToolbarButton, which colors the story being read.
 
@@ -234,6 +247,11 @@ class StoryToolbar: UIView {
     @objc private func backTapped() {
         ReaderMotion.pop(backButton)
         delegate?.toolbarDidTapBack()
+    }
+
+    @objc private func styleTapped() {
+        ReaderMotion.pop(styleButton)
+        delegate?.toolbarDidTapStyle()
     }
 
     @objc private func settingsTapped() {

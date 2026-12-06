@@ -42,6 +42,16 @@ object ReaderSheetPalette {
         val siteLink: Color = Color(0xFF5574B2),
         val fresh: Color = Color(0xFF35B963),
         val stale: Color = Color(0xFFDD812B),
+        // ReaderSheetPalette.kt: the Style screen's pills (fragment/ReaderStyleSheet.kt), after the web's style
+        // menu (media/css/reader/appearance_popover.css): a faint fill at rest, NewsBlur blue when chosen, and a
+        // hairline between groups. A new theme sets these beside its other colors below.
+        val chip: Color = Color(0x12000000),
+        val chipSelected: Color = Color(0xFF3F6FBF),
+        val onChipSelected: Color = Color.White,
+        // ReaderSheetPalette.kt: blue text on the sheet itself, such as the Style sheet's Done. Lighter than
+        // the selected pill in dark themes, where the pill's blue is too dim to read as text.
+        val action: Color = Color(0xFF3F6FBF),
+        val rule: Color = Color(0x1A000000),
     )
 
     fun colors(theme: ThemeValue): Colors =
@@ -55,6 +65,8 @@ object ReaderSheetPalette {
                     textPrimary = Color(0xFF5C4A3D),
                     textSecondary = Color(0xFF8B7B6B),
                     inputBackground = Color(0xFFFAF5ED),
+                    chip = Color(0x175C4A3D),
+                    rule = Color(0x265C4A3D),
                 )
 
             ThemeValue.DARK ->
@@ -66,6 +78,10 @@ object ReaderSheetPalette {
                     textSecondary = Color(0xFFA0A0A0),
                     siteLink = Color(0xFFA3C3ED),
                     inputBackground = Color(0xFF3A3A3A),
+                    chip = Color(0x14FFFFFF),
+                    chipSelected = Color(0xFF3F6FBF),
+                    action = Color(0xFF6E9FE6),
+                    rule = Color(0x1FFFFFFF),
                 )
 
             ThemeValue.BLACK ->
@@ -77,6 +93,10 @@ object ReaderSheetPalette {
                     textSecondary = Color(0xFFB0B0B0),
                     siteLink = Color(0xFFA3C3ED),
                     inputBackground = Color(0xFF222222),
+                    chip = Color(0x1FFFFFFF),
+                    chipSelected = Color(0xFF3F6FBF),
+                    action = Color(0xFF6E9FE6),
+                    rule = Color(0x29FFFFFF),
                 )
 
             else ->

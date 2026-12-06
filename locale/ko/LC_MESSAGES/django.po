@@ -3082,9 +3082,6 @@ msgstr "키워드"
 msgid "Kind words people say about NewsBlur"
 msgstr "사람들이 NewsBlur에 대해 전하는 따뜻한 이야기"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "라벨 기반 필터"
 
@@ -3225,9 +3222,6 @@ msgstr "명령줄 도구를 찾고 계신가요?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "낮음 (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "MCP 서버"
@@ -3803,6 +3797,12 @@ msgid ""
 "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for "
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur가 대중에게 공개되어 호평을 받았습니다. 늘어나는 NewsBlur의 서버 비용을 충당하기 위해 10월에 프리미엄 계정이 출시되었습니다."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "어두운 배경용 NewsBlur 로고"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "밝은 배경용 NewsBlur 로고"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur가 페이지 변경 사항을 자동으로 확인합니다"
@@ -4844,9 +4844,6 @@ msgid ""
 msgstr ""
 "<code>%(command)s</code>을(를) 실행하면 OAuth 인증을 위해 브라우저가 열립니다. 이는 타사 앱에서 사용하는 것과 같은 방식입니다. 토큰은 로컬의 "
 "<code>%(path)s</code>에 저장되며, NewsBlur API 이외의 어디에도 전송되지 않습니다."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO 전문가"
@@ -6524,9 +6521,6 @@ msgstr "사용할 수 있는 AI 모델은 무엇인가요?"
 msgid "Which languages and voices are available?"
 msgstr "어떤 언어와 음성을 사용할 수 있나요?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "앗, 비밀번호가 틀렸네요. 다시 시도하세요."
 
@@ -6560,12 +6554,6 @@ msgstr "제목, 본문 및 URL에 적용되는 정규식 패턴을 작성하세�
 
 msgid "Writer"
 msgstr "작가"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

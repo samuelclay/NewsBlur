@@ -330,7 +330,7 @@ struct CardView: View {
 
     var clusterTitleColor: Color {
         if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
+            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
         } else {
             return Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
         }
@@ -635,17 +635,17 @@ struct CardContentView: View {
                         .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
                     
                     Text(feed.name)
-                        .font(font(named: "WhitneySSm-Medium", size: 12))
+                        .font(font(named: bylineFontName, size: 12))
                         .lineLimit(1)
                         .foregroundColor(feedColor)
                 }
             }
             
             HStack(alignment: .top) {
-                if let unreadImage {
+                if let unreadImage, ReaderAppearance.isOn("st_dot") {
                     Image(uiImage: unreadImage)
                         .resizable()
-                        .opacity(story.isRead ? 0.15 : 1)
+                        .opacity(story.isRead ? ReaderAppearance.readAlpha(faded: 0.15) : 1)
                         .frame(width: 10, height: 10)
                         .padding(.top, 4)
                         .padding(.leading, 5)
@@ -670,7 +670,10 @@ struct CardContentView: View {
                         }
                         
                         Text(story.title)
-                            .font(font(named: "WhitneySSm-Medium", size: 16).bold())
+                            // FeedDetailCardView.swift: cards take the title weight and size chosen for story
+                            // titles (ReaderAppearance.swift), as the list rows in FeedDetailTableCell.m do.
+                            .font(font(named: ReaderAppearance.titleFont(size: 16, read: story.isRead).fontName,
+                                       size: 16 * ReaderAppearance.titleScale))
                             .foregroundColor(titleColor)
                             .lineLimit(titleLimit)
                             .truncationMode(.tail)
@@ -679,7 +682,7 @@ struct CardContentView: View {
                             Spacer()
                             
                             Text(story.dateAndAuthor)
-                                .font(font(named: "WhitneySSm-Medium", size: 12))
+                                .font(font(named: bylineFontName, size: 12))
                                 .foregroundColor(dateAndAuthorColor)
                                 .padding([.top, .leading, .trailing], 5)
                         }
@@ -688,7 +691,10 @@ struct CardContentView: View {
                     
                     if cache.isGrid || cache.settings.content != .title {
                         Text(content)
-                            .font(font(named: "WhitneySSm-Book", size: 14))
+                            // FeedDetailCardView.swift: the preview's own size and weight (ReaderAppearance.swift).
+                            // Gazette's serif carries to the cards (StoryRowLayout.swift).
+                            .font(font(named: ReaderAppearance.previewFontName,
+                                       size: 14 * ReaderAppearance.textScale("st_psize")))
                             .foregroundColor(contentColor)
                             .lineLimit(contentLimit)
                             .truncationMode(.tail)
@@ -700,7 +706,7 @@ struct CardContentView: View {
                         Spacer()
                         
                         Text(story.dateAndAuthor)
-                            .font(font(named: "WhitneySSm-Medium", size: 12))
+                            .font(font(named: bylineFontName, size: 12))
                             .foregroundColor(dateAndAuthorColor)
                             .padding(.top, 5)
                     }
@@ -765,20 +771,23 @@ struct CardContentView: View {
     }
     
     var feedColor: Color {
-        return contentColor
+        return bylineColor
     }
     
     var titleColor: Color {
         if story.isSelected {
             return Color.themed([0x686868, 0xA0A0A0])
         } else if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
+            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
         } else {
-            return Color.themed([0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC])
+            // FeedDetailCardView.swift: an unread card's title takes the Story titles color (ReaderAppearance.swift).
+            return Color(ReaderAppearance.storyColor("st_color", read: false))
         }
     }
     
-    var contentColor: Color {
+    /// FeedDetailCardView.swift: the card's site name and its date and author. They keep the colors they have
+    /// always had, whatever color the preview is given.
+    var bylineColor: Color {
         if story.isSelected, story.isRead {
             return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
         } else if story.isSelected {
@@ -789,9 +798,28 @@ struct CardContentView: View {
             return Color.themed([0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0])
         }
     }
+
+    var contentColor: Color {
+        if story.isSelected, story.isRead {
+            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
+        } else if story.isSelected {
+            return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
+        } else if story.isRead {
+            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
+        } else {
+            // FeedDetailCardView.swift: an unread card's preview takes the Story titles preview color.
+            return Color(ReaderAppearance.storyColor("st_pcolor", read: false))
+        }
+    }
     
+    /// FeedDetailCardView.swift: a card keeps its own shape under every row layout and takes only the layout's
+    /// type (StoryRowLayout.swift): Terminal's fixed width byline here, Gazette's serif in the title and preview.
+    var bylineFontName: String {
+        StoryRowLayout.usesMonoByline ? "Menlo-Regular" : "WhitneySSm-Medium"
+    }
+
     var dateAndAuthorColor: Color {
-        return contentColor
+        return bylineColor
     }
 }
 

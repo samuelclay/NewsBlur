@@ -120,6 +120,13 @@
     [super viewDidLoad];
     
     self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+
+    // StoryDetailObjCViewController.m: a Header layout chosen on the Style screen (ReaderAppearance.swift) decides
+    // whether the site's bar lies over the story, on the pages that are already loaded too.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(readerAppearanceDidChange:)
+                                                 name:ReaderAppearance.didChangeNotification
+                                               object:nil];
     
     AVAudioSession *audioSession = [AVAudioSession sharedInstance];
     // Embedded videos need playback in silent mode. Preserve ListenPlayer.swift's mixing settings if it owns playback.
@@ -963,7 +970,7 @@
                             "<!DOCTYPE html>\n"
                             "<html%@>"
                             "<head>%@</head>" // header string
-                            "<body id=\"story_pane\" class=\"%@ %@\">"
+                            "<body id=\"story_pane\" class=\"%@ %@ %@\">"
                             "    <div class=\"%@\" id=\"NB-premium-check\">"
                             "    <div class=\"%@\" id=\"NB-font-style\"%@>"
                             "    <div class=\"%@\" id=\"NB-font-size\">"
@@ -974,6 +981,7 @@
                             headerString,
                             contentWidthClass,
                             riverClass,
+                            [ReaderAppearance storyBodyClasses],
                             premiumOnlyClass,
                             fontStyleClass,
                             customStyle,
@@ -1079,6 +1087,7 @@
         self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(9, 0, 0, 0);
     }
     [self.webView insertSubview:feedTitleGradient aboveSubview:self.webView.scrollView];
+    [self updateFeedTitleGradientForHeaderLayout];
     
     if (appDelegate.storyPagesViewController.view.safeAreaInsets.top > 0.0 && [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && shouldHideStatusBar) {
         feedTitleGradient.alpha = appDelegate.storyPagesViewController.isNavigationBarHidden ? 1 : 0;
@@ -1089,6 +1098,16 @@
     }
 
     [self updateFeedTitleGradientPosition];
+}
+
+// StoryDetailObjCViewController.m: every Header layout but Standard draws the site inside the story's own header
+// (StoryHeaderLayout.swift), so the bar laid over the top of the story is left out for them.
+- (void)updateFeedTitleGradientForHeaderLayout {
+    self.feedTitleGradient.hidden = [ReaderAppearance storyHeaderDrawsSite];
+}
+
+- (void)readerAppearanceDidChange:(NSNotification *)notification {
+    [self updateFeedTitleGradientForHeaderLayout];
 }
 
 - (void)openFeedFromGradient:(UITapGestureRecognizer *)recognizer {
@@ -1580,8 +1599,8 @@
                                  objectForKey:@"authors"]
                                 objectForKey:author] intValue];
             NSString *authorIcon = [self scoreIconHtml:authorScore];
-            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
-                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a>",
+            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-feed-story-author-wrapper\"><span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
+                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a></span>",
                            author,
                            authorScore > 0 ? @"NB-story-author-positive" : authorScore < 0 ? @"NB-story-author-negative" : @"",
                            author,
@@ -1776,34 +1795,64 @@
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
+    // StoryDetailObjCViewController.m: what the Header layouts draw beyond title, date, author and tags
+    // (StoryHeaderLayout.swift): the site inside the header, the other date forms, the reading time and the
+    // lead image. storyDetailView.css hides each piece until a layout shows it, so Standard is unchanged.
+    NSDictionary *headerFeed = [appDelegate feedMetadataForStory:self.activeStory preferActiveFeeds:NO];
+    NSString *headerFavicon = headerFeed ? [self dataURLForImage:[appDelegate getFavicon:feedId] mimeType:@"image/png"] : nil;
+    StoryHeaderLayout *layout = [[StoryHeaderLayout alloc] initWithStory:self.activeStory
+                                                                    feed:headerFeed
+                                                                 favicon:headerFavicon
+                                                                longDate:storyDate
+                                                                   river:[self storyIsAmongSeveralSites]];
     NSString *storyHeader = [NSString stringWithFormat:@
-                             "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
+                             "<div class=\"NB-header%@\"%@>%@<div class=\"NB-header-inner\">"
+                             "%@"
                              "<div class=\"NB-story-title\"%@>"
                              "  %@"
                              "  <a href=\"%@\" class=\"NB-story-permalink\">%@</a>"
                              "</div>"
+                             "<div class=\"NB-feed-story-date-line\">"
+                             "%@"
                              "%@"
                              "<div class=\"NB-story-date\">%@</div>"
                              "%@"
                              "%@"
                              "%@"
+                             "</div>"
                              "%@"
                              "%@"
                              "%@"
-                             "</div></div>",
+                             "%@"
+                             "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\"></div>"
+                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\"></div></div>",
+                             layout.headerClass,
+                             layout.headerAttributes,
+                             layout.band,
+                             layout.preface,
                              [self contentDirectionAttribute],
                              storyUnread,
                              storyPermalink,
                              storyTitle,
                              storyToggleChanges,
-                             storyDate,
+                             layout.siteInline,
+                             layout.dates,
                              storyAuthor,
+                             layout.readTime,
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
                              storyStarred,
                              storyUserTags];
     return storyHeader;
+}
+
+// StoryDetailObjCViewController.m: whether the story is open in a list that mixes sites, where its header names
+// the site and the site's name opens it.
+- (BOOL)storyIsAmongSeveralSites {
+    StoriesCollection *stories = appDelegate.storiesCollection;
+    return stories.isRiverView || stories.isSocialView || stories.isSavedView || stories.isWidgetView ||
+        stories.isReadView || stories.isTrending;
 }
 
 // StoryDetailObjCViewController.m mirrors the reader's own controls for an Arabic or Hebrew interface
@@ -1857,6 +1906,9 @@
                             "  </div>", unread ? @"" : @"NB-button-active",
                             label(unread ? [NBLocalization text:@"Mark Read"] : [NBLocalization text:@"Mark Unread"])]];
     }
+    // StoryDetailObjCViewController.m: Email and the sharing services a reader turned on come first, then
+    // Train, Save, Share, Ask AI and Listen, the web's order (StoryActions.swift).
+    [buttons addObjectsFromArray:[StoryActions enabledButtonsHTML]];
     if (showTrain) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-train-button NB-button'>"
@@ -1865,17 +1917,6 @@
                             "      <span class=\"NB-icon\"></span>"
                             "    </div></a>"
                             "  </div>", label([NBLocalization text:@"Train"])]];
-    }
-    if (showShare) {
-        [buttons addObject:[NSString stringWithFormat:@
-                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
-                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
-                            "      <span class=\"NB-sideoption-text\">%@</span>"
-                            "      <span class=\"NB-icon\"></span>"
-                            "    </div></a>"
-                            "  </div>",
-                            isShared ? @"NB-button-active" : @"",
-                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showSave) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1887,6 +1928,17 @@
                             "  </div>",
                             isSaved ? @"NB-button-active" : @"",
                             isSaved ? label([NBLocalization text:@"Saved"]) : label([NBLocalization text:@"Save"])]];
+    }
+    if (showShare) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>",
+                            isShared ? @"NB-button-active" : @"",
+                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showAskAI) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1905,14 +1957,16 @@
         return @"";
     }
 
-    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone, and rows of eight or
+    // more buttons on the wider layouts.
     NSString *sideOptions = [NSString stringWithFormat:@
-                             "<div class='NB-sideoptions%@'>"
+                             "<div class='NB-sideoptions%@%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
                              "%@"
                              "</div></div></div>",
                              buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
+                             buttons.count >= 8 ? @" NB-sideoptions-many" : @"",
                              [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
@@ -2880,6 +2934,13 @@
             }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
+        } else if ([action isEqualToString:@"open-site"]) {
+            // StoryHeaderLayout.swift links the site's name in a header layout, as the bar over the story does.
+            if ([self storyIsAmongSeveralSites]) {
+                [self openFeedFromGradient:nil];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
         } else if ([action isEqualToString:@"togglechanges"]) {
             if (self.activeStory[@"story_changes"] != nil) {
                 [self.activeStory removeObjectForKey:@"story_changes"];
@@ -2919,6 +2980,35 @@
             return;
         } else if ([action isEqualToString:@"share"]) {
             [self openShareDialog];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"email"] || [action isEqualToString:@"send-to"]) {
+            // StoryDetailObjCViewController.m: Email and the sharing services (StoryActions.swift). storyDetailView.js
+            // sends the tapped button's frame, so a sheet or popover can point at it.
+            // Sending a story's title and link somewhere is only ever done for one of this page's own buttons:
+            // the navigation must start in the story's main frame, carry the token only those buttons hold, and
+            // name a button the reader has turned on. A link or a frame in the story's content gets nothing.
+            BOOL isService = [action isEqualToString:@"send-to"];
+            NSString *service = (isService && urlComponents.count > 2) ? urlComponents[2] : nil;
+            NSUInteger tokenIndex = isService ? 3 : 2;
+            NSString *token = urlComponents.count > tokenIndex ? urlComponents[tokenIndex] : nil;
+            BOOL fromStoryPage = navigationAction.sourceFrame.isMainFrame && navigationAction.targetFrame.isMainFrame;
+            if (!fromStoryPage || (isService && !service) || ![StoryActions allowsService:service token:token]) {
+                decisionHandler(WKNavigationActionPolicyCancel);
+                return;
+            }
+            NSUInteger first = tokenIndex + 1;
+            CGRect buttonRect = CGRectMake(CGRectGetMidX(self.webView.bounds), CGRectGetMidY(self.webView.bounds), 1, 1);
+            if (urlComponents.count > first + 3) {
+                buttonRect = CGRectMake([urlComponents[first] doubleValue], [urlComponents[first + 1] doubleValue],
+                                        [urlComponents[first + 2] doubleValue], [urlComponents[first + 3] doubleValue]);
+            }
+            if (isService) {
+                [StoryActions sendStory:self.activeStory toService:service webView:self.webView sourceRect:buttonRect];
+            } else {
+                [StoryActions emailStory:self.activeStory from:appDelegate.storyPagesViewController ?: self
+                                 webView:self.webView sourceRect:buttonRect];
+            }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"ask-ai"] && [urlComponents count] > 5) {
@@ -4145,13 +4235,14 @@
 
     NSString *jsString = [[NSString alloc] initWithFormat:
                           @"var w = %li;"
-                          "if (document.body) { document.body.className = '%@ %@ %@ NB-width-' + w; }"
+                          "if (document.body) { document.body.className = '%@ %@ %@ %@ NB-width-' + w; }"
                           "var viewport = document.getElementById('viewport');"
                           "if (viewport) { viewport.setAttribute('content', 'width=%li, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'); }",
                           (long)contentWidth,
                           baseWidthClass,
                           alternateViewClass,
                           riverClass,
+                          [ReaderAppearance storyBodyClasses],
                           (long)contentWidth];
     [self.webView evaluateJavaScript:jsString completionHandler:nil];
 }
@@ -4159,7 +4250,9 @@
 - (void)refreshHeader {
     NSString *headerString = [[[self getHeader] stringByReplacingOccurrencesOfString:@"\'" withString:@"\\'"]
                               stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }",
+    // storyDetailView.js newsblurMarkLeadImage ties the new header's lead image to the story's own copy of it.
+    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }"
+                          " if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
                           headerString];
     
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {

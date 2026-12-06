@@ -206,9 +206,37 @@ function NB_is_standalone_image(img, inline_contexts) {
     return false;
 }
 
+// storyDetailView.js marks the story's own copy of its lead image (the address StoryUtil.kt writes on the
+// body), so reading.css can leave it out while a header layout draws that image above the story. An image
+// swapped for its offline copy keeps its address in data-nb-original-src. A site often lists the lead image
+// at a resized address (/t/abc=/400x0/photo.jpg?lossy for /photo.jpg), so when no address matches, the first
+// image with the lead's file name is taken to be the same picture.
+function NB_image_file_name(url) {
+    return (url || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
+}
+
+function NB_mark_lead_image() {
+    var lead = document.body && document.body.getAttribute('data-nb-lead');
+    if (!lead) return;
+    var imgs = document.querySelectorAll('.NB-story img');
+    var lead_name = NB_image_file_name(lead);
+    var same_name = null;
+    for (var i = 0, len = imgs.length; i < len; i++) {
+        var img = imgs[i];
+        var src = img.getAttribute('data-nb-original-src') || img.getAttribute('src');
+        if (src === lead || img.src === lead) {
+            img.classList.add('NB-feed-story-lead-copy');
+            return;
+        }
+        if (!same_name && lead_name.length > 4 && NB_image_file_name(src) === lead_name) same_name = img;
+    }
+    if (same_name) same_name.classList.add('NB-feed-story-lead-copy');
+}
+
 // storyDetailView.js also handles cached images and images arriving after WebView.onPageFinished.
 if (!window.NB_image_listeners_installed) {
     window.NB_image_listeners_installed = true;
+    NB_mark_lead_image();
     document.addEventListener('load', function(event) {
         if (event.target.tagName === 'IMG') {
             setImage(event.target);

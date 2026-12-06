@@ -86,11 +86,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         this.$el.stop(true).css({ 'display': 'block', 'opacity': 1 });
         this.$el.addClass("NB-sort-" + this.options.sorting);
         this.$el.html(this.folder_view.el);
-        // feed_list_view.js shares identity across count refreshes, and waits for each row's first viewport entry.
-        var rows = this.$('.feed:not(.NB-empty), .folder_title').toArray().map(function (el) {
-            return { el: el, model: { id: el.getAttribute('data-id') || 'folder:' + $(el).find('.folder_title_text').text() } };
-        });
-        NEWSBLUR.motion.watch(this, rows, this.$s.$feed_lists[0], 'feeds', { continue_cascade: true });
+        this.watch_feed_rows();
         // this.count_collapsed_unread_stories();
 
         this.$s.$feed_link_error.css({ 'display': 'none' });
@@ -155,6 +151,28 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         }
 
         return this;
+    },
+
+    watch_feed_rows: function () {
+        // feed_list_view.js shares identity across count refreshes, skips scroll fade-in, and resets on filter switches.
+        var rows = this.$('.feed:not(.NB-empty), .folder_title').toArray().map(function (el) {
+            return { el: el, model: { id: el.getAttribute('data-id') || 'folder:' + $(el).find('.folder_title_text').text() } };
+        });
+        var unread_view = NEWSBLUR.assets.preference('unread_view');
+        var scope = 'feeds:all';
+        if (this.options.feed_chooser) {
+            scope = 'feeds';
+        } else if (unread_view >= 2) {
+            scope = 'feeds:saved';
+        } else if (unread_view > 0) {
+            scope = 'feeds:focus';
+        } else if (!(unread_view < 0) && NEWSBLUR.assets.preference('hide_read_feeds')) {
+            scope = 'feeds:unread';
+        }
+        NEWSBLUR.motion.watch(this, rows, this.$s.$feed_lists[0], scope, {
+            continue_cascade: true,
+            animate_on_scroll: false
+        });
     },
 
     handle_error: function (model, resp, options) {

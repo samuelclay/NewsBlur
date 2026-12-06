@@ -57,7 +57,9 @@ import com.newsblur.databinding.ActivityItemslistBinding;
 import com.newsblur.delegate.ItemListContextMenuDelegate;
 import com.newsblur.delegate.ItemListContextMenuDelegateImpl;
 import com.newsblur.delegate.ItemListMenuPopup;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.ItemSetFragment;
+import com.newsblur.fragment.ReaderStyleSheet;
 import com.newsblur.service.SyncServiceState;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.EdgeToEdgeUtil;
@@ -69,6 +71,8 @@ import com.newsblur.util.NetworkUtils;
 import com.newsblur.util.PendingTransitionUtils;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
+import com.newsblur.util.ReaderAppearanceArea;
 import com.newsblur.util.ReadingActionListener;
 import com.newsblur.util.Session;
 import com.newsblur.util.SessionDataSource;
@@ -275,6 +279,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (toolbarSettingsButton != null) {
             toolbarSettingsButton.setOnClickListener(this::showItemListSettingsPopup);
         }
+        // ItemsList.java: the app bar's Style button restyles the story titles; the settings menu's Style row does the same.
+        ReaderStyleButton.bind(findViewById(R.id.toolbar_style_button), this, ReaderAppearanceArea.TITLES);
 
         FragmentManager fragmentManager = getSupportFragmentManager();
         itemSetFragment = (ItemSetFragment) fragmentManager.findFragmentByTag(ItemSetFragment.class.getName());
@@ -496,6 +502,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             showItemListSettingsPopup(findViewById(R.id.toolbar));
             return true;
         }
+        if (item.getItemId() == R.id.menu_reader_style) {
+            // ItemsList.java: the settings menu's Style row opens ReaderStyleSheet.kt on the story titles' choices.
+            ReaderStyleSheet.show(getSupportFragmentManager(), ReaderAppearanceArea.TITLES);
+            return true;
+        }
         if (contextMenuDelegate.onOptionsItemSelected(item, itemSetFragment, fs, binding.itemlistSearchQuery, getSaveSearchFeedId())) {
             return true;
         }
@@ -505,6 +516,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     protected boolean prepareItemListMenuModel(Menu menu) {
         boolean showSavedSearch = !TextUtils.isEmpty(binding.itemlistSearchQuery.getText());
         boolean prepared = contextMenuDelegate.onPrepareMenuOptions(menu, fs, showSavedSearch);
+        // ItemsList.java: the Style row names the preset in use, as it does in ItemListMenuPopup.kt.
+        MenuItem styleItem = menu.findItem(R.id.menu_reader_style);
+        if (styleItem != null) {
+            styleItem.setTitle(getString(R.string.reader_style_menu_row,
+                    new ReaderAppearance(this).currentPresetTitle(this, ReaderAppearanceArea.TITLES)));
+        }
         return kind.prepareMenu(this, menu) || prepared;
     }
 

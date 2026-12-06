@@ -14,6 +14,7 @@ import com.newsblur.util.Log
 import com.newsblur.util.NBScope
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.StoryButton
+import com.newsblur.util.StorySharingService
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -231,7 +232,7 @@ object ListenPreferenceParser {
         val booleans = linkedMapOf<String, Boolean>()
         val doubles = linkedMapOf<String, Double>()
         val strings = linkedMapOf<String, String>()
-        (ListenPrefKeys.booleans + StoryButton.prefKeys).forEach { key ->
+        (ListenPrefKeys.booleans + StoryButton.prefKeys + StorySharingService.prefKeys).forEach { key ->
             booleanValue(preferences.get(key))?.let { booleans[key] = it }
         }
         ListenPrefKeys.doubles.forEach { key ->
@@ -309,7 +310,7 @@ object ListenPreferenceParser {
 }
 
 /**
- * ListenPreferences.kt reads and writes the synced Listen settings and story button toggles. Local changes are
+ * ListenPreferences.kt reads and writes the synced Listen settings, story button toggles and sharing services. Local changes are
  * saved first and then sent to /profile/set_preference; a recent local change wins over an older server copy
  * that was already in flight from /reader/feeds.
  */
@@ -359,6 +360,21 @@ class ListenPreferences
                     )
                 else -> prefs.getBoolean(button.prefKey, true)
             }
+
+        /**
+         * ListenPreferences.kt: whether one of the account's on and off choices for a story's buttons is on.
+         * [prefKey] is a story button's show_sideoption key, on unless turned off, or a sharing service's
+         * story_share key, off unless turned on. The Style screen (ReaderStyleSheet.kt) shows both kinds.
+         */
+        fun isStoryChoiceOn(prefKey: String): Boolean =
+            StoryButton.forPrefKey(prefKey)?.let(::isStoryButtonVisible) ?: prefs.getBoolean(prefKey, false)
+
+        fun setStoryChoice(
+            prefKey: String,
+            on: Boolean,
+        ) = saveInBackground(mapOf(prefKey to on))
+
+        fun isSharingServiceOn(service: StorySharingService): Boolean = prefs.getBoolean(service.prefKey, false)
 
         fun setStoryButtonVisible(
             button: StoryButton,

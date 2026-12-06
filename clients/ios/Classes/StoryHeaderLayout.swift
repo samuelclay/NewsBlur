@@ -1,0 +1,227 @@
+//
+//  StoryHeaderLayout.swift
+//  NewsBlur
+//
+//  The pieces of a story's header that the Header layouts of the Style screen draw beyond the title, date,
+//  author and tags (ReaderAppearance.swift `headerLayouts`): the site inside the header, the date in four more
+//  forms, the minutes to read and the lead image. StoryDetailObjCViewController.m getHeader places them, and
+//  clients/ios/static/storyDetailView.css ("Header layouts") hides every one until a layout shows it. The
+//  class names are the web's (media/js/newsblur/views/story_detail_view.js story_header_template).
+//
+
+import Foundation
+
+@objcMembers
+final class StoryHeaderLayout: NSObject {
+    /// Added to the header's class: NB-has-lead when the story has a lead image.
+    let headerClass: String
+    /// The header's style and data attributes: the site's color as --sd-site and the lead image as --sd-lead.
+    let headerAttributes: String
+    /// The site's bar with the date, which only the Band layout shows. Empty outside a list of several sites.
+    let band: String
+    /// What sits above the title: the site, a section label and a calendar leaf.
+    let preface: String
+    /// The site inside the byline.
+    let siteInline: String
+    /// The date's forms, each in its own span, for inside the date's element.
+    let dates: String
+    /// Minutes to read.
+    let readTime: String
+
+    /// `favicon` is the site icon as a data URL, `longDate` the date as the Standard header writes it, and
+    /// `river` whether the story is open in a list of several sites, where the site's name opens the site.
+    @objc(initWithStory:feed:favicon:longDate:river:)
+    init(story: [AnyHashable: Any]?, feed: [AnyHashable: Any]?, favicon: String?, longDate: String, river: Bool) {
+        let story = story ?? [:]
+        let timestamp = (story["story_timestamp"] as? NSNumber)?.doubleValue
+            ?? Double(story["story_timestamp"] as? String ?? "") ?? 0
+        let date = timestamp > 0 ? Date(timeIntervalSince1970: timestamp) : Date()
+        let forms = StoryHeaderLayout.dateForms(for: date, now: Date())
+        let escape = StoryHeaderLayout.escape
+
+        let siteTitle = (feed?["feed_title"] as? String) ?? ""
+        let hasSite = !siteTitle.isEmpty
+        let icon = (favicon ?? "").isEmpty ? "" : "<img class=\"feed_favicon\" src=\"\(escape(favicon ?? ""))\" alt=\"\">"
+        let siteName = river
+            ? "<a class=\"NB-feed-story-site-name\" href=\"http://ios.newsblur.com/open-site\" dir=\"auto\">\(escape(siteTitle))</a>"
+            : "<span class=\"NB-feed-story-site-name\" dir=\"auto\">\(escape(siteTitle))</span>"
+
+        var style = ""
+        if let color = StoryHeaderLayout.siteColor(feed: feed) {
+            style += "--sd-site: #\(color);"
+        }
+        let lead = StoryHeaderLayout.leadImageURL(story: story)
+        var attributes = ""
+        if let lead {
+            // storyDetailView.js newsblurMarkLeadImage finds the story's own copy of the image by either address.
+            style += "--sd-lead: url(&quot;\(escape(StoryHeaderLayout.cssURL(lead.drawn)))&quot;);"
+            attributes += " data-lead=\"\(escape(lead.drawn))\" data-lead-source=\"\(escape(lead.named))\""
+        }
+        if !style.isEmpty {
+            attributes += " style=\"\(style)\""
+        }
+        headerClass = lead == nil ? "" : " NB-has-lead"
+        headerAttributes = attributes
+
+        if hasSite && river {
+            let ink = (feed?["favicon_text_color"] as? String) == "black" ? "#000" : "#fff"
+            band = "<div class=\"NB-feed-story-header-feed\">"
+                + "<a class=\"NB-feed-story-feed\" href=\"http://ios.newsblur.com/open-site\" style=\"color: \(ink);\">"
+                + "\(icon)<span class=\"NB-feed-story-header-title\" dir=\"auto\">\(escape(siteTitle))</span>"
+                + "<span class=\"NB-feed-story-feed-date\" dir=\"auto\">\(escape(longDate))</span>"
+                + "</a></div>"
+        } else {
+            band = ""
+        }
+
+        var above = "<div class=\"NB-feed-story-preface\">"
+        if hasSite {
+            above += "<div class=\"NB-feed-story-site\"><span class=\"NB-feed-story-site-mark\">\(icon)\(siteName)</span>"
+                + "<span class=\"NB-feed-story-site-ago\" dir=\"auto\">\(escape(forms.ago))</span></div>"
+        }
+        let firstTag = (story["story_tags"] as? [Any])?.first as? String ?? ""
+        let kicker = firstTag.isEmpty ? siteTitle : firstTag
+        if !kicker.isEmpty {
+            above += "<div class=\"NB-feed-story-kicker\" dir=\"auto\">\(escape(kicker))</div>"
+        }
+        above += "<div class=\"NB-feed-story-leaf\" dir=\"auto\">"
+            + "<span class=\"NB-feed-story-leaf-month\">\(escape(forms.month))</span>"
+            + "<span class=\"NB-feed-story-leaf-day\">\(escape(forms.day))</span>"
+            + "<span class=\"NB-feed-story-leaf-weekday\">\(escape(forms.weekday))</span>"
+            + "</div></div>"
+        preface = above
+
+        if hasSite {
+            siteInline = "<span class=\"NB-feed-story-site-inline\">\(icon)\(siteName)"
+                + "<span class=\"NB-feed-story-site-domain\" dir=\"ltr\">\(escape(StoryHeaderLayout.siteDomain(feed: feed)))</span></span>"
+        } else {
+            siteInline = ""
+        }
+
+        dates = "<span class=\"NB-feed-story-date-long\">\(escape(longDate))</span>"
+            + "<span class=\"NB-feed-story-date-short\">\(escape(forms.short))</span>"
+            + "<span class=\"NB-feed-story-date-ago\">\(escape(forms.ago))</span>"
+            + "<span class=\"NB-feed-story-date-sortable\">\(escape(forms.sortable))</span>"
+            + "<span class=\"NB-feed-story-date-time\">\(escape(forms.time))</span>"
+
+        let minutes = StoryHeaderLayout.readingMinutes(html: story["story_content"] as? String)
+        readTime = "<span class=\"NB-feed-story-readtime\">"
+            + escape(NBLocalization.plural("%@ min read", count: NSNumber(value: minutes))) + "</span>"
+        super.init()
+    }
+
+    // MARK: - Reading time
+
+    /// Minutes to read the story at 240 words a minute, never less than one (stories.js reading_minutes).
+    static func readingMinutes(html: String?) -> Int {
+        let text = (html ?? "").replacingOccurrences(of: "<[^>]*>", with: " ", options: .regularExpression)
+        let words = text.split(whereSeparator: { $0.isWhitespace }).count
+        return max(1, Int((Double(words) / 240).rounded()))
+    }
+
+    // MARK: - Dates
+
+    struct DateForms {
+        let short: String
+        let ago: String
+        let sortable: String
+        let time: String
+        let month: String
+        let day: String
+        let weekday: String
+    }
+
+    /// The other ways a header can write its date (stories.js header_dates): a short date, how long ago, a
+    /// sortable one, the time alone, and the parts of a calendar leaf. All but the sortable one are in the
+    /// interface language (NBLocalization.swift).
+    static func dateForms(for date: Date, now: Date) -> DateForms {
+        let locale = NBLocalization.formattingLocale
+        func localized(_ template: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.setLocalizedDateFormatFromTemplate(template)
+            return formatter.string(from: date)
+        }
+        let sortable = DateFormatter()
+        sortable.locale = Locale(identifier: "en_US_POSIX")
+        sortable.dateFormat = "yyyy-MM-dd HH:mm"
+        return DateForms(short: localized("dMMMy"), ago: timeAgo(from: date, now: now), sortable: sortable.string(from: date),
+                         time: localized("jmm"), month: localized("MMM"), day: localized("d"), weekday: localized("EEE"))
+    }
+
+    /// How long ago, in the largest unit that fits, as the web's Intl.RelativeTimeFormat writes it: a story
+    /// under an hour old counts minutes, under a day hours, then days, 30 day months and 365 day years.
+    static func timeAgo(from date: Date, now: Date) -> String {
+        let seconds = date.timeIntervalSince(now).rounded()
+        let units: [(Calendar.Component, Double)] = [(.year, 31_536_000), (.month, 2_592_000), (.day, 86_400), (.hour, 3_600),
+                                                     (.minute, 60)]
+        let unit = units.first { abs(seconds) >= $0.1 } ?? (.minute, 60)
+        let count = Int((seconds / unit.1 + 0.5).rounded(.down))
+        var components = DateComponents()
+        components.setValue(count, for: unit.0)
+        let formatter = RelativeDateTimeFormatter()
+        formatter.dateTimeStyle = .named
+        formatter.unitsStyle = .full
+        // StoryHeaderLayout.swift: these are words, so they follow the interface language even where the dates
+        // beside them keep the device's own format (NBLocalization.formattingLocale).
+        let code = NBLocalization.resolvedLanguage
+        formatter.locale = Locale(identifier: code.hasPrefix("en") ? "en" : "\(code)@numbers=latn")
+        return formatter.localizedString(from: components)
+    }
+
+    // MARK: - Site
+
+    /// The site's address without its scheme or www, for the Terminal layout (story_detail_view.js site_domain).
+    static func siteDomain(feed: [AnyHashable: Any]?) -> String {
+        var link = (feed?["feed_link"] as? String) ?? ""
+        if link.isEmpty {
+            link = (feed?["feed_address"] as? String) ?? ""
+        }
+        link = link.replacingOccurrences(of: "^[a-z]+://", with: "", options: [.regularExpression, .caseInsensitive])
+        link = link.replacingOccurrences(of: "^www\\.", with: "", options: [.regularExpression, .caseInsensitive])
+        return link.components(separatedBy: CharacterSet(charactersIn: "/?#")).first ?? ""
+    }
+
+    /// The site's color as hex digits, or nil when the feed has none, so the page's own gray stands in.
+    static func siteColor(feed: [AnyHashable: Any]?) -> String? {
+        guard let color = feed?["favicon_color"] as? String,
+              color.range(of: "^[0-9a-fA-F]{3,8}$", options: .regularExpression) != nil else { return nil }
+        return color
+    }
+
+    // MARK: - Lead image
+
+    /// The story's first image, which a layout can draw as its lead (stories.js image_url): the address the
+    /// story names it by, and the one the header draws. A plain http address is drawn from its secure copy,
+    /// since the story page is served as https.
+    static func leadImageURL(story: [AnyHashable: Any]) -> (named: String, drawn: String)? {
+        guard let first = (story["image_urls"] as? [Any])?.first as? String, !first.isEmpty else { return nil }
+        var url = first
+        if url.hasPrefix("http://"), let secure = (story["secure_image_urls"] as? [AnyHashable: Any])?[url] as? String,
+           !secure.isEmpty {
+            url = secure
+        }
+        guard let scheme = URL(string: url)?.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else { return nil }
+        return (named: first, drawn: url)
+    }
+
+    /// An address safe inside url("...") in a style attribute that is also sent through a JavaScript string
+    /// (StoryDetailObjCViewController.m refreshHeader): nothing in it can close the quotes or the parenthesis.
+    static func cssURL(_ url: String) -> String {
+        var escaped = url
+        for (character, replacement) in [("\\", "%5C"), ("\"", "%22"), ("'", "%27"), ("(", "%28"), (")", "%29"), (" ", "%20"),
+                                         ("\n", ""), ("\r", "")] {
+            escaped = escaped.replacingOccurrences(of: character, with: replacement)
+        }
+        return escaped
+    }
+
+    static func escape(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "'", with: "&#39;")
+            .replacingOccurrences(of: "\\", with: "&#92;")
+    }
+}

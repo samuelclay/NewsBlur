@@ -87,6 +87,7 @@ struct ListenDeliverySettings: Equatable {
     /// The story buttons in reading order, with the NSUserDefaults key each uses. Ask AI keeps its original
     /// show_ask_ai key, which FontSettingsViewController.m and RowActionMenus.swift already read.
     static let storyButtons: [(name: String, localKey: String)] = [
+        ("email", "show_sideoption_email"),
         ("train", "show_sideoption_train"),
         ("share", "show_sideoption_share"),
         ("save", "show_sideoption_save"),
@@ -128,9 +129,74 @@ struct ListenDeliverySettings: Equatable {
         storyButtons.contains { $0.localKey == key }
     }
 
+    /// Whether a story action is on, by its NSUserDefaults key: a story button (on until turned off) or one of
+    /// the sharing services of StoryActions.swift (off until turned on), as the web's defaults have them.
+    static func isActionOn(_ key: String) -> Bool {
+        if StoryActions.servicePreferenceKeys.contains(key) {
+            return defaults.bool(forKey: key)
+        }
+        return defaults.object(forKey: key) == nil || defaults.bool(forKey: key)
+    }
+
+    /// Turns a story action on or off from the Style screen (ReaderAppearanceView.swift), saves it to the
+    /// account and redraws the buttons under the loaded stories.
+    static func setAction(_ key: String, on: Bool) {
+        guard isStoryButtonKey(key) || StoryActions.servicePreferenceKeys.contains(key) else { return }
+        // ListenPreferences.swift: until the account has this choice, a /reader/feeds answer can still hold the
+        // old one. While the save is in flight no answer may touch the key. Once it lands, only the answers to
+        // requests that had already started are stale, however late they arrive (profileRequestStarted).
+        actionWrites[key, default: 0] += 1
+        let session = actionSession
+        save([key: on]) { _ in
+            // A save that finishes after the account changed belongs to the old account.
+            guard actionSession == session else { return }
+            if let count = actionWrites[key], count > 1 {
+                actionWrites[key] = count - 1
+            } else {
+                actionWrites.removeValue(forKey: key)
+            }
+            actionSettledAt[key] = profileRequestSerial
+        }
+        ListenStoryBridge.refreshStoryButtons()
+    }
+
+    /// Story action keys with a save on its way to the server, and how many.
+    private static var actionWrites = [String: Int]()
+    /// For a story action key whose save has landed: the last profile request that had started by then. That
+    /// request and every earlier one may have read the account before the save.
+    private static var actionSettledAt = [String: Int]()
+    private static var profileRequestSerial = 0
+    private static var actionSession = UUID()
+
+    /// FeedsObjCViewController.m is about to ask for /reader/feeds. The number it gets back goes to
+    /// syncFromUserProfile with the answer, which tells that answer apart from the choices made after it was asked.
+    static func profileRequestStarted() -> Int {
+        profileRequestSerial += 1
+        return profileRequestSerial
+    }
+
+    /// Whether a profile must leave a story action key alone: its save is still in flight, or the profile is the
+    /// answer to a request that started before the save landed. A profile with no request (the last feed list
+    /// read back from disk when the network drops) can be older than any save, so it never replaces a key
+    /// chosen on this device since the account was opened.
+    private static func holdsAction(_ key: String, againstRequest serial: Int?) -> Bool {
+        if actionWrites[key] != nil { return true }
+        guard let settled = actionSettledAt[key] else { return false }
+        guard let serial else { return true }
+        return serial <= settled
+    }
+
+    /// Logout or another account (ListenStoryBridge.swift stopForAccountChange): the previous account's choices
+    /// in flight hold nothing back from the next account's profile.
+    static func resetActionWrites() {
+        actionSession = UUID()
+        actionWrites.removeAll()
+        actionSettledAt.removeAll()
+    }
+
     /// Whether NSUserDefaults key is one of the synced Listen or story button preferences.
     static func isSyncedKey(_ key: String) -> Bool {
-        listenKeys.contains(key) || isStoryButtonKey(key)
+        listenKeys.contains(key) || isStoryButtonKey(key) || StoryActions.servicePreferenceKeys.contains(key)
     }
 
     // MARK: - Listen values
@@ -268,7 +334,10 @@ struct ListenDeliverySettings: Equatable {
     // MARK: - Syncing from the server
 
     /// Adopts the server's values from user_profile.preferences after /reader/feeds (FeedsObjCViewController.m).
-    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?) {
+    /// `requestSerial` is what profileRequestStarted returned when the profile was asked for. A profile that was
+    /// not asked for that way (one read from disk at launch or when the network drops) is kept off every key
+    /// chosen on this device since the account was opened (holdsAction).
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerial: Int? = nil) {
         guard let userProfile, let preferences = ListenJSON.objectFromString(userProfile["preferences"]) else { return }
         var changed: [String] = []
 
@@ -320,8 +389,20 @@ struct ListenDeliverySettings: Equatable {
                     continue
                 }
             }
+            if holdsAction(button.localKey, againstRequest: requestSerial) { continue }
             if let value = ListenJSON.bool(preferences[serverKey]), store(value, forKey: button.localKey) {
                 changed.append(button.localKey)
+            }
+        }
+
+        // ListenPreferences.swift: a sharing service the account never turned on is off, so one left on by a
+        // previous account is cleared.
+        for key in StoryActions.servicePreferenceKeys where !holdsAction(key, againstRequest: requestSerial) {
+            if let value = ListenJSON.bool(preferences[key]) {
+                if store(value, forKey: key) { changed.append(key) }
+            } else if defaults.object(forKey: key) != nil {
+                defaults.removeObject(forKey: key)
+                changed.append(key)
             }
         }
 

@@ -458,6 +458,30 @@
 			<string>%@ تطابق</string>
 		</dict>
 	</dict>
+	<key>%@ min read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reading_minutes@</string>
+		<key>reading_minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>قراءة لمدة %@ دقيقة</string>
+			<key>many</key>
+			<string>قراءة لمدة %@ دقيقة</string>
+			<key>one</key>
+			<string>قراءة لمدة %@ دقيقة</string>
+			<key>other</key>
+			<string>%@ دقيقة قراءة</string>
+			<key>two</key>
+			<string>قراءة لمدة %@ دقيقة</string>
+			<key>zero</key>
+			<string>قراءة لمدة %@ دقيقة</string>
+		</dict>
+	</dict>
 	<key>%@ minutes left this month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

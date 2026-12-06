@@ -1,0 +1,104 @@
+package com.newsblur.design
+
+import android.content.Context
+import android.graphics.Color
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import com.newsblur.R
+import com.newsblur.util.PrefConstants.ThemeValue
+
+/**
+ * StoryHeaderPalette.kt holds every theme's colors for the story header layouts (fragment/ReadingStoryHeader.kt),
+ * after the web's (media/css/reader/story_detail/_base.css and headers.css): the hairlines a layout rules itself
+ * with, the paper a tint is mixed into, the ground of the always dark Night header, and what the site's own color
+ * is mixed toward so its name stays readable. A new theme adds one entry to [colors] and nothing else changes.
+ */
+object StoryHeaderPalette {
+    class Colors(
+        /** A hairline under or between parts of a header. */
+        val rule: Int,
+        /** A rule that has to read as a line of its own: a short rule, a dashed one, a calendar leaf's edge. */
+        val ruleStrong: Int,
+        /** The story's own ground, which a tinted header mixes the site's color into. */
+        val paper: Int,
+        /** The ground of the Night header, dark in every theme. */
+        val night: Int,
+        /** What the site's color is mixed toward for text, and how much of the site's color is kept. */
+        private val siteInkToward: Int,
+        private val siteInkKeeps: Float,
+    ) {
+        /** The site's color as a text color that reads on this theme's paper. */
+        fun siteInk(site: Int): Int = ColorUtils.blendARGB(siteInkToward, site, siteInkKeeps)
+
+        /** The header's ground washed in the site's color (Tinted). */
+        fun siteWash(site: Int): Int = ColorUtils.blendARGB(paper, site, 0.11f)
+    }
+
+    /** The site color a header uses for a site that has none of its own. */
+    const val SITE_FALLBACK: Int = 0xFF6F6E68.toInt()
+
+    /** Text on a header whose ground is dark in every theme: the title, the byline, the site, and a tag's ink, fill and edge. */
+    const val ON_DARK_TITLE: Int = Color.WHITE
+    const val ON_DARK_META: Int = 0xCCFFFFFF.toInt()
+    const val ON_DARK_SITE: Int = 0xEBFFFFFF.toInt()
+    const val ON_DARK_TAG_INK: Int = 0xE0FFFFFF.toInt()
+    const val ON_DARK_TAG_FILL: Int = 0x2EFFFFFF
+    const val ON_DARK_TAG_LINE: Int = 0x52FFFFFF
+
+
+    /** The fade over a Cover's image, top to bottom: clear, then dark enough behind the title and byline to read them. */
+    val COVER_FADES: IntArray = intArrayOf(0x00000000, 0x8C000000.toInt(), 0xD9000000.toInt())
+
+    /** The solid block of the site's color a Poster header sits on, deep enough for white text. */
+    fun poster(site: Int): Int = ColorUtils.blendARGB(Color.BLACK, site, 0.74f)
+
+    /** The two ends of the site colored ground a Cover header falls back to when the story has no image. */
+    fun coverFallback(site: Int): IntArray = intArrayOf(ColorUtils.blendARGB(Color.BLACK, site, 0.70f), ColorUtils.blendARGB(Color.BLACK, site, 0.35f))
+
+    /** The site's name on the Night header: a pale tone of its color. */
+    fun nightSite(site: Int): Int = ColorUtils.blendARGB(Color.WHITE, site, 0.55f)
+
+    fun colors(
+        context: Context,
+        theme: ThemeValue,
+    ): Colors =
+        when (theme) {
+            ThemeValue.SEPIA ->
+                Colors(
+                    rule = 0xFFDDD2BD.toInt(),
+                    ruleStrong = 0xFFC4B79F.toInt(),
+                    paper = ContextCompat.getColor(context, R.color.reading_background_sepia),
+                    night = 0xFF2B2318.toInt(),
+                    siteInkToward = 0xFF2B2318.toInt(),
+                    siteInkKeeps = 0.70f,
+                )
+            ThemeValue.DARK ->
+                Colors(
+                    rule = 0xFF3A3936.toInt(),
+                    ruleStrong = 0xFF55534E.toInt(),
+                    paper = ContextCompat.getColor(context, R.color.dark_item_background),
+                    night = 0xFF0F0F0E.toInt(),
+                    siteInkToward = Color.WHITE,
+                    siteInkKeeps = 0.58f,
+                )
+            ThemeValue.BLACK ->
+                Colors(
+                    rule = 0xFF2C2B29.toInt(),
+                    ruleStrong = 0xFF4A4844.toInt(),
+                    paper = ContextCompat.getColor(context, R.color.black),
+                    // On a black page the Night header still has to read as a header, so it is a step lighter.
+                    night = 0xFF171716.toInt(),
+                    siteInkToward = Color.WHITE,
+                    siteInkKeeps = 0.58f,
+                )
+            else ->
+                Colors(
+                    rule = 0xFFE2E0D8.toInt(),
+                    ruleStrong = 0xFFC9C6BB.toInt(),
+                    paper = ContextCompat.getColor(context, R.color.white),
+                    night = 0xFF1D1C1A.toInt(),
+                    siteInkToward = Color.BLACK,
+                    siteInkKeeps = 0.72f,
+                )
+        }
+}

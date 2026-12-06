@@ -12,7 +12,9 @@
     useless LinearLayout forces the heights to be calculated correctly every time.  If the lazy layout
     bug in scrolling ListViews can ever be fixed, the extra layout can be removed.
 -->
-<RelativeLayout
+<!-- view/StoryRowCanvas.kt is a RelativeLayout that also draws what a row layout adds around these views. -->
+<com.newsblur.view.StoryRowCanvas
+    android:id="@+id/story_item_canvas"
     android:layout_width="match_parent"
     android:layout_height="match_parent" >
 
@@ -76,6 +78,18 @@
         android:layout_toEndOf="@id/story_item_feedicon"
         android:ellipsize="end"
         android:singleLine="true" />
+
+    <!-- StoryRowStyle.kt shows the time here, at the byline's far edge, for the "time on right" byline style. -->
+    <TextView
+        android:id="@+id/story_item_byline_time"
+        style="?storyFeedTitleText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignBaseline="@id/story_item_feedtitle"
+        android:layout_alignEnd="@id/story_item_feedtitle"
+        android:layout_marginEnd="8dp"
+        android:singleLine="true"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/story_item_saved_icon"
@@ -186,16 +200,18 @@
     </FrameLayout>
 
     <View
+        android:id="@+id/story_item_border_top"
         android:layout_height="0.5dp"
         android:layout_width="match_parent"
         style="?rowBorder"
         android:layout_alignParentTop="true" />
     <View
+        android:id="@+id/story_item_border_bottom"
         android:layout_height="0.5dp"
         android:layout_width="match_parent"
         style="?rowBorder"
         android:layout_alignParentBottom="true" />
 
-</RelativeLayout>
+</com.newsblur.view.StoryRowCanvas>
 
 </LinearLayout>

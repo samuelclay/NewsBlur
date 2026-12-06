@@ -399,13 +399,74 @@ test('feed rows revealed without a scroll while the list is entering continue it
     const first = [1, 2, 3].map(id => h.record(id));
     first.forEach((row, index) => h.visible(row, index * 40));
     const later = [4, 5].map(id => h.record(id));
-    h.motion.watch(owner, [...first, ...later], root, 'feeds', { continue_cascade: true });
+    h.motion.watch(owner, [...first, ...later], root, 'feeds:unread', { continue_cascade: true, animate_on_scroll: false });
     assert.equal(h.animations.length, 3);
+    assert.equal(h.animations[0].options.duration, 350, 'Feed list retains its normal opening pace');
     later.forEach((row, index) => h.visible(row, 120 + index * 40));
     h.observers[0].callback(later.map(row => ({ target: row.el, isIntersecting: true })));
     assert.equal(h.animations.length, 5);
     const delays = h.animations.map(animation => animation.options.delay);
     assert.ok(delays.every((delay, index) => index === 0 || delay > delays[index - 1]), delays.join(', '));
+});
+
+test('feed list skips fade-in on scroll and trailing observer callbacks, then cascades on filter switch', () => {
+    const h = harness(), owner = {}, root = h.root();
+    h.context.NEWSBLUR.Preferences = { animations: true };
+    const opening = h.record('top'), scrolled = h.record('below'), trailing = h.record('trailing');
+    h.visible(opening, 0);
+    const opts = { continue_cascade: true, animate_on_scroll: false };
+    h.motion.watch(owner, [opening, scrolled, trailing], root, 'feeds:unread', opts);
+    assert.equal(h.animations.length, 1);
+
+    h.visible(scrolled, 80);
+    root.scrollTop = 240;
+    root.dispatch('scroll');
+    assert.equal(h.animations[0].cancelled, true, 'Scrolling finishes the active opening cascade');
+    assert.equal(h.animations.length, 1, 'Rows revealed by scrolling must not fade in');
+    assert.equal(owner.motion_seen.has('below'), true);
+
+    h.visible(trailing, 160);
+    h.observers[0].callback([{ target: trailing.el, isIntersecting: true }]);
+    assert.equal(h.animations.length, 1, 'Trailing observer callbacks after scrolling stay opaque');
+    assert.equal(owner.motion_seen.has('trailing'), true);
+
+    h.motion.watch(owner, [opening, scrolled, trailing], root, 'feeds:unread', opts);
+    assert.equal(h.animations.length, 1, 'Re-selecting the same filter does not replay rows');
+
+    h.motion.watch(owner, [opening, scrolled, trailing], root, 'feeds:all', opts);
+    assert.equal(h.animations.length, 4, 'Switching intelligence filter restores the cascade for visible rows');
+    assert.equal(h.animations.at(-1).options.duration, 350);
+});
+
+test('folder expand cascade ignores slideDown zero height while honoring scroll-pane clipping and avoiding watch replay', () => {
+    const h = harness(), owner = {}, root = h.root(), folder_ul = h.root();
+    root.style = { overflowY: 'auto' };
+    folder_ul.parentElement = root;
+    folder_ul.style = { overflowY: 'hidden' };
+    folder_ul.bounds = { top: 40, bottom: 40, left: 0, right: 300, width: 300, height: 0 };
+    const first = h.record('f1'), second = h.record('f2'), hidden = h.record('f3'), offscreen = h.record('f4');
+    h.visible(first, 40);
+    h.visible(second, 120);
+    h.visible(hidden, 160);
+    hidden.el.style = { display: 'none' };
+    h.visible(offscreen, 320);
+    [first, second, hidden, offscreen].forEach(row => { row.el.parentElement = folder_ul; });
+
+    h.motion.watch(owner, [first, second, hidden, offscreen], root, 'feeds:unread', {
+        continue_cascade: true,
+        animate_on_scroll: false
+    });
+    assert.equal(h.animations.length, 0, 'Closed zero-height folder stays clipped before expansion');
+
+    h.motion.cascade([first.el, second.el, hidden.el, offscreen.el], 12, { opening: folder_ul });
+    assert.equal(h.animations.length, 2, 'Only visible non-hidden rows inside the scroll pane cascade');
+    assert.deepEqual(h.animations.map(animation => animation.options.delay), [0, 30]);
+
+    folder_ul.bounds = { top: 40, bottom: 260, left: 0, right: 300, width: 300, height: 220 };
+    h.observers[0].callback([{ target: first.el, isIntersecting: true }, { target: second.el, isIntersecting: true }]);
+    assert.equal(h.animations.length, 2, 'Observer reveal during slideDown must not restart the folder cascade');
+    assert.equal(owner.motion_seen.has('f1'), true);
+    assert.equal(owner.motion_seen.has('f2'), true);
 });
 
 test('scrolling into a new batch reveals every row without a stagger backlog', () => {
@@ -756,6 +817,9 @@ function feed_toolbar_fixture(with_identity = false) {
     const header = Object.create(h.context.NEWSBLUR.Views.StoryTitlesHeader);
     header.options = {};
     header.$el = { 0: header_element, html() {}, closest: () => [bar] };
+    // The Story titles style button (views/appearance_popover.js) needs jQuery and is not part of these motion checks.
+    header.ensure_appearance_trigger = () => {};
+    header.watch_appearance_trigger = () => {};
     rebuild();
     return { h, bar, header, header_element, rebuild, controls: () => controls, identities: () => identities,
         render: () => { header.render({ feed_id: h.context.NEWSBLUR.reader.active_feed }); h.paint(); } };
@@ -946,4 +1010,118 @@ test('feed and dialog rows retain independent batch cascades', () => {
     h.motion.watch(owner, [first, second], root, 'dialog');
     h.motion.watch(owner, [next], root, 'dialog');
     assert.equal(h.animations.at(-1).options.delay, 0, 'Only initial story-title pagination shares an opening timeline');
+});
+
+test('filter_stamp reuses one non-blocking layer, updates count/title, and honors reduce motion', () => {
+    const h = harness();
+    const timers = [];
+    h.context.setTimeout = (fn, ms) => { const id = timers.length + 1; timers.push({ id, fn, ms, cleared: false }); return id; };
+    h.context.clearTimeout = id => { const t = timers.find(x => x.id === id); if (t) t.cleared = true; };
+    const make_node = tag => {
+        const classes = new Set();
+        const node = {
+            tagName: tag.toUpperCase(), style: {}, children: [], parentNode: null, isConnected: true,
+            attributes: {}, textContent: '', innerHTML: '', offsetWidth: 160, offsetHeight: 34,
+            classList: {
+                add(...names) { names.forEach(n => classes.add(n)); },
+                remove(...names) { names.forEach(n => classes.delete(n)); },
+                toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
+            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(n => classes.add(n)); },
+            get className() { return [...classes].join(' '); },
+            setAttribute(k, v) { this.attributes[k] = String(v); },
+            getAttribute(k) { return this.attributes[k] || null; },
+            appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+            insertBefore(child, ref) {
+                child.parentNode = this;
+                const idx = this.children.indexOf(ref);
+                if (idx === -1) this.children.push(child); else this.children.splice(idx, 0, child);
+                return child;
+            },
+            remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; },
+        };
+        return node;
+    };
+    const body = make_node('body');
+    h.context.document.body = body;
+    h.context.document.createElement = make_node;
+    const anchor = { isConnected: true, getClientRects: () => [{}], getBoundingClientRect: () => ({ left: 120, top: 760, width: 44, height: 28 }) };
+
+    const first = h.motion.filter_stamp({ kind: 'focus', title: 'Focus Stories', count: '119', direction: 1, anchor });
+    assert.equal(body.children.length, 2, 'Creates one decorative stamp layer plus one status live region');
+    assert.equal(first.getAttribute('data-filter'), 'focus');
+    const live = body.children.find(c => c.getAttribute('role') === 'status');
+    assert.equal(live.textContent, '', 'Freshly mounted status region stays empty on its insertion turn');
+    timers.filter(t => !t.cleared && t.ms === 0).forEach(t => t.fn());
+    assert.equal(live.textContent, 'Focus Stories, 119');
+    const holder = first.children.find(c => c.classList.contains('NB-filter-stamp-anchor'));
+    assert.equal(holder.classList.contains('NB-hop-enter'), true);
+    assert.equal(holder.children.filter(c => c.classList.contains('NB-filter-stamp-spark')).length, 3);
+
+    const second = h.motion.filter_stamp({ kind: 'all', title: 'All Site Stories', count: '248 sites', direction: -1, anchor });
+    assert.equal(first, second, 'Rapid switching must reuse one stamp layer');
+    assert.equal(body.children.length, 2);
+    assert.equal(live.textContent, 'All Site Stories, 248 sites', 'Already-mounted status region updates synchronously');
+    assert.equal(holder.classList.contains('NB-hop-arc'), true, 'Switching while visible runs arc hop');
+
+    h.preference.matches = true;
+    h.motion.filter_stamp({ kind: 'saved', title: 'Saved Stories', count: '6', direction: 1, anchor });
+    assert.equal(holder.classList.contains('NB-reduced'), true, 'Reduce motion skips kinetic hop and sparks');
+});
+
+test('prepare_filter_stamp pre-mounts one empty status region so the first switch announces synchronously', () => {
+    const h = harness();
+    const timers = [];
+    h.context.setTimeout = (fn, ms) => { const id = timers.length + 1; timers.push({ id, fn, ms, cleared: false }); return id; };
+    h.context.clearTimeout = id => { const t = timers.find(x => x.id === id); if (t) t.cleared = true; };
+    const make_node = tag => {
+        const classes = new Set();
+        return {
+            tagName: tag.toUpperCase(), style: {}, children: [], parentNode: null, isConnected: true,
+            attributes: {}, textContent: '', innerHTML: '', offsetWidth: 160, offsetHeight: 34,
+            classList: {
+                add(...names) { names.forEach(n => classes.add(n)); },
+                remove(...names) { names.forEach(n => classes.delete(n)); },
+                toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
+            set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(n => classes.add(n)); },
+            get className() { return [...classes].join(' '); },
+            setAttribute(k, v) { this.attributes[k] = String(v); },
+            getAttribute(k) { return this.attributes[k] || null; },
+            appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+            insertBefore(child, ref) {
+                child.parentNode = this;
+                const idx = this.children.indexOf(ref);
+                if (idx === -1) this.children.push(child); else this.children.splice(idx, 0, child);
+                return child;
+            },
+            remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; },
+        };
+    };
+    const body = make_node('body');
+    h.context.document.body = body;
+    h.context.document.createElement = make_node;
+    // test_reader_motion.cjs runs reader.js's load_intelligence_slider body against the live motion module.
+    const reader_src = fs.readFileSync('media/js/newsblur/reader/reader.js', 'utf8');
+    const slider_match = reader_src.match(/load_intelligence_slider:\s*function\s*\(\)\s*\{[\s\S]*?\n\s{8}\},/);
+    assert.ok(slider_match, 'Expected load_intelligence_slider definition in reader.js');
+    const slider_fn = vm.runInNewContext(`({ ${slider_match[0]} }).load_intelligence_slider`, {
+        NEWSBLUR: { motion: h.motion, assets: { preference: () => 1 } }
+    });
+    slider_fn.call({
+        $s: { $intelligence_slider: null },
+        get_unread_view_score: () => 0,
+        slide_intelligence_slider() {},
+    });
+    assert.equal(body.children.length, 1, 'Slider init mounts only the empty status region');
+    const live = body.children[0];
+    assert.equal(live.getAttribute('role'), 'status');
+    assert.equal(live.textContent, '');
+
+    h.motion.filter_stamp({ kind: 'focus', title: 'Focus Stories', count: '119', direction: 1 });
+    assert.equal(body.children.filter(c => c.getAttribute('role') === 'status').length, 1);
+    assert.equal(live.textContent, 'Focus Stories, 119', 'First switch updates the pre-mounted region immediately');
+    assert.equal(timers.filter(t => t.ms === 0).length, 0, 'Pre-mounted region needs no deferred zero-ms timer');
 });

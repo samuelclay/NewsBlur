@@ -142,6 +142,40 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         };
     },
 
+    // stories.js: the other ways a story header can write its date (css/reader/story_detail/headers.css):
+    // a short date, how long ago, a sortable one, the time alone, and the parts of a calendar leaf.
+    header_dates: function () {
+        var date = new Date(parseInt(this.get('story_timestamp'), 10) * 1000);
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        var pad = function (number) { return (number < 10 ? '0' : '') + number; };
+        var seconds = Math.round((date.getTime() - Date.now()) / 1000);
+        var units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+        var unit = _.find(units, function (u) { return Math.abs(seconds) >= u[1]; }) || ['minute', 60];
+        var relative;
+        try {
+            relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(Math.round(seconds / unit[1]), unit[0]);
+        } catch (e) {
+            relative = this.formatted_short_date();
+        }
+        return {
+            short_date: date.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' }),
+            relative: relative,
+            sortable: date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()),
+            time: date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+            month: date.toLocaleDateString(language, { month: 'short' }),
+            day: date.toLocaleDateString(language, { day: 'numeric' }),
+            weekday: date.toLocaleDateString(language, { weekday: 'short' })
+        };
+    },
+
+    // stories.js: minutes to read the story at 240 words a minute, never less than one.
+    reading_minutes: function () {
+        var text = (this.get('story_content') || '').replace(/<[^>]*>/g, ' ');
+        var words = _.compact(text.split(/\s+/)).length;
+        return Math.max(1, Math.round(words / 240));
+    },
+
     formatted_short_date: function () {
         var timestamp = this.get('story_timestamp');
         var dateformat = NEWSBLUR.assets.preference('dateformat');

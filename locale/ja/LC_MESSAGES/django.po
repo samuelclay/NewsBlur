@@ -3005,9 +3005,6 @@ msgstr "キーワード"
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlurへの好意的なコメント"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "ラベルベースのフィルター"
 
@@ -3146,9 +3143,6 @@ msgstr "コマンドラインツールをお探しですか？"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "低（PHP + SQLite：256 MB）"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "MCPサーバー"
@@ -3680,6 +3674,12 @@ msgid ""
 "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for "
 "NewsBlur's increasing server costs."
 msgstr "NewsBlurは一般公開され、好意的な評価を受けました。10月にはプレミアムアカウントが開始され、増加するNewsBlurのサーバー費用を賄いました。"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "暗い背景用のNewsBlurロゴ"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "明るい背景用のNewsBlurロゴ"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlurがページの変更を自動的に監視します"
@@ -4688,9 +4688,6 @@ msgid ""
 msgstr ""
 "<code>%(command)s</code>を実行すると、サードパーティ製アプリと同じOAuth認証のためにブラウザーが開きます。トークンはローカルの<code>%(path)s</code>に保存され、NewsBlur"
 " API以外に送信されることはありません。"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEOエキスパート"
@@ -6337,9 +6334,6 @@ msgstr "利用できるAIモデルは？"
 msgid "Which languages and voices are available?"
 msgstr "利用できる言語と音声は？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "おっと、パスワードが違います。もう一度お試しください。"
 
@@ -6373,12 +6367,6 @@ msgstr "タイトル、本文、URLに一致する正規表現パターンを作
 
 msgid "Writer"
 msgstr "ライター"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

@@ -91,7 +91,7 @@ import Foundation
     }
     
     var fontSize: FontSize {
-        if let string = defaults.string(forKey: "feed_list_font_size"), let value = FontSize(rawValue: string) {
+        if let value = FontSize(rawValue: ReaderAppearance.titleFontSize) {
             return value
         } else {
             return .medium
@@ -104,7 +104,7 @@ import Foundation
     }
     
     var spacing: Spacing {
-        if let string = defaults.string(forKey: "feed_list_spacing"), let value = Spacing(rawValue: string) {
+        if let value = Spacing(rawValue: ReaderAppearance.value(ReaderAppearance.titleSpacingKey)) {
             return value
         } else {
             return .comfortable

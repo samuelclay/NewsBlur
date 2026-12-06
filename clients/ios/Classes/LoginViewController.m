@@ -229,7 +229,7 @@ static NSString *const kWaveShaderSource =
     [self.scrollView addSubview:contentView];
 
     // === Logo (plain sunburst icon, no text) ===
-    UIImageView *logoImageView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"logo_512"]];
+    UIImageView *logoImageView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"BrandMark"]];
     logoImageView.contentMode = UIViewContentModeScaleAspectFit;
     logoImageView.translatesAutoresizingMaskIntoConstraints = NO;
     logoImageView.layer.shadowColor = UIColorFromFixedRGB(NB_LOGIN_GOLD_TAGLINE).CGColor;
@@ -238,18 +238,25 @@ static NSString *const kWaveShaderSource =
     logoImageView.layer.shadowOpacity = 0.4;
     [contentView addSubview:logoImageView];
 
-    // === "NewsBlur" in GothamNarrow ===
-    UILabel *welcomeLabel = [[UILabel alloc] init];
-    welcomeLabel.text = @"NewsBlur";
-    welcomeLabel.font = [UIFont fontWithName:@"GothamNarrow-Medium" size:38] ?: [UIFont systemFontOfSize:38 weight:UIFontWeightBold];
-    welcomeLabel.textColor = [UIColor whiteColor];
-    welcomeLabel.textAlignment = NSTextAlignmentCenter;
+    // === The NewsBlur wordmark ===
+    // LoginViewController.m: the name is the brand's own lettering (BrandType in Images.xcassets), not a typeface.
+    UIImageView *welcomeLabel = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"BrandType"]];
+    welcomeLabel.tintColor = [UIColor whiteColor];
+    welcomeLabel.contentMode = UIViewContentModeScaleAspectFit;
+    welcomeLabel.isAccessibilityElement = YES;
+    welcomeLabel.accessibilityLabel = @"NewsBlur";
+    welcomeLabel.accessibilityTraits = UIAccessibilityTraitHeader;
     welcomeLabel.translatesAutoresizingMaskIntoConstraints = NO;
     welcomeLabel.layer.shadowColor = [UIColor blackColor].CGColor;
     welcomeLabel.layer.shadowOffset = CGSizeMake(0, 1);
     welcomeLabel.layer.shadowRadius = 2;
     welcomeLabel.layer.shadowOpacity = 0.5;
     [contentView addSubview:welcomeLabel];
+    CGSize brandTypeSize = welcomeLabel.image.size;
+    CGFloat brandTypeRatio = brandTypeSize.height > 0 ? brandTypeSize.width / brandTypeSize.height : 4.0;
+    // LoginViewController.m: an empty guide that spans the mark and the lettering, to center them as one.
+    UILayoutGuide *brandLockup = [[UILayoutGuide alloc] init];
+    [contentView addLayoutGuide:brandLockup];
 
     // === Tagline in ChronicleSSm italic ===
     UILabel *taglineLabel = [[UILabel alloc] init];
@@ -379,18 +386,25 @@ static NSString *const kWaveShaderSource =
         [contentView.widthAnchor constraintEqualToAnchor:self.scrollView.widthAnchor],
 
         // Logo
-        [logoImageView.topAnchor constraintEqualToAnchor:contentView.topAnchor constant:60],
-        [logoImageView.centerXAnchor constraintEqualToAnchor:contentView.centerXAnchor],
-        [logoImageView.widthAnchor constraintEqualToConstant:120],
-        [logoImageView.heightAnchor constraintEqualToConstant:120],
+        // LoginViewController.m: the mark and the lettering share one line, centered as a pair, so the
+        // sign-in form sits higher on the screen.
+        [brandLockup.topAnchor constraintEqualToAnchor:contentView.topAnchor constant:48],
+        [brandLockup.centerXAnchor constraintEqualToAnchor:contentView.centerXAnchor],
+        [logoImageView.leadingAnchor constraintEqualToAnchor:brandLockup.leadingAnchor],
+        [logoImageView.topAnchor constraintEqualToAnchor:brandLockup.topAnchor],
+        [logoImageView.bottomAnchor constraintEqualToAnchor:brandLockup.bottomAnchor],
+        [logoImageView.widthAnchor constraintEqualToConstant:64],
+        [logoImageView.heightAnchor constraintEqualToConstant:64],
 
         // Welcome label
-        [welcomeLabel.topAnchor constraintEqualToAnchor:logoImageView.bottomAnchor constant:16],
-        [welcomeLabel.leadingAnchor constraintEqualToAnchor:contentView.leadingAnchor constant:40],
-        [welcomeLabel.trailingAnchor constraintEqualToAnchor:contentView.trailingAnchor constant:-40],
+        [welcomeLabel.leadingAnchor constraintEqualToAnchor:logoImageView.trailingAnchor constant:12],
+        [welcomeLabel.trailingAnchor constraintEqualToAnchor:brandLockup.trailingAnchor],
+        [welcomeLabel.centerYAnchor constraintEqualToAnchor:logoImageView.centerYAnchor],
+        [welcomeLabel.heightAnchor constraintEqualToConstant:36],
+        [welcomeLabel.widthAnchor constraintEqualToAnchor:welcomeLabel.heightAnchor multiplier:brandTypeRatio],
 
         // Tagline
-        [taglineLabel.topAnchor constraintEqualToAnchor:welcomeLabel.bottomAnchor constant:8],
+        [taglineLabel.topAnchor constraintEqualToAnchor:brandLockup.bottomAnchor constant:12],
         [taglineLabel.leadingAnchor constraintEqualToAnchor:contentView.leadingAnchor constant:50],
         [taglineLabel.trailingAnchor constraintEqualToAnchor:contentView.trailingAnchor constant:-50],
 

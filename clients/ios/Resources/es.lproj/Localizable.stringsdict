@@ -344,6 +344,24 @@
 			<string>%@ coincidencias</string>
 		</dict>
 	</dict>
+	<key>%@ min read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reading_minutes@</string>
+		<key>reading_minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ min de lectura</string>
+			<key>one</key>
+			<string>%@ min de lectura</string>
+			<key>other</key>
+			<string>%@ min de lectura</string>
+		</dict>
+	</dict>
 	<key>%@ minutes left this month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

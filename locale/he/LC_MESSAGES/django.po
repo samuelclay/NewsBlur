@@ -3209,9 +3209,6 @@ msgstr "מילות מפתח"
 msgid "Kind words people say about NewsBlur"
 msgstr "דברים טובים שאומרים על NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "מסננים מבוססי תוויות"
 
@@ -3354,9 +3351,6 @@ msgstr "מחפשים את כלי שורת הפקודה?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "נמוך (PHP + SQLite:‏ 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "שרת MCP"
@@ -3969,6 +3963,12 @@ msgid ""
 msgstr ""
 "NewsBlur הושקה לציבור וזכתה לביקורות חיוביות. חשבונות Premium הושקו באוקטובר ומימנו את עלויות השרתים "
 "ההולכות וגדלות של NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "לוגו NewsBlur לרקעים כהים"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "לוגו NewsBlur לרקעים בהירים"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur עוקב אוטומטית אחר שינויים בדף"
@@ -5033,9 +5033,6 @@ msgid ""
 msgstr ""
 "הפעלת <code>%(command)s</code> פותחת את הדפדפן שלך לאימות OAuth, באותו תהליך שבו משתמשות אפליקציות צד "
 "שלישי. האסימון שלך נשמר מקומית ב-<code>%(path)s</code> ונשלח רק אל ממשק ה-API של NewsBlur."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "מומחה SEO"
@@ -6766,9 +6763,6 @@ msgstr "אילו מודלים של בינה מלאכותית זמינים?"
 msgid "Which languages and voices are available?"
 msgstr "אילו שפות וקולות זמינים?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "אופס, הסיסמה שגויה. נסו שוב."
 
@@ -6803,12 +6797,6 @@ msgstr "כתבו תבניות regex שיתאימו לכותרות, לגוף הט
 
 msgid "Writer"
 msgstr "כותב"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

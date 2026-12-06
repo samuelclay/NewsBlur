@@ -185,3 +185,17 @@ iframe:not([width]) {
 iframe:not([height]) {
     height: auto;
 }
+
+/* reading.css: a larger first paragraph leads into the story when the reader turns it on in Style
+   (ReaderAppearance.kt sd_lede). The web and iOS (storyDetailView.css) use the same class name. */
+body.NB-sd-lede-on .NB-story > p:first-of-type {
+    font-size: 1.2em;
+    line-height: 1.45;
+}
+
+/* reading.css: a header layout that draws the story's lead image (ReadingStoryHeader.kt: Front Page, Cover,
+   Card, Longform) puts NB-sd-lead-drawn on the body, and the story leaves its own copy of that image out
+   instead of showing it twice. storyDetailView.js marks the copy. */
+body.NB-sd-lead-drawn .NB-story img.NB-feed-story-lead-copy {
+    display: none !important;
+}

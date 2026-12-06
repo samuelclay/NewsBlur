@@ -1,0 +1,802 @@
+/* story_titles_rows.css: the Row layouts of the Story titles menu (views/appearance_popover.js
+ * `title_rows`), one body class each: NB-st-row-<name>. Standard is the row
+ * css/reader/story_titles.css draws and has no rules here.
+ *
+ * A layout decides what the older choices (css/reader/story_titles_options.css) cannot: a piece the
+ * standard row doesn't have, a different grid, or what the row is drawn on. Everything a layout
+ * shares with those choices (title weight, where the byline sits, the color bar, the unread mark,
+ * image shape, preview length) stays with them, and the layout's preset sets them to suit it.
+ *
+ * There are two kinds. Reader, Inbox, Quiet, Terminal, Gazette, Section, Index, Tinted, Chip and
+ * Card keep the standard grid and dress it, so every choice of the menu still works under them.
+ * Timeline, Front Page, Dateline, Block, Cover and Banner place the row's pieces themselves, so
+ * under them the byline's Position and the image's Placement and Shape have nothing to move.
+ *
+ * Layouts that rebuild the row apply to the stacked rows of Split, List and Magazine. Grid keeps
+ * its cards and List's Single line style keeps its columns; both take only a layout's type and
+ * color (Gazette's serif, Terminal's fixed width, Chip's pill).
+ *
+ * views/story_title_view.js draws every piece these layouts use. The ones Standard has no use for
+ * are hidden first, and each layout shows what it needs:
+ *   .NB-storytitles-emblem   the site's icon on its own (Timeline's avatar, Block's block)
+ *   .NB-storytitles-kicker   the story's first tag, or its site (Section)
+ *   .NB-storytitles-clock    the time in two pieces (Dateline)
+ *   .NB-storytitles-stamp    the time written to sort, inside .story_date (Terminal)
+ *   .NB-storytitles-domain   the site's address, inside .NB-story-feed (Terminal)
+ * The row carries its site's color as --st-site.
+ */
+
+/* ---- Shared pieces ---- */
+
+.NB-story-title :is(.NB-storytitles-emblem,
+    .NB-storytitles-kicker,
+    .NB-storytitles-clock,
+    .NB-storytitles-stamp,
+    .NB-storytitles-domain) {
+    display: none;
+}
+
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-site: #6f6e68;
+    /* The site's color dark enough to read as text, and a stronger rule and a fill than the row has. */
+    --st-site-ink: color-mix(in srgb, var(--st-site) 72%, #000);
+    --st-rule-strong: #d3d0c6;
+    --st-fill: #f1f0ea;
+    --st-serif: "Palatino Linotype", "Palatino", "URW Palladio L", "Nimbus Roman No9 L", Georgia, serif;
+    --st-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-site-ink: color-mix(in srgb, var(--st-site) 58%, #fff);
+    --st-rule-strong: rgba(255, 255, 255, 0.17);
+    --st-fill: rgba(255, 255, 255, 0.06);
+}
+
+.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-site-ink: color-mix(in srgb, var(--st-site) 70%, #2b2318);
+    --st-rule-strong: rgba(90, 70, 40, 0.26);
+    --st-fill: rgba(90, 70, 40, 0.08);
+}
+
+/* The layouts that place the row's pieces themselves start from the same clean row: every piece in
+ * the area named after it and none of the margins the byline's Position gives them. */
+body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    & .NB-story-feed { grid-area: feed; }
+    & .NB-storytitles-author { grid-area: author; }
+    & .story_date { grid-area: date; justify-self: start; padding-left: 0; }
+    & .NB-storytitles-title { grid-area: title; margin-top: 0 !important; }
+    & .NB-storytitles-content-preview { grid-area: preview; margin-top: var(--st-preview-gap) !important; }
+
+    & .NB-storytitles-star,
+    & .NB-storytitles-share,
+    & .NB-storytitles-shares {
+        grid-area: flags;
+    }
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        margin-top: var(--st-row-meta-top, 0px) !important;
+        margin-bottom: var(--st-row-meta-bottom, 0px) !important;
+    }
+
+    & .NB-storytitles-sentiment,
+    & .NB-story-manage-icon {
+        margin-top: var(--st-row-dot-top, 0px) !important;
+    }
+}
+
+/* The layouts drawn as separate blocks (Tinted, Cover, Banner, Card) show the open story with a
+ * ring in its site's color, since the block has its own ground. */
+body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list).NB-selected {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-site) 80%, var(--st-ink));
+}
+
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+
+    /* ================================ Plain ================================ */
+
+    /* ---- Reader: the site and time lead in small capitals over the title, beside a rounded
+     * image. The preset puts the byline above, in capitals, and turns off the bar and the mark. */
+
+    body.NB-st-row-reader & {
+        --st-image-radius: 8px;
+    }
+
+    /* Capitals carry through the whole byline, not the site alone (Reader and Gazette). */
+    body:is(.NB-st-row-reader, .NB-st-row-gazette).NB-st-meta-caps & :is(.story_date, .NB-storytitles-author) {
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 0.88em) !important;
+        line-height: 1.7 !important;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+    }
+
+    /* ---- Inbox: a mail row. Who it is from in bold with the time across from it, then the
+     * subject, then a line of the message. The preset puts the byline above with the time on the
+     * right; the layout enlarges the sender and makes the unread mark a blue dot. ---- */
+
+    body.NB-st-row-inbox & {
+        & .NB-story-feed {
+            font-size: calc(var(--st-meta-scale) * 0.97em) !important;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+
+        &.read .NB-story-feed {
+            font-weight: 500;
+        }
+
+        &.NB-story-neutral:not(.read) .NB-storytitles-sentiment {
+            background-image: radial-gradient(circle at center, #2f7de1 0, #2f7de1 3.6px, transparent 4.2px) !important;
+        }
+    }
+
+    /* The mark sits beside the sender, on the row's first line. */
+    body.NB-st-row-inbox.NB-st-place-above &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        & .NB-storytitles-sentiment,
+        & .NB-story-manage-icon {
+            margin-top: 0.1em !important;
+        }
+    }
+
+    /* ---- Timeline: a social post. The site's icon as a round avatar, its name, the author and
+     * the time on one line, the title as the post, and the image wide underneath. ---- */
+
+    body.NB-st-row-timeline &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-avatar: 2.4em;
+        --st-cols: var(--st-dot-w) calc(var(--st-avatar) + 0.8em) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-rows: none;
+        --st-areas:
+            "dot emblem feed    author  date    flags"
+            "dot emblem title   title   title   title"
+            "dot emblem preview preview preview preview"
+            "dot emblem image   image   image   image";
+        --st-row-meta-bottom: 2px;
+        --st-image-w: 100%;
+        --st-image-h: auto;
+        --st-image-radius: 12px;
+        --st-image-gap: 0px;
+
+        & .NB-storytitles-emblem {
+            grid-area: emblem;
+            display: grid;
+            place-items: center;
+            width: var(--st-avatar);
+            height: var(--st-avatar);
+            border-radius: 50%;
+            background-color: color-mix(in srgb, var(--st-site) 16%, transparent);
+
+            & .feed_favicon {
+                position: static;
+                float: none;
+                margin: 0;
+                width: 1.2em;
+                height: 1.2em;
+                border-radius: 4px;
+            }
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+
+        & .NB-storytitles-story-image-container {
+            align-self: start;
+            max-width: 34em;
+            margin: 8px 0 2px 0 !important;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 0;
+            aspect-ratio: 2 / 1;
+        }
+
+        &.read .NB-storytitles-emblem {
+            opacity: 0.6;
+        }
+    }
+
+    /* ---- Quiet: just a title with air around it and one faint line under it. A read story's
+     * title drops to regular weight; no rule divides the rows. ---- */
+
+    body.NB-st-row-quiet &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        border-bottom-color: transparent;
+
+        &.read {
+            --st-title-weight: 400;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+    }
+
+    body.NB-st-row-quiet:not(.NB-density-compact) &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-pad-y: 19px;
+    }
+
+    /* ---- Terminal: a fixed width line of the site's address, the author and a sortable time
+     * over each title, between dashed rules. ---- */
+
+    body.NB-st-row-terminal & {
+        border-bottom: 1px dashed var(--st-rule-strong);
+
+        & .NB-story-feed,
+        & .NB-storytitles-author,
+        & .story_date {
+            font-family: var(--st-mono);
+            letter-spacing: 0;
+        }
+
+        & .NB-story-feed {
+            color: var(--st-site-ink) !important;
+            font-weight: 600 !important;
+        }
+
+        &.read .NB-story-feed {
+            color: var(--st-meta-now) !important;
+        }
+
+        & .NB-story-feed .feed_favicon,
+        & .NB-story-feed:has(.NB-storytitles-domain) .feed_title,
+        & .NB-storytitles-date-short {
+            display: none !important;
+        }
+
+        & .NB-storytitles-domain {
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        & .NB-storytitles-stamp {
+            display: inline;
+        }
+
+        & .NB-storytitles-author {
+            text-transform: lowercase;
+        }
+
+        /* A gap where the other rows have a dot. */
+        & .NB-storytitles-author:not(:empty)::before,
+        & .story_date::before {
+            content: "";
+            margin: 0 0.6em;
+        }
+
+        /* Nothing leads the line in a single site's list, where the row has no site. */
+        &:not(:has(.NB-story-feed)) .NB-storytitles-author::before,
+        &:not(:has(.NB-story-feed)):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+        body.NB-st-author-off &:not(:has(.NB-story-feed)) .story_date::before {
+            content: none;
+        }
+    }
+
+    /* ================================ Print ================================ */
+
+    /* ---- Front Page: the site as a wordmark in its color, a heavy tight headline, the preview,
+     * the image full width under it, then the author and time. ---- */
+
+    body.NB-st-row-front &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-cols: var(--st-dot-w) fit-content(60%) var(--st-date-track) var(--st-flags-track);
+        --st-rows: none;
+        --st-areas:
+            "dot feed    feed    feed"
+            "dot title   title   title"
+            "dot preview preview preview"
+            "dot image   image   image"
+            "dot author  date    flags";
+        --st-title-leading: 1.14;
+        --st-title-tracking: -0.02em;
+        --st-image-w: 100%;
+        --st-image-h: auto;
+        --st-image-radius: 4px;
+        --st-image-gap: 0px;
+
+        & .NB-story-feed {
+            margin-bottom: 3px !important;
+            color: var(--st-site-ink) !important;
+            font-weight: 800 !important;
+        }
+
+        &.read .NB-story-feed {
+            color: var(--st-meta-now) !important;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+
+        & .NB-storytitles-story-image-container {
+            align-self: start;
+            max-width: 38em;
+            margin: 9px 0 0 0 !important;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 0;
+            aspect-ratio: 16 / 7;
+        }
+
+        & .NB-storytitles-author,
+        & .story_date,
+        & .NB-storytitles-star,
+        & .NB-storytitles-share {
+            margin-top: 6px !important;
+        }
+
+        /* The author starts the last line, or the time does when there is no author. */
+        & .NB-storytitles-author::before,
+        &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+        body.NB-st-author-off & .story_date::before {
+            content: none;
+        }
+    }
+
+    /* ---- Gazette: a broadsheet. Serif headlines and previews, a byline in spaced capitals (the
+     * preset's doing) and a double rule between stories. ---- */
+
+    body.NB-st-row-gazette & {
+        --st-title-font: var(--st-serif);
+        --st-preview-font: var(--st-serif);
+        --st-title-leading: 1.2;
+        --st-title-tracking: 0;
+    }
+
+    body.NB-st-row-gazette &:is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-list) {
+        border-bottom: 3px double var(--st-rule-strong);
+    }
+
+    /* ---- Section: the story's first tag as a section label in the site's color, over the title.
+     * The label shares the title's place in the grid, so the byline and image stay where the menu
+     * puts them. A story with no tag is labelled with its site, which then leaves the byline. ---- */
+
+    body.NB-st-row-section &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-kicker-h: 1.4em;
+        --st-image-radius: 4px;
+
+        & .NB-storytitles-kicker {
+            grid-area: title;
+            align-self: start;
+            display: flex;
+            align-items: center;
+            gap: 0.7em;
+            min-width: 0;
+            overflow: hidden;
+            font-size: 0.7em;
+            line-height: 1.6;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: var(--st-site-ink);
+
+            &::before {
+                content: "";
+                flex: none;
+                width: 0.8em;
+                height: 0.8em;
+                background-color: var(--st-site);
+            }
+        }
+
+        &.read .NB-storytitles-kicker {
+            color: var(--st-meta-now);
+
+            &::before {
+                opacity: 0.4;
+            }
+        }
+
+        &:has(.NB-storytitles-kicker) .NB-storytitles-title {
+            padding-top: calc(var(--st-kicker-h) / (var(--st-title-size) * var(--st-title-scale))) !important;
+        }
+
+        &:has(.NB-storytitles-kicker-site) .NB-story-feed {
+            display: none !important;
+        }
+
+        &:has(.NB-storytitles-kicker-site) .NB-storytitles-author::before,
+        &:has(.NB-storytitles-kicker-site):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+        body.NB-st-author-off &:has(.NB-storytitles-kicker-site) .story_date::before {
+            content: none;
+        }
+    }
+
+    /* The unread mark stays beside the title, under the label. */
+    body.NB-st-row-section:not(.NB-st-place-above) &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list):has(.NB-storytitles-kicker) {
+        & .NB-storytitles-sentiment,
+        & .NB-story-manage-icon {
+            margin-top: var(--st-kicker-h) !important;
+        }
+    }
+
+    /* ---- Dateline: the time stands in its own column and a line runs down the list with a bead
+     * in each site's color, so the list reads as a day. The line and the bead are the row's two
+     * color bars, redrawn. ---- */
+
+    body.NB-st-row-dateline &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-clock-w: 4.4em;
+        --st-rail-gap: 1.7em;
+        --st-rail-x: calc(var(--st-pad-left) + var(--st-clock-w) + var(--st-rail-gap) / 2);
+        --st-cols: var(--st-clock-w) var(--st-rail-gap) var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-flags-track) auto;
+        --st-rows: auto 1fr auto;
+        --st-areas:
+            "clock . dot title   title   title image"
+            "clock . dot preview preview preview image"
+            "clock . dot feed    author  flags image";
+        --st-row-meta-top: 6px;
+        border-top-color: transparent;
+        border-bottom-color: transparent;
+
+        & .NB-storytitles-clock {
+            grid-area: clock;
+            display: block;
+            min-width: 0;
+            margin-top: 0.12em;
+            text-align: end;
+            font-size: 0.78em;
+            line-height: 1.3;
+            color: var(--st-meta-now);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        & .NB-storytitles-clock-lead {
+            display: block;
+            font-size: 1.22em;
+            font-weight: 700;
+            color: var(--st-ink-now);
+        }
+
+        & .NB-storytitles-clock-rest {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        & .story_date {
+            display: none !important;
+        }
+
+        & .NB-storytitles-feed-border-inner {
+            display: block;
+            top: -1px;
+            left: calc(var(--st-rail-x) - 1px);
+            width: 2px;
+            height: calc(100% + 2px);
+            border-radius: 0;
+            background-color: var(--st-rule-strong) !important;
+            opacity: 1;
+        }
+
+        & .NB-storytitles-feed-border-outer {
+            display: block;
+            top: calc(var(--st-pad-y) + var(--st-title-size) * var(--st-title-scale) * var(--st-title-leading) * 0.5em - 0.33em);
+            left: calc(var(--st-rail-x) - 0.33em);
+            width: 0.66em;
+            height: 0.66em;
+            border-radius: 50%;
+            opacity: 1;
+        }
+
+        &.read .NB-storytitles-feed-border-outer {
+            background-color: var(--st-read-meta) !important;
+            opacity: 1;
+        }
+    }
+
+    /* ---- Index: stories are numbered in large light numerals in each site's color. The numeral
+     * stands in the row's leading padding, so the rest of the row is the menu's to arrange. ---- */
+
+    body.NB-st-row-index &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-pad-left: 4.1em;
+        counter-increment: st-row;
+
+        &::before {
+            content: counter(st-row, decimal-leading-zero);
+            position: absolute;
+            top: var(--st-pad-y);
+            left: 0;
+            width: 2.45em;
+            text-align: end;
+            font-size: 1.6em;
+            font-weight: 300;
+            line-height: calc(var(--st-title-size) * var(--st-title-scale) * var(--st-title-leading) / 1.6);
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+            color: var(--st-site-ink);
+        }
+
+        &.read::before {
+            color: var(--st-read-meta);
+        }
+    }
+
+    /* ================================ Site color ================================ */
+
+    /* ---- Tinted: each story is a rounded block washed in its site's color, with the site named
+     * in that color. ---- */
+
+    body.NB-st-row-tinted &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        margin: 8px 10px;
+        border: 0;
+        border-radius: 10px;
+        background-color: color-mix(in srgb, var(--st-site) 11%, transparent);
+
+        & .NB-story-feed {
+            color: var(--st-site-ink) !important;
+        }
+
+        &.read {
+            background-color: color-mix(in srgb, var(--st-site) 4%, transparent);
+        }
+
+        &.read .NB-story-feed {
+            color: var(--st-meta-now) !important;
+        }
+
+        &:hover:not(.NB-selected) {
+            background-color: color-mix(in srgb, var(--st-site) 16%, transparent);
+        }
+
+        &.NB-selected {
+            background-color: color-mix(in srgb, var(--st-site) 20%, transparent);
+        }
+    }
+
+    /* ---- Chip: the site is a filled pill in its own color. The preset puts it above the title
+     * with the time across from it. ---- */
+
+    body.NB-st-row-chip & {
+        & .NB-story-feed {
+            justify-self: start;
+            box-sizing: border-box;
+            max-width: 100%;
+            padding: 0.1em 0.8em !important;
+            border-radius: 999px;
+            background-color: color-mix(in srgb, var(--st-site) 86%, #000);
+            color: #fff !important;
+            font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 0.92em) !important;
+            font-weight: 700 !important;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+
+        &.read .NB-story-feed {
+            background-color: color-mix(in srgb, var(--st-site) 34%, var(--st-fill));
+            color: var(--st-site-ink) !important;
+        }
+    }
+
+    /* With the time on the right, a long date needs more than its column, so the pill leaves it room. */
+    body.NB-st-row-chip.NB-st-meta-time & .NB-story-feed {
+        margin-right: 1.8em !important;
+    }
+
+    /* ---- Block: the color bar on the edge grows into a block wide enough to hold the site's
+     * icon. A read story's block fades. The block is the row's own color bar. ---- */
+
+    body.NB-st-row-block &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-block-w: 3em;
+        --st-pad-left: 0px;
+        --st-cols: calc(var(--st-block-w) + 8px) var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track) auto;
+        --st-rows: auto 1fr auto;
+        --st-areas:
+            "emblem dot title   title   title   title   image"
+            "emblem dot preview preview preview preview image"
+            "emblem dot feed    author  date    flags   image";
+        --st-row-meta-top: 6px;
+
+        & .NB-storytitles-feed-border-outer {
+            display: block;
+            top: 0;
+            left: 0;
+            width: var(--st-block-w);
+            height: 100%;
+            border-radius: 0;
+            opacity: 1;
+        }
+
+        &.read .NB-storytitles-feed-border-outer {
+            opacity: 0.3;
+        }
+
+        & .NB-storytitles-emblem {
+            grid-area: emblem;
+            align-self: stretch;
+            display: grid;
+            place-items: center;
+            width: var(--st-block-w);
+            z-index: 1;
+
+            & .feed_favicon {
+                position: static;
+                float: none;
+                box-sizing: content-box;
+                margin: 0;
+                width: 1.15em;
+                height: 1.15em;
+                padding: 3px;
+                border-radius: 6px;
+                background-color: #fff;
+            }
+        }
+
+        & .NB-story-feed .feed_favicon {
+            display: none;
+        }
+    }
+
+    /* ================================ Picture ================================ */
+
+    /* ---- Cover: every story is its image, with the title on it under a dark fade. A story with
+     * no image gets its site's color. ---- */
+
+    body.NB-st-row-cover &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-cols: var(--st-dot-w) fit-content(60%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-rows: none;
+        --st-areas:
+            "dot title title  title title"
+            "dot feed  author date  flags";
+        --st-ink-now: #fff;
+        --st-meta-now: rgba(255, 255, 255, 0.84);
+        --st-row-meta-top: 5px;
+        --st-image-w: 100%;
+        --st-image-h: 100%;
+        --st-image-radius: 0px;
+        --st-image-gap: 0px;
+        align-content: end;
+        min-height: 10.6em;
+        margin: 8px 10px;
+        padding-top: 3.2em !important;
+        border: 0;
+        border-radius: 12px;
+        background-color: color-mix(in srgb, var(--st-site) 55%, #000);
+        background-image: linear-gradient(135deg, color-mix(in srgb, var(--st-site) 75%, #000), color-mix(in srgb, var(--st-site) 40%, #000));
+
+        & .NB-storytitles-story-image-container {
+            grid-area: auto;
+            position: absolute !important;
+            inset: 0;
+            margin: 0 !important;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 0;
+            box-shadow: none;
+            opacity: 1;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(transparent 5%, rgba(0, 0, 0, 0.8));
+            pointer-events: none;
+        }
+
+        & .NB-storytitles-title,
+        & .NB-story-feed,
+        & .NB-storytitles-author,
+        & .story_date,
+        & .NB-storytitles-sentiment,
+        & .NB-story-manage-icon,
+        & .NB-storytitles-star,
+        & .NB-storytitles-share,
+        & .NB-storytitles-shares {
+            z-index: 1;
+        }
+
+        & .NB-storytitles-title {
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        & .NB-story-feed,
+        &.read .NB-story-feed {
+            color: var(--st-meta-now) !important;
+        }
+
+        & .NB-story-feed .feed_favicon {
+            opacity: 1;
+        }
+
+        & .NB-storytitles-content-preview {
+            display: none !important;
+        }
+
+        &.read {
+            opacity: 0.62;
+        }
+
+        &.read.NB-selected {
+            opacity: 0.85;
+        }
+    }
+
+    /* ---- Banner: a bordered card with a wide image across the top, then the site, title and
+     * preview. A story with no image is the same card without the picture. ---- */
+
+    body.NB-st-row-banner &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-cols: var(--st-dot-w) fit-content(60%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-rows: none;
+        --st-areas:
+            "image image   image   image   image"
+            "dot   feed    author  date    flags"
+            "dot   title   title   title   title"
+            "dot   preview preview preview preview";
+        --st-pad-y: 13px;
+        --st-row-meta-bottom: 3px;
+        --st-image-w: 100%;
+        --st-image-h: auto;
+        --st-image-radius: 0px;
+        --st-image-gap: 0px;
+        margin: 10px;
+        border: 1px solid var(--st-rule-strong);
+        border-radius: 12px;
+
+        & .NB-storytitles-story-image-container {
+            margin: calc(-1 * var(--st-pad-y)) calc(-1 * var(--st-pad-right)) 12px calc(-1 * var(--st-pad-left)) !important;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 0;
+            aspect-ratio: 16 / 6;
+            box-shadow: none;
+        }
+
+        /* A full width List row is too wide for a picture that keeps its shape. */
+        &:is(.NB-story-title-list, .NB-story-title-magazine) {
+            --st-image-h: 11em;
+
+            & .NB-storytitles-story-image {
+                aspect-ratio: auto;
+            }
+        }
+    }
+
+    /* ---- Card: each story is a raised card on a darker ground, with a rounder image. The card
+     * keeps the row's own color, and the ground is a shade laid over the list's. ---- */
+
+    body.NB-st-row-card &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+        --st-image-radius: 9px;
+        margin: 10px 12px;
+        border: 0;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px color-mix(in srgb, var(--st-rule-strong) 55%, transparent);
+    }
+}
+
+/* In a single site's list with the author turned off the time starts the byline, so it takes no
+ * dot before it. Every preset here that turns the author off relies on this. */
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(:has(.NB-story-feed)) .story_date::before {
+    content: none;
+}
+
+/* Index counts the stories of each list. */
+body.NB-st-row-index :is(#story_titles, .NB-story-titles) {
+    counter-reset: st-row;
+}
+
+/* Card's ground, under the stacked rows only: Grid has cards of its own. */
+body.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+    --st-ground: rgba(40, 36, 20, 0.07);
+    background-image: linear-gradient(var(--st-ground), var(--st-ground));
+}
+
+.NB-dark.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+    --st-ground: rgba(0, 0, 0, 0.28);
+}
+
+.NB-sepia.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+    --st-ground: rgba(90, 70, 40, 0.1);
+}

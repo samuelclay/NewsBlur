@@ -3374,9 +3374,6 @@ msgstr "Ключові слова"
 msgid "Kind words people say about NewsBlur"
 msgstr "Щирі слова про NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Фільтри на основі міток"
 
@@ -3522,9 +3519,6 @@ msgstr "Шукаєте інструмент командного рядка?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Низький (PHP + SQLite: 256 МБ)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "Сервер MCP"
@@ -4172,6 +4166,12 @@ msgid ""
 msgstr ""
 "NewsBlur став доступним для всіх і отримав схвальні відгуки. У жовтні з’явилися преміум-акаунти, які "
 "допомогли покривати дедалі більші витрати NewsBlur на сервери."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Логотип NewsBlur для темного тла"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Логотип NewsBlur для світлого тла"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur автоматично відстежує зміни на сторінці"
@@ -5268,9 +5268,6 @@ msgstr ""
 "Запуск <code>%(command)s</code> відкриє браузер для авторизації OAuth — так само, як під час використання "
 "сторонніх програм. Ваш токен зберігається локально за адресою <code>%(path)s</code> і нікуди не "
 "надсилається, окрім API NewsBlur."
-
-msgid "S"
-msgstr "С"
 
 msgid "SEO Expert"
 msgstr "SEO-фахівець"
@@ -7076,9 +7073,6 @@ msgstr "Які моделі ШІ доступні?"
 msgid "Which languages and voices are available?"
 msgstr "Які мови й голоси доступні?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ой, схоже, пароль неправильний. Спробуйте ще раз."
 
@@ -7116,12 +7110,6 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Автор"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

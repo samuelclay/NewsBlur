@@ -3309,9 +3309,6 @@ msgstr "Palavras-chave"
 msgid "Kind words people say about NewsBlur"
 msgstr "Palavras gentis que as pessoas dizem sobre o NewsBlur"
 
-msgid "L"
-msgstr "G"
-
 msgid "Label-based filters"
 msgstr "Filtros por etiqueta"
 
@@ -3457,9 +3454,6 @@ msgstr "Procurando a ferramenta de linha de comando?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Baixo (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "Servidor MCP"
@@ -4111,6 +4105,12 @@ msgid ""
 msgstr ""
 "O NewsBlur foi lançado ao público e recebeu críticas favoráveis. As contas Premium foram lançadas em "
 "outubro, ajudando a cobrir os custos crescentes dos servidores do NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logotipo do NewsBlur para fundos escuros"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logotipo do NewsBlur para fundos claros"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "O NewsBlur monitora automaticamente a página em busca de alterações"
@@ -5213,9 +5213,6 @@ msgstr ""
 "Executar <code>%(command)s</code> abre seu navegador para autorização OAuth, o mesmo fluxo usado por "
 "aplicativos de terceiros. Seu token é armazenado localmente em <code>%(path)s</code> e nunca é enviado a "
 "nenhum lugar, exceto à API do NewsBlur."
-
-msgid "S"
-msgstr "P"
 
 msgid "SEO Expert"
 msgstr "Especialista em SEO"
@@ -7006,9 +7003,6 @@ msgstr "Quais modelos de IA estão disponíveis?"
 msgid "Which languages and voices are available?"
 msgstr "Quais idiomas e vozes estão disponíveis?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ops, senha incorreta. Tente novamente."
 
@@ -7045,12 +7039,6 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Autor"
-
-msgid "XL"
-msgstr "GG"
-
-msgid "XS"
-msgstr "PP"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

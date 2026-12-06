@@ -334,6 +334,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     [NBLocalization configureDirection];
     [ReaderPerformance install];
+    // NewsBlurAppDelegate.m: style choices (ReaderAppearance.swift) redraw the reader as they change.
+    [[ReaderAppearanceRefresher shared] start];
     if ([UIApplicationShortcutItem class] && launchOptions[UIApplicationLaunchOptionsShortcutItemKey]) {
         self.launchedShortcutItem = launchOptions[UIApplicationLaunchOptionsShortcutItemKey];
         return NO;
@@ -3870,15 +3872,17 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     NSDictionary *feed;
     
     if (feedId) {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
-        if ([feedIdStr containsString:@"social:"]) {
+        NSString *feedIdStr = [feedId isKindOfClass:[NSString class]] ? feedId : [NSString stringWithFormat:@"%@", feedId];
+        // NewsBlurAppDelegate.m uses hasPrefix: instead of containsString: to avoid StringHelper's lowercaseString allocations.
+        if ([feedIdStr hasPrefix:@"social:"]) {
             feed = [self.dictSocialFeeds objectForKey:feedIdStr];
         } else {
             feed = [self.dictUnreadCounts objectForKey:feedIdStr];
         }
         
     } else {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"]];
+        id activeId = [storiesCollection.activeFeed objectForKey:@"id"];
+        NSString *feedIdStr = [activeId isKindOfClass:[NSString class]] ? activeId : [NSString stringWithFormat:@"%@", activeId];
         feed = [self.dictUnreadCounts objectForKey:feedIdStr];
     }
     
@@ -3887,10 +3891,11 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         NSInteger savedCount = [self.dictSavedStoryFeedCounts[feedId] integerValue];
         total += savedCount;
     }
-    if ([self selectedIntelligence] <= 0) {
+    NSInteger intelligence = [self selectedIntelligence];
+    if (intelligence <= 0) {
         total += [[feed objectForKey:@"nt"] intValue];
     }
-    if ([self selectedIntelligence] <= -1) {
+    if (intelligence <= -1) {
         total += [[feed objectForKey:@"ng"] intValue];
     }
     
@@ -3918,9 +3923,26 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                (!folderName && ([storiesCollection.activeFolder isEqual:@"dashboard"] ||
                                 [storiesCollection.activeFolder isEqual:@"everything"] ||
                                 [storiesCollection.activeFolder isEqual:@"infrequent"]))) {
-        // TODO: Fix race condition where self.dictUnreadCounts can be changed while being updated.
-        for (id feedId in self.dictUnreadCounts) {
-            total += [self unreadCountForFeed:feedId];
+        NSInteger intelligence = [self selectedIntelligence];
+        BOOL savedMode = self.isSavedStoriesIntelligenceMode;
+        NSDictionary *unreadCounts = self.dictUnreadCounts;
+        if (!savedMode) {
+            NSDictionary *socialFeeds = self.dictSocialFeeds;
+            for (id feedId in unreadCounts) {
+                NSDictionary *feed = ([feedId isKindOfClass:[NSString class]] && [feedId hasPrefix:@"social:"]) ?
+                    [socialFeeds objectForKey:feedId] : [unreadCounts objectForKey:feedId];
+                total += [[feed objectForKey:@"ps"] intValue];
+                if (intelligence <= 0) {
+                    total += [[feed objectForKey:@"nt"] intValue];
+                }
+                if (intelligence <= -1) {
+                    total += [[feed objectForKey:@"ng"] intValue];
+                }
+            }
+        } else {
+            for (id feedId in unreadCounts) {
+                total += [self unreadCountForFeed:feedId];
+            }
         }
     } else {
         if (!folderName) {
@@ -4304,8 +4326,15 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         }
     }
     
-    // NewsBlurAppDelegate.m updates traversal after the read count changes, including delayed and scroll reads.
-    [self.storyPagesViewController setNextPreviousButtons];
+    // NewsBlurAppDelegate.m updates traversal after the read count changes, deferring off-screen toolbar work
+    // while the story titles table is actively scrolling.
+    UITableView *titlesTable = self.feedDetailViewController.storyTitlesTable;
+    BOOL activelyScrollingTitles = titlesTable.window != nil && (titlesTable.dragging || titlesTable.decelerating);
+    if (activelyScrollingTitles && self.storyPagesViewController.viewIfLoaded.window == nil) {
+        self.storyPagesViewController.needsNextPreviousButtonsUpdate = YES;
+    } else {
+        [self.storyPagesViewController setNextPreviousButtons];
+    }
     [self.feedsViewController deferredReloadFeedTitlesTable];
     
     [self.storyPagesViewController reloadWidget];
@@ -7007,6 +7036,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     CGImageRef bitmap = image.CGImage;
     if (bitmap) return CGImageGetBytesPerRow(bitmap) * CGImageGetHeight(bitmap);
     return MAX(1, (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4));
+}
+
+// NewsBlurAppDelegate.m: a story whose image was looked for and not found. FeedDetailObjCViewController.m
+// sizes such a row for text alone.
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash {
+    return storyHash.length && [self.missingStoryImages objectForKey:storyHash] != nil;
 }
 
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash {

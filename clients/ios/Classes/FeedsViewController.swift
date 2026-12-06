@@ -367,8 +367,24 @@ class FeedsViewController: FeedsObjCViewController {
     var reloadWorkItem: DispatchWorkItem?
     var lastFeedTitlesReloadTime: Date = .distantPast
 
+    private func shouldDeferFeedCountRefresh() -> Bool {
+        let titlesTable = appDelegate.feedDetailViewController?.storyTitlesTable
+        let titlesOnScreen = titlesTable?.window != nil
+        let readerOnScreen = titlesOnScreen || (appDelegate.storyPagesViewController?.viewIfLoaded?.window != nil)
+        let hiddenBehindReader = readerOnScreen && feedTitlesTable?.window == nil
+        let storyTitlesScrolling = titlesOnScreen && ((titlesTable?.isDragging ?? false) || (titlesTable?.isDecelerating ?? false))
+        return hiddenBehindReader || storyTitlesScrolling
+    }
+
     @objc func deferredReloadFeedTitlesTable() {
         reloadWorkItem?.cancel()
+
+        // FeedsViewController.swift skips off-screen (behind pushed reader views) and mid-scroll count repaints
+        // until the feed list appears or scrolling stops, while keeping detached unit-test fixtures responsive.
+        if shouldDeferFeedCountRefresh() {
+            needsDeferredFeedCountRefresh = true
+            return
+        }
 
         let throttleInterval: TimeInterval = 0.5
         let timeSinceLastReload = Date().timeIntervalSince(lastFeedTitlesReloadTime)
@@ -379,7 +395,13 @@ class FeedsViewController: FeedsObjCViewController {
                 return
             }
 
+            if self.shouldDeferFeedCountRefresh() {
+                self.needsDeferredFeedCountRefresh = true
+                return
+            }
+
             self.lastFeedTitlesReloadTime = Date()
+            self.needsDeferredFeedCountRefresh = false
             self.refreshFeedCounts()
         }
 

@@ -575,14 +575,21 @@ struct OnboardingAccountView: View {
                     .tint(gold)
                     .onChange(of: language) { _, value in NBLocalization.apply(value, pending: true) }
                     .disabled(model.busy)
-                    VStack(spacing: 10) {
-                        Image(uiImage: UIImage(named: "logo_512.png") ?? UIImage(systemName: "sun.max.fill")!)
-                            .resizable().scaledToFit().frame(width: 120, height: 120)
-                            .shadow(color: gold.opacity(0.4), radius: 30)
-                            .accessibilityHidden(true)
-                        Text(verbatim: "NewsBlur")
-                            .font(.custom("GothamNarrow-Medium", size: 38, relativeTo: .largeTitle))
-                            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                    VStack(spacing: 12) {
+                        // OnboardingAccountViewController.swift: the mark and the lettering share one line,
+                        // so the form sits higher on the screen.
+                        HStack(spacing: 12) {
+                            Image(uiImage: UIImage(named: "BrandMark") ?? UIImage(systemName: "sun.max.fill")!)
+                                .resizable().scaledToFit().frame(width: 64, height: 64)
+                                .shadow(color: gold.opacity(0.4), radius: 20)
+                                .accessibilityHidden(true)
+                            // OnboardingAccountViewController.swift: the name is the brand's own lettering (BrandType).
+                            Image("BrandType")
+                                .resizable().scaledToFit().frame(height: 36)
+                                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                .accessibilityLabel(Text(verbatim: "NewsBlur"))
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         Text(NBLocalization.text("A personal news reader bringing\npeople together to talk about the world."))
                             .font(.custom("ChronicleSSm-BookItalic", size: 16, relativeTo: .subheadline))
                             .multilineTextAlignment(.center).foregroundColor(gold)

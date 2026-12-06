@@ -3294,9 +3294,6 @@ msgstr "कीवर्ड"
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlur के बारे में लोगों की अच्छी बातें"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "लेबल-आधारित फ़िल्टर"
 
@@ -3440,9 +3437,6 @@ msgstr "कमांड-लाइन टूल खोज रहे हैं?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "कम (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "MCP सर्वर"
@@ -4079,6 +4073,12 @@ msgid ""
 msgstr ""
 "NewsBlur जनता के लिए लॉन्च हुआ और इसे अनुकूल समीक्षाएँ मिलीं। प्रीमियम खाते अक्टूबर में लॉन्च हुए, जिससे "
 "NewsBlur की बढ़ती सर्वर लागत का भुगतान किया गया।"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "गहरे रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "हल्के रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur पेज में होने वाले बदलावों पर अपने-आप नज़र रखता है"
@@ -5171,9 +5171,6 @@ msgstr ""
 "<code>%(command)s</code> चलाने पर OAuth प्राधिकरण के लिए आपका ब्राउज़र खुलेगा। यह वही प्रक्रिया है जिसका "
 "उपयोग तृतीय-पक्ष ऐप करते हैं। आपका टोकन स्थानीय रूप से <code>%(path)s</code> पर सहेजा जाता है और इसे "
 "NewsBlur API के अलावा कहीं नहीं भेजा जाता।"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO विशेषज्ञ"
@@ -6959,9 +6956,6 @@ msgstr "कौन-से AI मॉडल उपलब्ध हैं?"
 msgid "Which languages and voices are available?"
 msgstr "कौन-सी भाषाएँ और आवाज़ें उपलब्ध हैं?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "ओह, पासवर्ड गलत है। फिर से कोशिश करें।"
 
@@ -6998,12 +6992,6 @@ msgstr ""
 
 msgid "Writer"
 msgstr "लेखक"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

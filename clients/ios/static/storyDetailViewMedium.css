@@ -419,3 +419,41 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(40, 40, 40, .4);
 }
+
+/* storyDetailViewMedium.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #ececec;
+    --sd-meta: #c6c6c6;
+    --sd-fill: rgba(255, 255, 255, 0.1);
+    --sd-fill-active: rgba(255, 255, 255, 0.2);
+    --sd-rule: rgba(255, 255, 255, 0.24);
+    --sd-action-ink: rgba(230, 230, 230, 0.74);
+    --sd-tag-ink: #b5b3ac;
+    --sd-tag-fill: #4a4a47;
+    --sd-tag-line: #63625e;
+    --sd-tag-link: #d9b24a;
+    --sd-tag-positive-ink: #8fd487;
+    --sd-tag-positive-fill: #2f4a2a;
+    --sd-tag-positive-line: #4b7a43;
+    --sd-tag-negative-ink: #f09a98;
+    --sd-tag-negative-fill: #54302e;
+    --sd-tag-negative-line: #8a4644;
+}
+
+/* storyDetailViewMedium.css: the dark glyphs of Copy URL, Copy Text, Print and the darker service icons
+ * (StoryActions.swift) are lifted so they show on a dark story. */
+.NB-button.NB-service-button .NB-icon {
+    filter: brightness(1.5);
+}
+
+/* storyDetailViewMedium.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, the site's color as text, and Night's ground. */
+body {
+    --sd-paper: #444444;
+    --sd-panel: #525252;
+    --sd-rule-strong: rgba(255, 255, 255, 0.4);
+}
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 45%, #fff);
+    --sd-night: #1d1c1a;
+}

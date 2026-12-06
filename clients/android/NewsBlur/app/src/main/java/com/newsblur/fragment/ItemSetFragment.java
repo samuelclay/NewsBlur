@@ -52,6 +52,7 @@ import com.newsblur.util.GestureAction;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.Session;
 import com.newsblur.util.SpacingStyle;
 import com.newsblur.util.StoryListStyle;
@@ -217,9 +218,20 @@ public class ItemSetFragment extends NbFragment {
         super.onPause();
     }
 
+    // ItemSetFragment.java redraws story rows as choices are made on the Style screen (ReaderStyleSheet.kt).
+    private final ReaderAppearance.Listener appearanceListener = key -> {
+        if (adapter == null || !isAdded()) return;
+        ReaderAppearance appearance = new ReaderAppearance(requireContext());
+        adapter.setTextSize(appearance.getTitleTextSize());
+        adapter.setSpacingStyle(appearance.getTitleSpacingStyle());
+        adapter.setThumbnailStyle(prefsRepo.getThumbnailStyle());
+        adapter.notifyAllItemsChanged();
+    };
+
     @Override
     public void onResume() {
         super.onResume();
+        ReaderAppearance.Companion.addListener(appearanceListener);
         fleuronResized = false;
         updateLoadingIndicators();
     }
@@ -362,6 +374,7 @@ public class ItemSetFragment extends NbFragment {
             realtimeUpdates.clearOpenStoryList(realtimeOpenList);
             realtimeOpenList = null;
         }
+        ReaderAppearance.Companion.removeListener(appearanceListener);
         if (newStoriesPill != null) newStoriesPill.stop();
         newStoriesPill = null;
         finishNewStoriesEntrance();
@@ -1077,13 +1090,13 @@ public class ItemSetFragment extends NbFragment {
     }
 
     public void updateSpacingStyle() {
-        SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
+        SpacingStyle spacingStyle = new ReaderAppearance(requireContext()).getTitleSpacingStyle();
         adapter.setSpacingStyle(spacingStyle);
         adapter.notifyAllItemsChanged();
     }
 
     public void updateTextSize() {
-        float textSize = prefsRepo.getListTextSize();
+        float textSize = new ReaderAppearance(requireContext()).getTitleTextSize();
         adapter.setTextSize(textSize);
         adapter.notifyAllItemsChanged();
     }

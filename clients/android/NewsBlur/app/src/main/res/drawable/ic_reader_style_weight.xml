@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_weight.xml: the "weight" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="0.8"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter"
+        android:pathData="M1.2,12.5L4,4l2.8,8.5M2.3,9.7h3.4" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter"
+        android:pathData="M8.8,12.5L11.6,4l2.8,8.5M9.9,9.9h3.4" />
+</vector>

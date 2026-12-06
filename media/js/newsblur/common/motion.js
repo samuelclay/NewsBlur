@@ -260,8 +260,11 @@ NEWSBLUR.motion = (function () {
         var step = count > 1 ? Math.min(spacing, spread / (count - 1)) : 0;
         return Math.min(index * step, spread);
     }
-    function cascade(elements, distance) {
-        var visible = screen_order(Array.from(elements).filter(function (el) { return visible_in_root(el, null); }));
+    function cascade(elements, distance, options) {
+        options = options || {};
+        var visible = screen_order(Array.from(elements).filter(function (el) {
+            return visible_in_root(el, options.root || null, false, options.opening || null);
+        }));
         visible.forEach(function (el, index) { enter(el, stagger_delay(index, visible.length, 30, 180), distance); });
     }
     // motion.js times stories joining a list from the new stories pill with the same numbers as iOS
@@ -496,7 +499,189 @@ NEWSBLUR.motion = (function () {
             { opacity: 1, transform: 'scale(1)', offset: .7 }, { opacity: 0 }], 600);
         setTimeout(function () { check.remove(); }, 650);
     }
-    function visible_in_root(element, root, ignore_motion_opacity) {
+    var filter_stamp_state = null;
+    var filter_stamp_live = null;
+    function ensure_filter_stamp_live() {
+        if (!document.body || !document.createElement) return { node: null, created: false };
+        if (filter_stamp_live && filter_stamp_live.isConnected) {
+            return { node: filter_stamp_live, created: false };
+        }
+        var live = document.createElement('div');
+        live.className = 'NB-filter-stamp-live';
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(live);
+        filter_stamp_live = live;
+        return { node: live, created: true };
+    }
+    // motion.js exports prepare_filter_stamp so reader.js mounts the empty status region during reader startup.
+    function prepare_filter_stamp() {
+        ensure_filter_stamp_live();
+    }
+    function filter_stamp_emblem(kind) {
+        if (kind === 'all') {
+            return '<svg class="NB-filter-stamp-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">' +
+                '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/>' +
+                '<line x1="3.4" y1="9.2" x2="20.6" y2="9.2"/><line x1="3.4" y1="14.8" x2="20.6" y2="14.8"/></svg>';
+        }
+        if (kind === 'unread') {
+            return '<svg class="NB-filter-stamp-svg" viewBox="0 0 28 28">' +
+                '<circle cx="14" cy="14" r="9.2" fill="none" stroke="currentColor" stroke-width="3.6" opacity="0.24"/>' +
+                '<circle class="NB-filter-stamp-ring" cx="14" cy="14" r="9.2" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" transform="rotate(-90 14 14)"/></svg>';
+        }
+        if (kind === 'focus') {
+            return '<span class="NB-filter-stamp-sonar"></span>' +
+                '<svg class="NB-filter-stamp-svg" viewBox="0 0 150 150">' +
+                '<path fill="currentColor" d="M75,126.89C46.24,126.89 23.11,103.77 23.11,75C23.11,46.24 46.23,23.11 75,23.11C103.76,23.11 126.89,46.23 126.89,75C126.87,103.76 103.76,126.89 75,126.89M75,150C116.73,150 150,116.16 150,75C150,33.84 116.16,0 75,0C33.84,0 0,33.84 0,75C-0.02,116.17 33.27,150 75,150Z"/>' +
+                '<circle class="NB-filter-stamp-core" cx="75" cy="75" r="33" fill="currentColor"/></svg>';
+        }
+        return '<svg class="NB-filter-stamp-svg" viewBox="0 0 150 150">' +
+            '<circle cx="74" cy="74" r="57" fill="currentColor"/>' +
+            '<g class="NB-filter-stamp-hands" stroke="var(--nb-stamp-accent)" stroke-width="12" stroke-linecap="round" fill="none">' +
+            '<line x1="74" y1="74" x2="74" y2="45"/><line x1="74" y1="74" x2="93" y2="93"/></g></svg>';
+    }
+    // motion.js presents a single non-blocking Liquid Ink Stamp + live count chip when switching intelligence filters.
+    function filter_stamp(options) {
+        if (!options || !options.title || !document.body || !document.createElement) return null;
+        var anchor = options.anchor;
+        if (anchor && (!anchor.isConnected || !anchor.getClientRects().length)) anchor = null;
+        if (!filter_stamp_state || !filter_stamp_state.layer.isConnected) {
+            var layer = document.createElement('div');
+            layer.className = 'NB-filter-stamp-layer';
+            layer.setAttribute('aria-hidden', 'true');
+            var holder = document.createElement('div');
+            holder.className = 'NB-filter-stamp-anchor';
+            var pill = document.createElement('div');
+            pill.className = 'NB-filter-stamp-pill';
+            var badge = document.createElement('span');
+            badge.className = 'NB-filter-stamp-badge';
+            var slot = document.createElement('span');
+            slot.className = 'NB-filter-stamp-slot';
+            var label = document.createElement('span');
+            label.className = 'NB-filter-stamp-label';
+            slot.appendChild(label);
+            var count = document.createElement('span');
+            count.className = 'NB-filter-stamp-count';
+            pill.appendChild(badge);
+            pill.appendChild(slot);
+            pill.appendChild(count);
+            var dot = document.createElement('span');
+            dot.className = 'NB-filter-stamp-dot';
+            holder.appendChild(pill);
+            holder.appendChild(dot);
+            layer.appendChild(holder);
+            document.body.appendChild(layer);
+            filter_stamp_state = { layer: layer, holder: holder, pill: pill, badge: badge, label: label, count: count, dot: dot, timer: null, hide_timer: null, visible: false, generation: 0 };
+        }
+        var state = filter_stamp_state;
+        clearTimeout(state.timer);
+        clearTimeout(state.hide_timer);
+        state.generation += 1;
+        var generation = state.generation;
+        var kind = options.kind || 'unread';
+        var direction = options.direction < 0 ? -1 : 1;
+        var was_visible = state.visible;
+        var animated = animations_enabled();
+        var reduced_now = reduce_motion() || !animated;
+
+        state.layer.setAttribute('data-filter', kind);
+        state.holder.classList.toggle('NB-reduced', reduced_now);
+        state.label.textContent = options.title;
+        var count_text = options.count !== undefined && options.count !== null ? String(options.count).trim() : '';
+        state.count.textContent = count_text;
+        state.count.style.display = count_text ? '' : 'none';
+        var live_info = ensure_filter_stamp_live();
+        if (live_info.node) {
+            var announcement = count_text ? (options.title + ', ' + count_text) : options.title;
+            if (live_info.created) {
+                setTimeout(function () {
+                    if (state.generation === generation && live_info.node.isConnected) {
+                        live_info.node.textContent = announcement;
+                    }
+                }, 0);
+            } else {
+                live_info.node.textContent = announcement;
+            }
+        }
+        state.badge.innerHTML = filter_stamp_emblem(kind);
+        state.badge.setAttribute('data-anim', reduced_now ? 'none' : kind);
+
+        state.layer.style.display = 'block';
+        state.holder.classList.remove('NB-exiting', 'NB-hop-enter', 'NB-hop-arc');
+        var rect = anchor ? anchor.getBoundingClientRect() : null;
+        var vw = window.innerWidth || 1024;
+        var vh = window.innerHeight || 768;
+        var pill_w = state.pill.offsetWidth || 168;
+        var pill_h = state.pill.offsetHeight || 34;
+        var target_x = rect ? rect.left + rect.width / 2 : Math.min(140, vw / 2);
+        var target_y = rect ? rect.top + rect.height / 2 : vh - 24;
+        var bottom_y = rect ? rect.top - 15 : vh - 58;
+        var margin = 10;
+        var clamped_left = Math.max(margin, Math.min(vw - margin - pill_w, target_x - pill_w / 2));
+        var top_y = Math.max(margin, bottom_y - pill_h);
+        var dot_x = Math.max(14, Math.min(pill_w - 14, target_x - clamped_left));
+
+        if (!was_visible || reduced_now) {
+            state.holder.style.transition = 'none';
+            state.holder.style.left = clamped_left + 'px';
+            state.holder.style.top = top_y + 'px';
+            state.dot.style.left = dot_x + 'px';
+            void state.holder.offsetWidth;
+            state.holder.style.transition = '';
+        } else {
+            state.holder.style.left = clamped_left + 'px';
+            state.holder.style.top = top_y + 'px';
+            state.dot.style.left = dot_x + 'px';
+        }
+        state.dot.style.display = rect ? '' : 'none';
+        state.visible = true;
+        state.holder.classList.add('NB-visible');
+
+        if (!reduced_now) {
+            if (rect) {
+                var ripple = document.createElement('span');
+                ripple.className = 'NB-filter-stamp-ripple';
+                ripple.style.left = target_x + 'px';
+                ripple.style.top = target_y + 'px';
+                state.layer.insertBefore(ripple, state.holder);
+                setTimeout(function () { if (ripple.parentNode) ripple.remove(); }, 520);
+            }
+            state.holder.classList.add(was_visible ? 'NB-hop-arc' : 'NB-hop-enter');
+            if (was_visible && state.label.animate) {
+                play(state.label, [
+                    { opacity: 0.15, transform: 'translateX(' + (direction * 11) + 'px)' },
+                    { opacity: 1, transform: 'translateX(0)' }
+                ], 210, 0);
+            }
+            if (kind === 'focus' || kind === 'saved') {
+                ['s1', 's2', 's3'].forEach(function (cls) {
+                    var spark = document.createElement('span');
+                    spark.className = 'NB-filter-stamp-spark NB-' + cls;
+                    state.holder.appendChild(spark);
+                    setTimeout(function () { if (spark.parentNode) spark.remove(); }, 500);
+                });
+            }
+        }
+
+        state.timer = setTimeout(function () {
+            if (state.generation !== generation) return;
+            state.visible = false;
+            if (!animated) {
+                state.holder.classList.remove('NB-visible', 'NB-exiting');
+                state.layer.style.display = 'none';
+                return;
+            }
+            state.holder.classList.add('NB-exiting');
+            state.hide_timer = setTimeout(function () {
+                if (state.generation !== generation) return;
+                state.holder.classList.remove('NB-visible', 'NB-exiting', 'NB-hop-enter', 'NB-hop-arc');
+                state.layer.style.display = 'none';
+            }, reduced_now ? 170 : 260);
+        }, options.hold_ms || 1150);
+        return state.layer;
+    }
+    function visible_in_root(element, root, ignore_motion_opacity, unclipped) {
         if (!element.isConnected || !element.getClientRects().length) return false;
         var rect = element.getBoundingClientRect();
         var clip = { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
@@ -519,7 +704,8 @@ NEWSBLUR.motion = (function () {
             var style = getComputedStyle(node);
             if (hidden(style, node)) return false;
             // motion.js already clips the document to the viewport; NewsBlur's absolute layout leaves body with zero height.
-            if (node === element || node === document.body || node === document.documentElement) continue;
+            // motion.js skips an expanding container (unclipped) whose slideDown starts at zero height with overflow hidden.
+            if (node === element || node === unclipped || node === document.body || node === document.documentElement) continue;
             var clips_x = /(auto|scroll|hidden|clip)/.test(style.overflowX);
             var clips_y = /(auto|scroll|hidden|clip)/.test(style.overflowY);
             if (!clips_x && !clips_y) continue;
@@ -533,7 +719,8 @@ NEWSBLUR.motion = (function () {
     function watch(owner, records, root, scope, options) {
         options = options || {};
         if (!window.IntersectionObserver) return;
-        if (!owner.motion_seen || owner.motion_scope !== scope) {
+        var new_scope = !owner.motion_seen || owner.motion_scope !== scope;
+        if (new_scope) {
             if (owner.motion_observer) owner.motion_observer.disconnect();
             owner.motion_seen = new Set();
             owner.motion_scrolled = false;
@@ -555,19 +742,23 @@ NEWSBLUR.motion = (function () {
             function finish_titles() {
                 entered.forEach(function (element) {
                     var animation = running.get(element);
-                    if (animation) animation.cancel();
+                    if (animation) {
+                        running.delete(element);
+                        animation.cancel();
+                    }
                 });
                 entered.clear();
                 last_title_start = null;
             }
-            function reveal(scrolling) {
+            function reveal(scrolling, initial) {
                 var scroll_top = root ? root.scrollTop : window.scrollY;
                 var scroll_changed = scroll_top !== last_scroll_top;
                 scrolling = scrolling || scroll_changed;
                 last_scroll_top = scroll_top;
-                // motion.js ignores queued scroll-reset events already reflected when this feed's observer started.
-                if (scroll_changed && options.animate_on_scroll === false) {
-                    // motion.js ends title entrances for this feed visit, including pages arriving after scrolling stops.
+                var animate_on_scroll = options.animate_on_scroll !== false;
+                // motion.js ignores queued scroll-reset events already reflected when this observer started.
+                if (scroll_changed && !animate_on_scroll) {
+                    // motion.js ends opening entrances for this scope once scrolled, keeping later scrolled rows opaque.
                     owner.motion_scrolled = true;
                     finish_titles();
                 }
@@ -577,14 +768,14 @@ NEWSBLUR.motion = (function () {
                     return visible_in_root(element, root);
                 }));
                 // motion.js continues one opening timeline across title pages, keeping their fades overlapping.
-                var opening_titles = options.animate_on_scroll === false;
+                var opening_titles = !animate_on_scroll && !options.continue_cascade;
                 // motion.js: rows that come into view without a scroll while earlier rows are still entering, as the
                 // feed list settles after it draws, continue that cascade instead of starting a second one.
                 var continues = opening_titles || (options.continue_cascade && !scrolling);
                 var animate = animations_enabled();
-                if (opening_titles && !animate) finish_titles();
+                if (!animate_on_scroll && !animate) finish_titles();
                 var spacing = options.spacing || 35;
-                var spread = scrolling && !opening_titles ? 90 : (options.spread || 175);
+                var spread = scrolling && animate_on_scroll ? 90 : (options.spread || 175);
                 // motion.js gives opening titles twice the pace while retaining the shared pagination timeline.
                 if (opening_titles) { spacing /= 2; spread /= 2; }
                 var step = visible.length > 1 ? Math.min(spacing, spread / (visible.length - 1)) : spacing;
@@ -598,9 +789,11 @@ NEWSBLUR.motion = (function () {
                     controller.unobserve(element);
                     if (owner.motion_seen.has(key)) return;
                     owner.motion_seen.add(key);
-                    if (owner.motion_scrolled && options.animate_on_scroll === false) return;
+                    if (owner.motion_scrolled && !animate_on_scroll) return;
+                    // motion.js avoids restarting an entrance already triggered directly (such as folder_view.js cascade).
+                    if (!initial && running.has(element)) return;
                     var row_delay = delay + stagger_delay(index, visible.length, spacing, spread);
-                    enter(element, row_delay, scrolling && !opening_titles ? 8 : (options.distance || 16),
+                    enter(element, row_delay, scrolling && animate_on_scroll ? 8 : (options.distance || 16),
                         opening_titles ? 175 : 350);
                     if (continues && animate) {
                         entered.add(element);
@@ -649,12 +842,12 @@ NEWSBLUR.motion = (function () {
             if (!owner.motion_seen.has(record.el.nb_motion_key)) owner.motion_observer.observe(record.el);
         });
         // motion.js starts inserted rows before their first paint; the next frame catches synchronous pane/layout changes.
-        owner.motion_observer.reveal();
+        owner.motion_observer.reveal(false, new_scope);
         owner.motion_observer.before_paint();
     }
     reduced.addEventListener('change', preference_changed);
     return { enter: enter, exit: exit, depart: depart, remove: remove, cascade: cascade, arrive: arrive, article: article,
-        article_parts: article_parts, feedbar_parts: feedbar_parts, watch_parts: watch_parts, pause_parts: pause_parts, unwatch_parts: unwatch_parts, watch: watch, refresh_completed: refresh_completed,
+        article_parts: article_parts, feedbar_parts: feedbar_parts, watch_parts: watch_parts, pause_parts: pause_parts, unwatch_parts: unwatch_parts, watch: watch, refresh_completed: refresh_completed, filter_stamp: filter_stamp, prepare_filter_stamp: prepare_filter_stamp,
         reduced: reduce_motion, preference_changed: preference_changed,
         frames: function (frames) { return reduce_motion() ? opacity_frames(frames) : frames; },
         duration: function (milliseconds) { return animations_enabled() && !reduce_motion() ? milliseconds : 0; },

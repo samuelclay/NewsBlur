@@ -38,7 +38,7 @@ function harness(options = {}) {
     const view = Object.create(context.NEWSBLUR.Views.StoryDetailView);
     view.el = { isConnected: true, getClientRects: () => state.visible ? [{}] : [] };
     view.$el = { html() {}, toggleClass() {}, is: () => state.visible };
-    view.model = { get: key => key === 'selected' ? state.selected : undefined, unbind() {} };
+    view.model = { get: key => key === 'selected' ? state.selected : undefined, image_url: () => null, unbind() {} };
     view.$ = () => ({ tipsy() {} });
     view.remove = () => { view.el.isConnected = false; };
     view.get_render_params = () => ({});

@@ -1,0 +1,688 @@
+/* story_titles.css: how a story's row is drawn in the Split, List, Grid and Magazine layouts.
+ *
+ * Each row (views/story_title_view.js) is a CSS grid, and the wrappers inside it (the link, the
+ * content and bottom blocks) are flattened with display: contents, so every piece of a row is a
+ * grid item placed by name: dot (unread, focus and hidden indicator), title, preview, feed,
+ * author, date, flags (saved and shared marks) and image. The templates are unchanged.
+ *
+ * The order is title, preview, then one quiet line of site, author and time. A single bar in the
+ * site's color runs down the leading edge, and the image is as tall as the story inside the row's
+ * padding. Sizes are multipliers of the row's font size, so the Size setting scales everything.
+ *
+ * Settings this file answers to, all body classes set in reader.js apply_story_styling:
+ *   NB-density-compact|comfortable         padding and image size
+ *   NB-image-preview-{small,large}-{left,right}   image size and side (Grid always leads with it)
+ *   NB-content-preview-small|medium|large  lines of preview
+ *   NB-list-style-single                   List draws one line per story, in columns
+ * The newer choices of the Story titles menu (title weight, where the byline sits, image shape and
+ * so on) are in css/reader/story_titles_options.css.
+ * Colors come from the --st-* tokens, which the dark, gray and warm themes replace below.
+ */
+
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-ink: #22211f;
+    --st-body: #66655f;
+    --st-meta: #8f8e89;
+    --st-read-ink: #9d9c97;
+    --st-read-body: #b6b5b0;
+    --st-read-meta: #bcbbb6;
+    --st-title-font: inherit;
+    --st-title-size: 1;
+    --st-title-scale: 0.95;
+    /* The byline's last two columns: the time, then the saved and shared marks taking what is left. */
+    --st-date-track: max-content;
+    --st-flags-track: minmax(0, 1fr);
+    --st-title-weight: 600;
+    --st-title-leading: 1.3;
+    --st-title-tracking: 0;
+    --st-preview-font: inherit;
+    --st-preview-size: 0.88;
+    --st-preview-leading: 1.42;
+    --st-preview-lines: 3;
+    --st-preview-gap: 3px;
+    --st-meta-size: 0.79;
+    --st-meta-scale: 1;
+    --st-meta-weight: 400;
+    --st-preview-scale: 1;
+    --st-preview-weight: 400;
+    --st-meta-gap: 5px;
+    --st-pad-y: 12px;
+    --st-pad-left: 8px;
+    --st-pad-right: 14px;
+    --st-dot-w: 24px;
+    --st-image-w: 72px;
+    --st-image-h: 72px;
+    --st-image-radius: 6px;
+    --st-image-gap: 14px;
+    --st-rule: #eeede8;
+    --st-card: #fff;
+    --st-card-rule: #e9e8e2;
+
+    display: grid !important;
+    grid-template-columns: var(--st-cols);
+    grid-template-areas: var(--st-areas);
+    grid-template-rows: var(--st-rows, none);
+    align-items: start;
+    padding: var(--st-pad-y) var(--st-pad-right) var(--st-pad-y) var(--st-pad-left) !important;
+    min-height: 0;
+    font-weight: 400;
+    color: var(--st-ink-now);
+    transition: none;
+
+    /* What the row draws with: the direction's colors, or its read colors once the story is read. */
+    --st-ink-now: var(--st-ink);
+    --st-body-now: var(--st-body);
+    --st-meta-now: var(--st-meta);
+
+    &.read {
+        --st-ink-now: var(--st-read-ink);
+        --st-body-now: var(--st-read-body);
+        --st-meta-now: var(--st-read-meta);
+    }
+
+    /* The wrappers disappear; their children become the row's grid items. */
+    & a.story_title,
+    & .NB-storytitles-content,
+    & .NB-story-title-list-bottom,
+    & .NB-story-title-split-bottom,
+    & .NB-storytitles-grid-bottom,
+    & .NB-storytitles-magazine-bottom {
+        display: contents !important;
+        /* Some of these blocks carry their own smaller font size; sizes here are all set from the row. */
+        font-size: inherit !important;
+        line-height: inherit !important;
+    }
+
+    /* Cards have a fixed height, so the preview takes what is left and no more. */
+    &.NB-story-title-grid .NB-storytitles-content-preview {
+        align-self: stretch;
+    }
+
+    & .NB-middot {
+        display: none !important;
+    }
+
+    /* Unread, focus and hidden indicator; the manage arrow takes its place on hover. */
+    & .NB-storytitles-sentiment,
+    & .NB-story-manage-icon {
+        grid-area: dot;
+        position: static !important;
+        width: var(--st-dot-w) !important;
+        height: calc(var(--st-title-size) * var(--st-title-scale) * var(--st-title-leading) * 1em) !important;
+        margin: 0 !important;
+        background-position: center !important;
+        transition: none;
+    }
+
+    & .NB-story-feed {
+        grid-area: feed;
+        position: static !important;
+        display: flex !important;
+        align-items: center;
+        gap: 6px;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-width: 0;
+        width: auto !important;
+        height: auto !important;
+        overflow: hidden;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
+        line-height: 1.5 !important;
+        font-weight: 700;
+        color: var(--st-meta-now);
+
+        & .feed_favicon {
+            position: static !important;
+            float: none !important;
+            flex: none;
+            margin: 0 !important;
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            opacity: 1;
+        }
+
+        & .feed_title {
+            position: static !important;
+            display: block !important;
+            min-width: 0;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            word-break: normal;
+            font-size: 1em !important;
+            line-height: inherit !important;
+            color: inherit !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-shadow: none;
+        }
+    }
+
+    &.read .NB-story-feed .feed_favicon {
+        opacity: 0.55;
+    }
+
+    & .NB-storytitles-title {
+        grid-area: title;
+        display: block !important;
+        min-width: 0;
+        padding: 0 !important;
+        font-family: var(--st-title-font);
+        font-size: calc(var(--st-title-size) * var(--st-title-scale) * 1em) !important;
+        font-weight: var(--st-title-weight);
+        line-height: var(--st-title-leading) !important;
+        letter-spacing: var(--st-title-tracking);
+        color: var(--st-ink-now);
+        text-wrap: pretty;
+    }
+
+    & .NB-storytitles-author {
+        grid-area: author;
+        display: block !important;
+        min-width: 0;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
+        line-height: 1.5 !important;
+        font-weight: var(--st-meta-weight) !important;
+        color: var(--st-meta-now) !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-transform: none;
+
+        &:empty {
+            display: none !important;
+        }
+    }
+
+    & .NB-storytitles-content-preview {
+        grid-area: preview;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--st-preview-lines) !important;
+        min-width: 0;
+        height: auto !important;
+        max-height: none !important;
+        margin: var(--st-preview-gap) 0 0 0 !important;
+        padding: 0 !important;
+        font-family: var(--st-preview-font);
+        font-size: calc(var(--st-preview-size) * var(--st-preview-scale) * 1em) !important;
+        line-height: var(--st-preview-leading) !important;
+        font-weight: var(--st-preview-weight);
+        color: var(--st-body-now) !important;
+        overflow: hidden;
+        text-wrap: pretty;
+    }
+
+    & .story_date {
+        grid-area: date;
+        position: static !important;
+        display: block !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
+        line-height: 1.5 !important;
+        font-weight: var(--st-meta-weight);
+        color: var(--st-meta-now) !important;
+        white-space: nowrap;
+        text-align: left;
+    }
+
+    & .NB-storytitles-story-image-container {
+        grid-area: image;
+        position: static !important;
+        display: block !important;
+        float: none !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 0 0 var(--st-image-gap) !important;
+        padding: 0 !important;
+    }
+
+    & .NB-storytitles-story-image {
+        position: static !important;
+        display: block !important;
+        width: var(--st-image-w) !important;
+        height: var(--st-image-h) !important;
+        margin: 0 !important;
+        border-radius: var(--st-image-radius) !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+        opacity: 1;
+    }
+
+    /* Rows are drawn with an image slot whenever previews are on; only stories with an image fill it. */
+    & .NB-storytitles-story-image-container:not(:has([style*="url"])) {
+        display: none !important;
+    }
+
+    &.read .NB-storytitles-story-image {
+        opacity: 0.6;
+    }
+
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        grid-area: flags;
+        float: none !important;
+        margin: 1px 0 0 8px !important;
+    }
+
+    &.NB-story-starred.NB-story-shared .NB-storytitles-share {
+        margin-left: 30px !important;
+    }
+
+    & .NB-storytitles-shares {
+        grid-area: flags;
+        justify-self: end;
+        position: static !important;
+        margin: 0 !important;
+    }
+}
+
+body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-pad-y: 7px;
+    --st-preview-gap: 2px;
+    --st-meta-gap: 3px;
+}
+
+/* The arrangement: title, preview, then site, author and time. */
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-ink: #1b1a18;
+    --st-body: #5d5c57;
+    --st-meta: #85847f;
+    --st-title-size: 1.16;
+    --st-title-leading: 1.27;
+    --st-title-tracking: -0.006em;
+    --st-preview-size: 0.9;
+    --st-preview-leading: 1.45;
+    --st-preview-lines: 2;
+    --st-preview-gap: 4px;
+    --st-meta-size: 0.8;
+    --st-pad-y: 15px;
+    --st-pad-left: 14px;
+    --st-pad-right: 18px;
+    --st-dot-w: 22px;
+    --st-image-w: 76px;
+    --st-image-h: 76px;
+    --st-image-radius: 10px;
+    --st-image-gap: 18px;
+    border-top: none;
+    border-bottom: 1px solid var(--st-rule);
+
+    /* One full-height bar in the site's color. */
+    & .NB-storytitles-feed-border-inner {
+        display: none;
+    }
+
+    /* Inset: rounded, inside the row's padding. */
+    & .NB-storytitles-feed-border-outer {
+        top: var(--st-pad-y);
+        left: 5px;
+        width: 3px;
+        height: calc(100% - 2 * var(--st-pad-y));
+        border-radius: 2px;
+    }
+
+    &.read .NB-storytitles-feed-border-outer {
+        opacity: 0.25;
+    }
+
+    /* Site · Author · 3:03am */
+    & .NB-story-feed {
+        color: var(--st-ink-now);
+        font-weight: 700;
+    }
+
+    &.read .NB-story-feed {
+        color: var(--st-meta-now);
+    }
+
+    & .NB-storytitles-author:not(:empty)::before,
+    & .story_date::before {
+        content: "\00B7";
+        margin: 0 0.5em;
+        opacity: 0.7;
+    }
+
+    &:not(:has(.NB-story-feed)):not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+    &:not(:has(.NB-story-feed)) .NB-storytitles-author::before {
+        content: none;
+    }
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        margin-top: 6px !important;
+    }
+
+    &.NB-story-title-split,
+    &.NB-story-title-list {
+        --st-cols: var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track) auto;
+        --st-rows: auto 1fr auto;
+        --st-areas:
+            "dot title   title   title   title   image"
+            "dot preview preview preview preview image"
+            "dot feed    author  date    flags   image";
+        --st-image-h: 100%;
+
+        /* The image is as tall as the story, inside the row's padding. */
+        & .NB-storytitles-story-image-container {
+            align-self: stretch;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 52px;
+        }
+    }
+
+    &.NB-story-title-split {
+        --st-preview-lines: 3;
+    }
+
+    &.NB-story-title-list {
+        --st-title-size: 1.2;
+        --st-image-w: 112px;
+        --st-pad-right: 28px;
+
+        & .NB-storytitles-title,
+        & .NB-storytitles-content-preview {
+            max-width: 52em;
+        }
+    }
+
+    &.NB-story-title-grid {
+        --st-cols: var(--st-dot-w) fit-content(55%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-rows: auto auto minmax(0, 1fr) auto;
+        --st-areas:
+            "image image   image   image   image"
+            "dot   title   title   title   title"
+            "dot   preview preview preview preview"
+            "dot   feed    author  date    flags";
+        --st-title-size: 1.22;
+        --st-preview-lines: 20;
+        --st-preview-gap: 6px;
+        --st-pad-y: 0px;
+        --st-pad-left: 12px;
+        --st-pad-right: 20px;
+        --st-image-w: 100%;
+        --st-image-h: 158px;
+        --st-image-gap: 0px;
+        padding-bottom: 16px !important;
+        border: 1px solid var(--st-card-rule) !important;
+        border-radius: 16px;
+        box-shadow: none !important;
+        background-color: var(--st-card);
+        overflow: hidden;
+
+        & .NB-storytitles-story-image-container {
+            margin: 10px -10px 0 -2px !important;
+        }
+
+        & .NB-storytitles-title,
+        & .NB-storytitles-sentiment {
+            margin-top: 14px !important;
+        }
+
+        & .NB-story-feed,
+        & .NB-storytitles-author,
+        & .story_date {
+            margin-top: 8px !important;
+        }
+    }
+
+    &.NB-story-title-magazine {
+        --st-cols: var(--st-dot-w) fit-content(40%) minmax(0, auto) var(--st-date-track) var(--st-flags-track) auto;
+        --st-rows: auto 1fr auto;
+        --st-areas:
+            "dot title   title   title   title   image"
+            "dot preview preview preview preview image"
+            "dot feed    author  date    flags   image";
+        --st-title-size: 1.42;
+        --st-title-leading: 1.22;
+        --st-title-tracking: -0.012em;
+        --st-preview-size: 1;
+        --st-preview-lines: 3;
+        --st-preview-gap: 6px;
+        --st-pad-y: 22px;
+        --st-pad-left: 28px;
+        --st-pad-right: 32px;
+        --st-image-w: 232px;
+        --st-image-h: 100%;
+        --st-image-radius: 12px;
+        --st-image-gap: 28px;
+        height: auto !important;
+
+        & .NB-storytitles-story-image-container {
+            align-self: stretch;
+        }
+
+        & .NB-storytitles-story-image {
+            min-height: 132px;
+        }
+
+        & .NB-storytitles-title,
+        & .NB-storytitles-content-preview {
+            max-width: 44em;
+        }
+    }
+}
+
+/* Lines of preview (Story content preview setting). Grid shows what its card has room for. */
+body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split { --st-preview-lines: 2; }
+    &.NB-story-title-list { --st-preview-lines: 1; }
+    &.NB-story-title-magazine { --st-preview-lines: 2; }
+}
+
+/* With compact spacing a short preview is a single line, so a compact row stays compact. */
+body.NB-content-preview-small.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-split {
+    --st-preview-lines: 1;
+}
+
+body.NB-content-preview-medium :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split { --st-preview-lines: 3; }
+    &.NB-story-title-list { --st-preview-lines: 2; }
+    &.NB-story-title-magazine { --st-preview-lines: 3; }
+}
+
+body.NB-content-preview-large :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split { --st-preview-lines: 5; }
+    &.NB-story-title-list { --st-preview-lines: 3; }
+    &.NB-story-title-magazine { --st-preview-lines: 5; }
+}
+
+/* Image preview setting: large images, and images on the leading side. */
+body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split { --st-image-w: 104px; }
+    &.NB-story-title-list { --st-image-w: 160px; }
+    &.NB-story-title-magazine { --st-image-w: 300px; }
+}
+
+body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split,
+    &.NB-story-title-list,
+    &.NB-story-title-magazine {
+        --st-cols: auto var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
+        --st-areas:
+            "image dot title   title   title   title"
+            "image dot preview preview preview preview"
+            "image dot feed    author  date    flags";
+
+        & .NB-storytitles-story-image-container {
+            margin: 0 6px 0 0 !important;
+        }
+    }
+}
+
+body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-pad-y: 9px;
+    --st-image-w: 60px;
+
+    &.NB-story-title-list {
+        --st-image-w: 88px;
+    }
+
+    &.NB-story-title-grid {
+        --st-pad-y: 0px;
+        --st-image-w: 100%;
+        --st-image-h: 140px;
+    }
+
+    &.NB-story-title-magazine {
+        --st-pad-y: 14px;
+        --st-image-w: 188px;
+
+        & .NB-storytitles-story-image {
+            min-height: 104px;
+        }
+    }
+}
+
+body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    &.NB-story-title-split { --st-image-w: 84px; }
+    &.NB-story-title-list { --st-image-w: 128px; }
+    &.NB-story-title-magazine { --st-image-w: 240px; }
+}
+
+/* List style: Single line. One line per story, like a mail client, with the site, the title, the
+ * start of the story, the author and the date in columns. Unread stories are bold and read ones
+ * regular weight. Not on the phone layout, which has no room for columns. */
+body.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-list {
+    --st-read-ink: #6f6e68;
+    --st-read-body: #a09f99;
+    --st-read-meta: #a3a29c;
+    --st-title-size: 1;
+    --st-title-leading: 1.36;
+    --st-preview-lines: 1;
+    --st-pad-y: 7px;
+    --st-pad-left: 10px;
+    --st-pad-right: 12px;
+    --st-cols: var(--st-dot-w) minmax(0, max-content) minmax(48px, 1fr) auto auto 140px 132px;
+    --st-rows: none;
+    --st-areas: "dot title preview flags image author date";
+    --st-image-w: 30px;
+    --st-image-h: 20px;
+    --st-image-radius: 3px;
+    --st-image-gap: 12px;
+    align-items: center;
+
+    &:has(.NB-story-feed) {
+        --st-cols: var(--st-dot-w) 156px minmax(0, max-content) minmax(48px, 1fr) auto auto 140px 132px;
+        --st-areas: "dot feed title preview flags image author date";
+    }
+
+    &.read .NB-storytitles-title {
+        font-weight: 400;
+    }
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        margin-top: 0 !important;
+    }
+
+    & .NB-story-feed {
+        padding-right: 16px !important;
+        font-size: calc(var(--st-meta-size) * 1.06em) !important;
+        font-weight: 400;
+    }
+
+    &:not(.read) .NB-story-feed {
+        font-weight: 700;
+    }
+
+    & .NB-storytitles-title {
+        max-width: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    & .NB-storytitles-content-preview {
+        display: block !important;
+        max-width: none;
+        margin: 0 0 0 12px !important;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    & .NB-storytitles-story-image-container {
+        align-self: center;
+        margin: 0 0 0 var(--st-image-gap) !important;
+    }
+
+    & .NB-storytitles-story-image {
+        min-height: 0;
+    }
+
+    & .NB-storytitles-author {
+        padding-left: 16px !important;
+    }
+
+    & .NB-storytitles-author::before,
+    & .story_date::before {
+        content: none !important;
+    }
+
+    & .story_date {
+        text-align: right;
+    }
+}
+
+body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-list {
+    --st-pad-y: 4px;
+}
+
+/* Themes. */
+.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-ink: #e9e7e0;
+    --st-body: #a9a79f;
+    --st-meta: #8a8881;
+    --st-read-ink: #74726c;
+    --st-read-body: #65635e;
+    --st-read-meta: #605e59;
+    --st-rule: rgba(255, 255, 255, 0.07);
+    --st-card: #2b2b29;
+    --st-card-rule: rgba(255, 255, 255, 0.09);
+}
+
+.NB-dark.NB-list-style-single:not(.NB-mobile) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-list {
+    --st-read-ink: #8a8881;
+    --st-read-body: #6b6964;
+    --st-read-meta: #686661;
+}
+
+.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-ink: #2b2318;
+    --st-body: #6b5f4e;
+    --st-meta: #8f8371;
+    --st-read-ink: #a99d8a;
+    --st-read-body: #bcb09c;
+    --st-read-meta: #c2b6a3;
+    --st-rule: rgba(90, 70, 40, 0.12);
+    --st-card: #fbf5e9;
+    --st-card-rule: rgba(90, 70, 40, 0.16);
+}
+
+/* Story rows drawn inside a story (related stories) keep the story titles font, not the story's
+ * own reading font, which css/reader/reader.css sets on #story_pane. */
+.NB-theme-feed-font-whitney #story_pane .NB-story-titles {
+    font-family: 'Whitney SSm A', 'Whitney SSm B', "Lucida Grande", Verdana, "Helvetica Neue", Helvetica, sans-serif;
+}
+
+.NB-theme-feed-font-lucida #story_pane .NB-story-titles {
+    font-family: "Lucida Grande", Verdana, "Helvetica Neue", Helvetica, sans-serif;
+}
+
+.NB-theme-feed-font-gotham #story_pane .NB-story-titles {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', "Helvetica Neue", Helvetica, sans-serif;
+}
