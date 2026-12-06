@@ -3,6 +3,7 @@
 import redis
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponseForbidden
 from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
@@ -14,6 +15,7 @@ from apps.notifications.models import (
     MUserNotificationTokens,
     NotificationFrequency,
 )
+from apps.notifications.origins import from_this_site
 from apps.rss_feeds.models import Feed
 from apps.team.accounts import site_accounts
 from apps.team.notifications import announce_setting, feed_notifications
@@ -216,7 +218,10 @@ def set_android_token(request):
 def device(request):
     """This app install or browser reports itself, as apps/notifications/devices.py describes: on launch, on coming
     back to the foreground, after asking for permission and on any change, with `push` on every report. Answers
-    {code: 1, device} with the device as stored, or {code: -1, reason}."""
+    {code: 1, device} with the device as stored, or {code: -1, reason}, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
     stored, refusal = devices.report_device(get_user(request), request.POST)
     if refusal:
         return {"code": -1, "reason": refusal}
@@ -228,7 +233,10 @@ def device(request):
 @json.json_view
 def forget_device(request):
     """This app install or browser stops being one of the account's devices, as on signing out. Answers {code: 1}
-    whether or not it was, or {code: -1, reason} for a malformed device_id."""
+    whether or not it was, {code: -1, reason} for a malformed device_id, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
     refusal = devices.forget_device(get_user(request), request.POST.get("device_id"))
     if refusal:
         return {"code": -1, "reason": refusal}
