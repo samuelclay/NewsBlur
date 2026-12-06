@@ -349,7 +349,12 @@ def exception_retry(request):
     if feed.fetched_once != original_fetched_once:
         feed.save(update_fields=["fetched_once"])
 
-    feed = feed.update(force=True, compute_scores=False, verbose=True)
+    feed = feed.update(
+        force=True,
+        compute_scores=False,
+        verbose=True,
+        requesting_user_id=user.pk if user and user.is_authenticated else 0,
+    )
     feed = Feed.get_by_id(feed.pk)
 
     try:
@@ -409,6 +414,20 @@ def exception_change_feed_address(request):
     except UnsafeUrlError:
         return {"code": -1, "message": BLOCKED_PRIVATE_URL_MESSAGE}
 
+    from utils.twitter_fetcher import (
+        canonical_x_user_url,
+        extract_x_username,
+        is_x_user_address,
+        x_url_access_error,
+    )
+
+    x_error = x_url_access_error(request.user, feed_address)
+    if x_error:
+        return {"code": -1, "message": x_error}
+    x_username = extract_x_username(feed_address)
+    if x_username:
+        feed_address = canonical_x_user_url(x_username)
+
     if False and (feed.has_page_exception or feed.has_feed_exception):
         # Fix broken feed
         logging.user(
@@ -452,7 +471,10 @@ def exception_change_feed_address(request):
             feed.feed_address_locked = True
             feed = feed.save()
 
-    feed = feed.update()
+    if is_x_user_address(feed.feed_address):
+        feed = feed.update(requesting_user_id=request.user.pk, reader_requested=True)
+    else:
+        feed = feed.update()
     feed = Feed.get_by_id(feed.pk)
     try:
         usersub = UserSubscription.objects.get(user=request.user, feed=feed)

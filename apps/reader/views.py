@@ -1055,7 +1055,11 @@ def refresh_feed(request, feed_id):
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
 
-    feed = feed.update(force=True, compute_scores=False)
+    feed = feed.update(
+        force=True,
+        compute_scores=False,
+        requesting_user_id=user.pk if user and user.is_authenticated else 0,
+    )
     try:
         usersub = UserSubscription.objects.get(user=user, feed=feed)
     except UserSubscription.DoesNotExist:
@@ -1253,7 +1257,12 @@ def load_single_feed(request, feed_id):
         )
     ):
         original_title = feed.feed_title
-        feed = feed.update(force=True, compute_scores=False, verbose=True)
+        feed = feed.update(
+            force=True,
+            compute_scores=False,
+            verbose=True,
+            requesting_user_id=user.pk if user and user.is_authenticated else 0,
+        )
         feed = Feed.get_by_id(feed.pk if feed else feed_id)
         # RSS fetch may overwrite a good title (from PopularFeed) with a generic
         # one like "search results". Restore from PopularFeed if available.
@@ -4132,20 +4141,13 @@ def add_url(request):
             code = -1
             message = BLOCKED_PRIVATE_URL_MESSAGE
 
-    if code == 0 and re.match(r"(https?://)?twitter.com/\w+/?$", url):
-        if not request.user.profile.is_premium:
-            message = "You must be a premium subscriber to add Twitter feeds."
+    if code == 0:
+        from utils.twitter_fetcher import x_url_access_error
+
+        x_error = x_url_access_error(request.user, url)
+        if x_error:
             code = -1
-        else:
-            # Check if Twitter API is active for user
-            ss = MSocialServices.get_user(request.user.pk)
-            try:
-                if not ss.twitter_uid:
-                    raise tweepy.TweepError("No API token")
-                ss.twitter_api().me()
-            except tweepy.TweepError:
-                code = -1
-                message = "Your Twitter connection isn't setup. Go to Manage - Friends/Followers and reconnect Twitter."
+            message = x_error
 
     if code == -1:
         return dict(code=code, message=message)

@@ -56,11 +56,7 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import (
-    TextImporter,
-    is_google_consent_text,
-    is_google_news_url,
-)
+from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -89,6 +85,13 @@ from utils.story_functions import (
     strip_comments,
     strip_comments__lxml,
     strip_tags,
+)
+from utils.twitter_fetcher import (
+    canonical_x_user_url,
+    extract_x_username,
+    is_x_host,
+    legacy_x_user_urls,
+    twitter_fetch_floor_minutes,
 )
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 from vendor.timezones.utilities import localtime_for_timezone
@@ -802,8 +805,14 @@ class Feed(models.Model):
                 return cls.objects.filter(feed_address=url)[0]
             except cls.DoesNotExist:
                 return None
-        if url and re.match("(https?://)?twitter.com/\w+/?", url):
+        x_username = extract_x_username(url) if url else None
+        skip_feedfinder = False
+        if x_username:
+            url = canonical_x_user_url(x_username)
             without_rss = True
+            skip_feedfinder = True
+        elif url and is_x_host(url):
+            return None
         if url and re.match(r"(https?://)?(www\.)?facebook.com/\w+/?$", url):
             without_rss = True
         # Turn url @username@domain.com into domain.com/users/username.rss
@@ -903,6 +912,14 @@ class Feed(models.Model):
             return
 
         feed = by_url(url)
+        if not feed and x_username:
+            # Reuse an existing legacy twitter.com/<user> or alternate-cased Feed row so
+            # subscribers share one X API v2 timeline fetch (utils/twitter_fetcher.py).
+            for candidate_url in legacy_x_user_urls(x_username):
+                if candidate_url != url:
+                    feed = by_url(candidate_url)
+                    if feed:
+                        break
         if not feed and openrss_preview_url:
             # A pre-change feed may still be stored at the preview address; reuse it
             # (it migrates to /feed/ on its next fetch) rather than create a duplicate.
@@ -918,17 +935,18 @@ class Feed(models.Model):
         if feed and len(feed) > offset:
             feed = feed[offset]
         else:
-            try:
-                found_feed_urls = _feedfinder_forman(url)
-            except TimeoutError:
-                logging.debug("   ---> Feed finder timed out...")
-                found_feed_urls = []
-            if not found_feed_urls:
+            if not skip_feedfinder:
                 try:
-                    found_feed_urls = _feedfinder_pilgrim(url)
+                    found_feed_urls = _feedfinder_forman(url)
                 except TimeoutError:
-                    logging.debug("   ---> Feed finder old timed out...")
+                    logging.debug("   ---> Feed finder timed out...")
                     found_feed_urls = []
+                if not found_feed_urls:
+                    try:
+                        found_feed_urls = _feedfinder_pilgrim(url)
+                    except TimeoutError:
+                        logging.debug("   ---> Feed finder old timed out...")
+                        found_feed_urls = []
 
             if len(found_feed_urls):
                 feed_finder_url = found_feed_urls[0]
@@ -953,13 +971,18 @@ class Feed(models.Model):
             elif without_rss:
                 logging.debug(" ---> Found without_rss feed: %s / %s" % (url, original_url))
                 try:
-                    feed = cls.objects.create(feed_address=url, feed_link=original_url)
+                    feed = cls.objects.create(
+                        feed_address=url,
+                        feed_link=url if x_username else original_url,
+                    )
                     if not feed.pk:
                         feed = by_url(url)
                         feed = feed[offset] if feed and len(feed) > offset else None
                     else:
                         feed = feed.update(
-                            requesting_user_id=user.pk if user else None, max_stories=max_stories
+                            requesting_user_id=user.pk if user else None,
+                            reader_requested=bool(user and x_username),
+                            max_stories=max_stories,
                         )
                 except IntegrityError:
                     feed = by_url(url)
@@ -3729,13 +3752,6 @@ class Feed(models.Model):
             if before_cl != total:
                 adjustments.append("Craigslist minimum: %s min -> %s min (6 hour min)" % (before_cl, total))
 
-        # Twitter feeds get 2 hours minimum
-        if "twitter" in self.feed_address:
-            before_tw = total
-            total = max(total, 60 * 2)
-            if before_tw != total:
-                adjustments.append("Twitter minimum: %s min -> %s min (2 hour min)" % (before_tw, total))
-
         # Pro subscribers get absolute minimum
         if self.pro_subscribers and self.pro_subscribers >= 1:
             before_pro = total
@@ -3796,6 +3812,13 @@ class Feed(models.Model):
         if reddit_floor and total < reddit_floor:
             adjustments.append("Reddit via RedListen minimum: %s min -> %s min" % (total, reddit_floor))
             total = reddit_floor
+
+        # X/Twitter feeds run on X API v2 pay-per-use (utils/twitter_fetcher.py); override
+        # Pro boosts with a 2-hour floor and back off quiet/dormant feeds up to 24 hours.
+        x_floor = twitter_fetch_floor_minutes(self.feed_address, self.pk)
+        if x_floor and total < x_floor:
+            adjustments.append("X API minimum: %s min -> %s min" % (total, x_floor))
+            total = x_floor
 
         if verbose and adjustments:
             logging.debug(

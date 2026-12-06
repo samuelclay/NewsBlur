@@ -85,19 +85,9 @@ from utils.feed_functions import (
 )
 from utils.json_fetcher import JSONFetcher
 from utils.reddit_fetcher import RedditFetcher, reddit_max_entries
-from utils.story_functions import (
-    extract_story_date,
-    linkify,
-    pre_process_story,
-    strip_tags,
-)
-from utils.twitter_fetcher import TwitterFetcher
-from utils.url_safety import (
-    UnsafeUrlError,
-    safe_http2_get,
-    safe_requests_get,
-    validate_public_url,
-)
+from utils.story_functions import extract_story_date, linkify, pre_process_story, strip_tags
+from utils.twitter_fetcher import TwitterFetcher, is_x_host
+from utils.url_safety import UnsafeUrlError, safe_http2_get, safe_requests_get, validate_public_url
 from utils.youtube_fetcher import YoutubeFetcher, YoutubeQuotaError
 
 
@@ -444,19 +434,36 @@ class FetchFeed:
                     % (self.feed.log_title[:30])
                 )
             self.fpf = feedparser.parse(processed_youtube_feed, sanitize_html=False)
-        elif re.match(r"(https?)?://twitter.com/\w+/?", clean_address):
-            twitter_feed = self.fetch_twitter(address)
+        elif is_x_host(clean_address):
+            (
+                twitter_feed,
+                twitter_not_modified,
+                twitter_rate_limited,
+                twitter_http_error_status,
+                twitter_error,
+            ) = self.fetch_twitter(address)
+            if twitter_not_modified:
+                self.feed.save_feed_history(304, "No new X posts")
+                self.feed = self.feed.save()
+                return FEED_SAME, None
+            if twitter_rate_limited:
+                message = twitter_error or "X API rate limit reached"
+                logging.debug("   ***> [%-30s] ~FR%s" % (self.feed.log_title[:30], message))
+                self.feed.save_feed_history(twitter_http_error_status or 429, message)
+                self.feed = self.feed.save()
+                return FEED_ERRHTTP, None
             if not twitter_feed:
-                logging.debug(
-                    "   ***> [%-30s] ~FRTwitter fetch failed: %s" % (self.feed.log_title[:30], address)
+                logging.debug("   ***> [%-30s] ~FRX fetch failed: %s" % (self.feed.log_title[:30], address))
+                self.feed.save_feed_history(
+                    twitter_http_error_status or 404, twitter_error or "X fetch failed"
                 )
+                self.feed = self.feed.save()
                 return FEED_ERRHTTP, None
             # Apply encoding preprocessing to special feed content
             processed_twitter_feed = preprocess_feed_encoding(twitter_feed)
             if processed_twitter_feed != twitter_feed:
                 logging.debug(
-                    "   ---> [%-30s] ~FGApplied encoding correction to Twitter feed"
-                    % (self.feed.log_title[:30])
+                    "   ---> [%-30s] ~FGApplied encoding correction to X feed" % (self.feed.log_title[:30])
                 )
             self.fpf = feedparser.parse(processed_twitter_feed)
         elif re.match(r"(.*?)facebook.com/\w+/?$", clean_address):
@@ -963,8 +970,17 @@ class FetchFeed:
         return identity
 
     def fetch_twitter(self, address=None):
+        # Preserve 304 not-modified, throttling and HTTP errors for fetch history.
+        # See utils/twitter_fetcher.py.
         twitter_fetcher = TwitterFetcher(self.feed, self.options)
-        return twitter_fetcher.fetch(address)
+        twitter_feed = twitter_fetcher.fetch(address)
+        return (
+            twitter_feed,
+            twitter_fetcher.not_modified,
+            twitter_fetcher.rate_limited,
+            twitter_fetcher.http_error_status,
+            twitter_fetcher.error_message,
+        )
 
     def fetch_facebook(self):
         facebook_fetcher = FacebookFetcher(self.feed, self.options)

@@ -1027,6 +1027,12 @@ class UserSubscription(models.Model):
             % (feed_address, folder, "~FCAUTO-ADD" if not auto_active else ""),
         )
 
+        from utils.twitter_fetcher import is_x_user_address, mark_x_feed_enabled, x_url_access_error
+
+        x_error = x_url_access_error(user, feed_address)
+        if x_error:
+            return -1, x_error, None
+
         feed = Feed.get_feed_from_url(feed_address, user=user)
 
         if not feed:
@@ -1064,12 +1070,32 @@ class UserSubscription(models.Model):
             user_sub_folders_object.folders = json.encode(user_sub_folders)
             user_sub_folders_object.save()
 
+            was_active = us.active
             if auto_active or user.profile.is_premium:
                 us.active = True
                 us.save()
 
-            if not skip_fetch and feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
-                feed = feed.update(verbose=True)
+            is_x_feed = is_x_user_address(feed.feed_address)
+            if is_x_feed and us.active and (subscription_created or not was_active):
+                mark_x_feed_enabled(feed.pk)
+
+            now_utc = datetime.datetime.utcnow()
+            needs_refresh = feed.last_update < now_utc - datetime.timedelta(days=1)
+            if (
+                is_x_feed
+                and feed.has_feed_exception
+                and feed.last_update < now_utc - datetime.timedelta(minutes=5)
+            ):
+                needs_refresh = True
+            if not skip_fetch and needs_refresh:
+                if is_x_feed:
+                    feed = feed.update(
+                        verbose=True,
+                        requesting_user_id=user.pk,
+                        reader_requested=True,
+                    )
+                else:
+                    feed = feed.update(verbose=True)
 
             from apps.social.models import MActivity
 
