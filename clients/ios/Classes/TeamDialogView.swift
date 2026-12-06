@@ -70,6 +70,17 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// What the last Undo of the team's reorganization answered, as the lines the Activity tab shows over the log
     /// (TeamReorganize.undoLines): nil until one goes through, and again once another is sent.
     @Published private(set) var reorganizeOutcome: [TeamSentence]?
+    /// The reorganizations an answer to Undo said were undone, which offer no Undo even before the log is read again.
+    @Published private(set) var reorganizationsUndone: Set<Int> = []
+    /// The reorganization whose Undo got no answer, until a read of the log shows it undone or another Undo is sent.
+    private(set) var lostReorganizeUndo: Int?
+    /// The team and role each Undo of a reorganization was asked for, by its change's key: an answer that comes once the
+    /// dialog holds another team or role shows nowhere.
+    private var reorganizeAskedFor: [String: (teamId: Int, role: String)] = [:]
+    /// Reads the feed list again (TeamDialogPresenter), once a read of the log shows that an Undo whose answer was lost
+    /// went through: the server's reload:feeds reaches the app only over the socket, and a socket that was closed then
+    /// catches up with the counts alone.
+    var feedListChanged: (() -> Void)?
     /// Who edits the team's folders as picked while that change is out, shown at once.
     @Published private(set) var pendingMembersEdit: Bool?
     /// Whether this device's App Store storefront allows the link to the web's team plans, asked once as the dialog
@@ -164,6 +175,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         let before = team
         team = fresh
         load = fresh == nil ? .noTeam : .loaded
+        // TeamDialogView.swift: what an Undo of a reorganization said belongs to the team and role that asked.
+        if before != nil, before?.id != fresh?.id || before?.role != fresh?.role { dropReorganizeUndo() }
         guard let fresh else { return }
         // TeamDialogView.swift: a name being typed stays; one nobody touched follows a rename made elsewhere.
         if nameDraft.isEmpty || nameDraft == before?.name { nameDraft = fresh.name }
@@ -255,8 +268,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         changesOut += 1
         if changesOut > 1 { overlapped = true }
         let sent = changesSent
-        // TeamDialogView.swift: what an earlier undo of the team's reorganization said goes once another is sent.
-        if case .undoReorganize = change { reorganizeOutcome = nil }
+        // TeamDialogView.swift: what an earlier undo of the team's reorganization said goes once another is sent, and
+        // the answer to this one belongs to the team and role asking.
+        if case .undoReorganize = change {
+            reorganizeOutcome = nil
+            lostReorganizeUndo = nil
+            reorganizeAskedFor[change.key] = (team.id, team.role)
+        }
         let request = TeamDialogRules.request(change, teamId: team.id)
         requests.post(request.path, request.parameters) { [weak self] response in
             self?.answered(change, response: response, sent: sent)
@@ -337,19 +355,48 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     /// An undo of the team's reorganization answered (POST /team/undo_reorganize): what came of it shows over the log,
-    /// and a refusal shows the server's message under the entry. The log is read again either way, so Undo moves to the
+    /// that entry stops offering Undo at once, and a refusal shows the server's message under the entry. An answer for
+    /// a team or role the dialog no longer holds shows nowhere. An answer that never came says so, and a later read of
+    /// the log that shows the undo went through takes that back. The log is read again either way, so Undo moves to the
     /// entry the server now says can be undone, if any. The feed list follows the reload:feeds the server sends.
     private func reorganizationUndone(_ change: TeamDialogChange, response: Any?) {
+        guard case let .undoReorganize(reorganizationId) = change else { return }
         status = nil
+        let asked = reorganizeAskedFor.removeValue(forKey: change.key)
+        let stillAsking = asked != nil && asked?.teamId == team?.id && asked?.role == team?.role
         switch TeamDialogRules.answer(response) {
         case let .refused(message):
+            guard stillAsking else { break }
             errors[change.key] = message
+            let lost = TeamReadStatus.intValue((response as? [String: Any])?["code"]) == nil
+            if lost { lostReorganizeUndo = reorganizationId }
         case .done:
-            reorganizeOutcome = TeamReorganize.undoLines(response as? [String: Any] ?? [:])
-            showStatus(NBLocalization.text("Undone"))
             after?(change, response)
+            guard stillAsking else { break }
+            reorganizeOutcome = TeamReorganize.undoLines(response as? [String: Any] ?? [:])
+            reorganizationsUndone.insert(reorganizationId)
+            showStatus(NBLocalization.text("Undone"))
         }
         loadActivity(page: 1)
+    }
+
+    /// A read of the log that shows an Undo whose answer was lost went through: the line saying it didn't go away, the
+    /// entry stops offering Undo, and the feed list is read again.
+    private func settleLostReorganizeUndo() {
+        guard let reorganizationId = lostReorganizeUndo,
+              TeamReorganize.showsUndone(activity, reorganizationId: reorganizationId) else { return }
+        lostReorganizeUndo = nil
+        errors[TeamDialogChange.undoReorganize(reorganizationId: reorganizationId).key] = nil
+        reorganizationsUndone.insert(reorganizationId)
+        feedListChanged?()
+    }
+
+    /// Another team or role: nothing an Undo of a reorganization said stays.
+    private func dropReorganizeUndo() {
+        reorganizeOutcome = nil
+        reorganizationsUndone = []
+        lostReorganizeUndo = nil
+        for key in errors.keys where key.hasPrefix("reorganize:") { errors[key] = nil }
     }
 
     private func savedMessage(_ change: TeamDialogChange) -> String {
@@ -407,11 +454,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             self.activityHasMore = hasMore
             if page == 1 {
                 self.activity = entries
+                self.settleLostReorganizeUndo()
                 return
             }
             let shown = Set(self.activity.map(\.id))
             let added = entries.filter { !shown.contains($0.id) }
             self.activity += added
+            self.settleLostReorganizeUndo()
             if added.isEmpty, hasMore { self.loadActivity(page: page + 1) }
         }
     }
@@ -430,7 +479,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// is the team's owner or a manager. A member is never offered it, whatever an entry says (reader_team.js
     /// reorganize_undo_offered).
     func offersReorganizeUndo(_ entry: TeamActivityEntry) -> Bool {
-        entry.reorganizeUndoable && abilities.fullActivity
+        guard let reorganizationId = entry.reorganizationId, !reorganizationsUndone.contains(reorganizationId) else { return false }
+        return entry.reorganizeUndoable && abilities.fullActivity
     }
 }
 
@@ -1487,6 +1537,7 @@ struct TeamSeatsMeter: View {
         // TeamDialogView.swift: a change to the team's folders shows in the feed list at once, and a refusal saying the
         // folder or site is gone reads the feed list again too, as the team's menus do (TeamMenuActions.swift send).
         model.folders.after = { _ in NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
+        model.feedListChanged = { NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
         model.askStorefront(TeamStorefrontReader.app)
         let host = makeDialog(model: model, account: account)
         prepareSheet(host)

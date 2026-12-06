@@ -854,6 +854,145 @@ import XCTest
         XCTAssertEqual(lines(0, unknown: 0, unlisted: 0, putBack: 0), [], "A count of 0 says nothing")
     }
 
+    // MARK: - Undo of the team's reorganization: the answer's corners
+
+    // TeamDialogTests.swift: the ways taking an Undo's answer can go wrong (TeamDialogView.swift reorganizationUndone):
+    // an answer that comes once the dialog holds another team or role shows its outcome, status or line anyway; a lost
+    // answer's line stays after a read shows the undo went through, or goes for a read that doesn't show it, or for an
+    // undo of another reorganization, or the feed list isn't read again; Undo stays to be pressed after an answer said it
+    // was undone, while the log is read again or after that read fails; opening the question, or cancelling it,
+    // forgets that the last answer was lost.
+
+    private let undoneAnswer: [String: Any] = ["code": 1, "put_back": 12, "replaced": 0, "left": 0,
+                                               "left_items": [Any](), "renamed": [Any]()]
+
+    /// A manager's dialog on Activity with reorganization 1143 undoable, its Undo sent, and that request.
+    private func sentReorganizeUndo(_ requests: Requests) throws -> (TeamDialogModel, TeamDialogChange, Requests.Sent) {
+        let model = loadedModel("manager", viewerId: 24, requests: requests)
+        model.select(.activity)
+        requests.sent.last?.done(activityJSON([reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true,
+                                                               until: "2026-12-12 20:57:35.129915")], hasMore: false))
+        let undo = try XCTUnwrap(model.activity.first?.reorganizeUndo)
+        model.ask(undo)
+        model.confirm()
+        let sent = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(sent.path, "/team/undo_reorganize")
+        return (model, undo, sent)
+    }
+
+    /// Rule: an answer to Undo of the team's reorganization belongs to the team and role that asked. Once the dialog
+    /// holds another team, or the reader another role, an undone, refused or lost answer shows nothing: no outcome over
+    /// the log, no "Undone", no line under the entry.
+    func test_anAnswerToUndoOfTheTeamsReorganizationShowsNothingOnceTheTeamOrTheRoleChangedBeforeItCame() throws {
+        var anotherTeam = teamJSON("manager")
+        anotherTeam["id"] = 2
+        let refused: [String: Any] = ["code": -1, "reason": "already_undone", "message": "That change was already undone."]
+        let answers: [(String, Any?)] = [("undone", undoneAnswer), ("refused", refused), ("lost", nil)]
+        for (label, after) in [("made a member", teamJSON("member")), ("on another team", anotherTeam)] {
+            for (kind, answer) in answers {
+                let requests = Requests()
+                let (model, undo, sent) = try sentReorganizeUndo(requests)
+                model.reload()
+                requests.sent.last?.done(["code": 1, "team": after])
+                sent.done(answer)
+                XCTAssertNil(model.reorganizeOutcome, "\(label), \(kind)")
+                XCTAssertNotEqual(model.status, "Undone", "\(label), \(kind)")
+                XCTAssertNil(model.errors[undo.key], "\(label), \(kind)")
+                XCTAssertNil(model.lostReorganizeUndo, "\(label), \(kind)")
+            }
+        }
+
+        let requests = Requests()
+        let (model, undo, sent) = try sentReorganizeUndo(requests)
+        model.reload()
+        requests.sent.last?.done(["code": 1, "team": teamJSON("manager")])
+        sent.done(undoneAnswer)
+        XCTAssertNotNil(model.reorganizeOutcome, "The same team and role read again still takes the answer")
+        XCTAssertEqual(model.status, "Undone")
+        model.reload()
+        requests.sent.last?.done(["code": 1, "team": teamJSON("member")])
+        XCTAssertNil(model.reorganizeOutcome, "A change of role drops what the answer said")
+        XCTAssertFalse(model.reorganizationsUndone.contains(1143))
+        XCTAssertNil(model.errors[undo.key])
+    }
+
+    /// Rule: a lost answer says it didn't go through and leaves Undo to be pressed, until a read of the log shows that
+    /// same reorganization undone; then the line goes, Undo goes, and the feed list is read again. A read that doesn't
+    /// show it, one that fails, or one showing an undo of another reorganization leaves the line, and a refusal stays as
+    /// the server said it.
+    func test_aLostAnswerToUndoGoesOnceAReadOfTheLogShowsThatReorganizationUndone_andTheFeedListIsReadAgain() throws {
+        let requests = Requests()
+        let (model, undo, sent) = try sentReorganizeUndo(requests)
+        var feedListReads = 0
+        model.feedListChanged = { feedListReads += 1 }
+        sent.done(nil)
+        let lost = "That didn't go through. Check your connection and try again."
+        XCTAssertEqual(model.errors[undo.key], lost)
+        let applied = reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true, until: "2026-12-12 20:57:35.129915")
+        func read(_ answer: Any?) {
+            model.loadActivity(page: 1)
+            requests.sent.last?.done(answer)
+        }
+        let reads: [(String, Any?)] = [
+            ("a log without the undone entry", activityJSON([applied], hasMore: false)),
+            ("a read that failed", nil),
+            ("an undo of another reorganization", activityJSON([reorganizationUndoneJSON(id: 922901, reorganizationId: 1142), applied],
+                                                              hasMore: false)),
+        ]
+        for (label, answer) in reads {
+            read(answer)
+            XCTAssertEqual(model.errors[undo.key], lost, label)
+            XCTAssertEqual(feedListReads, 0, label)
+            XCTAssertTrue(model.activity.contains { $0.reorganizationId == 1143 && model.offersReorganizeUndo($0) }, label)
+        }
+        read(activityJSON([reorganizationUndoneJSON(id: 922965, reorganizationId: 1143), applied], hasMore: false))
+        XCTAssertNil(model.errors[undo.key], "A read showing that reorganization undone takes the line back")
+        XCTAssertEqual(feedListReads, 1, "and reads the feed list again")
+        XCTAssertFalse(model.activity.contains { model.offersReorganizeUndo($0) }, "and Undo goes")
+        read(activityJSON([reorganizationUndoneJSON(id: 922965, reorganizationId: 1143)], hasMore: false))
+        XCTAssertEqual(feedListReads, 1, "only once")
+
+        let refusedRequests = Requests()
+        let (refusedModel, refusedUndo, refusedSent) = try sentReorganizeUndo(refusedRequests)
+        refusedSent.done(["code": -1, "reason": "already_undone", "message": "That change was already undone."])
+        refusedModel.loadActivity(page: 1)
+        refusedRequests.sent.last?.done(activityJSON([reorganizationUndoneJSON(id: 922965, reorganizationId: 1143)], hasMore: false))
+        XCTAssertEqual(refusedModel.errors[refusedUndo.key], "That change was already undone.", "A refusal stays as the server said it")
+    }
+
+    /// Rule: once the answer says it was undone, the entry offers no Undo, nor its last day, at once: while the log is
+    /// read again, and after that read fails.
+    func test_undoOfTheTeamsReorganizationIsNoLongerOfferedOnceItsAnswerSaysItWasUndone_beforeTheLogIsReadAgain() throws {
+        let requests = Requests()
+        let (model, _, sent) = try sentReorganizeUndo(requests)
+        sent.done(undoneAnswer)
+        let entry = try XCTUnwrap(model.activity.first)
+        XCTAssertTrue(entry.reorganizeUndoable, "The log shown still says it can be undone")
+        XCTAssertEqual(requests.sent.last?.path, "/team/activity", "The log is being read again")
+        XCTAssertFalse(model.offersReorganizeUndo(entry), "No Undo while the log is read again")
+        requests.sent.last?.done(nil)
+        XCTAssertNotNil(model.activityError)
+        XCTAssertFalse(model.offersReorganizeUndo(entry), "No Undo after that read failed")
+        XCTAssertNotNil(model.reorganizeOutcome, "What the undo did stays over the log")
+    }
+
+    /// Rule: opening the question again after a lost answer, or opening it and cancelling, keeps that the answer was
+    /// lost, so a later read showing the undo went through still takes the line back. Only sending another Undo starts
+    /// afresh.
+    func test_theQuestionKeepsThatAnUndosAnswerWasLost_soALaterReadStillShowsItWentThrough() throws {
+        for cancels in [false, true] {
+            let requests = Requests()
+            let (model, undo, sent) = try sentReorganizeUndo(requests)
+            sent.done(nil)
+            model.ask(undo)
+            XCTAssertNotNil(model.question)
+            if cancels { model.cancelQuestion() }
+            model.loadActivity(page: 1)
+            requests.sent.last?.done(activityJSON([reorganizationUndoneJSON(id: 922965, reorganizationId: 1143)], hasMore: false))
+            XCTAssertNil(model.errors[undo.key], cancels ? "opened and cancelled" : "opened")
+        }
+    }
+
     // MARK: - The join screen
 
     private func preview(_ relation: [String: Any]? = nil, invite: [String: Any] = [:]) -> [String: Any] {

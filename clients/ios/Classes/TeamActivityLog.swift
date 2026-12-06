@@ -432,6 +432,12 @@ enum TeamReorganize {
     /// The Activity entry of an undo (apps/team/reorganize.py UNDO_ACTION).
     static let undoneAction = "folders_reorganization_undone"
 
+    /// Whether the log holds the entry saying that reorganization was undone (details.reorganization_id), as a read
+    /// shows once an Undo whose answer was lost went through.
+    static func showsUndone(_ entries: [TeamActivityEntry], reorganizationId: Int) -> Bool {
+        entries.contains { $0.action == undoneAction && $0.reorganizationId == reorganizationId }
+    }
+
     /// An apply's counts as phrases, one for each count that isn't 0, in the order the web's applied screen lists them
     /// (team_reorganize.js change_phrases).
     static func changePhrases(_ details: NSDictionary) -> [String] {
