@@ -18,6 +18,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -369,11 +373,41 @@ class SubscriptionActivity : NbActivity() {
         if (!follow.following) return
         teamPlansFollow = follow
         binding.container.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> follow.scrolled() })
+        // SubscriptionActivity.kt: a screen reader's scroll, which comes with no touch, wheel or key; the scroll view
+        // still takes and describes every action itself (AccessibilityActionScrollView.kt).
+        binding.container.onAccessibilityAction = { action, accepted -> follow.accessibilityAction(action, accepted) }
+        watchAccessibilityFocus(follow)
         // SubscriptionActivity.kt: each scroll waits for the layout that moved the row to end.
         binding.containerTeamPlans.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ ->
             if (top != oldTop) binding.container.post { scrollToTeamPlans(follow) }
         }
         binding.containerTeamPlans.doOnLayout { binding.container.post { scrollToTeamPlans(follow) } }
+    }
+
+    /**
+     * Tells TeamPlansFollow.kt where accessibility focus moves on the screen: the focused view's event passes up
+     * through the screen's column, whose child it came through says whether it is in the "For teams" row. The column
+     * is a plain LinearLayout with no accessibility delegate of its own; should it ever have one, this leaves it alone.
+     * Every event goes on up as before.
+     */
+    private fun watchAccessibilityFocus(follow: TeamPlansFollow) {
+        val column = binding.container.getChildAt(0) ?: return
+        if (ViewCompat.hasAccessibilityDelegate(column)) return
+        ViewCompat.setAccessibilityDelegate(
+            column,
+            object : AccessibilityDelegateCompat() {
+                override fun onRequestSendAccessibilityEvent(
+                    host: ViewGroup,
+                    child: View,
+                    event: AccessibilityEvent,
+                ): Boolean {
+                    if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                        follow.accessibilityFocused(inRow = child === binding.containerTeamPlans)
+                    }
+                    return super.onRequestSendAccessibilityEvent(host, child, event)
+                }
+            },
+        )
     }
 
     private fun scrollToTeamPlans(follow: TeamPlansFollow) {

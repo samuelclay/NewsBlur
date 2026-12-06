@@ -2,6 +2,7 @@ package com.newsblur.subscription
 
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,7 +19,12 @@ import org.junit.Test
 // pulls them back to the row; a finger resting on the screen while a layout moves the row counts as a drag; a correction
 // still goes after the reader took over; a recreated screen follows again and throws away the reader's own position, or
 // a screen opened without a callout follows; and a mouse wheel or a scrolling key leaves it following, while a mouse
-// moving over the screen or a key that scrolls nothing stops it.
+// moving over the screen or a key that scrolls nothing stops it. Then, for a screen reader: a scroll by an accessibility
+// action (TalkBack's scroll forward or backward), which comes with no touch, wheel or key, leaves it following, so the
+// next layout pulls the reader back to the row; a scroll action the view refused, at the end of the screen, stops it;
+// an accessibility action that is no scroll (a click, accessibility focus) stops it; and accessibility focus moved to
+// something outside the row leaves it following, so a correction takes the focused view out of sight, or focus inside
+// the row stops it.
 class Test_TeamPlansFollow {
     private val slop = 24f
     private val rowTop = 1840
@@ -86,5 +92,44 @@ class Test_TeamPlansFollow {
         val wheeled = opened()
         wheeled.genericMotion(MotionEvent.ACTION_SCROLL)
         assertFalse(wheeled.following)
+    }
+
+    @Test fun test_an_accessibility_scroll_the_view_took_stops_the_following_so_no_correction_goes() {
+        val follow = opened()
+        // Test_TeamPlansFollow.kt: TalkBack's scroll forward, which the scroll view took, and its smooth scroll.
+        follow.accessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, accepted = true)
+        follow.scrolled()
+        // Test_TeamPlansFollow.kt: then Google Play answers and the row moves.
+        assertNull(follow.correction(rowTop))
+
+        val up = opened()
+        up.accessibilityAction(android.R.id.accessibilityActionScrollUp, accepted = true)
+        assertFalse(up.following)
+    }
+
+    @Test fun test_an_accessibility_scroll_the_view_refused_leaves_the_screen_following() {
+        val follow = opened()
+        // Test_TeamPlansFollow.kt: scroll backward at the top of the screen, which moved nothing.
+        follow.accessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, accepted = false)
+        assertTrue(follow.following)
+        assertEquals(rowTop, follow.correction(rowTop))
+    }
+
+    @Test fun test_an_accessibility_action_that_is_no_scroll_leaves_the_screen_following() {
+        val follow = opened()
+        follow.accessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, accepted = true)
+        follow.accessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, accepted = true)
+        assertTrue(follow.following)
+        assertEquals(rowTop, follow.correction(rowTop))
+    }
+
+    @Test fun test_accessibility_focus_outside_the_row_stops_the_following_and_inside_it_does_not() {
+        val follow = opened()
+        // Test_TeamPlansFollow.kt: TalkBack reads on through the row's cards, which the screen keeps in sight.
+        follow.accessibilityFocused(inRow = true)
+        assertTrue(follow.following)
+        // Test_TeamPlansFollow.kt: then back up to the Premium Pro card, which the scroll view brings into sight.
+        follow.accessibilityFocused(inRow = false)
+        assertNull(follow.correction(rowTop))
     }
 }
