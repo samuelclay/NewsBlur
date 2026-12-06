@@ -303,7 +303,13 @@
             // reader.js: nothing is written back as the page hides once signed out.
             NEWSBLUR.assets.feed_list_subscriptions = null;
             if (NEWSBLUR.feed_list_cache) NEWSBLUR.feed_list_cache.clear();
-            window.location.href = "/reader/logout";
+            var sign_out = function (device_id) {
+                window.location.href = "/reader/logout" + (device_id ? "?device_id=" + encodeURIComponent(device_id) : "");
+            };
+            // reader.js: this browser stops getting notifications and the server forgets it before the login is
+            // cleared (reader_web_push.js sign_out). The sign out names it too, so the server forgets it there as well.
+            if (!NEWSBLUR.web_push) return sign_out(null);
+            NEWSBLUR.web_push.sign_out(sign_out);
         },
 
         check_and_load_ssl: function () {
@@ -10574,6 +10580,9 @@
         },
 
         push_notification: function (story_hash, story_title) {
+            // reader.js: a browser the server sends Web Push to shows the story or summary from its service worker
+            // (reader_web_push.js worker_shows), so its tabs show none of their own.
+            if (NEWSBLUR.web_push && NEWSBLUR.web_push.worker_shows()) return;
             var feed_id = story_hash.slice(0, story_hash.indexOf(':'));
             var feed = NEWSBLUR.assets.get_feed(feed_id);
             if (!feed) {

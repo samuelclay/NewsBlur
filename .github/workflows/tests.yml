@@ -88,6 +88,9 @@ jobs:
       - name: Test a site's notification channels and frequency
         run: node --test node/tests/notification_channel_controls.test.js
 
+      - name: Test Web Push in the browser and its service worker
+        run: node --test node/tests/web_push.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

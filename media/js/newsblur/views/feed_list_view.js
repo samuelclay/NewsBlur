@@ -143,6 +143,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             var refreshed_from_cache = NEWSBLUR.assets.flags['feed_list_refreshed_from_cache'];
             _.defer(_.bind(function () {
                 if (!refreshed_from_cache) NEWSBLUR.reader.open_dialog_after_feeds_loaded();
+                // feed_list_view.js: this browser is reported as a notification device once a page, with the
+                // sites' Web channels known (reader_web_push.js start).
+                if (NEWSBLUR.web_push) NEWSBLUR.web_push.start();
                 NEWSBLUR.reader.toggle_focus_in_slider();
                 this.scroll_to_selected();
                 if (NEWSBLUR.reader.socket) {

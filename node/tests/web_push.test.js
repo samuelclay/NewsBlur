@@ -1,0 +1,556 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// web_push.test.js: web piece W1, the browser as a notification device. Each page load runs the page's own code
+// (media/js/newsblur/reader/reader_web_push.js, views/feed_notification_view.js, and reader.js for push_notification
+// and logout) in a fresh vm against one stand-in browser that outlives the page, as a real one does: its notification
+// permission, localStorage, service worker registration and push subscription. The page's requests go through a
+// stand-in make_request that records them and answers as the server's contract says. The service worker
+// (media/js/newsblur/push_worker.js) runs in its own vm, given the events a browser dispatches.
+
+function repo_file(relative_path) {
+    return fs.readFileSync(path.join(__dirname, '..', '..', relative_path), 'utf8');
+}
+
+const ORIGIN = 'https://www.newsblur.com';
+const KEY_BYTES = Buffer.alloc(65, 7);
+KEY_BYTES[0] = 4;
+const KEY = KEY_BYTES.toString('base64url');
+const CHROME_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+const DAY = 24 * 60 * 60 * 1000;
+
+const settle = async () => {
+    for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve));
+};
+
+// web_push.test.js: one browser profile. options.permission is Notification.permission now, options.answer what the
+// person answers when asked; options.tab_on_iphone is Safari in a tab on an iPhone, which has neither notifications
+// nor a push manager; options.standalone is NewsBlur opened from the Home Screen.
+function browser(options = {}) {
+    const state = {
+        permission: options.permission || 'default',
+        answer: options.answer || 'granted',
+        asked: 0,
+        storage: new Map(),
+        registration: null,
+        subscription: null,
+        registered: [],
+        subscribed: [],
+        unsubscribed: 0,
+        unregistered: 0,
+        timers: [],
+        device_ids: 0,
+    };
+    const subscription = (endpoint, key) => ({
+        endpoint,
+        options: { applicationServerKey: key ? Uint8Array.from(key).buffer : null },
+        toJSON: () => ({ endpoint, expirationTime: null, keys: { p256dh: 'p256dh', auth: 'auth' } }),
+        unsubscribe() {
+            state.unsubscribed += 1;
+            if (state.subscription === this) state.subscription = null;
+            return Promise.resolve(true);
+        },
+    });
+    const registration = url => ({
+        active: { scriptURL: new URL(url, ORIGIN + '/').href },
+        pushManager: {
+            getSubscription: () => Promise.resolve(state.subscription),
+            subscribe(subscribe_options) {
+                state.subscribed.push(subscribe_options);
+                state.subscription = subscription('https://push.example/' + state.subscribed.length, subscribe_options.applicationServerKey);
+                return Promise.resolve(state.subscription);
+            },
+        },
+        unregister() {
+            state.unregistered += 1;
+            state.registration = null;
+            return Promise.resolve(true);
+        },
+    });
+    state.subscription_at = (endpoint, key = KEY_BYTES) => subscription(endpoint, key);
+    state.registration_at = registration;
+
+    const has_push = !options.tab_on_iphone;
+    const w = {
+        navigator: {
+            userAgent: options.user_agent || (options.tab_on_iphone || options.standalone ? SAFARI_IPHONE : CHROME_MAC),
+            maxTouchPoints: options.touch_points || 0,
+            serviceWorker: has_push ? {
+                getRegistration: () => Promise.resolve(state.registration),
+                register(url, register_options) {
+                    state.registered.push({ url, scope: register_options.scope });
+                    state.registration = registration(url);
+                    return Promise.resolve(state.registration);
+                },
+                addEventListener() {},
+                startMessages() {},
+            } : undefined,
+        },
+        Notification: has_push ? {
+            get permission() { return state.permission; },
+            requestPermission() {
+                state.asked += 1;
+                if (state.permission == 'default') state.permission = state.answer;
+                return Promise.resolve(state.permission);
+            },
+        } : undefined,
+        PushManager: has_push ? function PushManager() {} : undefined,
+        matchMedia: query => ({ matches: !!options.standalone && query.indexOf('standalone') >= 0 }),
+        localStorage: {
+            getItem: key => (state.storage.has(key) ? state.storage.get(key) : null),
+            setItem: (key, value) => state.storage.set(key, String(value)),
+            removeItem: key => state.storage.delete(key),
+        },
+        location: { href: ORIGIN + '/', origin: ORIGIN },
+        URL,
+        atob: text => Buffer.from(text, 'base64').toString('binary'),
+        crypto: { randomUUID: () => 'device-' + (state.device_ids += 1) },
+        setTimeout: (fn, ms) => state.timers.push({ fn, ms }),
+        addEventListener() {},
+    };
+    return { w, state };
+}
+
+// web_push.test.js: a site from the feed list, a Backbone model's get and set.
+function site(id, notification_types) {
+    const feed = { id, attributes: { feed_title: 'Site ' + id, notification_types: notification_types.slice() } };
+    feed.get = key => feed.attributes[key];
+    feed.set = (key, value) => { feed.attributes[key] = value; };
+    return feed;
+}
+
+// web_push.test.js: one page load in the browser b, signed in as options.user_id (23). options.available is whether
+// the server offers Web Push; options.answers replaces the server's answer to a path ('hold' keeps it unanswered).
+function page(b, options = {}) {
+    const requests = [];
+    const held = [];
+    const shown = [];
+    const opened = [];
+    const answers = Object.assign({
+        '/notifications/web_push': () => ({ answer: { code: 1, available: !!options.available, public_key: options.available ? KEY : undefined } }),
+        '/notifications/device': data => ({ answer: { code: 1, device: { device_id: data.device_id, push_kind: data.push ? 'web' : 'none' } } }),
+        '/notifications/device/forget': () => ({ answer: { code: 1 } }),
+        '/notifications/classifiers/': () => ({ answer: { classifier_notifications: options.classifier_notifications || {} } }),
+    }, options.answers || {});
+    const feeds = options.feeds || [site(285, options.web_on === false ? [] : ['web'])];
+    const chain = new Proxy(function () {}, {
+        get: (target, key) => (key === 'length' ? 0 : chain),
+        apply: () => chain,
+    });
+    const note = {
+        value: '',
+        hidden: true,
+        text(value) { this.value = value; return this; },
+        addClass() { this.hidden = true; return this; },
+        toggleClass(name, on) { this.hidden = on; return this; },
+    };
+    const context = vm.createContext({
+        window: b.w,
+        console: { log() {} },
+        NEWSBLUR: {
+            Views: { ClassifierNotificationPopover: { CHANNEL_ICONS: {} } },
+            Globals: { is_authenticated: true, user_id: options.user_id || 23 },
+            assets: {
+                feeds,
+                get_feed: id => feeds.find(feed => String(feed.id) === String(id)),
+                set_notifications_for_feed() {},
+                make_request(url, data, callback, error_callback, request_options) {
+                    requests.push({ url, data: JSON.parse(JSON.stringify(data)), method: (request_options && request_options.request_type) || 'POST' });
+                    const answer = answers[url] ? answers[url](data) : { failure: { status: 404 } };
+                    if (answer === 'hold') return held.push({ url, callback });
+                    Promise.resolve().then(() => (answer.answer ? callback(answer.answer) : error_callback(answer.failure)));
+                },
+            },
+            reader: { open_feed: (feed_id, open_options) => opened.push({ feed_id, open_options }), make_feed_title_in_stories() {} },
+        },
+        Backbone: {
+            Router: { extend: methods => methods },
+            View: { extend: (methods, statics) => Object.assign(function () {}, statics, { prototype: methods }) },
+        },
+        jQuery: Object.assign(() => chain, { favicon_image_url: () => '/icon.png' }),
+        Push: { create: (title, push_options) => shown.push({ title, body: push_options.body }) },
+        gettext: text => text,
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+    });
+    context.$ = context.jQuery;
+    ['media/js/vendor/underscore-1.4.3.js', 'media/js/vendor/underscore.string.js',
+        'media/js/newsblur/reader/reader.js', 'media/js/newsblur/views/feed_notification_view.js',
+        'media/js/newsblur/reader/reader_web_push.js'].forEach(file => vm.runInContext(repo_file(file), context));
+    const NEWSBLUR = context.NEWSBLUR;
+    const View = NEWSBLUR.Views.FeedNotificationView;
+    // web_push.test.js: the site's notification control as drawn, its sentence under it the one element looked at.
+    const control = feed => Object.assign(Object.create(View.prototype), {
+        model: feed,
+        options: {},
+        $: selector => (selector == '.NB-feed-notification-web-note' ? note : chain),
+    });
+    const reader = Object.create(NEWSBLUR.Reader);
+    const reports = () => requests.filter(request => request.url == '/notifications/device');
+    const answer_held = () => held.splice(0).forEach(request => request.callback({ code: 1 }));
+    return { NEWSBLUR, web_push: NEWSBLUR.web_push, requests, reports, held, answer_held, shown, opened, feeds, note, control, reader };
+}
+
+test('a page load reports the browser once, and the next load sends nothing until something changes or a day passes', async function () {
+    const b = browser({ permission: 'default' });
+    const first = page(b);
+    await first.web_push.start();
+    assert.deepEqual(first.reports().map(request => request.data), [{
+        device_id: 'device-1', platform: 'web', permission: 'not_asked', push: '', name: 'Chrome on macOS',
+    }]);
+
+    const second = page(b);
+    await second.web_push.start();
+    assert.equal(second.reports().length, 0, 'nothing changed within a day');
+
+    b.state.permission = 'denied';
+    const third = page(b);
+    await third.web_push.start();
+    assert.deepEqual(third.reports().map(request => request.data.permission), ['denied']);
+
+    const record = JSON.parse(b.state.storage.get('NB:notification_device_report'));
+    b.state.storage.set('NB:notification_device_report', JSON.stringify(Object.assign(record, { date: record.date - DAY })));
+    const fourth = page(b);
+    await fourth.web_push.start();
+    assert.equal(fourth.reports().length, 1, 'a day later the same report goes again');
+});
+
+test("an older server's 404 to the report is not asked again on the next page load", async function () {
+    const b = browser({ permission: 'granted' });
+    const first = page(b, { answers: { '/notifications/device': () => ({ failure: { status: 404 } }) } });
+    await first.web_push.start();
+    assert.equal(first.reports().length, 1);
+
+    const second = page(b, { answers: { '/notifications/device': () => ({ failure: { status: 404 } }) } });
+    await second.web_push.start();
+    assert.equal(second.reports().length, 0);
+});
+
+test('a subscription the browser changed is reported on the next page load', async function () {
+    const b = browser({ permission: 'granted' });
+    b.state.registration = b.state.registration_at('/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur');
+    b.state.subscription = b.state.subscription_at('https://push.example/first');
+    const first = page(b, { available: true });
+    await first.web_push.start();
+    assert.match(first.reports()[0].data.push, /push\.example\/first/);
+
+    b.state.subscription = b.state.subscription_at('https://push.example/renewed');
+    const second = page(b, { available: true });
+    await second.web_push.start();
+    assert.equal(second.reports().length, 1);
+    assert.match(second.reports()[0].data.push, /push\.example\/renewed/);
+    assert.equal(b.state.subscribed.length, 0, 'the browser already held one, so none was made');
+});
+
+test('a page load never asks for permission or subscribes before the reader allows notifications', async function () {
+    for (const permission of ['default', 'denied']) {
+        const b = browser({ permission });
+        const loaded = page(b, { available: true });
+        await loaded.web_push.start();
+        assert.equal(b.state.asked, 0, permission);
+        assert.equal(b.state.subscribed.length, 0, permission);
+        assert.equal(loaded.reports()[0].data.push, '', permission);
+    }
+});
+
+test('turning on Web asks in the click, registers the worker for /push/, subscribes with the server key and reports it', async function () {
+    const b = browser({ permission: 'default', answer: 'granted' });
+    const loaded = page(b, { available: true, web_on: false });
+    await loaded.web_push.start();
+    const feed = loaded.feeds[0];
+    const asked_before_click = b.state.asked;
+
+    loaded.control(feed).toggle_web();
+    assert.equal(b.state.asked, asked_before_click + 1, 'asked within the click, before any answer came back');
+    await settle();
+
+    assert.deepEqual(b.state.registered, [{ url: '/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur', scope: '/push/' }]);
+    assert.equal(b.state.subscribed.length, 1);
+    assert.equal(b.state.subscribed[0].userVisibleOnly, true);
+    assert.deepEqual(Buffer.from(b.state.subscribed[0].applicationServerKey), KEY_BYTES);
+    const last = loaded.reports().at(-1).data;
+    assert.equal(last.permission, 'allowed');
+    assert.deepEqual(JSON.parse(last.push).endpoint, 'https://push.example/1');
+    assert.equal(loaded.note.hidden, true, 'nothing to say under the control');
+});
+
+test('a browser that blocks notifications keeps Web on, is not asked, and the control says why in one line', async function () {
+    const b = browser({ permission: 'denied' });
+    const loaded = page(b, { available: true, web_on: false });
+    await loaded.web_push.start();
+    const feed = loaded.feeds[0];
+
+    loaded.control(feed).toggle_web();
+    await settle();
+    assert.deepEqual(feed.get('notification_types'), ['web']);
+    assert.equal(b.state.asked, 0);
+    assert.equal(b.state.subscribed.length, 0);
+    assert.equal(loaded.note.hidden, false);
+    assert.equal(loaded.note.value, "This browser is blocking notifications. Allow them for NewsBlur in the browser's settings to get them when NewsBlur is closed.");
+
+    loaded.control(feed).toggle_web();
+    await settle();
+    assert.equal(loaded.note.hidden, true, 'turning Web off takes the line away');
+});
+
+test('Safari in a tab on an iPhone is told how to add NewsBlur to the Home Screen and tries nothing; the Home Screen app subscribes as any browser', async function () {
+    const home_screen_line = 'To get notifications on this iPhone or iPad, add NewsBlur to your Home Screen: tap Share, then Add to Home Screen, and open NewsBlur from there.';
+
+    const tab = browser({ tab_on_iphone: true });
+    const in_tab = page(tab, { available: true, web_on: false });
+    await in_tab.web_push.start();
+    in_tab.control(in_tab.feeds[0]).toggle_web();
+    await settle();
+    assert.equal(in_tab.note.value, home_screen_line);
+    assert.equal(in_tab.note.hidden, false);
+    assert.deepEqual(in_tab.reports().map(request => request.data.permission), ['unknown']);
+    assert.deepEqual(in_tab.requests.map(request => request.url).filter(url => url != '/notifications/feed/'),
+        ['/notifications/web_push', '/notifications/device']);
+
+    const app = browser({ standalone: true, permission: 'default', answer: 'granted' });
+    const in_app = page(app, { available: true, web_on: false });
+    await in_app.web_push.start();
+    in_app.control(in_app.feeds[0]).toggle_web();
+    await settle();
+    assert.equal(in_app.note.value, '');
+    assert.equal(app.state.asked, 1);
+    assert.equal(app.state.subscribed.length, 1);
+    assert.equal(JSON.parse(in_app.reports().at(-1).data.push).endpoint, 'https://push.example/1');
+});
+
+test('turning Web off on the last site ends the subscription and reports the browser without one, unless a classifier notification still uses Web', async function () {
+    const b = browser({ permission: 'granted' });
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.subscribed.length, 1, 'a site on Web and notifications allowed: subscribed on load');
+
+    const kept = page(b, { available: true, classifier_notifications: { 'title:x': { notification_types: ['web'] } } });
+    await kept.web_push.start();
+    kept.control(kept.feeds[0]).toggle_web();
+    await settle();
+    assert.equal(b.state.unsubscribed, 0, 'a classifier notification still goes to this browser');
+
+    const ended = page(b, { available: true });
+    await ended.web_push.start();
+    ended.control(ended.feeds[0]).toggle_web();
+    await settle();
+    assert.equal(b.state.unsubscribed, 1);
+    assert.equal(ended.reports().at(-1).data.push, '');
+});
+
+test('a tab stays silent for a story its service worker shows', async function () {
+    const b = browser({ permission: 'granted' });
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.subscribed.length, 1);
+
+    loaded.reader.push_notification('285:abc123', 'A story');
+    loaded.reader.push_notification('285:abc124', '3 new stories');
+    assert.deepEqual(loaded.shown, []);
+});
+
+test('a tab in a browser without a subscription the server took shows the story itself', async function () {
+    const refused = browser({ permission: 'granted' });
+    const loaded = page(refused, {
+        available: true,
+        answers: { '/notifications/device': () => ({ failure: { code: -1, reason: 'invalid_push' } }) },
+    });
+    await loaded.web_push.start();
+    loaded.reader.push_notification('285:abc123', 'A story');
+    assert.deepEqual(loaded.shown, [{ title: 'Site 285', body: 'A story' }]);
+
+    const unoffered = browser({ permission: 'granted' });
+    const older = page(unoffered, { available: false });
+    await older.web_push.start();
+    older.reader.push_notification('285:abc123', 'A story');
+    assert.deepEqual(older.shown, [{ title: 'Site 285', body: 'A story' }]);
+});
+
+test('a different account signed in to the browser gives the worker its own id', async function () {
+    const b = browser({ permission: 'granted' });
+    await page(b, { available: true, user_id: 23 }).web_push.start();
+    await page(b, { available: true, user_id: 23 }).web_push.start();
+    await page(b, { available: true, user_id: 31 }).web_push.start();
+    assert.deepEqual(b.state.registered.map(registered => registered.url), [
+        '/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur',
+        '/push_worker.js?user_id=31&plain=New%20stories%20on%20NewsBlur',
+    ]);
+});
+
+test('signing out forgets the browser before the login is cleared, and names it in the sign out', async function () {
+    const b = browser({ permission: 'granted' });
+    const loaded = page(b, { available: true, answers: { '/notifications/device/forget': () => 'hold' } });
+    await loaded.web_push.start();
+    assert.equal(b.state.subscribed.length, 1);
+
+    loaded.reader.logout();
+    await settle();
+    assert.deepEqual(loaded.requests.filter(request => request.url == '/notifications/device/forget').map(request => request.data),
+        [{ device_id: 'device-1' }]);
+    assert.equal(b.w.location.href, ORIGIN + '/', 'still signed in while the forget is out');
+    assert.equal(b.state.unsubscribed, 1);
+    assert.equal(b.state.unregistered, 1);
+
+    loaded.answer_held();
+    await settle();
+    assert.equal(b.w.location.href, '/reader/logout?device_id=device-1');
+    assert.equal(b.state.storage.has('NB:notification_device_report'), false, 'the next sign in reports anew');
+});
+
+test('a click from the worker opens its site at its story in this tab, and a summary opens the site', function () {
+    const loaded = page(browser({ permission: 'granted' }));
+    loaded.web_push.heard_worker({ data: { type: 'nb_push_open', feed_id: 285, story_hash: '285:abc123' } });
+    loaded.web_push.heard_worker({ data: { type: 'nb_push_open', feed_id: 285, story_hash: null } });
+    assert.deepEqual(JSON.parse(JSON.stringify(loaded.opened)), [
+        { feed_id: 285, open_options: { story_id: '285:abc123' } },
+        { feed_id: 285, open_options: {} },
+    ]);
+});
+
+// web_push.test.js: the service worker, with the browser's events. A window is an open NewsBlur tab; one that is the
+// reader answers the worker's question (reader_web_push.js heard_worker).
+function service_worker(options = {}) {
+    const listeners = {};
+    const shown = [];
+    const fetched = [];
+    const opened_windows = [];
+    const subscribed = [];
+    const order = [];
+    let release = null;
+    const self = {
+        location: { search: 'search' in options ? options.search : '?user_id=23&plain=Nouvelles%20histoires', origin: ORIGIN },
+        addEventListener: (type, listener) => { listeners[type] = (listeners[type] || []).concat([listener]); },
+        skipWaiting() {},
+        registration: {
+            showNotification(title, notification_options) {
+                order.push('show');
+                shown.push({ title, options: JSON.parse(JSON.stringify(notification_options)) });
+                if (!options.hold_show) return Promise.resolve();
+                return new Promise(resolve => { release = () => { order.push('shown'); resolve(); }; });
+            },
+            pushManager: { subscribe: subscribe_options => { subscribed.push(subscribe_options); return Promise.resolve({}); } },
+        },
+        clients: {
+            matchAll: () => Promise.resolve(options.windows || []),
+            openWindow: url => { opened_windows.push(url); return Promise.resolve(null); },
+        },
+    };
+    function MessageChannel() {
+        const port1 = { onmessage: null };
+        this.port1 = port1;
+        this.port2 = { postMessage: data => Promise.resolve().then(() => port1.onmessage && port1.onmessage({ data })) };
+    }
+    const context = vm.createContext({
+        self,
+        URLSearchParams,
+        MessageChannel,
+        setTimeout,
+        fetch: (url, init) => { order.push('ack'); fetched.push({ url, init }); return Promise.resolve({ ok: true }); },
+    });
+    vm.runInContext(repo_file('media/js/newsblur/push_worker.js'), context);
+    context.NB_PUSH_WORKER.READER_WAIT = 20;
+    const dispatch = (type, event) => {
+        const waits = [];
+        event.waitUntil = promise => waits.push(promise);
+        (listeners[type] || []).forEach(listener => listener(event));
+        return Promise.all(waits);
+    };
+    const push = payload => dispatch('push', { data: payload === undefined ? null : { json: () => (typeof payload == 'string' ? JSON.parse(payload) : payload) } });
+    return { listeners, shown, fetched, opened_windows, subscribed, order, dispatch, push, release: () => release() };
+}
+
+function news_window(options = {}) {
+    const window_client = {
+        focused: !!options.focused,
+        visibilityState: options.focused ? 'visible' : 'hidden',
+        messages: [],
+        focus_count: 0,
+        postMessage(data, ports) {
+            this.messages.push(data);
+            if (data.type == 'nb_push_ping' && options.reader) ports[0].postMessage({ reader: true });
+        },
+        focus() {
+            this.focus_count += 1;
+            return Promise.resolve(this);
+        },
+    };
+    return window_client;
+}
+
+test('the worker shows a story as its site over its body, tagged with the story', async function () {
+    const worker = service_worker();
+    await worker.push({ type: 'story', story_hash: '285:abc123', story_feed_id: 285, user_id: 23, title: 'Site 285', body: 'A story\n※ Its text', icon: 'https://www.newsblur.com/rss_feeds/icon/285' });
+    assert.deepEqual(worker.shown, [{
+        title: 'Site 285',
+        options: { body: 'A story\n※ Its text', icon: 'https://www.newsblur.com/rss_feeds/icon/285', tag: '285:abc123', data: { kind: 'story', feed_id: 285, story_hash: '285:abc123' } },
+    }]);
+});
+
+test("the worker shows nothing of another account's story or summary, only its plain sentence", async function () {
+    const worker = service_worker();
+    await worker.push({ type: 'story', story_hash: '285:abc123', story_feed_id: 285, user_id: 99, title: 'Their site', body: 'Their story' });
+    await worker.push({ type: 'summary', story_hash: '285:abc123', story_feed_id: 285, user_id: 99, count: 3, title: 'Their site', body: '3 new stories' });
+    assert.deepEqual(worker.shown.map(shown => shown.title), ['Nouvelles histoires', 'Nouvelles histoires']);
+    assert.deepEqual(worker.shown.map(shown => shown.options.body), [undefined, undefined]);
+    assert.deepEqual(worker.shown.map(shown => shown.options.tag), [undefined, undefined]);
+});
+
+test('every push shows a notification, one with no data or one the worker does not know included', async function () {
+    const worker = service_worker({ search: '' });
+    await worker.push(undefined);
+    await worker.push({ type: 'something_new' });
+    await worker.dispatch('push', { data: { json: () => { throw new SyntaxError('not JSON'); } } });
+    assert.deepEqual(worker.shown.map(shown => shown.title), ['New stories on NewsBlur', 'New stories on NewsBlur', 'New stories on NewsBlur']);
+});
+
+test('the worker acknowledges a test at its own origin, and only once it is shown', async function () {
+    const worker = service_worker({ hold_show: true });
+    const pushed = worker.push({ type: 'test', test_id: 't1', device_id: 'device-1', ack: 'signed', ack_url: 'https://elsewhere.example/notifications/test_ack', title: 'Test notification', body: 'If you can read this, notifications reach this device.' });
+    await settle();
+    assert.deepEqual(worker.fetched, [], 'nothing sent while the notification is not shown yet');
+    worker.release();
+    await pushed;
+    assert.deepEqual(worker.order, ['show', 'shown', 'ack']);
+    assert.equal(worker.shown[0].title, 'Test notification');
+    assert.equal(worker.fetched[0].url, ORIGIN + '/notifications/test_ack');
+    assert.equal(worker.fetched[0].init.method, 'POST');
+    assert.equal(worker.fetched[0].init.body, 'test_id=t1&device_id=device-1&ack=signed&shown=true');
+});
+
+test('a click opens a story at its site and a summary at the site, in a new tab when no reader is open', async function () {
+    const worker = service_worker({ windows: [news_window({ reader: false })] });
+    await worker.dispatch('notificationclick', { notification: { data: { kind: 'story', feed_id: 285, story_hash: '285:abc123' }, close() {} } });
+    await worker.dispatch('notificationclick', { notification: { data: { kind: 'summary', feed_id: 285 }, close() {} } });
+    assert.deepEqual(worker.opened_windows, ['/site/285?story=285:abc123', '/site/285']);
+});
+
+test('a click with the reader open focuses it and tells it what to open, with no second tab', async function () {
+    const faq = news_window({ focused: true });
+    const reader = news_window({ reader: true });
+    const worker = service_worker({ windows: [faq, reader] });
+    await worker.dispatch('notificationclick', { notification: { data: { kind: 'story', feed_id: 285, story_hash: '285:abc123' }, close() {} } });
+    assert.deepEqual(worker.opened_windows, []);
+    assert.equal(reader.focus_count, 1);
+    assert.equal(faq.focus_count, 0);
+    assert.deepEqual(JSON.parse(JSON.stringify(reader.messages.at(-1))), { type: 'nb_push_open', feed_id: 285, story_hash: '285:abc123' });
+});
+
+test('the worker has no fetch handler, since it serves no page', function () {
+    const worker = service_worker();
+    assert.equal(worker.listeners.fetch, undefined);
+    assert.ok(worker.listeners.push && worker.listeners.notificationclick && worker.listeners.pushsubscriptionchange);
+});
+
+test('a subscription the push service ended is made again with the same key and every open page is told to report it', async function () {
+    const page_window = news_window({ reader: true });
+    const worker = service_worker({ windows: [page_window] });
+    const key = Uint8Array.from(KEY_BYTES).buffer;
+    await worker.dispatch('pushsubscriptionchange', { oldSubscription: { options: { applicationServerKey: key } }, newSubscription: null });
+    assert.equal(worker.subscribed.length, 1);
+    assert.equal(worker.subscribed[0].userVisibleOnly, true);
+    assert.equal(worker.subscribed[0].applicationServerKey, key);
+    assert.deepEqual(JSON.parse(JSON.stringify(page_window.messages)), [{ type: 'nb_push_report' }]);
+});

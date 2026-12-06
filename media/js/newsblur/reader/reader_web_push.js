@@ -1,0 +1,509 @@
+// reader_web_push.js: this browser as a notification device (apps/notifications/views.py device and forget_device).
+// It reports the browser once the feed list is drawn (feed_list_view.js), subscribes it to Web Push when the reader
+// turns on a site's Web channel (feed_notification_view.js toggle_web) and the server offers it, keeps the service
+// worker (push_worker.js, served at /push_worker.js) registered for the scope /push/, and forgets the browser on sign
+// out (reader.js logout). Bundled with the reader (newsblur_web/assets.yml takes js/newsblur/reader/*.js).
+//
+// An older server answers 404 to every step 10 route, which means nothing to do: nothing is shown and nothing retried.
+
+NEWSBLUR.WebPush = function (w) {
+    this.window = w;
+    this.started = false;
+    this.availability = null;
+    this.syncing = null;
+};
+
+_.extend(NEWSBLUR.WebPush, {
+
+    WORKER_URL: '/push_worker.js',
+    WORKER_SCOPE: '/push/',
+    DEVICE_ID_KEY: 'NB:notification_device_id',
+    REPORT_KEY: 'NB:notification_device_report',
+    // reader_web_push.js: a report the server took is not sent again for a day while nothing in it changes.
+    REPORT_EVERY: 24 * 60 * 60 * 1000,
+    // reader_web_push.js: the longest a sign out waits on the forget before it clears the login.
+    FORGET_WAIT: 3000,
+
+    blocked_line: function () {
+        return gettext("This browser is blocking notifications. Allow them for NewsBlur in the browser's settings to get them when NewsBlur is closed.");
+    },
+
+    home_screen_line: function () {
+        return gettext("To get notifications on this iPhone or iPad, add NewsBlur to your Home Screen: tap Share, then Add to Home Screen, and open NewsBlur from there.");
+    },
+
+    // reader_web_push.js: the worker's one sentence of its own, handed to it in its address (worker_url).
+    plain_line: function () {
+        return gettext("New stories on NewsBlur");
+    },
+
+    // reader_web_push.js: Notification.permission in the server's words. A browser with no notifications at all, such
+    // as Safari in a tab on an iPhone, cannot be asked.
+    permission_word: function (w) {
+        var permission = w.Notification && w.Notification.permission;
+        if (permission == 'granted') return 'allowed';
+        if (permission == 'denied') return 'denied';
+        if (permission == 'default') return 'not_asked';
+        return 'unknown';
+    },
+
+    // reader_web_push.js: an iPhone or iPad. Safari on an iPad asks for desktop sites as a Mac, and only its touch
+    // screen tells.
+    is_apple_touch: function (w) {
+        var navigator = w.navigator || {};
+        var agent = navigator.userAgent || '';
+        return /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+    },
+
+    is_home_screen_app: function (w) {
+        var standalone = !!(w.matchMedia && w.matchMedia('(display-mode: standalone)').matches);
+        return standalone || !!(w.navigator && w.navigator.standalone === true);
+    },
+
+    // reader_web_push.js: an iPhone or iPad gets Web Push only in NewsBlur added to its Home Screen.
+    needs_home_screen: function (w) {
+        return NEWSBLUR.WebPush.is_apple_touch(w) && !NEWSBLUR.WebPush.is_home_screen_app(w);
+    },
+
+    can_subscribe: function (w) {
+        return !!(w.Notification && w.PushManager && w.navigator && w.navigator.serviceWorker) &&
+            !NEWSBLUR.WebPush.needs_home_screen(w);
+    },
+
+    // reader_web_push.js: a short name for the browser, such as "Chrome on macOS".
+    device_name: function (navigator) {
+        var agent = navigator.userAgent || '';
+        var browser = null;
+        var system = null;
+        if (/Edg(e|A|iOS)?\//.test(agent)) browser = "Edge";
+        else if (/OPR\/|Opera/.test(agent)) browser = "Opera";
+        else if (/SamsungBrowser\//.test(agent)) browser = "Samsung Internet";
+        else if (/Firefox\/|FxiOS\//.test(agent)) browser = "Firefox";
+        else if (/Chrome\/|CriOS\//.test(agent)) browser = "Chrome";
+        else if (/Safari\//.test(agent)) browser = "Safari";
+
+        if (/iPhone|iPod/.test(agent)) system = "iPhone";
+        else if (/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) system = "iPad";
+        else if (/Android/.test(agent)) system = "Android";
+        else if (/CrOS/.test(agent)) system = "ChromeOS";
+        else if (/Windows/.test(agent)) system = "Windows";
+        else if (/Macintosh|Mac OS X/.test(agent)) system = "macOS";
+        else if (/Linux/.test(agent)) system = "Linux";
+
+        browser = browser || gettext("Web browser");
+        if (!system) return browser;
+        return interpolate(gettext("%(browser)s on %(system)s"), { browser: browser, system: system }, true);
+    },
+
+    // reader_web_push.js: whether any site has its Web channel on, from the feed list.
+    wants_push: function (feeds) {
+        var models = (feeds && feeds.models) || feeds || [];
+        return _.any(models, function (feed) {
+            return _.contains(feed.get('notification_types'), 'web');
+        });
+    },
+
+    fingerprint: function (user_id, fields) {
+        return JSON.stringify([String(user_id), fields.device_id, fields.platform, fields.permission, fields.push, fields.name]);
+    },
+
+    // reader_web_push.js: a report goes when nothing was reported for this account, when anything in it changed, or
+    // when the last went a day ago.
+    should_report: function (last, user_id, fields, now) {
+        if (!last || last.fingerprint != NEWSBLUR.WebPush.fingerprint(user_id, fields)) return true;
+        return !(now - last.date < NEWSBLUR.WebPush.REPORT_EVERY);
+    },
+
+    // reader_web_push.js: the service worker shows a story or summary in this browser when the server last took a
+    // subscription from it for this account and the browser still allows notifications. Then an open tab shows none.
+    worker_shows: function (last, user_id, permission) {
+        return !!last && String(last.user_id) === String(user_id) && last.push_kind == 'web' && permission == 'allowed';
+    },
+
+    worker_url: function (user_id, plain) {
+        return NEWSBLUR.WebPush.WORKER_URL + '?user_id=' + encodeURIComponent(user_id) + '&plain=' + encodeURIComponent(plain);
+    },
+
+    // reader_web_push.js: the server's key, base64url without padding, as the bytes subscribe takes.
+    key_bytes: function (key, w) {
+        var base64 = String(key).replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        var raw = w.atob(base64);
+        var bytes = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        return bytes;
+    },
+
+    // reader_web_push.js: whether a subscription was made with the server's key. One made with another key, before
+    // the server changed its key, cannot be sent to. A browser that does not say which key keeps its subscription.
+    same_key: function (subscription, key, w) {
+        var held = subscription.options && subscription.options.applicationServerKey;
+        if (!held) return true;
+        var bytes = new Uint8Array(held);
+        var wanted = NEWSBLUR.WebPush.key_bytes(key, w);
+        if (bytes.length != wanted.length) return false;
+        for (var i = 0; i < bytes.length; i++) {
+            if (bytes[i] != wanted[i]) return false;
+        }
+        return true;
+    },
+
+    // reader_web_push.js: the browser's answer to the question. Older Safari answers only through the callback.
+    ask_permission: function (w) {
+        return new Promise(function (resolve) {
+            var answered = function (permission) {
+                resolve(permission || w.Notification.permission);
+            };
+            var asked = w.Notification.requestPermission(answered);
+            if (asked && asked.then) asked.then(answered, function () { answered(); });
+        });
+    },
+
+    make_device_id: function (w) {
+        if (w.crypto && w.crypto.randomUUID) return w.crypto.randomUUID();
+        var bytes = new Uint8Array(16);
+        var hex = '';
+        w.crypto.getRandomValues(bytes);
+        for (var i = 0; i < bytes.length; i++) hex += (bytes[i] + 0x100).toString(16).slice(1);
+        return hex;
+    }
+});
+
+_.extend(NEWSBLUR.WebPush.prototype, {
+
+    // reader_web_push.js: once per page, signed in, after the feed list is drawn (feed_list_view.js).
+    start: function () {
+        if (this.started || !NEWSBLUR.Globals.is_authenticated) return Promise.resolve();
+        this.started = true;
+        this.listen_to_worker();
+        this.listen_to_permission();
+        return this.sync();
+    },
+
+    storage: function () {
+        try {
+            return this.window.localStorage || null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    // reader_web_push.js: one id for this browser profile, made the first time and kept. Without storage the browser
+    // is not reported, since each page would be another device.
+    device_id: function (make) {
+        var storage = this.storage();
+        if (!storage) return null;
+        try {
+            var device_id = storage.getItem(NEWSBLUR.WebPush.DEVICE_ID_KEY);
+            if (!device_id && make) {
+                device_id = NEWSBLUR.WebPush.make_device_id(this.window);
+                storage.setItem(NEWSBLUR.WebPush.DEVICE_ID_KEY, device_id);
+            }
+            return device_id || null;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    last_report: function () {
+        var storage = this.storage();
+        try {
+            return storage && JSON.parse(storage.getItem(NEWSBLUR.WebPush.REPORT_KEY) || 'null');
+        } catch (e) {
+            return null;
+        }
+    },
+
+    keep_report: function (record) {
+        var storage = this.storage();
+        try {
+            if (!storage) return;
+            if (record) storage.setItem(NEWSBLUR.WebPush.REPORT_KEY, JSON.stringify(record));
+            else storage.removeItem(NEWSBLUR.WebPush.REPORT_KEY);
+        } catch (e) {
+            return;
+        }
+    },
+
+    // reader.js push_notification: whether the service worker shows this browser's stories, so the tab does not.
+    worker_shows: function () {
+        var WebPush = NEWSBLUR.WebPush;
+        return WebPush.worker_shows(this.last_report(), NEWSBLUR.Globals.user_id, WebPush.permission_word(this.window));
+    },
+
+    // reader_web_push.js: one request through the page's own (assetmodel.js make_request), never retried, that always
+    // settles: with the server's answer, or with what refused it (code -1) or failed it (the request, with its status).
+    request: function (url, data, request_type) {
+        return new Promise(function (resolve) {
+            NEWSBLUR.assets.make_request(url, data, function (answer) {
+                resolve({ answer: answer || {} });
+            }, function (failure) {
+                resolve({ failure: failure || {} });
+            }, {
+                request_type: request_type || 'POST',
+                ajax_group: 'rapid',
+                retry: false,
+                on_abandon: function () { resolve({ failure: {} }); }
+            });
+        });
+    },
+
+    // reader_web_push.js: GET /notifications/web_push, once a page. A 404, a refusal or a failure is no Web Push.
+    check_available: function () {
+        if (!this.availability) {
+            this.availability = this.request('/notifications/web_push', {}, 'GET').then(function (result) {
+                var answer = result.answer || {};
+                var available = !!(answer.available && answer.public_key);
+                return { available: available, public_key: available ? answer.public_key : null };
+            });
+        }
+        return this.availability;
+    },
+
+    // reader_web_push.js: reports run one after another, each reading what the last one kept.
+    sync: function (options) {
+        var run = _.bind(this.sync_now, this, options || {});
+        this.syncing = (this.syncing || Promise.resolve()).then(run, run);
+        return this.syncing;
+    },
+
+    // reader_web_push.js: what this browser is now, reported when it changed. With Web Push offered, notifications
+    // allowed and a site on the Web channel (or options.make, the reader's click), a missing subscription is made;
+    // one the browser already holds is reported whatever the sites say.
+    sync_now: function (options) {
+        var self = this;
+        var WebPush = NEWSBLUR.WebPush;
+        var w = this.window;
+        var user_id = NEWSBLUR.Globals.user_id;
+        if (!NEWSBLUR.Globals.is_authenticated) return Promise.resolve();
+        var device_id = this.device_id(true);
+        if (!device_id) return Promise.resolve();
+
+        return this.check_available().then(function (available) {
+            var permission = WebPush.permission_word(w);
+            var make = permission == 'allowed' && (options.make || WebPush.wants_push(NEWSBLUR.assets.feeds));
+            return self.subscription(available, make).then(function (subscription) {
+                var push = '';
+                if (subscription && available.available && permission == 'allowed') {
+                    push = JSON.stringify(subscription.toJSON());
+                }
+                var fields = {
+                    device_id: device_id,
+                    platform: 'web',
+                    permission: permission,
+                    push: push,
+                    name: WebPush.device_name(w.navigator || {})
+                };
+                if (!WebPush.should_report(self.last_report(), user_id, fields, Date.now())) return;
+                return self.report(user_id, fields);
+            });
+        });
+    },
+
+    // reader_web_push.js: the browser's subscription for the scope /push/, or null. The worker is registered, or
+    // registered again when the account or the reader's language changed, only when there is a subscription to keep
+    // or one to make.
+    subscription: function (available, make) {
+        var self = this;
+        var WebPush = NEWSBLUR.WebPush;
+        var w = this.window;
+        if (!available.available || !WebPush.can_subscribe(w)) return Promise.resolve(null);
+
+        return w.navigator.serviceWorker.getRegistration(WebPush.WORKER_SCOPE).then(function (registration) {
+            if (!registration && !make) return null;
+            return self.register(registration).then(function (registration) {
+                return registration.pushManager.getSubscription().then(function (subscription) {
+                    if (subscription && WebPush.same_key(subscription, available.public_key, w)) return subscription;
+                    var ended = subscription ? subscription.unsubscribe() : Promise.resolve();
+                    if (!make) return ended.then(function () { return null; });
+                    return ended.then(function () {
+                        return registration.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: WebPush.key_bytes(available.public_key, w)
+                        });
+                    });
+                });
+            });
+        }).then(null, function () {
+            return null;
+        });
+    },
+
+    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, active.
+    register: function (registration) {
+        var WebPush = NEWSBLUR.WebPush;
+        var w = this.window;
+        var url = WebPush.worker_url(NEWSBLUR.Globals.user_id, WebPush.plain_line());
+        var worker = registration && (registration.active || registration.waiting || registration.installing);
+        if (worker && worker.scriptURL == new w.URL(url, w.location.href).href) return Promise.resolve(registration);
+        return w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE }).then(this.when_active);
+    },
+
+    when_active: function (registration) {
+        var worker = registration.installing || registration.waiting;
+        if (registration.active || !worker) return Promise.resolve(registration);
+        return new Promise(function (resolve) {
+            worker.addEventListener('statechange', function () {
+                if (worker.state == 'activated' || worker.state == 'redundant') resolve(registration);
+            });
+        });
+    },
+
+    // reader_web_push.js: POST /notifications/device. What the server took is kept, with the subscription it holds
+    // now. A refusal or an older server's 404 is kept as nothing pushed, so the next try is a day later; a request
+    // that failed is not kept, so the next page load tries again.
+    report: function (user_id, fields) {
+        var self = this;
+        var WebPush = NEWSBLUR.WebPush;
+        return this.request('/notifications/device', fields).then(function (result) {
+            var push_kind = null;
+            if (result.answer) push_kind = (result.answer.device && result.answer.device.push_kind) || 'none';
+            else if (result.failure.code < 0 || result.failure.status == 404) push_kind = 'none';
+            if (!push_kind) return;
+            self.keep_report({
+                user_id: user_id,
+                fingerprint: WebPush.fingerprint(user_id, fields),
+                date: Date.now(),
+                push_kind: push_kind
+            });
+        });
+    },
+
+    // feed_notification_view.js toggle_web: the reader turned a Web channel on, the click a browser needs before it
+    // asks. The question is asked here, in the click, whether or not the server offers Web Push, since the open tab's
+    // own notifications need it too. on_line gets the sentence the control shows under it, or ''.
+    turn_on: function (on_line) {
+        var self = this;
+        var WebPush = NEWSBLUR.WebPush;
+        var w = this.window;
+        on_line = on_line || function () {};
+        if (WebPush.needs_home_screen(w)) {
+            on_line(WebPush.home_screen_line());
+            return Promise.resolve();
+        }
+        if (!w.Notification) return Promise.resolve();
+
+        var permission = w.Notification.permission;
+        var asked = permission == 'default' ? WebPush.ask_permission(w) : Promise.resolve(permission);
+        return asked.then(function (permission) {
+            on_line(permission == 'denied' ? WebPush.blocked_line() : '');
+            return self.sync({ make: true });
+        });
+    },
+
+    // feed_notification_view.js toggle_web: the reader turned a site's Web channel off. With no site and no
+    // classifier notification left on it, the browser's subscription ends and the browser is reported without one.
+    turn_off: function () {
+        var self = this;
+        if (NEWSBLUR.WebPush.wants_push(NEWSBLUR.assets.feeds)) return Promise.resolve();
+        return this.classifiers_want_push().then(function (wanted) {
+            if (wanted) return;
+            return self.end_subscription().then(function () {
+                return self.sync();
+            });
+        });
+    },
+
+    // reader_web_push.js: whether a classifier notification is on the Web channel (apps/notifications/views.py
+    // get_classifier_notifications). Not knowing keeps the subscription.
+    classifiers_want_push: function () {
+        return this.request('/notifications/classifiers/', {}, 'GET').then(function (result) {
+            var notifications = result.answer && result.answer.classifier_notifications;
+            if (!notifications) return true;
+            return _.any(notifications, function (notification) {
+                return _.contains(notification.notification_types, 'web');
+            });
+        });
+    },
+
+    // reader_web_push.js: the registration for /push/, or null where there is none or no service worker.
+    registration: function () {
+        var container = this.window.navigator && this.window.navigator.serviceWorker;
+        if (!container) return Promise.resolve(null);
+        return container.getRegistration(NEWSBLUR.WebPush.WORKER_SCOPE).then(null, function () {
+            return null;
+        });
+    },
+
+    end_subscription: function () {
+        return this.registration().then(function (registration) {
+            if (!registration) return null;
+            return registration.pushManager.getSubscription().then(function (subscription) {
+                return subscription && subscription.unsubscribe();
+            });
+        }).then(null, function () {
+            return null;
+        });
+    },
+
+    // reader.js logout: before the login is cleared, the browser's subscription and worker are removed and the server
+    // forgets the browser. done(device_id) runs once both are through, or after FORGET_WAIT at most.
+    sign_out: function (done) {
+        var self = this;
+        var device_id = this.device_id(false);
+        var finished = false;
+        var finish = function () {
+            if (finished) return;
+            finished = true;
+            done(device_id);
+        };
+        this.keep_report(null);
+        if (!device_id) return finish();
+        this.window.setTimeout(finish, NEWSBLUR.WebPush.FORGET_WAIT);
+
+        var removed = this.end_subscription().then(function () {
+            return self.registration();
+        }).then(function (registration) {
+            return registration && registration.unregister();
+        }).then(null, function () {
+            return null;
+        });
+        var forgotten = this.request('/notifications/device/forget', { device_id: device_id });
+        Promise.all([removed, forgotten]).then(finish, finish);
+    },
+
+    // reader_web_push.js: what the worker says (push_worker.js): a click to open, a question whether this page is the
+    // reader, or a new subscription to report.
+    listen_to_worker: function () {
+        var container = this.window.navigator && this.window.navigator.serviceWorker;
+        if (!container || !container.addEventListener) return;
+        container.addEventListener('message', _.bind(this.heard_worker, this));
+        if (container.startMessages) container.startMessages();
+    },
+
+    heard_worker: function (event) {
+        var data = (event && event.data) || {};
+        if (data.type == 'nb_push_ping') {
+            if (event.ports && event.ports[0]) event.ports[0].postMessage({ reader: true });
+        } else if (data.type == 'nb_push_open') {
+            this.open_from_worker(data);
+        } else if (data.type == 'nb_push_report') {
+            this.sync();
+        }
+    },
+
+    // reader_web_push.js: a notification clicked with this tab open: its site, at its story when it names one.
+    open_from_worker: function (data) {
+        var feed_id = parseInt(data.feed_id, 10);
+        if (!feed_id) return;
+        var options = {};
+        if (typeof data.story_hash == 'string' && /^\d+:\w+$/.test(data.story_hash)) options.story_id = data.story_hash;
+        NEWSBLUR.reader.open_feed(feed_id, options);
+    },
+
+    // reader_web_push.js: a browser that tells when its permission changes is reported then.
+    listen_to_permission: function () {
+        var self = this;
+        var permissions = this.window.navigator && this.window.navigator.permissions;
+        if (!permissions || !permissions.query) return;
+        try {
+            permissions.query({ name: 'notifications' }).then(function (status) {
+                status.onchange = function () { self.sync(); };
+            }, function () {});
+        } catch (e) {
+            return;
+        }
+    }
+});
+
+NEWSBLUR.web_push = new NEWSBLUR.WebPush(window);

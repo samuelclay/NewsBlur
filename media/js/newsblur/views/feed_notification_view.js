@@ -51,6 +51,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
                 </ul>\
                 <div class="NB-feed-notification-frequency-note <% if (!frequency_note) { %>NB-hidden<% } %>"><%- frequency_note %></div>\
             </div>\
+            <div class="NB-feed-notification-web-note NB-hidden" role="status"></div>\
         </div>\
         ', {
             feed: feed,
@@ -111,6 +112,25 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     toggle_web: function () {
         this.toggle_type('web');
+        this.follow_web_channel();
+    },
+
+    // feed_notification_view.js: turning Web on is the click a browser needs before it asks to show notifications, so
+    // this browser subscribes from it (reader_web_push.js turn_on), and the control shows the sentence that answers:
+    // the browser blocks them, or an iPhone or iPad gets them only from the Home Screen. Turning it off on the last
+    // site ends the browser's subscription (turn_off).
+    follow_web_channel: function () {
+        var feed = this.model;
+        var $note = this.$('.NB-feed-notification-web-note');
+        var is_web = function () { return _.contains(feed.get('notification_types'), 'web'); };
+        $note.text('').addClass('NB-hidden');
+        if (!NEWSBLUR.web_push) return;
+        if (!is_web()) return NEWSBLUR.web_push.turn_off();
+
+        return NEWSBLUR.web_push.turn_on(function (line) {
+            if (!is_web()) return;
+            $note.text(line).toggleClass('NB-hidden', !line);
+        });
     },
 
     toggle_type: function (type) {

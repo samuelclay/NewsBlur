@@ -24582,6 +24582,39 @@ h5.NB-classifier-section-header {
     white-space: nowrap;
 }
 
+/* reader.css: the sentence under a site's channels when turning on Web could not subscribe this browser
+ * (feed_notification_view.js follow_web_channel): the browser blocks notifications, or an iPhone or iPad gets them only
+ * from the Home Screen. It takes How often's muted grey. */
+.NB-feed-notification .NB-feed-notification-web-note {
+    clear: both;
+    margin-left: auto;
+    max-width: 420px;
+    padding: 6px 12px 0 0;
+    color: #A0A0A0;
+    font-size: 10px;
+    text-align: end;
+}
+
+.NB-feed-notification .NB-feed-notification-web-note.NB-hidden {
+    display: none;
+}
+
+/* reader.css: in a popover the sentence starts at its edge and takes its width without widening one that takes the
+ * width of what is in it (the trainer's, reader_classifier.js show_notification_popover). */
+.NB-feedbar-options-notifications .NB-feed-notification .NB-feed-notification-web-note,
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-web-note {
+    width: 0;
+    min-width: 100%;
+    max-width: none;
+    margin-left: 0;
+    padding: 6px 0 0;
+    text-align: start;
+}
+
+.NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-web-note {
+    color: rgba(255, 255, 255, 0.55);
+}
+
 /* Feed notification group (feed + classifier notifications) */
 .NB-feed-notification-group {
     border-bottom: 1px solid #F0F0F0;
