@@ -803,7 +803,7 @@ final class AppDelegateHelperTests: XCTestCase {
 
     func test_localizedFeedFilterUsesMeasuredAllTitleAndFreedTwoButtonBudget() {
         let previousLanguage = defaults.object(forKey: NBLocalization.preferenceKey)
-        defaults.set("fr", forKey: NBLocalization.preferenceKey)
+        defaults.set("pl", forKey: NBLocalization.preferenceKey)
         defer {
             if let previousLanguage {
                 defaults.set(previousLanguage, forKey: NBLocalization.preferenceKey)
@@ -823,30 +823,43 @@ final class AppDelegateHelperTests: XCTestCase {
 
         let allTitle = NBLocalization.text("All")
         let firstWidth = max(55, (allTitle as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13)]).width + 24)
+        XCTAssertGreaterThan(firstWidth, 55, "Polish \"All\" (\(allTitle)) must exceed the 55pt minimum segment width")
         let baseWidth = firstWidth + 120
         let minControlWidth = ceil(34 * baseWidth / 40)
+        // Width where a 55pt floor (base 175 -> min 149) would keep Style, while the measured title hides it.
+        let floorThresholdWidth: CGFloat
+        if #available(iOS 27.0, *) {
+            floorThresholdWidth = 200 + 149
+        } else if #available(iOS 26.0, *) {
+            floorThresholdWidth = 217 + 149
+        } else {
+            floorThresholdWidth = 176 + 149
+        }
         let isStyleButton: (UIBarButtonItem) -> Bool = { $0.action == NSSelectorFromString("showFeedListStyle:") }
 
         // AppDelegateHelperTests.swift checks narrow 288pt (where hiding Style frees the 2-button width instead of
-        // subtracting 176pt for the absent Style button), SE 359pt, and a wide 430pt toolbar in a non-English locale.
-        for width: CGFloat in [288, 359, 374, 430, 288] {
+        // subtracting 176pt for the absent Style button), the 55pt-floor threshold width, and a wide 430pt bar.
+        for width: CGFloat in [288, 359, floorThresholdWidth, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
             let hasStyle = (toolbar.items ?? []).contains(where: isStyleButton)
+            if width == floorThresholdWidth {
+                XCTAssertFalse(hasStyle, "Longer localized title (\(allTitle)) must fold Style into the gear menu at \(width)pt")
+            }
             if #available(iOS 27.0, *) {
                 let expectStyle = width - 200 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
                 let available = width - (expectStyle ? 200 : 144)
                 XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
             } else if #available(iOS 26.0, *) {
                 let expectStyle = width - 217 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
                 let available = width - (expectStyle ? 217 : 128)
                 XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
             } else {
                 let expectStyle = width - 176 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
                 let available = width - (expectStyle ? 176 : 128)
                 XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
             }
