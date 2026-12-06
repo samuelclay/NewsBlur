@@ -532,6 +532,34 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 #endif
 
+- (CGFloat)resolvedFeedToolbarWidth {
+    CGFloat toolbarWidth = CGRectGetWidth(self.feedViewToolbar.bounds);
+    if (toolbarWidth <= 0) {
+        toolbarWidth = CGRectGetWidth(self.view.bounds);
+        if (self.appDelegate.detailViewController.isPhoneOrCompact) toolbarWidth -= 16;
+    }
+    return toolbarWidth;
+}
+
+// FeedsObjCViewController.m: require at least 141pt for the 4-way compact control (40 * 141 / 165 >= 34pt per
+// icon segment) before adding Style to the bottom bar; narrower sidebars still reach Style via the gear menu.
+- (BOOL)shouldShowFeedToolbarStyleButtonForWidth:(CGFloat)toolbarWidth {
+#if TARGET_OS_MACCATALYST
+    return NO;
+#else
+    if (toolbarWidth <= 0) return YES;
+    const CGFloat minCompactControlWidth = 141;
+    if (@available(iOS 27.0, *)) {
+        const CGFloat threeButtonChrome = 2 * 16 + 3 * 48 + 3 * 8;
+        return toolbarWidth - threeButtonChrome >= minCompactControlWidth;
+    }
+    if (@available(iOS 26.0, *)) {
+        return toolbarWidth - 217 >= minCompactControlWidth;
+    }
+    return YES;
+#endif
+}
+
 - (void)configureFeedToolbarItemsForOrientation:(UIInterfaceOrientation)orientation {
     if (!self.feedViewToolbar || !self.intelligenceControl || !self.addBarButton || !self.settingsBarButton) {
         return;
@@ -607,34 +635,42 @@ static BOOL NBBoolPreferenceValue(id value) {
     // so the feed list's Style button is in the window toolbar instead (ToolbarDelegate.swift).
     self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
 #else
+    BOOL showStyleButton = [self shouldShowFeedToolbarStyleButtonForWidth:[self resolvedFeedToolbarWidth]];
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m keeps toolbar controls in one native group on both iPhone and iPad.
         // Spacer items split them into separate glass groups whose gaps can overflow full filter labels.
-        self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton];
+        self.feedViewToolbar.items = showStyleButton
+            ? @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton]
+            : @[self.addBarButton, intelligenceItem, self.settingsBarButton];
         return;
     }
     if (@available(iOS 26.0, *)) {
-        // Fixed spaces give Style and settings a glass circle each, like the add button. Sharing one pill, or set
-        // off from the filter by a flexible space, iOS 26 fuses their glass with the filter's.
-        self.feedViewToolbar.items = @[
-            self.addBarButton,
-            makeFlexSpace(),
-            intelligenceItem,
-            [UIBarButtonItem fixedSpaceItemOfWidth:0],
-            self.styleBarButton,
-            [UIBarButtonItem fixedSpaceItemOfWidth:0],
-            self.settingsBarButton
-        ];
+        if (showStyleButton) {
+            // Fixed spaces give Style and settings a glass circle each, like the add button. Sharing one pill, or set
+            // off from the filter by a flexible space, iOS 26 fuses their glass with the filter's.
+            self.feedViewToolbar.items = @[
+                self.addBarButton,
+                makeFlexSpace(),
+                intelligenceItem,
+                [UIBarButtonItem fixedSpaceItemOfWidth:0],
+                self.styleBarButton,
+                [UIBarButtonItem fixedSpaceItemOfWidth:0],
+                self.settingsBarButton
+            ];
+        } else {
+            self.feedViewToolbar.items = @[
+                self.addBarButton,
+                makeFlexSpace(),
+                intelligenceItem,
+                makeFlexSpace(),
+                self.settingsBarButton
+            ];
+        }
         return;
     }
-    self.feedViewToolbar.items = @[
-        self.addBarButton,
-        makeFlexSpace(),
-        intelligenceItem,
-        makeFlexSpace(),
-        self.styleBarButton,
-        self.settingsBarButton
-    ];
+    self.feedViewToolbar.items = showStyleButton
+        ? @[self.addBarButton, makeFlexSpace(), intelligenceItem, makeFlexSpace(), self.styleBarButton, self.settingsBarButton]
+        : @[self.addBarButton, makeFlexSpace(), intelligenceItem, makeFlexSpace(), self.settingsBarButton];
 #endif
 }
 
@@ -1216,32 +1252,39 @@ static BOOL NBBoolPreferenceValue(id value) {
         orientation = self.view.window.windowScene.interfaceOrientation;
     }
 
-    CGFloat toolbarWidth = CGRectGetWidth(self.feedViewToolbar.bounds);
-    if (toolbarWidth <= 0) {
-        toolbarWidth = CGRectGetWidth(self.view.bounds);
-        if (self.appDelegate.detailViewController.isPhoneOrCompact) toolbarWidth -= 16;
-    }
+    CGFloat toolbarWidth = [self resolvedFeedToolbarWidth];
 #if TARGET_OS_MACCATALYST
     [self updateMacIntelligenceControlForWidth:toolbarWidth];
     return;
 #endif
-    // FeedsObjCViewController.m reserves three buttons (add, Style and settings) plus toolbar margins before choosing labels.
-    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < 396 :
+    BOOL showStyleButton = [self shouldShowFeedToolbarStyleButtonForWidth:toolbarWidth];
+    if (self.feedViewToolbar.items.count > 0 && self.styleBarButton) {
+        BOOL hasStyleButton = [self.feedViewToolbar.items containsObject:self.styleBarButton];
+        if (hasStyleButton != showStyleButton) {
+            [self configureFeedToolbarItemsForOrientation:orientation];
+        }
+    }
+    // FeedsObjCViewController.m reserves three buttons (add, Style and settings) when Style fits beside
+    // >= 34pt filter segments, otherwise drops Style to the gear menu and reserves two buttons.
+    CGFloat labelThreshold = showStyleButton ? 396 : 352;
+    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < labelThreshold :
         (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation));
     CGFloat controlWidth = useCompactIcons ? 165 : 232;
     if (@available(iOS 26.0, *)) {
         // FeedsObjCViewController.m: iOS 26 glass draws the add, Style and settings buttons as 48pt circles 13pt
         // apart inside 14pt margins, which leaves the filter 217pt less than the toolbar on the narrowest phones.
-        if (useCompactIcons && toolbarWidth > 0) controlWidth = MAX(120, MIN(165, toolbarWidth - 217));
+        if (showStyleButton && useCompactIcons && toolbarWidth > 0) {
+            controlWidth = MIN(165, toolbarWidth - 217);
+        }
     }
 #if !TARGET_OS_MACCATALYST
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m reserves the measured iOS 27 toolbar geometry so filters
-        // remain visible: 16pt inner margins, three 48pt buttons (add, Style and settings), and three 8pt gaps
-        // inside the shared group.
+        // remain visible: 16pt inner margins, 48pt buttons, and 8pt gaps inside the shared group.
+        const CGFloat buttonCount = showStyleButton ? 3 : 2;
         const CGFloat toolbarInnerMargins = 2 * 16;
-        const CGFloat toolbarButtonGroups = 3 * 48;
-        const CGFloat toolbarItemSpacing = 3 * 8;
+        const CGFloat toolbarButtonGroups = buttonCount * 48;
+        const CGFloat toolbarItemSpacing = buttonCount * 8;
         CGFloat availableWidth = MAX(0, toolbarWidth - toolbarInnerMargins - toolbarButtonGroups - toolbarItemSpacing);
         useCompactIcons = availableWidth < 230;
         controlWidth = useCompactIcons ? MIN(165, availableWidth) : 230;

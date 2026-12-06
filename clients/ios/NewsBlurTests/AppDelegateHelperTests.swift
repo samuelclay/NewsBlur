@@ -762,25 +762,30 @@ final class AppDelegateHelperTests: XCTestCase {
         controller.addBarButton = UIBarButtonItem(barButtonSystemItem: .add, target: nil, action: nil)
         controller.settingsBarButton = UIBarButtonItem(title: "Settings", style: .plain, target: nil, action: nil)
 
-        // AppDelegateHelperTests.swift covers ClayPad's sidebar, ClayPhone, a wider phone, and a full-label bar
-        // in both directions alongside the three toolbar buttons (add, Style, settings).
+        // AppDelegateHelperTests.swift covers ClayPad's 288pt sidebar (where Style folds into the gear menu on
+        // iOS 26/27 so every filter stays >= 34pt), ClayPhone SE (359pt), 374pt, and a full-label 430pt bar.
+        let isStyleButton: (UIBarButtonItem) -> Bool = { item in
+            item.action == NSSelectorFromString("showFeedListStyle:")
+        }
         for width: CGFloat in [288, 359, 374, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
-            let minSegmentWidth: CGFloat
+            let hasStyle = (toolbar.items ?? []).contains(where: isStyleButton)
             if #available(iOS 27.0, *) {
-                let available = max(0, width - 200)
-                XCTAssertLessThanOrEqual(segmentWidth, available + 0.01)
-                XCTAssertEqual(segmentWidth, available >= 230 ? 230 : min(165, available), accuracy: 0.01)
-                minSegmentWidth = available >= 230 ? 40 : 40 * (min(165, available) / 165)
+                let expectStyle = width >= 341
+                XCTAssertEqual(hasStyle, expectStyle, "width=\(width)")
+                let reserved: CGFloat = expectStyle ? 200 : 144
+                XCTAssertLessThanOrEqual(segmentWidth, width - reserved + 0.01)
+                XCTAssertEqual(segmentWidth, width >= 430 ? 230 : min(165, width - reserved), accuracy: 0.01)
             } else if #available(iOS 26.0, *) {
-                let expected: CGFloat = width >= 396 ? 230 : max(120, min(165, width - 217))
+                let expectStyle = width >= 358
+                XCTAssertEqual(hasStyle, expectStyle, "width=\(width)")
+                let expected: CGFloat = width >= 396 ? 230 : (expectStyle ? min(165, width - 217) : 165)
                 XCTAssertEqual(segmentWidth, expected, accuracy: 0.01)
-                minSegmentWidth = width >= 359 ? 34 : 29
             } else {
+                XCTAssertTrue(hasStyle)
                 XCTAssertEqual(segmentWidth, width < 396 ? 165 : 230, accuracy: 0.01)
-                minSegmentWidth = 40
             }
             if width >= 430 {
                 XCTAssertEqual(intelligence.widthForSegment(at: 1), 68, accuracy: 0.01)
@@ -789,7 +794,8 @@ final class AppDelegateHelperTests: XCTestCase {
             }
             XCTAssertEqual(intelligence.numberOfSegments, 4)
             for index in 0..<4 {
-                XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), minSegmentWidth - 0.01)
+                XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), 34,
+                                            "Segment \(index) at width \(width) must remain at least 34pt wide")
             }
         }
     }
