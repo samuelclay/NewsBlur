@@ -6,6 +6,7 @@
     <string name="reader_style_area_story">Story</string>
     <string name="reader_style_custom">Custom</string>
     <string name="reader_style_menu_row">Style · %1$s</string>
+    <string name="reader_style_button">Style</string>
     <string name="reader_style_preset">Preset</string>
     <string name="reader_style_done">Done</string>
     <string name="reader_style_preset_standard">Standard</string>

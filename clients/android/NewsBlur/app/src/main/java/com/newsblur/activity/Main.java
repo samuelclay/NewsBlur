@@ -25,6 +25,7 @@ import com.newsblur.R;
 import com.newsblur.databinding.ActivityMainBinding;
 import com.newsblur.delegate.MainContextMenuDelegate;
 import com.newsblur.delegate.MainContextMenuDelegateImpl;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.AddFeedFragment;
 import com.newsblur.fragment.FeedSelectorFragment;
 import com.newsblur.fragment.FeedsShortcutFragment;
@@ -38,6 +39,7 @@ import com.newsblur.util.EdgeToEdgeUtil;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
 import com.newsblur.util.LastStoryList;
+import com.newsblur.util.ReaderAppearanceArea;
 import com.newsblur.util.ShortcutUtils;
 import com.newsblur.util.StateFilter;
 import com.newsblur.util.StorySplitView;
@@ -145,6 +147,8 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         feedUtils.currentFolderName = null;
 
         binding.mainMenuButton.setOnClickListener(v -> onClickMenuButton());
+        // Main.java: the top bar's Style button restyles the feed list; the menu's Style row does the same.
+        ReaderStyleButton.bind(binding.mainStyleButton, this, ReaderAppearanceArea.FEEDS);
         binding.mainAddButton.setOnClickListener(v -> onClickAddButton());
         binding.mainUserImage.setOnClickListener(v -> onClickUserButton());
         binding.bottomToolbar.setBackground(com.newsblur.view.FloatingToolbarSurface.background(this, prefsRepo.getResolvedTheme(this)));
@@ -596,12 +600,15 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     // Main.java slides the sync pill past the end edge, which is the left edge in right-to-left layouts.
+    // The Style and fullscreen buttons sit between the pill and that edge, so the pill travels past them too.
     private float getHiddenSyncStatusTranslation() {
-        return (binding.mainSyncStatusContainer.getWidth() + UIUtils.dp2px(this, 20)) * UIUtils.towardEndSign(this);
+        int buttons = binding.mainStyleButton.getWidth();
+        if (binding.mainFullscreenButton.getVisibility() == View.VISIBLE) buttons += binding.mainFullscreenButton.getWidth();
+        return (binding.mainSyncStatusContainer.getWidth() + buttons + UIUtils.dp2px(this, 12)) * UIUtils.towardEndSign(this);
     }
 
     private float getShownSyncStatusStartTranslation() {
-        return (binding.mainSyncStatusContainer.getWidth() + UIUtils.dp2px(this, 20)) * UIUtils.towardEndSign(this);
+        return getHiddenSyncStatusTranslation();
     }
 
     private void scheduleDoneSyncStatusHide() {
