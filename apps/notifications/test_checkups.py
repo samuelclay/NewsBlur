@@ -22,38 +22,57 @@ Ways this can fail, listed before the code:
 - health reads ok for an account not seen in 90 days, or from a send or acknowledgement older than 7 days, or from an
   acknowledgement of a push the device did not show;
 - one working device does not decide its channel;
-- the team's email pool is reported as the person's own limit;
+- the team's email pool is reported as the person's own limit, or as all of email being down;
+- a failed write of what a send did stops the send's other channels or its sent marks;
+- a delivery's failure writes its message, which may hold an address, to the log;
+- a new token or subscription inherits the records of the one it replaced;
+- a failure of APNs itself drops a token, or reads as a token that is gone;
 - a token or key is in the answer, or another person's health is answered."""
 
 import datetime
 import json as std_json
+import smtplib
 import time
 import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pymongo
 import redis
 import requests
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core import mail
+from django.core.mail.backends.locmem import EmailBackend
 from django.test import Client, TestCase
 from django.test.utils import override_settings
-from pyapns_client import IOSPayload, IOSPayloadAlert, UnregisteredException
+from pyapns_client import (
+    APNSServerException,
+    IOSPayload,
+    IOSPayloadAlert,
+    UnregisteredException,
+)
+from pymongo.errors import AutoReconnect
 
 from apps.notifications import budget, checkups, devices
 from apps.notifications import models as notification_models
 from apps.notifications.models import (
     MNotificationDevice,
     MNotificationTest,
+    MUserClassifierNotification,
     MUserFeedNotification,
+    MUserNotificationTokens,
 )
 from apps.notifications.tasks import SendTestNotification
 from apps.notifications.test_devices import WEB_PUSH_ON, subscription
 from apps.profile.models import Profile
+from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed
 from apps.team.models import Team, TeamMember
 from utils import json_functions as json
+
+FEED_ID = 990000123
 
 
 class Test_NotificationCheckups(TestCase):
@@ -86,6 +105,8 @@ class Test_NotificationCheckups(TestCase):
 
         self.pushes = []
         self.apns_refusals = set()
+        # test_checkups.py: tokens whose push fails at APNs itself, as in an outage.
+        self.apns_failures = set()
         self.fcm_refusals = set()
         # test_checkups.py: while set, the APNs client cannot be built, as with a key file that cannot be read.
         self.apns_broken = False
@@ -101,6 +122,8 @@ class Test_NotificationCheckups(TestCase):
             def push(self, notification, device_token):
                 if device_token in test.apns_refusals:
                     raise UnregisteredException(410, "apns-id", int(time.time() * 1000))
+                if device_token in test.apns_failures:
+                    raise APNSServerException(503, "apns-id")
                 test.pushes.append((device_token, notification.payload.to_dict()))
 
             def close(self):
@@ -422,6 +445,110 @@ class Test_NotificationCheckups(TestCase):
         self.assertNotIn("last_sent_date", self.device("ben-pixel"))
         self.assertNotIn("last_sent_date", self.device("ana-pixel"))
 
+    def a_story(self):
+        """A new story of a site, with its claims and marks for these accounts deleted after the test."""
+        story_hash = "%s:%s" % (FEED_ID, uuid.uuid4().hex[:6])
+        keys = [
+            MUserClassifierNotification.story_sent_key(user.pk, story_hash, channel)
+            for user in (self.ana, self.ben)
+            for channel in ("email", "web", "ios", "android")
+        ]
+        self.addCleanup(lambda: self.r.delete(*keys))
+        return {
+            "story_hash": story_hash,
+            "story_feed_id": FEED_ID,
+            "story_title": "Storm watch",
+            "story_content": "<p>Wind from the west all night.</p>",
+            "story_permalink": "https://weather.example/storm",
+            "image_urls": [],
+            "story_date": datetime.datetime.now(),
+        }
+
+    def own_site(self, user):
+        """The account's subscription to a site of its own, as the senders take it."""
+        feed = Feed(
+            pk=FEED_ID,
+            feed_title="Weather",
+            feed_address="https://weather.example/feed",
+            feed_link="https://weather.example/",
+        )
+        return UserSubscription(user=user, feed=feed)
+
+    def test_a_failed_record_of_a_send_stops_nothing_and_the_story_is_marked_sent(self):
+        self.two_phones(self.ana, "ana")
+        self.register_the_old_way(self.ana, "ABCD01", ["fcm:ana-pixel"])
+        story = self.a_story()
+        sender = MUserFeedNotification(
+            user_id=self.ana.pk, feed_id=FEED_ID, is_ios=True, is_android=True, is_email=True
+        )
+        self.patch(
+            pymongo.collection.Collection, "bulk_write", side_effect=AutoReconnect("the database went away")
+        )
+
+        self.assertTrue(sender.send_story_now(story, self.own_site(self.ana)))
+
+        self.assertEqual(sorted(token for token, _ in self.pushes), ["ABCD01", "fcm:ana-pixel"])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(
+            [
+                self.r.get(
+                    MUserClassifierNotification.story_sent_key(self.ana.pk, story["story_hash"], channel)
+                )
+                for channel in ("ios", "android", "email")
+            ],
+            ["1", "1", "1"],
+        )
+
+    def test_a_failure_of_a_delivery_is_logged_by_its_class_never_its_message(self):
+        refused = smtplib.SMTPRecipientsRefused({"ana@example.com": (550, b"5.1.1 mailbox unavailable")})
+        self.patch(EmailBackend, "send_messages", side_effect=refused)
+
+        with self.assertLogs("newsblur", level="ERROR") as logs:
+            test_id = self.start(self.ana)["test_id"]
+
+        self.assertEqual(self.outcomes(self.ana, test_id), {"email": "refused:error"})
+        logged = "\n".join(logs.output)
+        self.assertIn("%s failed on email" % test_id, logged)
+        self.assertIn("SMTPRecipientsRefused", logged)
+        self.assertNotIn("ana@example.com", logged)
+
+    def test_a_new_token_starts_without_the_records_of_the_one_it_replaces(self):
+        self.report(self.ana, "ana-pixel", "android", push="fcm:old-pixel")
+        self.register_the_old_way(self.ana, android_tokens=["fcm:old-pixel"])
+        self.fcm_refusals.add("fcm:old-pixel")
+        self.send_to_tokens(self.ana)
+        self.report(self.ana, "ana-pixel", "android", push="fcm:old-pixel")
+        self.assertEqual(self.channel(self.ana, "android"), ("problem", "push_unregistered"))
+
+        self.report(self.ana, "ana-pixel", "android", push="fcm:new-pixel")
+
+        self.assertEqual(self.channel(self.ana, "android"), ("warning", "nothing_delivered_yet"))
+        test_id = self.start(self.ana)["test_id"]
+        self.ack(test_id, "ana-pixel", self.ack_sent_to("fcm:new-pixel"))
+        self.assertEqual(self.channel(self.ana, "android"), ("ok", None))
+
+    def test_an_apple_failure_keeps_the_token_and_only_a_gone_token_is_dropped(self):
+        self.report(self.ana, "ana-iphone", "ios", push="abcd01")
+        self.report(self.ana, "ana-ipad", "ios", push="abcd03")
+        self.register_the_old_way(self.ana, apns_token="ABCD01")
+        self.register_the_old_way(self.ana, apns_token="ABCD03")
+        self.apns_failures.add("ABCD01")
+        self.apns_refusals.add("ABCD03")
+
+        self.send_to_tokens(self.ana)
+
+        self.assertEqual(
+            {
+                row["device_id"]: (row["state"], row["reason"], row["last_failure"]["reason"])
+                for row in self.health(self.ana)["devices"]
+            },
+            {
+                "ana-iphone": ("warning", "nothing_delivered_yet", "apns_server"),
+                "ana-ipad": ("problem", "push_unregistered", "unregistered"),
+            },
+        )
+        self.assertEqual(MUserNotificationTokens.objects.get(user_id=self.ana.pk).ios_tokens, ["ABCD01"])
+
     def set_device(self, device_id, **fields):
         MNotificationDevice._get_collection().update_one({"device_id": device_id}, {"$set": fields})
 
@@ -510,19 +637,25 @@ class Test_NotificationCheckups(TestCase):
             {"ana-iphone": ("ok", None), "ana-ipad": ("problem", "permission_denied")},
         )
 
-    def test_the_teams_email_pool_is_told_apart_from_the_persons_own_limit(self):
+    def test_a_spent_team_pool_is_a_warning_and_the_persons_own_emails_still_go(self):
         team = Team.objects.create(name="Newsroom", slug="newsroom-%s" % uuid.uuid4().hex[:8], owner=self.ana)
         TeamMember.objects.create(team=team, user=self.ana, role=TeamMember.ROLE_OWNER)
         self.addCleanup(lambda: self.r.delete(self.team_emails_key % team.pk))
         self.r.set(self.team_emails_key % team.pk, budget.TEAM_EMAILS_PER_PERSON_PER_DAY)
         self.assertEqual(
             {key: self.health(self.ana)["channels"]["email"][key] for key in ("state", "reason", "limit")},
-            {"state": "problem", "reason": "email_limit_reached", "limit": "team"},
+            {"state": "warning", "reason": "email_limit_reached", "limit": "team"},
         )
+        own_site = MUserFeedNotification(user_id=self.ana.pk, feed_id=FEED_ID, is_email=True)
+        self.assertTrue(own_site.send_email(self.a_story(), self.own_site(self.ana)))
+        self.assertEqual(len(mail.outbox), 1)
 
         self.statistics.hset(self.emails_sent_key, self.ana.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
 
-        self.assertEqual(self.health(self.ana)["channels"]["email"]["limit"], "own")
+        self.assertEqual(
+            {key: self.health(self.ana)["channels"]["email"][key] for key in ("state", "limit")},
+            {"state": "problem", "limit": "own"},
+        )
 
     def test_the_health_answer_carries_no_token_or_key(self):
         self.two_phones(self.ana, "ana")

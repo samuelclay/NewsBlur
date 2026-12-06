@@ -19,8 +19,10 @@ Ways this can fail, listed before the code:
 - a pair is leased from when its run started, or a run that lost a pair's lease finishes it;
 - a run that lost a pair's lease records a channel finished, so a later batch skips that channel;
 - a summary makes a round trip to Redis for each story's claim or mark;
-- one pair's failure stops the run, or loses that pair;
+- one pair's failure stops the run, or loses that pair, or writes its message, which may hold an address, to the log;
 - a summary nothing was handed over for opens a window that holds the next story."""
+
+import smtplib
 
 import redis
 from django.conf import settings
@@ -448,6 +450,27 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
             },
         )
         self.assertEqual(len(round_trips), 2 * 4)
+
+    def test_a_summary_that_fails_is_logged_by_its_pair_channel_and_class_never_its_message(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web", "email")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+        send_summary_email = MUserFeedNotification.send_summary_email
+
+        def refused_once(sender, *args, **kwargs):
+            MUserFeedNotification.send_summary_email = send_summary_email
+            raise smtplib.SMTPRecipientsRefused({"solo@example.com": (550, b"5.1.1 mailbox unavailable")})
+
+        self.patch(MUserFeedNotification, "send_summary_email", new=refused_once)
+
+        with self.assertLogs("newsblur", level="ERROR") as logs:
+            self.flush(minutes=61)
+
+        logged = "\n".join(logs.output)
+        pair = frequency.pair_name(self.solo.pk, self.weather.pk, self.solo.pk)
+        self.assertIn("%s~SN failed on email" % pair, logged)
+        self.assertIn("SMTPRecipientsRefused", logged)
+        self.assertNotIn("solo@example.com", logged)
 
     def test_a_pair_whose_sending_fails_is_tried_again_later_and_the_run_goes_on(self):
         desk = self.site("solo-desk")

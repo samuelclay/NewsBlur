@@ -36,6 +36,7 @@ import urllib.parse
 
 import requests
 from django.conf import settings
+from pymongo.errors import PyMongoError
 from sentry_sdk import capture_message
 
 from apps.notifications import budget
@@ -167,17 +168,25 @@ def send(device, payload, session=None):
 
     outcome = _outcome(response.status_code)
     if outcome == EXPIRED:
-        MNotificationDevice._get_collection().update_one(
-            {"_id": device["_id"], "push_kind": "web", "push_token": endpoint},
-            {
-                "$set": {
-                    "push_kind": "none",
-                    "last_failure": {"date": datetime.datetime.utcnow(), "reason": "unregistered"},
+        # web_push.py: dropping the subscription is a note beside the push, as the send records are: a database
+        # failure here is logged and reported, the push is still answered, and the next push drops it again.
+        try:
+            MNotificationDevice._get_collection().update_one(
+                {"_id": device["_id"], "push_kind": "web", "push_token": endpoint},
+                {
+                    "$set": {
+                        "push_kind": "none",
+                        "last_failure": {"date": datetime.datetime.utcnow(), "reason": "unregistered"},
+                    },
+                    "$unset": {"push_token": "", "web_keys": ""},
                 },
-                "$unset": {"push_token": "", "web_keys": ""},
-            },
-        )
-        logging.info(" ---> ~FRWeb Push subscription at ~SB%s~SN expired, dropped" % host)
+            )
+            logging.info(" ---> ~FRWeb Push subscription at ~SB%s~SN expired, dropped" % host)
+        except PyMongoError as e:
+            logging.error(
+                " ***> ~FRWeb Push subscription at ~SB%s~SN not dropped: %s" % (host, type(e).__name__)
+            )
+            capture_message("Web Push subscription at %s not dropped: %s" % (host, type(e).__name__))
     elif outcome == BAD_KEY:
         logging.error(
             " ***> ~FRWeb Push at ~SB%s~SN refused this server's key or contact: %s"

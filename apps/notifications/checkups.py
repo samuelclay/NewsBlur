@@ -176,7 +176,16 @@ def deliver_test(test_id):
             else:
                 outcome = NO_PUSH
         except Exception as e:
-            logging.error(" ***> ~FRTest notification %s to %s failed: %s" % (test_id, which, e))
+            # checkups.py: the log names the test, the delivery and the failure's class only, since a mail or push
+            # library may put an address or a token in its message; the error monitor gets the failure itself.
+            logging.error(
+                " ***> ~FRTest notification %s failed on %s: %s"
+                % (
+                    test_id,
+                    " ".join(filter(None, (which["channel"], which.get("device_id")))),
+                    type(e).__name__,
+                )
+            )
             capture_exception(e)
             outcome = TRIED_AND_FAILED
         _record(test_oid, which, outcome)
@@ -328,7 +337,8 @@ def notification_health(user):
     A device whose report is older than STALE_REPORT_DAYS is read as unknown: a problem if its token is gone, ok if
     something reached it within HEALTHY_DAYS, and otherwise the warning not_reported_since. A channel with no device
     is the problem no_device. Email is a problem with no_email_address, or with email_limit_reached and `limit` "own"
-    (the person's own day's limit) or "team" (their team's pool, apps/notifications/budget.py), and ok otherwise. An
+    (the person's own day's limit); a warning with email_limit_reached and `limit` "team" when only their team's pool
+    is spent (apps/notifications/budget.py), since their own notification emails still go; and ok otherwise. An
     account not seen in NOT_SEEN_DAYS is the problem not_seen_90_days on every channel. `as_of` is the date the state
     rests on, in UTC. No token or key is ever in it."""
     now = datetime.datetime.utcnow()
@@ -418,7 +428,9 @@ def _channel_health(rows):
 
 
 def _email_health(user):
-    """The email channel's state: no address, the person's own day's limit or their team's pool reached, or ok."""
+    """The email channel's state: a problem with no address or at the person's own day's limit, a warning when only
+    their team's pool is spent (the team sites' emails stop for the day and the person's own sites' still go), or ok.
+    """
     if not user.email:
         return {"state": PROBLEM, "reason": "no_email_address", "as_of": None}
     statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
@@ -430,7 +442,7 @@ def _email_health(user):
 
     membership = TeamMember.active_membership(user)
     if membership and budget.team_emails_spent(membership.team_id):
-        return {"state": PROBLEM, "reason": "email_limit_reached", "limit": "team", "as_of": None}
+        return {"state": WARNING, "reason": "email_limit_reached", "limit": "team", "as_of": None}
     return {"state": OK, "reason": None, "as_of": None}
 
 

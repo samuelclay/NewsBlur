@@ -217,6 +217,14 @@ return 1
 """
 
 
+class ChannelSendFailed(Exception):
+    """frequency.py: sending one channel of a pair failed (_send); the failure itself is its __cause__."""
+
+    def __init__(self, channel):
+        super().__init__(channel)
+        self.channel = channel
+
+
 def now():
     """The time windows are measured in, as a Unix time."""
     return time.time()
@@ -282,10 +290,15 @@ def flush_held():
             if _flush_pair(r, pair):
                 taken += 1
         except Exception as e:
+            # frequency.py: the log names the pair, the channel and the failure's class only, since a mail or push
+            # library may put an address or a token in its message; the error monitor gets the failure itself.
+            failure = e.__cause__ if isinstance(e, ChannelSendFailed) else e
+            where = " on %s" % e.channel if isinstance(e, ChannelSendFailed) else ""
             logging.error(
-                " ***> ~FRHeld notifications of pair ~SB%s~SN failed, tried again later: %s" % (pair, e)
+                " ***> ~FRHeld notifications of pair ~SB%s~SN failed%s, tried again later: %s"
+                % (pair, where, type(failure).__name__)
             )
-            capture_exception(e)
+            capture_exception(failure)
     return taken
 
 
@@ -441,28 +454,12 @@ def _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team
     sent = False
     record_done = r.register_script(RECORD_DONE_SCRIPT)
     for channel in channels:
-        claimed_hashes = set(
-            MUserClassifierNotification.claim_stories_on_channel(
-                recipient.pk, [story["story_hash"] for story in stories], channel
+        try:
+            sent = (
+                _send_channel(recipient, usersub, setting, stories, beyond_kept, channel, team_source) or sent
             )
-        )
-        claimed = [story for story in stories if story["story_hash"] in claimed_hashes]
-        if claimed:
-            total = len(claimed) + beyond_kept
-            if total == 1:
-                delivered = _send_story(recipient, usersub, setting.feed_id, claimed[0], channel, team_source)
-            else:
-                delivered = _send_summary(
-                    recipient, usersub, setting.feed_id, claimed, total, channel, team_source
-                )
-            claimed_hashes = [story["story_hash"] for story in claimed]
-            if delivered:
-                MUserClassifierNotification.mark_stories_sent_on_channel(
-                    recipient.pk, claimed_hashes, channel
-                )
-            else:
-                MUserClassifierNotification.release_story_claims(recipient.pk, claimed_hashes, channel)
-            sent = delivered or sent
+        except Exception as e:
+            raise ChannelSendFailed(channel) from e
         if not int(
             record_done(keys=[lease_key(pair), done_key(pair)], args=[token, channel, 2 * LEASE_SECONDS])
         ):
@@ -477,6 +474,30 @@ def _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team
             % (count, usersub.feed, ",".join(channels)),
         )
     return sent
+
+
+def _send_channel(recipient, usersub, setting, stories, beyond_kept, channel, team_source):
+    """One channel of _send: claim its stories, send them as one story or a summary, then mark them sent or release
+    them. Returns whether it handed something over."""
+    claimed_hashes = set(
+        MUserClassifierNotification.claim_stories_on_channel(
+            recipient.pk, [story["story_hash"] for story in stories], channel
+        )
+    )
+    claimed = [story for story in stories if story["story_hash"] in claimed_hashes]
+    if not claimed:
+        return False
+    total = len(claimed) + beyond_kept
+    if total == 1:
+        delivered = _send_story(recipient, usersub, setting.feed_id, claimed[0], channel, team_source)
+    else:
+        delivered = _send_summary(recipient, usersub, setting.feed_id, claimed, total, channel, team_source)
+    claimed_hashes = [story["story_hash"] for story in claimed]
+    if delivered:
+        MUserClassifierNotification.mark_stories_sent_on_channel(recipient.pk, claimed_hashes, channel)
+    else:
+        MUserClassifierNotification.release_story_claims(recipient.pk, claimed_hashes, channel)
+    return delivered
 
 
 def _unread_stories(recipient, hashes):

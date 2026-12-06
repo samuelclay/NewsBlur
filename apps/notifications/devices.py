@@ -64,6 +64,9 @@ BASE64URL_PATTERN = re.compile(r"[A-Za-z0-9_-]+={0,2}")
 PUSH_KINDS = {"ios": "apns", "mac": "apns", "android": "fcm", "web": "web"}
 # devices.py: set on a device that took a native token anew until the other accounts' sender lists are cleaned of it.
 CLEANUP_OWED = "token_cleanup_owed"
+# devices.py: what the senders and test acknowledgements record on a device (models.py MNotificationDevice), all of it
+# about the token or subscription it holds, so a device that holds another, or none, starts without them.
+SEND_RECORDS = ("last_sent_date", "last_failure", "last_ack_date")
 
 
 def report_device(user, values):
@@ -229,9 +232,11 @@ def _app_on(value):
 
 def _store(device_id, document):
     """Write `document` as the device `device_id`: over the same account's own, keeping what the senders recorded on
-    it, or in place of another account's, keeping nothing of it. A token it names is taken from any other device first.
-    Each write names what it read, so a report from another account meanwhile, or another device taking the same
-    token, makes it read again. A device that keeps losing raises, as a fault.
+    it (SEND_RECORDS) only while it holds the same token or subscription, or in place of another account's, keeping
+    nothing of it. A token it names is taken from any other device first, and that device loses its records with it.
+    Each write names what it read, the token included, so a report from another account meanwhile, another device
+    taking the same token, or another report changing this one's, makes it read again. A device that keeps losing
+    raises, as a fault.
 
     A device that takes an APNs or FCM token anew (it is new, it moved from another account, or it holds a token it did
     not hold before) owes the cleanup of the other accounts' sender lists, and records that in the same write that
@@ -246,7 +251,10 @@ def _store(device_id, document):
                 {"push_token": token, "device_id": {"$ne": device_id}},
                 {
                     "$set": {"push_kind": "none"},
-                    "$unset": {"push_token": "", "web_keys": "", CLEANUP_OWED: ""},
+                    "$unset": dict(
+                        {"push_token": "", "web_keys": "", CLEANUP_OWED: ""},
+                        **{field: "" for field in SEND_RECORDS},
+                    ),
                 },
             )
         held = collection.find_one({"device_id": device_id}, {"user_id": 1, "push_token": 1, CLEANUP_OWED: 1})
@@ -265,10 +273,20 @@ def _store(device_id, document):
                 unset = {
                     field: "" for field in ("push_token", "web_keys", CLEANUP_OWED) if field not in written
                 }
+                if held.get("push_token") != token:
+                    # devices.py: what the senders recorded belongs to the destination it was recorded for.
+                    unset.update({field: "" for field in SEND_RECORDS})
                 update = {"$set": written}
                 if unset:
                     update["$unset"] = unset
-                result = collection.update_one({"_id": held["_id"], "user_id": document["user_id"]}, update)
+                result = collection.update_one(
+                    {
+                        "_id": held["_id"],
+                        "user_id": document["user_id"],
+                        "push_token": held.get("push_token"),
+                    },
+                    update,
+                )
             else:
                 result = collection.replace_one(
                     {"_id": held["_id"], "user_id": held.get("user_id")}, dict(written, device_id=device_id)

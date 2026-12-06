@@ -43,7 +43,8 @@ from pyapns_client import (
     UnregisteredException,
 )
 from pymongo import UpdateMany
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, PyMongoError
+from sentry_sdk import capture_exception
 
 from apps.analyzer.models import (
     MClassifierAuthor,
@@ -88,6 +89,9 @@ FCM_TIMEOUT_SECONDS = 10
 # mean the token can never work again. 400 INVALID_ARGUMENT is left out on purpose: FCM also answers it for a
 # malformed request, so pruning on it could wipe every user's tokens after a payload bug.
 FCM_DEAD_TOKEN_ERRORS = {(404, "UNREGISTERED"), (403, "SENDER_ID_MISMATCH")}
+# notifications/models.py drops an Apple token only on these outcomes of push_apns, which say the token will never
+# work again. A failure of APNs itself or on the way (apns_server, apns_programming, error) keeps it.
+APNS_DEAD_TOKEN_OUTCOMES = {"refused:unregistered", "refused:invalid_token"}
 # notifications/models.py: the outcome of a push APNs or FCM took (push_apns, push_fcm); any other is
 # "refused:<reason>".
 PUSH_ACCEPTED = "accepted"
@@ -124,7 +128,8 @@ def record_device_sends(user_id, kind, outcomes, dropped=()):
     service accepted it, and `last_failure` {date, reason} where it refused it, with the reason "unregistered" for a
     token the sender dropped. A token no device of this account holds changes nothing. An Apple token is compared in
     lower case, as devices.py stores it. One write for all of a send's devices, with one update for those accepted and
-    one for each reason of refusal."""
+    one for each reason of refusal. The record is a note beside the send, never part of it: a database failure while
+    writing it is logged and reported, and the sender goes on as the push service answered."""
     same_token = (lambda token: token.lower()) if kind == "apns" else (lambda token: token)
     dropped = set(dropped)
     accepted = sorted({same_token(token) for token, outcome in outcomes.items() if outcome == PUSH_ACCEPTED})
@@ -147,8 +152,15 @@ def record_device_sends(user_id, kind, outcomes, dropped=()):
                 {"$set": {"last_failure": {"date": now, "reason": reason}}},
             )
         )
-    if updates:
+    if not updates:
+        return
+    try:
         MNotificationDevice._get_collection().bulk_write(updates, ordered=False)
+    except PyMongoError as e:
+        logging.error(
+            " ***> ~FRSend records of %s for user %s not written: %s" % (kind, user_id, type(e).__name__)
+        )
+        capture_exception(e)
 
 
 def fcm_connection(user):
@@ -805,25 +817,26 @@ class MUserFeedNotification(mongo.Document):
 
     def send_apns(self, user, payload, log_line, team_source=None):
         """Push an iOS payload to each of this setting's account's devices, logging log_line for each, and drop the
-        tokens APNs refused. A team source's push skips a device past its day's budget (apps/notifications/budget.py).
-        Returns whether APNs took it for any device."""
+        tokens APNs says will never work again (APNS_DEAD_TOKEN_OUTCOMES); a failure of APNs or on the way keeps the
+        token, and its device records that failure's own reason. A team source's push skips a device past its day's
+        budget (apps/notifications/budget.py). Returns whether APNs took it for any device."""
         tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
-        kept, pushes = [], []
+        pushes = []
         for token in tokens.ios_tokens:
             if team_source and not budget.take_destination_push(token, user, apple=True):
                 # models.py: a push not sent says nothing of the token, so it is kept.
-                kept.append(token)
                 continue
             pushes.append((token, payload))
         outcomes = self.push_apns(user, pushes, log_line, use_sandbox=tokens.use_sandbox)
 
-        confirmed_ios_tokens = [
-            token for token in tokens.ios_tokens if token in kept or outcomes.get(token) == PUSH_ACCEPTED
-        ]
-        if len(confirmed_ios_tokens) < len(tokens.ios_tokens):
-            tokens.ios_tokens = confirmed_ios_tokens
-            tokens.save()
-        record_device_sends(self.user_id, "apns", outcomes, dropped=set(outcomes) - set(confirmed_ios_tokens))
+        dead_tokens = sorted(
+            token for token, outcome in outcomes.items() if outcome in APNS_DEAD_TOKEN_OUTCOMES
+        )
+        if dead_tokens:
+            # models.py: pull only the dead tokens, so a token the app registered while this push was in flight
+            # (set_apns_token in views.py) is not overwritten.
+            MUserNotificationTokens.objects(user_id=self.user_id).update(pull_all__ios_tokens=dead_tokens)
+        record_device_sends(self.user_id, "apns", outcomes, dropped=dead_tokens)
         return PUSH_ACCEPTED in outcomes.values()
 
     @staticmethod
