@@ -3906,13 +3906,28 @@ private final class NextButtonReadingStories: StoriesCollection {
         guard let presentation = table.layer.presentation(), let root = window.layer.presentation() else { return }
         offsets.append(presentation.bounds.origin.y)
         sampleTimes.append(now)
-        lastFrameCell = nil
-        if let cell = table.cellForRow(at: target)?.layer.presentation(), !cell.isHidden, cell.opacity > 0.01 {
-            // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
-            let position = cell.convert(CGPoint.zero, to: root).y
-            cellPositions.append(position)
-            lastFrameCell = position
+        lastFrameCell = drawnCellPosition(root: root)
+        if let position = lastFrameCell { cellPositions.append(position) }
+    }
+
+    /// StoryDetailLoadingTests.swift: where this frame draws the target cell, nil when it draws none. The cell's layer
+    /// and every layer above it up to the window's, each as this frame presents it, must be shown and together not
+    /// transparent; a cell outside the window's layer tree is not drawn.
+    private func drawnCellPosition(root: CALayer) -> CGFloat? {
+        guard let cell = table.cellForRow(at: target), let presented = cell.layer.presentation() else { return nil }
+        var opacity: Float = 1
+        var layer: CALayer? = cell.layer
+        while let model = layer {
+            let shown = model.presentation() ?? model
+            if shown.isHidden { return nil }
+            opacity *= shown.opacity
+            if model === window.layer {
+                // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
+                return opacity > 0.01 ? presented.convert(CGPoint.zero, to: root).y : nil
+            }
+            layer = model.superlayer
         }
+        return nil
     }
 }
 
