@@ -70,6 +70,10 @@
 @property (nonatomic, strong) UIBarButtonItem *verticalPreviousButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalNextButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalSettingsButton;
+// StoryPagesObjCViewController.m: the open story's Style button (ReaderStyleButton.swift), beside the settings gear:
+// in the navigation bar on iPad, in the vertical toolbar, and in StoryToolbar.swift on iPhone.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalOriginalButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalAutoscrollButton;
@@ -172,6 +176,8 @@
     self.temporaryFullScreenButton.hidden = NO;
     [items addObject:originalStoryButton];
     [items addObject:fontSettingsButton];
+    // StoryPagesObjCViewController.m: right items fill in from the right edge, so Style lands left of the gear.
+    [items addObject:self.styleBarButton];
     if (!self.isMac && self.listenBarButton) {
         [items addObject:self.listenBarButton];
     }
@@ -412,6 +418,9 @@
                                                     target:self
                                                     action:@selector(toggleFontSize:)];
     fontSettingsButton.accessibilityLabel = [NBLocalization text:@"Story settings"];
+    
+    self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaDetail side:self.isMac ? 24 : 30
+                                                                 target:self action:@selector(openStoryStyle:)];
     
     UIImage *markreadImage = [Utilities imageNamed:@"original_button.png" sized:self.isMac ? 24 : 30];
     markreadImage = [markreadImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
@@ -1046,6 +1055,8 @@
     self.verticalNextButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Next unread story"] symbol:horizontal ? @"chevron.forward" : @"chevron.down" identifier:@"reader-next" action:@selector(doNextUnreadStory:)];
     self.verticalOriginalButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Show original story"] symbol:@"safari" identifier:@"reader-original" action:@selector(showOriginalSubview:)];
     self.verticalSettingsButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Story settings"] symbol:@"textformat.size" identifier:@"reader-settings" action:@selector(toggleFontSize:)];
+    self.verticalStyleButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Style"] symbol:@"slider.horizontal.3" identifier:@"story-reader-style" action:@selector(openStoryStyle:)];
+    [ReaderStyleButton describe:self.verticalStyleButton area:ReaderAppearanceAreaDetail];
     self.verticalMarkReadButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Mark all as read"] symbol:@"checkmark" identifier:@"reader-mark-read" action:@selector(markAllRead:)];
     self.verticalAutoscrollButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Autoscroll"] symbol:@"arrow.down.circle" identifier:@"reader-autoscroll" action:nil];
     self.verticalListenButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Listen"] symbol:@"headphones" identifier:@"reader-listen" action:@selector(toggleListen:)];
@@ -1060,7 +1071,7 @@
     }
 #endif
     self.verticalReaderToolbarItems = @[self.temporaryFullScreenButton, self.verticalTextButton, self.verticalSendButton, self.verticalProgressButton,
-        self.verticalPreviousButton, self.verticalNextButton, self.verticalOriginalButton, self.verticalSettingsButton,
+        self.verticalPreviousButton, self.verticalNextButton, self.verticalOriginalButton, self.verticalStyleButton, self.verticalSettingsButton,
         self.verticalListenButton, self.verticalMarkReadButton, self.verticalAutoscrollButton];
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
@@ -1563,6 +1574,10 @@
     [self.navigationController popViewControllerAnimated:YES];
 }
 
+- (void)toolbarDidTapStyle {
+    [self openStoryStyle:self.storyToolbar.styleButton];
+}
+
 - (void)toolbarDidTapSettings {
     [self toggleFontSize:self.storyToolbar.settingsButton];
 }
@@ -2035,6 +2050,8 @@
     UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
 
     fontSettingsButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
     originalStoryButton.tintColor = toolbarButtonTint;
     markReadBarButton.tintColor = toolbarButtonTint;
     self.temporaryFullScreenButton.tintColor = toolbarButtonTint;
@@ -3568,6 +3585,9 @@
     [self.traverseBar updateSendEnabled:enabled];
 
     fontSettingsButton.enabled = enabled;
+    self.styleBarButton.enabled = enabled;
+    self.storyToolbar.styleButton.enabled = enabled;
+    self.verticalStyleButton.enabled = enabled;
     originalStoryButton.enabled = enabled;
     self.verticalTextButton.enabled = enabled;
     self.verticalTextButton.selected = storyViewController.inTextView;
@@ -3580,6 +3600,7 @@
 #if TARGET_OS_MACCATALYST
     if (@available(macCatalyst 16.0, *)) {
         fontSettingsButton.hidden = !enabled;
+        self.styleBarButton.hidden = !enabled;
         originalStoryButton.hidden = !enabled;
     }
 #endif
@@ -3740,6 +3761,19 @@
 //    if item.itemIdentifier ==
 //    return !self.currentPage.view.isHidden;
 //}
+
+// StoryPagesObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the open
+// story: a sheet on iPhone, a popover pointing at the button on iPad.
+- (IBAction)openStoryStyle:(id)sender {
+    if (sender == self.verticalStyleButton) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaDetail fromViewController:self sourceView:nil
+                         sourceRect:CGRectNull barButtonItem:self.verticalStyleButton];
+        return;
+    }
+    UIView *button = self.isCustomToolbarActive ? self.storyToolbar.styleButton : self.styleBarButton.customView;
+    [ReaderStyleButton openArea:ReaderAppearanceAreaDetail fromViewController:self
+                     sourceView:button sourceRect:CGRectNull barButtonItem:nil];
+}
 
 - (IBAction)toggleFontSize:(id)sender {
     UINavigationController *fontSettingsNavigationController = appDelegate.fontSettingsNavigationController;

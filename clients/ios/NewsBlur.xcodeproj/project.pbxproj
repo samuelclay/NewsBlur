@@ -1150,6 +1150,7 @@
 		460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
 		A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
+		A7C1E5F72D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */; };
 		A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
 		5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
@@ -1701,6 +1702,7 @@
 		PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
 		A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
+		A7C1E5F82D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */; };
 		A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
 		5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
@@ -2368,6 +2370,7 @@
 		8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 		868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceView.swift; sourceTree = "<group>"; };
 		A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceIcons.swift; sourceTree = "<group>"; };
+		A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderStyleButton.swift; sourceTree = "<group>"; };
 		A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryHeaderLayout.swift; sourceTree = "<group>"; };
 		5A7C0AC710000000000000A0 /* StoryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryActions.swift; sourceTree = "<group>"; };
 		438993B6EB2E1F6834657705 /* ReaderAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearance.swift; sourceTree = "<group>"; };
@@ -3603,6 +3606,7 @@
 				8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */,
 				868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */,
 				A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */,
+				A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */,
 				A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */,
 				5A7C0AC710000000000000A0 /* StoryActions.swift */,
 				438993B6EB2E1F6834657705 /* ReaderAppearance.swift */,
@@ -6208,6 +6212,7 @@
 				460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */,
 				3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */,
 				A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
+				A7C1E5F72D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */,
 				A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,
 				5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */,
 				74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */,
@@ -6625,6 +6630,7 @@
 				PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */,
 				527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */,
 				A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
+				A7C1E5F82D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */,
 				A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,
 				5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */,
 				16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */,

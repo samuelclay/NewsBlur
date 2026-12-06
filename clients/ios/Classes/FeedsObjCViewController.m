@@ -159,6 +159,10 @@ static BOOL NBBoolPreferenceValue(id value) {
 @property (nonatomic) NSInteger lastSection;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *defaultFeedToolbarItems;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalFeedToolbarItems;
+// FeedsObjCViewController.m: the feed list's Style button (ReaderStyleButton.swift), beside the settings gear in
+// the bottom toolbar, and its twin in the vertical toolbar.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalIntelligenceItems;
 @property (nonatomic, strong) UIView *feedSearchContainerView;
 @property (nonatomic, strong) UIView *scrollingFeedHeaderView;
@@ -551,6 +555,15 @@ static BOOL NBBoolPreferenceValue(id value) {
         intelligenceItem = [[UIBarButtonItem alloc] initWithCustomView:self.intelligenceControl];
     }
 
+    if (!self.styleBarButton) {
+        // FeedsObjCViewController.m: Style sits left of the gear on every screen that has one.
+        self.styleBarButton = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                               target:self action:@selector(showFeedListStyle:)];
+        self.styleBarButton.title = nil;
+        self.styleBarButton.image = [ReaderStyleButton imageWithPointSize:self.isMac ? 15 : 20];
+        self.styleBarButton.tintColor = self.settingsBarButton.tintColor;
+    }
+
     self.feedViewToolbar.accessibilityIdentifier = @"feed-list-toolbar";
     self.addBarButton.accessibilityIdentifier = @"feed-list-add";
     self.settingsBarButton.accessibilityIdentifier = @"feed-list-settings";
@@ -563,6 +576,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.addBarButton.paddingRemoved = YES;
         intelligenceItem.paddingRemoved = YES;
         self.settingsBarButton.paddingRemoved = YES;
+        self.styleBarButton.paddingRemoved = YES;
+        self.styleBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         self.addBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         intelligenceItem.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         self.settingsBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
@@ -582,13 +597,28 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.addBarButton.sharesBackground = NO;
         intelligenceItem.sharesBackground = NO;
         self.settingsBarButton.sharesBackground = NO;
+        self.styleBarButton.sharesBackground = NO;
     }
-    self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
+    self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton];
 #else
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m keeps toolbar controls in one native group on both iPhone and iPad.
         // Spacer items split them into separate glass groups whose gaps can overflow full filter labels.
-        self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
+        self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton];
+        return;
+    }
+    if (@available(iOS 26.0, *)) {
+        // Fixed spaces give Style and settings a glass circle each, like the add button. Sharing one pill, or set
+        // off from the filter by a flexible space, iOS 26 fuses their glass with the filter's.
+        self.feedViewToolbar.items = @[
+            self.addBarButton,
+            makeFlexSpace(),
+            intelligenceItem,
+            [UIBarButtonItem fixedSpaceItemOfWidth:0],
+            self.styleBarButton,
+            [UIBarButtonItem fixedSpaceItemOfWidth:0],
+            self.settingsBarButton
+        ];
         return;
     }
     self.feedViewToolbar.items = @[
@@ -596,6 +626,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         makeFlexSpace(),
         intelligenceItem,
         makeFlexSpace(),
+        self.styleBarButton,
         self.settingsBarButton
     ];
 #endif
@@ -626,6 +657,8 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                      target:self action:@selector(showSettingsPopover:)];
             settings.title = [NBLocalization text:@"Settings"];
             settings.accessibilityIdentifier = @"feed-list-settings";
+            self.verticalStyleItem = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                                      target:self action:@selector(showFeedListStyle:)];
 
             NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"], [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
             // FeedsObjCViewController.m keeps UI test identifiers in English whatever the interface language.
@@ -649,7 +682,7 @@ static BOOL NBBoolPreferenceValue(id value) {
             }
             self.verticalIntelligenceItems = filters;
             self.verticalFeedToolbarItems = @[
-                add, filters[0], filters[1], filters[2], filters[3], settings
+                add, filters[0], filters[1], filters[2], filters[3], self.verticalStyleItem, settings
             ];
             for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
                 // FeedsObjCViewController.m groups the four intelligence filters between separate Add and Settings controls.
@@ -657,6 +690,7 @@ static BOOL NBBoolPreferenceValue(id value) {
                 item.sharesBackground = [self.verticalIntelligenceItems containsObject:item];
                 item.accessibilityLabel = item.title;
             }
+            self.verticalStyleItem.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             add.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             settings.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         }
@@ -1111,8 +1145,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     CGFloat allTextWidth = ceil([titles[0] sizeWithAttributes:@{NSFontAttributeName: font}].width);
     CGFloat selectedContentWidth = selected == 0 ? 0 : ceil([titles[selected] sizeWithAttributes:@{NSFontAttributeName: font}].width) + 18;
     NSInteger iconOnlyCount = selected == 0 ? 3 : 2;
-    // FeedsObjCViewController.m budgets the measured 32pt inner margins, two 36pt buttons and two 12pt group gaps.
-    CGFloat availableWidth = MAX(0, toolbarWidth - 128);
+    // FeedsObjCViewController.m budgets the measured 32pt inner margins, three 36pt buttons (add, Style and
+    // settings) and three 12pt group gaps.
+    CGFloat availableWidth = MAX(0, toolbarWidth - 176);
     CGFloat contentWidth = allTextWidth + selectedContentWidth + iconOnlyCount * 14;
     // FeedsObjCViewController.m reduces text only after all segment padding is exhausted for a longer translation.
     while (contentWidth > availableWidth && font.pointSize > 5.5) {
@@ -1181,17 +1216,23 @@ static BOOL NBBoolPreferenceValue(id value) {
     [self updateMacIntelligenceControlForWidth:toolbarWidth];
     return;
 #endif
-    // FeedsObjCViewController.m reserves two buttons plus toolbar margins before choosing labels.
-    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < 352 :
+    // FeedsObjCViewController.m reserves three buttons (add, Style and settings) plus toolbar margins before choosing labels.
+    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < 396 :
         (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation));
     CGFloat controlWidth = useCompactIcons ? 165 : 232;
+    if (@available(iOS 26.0, *)) {
+        // FeedsObjCViewController.m: iOS 26 glass draws the add, Style and settings buttons as 48pt circles 13pt
+        // apart inside 14pt margins, which leaves the filter 217pt less than the toolbar on the narrowest phones.
+        if (useCompactIcons && toolbarWidth > 0) controlWidth = MAX(120, MIN(165, toolbarWidth - 217));
+    }
 #if !TARGET_OS_MACCATALYST
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m reserves the measured iOS 27 toolbar geometry so filters
-        // remain visible: 16pt inner margins, 48pt buttons, and two 8pt gaps inside the shared group.
+        // remain visible: 16pt inner margins, three 48pt buttons (add, Style and settings), and three 8pt gaps
+        // inside the shared group.
         const CGFloat toolbarInnerMargins = 2 * 16;
-        const CGFloat toolbarButtonGroups = 2 * 48;
-        const CGFloat toolbarItemSpacing = 2 * 8;
+        const CGFloat toolbarButtonGroups = 3 * 48;
+        const CGFloat toolbarItemSpacing = 3 * 8;
         CGFloat availableWidth = MAX(0, toolbarWidth - toolbarInnerMargins - toolbarButtonGroups - toolbarItemSpacing);
         useCompactIcons = availableWidth < 230;
         controlWidth = useCompactIcons ? MIN(165, availableWidth) : 230;
@@ -1203,7 +1244,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     CGFloat firstSegmentWidth = MAX(55, [allTitle sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13]}].width + 24);
     if (localizedToolbar) {
         useCompactIcons = YES;
-        controlWidth = MIN(firstSegmentWidth + 120, MAX(0, toolbarWidth - 128));
+        controlWidth = MIN(firstSegmentWidth + 120, MAX(0, toolbarWidth - 176));
     }
     [self.intelligenceControl setTitle:allTitle forSegmentAtIndex:0];
     self.intelligenceControlWidthConstraint.constant = controlWidth;
@@ -2188,6 +2229,26 @@ static BOOL NBBoolPreferenceValue(id value) {
     [viewController showFromNavigationController:navController barButtonItem:self.settingsBarButton permittedArrowDirections:UIPopoverArrowDirectionDown];
 }
 
+// FeedsObjCViewController.m: the toolbar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
+// feed list: a sheet on iPhone, a popover pointing at the button on iPad and the Mac.
+- (IBAction)showFeedListStyle:(id)sender {
+    if (sender == self.verticalStyleItem) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self sourceView:nil
+                         sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
+        return;
+    }
+    CGRect sourceRect = CGRectNull;
+    if (@available(iOS 17.0, *)) {
+        [self.feedViewToolbar layoutIfNeeded];
+        CGRect styleFrame = [self.styleBarButton frameInView:self.view];
+        // A view anchor, like the settings menu's above, keeps UIKit from morphing the glass toolbar into the popover.
+        if (!CGRectIsNull(styleFrame) && !CGRectIsEmpty(styleFrame)) sourceRect = styleFrame;
+    }
+    [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
+                     sourceView:CGRectIsNull(sourceRect) ? self.feedViewToolbar : self.view
+                     sourceRect:sourceRect barButtonItem:nil];
+}
+
 - (void)showLoginAsDialog {
     UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Login as..."] message:nil preferredStyle:UIAlertControllerStyleAlert];
     [alertController addTextFieldWithConfigurationHandler:nil];
@@ -2402,6 +2463,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
     self.addBarButton.tintColor = toolbarButtonTint;
     self.settingsBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.tintColor = toolbarButtonTint;
     [self updateVerticalFeedToolbarSelection];
     if (self.sidebarBarButton) {
         self.sidebarBarButton.tintColor = tintColor;

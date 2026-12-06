@@ -163,6 +163,10 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) UIBarButtonItem *verticalDiscoverItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalOptionsItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalSettingsItem;
+// FeedDetailObjCViewController.m: the story list's Style button (ReaderStyleButton.swift), beside the settings gear
+// in the navigation bar, and its twin in the vertical toolbar.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalSearchItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadOptionsItem;
@@ -371,6 +375,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     settingsBarButton = [UIBarButtonItem barItemWithImage:settingsImage target:self action:@selector(doOpenSettingsMenu:)];
     settingsBarButton.accessibilityLabel = [NBLocalization text:@"Settings"];
     
+    // FeedDetailObjCViewController.m: Style sits left of the gear wherever the gear goes
+    // (updateSidebarButtonForDisplayMode:).
+    self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaTitles side:self.isMac ? 24 : 30
+                                                                 target:self action:@selector(doOpenStyle:)];
+    
     UIImage *markreadImage = [Utilities imageNamed:@"mark-read" sized:self.isMac ? 24 : 30];
     markreadImage = [markreadImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     feedMarkReadButton = [UIBarButtonItem barItemWithImage:markreadImage target:self action:@selector(doOpenMarkReadMenu:)];
@@ -390,6 +399,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #if TARGET_OS_MACCATALYST
     if (@available(macCatalyst 16.0, *)) {
         settingsBarButton.hidden = YES;
+        self.styleBarButton.hidden = YES;
         feedMarkReadButton.hidden = YES;
     }
 #else
@@ -1185,8 +1195,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesSidebarButton = self.storiesSidebarBarButton;
     }
 
-    NSArray *items = sidebarButton ? @[sidebarButton, settingsBarButton]
-                                   : @[settingsBarButton];
+    // FeedDetailObjCViewController.m: the bar lays right items out from the right edge and left items from the left,
+    // so each order keeps Style on the left of the gear.
+    NSArray *rightItems = sidebarButton ? @[sidebarButton, settingsBarButton, self.styleBarButton]
+                                        : @[settingsBarButton, self.styleBarButton];
+    NSArray *items = sidebarButton ? @[sidebarButton, self.styleBarButton, settingsBarButton]
+                                   : @[self.styleBarButton, settingsBarButton];
     NSArray *storiesItems = storiesSidebarButton ? @[storiesSidebarButton] : nil;
 
     if (appDelegate.detailViewController.isDuoFullscreenReader) {
@@ -1210,7 +1224,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.duoFullscreenFeedsButton.target = appDelegate.detailViewController;
         self.navigationItem.leftItemsSupplementBackButton = NO;
         self.navigationItem.leftBarButtonItems = @[self.duoFullscreenFeedsButton];
-        self.navigationItem.rightBarButtonItems = settingsBarButton ? @[settingsBarButton] : nil;
+        self.navigationItem.rightBarButtonItems = settingsBarButton ? @[settingsBarButton, self.styleBarButton] : nil;
         return;
     }
 
@@ -1224,7 +1238,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.duoOwnsNavigationItems = NO;
     }
     if (self.isPhoneOrCompact) {
-        appDelegate.detailViewController.feedDetailNavigationItem.rightBarButtonItems = items;
+        appDelegate.detailViewController.feedDetailNavigationItem.rightBarButtonItems = rightItems;
 
     } else if (isFullscreenOverlayController) {
         self.navigationItem.leftItemsSupplementBackButton = YES;
@@ -1447,6 +1461,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         if (self.settingsBarButton.hidden != vertical) self.settingsBarButton.hidden = vertical;
+        if (self.styleBarButton.hidden != vertical) self.styleBarButton.hidden = vertical;
     }
 #endif
     if (!vertical) {
@@ -1475,11 +1490,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             self.verticalDiscoverItem = makeItem([NBLocalization text:@"Related Sites"], @"sparkle.magnifyingglass", @"story-list-discover", @selector(doOpenDiscoverFromPill:));
             self.verticalOptionsItem = makeItem([NBLocalization text:@"Story options"], @"line.3.horizontal.decrease", @"story-list-options", @selector(doOpenOptionsMenu:));
             self.verticalSettingsItem = makeItem([NBLocalization text:@"Site Settings"], @"gearshape", @"story-list-settings", @selector(doOpenSettingsMenu:));
+            self.verticalStyleItem = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaTitles
+                                                                      target:self action:@selector(doOpenStyle:)];
+            self.verticalStyleItem.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
+            self.verticalStyleItem.sharesBackground = NO;
             self.verticalSearchItem = makeItem([NBLocalization text:@"Search stories"], @"magnifyingglass", @"story-list-search", @selector(doActivateSearch:));
             self.verticalMarkReadOptionsItem = makeItem([NBLocalization text:@"Mark Read options"], @"plus", @"story-list-mark-read-options", nil);
             self.verticalMarkReadItem = makeItem([NBLocalization text:@"Mark all read and return"], @"checkmark", @"story-list-mark-read", @selector(doOpenMarkReadMenu:));
             self.verticalStoryToolbarItems = @[
-                self.verticalDiscoverItem, self.verticalOptionsItem, self.verticalSettingsItem, self.verticalSearchItem,
+                self.verticalDiscoverItem, self.verticalOptionsItem, self.verticalStyleItem, self.verticalSettingsItem,
+                self.verticalSearchItem,
                 self.verticalMarkReadOptionsItem, self.verticalMarkReadItem
             ];
         }
@@ -6990,6 +7010,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"showFeeds" animated:YES];
 }
 
+// FeedDetailObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the story
+// list: a sheet on iPhone, a popover pointing at the button on iPad.
+- (IBAction)doOpenStyle:(id)sender {
+    if (sender == self.verticalStyleItem) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaTitles fromViewController:self sourceView:nil
+                         sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
+        return;
+    }
+    [ReaderStyleButton openArea:ReaderAppearanceAreaTitles fromViewController:self
+                     sourceView:self.styleBarButton.customView sourceRect:CGRectNull barButtonItem:nil];
+}
+
 - (IBAction)doOpenSettingsMenu:(id)sender {
     if (self.presentedViewController) {
         [self.presentedViewController dismissViewControllerAnimated:YES completion:nil];
@@ -8074,6 +8106,8 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     if ([settingsButton isKindOfClass:[UIButton class]]) {
         settingsButton.tintColor = toolbarButtonTint;
     }
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
     UIButton *markReadButton = (UIButton *)self.feedMarkReadButton.customView;
     if ([markReadButton isKindOfClass:[UIButton class]]) {
         markReadButton.tintColor = toolbarButtonTint;
