@@ -7340,9 +7340,12 @@
                 var total_sites = active_count || NEWSBLUR.assets.feeds.length;
                 count = Inflector.commas(total_sites) + ' ' + (total_sites === 1 ? gettext('site') : gettext('sites'));
             } else if ((spec.kind === 'unread' || spec.kind === 'focus') && NEWSBLUR.assets.folders) {
-                var counts = NEWSBLUR.assets.folders.unread_counts();
-                if (NEWSBLUR.assets.social_feeds) {
-                    counts = NEWSBLUR.assets.social_feeds.unread_counts(counts);
+                var counts = NEWSBLUR.app.sidebar_header && NEWSBLUR.app.sidebar_header.unread_counts;
+                if (!counts) {
+                    counts = NEWSBLUR.assets.folders.unread_counts();
+                    if (NEWSBLUR.assets.social_feeds) {
+                        counts = NEWSBLUR.assets.social_feeds.unread_counts(counts);
+                    }
                 }
                 var num = spec.kind === 'focus' ? (counts['ps'] || 0) : ((counts['nt'] || 0) + (counts['ps'] || 0));
                 count = Inflector.commas(Math.max(0, num));

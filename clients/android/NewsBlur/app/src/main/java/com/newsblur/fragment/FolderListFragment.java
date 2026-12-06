@@ -752,7 +752,7 @@ public void checkOpenFolderPreferences() {
     }
 
     public int getSavedStoriesTotalCount() {
-        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.getSavedStoriesTotalCount()) : -1;
+        return adapter != null ? adapter.getSavedStoriesTotalCount() : -1;
     }
 
     private void restoreListStateIfReady() {

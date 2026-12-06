@@ -984,7 +984,7 @@ private final class ReadFadeAppDelegate: NewsBlurAppDelegate {
                         "Top inset settlement with unchanged scrollTop must keep the opening cascade")
 
         // Touch drag cancels active opening entrances and suppresses newly exposed rows.
-        controller.scrollViewWillBeginDragging(table)
+        delegate.scrollViewWillBeginDragging?(table)
         XCTAssertNil(header.layer.animation(forKey: "readerEntrance"))
         XCTAssertNil(initialCell.layer.animation(forKey: "readerEntrance"))
         delegate.tableView?(table, willDisplay: scrolledCell, forRowAt: IndexPath(row: 1, section: 1))

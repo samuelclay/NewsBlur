@@ -48429,6 +48429,18 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 .NB-dark .NB-motion-refresh-check { background: #303936; color: #b6d99f; }
 
 /* reader.css styles NEWSBLUR.motion.filter_stamp (Liquid Ink Stamp + live count chip) across all 4 web themes. */
+.NB-filter-stamp-live {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    pointer-events: none;
+}
 .NB-filter-stamp-layer {
     position: fixed;
     inset: 0;

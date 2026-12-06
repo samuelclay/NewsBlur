@@ -553,7 +553,13 @@ NEWSBLUR.motion = (function () {
             holder.appendChild(dot);
             layer.appendChild(holder);
             document.body.appendChild(layer);
-            filter_stamp_state = { layer: layer, holder: holder, pill: pill, badge: badge, label: label, count: count, dot: dot, timer: null, hide_timer: null, visible: false, generation: 0 };
+            var live = document.createElement('div');
+            live.className = 'NB-filter-stamp-live';
+            live.setAttribute('role', 'status');
+            live.setAttribute('aria-live', 'polite');
+            live.setAttribute('aria-atomic', 'true');
+            document.body.appendChild(live);
+            filter_stamp_state = { layer: layer, live: live, holder: holder, pill: pill, badge: badge, label: label, count: count, dot: dot, timer: null, hide_timer: null, visible: false, generation: 0 };
         }
         var state = filter_stamp_state;
         clearTimeout(state.timer);
@@ -572,6 +578,10 @@ NEWSBLUR.motion = (function () {
         var count_text = options.count !== undefined && options.count !== null ? String(options.count).trim() : '';
         state.count.textContent = count_text;
         state.count.style.display = count_text ? '' : 'none';
+        if (state.live) {
+            if (!state.live.isConnected) document.body.appendChild(state.live);
+            state.live.textContent = count_text ? (options.title + ', ' + count_text) : options.title;
+        }
         state.badge.innerHTML = filter_stamp_emblem(kind);
         state.badge.setAttribute('data-anim', reduced_now ? 'none' : kind);
 

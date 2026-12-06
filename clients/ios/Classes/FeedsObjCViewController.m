@@ -4619,8 +4619,13 @@ heightForHeaderInSection:(NSInteger)section {
     NSString *countText = nil;
     if (segment == 0) {
         title = [NBLocalization text:@"All Site Stories"];
-        NSInteger siteCount = appDelegate.dictActiveFeeds.count > 0 ? appDelegate.dictActiveFeeds.count : appDelegate.dictFeeds.count;
-        if (siteCount > 0 || appDelegate.dictFeeds != nil) {
+        if (appDelegate.dictFeeds != nil) {
+            NSInteger siteCount = 0;
+            for (id feedId in appDelegate.dictFeeds) {
+                if (appDelegate.dictInactiveFeeds[feedId] == nil) {
+                    siteCount += 1;
+                }
+            }
             NSString *word = [[NBLocalization text:(siteCount == 1 ? @"Site" : @"Sites")] localizedLowercaseString];
             countText = [NSString stringWithFormat:@"%@ %@", [NBLocalization formattedCount:siteCount], word];
         }

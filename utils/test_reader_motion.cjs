@@ -1049,15 +1049,18 @@ test('filter_stamp reuses one non-blocking layer, updates count/title, and honor
     const anchor = { isConnected: true, getClientRects: () => [{}], getBoundingClientRect: () => ({ left: 120, top: 760, width: 44, height: 28 }) };
 
     const first = h.motion.filter_stamp({ kind: 'focus', title: 'Focus Stories', count: '119', direction: 1, anchor });
-    assert.equal(body.children.length, 1);
+    assert.equal(body.children.length, 2, 'Creates one decorative stamp layer plus one status live region');
     assert.equal(first.getAttribute('data-filter'), 'focus');
+    const live = body.children.find(c => c.getAttribute('role') === 'status');
+    assert.equal(live.textContent, 'Focus Stories, 119');
     const holder = first.children.find(c => c.classList.contains('NB-filter-stamp-anchor'));
     assert.equal(holder.classList.contains('NB-hop-enter'), true);
     assert.equal(holder.children.filter(c => c.classList.contains('NB-filter-stamp-spark')).length, 3);
 
     const second = h.motion.filter_stamp({ kind: 'all', title: 'All Site Stories', count: '248 sites', direction: -1, anchor });
     assert.equal(first, second, 'Rapid switching must reuse one stamp layer');
-    assert.equal(body.children.length, 1);
+    assert.equal(body.children.length, 2);
+    assert.equal(live.textContent, 'All Site Stories, 248 sites');
     assert.equal(holder.classList.contains('NB-hop-arc'), true, 'Switching while visible runs arc hop');
 
     h.preference.matches = true;

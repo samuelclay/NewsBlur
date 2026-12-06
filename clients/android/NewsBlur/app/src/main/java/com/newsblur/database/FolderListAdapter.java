@@ -130,9 +130,10 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
     private final List<SavedSearch> savedSearches = new ArrayList<>();
 
     private int savedStoriesTotalCount;
+    private boolean hasLoadedSavedStoriesCount;
 
     public int getSavedStoriesTotalCount() {
-        return savedStoriesTotalCount;
+        return hasLoadedSavedStoriesCount ? Math.max(0, savedStoriesTotalCount) : -1;
     }
 
     /** A simple count of how many feeds/children are actually being displayed. */
@@ -806,6 +807,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         feedSavedCounts.putAll(result.getFeedSavedCounts());
         if (result.getSavedStoriesTotalCount() != null) {
             savedStoriesTotalCount = result.getSavedStoriesTotalCount();
+            hasLoadedSavedStoriesCount = true;
         }
 
         recountFeeds();
@@ -1003,6 +1005,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
             safeClear(savedSearches);
             safeClear(starredCountsByTag);
+            savedStoriesTotalCount = 0;
+            hasLoadedSavedStoriesCount = false;
             safeClear(closedFolders);
 
             notifyDataSetChanged();
