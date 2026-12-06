@@ -5,6 +5,7 @@ at what frequency. MUserClassifierNotification configures which individual
 classifiers (title, author, tag, text, url, and Natural Language AI prompts)
 trigger push notifications. MUserNotificationTokens stores iOS APNS push tokens
 and MUserAndroidTokens stores Android push tokens for delivering notifications.
+MNotificationDevice is each app install or browser as it reports itself.
 """
 
 import datetime
@@ -215,6 +216,58 @@ class MUserAndroidTokens(mongo.Document):
         # sends it again within a day, which puts it back in order.
         collection.update_one({"user_id": user_id}, {"$addToSet": {"android_tokens": token}}, upsert=True)
         return True
+
+
+class MNotificationDevice(mongo.Document):
+    """One app install or browser profile that can receive notifications, as it last reported itself through POST
+    /notifications/device (apps/notifications/devices.py): the account signed in on it, its platform, whether
+    notifications are allowed on it, and the address pushes reach it at. It is the store of a browser's Web Push
+    subscription, and the record of every platform's permission and deliveries that the checkup reads.
+
+    notifications/models.py loads it without strict checking, unlike the other notification documents, so a later
+    release can add a field to it in the deploy that starts writing it. `device_id` is made by the client once per
+    install and is unique; `push_token` is held by one document at most (devices.py), so a token is never sent to
+    twice. `last_sent_date` and `last_failure` are written by the senders and `last_ack_date` by a test notification's
+    acknowledgement, never by a report."""
+
+    PLATFORMS = ("ios", "mac", "android", "web")
+    PERMISSIONS = ("allowed", "provisional", "denied", "not_asked", "unknown")
+    PUSH_KINDS = ("apns", "fcm", "web", "none")
+
+    device_id = mongo.StringField(max_length=64)
+    user_id = mongo.IntField()
+    platform = mongo.StringField(choices=PLATFORMS)
+    name = mongo.StringField()
+    app_version = mongo.StringField()
+    permission = mongo.StringField(choices=PERMISSIONS)
+    # models.py: Android's own notifications switch, None where the platform has none.
+    app_on = mongo.BooleanField(null=True)
+    push_kind = mongo.StringField(choices=PUSH_KINDS, default="none")
+    # models.py: the APNs or FCM token, or the Web Push endpoint, absent when push_kind is "none".
+    push_token = mongo.StringField()
+    # models.py: a Web Push subscription's {"p256dh", "auth"}, each as the browser gave it (base64url).
+    web_keys = mongo.DictField()
+    reported_date = mongo.DateTimeField()
+    last_sent_date = mongo.DateTimeField()
+    # models.py: {"date", "reason"} of the last push its push service refused.
+    last_failure = mongo.DictField()
+    last_ack_date = mongo.DateTimeField()
+
+    meta = {
+        "collection": "notification_devices",
+        "indexes": [
+            {"fields": ["device_id"], "unique": True},
+            "user_id",
+            # models.py: only documents that hold a token are in it, so any number of devices can hold none.
+            {
+                "fields": ["push_token"],
+                "unique": True,
+                "partialFilterExpression": {"push_token": {"$exists": True}},
+            },
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
 
 
 class MUserFeedNotification(mongo.Document):

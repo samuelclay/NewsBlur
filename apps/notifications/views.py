@@ -4,7 +4,9 @@ import redis
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.translation import gettext
+from django.views.decorators.http import require_http_methods
 
+from apps.notifications import devices
 from apps.notifications.models import (
     MUserAndroidTokens,
     MUserClassifierNotification,
@@ -198,6 +200,31 @@ def set_android_token(request):
         return {"message": gettext("Token saved.")}
 
     return {"message": gettext("Token already saved.")}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def device(request):
+    """This app install or browser reports itself, as apps/notifications/devices.py describes: on launch, on coming
+    back to the foreground, after asking for permission and on any change, with `push` on every report. Answers
+    {code: 1, device} with the device as stored, or {code: -1, reason}."""
+    stored, refusal = devices.report_device(get_user(request), request.POST)
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1, "device": stored}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def forget_device(request):
+    """This app install or browser stops being one of the account's devices, as on signing out. Answers {code: 1}
+    whether or not it was, or {code: -1, reason} for a malformed device_id."""
+    refusal = devices.forget_device(get_user(request), request.POST.get("device_id"))
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1}
 
 
 @required_params(feed_id=int)
