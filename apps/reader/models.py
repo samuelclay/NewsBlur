@@ -3549,8 +3549,7 @@ class UserSubscriptionFolders(models.Model):
             # so overlapping feed loads cannot both pass active_count == 0 and overshoot limits.
             # apps/reader/models.py
             User.objects.select_for_update().get(pk=self.user_id)
-            active_count = UserSubscription.objects.filter(user=self.user, active=True).count()
-            if active_count:
+            if UserSubscription.objects.filter(user=self.user, active=True).exists():
                 return
 
             max_feed_limit = self.user.profile.max_feed_limit
@@ -3563,7 +3562,10 @@ class UserSubscriptionFolders(models.Model):
                     user=self.user, feed_id__in=all_feeds
                 )
             }
+            if any(sub.active for sub in subs_by_feed_id.values()):
+                return
             seen = set()
+            sub_ids_to_activate = []
             for feed_id in all_feeds:
                 if max_feed_limit is not None and activated >= max_feed_limit:
                     break
@@ -3576,21 +3578,30 @@ class UserSubscriptionFolders(models.Model):
                 is_x_sub = is_x_user_address(sub.feed.feed_address)
                 if is_x_sub and x_activated >= x_limit:
                     continue
-                updated = UserSubscription.objects.filter(pk=sub.pk, active=False).update(active=True)
-                if not updated:
-                    if UserSubscription.objects.filter(pk=sub.pk, active=True).exists():
-                        if is_x_sub:
-                            x_activated += 1
-                        activated += 1
-                    continue
+                sub_ids_to_activate.append(sub.pk)
                 if is_x_sub:
                     x_activated += 1
                 activated += 1
                 if sub.feed.active_subscribers <= 0:
                     feeds_to_recount.append(sub.feed)
 
+            # Activate in bounded bulk batches so grandfathered unlimited accounts do not
+            # issue thousands of per-row UPDATEs while holding the user row lock.
+            batch_size = 500
+            for start in range(0, len(sub_ids_to_activate), batch_size):
+                batch_ids = sub_ids_to_activate[start : start + batch_size]
+                UserSubscription.objects.filter(pk__in=batch_ids, user=self.user, active=False).update(
+                    active=True
+                )
+
         for feed in feeds_to_recount:
-            feed.count_subscribers()
+            try:
+                feed.count_subscribers()
+            except Exception as exc:
+                logging.error(
+                    " ---> Failed to recount subscribers for feed %s during auto_activate for %s: %s"
+                    % (feed.pk, self.user.username, exc)
+                )
 
 
 class Feature(models.Model):

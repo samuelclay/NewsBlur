@@ -6,12 +6,13 @@ See utils/x_api.py and utils/twitter_fetcher.py.
 
 import datetime
 import threading
+import time
 from unittest.mock import MagicMock, patch
 
 import feedparser
 import requests
 from django.contrib.auth.models import User
-from django.db import connection, connections
+from django.db import OperationalError, connection, connections, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
@@ -996,9 +997,24 @@ class Test_XSubscriptionGating(TestCase):
         self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
 
         UserSubscription.objects.filter(user=self.archive_user).update(active=False)
-        with patch.object(type(self.archive_user.profile), "max_feed_limit", property(lambda _s: None)):
+        Feed.objects.filter(pk__in=[feeds[0].pk, feeds[1].pk, rss_feed.pk]).update(active_subscribers=0)
+        recounted_ids = []
+
+        def _count_with_first_failure(feed_obj, **_kw):
+            recounted_ids.append(feed_obj.pk)
+            if feed_obj.pk == feeds[0].pk:
+                raise RuntimeError("transient recount failure")
+
+        with CaptureQueriesContext(connection) as auto_queries, patch.object(
+            type(self.archive_user.profile), "max_feed_limit", property(lambda _s: None)
+        ), patch.object(Feed, "count_subscribers", autospec=True, side_effect=_count_with_first_failure):
             usf.auto_activate()
         self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
+        sub_updates = [
+            q["sql"] for q in auto_queries.captured_queries if 'UPDATE "reader_usersubscription"' in q["sql"]
+        ]
+        self.assertEqual(len(sub_updates), 1)
+        self.assertEqual(recounted_ids, [feeds[0].pk, feeds[1].pk, rss_feed.pk])
         self.assertIsNotNone(sub2)
 
     @patch("apps.rss_feeds.models.validate_public_url")
@@ -1040,59 +1056,88 @@ class Test_XAutoActivateConcurrency(TransactionTestCase):
             user=user, folders="[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
         )
 
-        start_barrier = threading.Barrier(2, timeout=5)
-        state_lock = threading.Lock()
-        first_thread = []
+        first_holding_lock = threading.Event()
+        release_first = threading.Event()
+        worker2_ready = threading.Event()
         second_in_loop = threading.Event()
-        first_finished = threading.Event()
+        worker1_tid = []
+        worker2_pid = []
         errors = []
 
         def _coordinated_is_x(address):
             tid = threading.get_ident()
-            role = None
-            with state_lock:
-                if not first_thread:
-                    first_thread.append(tid)
-                    role = "first"
-                elif first_thread[0] != tid and not second_in_loop.is_set():
-                    second_in_loop.set()
-                    role = "second"
-            if role == "first":
-                second_in_loop.wait(timeout=0.3)
-            elif role == "second":
-                first_finished.wait(timeout=5)
+            if worker1_tid and tid == worker1_tid[0]:
+                if not first_holding_lock.is_set():
+                    first_holding_lock.set()
+                    release_first.wait(timeout=5)
+            else:
+                second_in_loop.set()
             return real_is_x_user_address(address)
 
-        def _worker():
+        def _worker1():
             try:
+                worker1_tid.append(threading.get_ident())
                 worker_usf = UserSubscriptionFolders.objects.select_related("user__profile").get(pk=usf.pk)
-                start_barrier.wait()
-                try:
-                    worker_usf.auto_activate()
-                finally:
-                    with state_lock:
-                        is_first = bool(first_thread and first_thread[0] == threading.get_ident())
-                    if is_first:
-                        first_finished.set()
+                worker_usf.auto_activate()
             except Exception as exc:
                 errors.append(exc)
             finally:
+                first_holding_lock.set()
                 connections.close_all()
 
-        with patch("utils.twitter_fetcher.is_x_user_address", side_effect=_coordinated_is_x), patch.object(
-            User.objects, "select_for_update", wraps=User.objects.select_for_update
-        ) as lock_user:
-            threads = [threading.Thread(target=_worker) for _ in range(2)]
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join(timeout=10)
+        def _worker2():
+            try:
+                worker_usf = UserSubscriptionFolders.objects.select_related("user__profile").get(pk=usf.pk)
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid()")
+                    worker2_pid.append(cursor.fetchone()[0])
+                worker2_ready.set()
+                worker_usf.auto_activate()
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                worker2_ready.set()
+                connections.close_all()
+
+        with patch("utils.twitter_fetcher.is_x_user_address", side_effect=_coordinated_is_x):
+            t1 = threading.Thread(target=_worker1)
+            t2 = threading.Thread(target=_worker2)
+            t1.start()
+            try:
+                self.assertTrue(first_holding_lock.wait(timeout=5))
+                # Probe from a separate connection to prove worker 1 holds the auth_user row lock.
+                with self.assertRaises(OperationalError):
+                    with transaction.atomic():
+                        User.objects.select_for_update(nowait=True).get(pk=user.pk)
+
+                t2.start()
+                self.assertTrue(worker2_ready.wait(timeout=5))
+                self.assertEqual(len(worker2_pid), 1)
+                worker2_blocked = False
+                deadline = time.monotonic() + 5.0
+                while time.monotonic() < deadline and t2.is_alive():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            "SELECT wait_event_type FROM pg_stat_activity WHERE pid = %s",
+                            [worker2_pid[0]],
+                        )
+                        row = cursor.fetchone()
+                    if row and row[0] == "Lock":
+                        worker2_blocked = True
+                        break
+                    time.sleep(0.01)
+                self.assertTrue(worker2_blocked)
+                self.assertFalse(second_in_loop.is_set())
+            finally:
+                release_first.set()
+            t1.join(timeout=10)
+            if t2.ident is not None:
+                t2.join(timeout=10)
 
         self.assertEqual(errors, [])
-        self.assertFalse(any(t.is_alive() for t in threads))
+        self.assertFalse(t1.is_alive() or t2.is_alive())
         active_feed_ids = list(
             UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True)
         )
         self.assertCountEqual(active_feed_ids, [feeds[0].pk, feeds[1].pk])
         self.assertFalse(second_in_loop.is_set())
-        self.assertEqual(lock_user.call_count, 2)
