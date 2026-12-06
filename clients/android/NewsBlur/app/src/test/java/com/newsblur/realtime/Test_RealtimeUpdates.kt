@@ -78,7 +78,7 @@ class Test_RealtimeUpdates {
         every { android.util.Log.d(any(), any()) } returns 0
         every { db.getUntriedActionCount() } returns 0
         every { db.isStoryInReadingSession(any()) } returns false
-        every { db.getReadingSessionStoryHashes() } returns emptySet()
+        every { db.getReadingSessionStoryHashes(any()) } returns emptySet()
         every { db.isStoryRead(any()) } returns false
         every { db.getFeed(any()) } returns null
         every { prefs.getStateFilter() } returns StateFilter.SOME
@@ -895,7 +895,9 @@ class Test_RealtimeUpdates {
     fun test_catch_up_single_feed_with_no_new_stories_skips_story_fetch() =
         runTest {
             val nowSec = EPOCH / 1000
-            every { db.getReadingSessionStoryHashes() } returns setOf("1:already")
+            every { db.getReadingSessionStoryHashes(any()) } answers {
+                firstArg<Collection<String>>().filterTo(HashSet()) { it == "1:already" }
+            }
             coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
                 UnreadStoryHashesResponse().apply {
                     unreadHashes = mapOf("1" to listOf(arrayOf("1:already", (nowSec - 20).toString())))
@@ -933,7 +935,10 @@ class Test_RealtimeUpdates {
                 (1..RealtimeUpdates.UNREAD_HASHES_FEED_LIMIT).map { i ->
                     arrayOf("1:win$i", (nowSec - i).toString())
                 }
-            every { db.getReadingSessionStoryHashes() } returns serverWindow.mapTo(HashSet()) { it[0] }
+            val windowHashes = serverWindow.mapTo(HashSet()) { it[0] }
+            every { db.getReadingSessionStoryHashes(any()) } answers {
+                firstArg<Collection<String>>().filterTo(HashSet()) { it in windowHashes }
+            }
             coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
                 UnreadStoryHashesResponse().apply {
                     unreadHashes = mapOf("1" to serverWindow)
@@ -960,32 +965,46 @@ class Test_RealtimeUpdates {
                 NewStories(feed, listOf("1:tied_at_min", "1:older_unread"), NewStories.Placement.TOP),
                 realtime.newStories.value,
             )
-            verify(exactly = 1) { db.getReadingSessionStoryHashes() }
+            verify(exactly = 1) { db.getReadingSessionStoryHashes(windowHashes) }
         }
 
     @Test
-    fun test_catch_up_checks_empty_reading_session_once_across_many_unread_hashes() =
+    fun test_catch_up_queries_reading_session_only_for_eligible_and_fetched_hashes() =
         runTest {
-            // Test_RealtimeUpdates.kt: an empty reading session has no timestamp cutoff, so catch-up must load
-            // session hashes once instead of issuing one SQLite query per unread hash.
+            // Test_RealtimeUpdates.kt: catch-up must batch membership checks for eligible candidates and re-check
+            // only the returned hashes after getStoriesByHash, instead of querying per hash or loading the whole session.
             val nowSec = EPOCH / 1000
+            val queriedBatches = mutableListOf<Set<String>>()
             every { db.getReadingSessionTimestampBounds() } returns null
-            every { db.getReadingSessionStoryHashes() } returns emptySet()
+            every { db.getReadingSessionStoryHashes(any()) } answers {
+                val batch = firstArg<Collection<String>>().toSet()
+                queriedBatches += batch
+                if (queriedBatches.size == 2) setOf("1:u1") else emptySet()
+            }
             val manyHashes = (1..120).map { i -> arrayOf("1:u$i", (nowSec - i).toString()) }
             coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
                 UnreadStoryHashesResponse().apply {
                     unreadHashes = mapOf("1" to manyHashes)
                 }
-            coEvery { storyApi.getStoriesByHash(any()) } returns null
+            coEvery { storyApi.getStoriesByHash(any()) } answers {
+                val requested = firstArg<List<String>>()
+                StoriesResponse().apply {
+                    stories = requested.map { hash -> story(hash, secondsAgo = 10) }.toTypedArray()
+                }
+            }
 
             val realtime = realtime()
-            realtime.setOpenStoryList(FeedSet.singleFeed("1"))
+            val feed = FeedSet.singleFeed("1")
+            realtime.setOpenStoryList(feed)
             realtime.onLiveChanged(false)
             advanceTimeBy(45_000L)
             realtime.onLiveChanged(true)
             runCurrent()
 
-            verify(exactly = 1) { db.getReadingSessionStoryHashes() }
+            assertEquals(2, queriedBatches.size)
+            assertEquals(manyHashes.mapTo(HashSet()) { it[0] }, queriedBatches[0])
+            assertEquals(RealtimeUpdates.NEW_STORIES_CAP, queriedBatches[1].size)
+            assertEquals(false, "1:u1" in realtime.newStories.value.storyHashes)
             verify(exactly = 0) { db.isStoryInReadingSession(any()) }
         }
 

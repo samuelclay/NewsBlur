@@ -923,19 +923,19 @@ class RealtimeUpdates internal constructor(
         }
 
         val maxAllowedSec = nowMs / 1000L + FUTURE_STORY_SECONDS
-        val candidates = LinkedHashMap<String, Long>()
-        // RealtimeUpdates.kt loads reading-session membership once per catch-up instead of querying per hash.
-        var sessionHashes: Set<String>? = null
+        val eligible = LinkedHashMap<String, Long>()
         for ((feedId, hash, tsSec) in unreadEntries) {
             if (!NewStoryRules.listAccepts(fs, feedId, subscribed)) continue
             if (tsSec > maxAllowedSec) continue
             // RealtimeUpdates.kt skips unread stories older than the loaded window so page-2 items stay out of the pill.
             if (newestFirst && oldestSec != null && tsSec < oldestSec) continue
-            if (hash in knownHashes || hash in candidates) continue
-            val inSession = sessionHashes ?: dbHelper.getReadingSessionStoryHashes().also { sessionHashes = it }
-            if (hash in inSession) continue
-            candidates[hash] = tsSec
+            if (hash in knownHashes || hash in eligible) continue
+            eligible[hash] = tsSec
         }
+        // RealtimeUpdates.kt queries reading-session membership only for eligible candidates in bounded IN batches.
+        val inSession =
+            if (eligible.isNotEmpty()) dbHelper.getReadingSessionStoryHashes(eligible.keys) else emptySet()
+        val candidates = eligible.filterKeys { it !in inSession }
 
         if (candidates.isEmpty()) {
             synchronized(lock) {
@@ -985,8 +985,9 @@ class RealtimeUpdates internal constructor(
             return
         }
         if (!writeForAccount(account) { dbHelper.insertStories(storiesResp, filters.stateFilter, false) }) return
+        val fetchedHashes = stories.mapNotNull { it.storyHash?.takeIf(String::isNotEmpty) }
         val freshSessionHashes =
-            if (stories.isNotEmpty()) dbHelper.getReadingSessionStoryHashes() else emptySet()
+            if (fetchedHashes.isNotEmpty()) dbHelper.getReadingSessionStoryHashes(fetchedHashes) else emptySet()
         val accepted =
             stories.filter { story ->
                 story.storyHash in toFetchSet && showsInList(story, fs, filters, subscribed) &&

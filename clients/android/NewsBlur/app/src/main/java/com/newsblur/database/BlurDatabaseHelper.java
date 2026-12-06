@@ -1604,26 +1604,57 @@ public class BlurDatabaseHelper {
         }
     }
 
-    /** RealtimeUpdates.kt reads all open-session hashes once per reconnect catch-up to avoid per-hash queries. */
+    private static final int READING_SESSION_QUERY_BATCH_SIZE = 500;
+
+    /** RealtimeUpdates.kt checks open-session membership for candidate hashes in bounded IN batches. */
     @NonNull
-    public Set<String> getReadingSessionStoryHashes() {
-        Set<String> hashes = new HashSet<>();
-        Cursor c = dbRO.query(DatabaseConstants.READING_SESSION_TABLE,
-                new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
-                null, null, null, null, null);
-        try {
-            if (c != null) {
-                while (c.moveToNext()) {
-                    String hash = c.getString(0);
-                    if (!TextUtils.isEmpty(hash)) {
-                        hashes.add(hash);
+    public Set<String> getReadingSessionStoryHashes(@NonNull Collection<String> storyHashes) {
+        if (storyHashes.isEmpty()) {
+            return Collections.emptySet();
+        }
+        LinkedHashSet<String> deduped = new LinkedHashSet<>(storyHashes.size());
+        for (String hash : storyHashes) {
+            if (hash != null && !hash.isEmpty()) {
+                deduped.add(hash);
+            }
+        }
+        if (deduped.isEmpty()) {
+            return Collections.emptySet();
+        }
+        List<String> unique = new ArrayList<>(deduped);
+        Set<String> matches = new HashSet<>();
+        for (int start = 0; start < unique.size(); start += READING_SESSION_QUERY_BATCH_SIZE) {
+            int end = Math.min(start + READING_SESSION_QUERY_BATCH_SIZE, unique.size());
+            int count = end - start;
+            StringBuilder placeholders = new StringBuilder(count * 2 - 1);
+            String[] args = new String[count];
+            for (int i = 0; i < count; i++) {
+                if (i > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[i] = unique.get(start + i);
+            }
+            Cursor c = dbRO.query(
+                    DatabaseConstants.READING_SESSION_TABLE,
+                    new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
+                    DatabaseConstants.READING_SESSION_STORY_HASH + " IN (" + placeholders + ")",
+                    args,
+                    null,
+                    null,
+                    null);
+            try {
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        String hash = c.getString(0);
+                        if (hash != null && !hash.isEmpty()) {
+                            matches.add(hash);
+                        }
                     }
                 }
+            } finally {
+                closeQuietly(c);
             }
-        } finally {
-            closeQuietly(c);
         }
-        return hashes;
+        return matches;
     }
 
     /** RealtimeUpdates.kt uses the open reading session's [oldestMs, newestMs] bounds during reconnect catch-up. */
