@@ -32,7 +32,8 @@ const settle = async () => {
 // nor a push manager; options.standalone is NewsBlur opened from the Home Screen. options.root_worker is another
 // service worker registered for /, with a subscription of its own: getRegistration('/push/') answers it, as browsers
 // answer the longest matching scope, whenever the push worker has no registration. state.lookup_fails and
-// state.subscription_lookup_fails make getRegistration and getSubscription fail.
+// state.subscription_lookup_fails make getRegistration and getSubscription fail; state.register_fails, 'reject' or
+// 'throw', makes registering a worker fail that way.
 function browser(options = {}) {
     const state = {
         permission: options.permission || 'default',
@@ -49,6 +50,7 @@ function browser(options = {}) {
         device_ids: 0,
         lookup_fails: false,
         subscription_lookup_fails: false,
+        register_fails: false,
         root: null,
         root_unsubscribed: 0,
         root_unregistered: 0,
@@ -108,6 +110,8 @@ function browser(options = {}) {
             serviceWorker: has_push ? {
                 getRegistration: () => (state.lookup_fails ? Promise.reject(new Error('lookup')) : Promise.resolve(state.registration || state.root || undefined)),
                 register(url, register_options) {
+                    if (state.register_fails == 'throw') throw new Error('register');
+                    if (state.register_fails) return Promise.reject(new Error('register'));
                     state.registered.push({ url, scope: register_options.scope });
                     state.registration = registration(url);
                     return Promise.resolve(state.registration);
@@ -567,6 +571,65 @@ test('another service worker registered for / is never taken for the push worker
     await settle();
     assert.equal(b.state.root_unsubscribed, 0);
     assert.equal(b.state.root_unregistered, 0);
+});
+
+// web_push.test.js: the push worker as the account before left it in this browser (user 31), whose address names
+// that account, as reader_web_push.js worker_url does.
+const worker_before = '/push_worker.js?user_id=31&plain=New%20stories%20on%20NewsBlur';
+
+test('a held subscription whose worker cannot be registered again for this account is not reported, the tab shows the story, and the next sync reports it', async function () {
+    const b = browser({ permission: 'granted' });
+    b.state.registration = b.state.registration_at(worker_before);
+    b.state.subscription = b.state.subscription_at('https://push.example/held');
+    const before = JSON.stringify({ user_id: 31, fingerprint: 'the account before', date: Date.now(), push_kind: 'web' });
+    b.state.storage.set('NB:notification_device_report', before);
+    b.state.register_fails = 'reject';
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(loaded.reports().length, 0);
+    assert.equal(b.state.storage.get('NB:notification_device_report'), before, 'nothing kept');
+    loaded.reader.push_notification('285:abc123', 'A story');
+    assert.deepEqual(loaded.shown, [{ title: 'Site 285', body: 'A story' }]);
+
+    b.state.register_fails = false;
+    await loaded.web_push.sync();
+    assert.deepEqual(b.state.registered.map(registered => registered.url), ['/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur']);
+    assert.equal(b.state.subscribed.length, 0, 'the subscription held is kept, not made again');
+    assert.equal(JSON.parse(loaded.reports()[0].data.push).endpoint, 'https://push.example/held');
+});
+
+test('no subscription is made on a worker that cannot be registered for this account, and the browser is reported without one', async function () {
+    for (const failing of ['reject', 'throw']) {
+        const b = browser({ permission: 'granted' });
+        b.state.registration = b.state.registration_at(worker_before);
+        b.state.register_fails = failing;
+        const loaded = page(b, { available: true });
+        await loaded.web_push.start();
+        assert.equal(b.state.subscribed.length, 0, failing);
+        assert.deepEqual(loaded.reports().map(request => request.data.push), [''], failing);
+    }
+});
+
+test('signing out unregisters the push worker whatever reading its subscription does, and still forgets the browser and finishes', async function () {
+    const breaks = {
+        'no push manager': registration => { delete registration.pushManager; },
+        'getSubscription throws': registration => { registration.pushManager.getSubscription = () => { throw new Error('read'); }; },
+        'getSubscription rejects': registration => { registration.pushManager.getSubscription = () => Promise.reject(new Error('read')); },
+        'unsubscribe rejects': (registration, state) => { state.subscription.unsubscribe = () => Promise.reject(new Error('end')); },
+    };
+    for (const [name, broken] of Object.entries(breaks)) {
+        const b = browser({ permission: 'granted' });
+        const loaded = page(b, { available: true });
+        await loaded.web_push.start();
+        assert.equal(b.state.subscribed.length, 1, name);
+        broken(b.state.registration, b.state);
+        loaded.reader.logout();
+        await settle();
+        assert.equal(b.state.unregistered, 1, name);
+        assert.deepEqual(loaded.requests.filter(request => request.url == '/notifications/device/forget').map(request => request.data),
+            [{ device_id: 'device-1' }], name);
+        assert.equal(b.w.location.href, '/reader/logout?device_id=device-1', name);
+    }
 });
 
 // web_push.test.js: the service worker, with the browser's events. A window is an open NewsBlur tab; one that is the

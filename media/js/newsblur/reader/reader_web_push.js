@@ -370,7 +370,9 @@ _.extend(NEWSBLUR.WebPush.prototype, {
     // reader_web_push.js: the push subscription for /push/, as one of three. 'held', with it. 'none' when the browser
     // holds none, or cannot hold one here (Web Push not offered, or no push manager). 'unknown' when reading it failed.
     // A subscription made with another key than the server's is ended and read as none. The worker of a registration
-    // that holds one is registered again when the account or the reader's language changed.
+    // that holds one is registered again when the account or the reader's language changed; when that fails, the
+    // registration still runs the worker of before, which shows another account's stories only as its plain sentence,
+    // so the subscription reads as 'unknown' and is not reported until the worker is this account's.
     read_subscription: function (available) {
         var self = this;
         var WebPush = NEWSBLUR.WebPush;
@@ -390,7 +392,7 @@ _.extend(NEWSBLUR.WebPush.prototype, {
                 var held = function () {
                     return { state: 'held', subscription: subscription, registration: registration };
                 };
-                return self.register(registration).then(held, held);
+                return self.register(registration).then(held);
             });
         }).then(null, function () {
             return { state: 'unknown' };
@@ -398,7 +400,8 @@ _.extend(NEWSBLUR.WebPush.prototype, {
     },
 
     // reader_web_push.js: a new subscription with the server's key, from the push worker registered for this account.
-    // One the browser could not make leaves it holding none.
+    // One the browser could not make leaves it holding none. When the worker cannot be registered for this account,
+    // nothing is subscribed, so no subscription is ever made on another account's worker.
     make_subscription: function (registration, available) {
         var WebPush = NEWSBLUR.WebPush;
         var w = this.window;
@@ -414,14 +417,19 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         });
     },
 
-    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, active.
+    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, active. A browser that throws
+    // instead of answering is answered as a rejection, like one that rejects.
     register: function (registration) {
         var WebPush = NEWSBLUR.WebPush;
         var w = this.window;
         var url = WebPush.worker_url(NEWSBLUR.Globals.user_id, WebPush.plain_line());
         var worker = registration && (registration.active || registration.waiting || registration.installing);
         if (worker && worker.scriptURL == new w.URL(url, w.location.href).href) return Promise.resolve(registration);
-        return w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE }).then(this.when_active);
+        try {
+            return w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE }).then(this.when_active);
+        } catch (e) {
+            return Promise.reject(e);
+        }
     },
 
     when_active: function (registration) {
@@ -525,16 +533,21 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         });
     },
 
-    // reader_web_push.js: ends the push worker's subscription, and with unregister, the worker too.
+    // reader_web_push.js: ends the push worker's subscription, and with unregister, the worker too. The subscription is
+    // read and ended in a step of its own, so whatever that does (no push manager, a throw, a rejection) the worker is
+    // still unregistered when asked.
     end_subscription: function (unregister) {
         return this.registration().then(function (found) {
             if (found.state != 'found') return null;
             var registration = found.registration;
-            return registration.pushManager.getSubscription().then(function (subscription) {
+            var ended = new Promise(function (resolve) {
+                resolve(registration.pushManager.getSubscription());
+            }).then(function (subscription) {
                 return subscription && subscription.unsubscribe();
             }).then(null, function () {
                 return null;
-            }).then(function () {
+            });
+            return ended.then(function () {
                 return unregister && registration.unregister();
             });
         }).then(null, function () {
