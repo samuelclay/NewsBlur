@@ -2975,8 +2975,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     // color, and whether it is inside one of Cards' cards, which only the reader's own folders are.
     cell.siteColor = (isSocial || isSaved) ? nil : [FeedListLayout siteColorForHex:[feed[@"favicon_color"] isKindOfClass:[NSString class]] ? feed[@"favicon_color"] : nil];
     cell.inCard = !isTopLevel && indexPath.section > NewsBlurTopSectionAllStories && [FeedListLayout isUserFolder:folderName];
-    cell.closesCard = cell.inCard && [self sectionClosesCard:indexPath.section] &&
-        indexPath.row == [self lastShowingRowInSection:indexPath.section];
+    cell.closesCard = cell.inCard && [[self cardCloserForSection:indexPath.section] isEqual:indexPath];
     
     [cell setupGestures];
     
@@ -3206,8 +3205,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 // FeedsObjCViewController.m: the last row of a section that has any height (a collapsed folder's and a
-// filtered site's rows have none), or -1. In Cards that row draws the card's foot (FeedTableCell.m); with no
-// such row the folder's heading closes the card itself (FolderTitleView.m).
+// filtered site's rows have none), or -1.
 - (NSInteger)lastShowingRowInSection:(NSInteger)section {
     NSInteger rowCount = [self tableView:self.feedTitlesTable numberOfRowsInSection:section];
     for (NSInteger row = rowCount - 1; row >= 0; row--) {
@@ -3217,16 +3215,50 @@ static BOOL NBBoolPreferenceValue(id value) {
     return -1;
 }
 
+// FeedsObjCViewController.m: Cards. What draws the rounded foot of the card that `section` belongs to: the last
+// thing showing in it. That is the last showing site of its last folder (FeedTableCell.m), or, when that folder
+// shows no sites, its heading (FolderTitleView.m; the row is NSNotFound), or, when the filter hides that folder
+// altogether, whatever shows last in the folder before it. Nil when nothing in the card is showing.
+- (NSIndexPath *)cardCloserForSection:(NSInteger)section {
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
+        section <= NewsBlurTopSectionAllStories || section >= (NSInteger)folders.count) return nil;
+    if (![FeedListLayout isUserFolder:folders[section]]) return nil;
+    NSString *topFolder = [FeedListLayout topFolderOf:folders[section]];
+    NSInteger last = section;
+    while (last + 1 < (NSInteger)folders.count &&
+           [[FeedListLayout topFolderOf:folders[last + 1]] isEqualToString:topFolder]) last++;
+    for (NSInteger member = last; member > NewsBlurTopSectionAllStories; member--) {
+        if (![[FeedListLayout topFolderOf:folders[member]] isEqualToString:topFolder]) break;
+        NSInteger row = [self lastShowingRowInSection:member];
+        if (row >= 0) return [NSIndexPath indexPathForRow:row inSection:member];
+        if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) {
+            return [NSIndexPath indexPathForRow:NSNotFound inSection:member];
+        }
+    }
+    return nil;
+}
+
 - (BOOL)headingClosesCardInSection:(NSInteger)section {
-    return [self sectionClosesCard:section] && [self lastShowingRowInSection:section] < 0;
+    NSIndexPath *closer = [self cardCloserForSection:section];
+    return closer != nil && closer.section == section && closer.row == NSNotFound;
+}
+
+// FeedsObjCViewController.m: Cards. The gap under a card, and the same gap over the first card, between it and
+// the rows above the folders.
+- (BOOL)sectionEndsWithCardGap:(NSInteger)section {
+    if ([self sectionClosesCard:section]) return YES;
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites || section + 1 >= (NSInteger)folders.count) return NO;
+    return ![FeedListLayout isUserFolder:folders[section]] && [FeedListLayout isUserFolder:folders[section + 1]];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-    return [self sectionClosesCard:section] ? FeedListLayout.cardFootHeight : 0;
+    return [self sectionEndsWithCardGap:section] ? FeedListLayout.cardFootHeight : 0;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-    if (![self sectionClosesCard:section]) return nil;
+    if (![self sectionEndsWithCardGap:section]) return nil;
     return [[FeedListCardFootView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(tableView.bounds), FeedListLayout.cardFootHeight)];
 }
 
