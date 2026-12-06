@@ -899,6 +899,8 @@ class TwitterFetcher:
                 "enabled": True,
                 "quiet": int(state.get("quiet") or 0) + 1,
                 "clear_pending": True,
+                "expected_since_id": starting_state_since,
+                "expected_next_token": starting_state_token,
             }
             if interval_high_water:
                 commit_payload["since_id"] = str(interval_high_water)

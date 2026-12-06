@@ -592,6 +592,20 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertNotIn("stale_tok", self.fake_redis.get("xapi:feed:%s" % feed.pk))
         self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
 
+        # An older empty timeline response must not erase a newer worker's pagination token.
+        def _empty_after_concurrent_token(*args, **kwargs):
+            self.fake_redis.set(
+                "xapi:feed:%s" % feed.pk,
+                '{"enabled": true, "since_id": "120", "pending_next_token": "newer_tok", "pending_since_id": "140"}',
+            )
+            return _make_response(200, {"meta": {"result_count": 0}})
+
+        with patch("utils.x_api.requests.get", side_effect=_empty_after_concurrent_token):
+            stale_empty = self._make_fetcher(feed)
+            self.assertIsNone(stale_empty.fetch())
+            self.assertTrue(stale_empty.not_modified)
+        self.assertIn('"pending_next_token": "newer_tok"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+
     def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
         feed = Feed.objects.create(
             feed_address="https://x.com/busyuser", archive_subscribers=1, fetched_once=True
@@ -936,14 +950,27 @@ class Test_XSubscriptionGating(TestCase):
         sub1.refresh_from_db()
         self.assertFalse(sub1.active)
 
-        # Freeing one X slot allows the expired timed mute to auto-unmute on load.
+        # Extending a mute before _auto_unmute_expired_subs acquires the lock prevents unmuting
+        # and does not consume the single freed X slot.
+        from apps.reader.views import _auto_unmute_expired_subs
+
         sub0.active = False
+        sub0.mute_expires_at = datetime.datetime.now() - datetime.timedelta(minutes=5)
         sub0.save()
-        self.assertEqual(self.client.get("/reader/feeds").status_code, 200)
+        stale_snapshot = [sub0, sub1]
+        # Simulate reader extending sub0's mute into the future before the lock runs.
+        UserSubscription.objects.filter(pk=sub0.pk).update(
+            mute_expires_at=datetime.datetime.now() + datetime.timedelta(days=7)
+        )
+        activated_pks = _auto_unmute_expired_subs(self.archive_user, stale_snapshot)
+        self.assertEqual(activated_pks, {sub1.pk})
+        sub0.refresh_from_db()
         sub1.refresh_from_db()
+        self.assertFalse(sub0.active)
         self.assertTrue(sub1.active)
 
-        # auto_activate respects the X cap and does not let skipped X feeds consume max_feed_limit.
+        # auto_activate respects the X cap, skips ineligible X feeds without eating max_feed_limit,
+        # handles max_feed_limit=None (grandfathered unlimited), and loads subs in one query.
         rss_feed = Feed.objects.create(feed_address="https://example.com/after-x.xml")
         rss_sub = UserSubscription.objects.create(user=self.archive_user, feed=rss_feed, active=False)
         UserSubscription.objects.filter(user=self.archive_user).update(active=False)
@@ -953,6 +980,11 @@ class Test_XSubscriptionGating(TestCase):
             usf.auto_activate()
         rss_sub.refresh_from_db()
         self.assertTrue(rss_sub.active)
+        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
+
+        UserSubscription.objects.filter(user=self.archive_user).update(active=False)
+        with patch.object(type(self.archive_user.profile), "max_feed_limit", property(lambda _s: None)):
+            usf.auto_activate()
         self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
         self.assertIsNotNone(sub2)
 

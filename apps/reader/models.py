@@ -3548,12 +3548,21 @@ class UserSubscriptionFolders(models.Model):
         x_limit = user_x_feed_limit(self.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
         x_activated = 0
         activated = 0
-        for feed in all_feeds:
-            if activated >= max_feed_limit:
+        subs_by_feed_id = {
+            sub.feed_id: sub
+            for sub in UserSubscription.objects.select_related("feed").filter(
+                user=self.user, feed_id__in=all_feeds
+            )
+        }
+        seen = set()
+        for feed_id in all_feeds:
+            if max_feed_limit is not None and activated >= max_feed_limit:
                 break
-            try:
-                sub = UserSubscription.objects.select_related("feed").get(user=self.user, feed=feed)
-            except UserSubscription.DoesNotExist:
+            if feed_id in seen:
+                continue
+            seen.add(feed_id)
+            sub = subs_by_feed_id.get(feed_id)
+            if not sub:
                 continue
             if is_x_user_address(sub.feed.feed_address):
                 if x_activated >= x_limit:

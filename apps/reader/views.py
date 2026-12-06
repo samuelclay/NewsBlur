@@ -590,10 +590,11 @@ def dev_autologin(request, username=None):
 def _auto_unmute_expired_subs(user, expired_subs):
     """Atomically unmute expired timed mutes while honoring free and X active-feed caps.
 
-    Serializes X activations under User.objects.select_for_update() (the same lock used by
-    add_subscription, subscription_batch, set_feed_mute, and save_feed_chooser) only when an
-    expired mute is an X user feed. Returns the set of UserSubscription PKs activated.
-    See apps/reader/views.py.
+    Re-checks active=False and mute_expires_at<=now under row locks so a mute extended
+    concurrently is never undone and never consumes a slot. Serializes X activations on
+    User.objects.select_for_update() (the same lock used by add_subscription,
+    subscription_batch, set_feed_mute, and save_feed_chooser). Returns the exact set of
+    UserSubscription PKs activated. See apps/reader/views.py.
     """
     if not expired_subs:
         return set()
@@ -601,39 +602,51 @@ def _auto_unmute_expired_subs(user, expired_subs):
 
     from utils.twitter_fetcher import is_x_user_address, user_active_x_subscriptions, user_x_feed_limit
 
-    regular_ids = []
-    x_ids = []
-    for sub in expired_subs:
-        if is_x_user_address(sub.feed.feed_address):
-            x_ids.append(sub.pk)
-        else:
-            regular_ids.append(sub.pk)
-
-    if not x_ids:
-        if not user.profile.is_premium:
-            active_count = UserSubscription.objects.filter(user=user, active=True).count()
-            regular_ids = regular_ids[: max(0, 64 - active_count)]
-        if regular_ids:
-            UserSubscription.objects.filter(pk__in=regular_ids, active=False).update(
-                active=True, mute_expires_at=None
-            )
-        return set(regular_ids)
+    candidate_pks = [sub.pk for sub in expired_subs]
+    order = {pk: idx for idx, pk in enumerate(candidate_pks)}
+    has_x = any(is_x_user_address(sub.feed.feed_address) for sub in expired_subs)
 
     with transaction.atomic():
-        User.objects.select_for_update().get(pk=user.pk)
+        if has_x:
+            User.objects.select_for_update().get(pk=user.pk)
+        now = datetime.datetime.now()
+        still_expired = list(
+            UserSubscription.objects.select_for_update(of=("self",))
+            .filter(
+                pk__in=candidate_pks,
+                user=user,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            )
+            .select_related("feed")
+        )
+        still_expired.sort(key=lambda sub: order.get(sub.pk, len(order)))
+        regular_ids = []
+        x_ids = []
+        for sub in still_expired:
+            if is_x_user_address(sub.feed.feed_address):
+                x_ids.append(sub.pk)
+            else:
+                regular_ids.append(sub.pk)
+
         allowed_ids = list(regular_ids)
-        x_limit = user_x_feed_limit(user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
-        if x_limit > 0:
-            x_active = user_active_x_subscriptions(user)[0]
-            allowed_x = max(0, x_limit - x_active)
-            allowed_ids.extend(x_ids[:allowed_x])
+        if x_ids:
+            x_limit = user_x_feed_limit(user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
+            if x_limit > 0:
+                x_active = user_active_x_subscriptions(user)[0]
+                allowed_ids.extend(x_ids[: max(0, x_limit - x_active)])
         if not user.profile.is_premium:
             active_count = UserSubscription.objects.filter(user=user, active=True).count()
             allowed_ids = allowed_ids[: max(0, 64 - active_count)]
         if allowed_ids:
-            UserSubscription.objects.filter(pk__in=allowed_ids, active=False).update(
-                active=True, mute_expires_at=None
-            )
+            UserSubscription.objects.filter(
+                pk__in=allowed_ids,
+                user=user,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            ).update(active=True, mute_expires_at=None)
         return set(allowed_ids)
 
 
