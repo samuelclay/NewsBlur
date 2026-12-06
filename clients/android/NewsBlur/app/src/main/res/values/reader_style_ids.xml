@@ -11,4 +11,18 @@
     <item name="story_button_padding" type="id" />
     <!-- reader_style_ids.xml: ReadingStoryHeader.kt keeps the address of the lead image a view was asked to show. -->
     <item name="story_header_lead_url" type="id" />
+    <!-- reader_style_ids.xml: the views StoryRowLayoutStyle.kt adds to a story row for the layouts that need them. -->
+    <item name="story_item_site_label" type="id" />
+    <item name="story_item_kicker" type="id" />
+    <item name="story_item_wide_image" type="id" />
+    <item name="story_item_emblem" type="id" />
+    <item name="story_item_clock_lead" type="id" />
+    <item name="story_item_clock_rest" type="id" />
+    <!-- reader_style_ids.xml: FeedListLayoutStyle.kt keeps a feed list row's own background and its layout's drawing here. -->
+    <item name="feed_list_layout_background" type="id" />
+    <item name="feed_list_layout_decor" type="id" />
+    <item name="feed_list_layout_count" type="id" />
+    <item name="feed_list_layout_applied" type="id" />
+    <!-- reader_style_ids.xml: the unread count written out under a site's name in the Large feed list layout. -->
+    <item name="feed_list_unread_line" type="id" />
 </resources>

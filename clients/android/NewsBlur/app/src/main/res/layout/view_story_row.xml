@@ -12,7 +12,9 @@
     useless LinearLayout forces the heights to be calculated correctly every time.  If the lazy layout
     bug in scrolling ListViews can ever be fixed, the extra layout can be removed.
 -->
-<RelativeLayout
+<!-- view/StoryRowCanvas.kt is a RelativeLayout that also draws what a row layout adds around these views. -->
+<com.newsblur.view.StoryRowCanvas
+    android:id="@+id/story_item_canvas"
     android:layout_width="match_parent"
     android:layout_height="match_parent" >
 
@@ -198,16 +200,18 @@
     </FrameLayout>
 
     <View
+        android:id="@+id/story_item_border_top"
         android:layout_height="0.5dp"
         android:layout_width="match_parent"
         style="?rowBorder"
         android:layout_alignParentTop="true" />
     <View
+        android:id="@+id/story_item_border_bottom"
         android:layout_height="0.5dp"
         android:layout_width="match_parent"
         style="?rowBorder"
         android:layout_alignParentBottom="true" />
 
-</RelativeLayout>
+</com.newsblur.view.StoryRowCanvas>
 
 </LinearLayout>
