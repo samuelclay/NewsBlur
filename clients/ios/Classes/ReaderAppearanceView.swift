@@ -484,8 +484,8 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    /// The Story presets in families, as the web menu lists them (appearance_popover.js `preset_groups`): a
-    /// Presets heading with Custom beside it, then one row for each family under its own name.
+    /// The presets of all three areas in families, as the web menus list them (appearance_popover.js
+    /// `preset_groups`): a Presets heading with Custom beside it, then one row for each family under its own name.
     private func presetFamilies(_ families: [(title: String, presets: [ReaderAppearancePreset])],
                                 labelWidth: CGFloat) -> some View {
         // ReaderAppearanceView.swift: reading the revision makes the preset rows follow every change.

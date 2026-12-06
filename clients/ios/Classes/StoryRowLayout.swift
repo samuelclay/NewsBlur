@@ -1,0 +1,418 @@
+//
+//  StoryRowLayout.swift
+//  NewsBlur
+//
+//  The sixteen row layouts of the story list, the web's st_row (media/css/reader/story_titles_rows.css): what
+//  each one adds to a row, where it puts the pieces and what it draws the row on. The choice itself lives in
+//  ReaderAppearance.swift. FeedDetailTableCell.m draws from these answers and FeedDetailObjCViewController.m
+//  sizes rows from them, so a row is measured and drawn by the same numbers.
+//
+//  There are two kinds, as on the web. Reader, Inbox, Quiet, Terminal, Gazette, Section, Index, Tinted, Chip
+//  and Card keep the standard row and dress it, so every Story titles choice still works under them. Timeline,
+//  Front Page, Dateline, Block, Cover and Banner place the row's pieces themselves, so under them the byline's
+//  Position and the image's Placement have nothing to move. Grid cards keep their own shape and take only a
+//  layout's type (Gazette's serif).
+//
+
+import UIKit
+
+@objcMembers
+final class StoryRowLayout: NSObject {
+    // MARK: - Which layout
+
+    /// The reader's row layout, by the web's name. "standard" is the row the app has always drawn.
+    static var name: String { ReaderAppearance.value("st_row") }
+
+    private static func isOne(of names: String...) -> Bool {
+        names.contains(name)
+    }
+
+    /// Where a layout that places the pieces itself puts the byline, or nil when the reader's Position stands.
+    static var forcedMetaPlace: String? {
+        switch name {
+        case "timeline", "banner": return "above"
+        case "front", "dateline", "block", "cover": return "below"
+        default: return nil
+        }
+    }
+
+    /// Front Page writes the site as a wordmark over the headline, so the byline starts with the author.
+    static var siteLeavesByline: Bool { name == "front" }
+
+    /// Dateline stands the time in its own column, so the byline has none.
+    static var timeLeavesByline: Bool { name == "dateline" }
+
+    /// Gazette sets the title and preview in a serif.
+    static var usesSerif: Bool { name == "gazette" }
+
+    /// Terminal sets the byline in a fixed width face.
+    static var usesMonoByline: Bool { name == "terminal" }
+
+    /// Quiet drops a read story's title to the regular weight.
+    static var readDropsTitleWeight: Bool { name == "quiet" }
+
+    /// Cover is a picture with a title on it, and has no preview.
+    static var hidesPreview: Bool { name == "cover" }
+
+    /// The layouts whose byline names the site without its icon, or that draw the icon somewhere else.
+    static var hidesBylineFavicon: Bool {
+        isOne(of: "inbox", "quiet", "terminal", "chip", "timeline", "block")
+    }
+
+    /// Dateline's rail and Block's block are the row's own color bar, redrawn, so the bar itself is left out.
+    static var drawsOwnColorBar: Bool { isOne(of: "dateline", "block") }
+
+    /// The rule under a row: the table's own "rule", "none", Terminal's "dashed" or Gazette's "double".
+    static var separator: String {
+        switch name {
+        case "terminal": return "dashed"
+        case "gazette": return "double"
+        case "quiet", "dateline", "tinted", "card", "cover", "banner": return "none"
+        default: return "rule"
+        }
+    }
+
+    /// Whether the table draws its own rule between rows.
+    static var usesTableSeparator: Bool { separator == "rule" }
+
+    // MARK: - The image
+
+    /// Where the story's image goes: "side" of the text as the Image choices place it, "below" the text at
+    /// its full width (Timeline, Front Page), across the "top" of the card (Banner), or under everything as
+    /// the row's "cover".
+    static var imageMode: String {
+        switch name {
+        case "timeline", "front": return "below"
+        case "banner": return "top"
+        case "cover": return "cover"
+        default: return "side"
+        }
+    }
+
+    /// The image Placement the standard row's side image is drawn with. The layouts that put the image
+    /// somewhere else have no side image, and Dateline and Block keep theirs on the trailing edge.
+    @objc(sideImageStyle:)
+    static func sideImageStyle(_ style: String) -> String {
+        if imageMode != "side" { return "none" }
+        if isOne(of: "dateline", "block") {
+            return ["small_left": "small_right", "large_left": "large_right"][style] ?? style
+        }
+        return style
+    }
+
+    /// The corner radius of a side image that sits inset in the row.
+    @objc(sideImageRadius:)
+    static func sideImageRadius(_ standard: CGFloat) -> CGFloat {
+        switch name {
+        case "reader": return 8
+        case "section": return 4
+        case "card": return 9
+        default: return standard
+        }
+    }
+
+    /// The height of the image under the text for a text column of this width: two to one for Timeline and
+    /// sixteen to seven for Front Page, neither wider than the web lets it grow.
+    @objc(bandHeightForWidth:)
+    static func bandHeight(width: CGFloat) -> CGFloat {
+        let size = bandSize(width: width)
+        return size.height
+    }
+
+    @objc(bandSizeForWidth:)
+    static func bandSize(width: CGFloat) -> CGSize {
+        let front = name == "front"
+        let bandWidth = max(40, min(width, front ? 500 : 450))
+        return CGSize(width: bandWidth, height: (bandWidth * (front ? 7.0 / 16.0 : 0.5)).rounded())
+    }
+
+    /// The corner radius of the image under the text.
+    static var bandRadius: CGFloat { name == "front" ? 4 : 12 }
+
+    /// The space between the text and the image under it.
+    static let bandGap: CGFloat = 8
+
+    /// The height of Banner's picture across a card of this width: sixteen to six, capped where a wide list
+    /// would make it too tall.
+    @objc(topBandHeightForWidth:)
+    static func topBandHeight(width: CGFloat) -> CGFloat {
+        min((width * 6.0 / 16.0).rounded(), 154)
+    }
+
+    // MARK: - Geometry
+
+    /// Whether the row is its own rounded block on the list (Tinted, Cover, Banner, Card).
+    static var drawsBlock: Bool { isOne(of: "tinted", "card", "cover", "banner") }
+
+    /// The margin around the row's content. Blocks sit apart from each other and from the list's edges; Quiet
+    /// only gives a comfortable row more air above and below.
+    static var outerInsets: UIEdgeInsets {
+        switch name {
+        case "tinted", "cover": return UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
+        case "banner": return UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
+        case "card": return UIEdgeInsets(top: 5, left: 12, bottom: 5, right: 12)
+        case "quiet": return ReaderAppearance.titleSpacingIsCompact ? .zero : UIEdgeInsets(top: 7, left: 0, bottom: 7, right: 0)
+        default: return .zero
+        }
+    }
+
+    static var blockRadius: CGFloat { name == "tinted" ? 10 : 12 }
+
+    private static func scale(fontSize: CGFloat) -> CGFloat {
+        max(0.85, min(fontSize / 13, 1.5))
+    }
+
+    /// The width of the column a layout stands in front of the row: Timeline's avatar, Dateline's clock and
+    /// rail, Block's block and Index's numeral. The standard row is drawn beside it.
+    @objc(leadingWidthForFontSize:)
+    static func leadingWidth(fontSize: CGFloat) -> CGFloat {
+        let scale = scale(fontSize: fontSize)
+        switch name {
+        case "timeline": return 38
+        case "dateline": return (62 * scale).rounded()
+        case "block": return 34
+        case "index": return (32 * scale).rounded()
+        default: return 0
+        }
+    }
+
+    /// The width left for the standard row inside the layout's margins and beside its leading column.
+    @objc(textBoundsWidthForBoundsWidth:fontSize:)
+    static func textBoundsWidth(boundsWidth: CGFloat, fontSize: CGFloat) -> CGFloat {
+        let insets = outerInsets
+        return max(80, boundsWidth - insets.left - insets.right - leadingWidth(fontSize: fontSize))
+    }
+
+    /// The height of the line a kicker takes over the title (Section's label, Front Page's wordmark).
+    static let kickerHeight: CGFloat = 17
+
+    /// The room Cover keeps over its title, and the least height a cover has.
+    private static let coverTopRoom: CGFloat = 45
+    private static let coverMinimumHeight: CGFloat = 150
+
+    /// The row's height, given the height that fits its title and preview (StoryTextLayoutCache.swift, with
+    /// any side image already allowed for). `contentWidth` is the text column's width, `hasImage` whether the
+    /// story is expected to show an image, and `hasKicker` whether it has a line over its title.
+    @objc(rowHeightForFittedHeight:contentWidth:boundsWidth:hasImage:hasKicker:)
+    static func rowHeight(fittedHeight: CGFloat, contentWidth: CGFloat, boundsWidth: CGFloat,
+                          hasImage: Bool, hasKicker: Bool) -> CGFloat {
+        let insets = outerInsets
+        var height = fittedHeight
+        if hasKicker { height += kickerHeight }
+        switch imageMode {
+        case "below":
+            if hasImage { height += bandHeight(width: contentWidth) + bandGap }
+        case "top":
+            if hasImage { height += topBandHeight(width: boundsWidth - insets.left - insets.right) }
+        case "cover":
+            height = max(height + coverTopRoom, coverMinimumHeight)
+        default:
+            break
+        }
+        switch name {
+        case "timeline": height = max(height, 56)
+        case "dateline": height = max(height, 52)
+        default: break
+        }
+        return ceil(height + insets.top + insets.bottom)
+    }
+
+    // MARK: - The kicker
+
+    /// The line over the title: for Section the story's first tag, or its site where sites are shown; for
+    /// Front Page the site as a wordmark. Empty when the row has none.
+    @objc(kickerForStory:siteTitle:river:)
+    static func kicker(story: NSDictionary?, siteTitle: String?, river: Bool) -> String {
+        let site = river && ReaderAppearance.isOn("st_site") ? (siteTitle ?? "") : ""
+        switch name {
+        case "front":
+            return site
+        case "section":
+            return firstTag(of: story) ?? site
+        default:
+            return ""
+        }
+    }
+
+    /// Whether the kicker is the story's site, which then leaves the byline.
+    @objc(kickerIsSiteForStory:)
+    static func kickerIsSite(story: NSDictionary?) -> Bool {
+        name == "front" || (name == "section" && firstTag(of: story) == nil)
+    }
+
+    private static func firstTag(of story: NSDictionary?) -> String? {
+        guard let tags = story?["story_tags"] as? [Any] else { return nil }
+        for tag in tags {
+            if let text = tag as? String {
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+        }
+        return nil
+    }
+
+    // MARK: - Times and addresses
+
+    private static let clockLock = NSLock()
+    private static var clockCache: [String: [String]] = [:]
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEE")
+        return formatter
+    }()
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        return formatter
+    }()
+    private static let stampTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+    private static let stampDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
+    }()
+
+    /// A story's time in the three pieces the layouts write, kept by timestamp and by today's date so drawing
+    /// a row never formats a date twice: Dateline's lead and rest ("9:14" and "AM" today, "Fri" and "6:30 PM"
+    /// this week, "Dec 4" and the time before that) and Terminal's sortable stamp ("09:14" today,
+    /// "2026-12-04 18:30" before).
+    private static func timePieces(timestamp: Int) -> [String] {
+        let now = Date()
+        let calendar = Calendar.current
+        let key = "\(timestamp)|\(calendar.ordinality(of: .day, in: .era, for: now) ?? 0)"
+        clockLock.lock()
+        defer { clockLock.unlock() }
+        if let cached = clockCache[key] { return cached }
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp))
+        let time = timeFormatter.string(from: date)
+        let pieces: [String]
+        if calendar.isDate(date, inSameDayAs: now) {
+            // The clock without its AM or PM leads; a 24 hour clock has no second piece.
+            let period = [timeFormatter.amSymbol, timeFormatter.pmSymbol].compactMap { $0 }.first { time.contains($0) } ?? ""
+            let clock = period.isEmpty ? time : time.replacingOccurrences(of: period, with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            pieces = [clock, period, stampTimeFormatter.string(from: date)]
+        } else {
+            let daysAgo = now.timeIntervalSince(date) / 86_400
+            let day = daysAgo >= 0 && daysAgo < 6 ? weekdayFormatter.string(from: date) : dayFormatter.string(from: date)
+            pieces = [day, time, stampDayFormatter.string(from: date)]
+        }
+        if clockCache.count > 512 { clockCache.removeAll(keepingCapacity: true) }
+        clockCache[key] = pieces
+        return pieces
+    }
+
+    @objc(clockLeadForTimestamp:)
+    static func clockLead(timestamp: Int) -> String { timePieces(timestamp: timestamp)[0] }
+
+    @objc(clockRestForTimestamp:)
+    static func clockRest(timestamp: Int) -> String { timePieces(timestamp: timestamp)[1] }
+
+    @objc(stampForTimestamp:)
+    static func stamp(timestamp: Int) -> String { timePieces(timestamp: timestamp)[2] }
+
+    /// A site's address as Terminal writes it: its host, without the scheme or a leading "www.".
+    @objc(domainForFeed:)
+    static func domain(feed: NSDictionary?) -> String {
+        guard name == "terminal" else { return "" }
+        let link = (feed?["feed_link"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (feed?["feed_address"] as? String) ?? ""
+        var host = link
+        if let range = host.range(of: "://") { host = String(host[range.upperBound...]) }
+        if host.lowercased().hasPrefix("www.") { host = String(host.dropFirst(4)) }
+        return host.components(separatedBy: CharacterSet(charactersIn: "/?#")).first ?? ""
+    }
+
+    /// A story's number in Index: its place in the list, two digits wide.
+    @objc(indexLabelForNumber:)
+    static func indexLabel(number: Int) -> String {
+        String(format: "%02d", number)
+    }
+
+    // MARK: - Colors
+
+    private static var theme: ThemeManager? { ThemeManager.shared }
+
+    private static func themed(_ light: Int, _ sepia: Int, _ medium: Int, _ dark: Int) -> UIColor {
+        theme?.color(fromLightRGB: light, sepiaRGB: UInt(sepia), mediumRGB: UInt(medium), darkRGB: UInt(dark)) ?? .gray
+    }
+
+    private static var listColor: UIColor { theme?.storyListBackgroundColor ?? .systemBackground }
+
+    private static var isSepia: Bool { theme?.effectiveTheme == ThemeStyleSepia }
+    private static var isDark: Bool { theme?.isDarkTheme ?? false }
+
+    /// A stronger rule than the one between rows: Terminal's dashes, Gazette's double rule, Dateline's rail
+    /// and Banner's border.
+    static var strongRuleColor: UIColor { themed(0xD3D0C6, 0xCBB9A1, 0x6D6D6D, 0x2B2B2B) }
+
+    /// A quiet fill a shade off the list: an image that has not arrived, and a read Chip.
+    static var fillColor: UIColor { themed(0xE9E8E2, 0xE7D6BE, 0x5A5A5A, 0x161616) }
+
+    /// The read color of the marks a layout draws: a read Index numeral, a read Dateline bead.
+    static var readMarkColor: UIColor { themed(0xB8B8B8, 0xB8A898, 0x8A8A8A, 0x505050) }
+
+    /// What the rows lie on. Card lays a shade over the list so its cards, which keep the list's own color,
+    /// stand off it.
+    static var groundColor: UIColor {
+        guard name == "card" else { return listColor }
+        if isDark { return ReaderAppearance.mix(listColor, themed(0x000000, 0x000000, 0x000000, 0x1A1A1A), amount: 0.28) }
+        if isSepia { return ReaderAppearance.mix(listColor, UIColor(red: 90 / 255.0, green: 70 / 255.0, blue: 40 / 255.0, alpha: 1), amount: 0.1) }
+        return ReaderAppearance.mix(listColor, UIColor(red: 40 / 255.0, green: 36 / 255.0, blue: 20 / 255.0, alpha: 1), amount: 0.07)
+    }
+
+    /// The site's color pulled toward the theme's text, so it can be read as text.
+    @objc(siteInkForColor:)
+    static func siteInk(_ color: UIColor) -> UIColor {
+        if isDark { return ReaderAppearance.mix(color, .white, amount: 0.42) }
+        if isSepia { return ReaderAppearance.mix(color, UIColor(red: 0x2B / 255.0, green: 0x23 / 255.0, blue: 0x18 / 255.0, alpha: 1), amount: 0.3) }
+        return ReaderAppearance.mix(color, .black, amount: 0.28)
+    }
+
+    /// What a block is filled with. Tinted washes the list in the site's color, lighter once read and
+    /// stronger when open; Cover is the site's color, deepened, behind its picture; Card and Banner keep
+    /// the list's own color.
+    @objc(blockColorForSiteColor:read:selected:)
+    static func blockColor(siteColor: UIColor, read: Bool, selected: Bool) -> UIColor {
+        switch name {
+        case "tinted":
+            return ReaderAppearance.mix(listColor, siteColor, amount: selected ? 0.2 : (read ? 0.04 : 0.11))
+        case "cover":
+            return ReaderAppearance.mix(siteColor, .black, amount: 0.45)
+        default:
+            return selected ? themed(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : listColor
+        }
+    }
+
+    /// The ring around an open story's block, in its site's color.
+    @objc(selectionRingForSiteColor:)
+    static func selectionRing(siteColor: UIColor) -> UIColor {
+        ReaderAppearance.mix(siteColor, themed(0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC), amount: 0.2)
+    }
+
+    /// Chip's pill: the site's color a little deepened, or pale once the story is read.
+    @objc(chipColorForSiteColor:read:)
+    static func chipColor(siteColor: UIColor, read: Bool) -> UIColor {
+        read ? ReaderAppearance.mix(fillColor, siteColor, amount: 0.34) : ReaderAppearance.mix(siteColor, .black, amount: 0.14)
+    }
+
+    /// The tint behind Timeline's avatar.
+    @objc(avatarColorForSiteColor:)
+    static func avatarColor(siteColor: UIColor) -> UIColor {
+        ReaderAppearance.mix(listColor, siteColor, amount: 0.16)
+    }
+
+    /// Inbox's unread mark.
+    static var inboxDotColor: UIColor { UIColor(red: 0x2F / 255.0, green: 0x7D / 255.0, blue: 0xE1 / 255.0, alpha: 1) }
+}

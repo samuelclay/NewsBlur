@@ -61,7 +61,7 @@ struct ReaderAppearancePreset: Identifiable {
     let name: String
     let title: String
     let values: [String: String]
-    /// The family a Story preset is listed under on the Style screen (ReaderAppearance.presetFamilies).
+    /// The family a preset is listed under on the Style screen (ReaderAppearance.presetFamilies).
     var group: String?
     var id: String { name }
 }
@@ -102,6 +102,9 @@ class ReaderAppearance: NSObject {
         "sd_actions": "soft", "sd_actionsize": "small",
         "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
         "sd_header": "standard",
+        // ReaderAppearance.swift: how a story row and the feed list are built (StoryRowLayout.swift,
+        // FeedListLayout.swift), the web's st_row and fl_list.
+        "st_row": "standard", "fl_list": "standard",
         feedSpacingKey: "comfortable",
     ]
 
@@ -385,6 +388,11 @@ class ReaderAppearance: NSObject {
         if strong {
             weight = ["regular": "medium", "medium": "semibold"][weight] ?? "bold"
         }
+        // Terminal sets the byline in a fixed width face (StoryRowLayout.swift).
+        if StoryRowLayout.usesMonoByline {
+            let weights: [String: UIFont.Weight] = ["medium": .medium, "semibold": .semibold, "bold": .bold]
+            return UIFont.monospacedSystemFont(ofSize: size - 0.5, weight: weights[weight] ?? .regular)
+        }
         return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: .regular)
     }
 
@@ -462,8 +470,8 @@ class ReaderAppearance: NSObject {
     /// The story title's font at a row's base size. Only the "regular weight" read style changes it for a read story.
     @objc(titleFontWithSize:read:)
     static func titleFont(size: CGFloat, read: Bool) -> UIFont {
-        let name: String
-        if read && isValue("st_read", "weight") {
+        var name: String
+        if read && readChangesTitleFont {
             name = "WhitneySSm-Book"
         } else {
             switch value("st_title") {
@@ -473,27 +481,47 @@ class ReaderAppearance: NSObject {
             default: name = "WhitneySSm-Semibold"
             }
         }
+        // Gazette sets its headlines in a serif (StoryRowLayout.swift), in the two weights Palatino has.
+        if StoryRowLayout.usesSerif {
+            name = ["WhitneySSm-Book", "WhitneySSm-Medium"].contains(name) ? "Palatino-Roman" : "Palatino-Bold"
+        }
         let scaled = (size * titleScale * 2).rounded() / 2
         return cachedFont(named: name, size: scaled, fallbackWeight: .semibold)
+    }
+
+    /// Whether a read story's title is set in the regular face: the "regular weight" read style, and the Quiet
+    /// row layout (StoryRowLayout.swift). Such a story is measured again when it is read.
+    @objc static var readChangesTitleFont: Bool {
+        isValue("st_read", "weight") || StoryRowLayout.readDropsTitleWeight
+    }
+
+    /// The preview's face: its weight choice, or Gazette's serif (StoryRowLayout.swift).
+    static var previewFontName: String {
+        guard StoryRowLayout.usesSerif else { return fontName("st_pweight") }
+        return ["semibold", "bold"].contains(value("st_pweight")) ? "Palatino-Bold" : "Palatino-Roman"
     }
 
     @objc(previewFontWithSize:)
     static func previewFont(size: CGFloat) -> UIFont {
         let scale = textScale("st_psize")
         let scaled = scale == 1 ? size : (size * scale * 2).rounded() / 2
-        return cachedFont(named: fontName("st_pweight"), size: scaled, fallbackWeight: .regular)
+        return cachedFont(named: previewFontName, size: scaled, fallbackWeight: .regular)
     }
 
     /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
     @objc(storyMetaVisibleWithRiver:)
     static func storyMetaVisible(river: Bool) -> Bool {
-        (river && isOn("st_site")) || isOn("st_author") || isOn("st_time")
+        // Front Page lifts the site out of the byline and Dateline the time (StoryRowLayout.swift).
+        let site = river && isOn("st_site") && !StoryRowLayout.siteLeavesByline
+        let time = isOn("st_time") && !StoryRowLayout.timeLeavesByline
+        return site || isOn("st_author") || time
     }
 
     /// Where the byline sits: "below" the preview, "between" the title and preview, "above" the title, or "" for none.
     @objc(storyMetaPlaceWithRiver:)
     static func storyMetaPlace(river: Bool) -> String {
-        storyMetaVisible(river: river) ? value("st_place") : ""
+        // A row layout that places the pieces itself (StoryRowLayout.swift) decides where the byline goes.
+        storyMetaVisible(river: river) ? (StoryRowLayout.forcedMetaPlace ?? value("st_place")) : ""
     }
 
     /// Space above the title: room for the byline when it leads the row.
@@ -580,7 +608,7 @@ class ReaderAppearance: NSObject {
 
     /// Every choice that changes a story row's measurements, for cache keys.
     @objc static var storyLayoutSignature: String {
-        ["st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_psize", "st_pweight", "st_image", "st_read",
+        ["st_row", "st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_psize", "st_pweight", "st_image", "st_read",
          titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
     }
 
@@ -592,12 +620,19 @@ class ReaderAppearance: NSObject {
     static func presets(for area: ReaderAppearanceArea) -> [ReaderAppearancePreset] {
         switch area {
         case .feeds:
+            // One preset for each feed list layout, named after it and listed in its family after the three
+            // that keep the standard list (appearance_popover.js feed_layout_presets).
             return [
-                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:]),
-                ReaderAppearancePreset(name: "rounded", title: NBLocalization.text("Rounded"), values: ["fl_counts": "round"]),
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:], group: "newsblur"),
+                ReaderAppearancePreset(name: "rounded", title: NBLocalization.text("Rounded"), values: ["fl_counts": "round"],
+                                       group: "newsblur"),
                 ReaderAppearancePreset(name: "quiet", title: NBLocalization.text("Minimal"),
-                                       values: ["fl_counts": "plain", "fl_fweight": "regular"]),
-            ]
+                                       values: ["fl_counts": "plain", "fl_fweight": "regular"], group: "newsblur"),
+            ] + feedLayouts.dropFirst().map { layout in
+                ReaderAppearancePreset(name: layout.value, title: layout.title,
+                                       values: (feedLayoutText[layout.value] ?? [:]).merging(["fl_list": layout.value]) { $1 },
+                                       group: feedLayoutFamilies[layout.value])
+            }
         case .titles:
             // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline and
             // preview. Each names the preview, image and spacing too, so moving between presets always lands
@@ -605,44 +640,51 @@ class ReaderAppearance: NSObject {
             return [
                 ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
                                        values: [previewTextKey: "medium", previewImageKey: "small_right",
-                                                titleSpacingKey: "comfortable"]),
+                                                titleSpacingKey: "comfortable"], group: "newsblur"),
                 // Headline: capital byline over a large black title, a big image.
                 ReaderAppearancePreset(name: "headline", title: NBLocalization.text("Headline"),
                                        values: ["st_title": "bold", "st_size": "xl", "st_place": "above", "st_meta": "caps",
                                                 "st_psize": "l", "st_pcolor": "dark", "st_bar": "bar",
                                                 previewTextKey: "long", previewImageKey: "large_right",
-                                                titleSpacingKey: "comfortable"]),
+                                                titleSpacingKey: "comfortable"], group: "newsblur"),
                 // Magazine: a bold title beside a large image, with a long dark preview to read.
                 ReaderAppearancePreset(name: "magazine", title: NBLocalization.text("Magazine"),
                                        values: ["st_title": "bold", "st_size": "l", "st_psize": "m", "st_pcolor": "dark",
                                                 previewTextKey: "long", previewImageKey: "large_left",
-                                                titleSpacingKey: "comfortable"]),
+                                                titleSpacingKey: "comfortable"], group: "newsblur"),
                 // Large: everything a size up, for reading at a distance.
                 ReaderAppearancePreset(name: "large", title: NBLocalization.text("Large"),
                                        values: ["st_size": "xl", "st_psize": "l",
                                                 previewTextKey: "medium", previewImageKey: "small_right",
-                                                titleSpacingKey: "comfortable"]),
+                                                titleSpacingKey: "comfortable"], group: "newsblur"),
                 // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
                 ReaderAppearancePreset(name: "soft", title: NBLocalization.text("Soft"),
                                        values: ["st_title": "medium", "st_color": "gray", "st_psize": "m", "st_pcolor": "lighter",
                                                 "st_mcolor": "lighter", "st_meta": "quiet", "st_bar": "none",
                                                 previewTextKey: "medium", previewImageKey: "small_right",
-                                                titleSpacingKey: "comfortable"]),
+                                                titleSpacingKey: "comfortable"], group: "newsblur"),
                 // Compact: small text, one line of preview, a small square image and tight spacing.
                 ReaderAppearancePreset(name: "compact", title: NBLocalization.text("Compact"),
                                        values: ["st_size": "s", "st_pcolor": "light", "st_msize": "xs",
                                                 "st_place": "between", "st_meta": "time", "st_image": "square",
                                                 "st_author": "off",
                                                 previewTextKey: "short", previewImageKey: "small_left",
-                                                titleSpacingKey: "compact"]),
+                                                titleSpacingKey: "compact"], group: "newsblur"),
                 // Minimal: a ledger. No preview or image, and unread is bold while read is regular, so nothing
                 // has to fade.
                 ReaderAppearancePreset(name: "minimal", title: NBLocalization.text("Minimal"),
                                        values: ["st_title": "bold", "st_meta": "quiet", "st_bar": "hair",
                                                 "st_read": "weight", "st_author": "off",
                                                 previewTextKey: "title", previewImageKey: "none",
-                                                titleSpacingKey: "compact"]),
-            ]
+                                                titleSpacingKey: "compact"], group: "newsblur"),
+            ] + rowLayouts.dropFirst().map { layout in
+                // One preset for each row layout, named after it and listed in its family. Each names the
+                // preview, image and spacing too, like the first seven (appearance_popover.js title_row_presets).
+                ReaderAppearancePreset(name: layout.value, title: layout.title,
+                                       values: (rowLayoutSets[layout.value] ?? [:])
+                                           .merging(["st_row": layout.value, titleSpacingKey: "comfortable"]) { $1 },
+                                       group: rowLayoutFamilies[layout.value])
+            }
         case .detail:
             // One preset for each header layout, named after it and listed in its family, between Standard and
             // the three presets that keep the standard header (appearance_popover.js header_presets).
@@ -721,19 +763,146 @@ class ReaderAppearance: NSObject {
         "cover": "picture", "card": "picture", "longform": "picture",
     ]
 
-    /// The Story presets come in families, each a labelled row of the Style screen: the reader's own look, plain
+    // MARK: - Story row layouts
+
+    /// How a story's row is built in the story list (StoryRowLayout.swift): where the site and the time sit,
+    /// what the row is drawn on, and what the image does. The names are the web's (appearance_popover.js
+    /// `title_rows`). Standard is first.
+    static var rowLayouts: [ReaderAppearanceOption] {
+        [
+            option("standard", NBLocalization.text("Standard")), option("reader", NBLocalization.text("Reader")),
+            option("inbox", NBLocalization.text("Inbox")), option("timeline", NBLocalization.text("Timeline")),
+            option("quiet", NBLocalization.text("Quiet")), option("terminal", NBLocalization.text("Terminal")),
+            option("front", NBLocalization.text("Front Page")), option("gazette", NBLocalization.text("Gazette")),
+            option("section", NBLocalization.text("Section")), option("dateline", NBLocalization.text("Dateline")),
+            option("index", NBLocalization.text("Index")), option("tinted", NBLocalization.text("Tinted")),
+            option("chip", NBLocalization.text("Chip")), option("block", NBLocalization.text("Block")),
+            option("cover", NBLocalization.text("Cover")), option("banner", NBLocalization.text("Banner")),
+            option("card", NBLocalization.text("Card")),
+        ]
+    }
+
+    /// The older choices each row layout's preset sets with it (appearance_popover.js `title_row_sets`). The
+    /// web's preview lengths and image placements are written here under this app's names for them.
+    private static let rowLayoutSets: [String: [String: String]] = [
+        "reader": ["st_place": "above", "st_meta": "caps", "st_bar": "none", "st_dot": "off", "st_author": "off",
+                   "st_image": "square", previewTextKey: "medium", previewImageKey: "small_right"],
+        "inbox": ["st_title": "medium", "st_place": "above", "st_meta": "time", "st_bar": "none", "st_author": "off",
+                  previewTextKey: "medium", previewImageKey: "none"],
+        "timeline": ["st_title": "regular", "st_bar": "none", "st_dot": "off",
+                     previewTextKey: "medium", previewImageKey: "large_right"],
+        "quiet": ["st_title": "medium", "st_size": "l", "st_place": "between", "st_meta": "quiet", "st_msize": "s",
+                  "st_mcolor": "lighter", "st_bar": "none", "st_dot": "off", "st_author": "off", "st_read": "soft",
+                  previewTextKey: "title", previewImageKey: "none"],
+        "terminal": ["st_title": "medium", "st_place": "above", "st_meta": "quiet", "st_msize": "s", "st_bar": "none",
+                     "st_dot": "off", previewTextKey: "title", previewImageKey: "none"],
+        "front": ["st_title": "bold", "st_size": "xl", "st_bar": "none", "st_dot": "off",
+                  previewTextKey: "medium", previewImageKey: "large_right"],
+        "gazette": ["st_title": "bold", "st_size": "l", "st_psize": "m", "st_meta": "caps", "st_msize": "s",
+                    "st_mcolor": "black", "st_bar": "none", "st_dot": "off",
+                    previewTextKey: "medium", previewImageKey: "none"],
+        "section": ["st_title": "bold", "st_bar": "none", "st_dot": "off", "st_author": "off", "st_image": "square",
+                    previewTextKey: "medium", previewImageKey: "small_right"],
+        "dateline": ["st_bar": "none", "st_dot": "off", previewTextKey: "medium", previewImageKey: "none"],
+        "index": ["st_title": "bold", "st_place": "between", "st_bar": "none", "st_dot": "off", "st_author": "off",
+                  previewTextKey: "title", previewImageKey: "none"],
+        "tinted": ["st_place": "above", "st_bar": "none", "st_dot": "off", "st_author": "off", "st_image": "square",
+                   previewTextKey: "medium", previewImageKey: "small_right"],
+        "chip": ["st_place": "above", "st_meta": "time", "st_bar": "none", "st_author": "off", "st_image": "square",
+                 previewTextKey: "medium", previewImageKey: "small_right"],
+        "block": ["st_dot": "off", previewTextKey: "short", previewImageKey: "none"],
+        "cover": ["st_title": "bold", "st_bar": "none", "st_dot": "off", "st_author": "off",
+                  previewTextKey: "title", previewImageKey: "large_right"],
+        "banner": ["st_bar": "none", "st_dot": "off", "st_author": "off",
+                   previewTextKey: "medium", previewImageKey: "large_right"],
+        "card": ["st_bar": "none", "st_dot": "off", "st_author": "off", "st_image": "square",
+                 previewTextKey: "medium", previewImageKey: "large_right"],
+    ]
+
+    /// The family each row layout's preset belongs to (appearance_popover.js `title_row_groups`).
+    private static let rowLayoutFamilies: [String: String] = [
+        "reader": "plain", "inbox": "plain", "timeline": "plain", "quiet": "plain", "terminal": "plain",
+        "front": "print", "gazette": "print", "section": "print", "dateline": "print", "index": "print",
+        "tinted": "color", "chip": "color", "block": "color",
+        "cover": "picture", "banner": "picture", "card": "picture",
+    ]
+
+    // MARK: - Feed list layouts
+
+    /// How the feed list itself is drawn (FeedListLayout.swift): where counts, icons and folders sit and what
+    /// a site's own color does. The names are the web's (appearance_popover.js `feed_layouts`). Standard is first.
+    static var feedLayouts: [ReaderAppearanceOption] {
+        [
+            option("standard", NBLocalization.text("Standard")), option("airy", NBLocalization.text("Airy")),
+            option("mail", NBLocalization.text("Mail")), option("dots", NBLocalization.text("Dots")),
+            option("ledger", NBLocalization.text("Ledger")), option("terminal", NBLocalization.text("Terminal")),
+            option("sidebar", NBLocalization.text("Sidebar")), option("cards", NBLocalization.text("Cards")),
+            option("tree", NBLocalization.text("Tree")), option("large", NBLocalization.text("Large")),
+            option("colordots", NBLocalization.text("Color dots")),
+            option("tintcounts", NBLocalization.text("Tinted counts")), option("spine", NBLocalization.text("Spine")),
+        ]
+    }
+
+    /// The text and count choices each feed list layout's preset sets with it (appearance_popover.js
+    /// `feed_layout_text`).
+    private static let feedLayoutText: [String: [String: String]] = [
+        "airy": ["fl_ssize": "l", "fl_scolor": "black", "fl_sweight": "regular", "fl_folders": "caps", "fl_fsize": "s",
+                 "fl_fcolor": "light", "fl_counts": "plain", "fl_cweight": "regular"],
+        "mail": ["fl_counts": "plain"],
+        "dots": [:],
+        "ledger": ["fl_sweight": "medium", "fl_favicons": "off", "fl_folders": "caps", "fl_fsize": "s", "fl_counts": "plain"],
+        "terminal": ["fl_sweight": "regular", "fl_favicons": "off", "fl_fcolor": "black", "fl_fweight": "semibold",
+                     "fl_counts": "plain", "fl_cweight": "regular"],
+        "sidebar": ["fl_scolor": "black", "fl_sweight": "medium", "fl_fsize": "s", "fl_fcolor": "light",
+                    "fl_fweight": "semibold", "fl_counts": "plain", "fl_cweight": "medium"],
+        "cards": ["fl_sweight": "medium", "fl_fcolor": "black", "fl_counts": "round"],
+        "tree": ["fl_sweight": "medium", "fl_counts": "plain"],
+        "large": ["fl_ssize": "l", "fl_scolor": "black", "fl_sweight": "semibold", "fl_folders": "caps", "fl_fsize": "s",
+                  "fl_fcolor": "light", "fl_counts": "hidden"],
+        "colordots": ["fl_sweight": "medium", "fl_counts": "plain"],
+        "tintcounts": ["fl_sweight": "semibold", "fl_counts": "round"],
+        "spine": ["fl_counts": "plain"],
+    ]
+
+    /// The family each feed list layout's preset belongs to (appearance_popover.js `feed_layout_groups`).
+    private static let feedLayoutFamilies: [String: String] = [
+        "airy": "plain", "mail": "plain", "dots": "plain", "ledger": "plain", "terminal": "plain",
+        "sidebar": "structure", "cards": "structure", "tree": "structure", "large": "structure",
+        "colordots": "color", "tintcounts": "color", "spine": "color",
+    ]
+
+    // MARK: - Preset families
+
+    /// The setting that names an area's layout. A preset that sets it is a layout's own preset.
+    private static func layoutKey(for area: ReaderAppearanceArea) -> String {
+        switch area {
+        case .feeds: return "fl_list"
+        case .titles: return "st_row"
+        case .detail: return "sd_header"
+        }
+    }
+
+    /// The presets come in families, each a labelled row of the Style screen, as the web menus list them
+    /// (appearance_popover.js `preset_groups`). Story titles and Story share five: the reader's own look, plain
     /// reading layouts, ones borrowed from print, ones led by the site's color, and ones led by the story's
-    /// image. Within a family the presets that keep the standard header come first. The other areas have one
-    /// unnamed row, so this is empty for them.
+    /// image. Feeds has four: the reader's own look, plain lists, ones that change how folders and sites are
+    /// built, and ones drawn with each site's color. Within a family the presets that keep the standard layout
+    /// come first.
     static func presetFamilies(for area: ReaderAppearanceArea) -> [(title: String, presets: [ReaderAppearancePreset])] {
-        guard area == .detail else { return [] }
         let all = presets(for: area)
-        let families = [("newsblur", "NewsBlur"), ("plain", NBLocalization.text("Plain")), ("print", NBLocalization.text("Print")),
+        let families: [(String, String)]
+        if area == .feeds {
+            families = [("newsblur", "NewsBlur"), ("plain", NBLocalization.text("Plain")),
+                        ("structure", NBLocalization.text("Structure")), ("color", NBLocalization.text("Site color"))]
+        } else {
+            families = [("newsblur", "NewsBlur"), ("plain", NBLocalization.text("Plain")), ("print", NBLocalization.text("Print")),
                         ("color", NBLocalization.text("Site color")), ("picture", NBLocalization.text("Picture"))]
+        }
+        let key = layoutKey(for: area)
         return families.map { family in
             let members = all.filter { $0.group == family.0 }
             return (title: family.1,
-                    presets: members.filter { $0.values["sd_header"] == nil } + members.filter { $0.values["sd_header"] != nil })
+                    presets: members.filter { $0.values[key] == nil } + members.filter { $0.values[key] != nil })
         }
     }
 
@@ -833,6 +1002,9 @@ class ReaderAppearance: NSObject {
         switch area {
         case .feeds:
             return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Feed list"), settings: [
+                    ReaderAppearanceSetting(key: "fl_list", title: NBLocalization.text("Layout"), options: feedLayouts),
+                ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Sites"), settings: [
                     ReaderAppearanceSetting(key: "fl_lines", title: NBLocalization.text("Site names"), options: [
                         option("one", NBLocalization.text("One line")), option("two", NBLocalization.text("Two lines")),
@@ -859,6 +1031,9 @@ class ReaderAppearance: NSObject {
             ]
         case .titles:
             return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Story row"), settings: [
+                    ReaderAppearanceSetting(key: "st_row", title: NBLocalization.text("Layout"), options: rowLayouts),
+                ]),
                 // The title's size beside the rest of the row; the Text group's Size scales the whole row.
                 ReaderAppearanceGroup(title: NBLocalization.text("Title"),
                                       settings: textSettings(size: "st_size", color: "st_color", weight: "st_title")),

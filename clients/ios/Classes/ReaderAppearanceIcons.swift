@@ -106,6 +106,7 @@ enum ReaderAppearanceIcon {
 
     private static let settingIcons: [String: String] = [
         // Feeds
+        "fl_list": "list",
         "fl_lines": "title",
         "fl_favicons": "favicon",
         "fl_folders": "folder",
@@ -113,6 +114,7 @@ enum ReaderAppearanceIcon {
         ReaderAppearance.feedFontSizeKey: "size",
         ReaderAppearance.feedSpacingKey: "density",
         // Story titles. Weight is st_title there, which does not end in "weight".
+        "st_row": "list-stacked",
         "st_title": "weight",
         "st_place": "place",
         "st_meta": "byline",

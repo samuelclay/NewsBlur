@@ -635,7 +635,7 @@ struct CardContentView: View {
                         .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
                     
                     Text(feed.name)
-                        .font(font(named: "WhitneySSm-Medium", size: 12))
+                        .font(font(named: bylineFontName, size: 12))
                         .lineLimit(1)
                         .foregroundColor(feedColor)
                 }
@@ -682,7 +682,7 @@ struct CardContentView: View {
                             Spacer()
                             
                             Text(story.dateAndAuthor)
-                                .font(font(named: "WhitneySSm-Medium", size: 12))
+                                .font(font(named: bylineFontName, size: 12))
                                 .foregroundColor(dateAndAuthorColor)
                                 .padding([.top, .leading, .trailing], 5)
                         }
@@ -692,7 +692,8 @@ struct CardContentView: View {
                     if cache.isGrid || cache.settings.content != .title {
                         Text(content)
                             // FeedDetailCardView.swift: the preview's own size and weight (ReaderAppearance.swift).
-                            .font(font(named: ReaderAppearance.fontName("st_pweight"),
+                            // Gazette's serif carries to the cards (StoryRowLayout.swift).
+                            .font(font(named: ReaderAppearance.previewFontName,
                                        size: 14 * ReaderAppearance.textScale("st_psize")))
                             .foregroundColor(contentColor)
                             .lineLimit(contentLimit)
@@ -705,7 +706,7 @@ struct CardContentView: View {
                         Spacer()
                         
                         Text(story.dateAndAuthor)
-                            .font(font(named: "WhitneySSm-Medium", size: 12))
+                            .font(font(named: bylineFontName, size: 12))
                             .foregroundColor(dateAndAuthorColor)
                             .padding(.top, 5)
                     }
@@ -811,6 +812,12 @@ struct CardContentView: View {
         }
     }
     
+    /// FeedDetailCardView.swift: a card keeps its own shape under every row layout and takes only the layout's
+    /// type (StoryRowLayout.swift): Terminal's fixed width byline here, Gazette's serif in the title and preview.
+    var bylineFontName: String {
+        StoryRowLayout.usesMonoByline ? "Menlo-Regular" : "WhitneySSm-Medium"
+    }
+
     var dateAndAuthorColor: Color {
         return bylineColor
     }

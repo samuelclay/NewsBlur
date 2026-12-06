@@ -69,6 +69,15 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (nonatomic) UIColor *feedColorBar;
 @property (nonatomic) UIColor *feedColorBarTopBorder;
 
+// FeedDetailTableCell.h: what the row layouts (StoryRowLayout.swift) draw beyond the standard row. The line
+// over the title and whether it is the story's site, the site's address, the story's number in the list, and
+// whether the story is expected to show an image, which is what its row's height was measured with.
+@property (nonatomic, copy) NSString *storyKicker;
+@property (nonatomic) BOOL storyKickerIsSite;
+@property (nonatomic, copy) NSString *siteDomain;
+@property (nonatomic) NSInteger storyIndex;
+@property (nonatomic) BOOL expectsImage;
+
 @property (readwrite) BOOL isRead;
 @property (nonatomic, readonly) BOOL readStateAnimationsEnabled;
 - (void)setRead:(BOOL)read animated:(BOOL)animated;
