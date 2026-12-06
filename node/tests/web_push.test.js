@@ -29,7 +29,10 @@ const settle = async () => {
 
 // web_push.test.js: one browser profile. options.permission is Notification.permission now, options.answer what the
 // person answers when asked; options.tab_on_iphone is Safari in a tab on an iPhone, which has neither notifications
-// nor a push manager; options.standalone is NewsBlur opened from the Home Screen.
+// nor a push manager; options.standalone is NewsBlur opened from the Home Screen. options.root_worker is another
+// service worker registered for /, with a subscription of its own: getRegistration('/push/') answers it, as browsers
+// answer the longest matching scope, whenever the push worker has no registration. state.lookup_fails and
+// state.subscription_lookup_fails make getRegistration and getSubscription fail.
 function browser(options = {}) {
     const state = {
         permission: options.permission || 'default',
@@ -44,6 +47,11 @@ function browser(options = {}) {
         unregistered: 0,
         timers: [],
         device_ids: 0,
+        lookup_fails: false,
+        subscription_lookup_fails: false,
+        root: null,
+        root_unsubscribed: 0,
+        root_unregistered: 0,
     };
     const subscription = (endpoint, key) => ({
         endpoint,
@@ -56,9 +64,10 @@ function browser(options = {}) {
         },
     });
     const registration = url => ({
+        scope: ORIGIN + '/push/',
         active: { scriptURL: new URL(url, ORIGIN + '/').href },
         pushManager: {
-            getSubscription: () => Promise.resolve(state.subscription),
+            getSubscription: () => (state.subscription_lookup_fails ? Promise.reject(new Error('lookup')) : Promise.resolve(state.subscription)),
             subscribe(subscribe_options) {
                 state.subscribed.push(subscribe_options);
                 state.subscription = subscription('https://push.example/' + state.subscribed.length, subscribe_options.applicationServerKey);
@@ -73,6 +82,23 @@ function browser(options = {}) {
     });
     state.subscription_at = (endpoint, key = KEY_BYTES) => subscription(endpoint, key);
     state.registration_at = registration;
+    if (options.root_worker) {
+        const root_subscription = {
+            endpoint: 'https://push.example/root',
+            options: { applicationServerKey: Uint8Array.from(KEY_BYTES).buffer },
+            toJSON: () => ({ endpoint: 'https://push.example/root', keys: { p256dh: 'p256dh', auth: 'auth' } }),
+            unsubscribe() { state.root_unsubscribed += 1; return Promise.resolve(true); },
+        };
+        state.root = {
+            scope: ORIGIN + '/',
+            active: { scriptURL: ORIGIN + '/another_worker.js' },
+            pushManager: {
+                getSubscription: () => Promise.resolve(root_subscription),
+                subscribe: () => Promise.resolve(root_subscription),
+            },
+            unregister() { state.root_unregistered += 1; return Promise.resolve(true); },
+        };
+    }
 
     const has_push = !options.tab_on_iphone;
     const w = {
@@ -80,7 +106,7 @@ function browser(options = {}) {
             userAgent: options.user_agent || (options.tab_on_iphone || options.standalone ? SAFARI_IPHONE : CHROME_MAC),
             maxTouchPoints: options.touch_points || 0,
             serviceWorker: has_push ? {
-                getRegistration: () => Promise.resolve(state.registration),
+                getRegistration: () => (state.lookup_fails ? Promise.reject(new Error('lookup')) : Promise.resolve(state.registration || state.root || undefined)),
                 register(url, register_options) {
                     state.registered.push({ url, scope: register_options.scope });
                     state.registration = registration(url);
@@ -408,6 +434,139 @@ test('a click from the worker opens its site at its story in this tab, and a sum
         { feed_id: 285, open_options: { story_id: '285:abc123' } },
         { feed_id: 285, open_options: {} },
     ]);
+});
+
+// web_push.test.js: a browser whose subscription the server took a day ago, so the next page load reports again.
+async function subscribed_a_day_ago() {
+    const b = browser({ permission: 'granted' });
+    await page(b, { available: true }).web_push.start();
+    assert.equal(b.state.subscribed.length, 1);
+    const record = JSON.parse(b.state.storage.get('NB:notification_device_report'));
+    assert.equal(record.push_kind, 'web');
+    b.state.storage.set('NB:notification_device_report', JSON.stringify(Object.assign(record, { date: record.date - DAY })));
+    return { b, record: b.state.storage.get('NB:notification_device_report') };
+}
+
+const offered = () => ({ answer: { code: 1, available: true, public_key: KEY } });
+
+test('a failed Web Push check reports nothing while the server holds a subscription, and the next sync asks again', async function () {
+    const { b, record } = await subscribed_a_day_ago();
+    let check_fails = true;
+    const loaded = page(b, { answers: { '/notifications/web_push': () => (check_fails ? { failure: { status: 502 } } : offered()) } });
+    await loaded.web_push.start();
+    assert.equal(loaded.reports().length, 0, 'no report, so no empty push');
+    assert.equal(b.state.storage.get('NB:notification_device_report'), record, 'nothing kept');
+    assert.equal(loaded.web_push.worker_shows(), true, 'the server still holds the subscription, so the worker shows the story');
+
+    check_fails = false;
+    await loaded.web_push.sync();
+    assert.equal(loaded.requests.filter(request => request.url == '/notifications/web_push').length, 2);
+    assert.equal(JSON.parse(loaded.reports()[0].data.push).endpoint, 'https://push.example/1');
+
+    const fresh = browser({ permission: 'granted' });
+    const unsure = page(fresh, { answers: { '/notifications/web_push': () => ({ failure: { status: 0 } }) } });
+    await unsure.web_push.start();
+    unsure.reader.push_notification('285:abc123', 'A story');
+    assert.deepEqual(unsure.shown, [{ title: 'Site 285', body: 'A story' }], 'a held report leaves the tab showing its own');
+});
+
+test('a subscription lookup that fails reports nothing and keeps nothing, and the next sync asks again', async function () {
+    const { b, record } = await subscribed_a_day_ago();
+    for (const failing of ['lookup_fails', 'subscription_lookup_fails']) {
+        b.state[failing] = true;
+        const loaded = page(b, { available: true });
+        await loaded.web_push.start();
+        assert.equal(loaded.reports().length, 0, failing);
+        assert.equal(b.state.storage.get('NB:notification_device_report'), record, failing);
+        assert.equal(b.state.subscribed.length, 1, failing + ': no second subscription made over one it could not read');
+        b.state[failing] = false;
+    }
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(JSON.parse(loaded.reports()[0].data.push).endpoint, 'https://push.example/1');
+});
+
+test('a browser that blocks notifications is reported without a push even when the Web Push check failed', async function () {
+    const { b } = await subscribed_a_day_ago();
+    b.state.permission = 'denied';
+    const loaded = page(b, { answers: { '/notifications/web_push': () => ({ failure: { status: 502 } }) } });
+    await loaded.web_push.start();
+    assert.deepEqual(loaded.reports().map(request => [request.data.permission, request.data.push]), [['denied', '']]);
+});
+
+test('a server that says it offers no Web Push still gets a report with no push', async function () {
+    const answers = [
+        () => ({ answer: { code: 1, available: false } }),
+        () => ({ failure: { code: -1, reason: 'not_offered' } }),
+        () => ({ failure: { status: 404 } }),
+    ];
+    for (const answer of answers) {
+        const { b } = await subscribed_a_day_ago();
+        const loaded = page(b, { answers: { '/notifications/web_push': answer } });
+        await loaded.web_push.start();
+        assert.deepEqual(loaded.reports().map(request => request.data.push), ['']);
+    }
+});
+
+test('a new browser with notifications allowed and only a classifier notification on Web is subscribed at page load', async function () {
+    const b = browser({ permission: 'granted' });
+    const loaded = page(b, { available: true, web_on: false, classifier_notifications: { 'title:x': { notification_types: ['web'] } } });
+    await loaded.web_push.start();
+    assert.equal(b.state.subscribed.length, 1);
+    assert.deepEqual(b.state.registered.map(registered => registered.scope), ['/push/']);
+    assert.equal(JSON.parse(loaded.reports()[0].data.push).endpoint, 'https://push.example/1');
+});
+
+test('not knowing whether a classifier notification uses Web makes no subscription, and the next page load asks again', async function () {
+    const b = browser({ permission: 'granted' });
+    const failing = { '/notifications/classifiers/': () => ({ failure: { status: 503 } }) };
+    const first = page(b, { available: true, web_on: false, answers: failing });
+    await first.web_push.start();
+    assert.equal(b.state.subscribed.length, 0);
+    assert.equal(first.reports()[0].data.push, '');
+
+    const second = page(b, { available: true, web_on: false, answers: failing });
+    await second.web_push.start();
+    assert.equal(second.requests.filter(request => request.url == '/notifications/classifiers/').length, 1);
+});
+
+test('a reader with notifications allowed and nothing on Web asks about classifier notifications once a day, not on every page load', async function () {
+    const b = browser({ permission: 'granted' });
+    const asked = loaded => loaded.requests.filter(request => request.url == '/notifications/classifiers/').length;
+    const first = page(b, { available: true, web_on: false });
+    await first.web_push.start();
+    assert.equal(asked(first), 1);
+
+    const second = page(b, { available: true, web_on: false });
+    await second.web_push.start();
+    assert.equal(asked(second), 0);
+
+    const checked = JSON.parse(b.state.storage.get('NB:notification_classifiers_checked'));
+    b.state.storage.set('NB:notification_classifiers_checked', JSON.stringify(Object.assign(checked, { date: checked.date - DAY })));
+    const third = page(b, { available: true, web_on: false });
+    await third.web_push.start();
+    assert.equal(asked(third), 1);
+    assert.equal(b.state.subscribed.length, 0);
+});
+
+test('another service worker registered for / is never taken for the push worker, nor unsubscribed or unregistered at sign out', async function () {
+    const b = browser({ permission: 'granted', root_worker: true });
+    const quiet = page(b, { available: true, web_on: false });
+    await quiet.web_push.start();
+    assert.deepEqual(quiet.reports().map(request => request.data.push), [''], "the other worker's subscription is not reported");
+    assert.deepEqual(b.state.registered, []);
+
+    const on_web = page(b, { available: true });
+    await on_web.web_push.start();
+    assert.deepEqual(b.state.registered.map(registered => registered.scope), ['/push/']);
+    assert.equal(JSON.parse(on_web.reports().at(-1).data.push).endpoint, 'https://push.example/1');
+
+    b.state.registration = null;
+    b.state.subscription = null;
+    page(b, { available: true }).reader.logout();
+    await settle();
+    assert.equal(b.state.root_unsubscribed, 0);
+    assert.equal(b.state.root_unregistered, 0);
 });
 
 // web_push.test.js: the service worker, with the browser's events. A window is an open NewsBlur tab; one that is the

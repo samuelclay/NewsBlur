@@ -2835,6 +2835,48 @@ body.NB-mobile #simplemodal-container .NB-modal ul.segmented-control > li {
     float: none;
 }
 
+/* mobile.css: How often (feed_notification_view.js) stacks on a phone: its label, then its five options, which go on
+   to a second row rather than scroll sideways, then its sentence, each starting at the left edge. */
+body.NB-mobile .NB-feed-notification .NB-feed-notification-frequency {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 6px 0 0;
+}
+
+body.NB-mobile .NB-feed-notification .NB-feed-notification-frequency-note,
+body.NB-mobile .NB-feed-notification .NB-feed-notification-web-note {
+    max-width: none;
+    margin-left: 0;
+    padding-right: 0;
+    text-align: start;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal ul.segmented-control.NB-feed-notification-frequency-options,
+body.NB-mobile ul.segmented-control.NB-feed-notification-frequency-options {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal ul.segmented-control.NB-feed-notification-frequency-options > li {
+    flex: 1 1 auto;
+}
+
+/* mobile.css: the trainer's popover for a site (reader_classifier.js show_notification_popover) takes the screen's
+   width less a margin, wherever its bell is, so How often's options wrap inside it rather than run past the edge. */
+body.NB-mobile .NB-classifier-notification-popover-feed {
+    left: 4px !important;
+    right: 4px;
+    box-sizing: border-box;
+}
+
+body.NB-mobile .NB-classifier-notification-popover-feed .NB-feed-notification-frequency-options {
+    flex-wrap: wrap;
+}
+
 /* mobile.css: the intro's step counter sits in the corner the close button now takes, and its
    pages grow with their content instead of scrolling inside a fixed height. */
 body.NB-mobile #simplemodal-container .NB-modal-intro .NB-modal-page {
