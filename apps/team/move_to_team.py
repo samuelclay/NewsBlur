@@ -11,12 +11,14 @@ A team site is the owner's subscription (apps/team/sites.py), so what moves depe
   under its place follow it to the team folder's place (apps/reader/folders.py move_folder_path), and its icon becomes
   the team folder's.
 - A manager's site the owner doesn't follow becomes the owner's subscription with what the manager kept for it: its
-  title, mute and auto mark read with the row, then its read state, manual unreads, training, AI prompts, notification
-  settings and icon. Read state is a union: a story either account has read is read.
+  title, mute and auto mark read with the row, then its read state, manual unreads, training, AI prompts and icon.
+  Read state is a union: a story either account has read is read.
 - A manager's site the owner already follows keeps the owner's state, the team's. The manager's subscription goes, and
   their training on it is added only where the owner has no rule for the same thing.
-A manager's saved stories stay theirs. A manager's moved site leaves every one of their own folders, since their
-subscription is the team's now; the owner's stays in any other folder of theirs that files it.
+A manager's saved stories stay theirs, and so do their notifications of the site, its setting and those of their
+training, which are each person's own on a team site too (apps/team/notifications.py). A manager's moved site leaves
+every one of their own folders, since their subscription is the team's now; the owner's stays in any other folder of
+theirs that files it.
 
 The tables change in one transaction under the team row lock: the team's folders and sites, the subscriptions and the
 mover's own folders. What Redis and Mongo keep moves after the commit, from a TeamMove row written in that transaction
@@ -32,7 +34,6 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
-from mongoengine.errors import NotUniqueError
 from pymongo import ReadPreference
 
 from apps.analyzer.models import (
@@ -45,7 +46,6 @@ from apps.analyzer.models import (
     MClassifierUrl,
     move_classifier,
 )
-from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.reader.folders import move_folder_path
 from apps.reader.models import (
     MCustomFeedIcon,
@@ -775,8 +775,8 @@ def finish_team_move(move_id, reload=True):
     holds the site, the owner still follows it and the mover doesn't follow it again on their own (_still_the_teams),
     so a finish that runs late, as a retry or from the hourly FinishTeamMoves, never hands a site's state to an
     account that no longer holds it for the team. For a site that fails the check nothing moves: the mover's read
-    state, manual unreads, training, prompts, notification settings and icon stay on the mover's account, where
-    they were before the move, and the TeamMove is still deleted once the rest is done."""
+    state, manual unreads, training, prompts and icon stay on the mover's account, where they were before the move,
+    and the TeamMove is still deleted once the rest is done."""
     move = TeamMove.objects.select_related("team").filter(pk=move_id).first()
     if not move:
         return
@@ -792,12 +792,11 @@ def finish_team_move(move_id, reload=True):
         with transaction.atomic():
             batch = _still_the_teams(move, feed_ids[start : start + FINISH_BATCH_SIZE])
             taken = [feed_id for feed_id in batch if feed_id in taken_ids]
-            merged = [feed_id for feed_id in batch if feed_id not in taken_ids]
             for feed_id in taken:
                 if not _hand_over_read_state(r, mover_id, owner_id, feed_id):
                     waiting.append(feed_id)
             _hand_over_training(mover_id, owner_id, batch)
-            _hand_over_site_settings(mover_id, owner_id, taken, merged)
+            _hand_over_icons(mover_id, owner_id, taken)
         handed_over.extend(batch)
     pipeline = r.pipeline()
     for user_id in (mover_id, owner_id):
@@ -966,10 +965,10 @@ def _classifier_locks(*user_ids):
 
 
 def _hand_over_training(mover_id, owner_id, feed_ids):
-    """The mover's training on these sites, the AI prompts on them and the notifications of that training, moved to
-    the owner's account, each kept on the owner's side where the owner has one for the same thing
-    (apps/analyzer/models.py move_classifier). A prompt's cached scores move with it, so its stories aren't
-    classified again."""
+    """The mover's training on these sites and the AI prompts on them, moved to the owner's account, each kept on the
+    owner's side where the owner has one for the same thing (apps/analyzer/models.py move_classifier). A prompt's
+    cached scores move with it, so its stories aren't classified again. The mover's notifications of that training
+    stay theirs."""
     if not feed_ids:
         return
     r = redis.Redis(connection_pool=settings.REDIS_POOL)
@@ -991,15 +990,6 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
             )
             if moved.first() and r.exists(cached_key):
                 r.rename(cached_key, MClassifierPrompt._cache_key(owner_id, str(prompt.pk), prompt.feed_id))
-    notifications = MUserClassifierNotification.objects(
-        user_id=mover_id, scope__in=["feed", None], feed_id__in=feed_ids
-    ).read_preference(ReadPreference.PRIMARY)
-    for notification in list(notifications):
-        notification.user_id = owner_id
-        try:
-            notification.save()
-        except NotUniqueError:
-            MUserClassifierNotification.objects(pk=notification.pk).delete()
 
 
 def _forget_moved_training_scores(mover_id, owner_id, feed_ids):
@@ -1033,19 +1023,9 @@ def _trained_sites(user_id, feed_ids):
     return trained
 
 
-def _hand_over_site_settings(mover_id, owner_id, taken, merged):
-    """A site's notification setting and custom icon, the owner's from the mover's for a site that became theirs
-    unless the owner has their own. For a site the owner already followed the owner's setting stays and the mover's
-    goes."""
-    for notification in MUserFeedNotification.objects(user_id=mover_id, feed_id__in=taken + merged):
-        if (
-            notification.feed_id in merged
-            or MUserFeedNotification.objects(user_id=owner_id, feed_id=notification.feed_id).first()
-        ):
-            notification.delete()
-        else:
-            notification.user_id = owner_id
-            notification.save()
+def _hand_over_icons(mover_id, owner_id, taken):
+    """A site's custom icon, the owner's from the mover's for a site that became theirs unless the owner has their
+    own."""
     for icon in MCustomFeedIcon.objects(user_id=mover_id, feed_id__in=taken):
         if not MCustomFeedIcon.objects(user_id=owner_id, feed_id=icon.feed_id).first():
             icon.user_id = owner_id

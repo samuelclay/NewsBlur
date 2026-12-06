@@ -501,12 +501,8 @@ class MUserFeedNotification(mongo.Document):
 
     @classmethod
     def push_feed_notifications(cls, feed_id, new_stories, force=False):
-        # models.py: apps/team/notifications.py imports this module.
-        from apps.team.notifications import (
-            send_team_story,
-            team_deliveries,
-            team_recipients,
-        )
+        # models.py: apps/team imports this module.
+        from apps.team.notifications import holding_subscription, sending_subscription
 
         feed = Feed.get_by_id(feed_id)
         notifications = MUserFeedNotification.users_for_feed(feed.pk)
@@ -528,37 +524,23 @@ class MUserFeedNotification(mongo.Document):
             except User.DoesNotExist:
                 continue
             months_ago = datetime.datetime.now() - datetime.timedelta(days=90)
-            # models.py: a team site's setting is the team's, kept on the team owner's account, and reaches everyone
-            # who sees the site, each with their own checks; a teammate's own setting for it rests
-            # (apps/team/notifications.py).
-            recipients = team_recipients(user, feed.pk)
-            if recipients is not None:
-                recipients = [
-                    reader
-                    for reader in recipients
-                    if reader.profile.last_seen_on and reader.profile.last_seen_on >= months_ago
-                ]
-                if not recipients:
-                    continue
-            elif user.profile.last_seen_on < months_ago:
+            if user.profile.last_seen_on < months_ago:
                 logging.user(user, f"~FBSkipping notifications, last seen: ~SB{user.profile.last_seen_on}")
                 continue
             last_notification_date = user_feed_notification.last_notification_date
-            try:
-                usersub = UserSubscription.objects.get(
-                    user=user_feed_notification.user_id, feed=user_feed_notification.feed_id
-                )
-            except UserSubscription.DoesNotExist:
+            # models.py: the setting is its holder's own, sent only to them. A team site they see is held on the team's
+            # subscription, whose training scores its stories, and it is sent on that subscription read as theirs
+            # (apps/team/notifications.py).
+            holding = holding_subscription(user, user_feed_notification.feed_id)
+            if not holding:
                 continue
-            classifiers = user_feed_notification.classifiers(usersub)
+            classifiers = user_feed_notification.classifiers(holding)
 
             if classifiers is None:
                 if settings.DEBUG:
                     logging.debug("Has no usersubs")
                 continue
-            deliveries = [(user_feed_notification, usersub)]
-            if recipients is not None:
-                deliveries = team_deliveries(user_feed_notification, usersub, recipients)
+            usersub = sending_subscription(holding, user)
 
             for story in stories:
                 if sent_count >= 3:
@@ -579,49 +561,30 @@ class MUserFeedNotification(mongo.Document):
 
                 story["story_content"] = html.unescape(story["story_content"])
 
-                if recipients is not None:
-                    # models.py: a team site's setting is a team source, which the team's budget counts and which
-                    # decides once for every teammate it reaches (apps/team/notifications.py send_team_story).
-                    if send_team_story(
-                        user_feed_notification, user, deliveries, story, classifiers, force=force
-                    ):
-                        sent_count += 1
-                        total_sent_count += 1
-                    continue
-
-                sent = False
-                for delivery, delivery_usersub in deliveries:
-                    sent = (
-                        delivery.push_story_notification(
-                            story,
-                            classifiers,
-                            delivery_usersub,
-                            force=force,
-                            holder_id=user_feed_notification.user_id,
-                        )
-                        or sent
-                    )
+                sent = user_feed_notification.push_story_notification(
+                    story, classifiers, usersub, force=force
+                )
                 if sent:
                     sent_count += 1
                     total_sent_count += 1
         return total_sent_count, len(notifications)
 
     def classifiers(self, usersub):
+        """The site training this setting's stories are scored with: the training of the account whose subscription
+        usersub is, the setting's holder for a site of their own and the team owner for a team site
+        (apps/team/notifications.py holding_subscription)."""
         classifiers = {}
+        trained_by = usersub.user_id
         if usersub.is_trained:
             classifiers["feeds"] = list(
-                MClassifierFeed.objects(user_id=self.user_id, feed_id=self.feed_id, social_user_id=0)
+                MClassifierFeed.objects(user_id=trained_by, feed_id=self.feed_id, social_user_id=0)
             )
-            classifiers["authors"] = list(
-                MClassifierAuthor.objects(user_id=self.user_id, feed_id=self.feed_id)
-            )
-            classifiers["titles"] = list(MClassifierTitle.objects(user_id=self.user_id, feed_id=self.feed_id))
-            classifiers["tags"] = list(MClassifierTag.objects(user_id=self.user_id, feed_id=self.feed_id))
-            user = User.objects.get(pk=self.user_id)
+            classifiers["authors"] = list(MClassifierAuthor.objects(user_id=trained_by, feed_id=self.feed_id))
+            classifiers["titles"] = list(MClassifierTitle.objects(user_id=trained_by, feed_id=self.feed_id))
+            classifiers["tags"] = list(MClassifierTag.objects(user_id=trained_by, feed_id=self.feed_id))
+            user = User.objects.get(pk=trained_by)
             if user.profile.premium_available_text_classifiers:
-                classifiers["texts"] = list(
-                    MClassifierText.objects(user_id=self.user_id, feed_id=self.feed_id)
-                )
+                classifiers["texts"] = list(MClassifierText.objects(user_id=trained_by, feed_id=self.feed_id))
             else:
                 classifiers["texts"] = []
 
@@ -666,19 +629,18 @@ class MUserFeedNotification(mongo.Document):
 
         return title, subtitle, body
 
-    def push_story_notification(self, story, classifiers, usersub, force=False, holder_id=None):
-        """Send a story on this setting's channels. holder_id is the account holding the setting, the team owner's
-        for a teammate's copy of a team site's setting (apps/team/notifications.py); this setting's own by default.
-        Returns whether it was sent now: a story held for its window's summary is not."""
+    def push_story_notification(self, story, classifiers, usersub, force=False):
+        """Send a story on this setting's channels. Returns whether it was sent now: a story held for its window's
+        summary is not."""
         if not self.passes_score(story, classifiers):
             return False
 
         # models.py: a setting with a frequency other than immediately sends the first story of a quiet window and
         # holds the rest for one summary when the window ends (apps/notifications/frequency.py). frequency.py imports
-        # this module.
+        # this module. The setting is its holder's own, so it is the source of its pair.
         from apps.notifications import frequency
 
-        if not force and frequency.holds_story(self, story, holder_id or self.user_id):
+        if not force and frequency.holds_story(self, story, self.user_id):
             return False
 
         return self.send_story_now(story, usersub, force=force)
@@ -698,9 +660,9 @@ class MUserFeedNotification(mongo.Document):
 
     def send_story_now(self, story, usersub, force=False, team_source=None):
         """Send a story on each of this setting's channels that claims it, at most once a channel for the account.
-        team_source is the apps/notifications/budget.py source of a team's setting, whose pushes and emails its
-        budget counts. Returns whether any channel handed it over: to a push service that took it, to the open tabs'
-        channel or to the mailer. No token, no address, a limit reached or a budget cut hands nothing over."""
+        team_source is the apps/notifications/budget.py source a team sends the story from, whose pushes its budget
+        counts. Returns whether any channel handed it over: to a push service that took it, to the open tabs' channel
+        or to the mailer. No token, no address, a limit reached or a budget cut hands nothing over."""
         user = User.objects.get(pk=self.user_id)
         channels_to_send = MUserClassifierNotification.claim_story_channels(
             self.user_id,
@@ -730,7 +692,7 @@ class MUserFeedNotification(mongo.Document):
                 self.send_web(story, user, usersub, team_source=team_source),
                 self.send_ios(story, user, usersub, team_source=team_source),
                 self.send_android(story, user, team_source=team_source),
-                self.send_email(story, usersub, team_source=team_source),
+                self.send_email(story, usersub),
             ]
 
             MUserClassifierNotification.mark_story_sent(
@@ -1025,7 +987,7 @@ class MUserFeedNotification(mongo.Document):
                 )
         return outcomes, dead_tokens
 
-    def send_email(self, story, usersub, classifier_match_desc=None, team_source=None):
+    def send_email(self, story, usersub, classifier_match_desc=None):
         """Email a story to the account. Returns whether it was handed to the mailer."""
         if not self.is_email:
             return False
@@ -1036,7 +998,7 @@ class MUserFeedNotification(mongo.Document):
             logging.user(usersub.user, "~BMSkipping Story notification by email: ~FRno email address")
             return False
 
-        if not self.count_email(usersub, team_source=team_source):
+        if not self.count_email(usersub):
             return False
 
         feed = usersub.feed
@@ -1077,11 +1039,10 @@ class MUserFeedNotification(mongo.Document):
         )
         return True
 
-    def count_email(self, usersub, team_source=None):
+    def count_email(self, usersub):
         """Count one more notification email to usersub's account today, and whether it may still go out under
-        settings.MAX_EMAILS_SENT_PER_DAY_PER_USER and, for a team source's email, the team's pool
-        (apps/notifications/budget.py). The account's own limit is asked first, so an account at it takes nothing from
-        the pool, and an email the pool refuses is not counted against the account."""
+        settings.MAX_EMAILS_SENT_PER_DAY_PER_USER, the one bound on an account's notification emails, whichever
+        setting or team they come from."""
         # Increment the daily email counter for this user
         r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
         emails_sent_date_key = emails_sent_key()
@@ -1093,9 +1054,6 @@ class MUserFeedNotification(mongo.Document):
                 usersub.user,
                 "~BMSent too many email Story notifications by email: ~FR~SB%s~SN~FR emails" % (count),
             )
-            return False
-        if team_source and not budget.take_team_email(team_source):
-            r.hincrby(emails_sent_date_key, usersub.user_id, -1)
             return False
         return True
 
@@ -1193,7 +1151,7 @@ class MUserFeedNotification(mongo.Document):
             team_source=team_source,
         )
 
-    def send_summary_email(self, stories, count, usersub, team_source=None):
+    def send_summary_email(self, stories, count, usersub):
         """One email of the held stories, these listed newest first and the rest counted, counted once against the
         day's email limit. Returns whether it was handed to the mailer."""
         if not self.is_email:
@@ -1204,7 +1162,7 @@ class MUserFeedNotification(mongo.Document):
             logging.user(usersub.user, "~BMSkipping summary notification by email: ~FRno email address")
             return False
 
-        if not self.count_email(usersub, team_source=team_source):
+        if not self.count_email(usersub):
             return False
 
         feed = usersub.feed

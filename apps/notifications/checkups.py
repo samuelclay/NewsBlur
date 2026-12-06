@@ -41,7 +41,6 @@ from django.utils.translation import pgettext
 from pyapns_client import IOSPayload, IOSPayloadAlert
 from sentry_sdk import capture_exception
 
-from apps.notifications import budget
 from apps.notifications import models as notification_models
 from apps.notifications import web_push
 from apps.notifications.models import (
@@ -336,11 +335,10 @@ def notification_health(user):
     - otherwise a warning: permission_not_asked, or nothing_delivered_yet.
     A device whose report is older than STALE_REPORT_DAYS is read as unknown: a problem if its token is gone, ok if
     something reached it within HEALTHY_DAYS, and otherwise the warning not_reported_since. A channel with no device
-    is the problem no_device. Email is a problem with no_email_address, or with email_limit_reached and `limit` "own"
-    (the person's own day's limit); a warning with email_limit_reached and `limit` "team" when only their team's pool
-    is spent (apps/notifications/budget.py), since their own notification emails still go; and ok otherwise. An
-    account not seen in NOT_SEEN_DAYS is the problem not_seen_90_days on every channel. `as_of` is the date the state
-    rests on, in UTC. No token or key is ever in it."""
+    is the problem no_device. Email is a problem with no_email_address, or with email_limit_reached at the person's own
+    day's limit, the one bound on their notification emails, and ok otherwise. An account not seen in NOT_SEEN_DAYS is
+    the problem not_seen_90_days on every channel. `as_of` is the date the state rests on, in UTC. No token or key is
+    ever in it."""
     now = datetime.datetime.utcnow()
     rows = [
         _device_health(device, now)
@@ -428,21 +426,13 @@ def _channel_health(rows):
 
 
 def _email_health(user):
-    """The email channel's state: a problem with no address or at the person's own day's limit, a warning when only
-    their team's pool is spent (the team sites' emails stop for the day and the person's own sites' still go), or ok.
-    """
+    """The email channel's state: a problem with no address or at the person's own day's limit, or ok."""
     if not user.email:
         return {"state": PROBLEM, "reason": "no_email_address", "as_of": None}
     statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
     emails_sent = int(statistics.hget(notification_models.emails_sent_key(), user.pk) or 0)
     if emails_sent >= settings.MAX_EMAILS_SENT_PER_DAY_PER_USER:
-        return {"state": PROBLEM, "reason": "email_limit_reached", "limit": "own", "as_of": None}
-    # checkups.py: apps/team/models.py is read only for the email channel's state.
-    from apps.team.models import TeamMember
-
-    membership = TeamMember.active_membership(user)
-    if membership and budget.team_emails_spent(membership.team_id):
-        return {"state": WARNING, "reason": "email_limit_reached", "limit": "team", "as_of": None}
+        return {"state": PROBLEM, "reason": "email_limit_reached", "as_of": None}
     return {"state": OK, "reason": None, "as_of": None}
 
 

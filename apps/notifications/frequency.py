@@ -10,10 +10,11 @@ when its pair was finished; a pair where nothing could be handed over keeps no w
 once.
 
 The rules, each kept here:
-- Each person has their own window and held stories for each setting that reaches them, a team site's teammates
-  included (apps/team/notifications.py team_deliveries), so a pair is (recipient, site, the source of the setting).
-  The source is the user id of the account holding the setting. A pair whose source is anything else is dropped
-  when it is taken (_pair_parts), so a source this release does not know never stops the run.
+- Each person has their own window and held stories for each setting that reaches them, so a pair is (recipient,
+  site, the source of the setting). A setting is its holder's own and reaches only them, so its source is the
+  recipient's own user id, on a team site too (apps/team/notifications.py). A pair whose source is anything else
+  reaches nobody, and is dropped with what it held when it is taken (_pair_parts, _delivery), so a source this release
+  does not know never stops the run.
 - The count is every story held, kept apart from the newest HELD_KEPT hashes the summary is made from.
 - When the window ends, a held story the recipient has read is left out, by the reader's own read check of their
   read state of the site (apps/reader/models.py UserSubscription.unread_story_hashes_for_story_hashes, which serves
@@ -24,9 +25,9 @@ The rules, each kept here:
   before it is sent, through the claims both share (story_notified keys), so a story already sent or being sent on
   that channel is left out; the stories it handed over are marked sent, and kept marked through SENT_MARK_SECONDS, so
   no notification of one goes on that channel again, and a summary that handed nothing over releases its claims.
-- When the window ends, what changed since a story was held is honored: a channel turned off, the setting or the
-  subscription removed, or the site gone from the team for that teammate. Then nothing is sent and what was held is
-  dropped.
+- When the window ends, what changed since a story was held is honored: a channel turned off, the setting removed,
+  or nothing holding the site for the recipient any more, their own subscription gone or a team site no longer one they
+  see. Then nothing is sent and what was held is dropped.
 - A due pair is taken by one run of the task only (TAKE_SCRIPT leases it under a token, for LEASE_SECONDS from when
   that pair is taken), however many runs overlap, and only the run that still holds the lease finishes it. Its batch
   is frozen when it is first leased, so stories that arrive afterwards wait for the next batch. A run that dies
@@ -63,7 +64,6 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from sentry_sdk import capture_exception
 
-from apps.notifications import budget
 from apps.notifications.models import (
     MUserClassifierNotification,
     MUserFeedNotification,
@@ -72,7 +72,7 @@ from apps.notifications.models import (
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import site_accounts
-from apps.team.notifications import team_deliveries, team_recipients
+from apps.team.notifications import holding_subscription, sending_subscription
 from utils import log as logging
 
 WINDOW_SECONDS = {
@@ -236,15 +236,14 @@ def window_seconds(setting):
     return WINDOW_SECONDS.get(setting.frequency, 0)
 
 
-def holds_story(setting, story, holder_id):
+def holds_story(setting, story, source):
     """Whether a story that passed the setting's test is held for the window's summary rather than sent now. setting
-    is the one reaching its recipient (a teammate's copy for a team site, apps/team/notifications.py), and holder_id the
-    account holding it. A story that opens a quiet window is not held: it is sent at once, as every story of a setting
-    sent immediately is."""
+    is the one reaching its recipient, setting.user_id, and source the source of its pair (pair_name). A story that
+    opens a quiet window is not held: it is sent at once, as every story of a setting sent immediately is."""
     length = window_seconds(setting)
     if not length:
         return False
-    pair = pair_name(setting.user_id, setting.feed_id, holder_id)
+    pair = pair_name(setting.user_id, setting.feed_id, source)
     r = _redis()
     held = r.register_script(HOLD_SCRIPT)(
         keys=[window_key(pair), held_key(pair), count_key(pair), FLUSH_KEY],
@@ -261,11 +260,11 @@ def holds_story(setting, story, holder_id):
     return bool(int(held))
 
 
-def hold_until(setting, story, holder_id, until):
+def hold_until(setting, story, source, until):
     """Hold a story that passed the setting's test for its recipient until `until`, the end of the clock hour a team's
     budget is spent for (apps/notifications/budget.py), however the setting's frequency would send it. setting and
-    holder_id are as holds_story takes them."""
-    pair = pair_name(setting.user_id, setting.feed_id, holder_id)
+    source are as holds_story takes them."""
+    pair = pair_name(setting.user_id, setting.feed_id, source)
     _redis().register_script(BUDGET_HOLD_SCRIPT)(
         keys=[held_key(pair), count_key(pair), FLUSH_KEY, held_until_key(pair), window_key(pair)],
         args=[
@@ -304,13 +303,13 @@ def flush_held():
 
 
 def pair_name(recipient_id, feed_id, source):
-    """The pair of a recipient, a site and the source of the setting reaching them: today the user id of the account
-    holding it."""
+    """The pair of a recipient, a site and the source of the setting reaching them: the user id of the account
+    holding the setting, the recipient's own."""
     return "%s:%s:%s" % (recipient_id, feed_id, source)
 
 
 def _pair_parts(pair):
-    """(recipient id, site id, holder id) of a pair whose source is a holder's user id, or None for any other pair."""
+    """(recipient id, site id, source) of a pair whose source is a user id, or None for any other pair."""
     parts = pair.split(":")
     if len(parts) != 3 or not all(part.isdigit() for part in parts):
         return None
@@ -414,34 +413,23 @@ def finish_pair(r, pair, token, sent, length):
     return int(finished) != -1
 
 
-def _delivery(recipient_id, feed_id, holder_id):
-    """(the setting as it reaches the recipient now, the subscription to send it on, the recipient, the team source it
-    sends as or None for a person's own setting), or None when the setting, the subscription or the recipient is gone,
-    or the setting reaches the recipient no more: the site is no team site of theirs now, or another setting holds it
-    for them."""
+def _delivery(recipient_id, feed_id, source):
+    """(the recipient's setting as it is now, the subscription to send it on, the recipient, the team source it sends
+    as, None for a person's own setting), or None when the setting or the recipient is gone, nothing holds the site
+    for the recipient now (apps/team/notifications.py holding_subscription), or the pair's source is not the
+    recipient's own setting, which reaches nobody else."""
+    if source != recipient_id:
+        return None
     recipient = User.objects.select_related("profile").filter(pk=recipient_id).first()
     if not recipient:
         return None
-    if site_accounts(recipient).state_user_id(feed_id) != holder_id:
-        return None
-    setting = MUserFeedNotification.objects(user_id=holder_id, feed_id=feed_id).first()
+    setting = MUserFeedNotification.objects(user_id=recipient_id, feed_id=feed_id).first()
     if not setting:
         return None
-    holder = recipient if holder_id == recipient_id else User.objects.filter(pk=holder_id).first()
-    if not holder:
+    holding = holding_subscription(recipient, feed_id)
+    if not holding:
         return None
-    readers = team_recipients(holder, feed_id)
-    if readers is not None and recipient_id not in {reader.pk for reader in readers}:
-        return None
-    usersub = (
-        UserSubscription.objects.filter(user_id=holder_id, feed_id=feed_id).select_related("feed").first()
-    )
-    if not usersub:
-        return None
-    if readers is None:
-        return setting, usersub, recipient, None
-    setting, usersub = team_deliveries(setting, usersub, [recipient])[0]
-    return setting, usersub, recipient, budget.team_source(site_accounts(holder).team_id, "site", feed_id)
+    return setting, sending_subscription(holding, recipient), recipient, None
 
 
 def _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team_source):
@@ -542,7 +530,7 @@ def _send_story(recipient, usersub, feed_id, story, channel, team_source):
             sender.send_web(story, recipient, usersub, team_source=team_source),
             sender.send_ios(story, recipient, usersub, team_source=team_source),
             sender.send_android(story, recipient, team_source=team_source),
-            sender.send_email(story, usersub, team_source=team_source),
+            sender.send_email(story, usersub),
         ]
     )
 
@@ -556,6 +544,6 @@ def _send_summary(recipient, usersub, feed_id, stories, count, channel, team_sou
             sender.send_summary_web(stories, count, recipient, usersub, team_source=team_source),
             sender.send_summary_ios(stories, count, recipient, usersub, team_source=team_source),
             sender.send_summary_android(stories, count, recipient, team_source=team_source),
-            sender.send_summary_email(stories, count, usersub, team_source=team_source),
+            sender.send_summary_email(stories, count, usersub),
         ]
     )

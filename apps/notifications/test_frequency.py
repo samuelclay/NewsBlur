@@ -21,7 +21,7 @@ Ways this can fail, listed before the code:
 - a summary makes a round trip to Redis for each story's claim or mark;
 - one pair's failure stops the run, or loses that pair, or writes its message, which may hold an address, to the log;
 - a summary nothing was handed over for opens a window that holds the next story;
-- a pair whose source is not a holder's user id stops the run, or is left held for good."""
+- a pair whose source is not the recipient's own user id is sent, stops the run, or is left held for good."""
 
 import smtplib
 
@@ -452,27 +452,33 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         )
         self.assertEqual(len(round_trips), 2 * 4)
 
-    def test_a_pair_of_a_source_this_release_does_not_send_for_is_dropped_and_the_run_goes_on(self):
+    def test_a_pair_whose_source_is_not_the_recipients_own_setting_is_dropped_and_the_run_goes_on(self):
         self.set_frequency(self.solo, self.weather, "hour_1", "web")
         self.arrive(self.weather, "Rain")
         self.arrive(self.weather, "Wind", "Hail")
         setting = MUserFeedNotification.objects.get(user_id=self.solo.pk, feed_id=self.weather.pk)
-        for title in ("Rain", "Wind"):
-            story = self.stories[title]
-            frequency.holds_story(
-                setting, {"story_hash": story.story_hash, "story_date": story.story_date}, "r7"
-            )
-        unknown = frequency.pair_name(self.solo.pk, self.weather.pk, "r7")
+        # test_frequency.py: a story only these pairs hold, after one that opens their windows, for a source this
+        # release does not send for and for another account's id.
+        fog = self.story(self.weather, "Fog", days_ago=0.01)
+        sources = ["r7", self.owner.pk]
+        for source in sources:
+            for story in (self.stories["Rain"], fog):
+                frequency.holds_story(
+                    setting, {"story_hash": story.story_hash, "story_date": story.story_date}, source
+                )
 
         self.assertEqual(self.flush(minutes=61), {"solo": ["browser: 2 new stories"]})
 
-        self.assertIsNone(self.r.zscore(frequency.FLUSH_KEY, unknown))
-        self.assertEqual(
-            self.r.keys("notify_held*:%s" % unknown)
-            + self.r.keys("notify_taking*:%s" % unknown)
-            + self.r.keys("notify_lease:%s" % unknown),
-            [],
-        )
+        for source in sources:
+            unknown = frequency.pair_name(self.solo.pk, self.weather.pk, source)
+            with self.subTest(source=source):
+                self.assertIsNone(self.r.zscore(frequency.FLUSH_KEY, unknown))
+                self.assertEqual(
+                    self.r.keys("notify_held*:%s" % unknown)
+                    + self.r.keys("notify_taking*:%s" % unknown)
+                    + self.r.keys("notify_lease:%s" % unknown),
+                    [],
+                )
 
     def test_a_summary_that_fails_is_logged_by_its_pair_channel_and_class_never_its_message(self):
         self.set_frequency(self.solo, self.weather, "hour_1", "web", "email")

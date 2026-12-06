@@ -9,7 +9,8 @@ Ways this can fail, listed before the code:
 - the owner's read state, counts or training on the moved sites change;
 - folder training, folder auto mark read or the folder icon stay on the old path, where nothing reads them;
 - a manager's site the owner didn't follow loses its read state, manual unreads, training, prompts, title, mute, auto
-  mark read, notification setting or icon on the way, or the owner's older reads of it are overwritten;
+  mark read or icon on the way, or the owner's older reads of it are overwritten;
+- the manager's own notifications of a moved site, its setting and those of their training, go to the owner;
 - a manager's moved site stays in another of their own folders with no subscription behind it;
 - a manager's site the owner already follows overwrites the owner's read state or training;
 - a newsletter, briefing or private branch reaches the team, or a folder holding only those is lost;
@@ -300,16 +301,16 @@ class Test_MoveToTeamByAManager(MoveToTeamMixin, TestCase):
         self.assertNotIn(read, self.read("RS:%s" % self.marta.pk))
         self.assertEqual(self.manual_unreads("uU:%s:%s" % (self.owner.pk, tips.pk)), {manual})
         self.assertEqual(self.manual_unreads("uU:%s" % self.marta.pk), set())
-        for document in (
-            MClassifierTitle,
-            MClassifierAuthor,
-            MClassifierPrompt,
-            MUserFeedNotification,
-            MUserClassifierNotification,
-            MCustomFeedIcon,
+        for document, holder in (
+            (MClassifierTitle, self.owner),
+            (MClassifierAuthor, self.owner),
+            (MClassifierPrompt, self.owner),
+            (MCustomFeedIcon, self.owner),
+            (MUserFeedNotification, self.marta),
+            (MUserClassifierNotification, self.marta),
         ):
             with self.subTest(document=document.__name__):
-                self.assertEqual(list(document.objects(feed_id=tips.pk).scalar("user_id")), [self.owner.pk])
+                self.assertEqual(list(document.objects(feed_id=tips.pk).scalar("user_id")), [holder.pk])
         self.assertEqual(
             MClassifierPrompt.get_cached_scores(self.owner.pk, str(prompt.pk), tips.pk, [read]), {read: 1}
         )
@@ -331,6 +332,8 @@ class Test_MoveToTeamByAManager(MoveToTeamMixin, TestCase):
             MClassifierTitle.objects.create(
                 user_id=user.pk, feed_id=courts.pk, social_user_id=0, title=title, score=score
             )
+        MUserFeedNotification.objects.create(user_id=self.owner.pk, feed_id=courts.pk, is_web=True)
+        MUserFeedNotification.objects.create(user_id=self.marta.pk, feed_id=courts.pk, is_email=True)
         owners_row = UserSubscription.objects.get(user=self.owner, feed=courts).pk
 
         preview = self.preview(self.marta, folder_path=["Legal"], title="Courts")
@@ -347,6 +350,13 @@ class Test_MoveToTeamByAManager(MoveToTeamMixin, TestCase):
         self.assertEqual(
             {(rule.user_id, rule.title, rule.score) for rule in MClassifierTitle.objects(feed_id=courts.pk)},
             {(self.owner.pk, "verdict", 1), (self.owner.pk, "appeal", 1)},
+        )
+        self.assertEqual(
+            sorted(
+                (setting.user_id, bool(setting.is_web), bool(setting.is_email))
+                for setting in MUserFeedNotification.objects(feed_id=courts.pk)
+            ),
+            sorted([(self.owner.pk, True, False), (self.marta.pk, False, True)]),
         )
         self.assertFalse(UserSubscription.objects.filter(user=self.marta, feed=courts).exists())
         self.assertEqual(self.own_folders_of(self.marta), [{"Weekend": []}])
@@ -763,9 +773,7 @@ class Test_MoveToTeamFinishing(MoveToTeamMixin, TestCase):
         lost = self.patch(FinishTeamMove, "delay")
 
         # apps/team/test_move_to_team.py: the finish in the request moves the training and fails on the next step.
-        with patch.object(
-            move_to_team, "_hand_over_site_settings", side_effect=RuntimeError("Mongo went away")
-        ):
+        with patch.object(move_to_team, "_hand_over_icons", side_effect=RuntimeError("Mongo went away")):
             self.assertEqual(self.move(self.marta, folder_path=["Legal"], title="Courts")["code"], 1)
         self.assertEqual(list(MClassifierTitle.objects(feed_id=courts.pk).scalar("user_id")), [self.owner.pk])
         FinishTeamMove.apply(kwargs=lost.call_args.kwargs).get()

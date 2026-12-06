@@ -364,8 +364,8 @@ def account_deletion_refusal(user):
     training and saved stories are kept on it (apps/team/sites.py), and nor can either owner while a hand over moves
     that state from one account to the other (apps/team/state_move.py). Every way of deleting an account asks first
     (apps/profile/models.py Profile.delete_user)."""
-    # lifecycle.py: apps/team/state_move.py imports apps.analyzer and apps.notifications, which load after the apps
-    # that import this module (apps/profile/views.py, apps/api/social_auth.py).
+    # lifecycle.py: apps/team/state_move.py imports apps.analyzer, which loads after the apps that import this module
+    # (apps/profile/views.py, apps/api/social_auth.py).
     from apps.team.state_move import moving_team_refusal
 
     reason = moving_team_refusal(user)

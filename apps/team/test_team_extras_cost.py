@@ -1,5 +1,5 @@
 """Saved stories, notification settings and view settings of an account on no team cost exactly what they cost before
-team sites shared them (apps/team/saves.py, apps/team/notifications.py, apps/team/view_settings.py): every SQL query,
+the team's work on them (apps/team/saves.py, apps/team/notifications.py, apps/team/view_settings.py): every SQL query,
 Redis command and Mongo command of each request, and of sending a site's notifications, is compared with a recording
 made on the commit before."""
 

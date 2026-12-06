@@ -1,25 +1,20 @@
-"""A budget for a team's notifications. A team source is a team site's setting today (apps/team/notifications.py),
-and a step 11 rule later; a person's own setting on a site outside any team is no source, and nothing here counts,
-holds or cuts it.
+"""A budget for what a team sends from one source to everyone it reaches, a team's notification rule (team_source).
+Every MUserFeedNotification is one person's own setting, on a team site too (apps/team/notifications.py), so no
+setting is a source, and nothing here counts, holds or cuts one.
 
 - A team source sends at most STORIES_PER_HOUR stories at once in a clock hour (UTC). A story counts once when it is
   sent at once to anyone, however many it reaches. Past that, every story of the source is held for each recipient
-  until the clock hour ends, then summarized through apps/notifications/frequency.py, which also keeps a recipient's
-  own longer window.
-- A push destination (an APNs or FCM token, later a Web Push endpoint) is sent at most PUSHES_PER_DESTINATION_PER_DAY
+  until the clock hour ends (apps/notifications/frequency.py hold_until), then summarized, a recipient's own longer
+  window kept.
+- A push destination (an APNs or FCM token, or a Web Push endpoint) is sent at most PUSHES_PER_DESTINATION_PER_DAY
   pushes a day from team sources. Pushes past that are not sent; anything else about the send goes on.
-- A team sends at most TEAM_EMAILS_PER_PERSON_PER_DAY emails a day for each person on it now, the owner included, in
-  one pool for the team. A team email also counts against its recipient's own daily email limit
-  (settings.MAX_EMAILS_SENT_PER_DAY_PER_USER, models.py count_email), first, so a person at their own limit takes
-  nothing from the team's pool.
-- A team source with more than TEAM_SEND_BATCH recipients sends a story in sub tasks of at most that many.
+- Nothing here bounds email: a person's notification emails, from a team or not, are bounded only by their own daily
+  limit (settings.MAX_EMAILS_SENT_PER_DAY_PER_USER, models.py count_email).
 
 Redis (REDIS_STORY_HASH_POOL, beside the story claims), each with a time to live:
 - notify_budget:<source>:<hour>, the stories a source sent at once in a clock hour, for 2 hours;
 - notify_destination_pushes:<digest of the destination>:<day>, its pushes from team sources that day, for 2 days, and
-  notify_destination_cut:<digest>:<day>, set once its pushes are cut, so that is logged once;
-- notify_team_emails:<team id>:<day>, the team's emails that day, for 2 days, and notify_team_emails_cut:<team id>:<day>
-  likewise.
+  notify_destination_cut:<digest>:<day>, set once its pushes are cut, so that is logged once.
 A destination is never a key as it is: its digest is. A Redis failure raises in the sender, as the claims do, so
 nothing is counted as sent that was not."""
 
@@ -36,19 +31,15 @@ from utils import log as logging
 STORIES_PER_HOUR = 12
 # budget.py: the pushes from team sources one push destination is sent in a day.
 PUSHES_PER_DESTINATION_PER_DAY = 200
-# budget.py: a team's emails in a day, for each person on the team now, in one pool for the team.
-TEAM_EMAILS_PER_PERSON_PER_DAY = 10
-# budget.py: the most recipients one task sends a team source's story to; more are spread over sub tasks.
-TEAM_SEND_BATCH = 50
 
 HOUR_SECONDS = 60 * 60
 DAY_SECONDS = 24 * HOUR_SECONDS
 
-# budget.py: a team source: the team whose pool its emails come from, and a name of its own for its hourly count.
+# budget.py: a team source: the team it sends for, and a name of its own for its hourly count.
 TeamSource = collections.namedtuple("TeamSource", ["team_id", "name"])
 
-# budget.py: one more of a count with a limit (ARGV[1]), a story this hour or a team's email today, taken only while
-# there is room; a refusal counts nothing.
+# budget.py: one more of a count with a limit (ARGV[1]), a story this hour, taken only while there is room; a refusal
+# counts nothing.
 TAKE_SLOT_SCRIPT = """
 local used = tonumber(redis.call('GET', KEYS[1]) or '0')
 if used >= tonumber(ARGV[1]) then
@@ -66,8 +57,7 @@ def now():
 
 
 def team_source(team_id, kind, key):
-    """The one place a team source is named: a team site's setting is team_source(team_id, "site", feed_id), and a
-    step 11 rule team_source(team_id, "rule", rule_id)."""
+    """The one place a team source is named: a team's notification rule is team_source(team_id, "rule", rule_id)."""
     return TeamSource(team_id, "team:%s:%s:%s" % (team_id, kind, key))
 
 
@@ -114,41 +104,6 @@ def take_destination_push(destination, user, apple=False):
     return False
 
 
-def take_team_email(source):
-    """Count one more email from the source's team today, only when the team's pool, as large as the team is now, has
-    room for it, in one step as the story slots are taken. A refusal counts nothing, so a person who joins later in the
-    day brings their whole share. Past the pool team emails stop for the day, which is logged once for the team and
-    day."""
-    # budget.py: apps/team/models.py is read only when a team email is sent.
-    from apps.team.models import TeamMember
-
-    day = today()
-    r = _redis()
-    people = TeamMember.objects.filter(team_id=source.team_id, status=TeamMember.STATUS_ACTIVE).count()
-    pool = TEAM_EMAILS_PER_PERSON_PER_DAY * people
-    taken = r.register_script(TAKE_SLOT_SCRIPT)(
-        keys=[team_emails_key(source.team_id, day)], args=[pool, 2 * DAY_SECONDS]
-    )
-    if int(taken):
-        return True
-    if r.set(team_emails_cut_key(source.team_id, day), 1, nx=True, ex=2 * DAY_SECONDS):
-        logging.info(
-            " ---> ~FRTeam %s notification emails stop for today: ~SB%s~SN, %s for each of %s people"
-            % (source.team_id, pool, TEAM_EMAILS_PER_PERSON_PER_DAY, people)
-        )
-    return False
-
-
-def team_emails_spent(team_id):
-    """Whether the team's email pool for today is spent: as many emails granted as the team as it is now allows."""
-    # budget.py: apps/team/models.py is read only when a team's pool is asked about.
-    from apps.team.models import TeamMember
-
-    people = TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE).count()
-    granted = int(_redis().get(team_emails_key(team_id, today())) or 0)
-    return granted >= TEAM_EMAILS_PER_PERSON_PER_DAY * people
-
-
 def destination_digest(destination, apple=False):
     """The digest a push destination is counted under."""
     return hashlib.sha256((destination.lower() if apple else destination).encode()).hexdigest()
@@ -156,14 +111,6 @@ def destination_digest(destination, apple=False):
 
 def destination_pushes_key(digest, day):
     return "notify_destination_pushes:%s:%s" % (digest, day)
-
-
-def team_emails_key(team_id, day):
-    return "notify_team_emails:%s:%s" % (team_id, day)
-
-
-def team_emails_cut_key(team_id, day):
-    return "notify_team_emails_cut:%s:%s" % (team_id, day)
 
 
 def today():

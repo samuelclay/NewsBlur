@@ -483,7 +483,7 @@ class Test_WebPush(TestCase):
         self.assertEqual([secret for secret in secrets if any(secret in line for line in written)], [])
         self.assertTrue(any("push.example.test" in line for line in logs.output))
 
-    def test_a_browsers_push_from_a_team_site_is_counted_by_the_teams_budget(self):
+    def test_a_browsers_push_from_a_team_source_is_counted_by_the_teams_budget(self):
         spent = self.subscribe(self.ana, "ana-chrome")
         fresh = self.subscribe(self.ana, "ana-firefox")
         today = budget.today()
@@ -494,7 +494,7 @@ class Test_WebPush(TestCase):
         keys += ["notify_destination_cut:%s:%s" % (budget.destination_digest(spent), today)]
         self.addCleanup(lambda: self.r.delete(*keys))
         self.r.set(keys[0], budget.PUSHES_PER_DESTINATION_PER_DAY)
-        team_source = budget.team_source(990000, "site", FEED_ID)
+        team_source = budget.team_source(990000, "rule", 1)
 
         web_push.send_to_devices(
             self.ana,

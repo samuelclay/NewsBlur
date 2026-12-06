@@ -22,7 +22,7 @@ Ways this can fail, listed before the code:
 - health reads ok for an account not seen in 90 days, or from a send or acknowledgement older than 7 days, or from an
   acknowledgement of a push the device did not show;
 - one working device does not decide its channel;
-- the team's email pool is reported as the person's own limit, or as all of email being down;
+- email reads a problem before the person's own day's limit, from what their team sent, or ok at it;
 - a failed write of what a send did stops the send's other channels or its sent marks;
 - a delivery's failure writes its message, which may hold an address, to the log;
 - a new token or subscription inherits the records of the one it replaced;
@@ -56,7 +56,7 @@ from pyapns_client import (
 )
 from pymongo.errors import AutoReconnect
 
-from apps.notifications import budget, checkups, devices
+from apps.notifications import checkups, devices
 from apps.notifications import models as notification_models
 from apps.notifications.models import (
     MNotificationDevice,
@@ -90,13 +90,11 @@ class Test_NotificationCheckups(TestCase):
         self.patch(checkups, "START_KEY", new=prefix + "notify_test_started:%s")
         self.patch(checkups, "EMAIL_KEY", new=prefix + "notify_test_email:%s")
         self.patch(notification_models, "emails_sent_key", return_value=self.emails_sent_key)
-        self.patch(budget, "team_emails_key", side_effect=lambda team_id, day: self.team_emails_key % team_id)
         self.test_keys = [
             prefix + key % user.pk
             for user in (self.ana, self.ben)
             for key in ("notify_test_started:%s", "notify_test_email:%s")
         ]
-        self.team_emails_key = prefix + "notify_team_emails:%s"
         self.addCleanup(lambda: self.r.delete(*self.test_keys))
         self.addCleanup(lambda: self.statistics.delete(self.emails_sent_key))
         self.addCleanup(lambda: MNotificationDevice.objects(user_id__in=[self.ana.pk, self.ben.pk]).delete())
@@ -663,24 +661,20 @@ class Test_NotificationCheckups(TestCase):
             {"ana-iphone": ("ok", None), "ana-ipad": ("problem", "permission_denied")},
         )
 
-    def test_a_spent_team_pool_is_a_warning_and_the_persons_own_emails_still_go(self):
+    def test_email_is_a_problem_only_at_the_persons_own_limit_whatever_their_team_sent(self):
         team = Team.objects.create(name="Newsroom", slug="newsroom-%s" % uuid.uuid4().hex[:8], owner=self.ana)
         TeamMember.objects.create(team=team, user=self.ana, role=TeamMember.ROLE_OWNER)
-        self.addCleanup(lambda: self.r.delete(self.team_emails_key % team.pk))
-        self.r.set(self.team_emails_key % team.pk, budget.TEAM_EMAILS_PER_PERSON_PER_DAY)
-        self.assertEqual(
-            {key: self.health(self.ana)["channels"]["email"][key] for key in ("state", "reason", "limit")},
-            {"state": "warning", "reason": "email_limit_reached", "limit": "team"},
-        )
-        own_site = MUserFeedNotification(user_id=self.ana.pk, feed_id=FEED_ID, is_email=True)
-        self.assertTrue(own_site.send_email(self.a_story(), self.own_site(self.ana)))
-        self.assertEqual(len(mail.outbox), 1)
+        TeamMember.objects.create(team=team, user=self.ben)
+        # test_checkups.py: ben has had all of his notification emails today, and ana one short of hers.
+        self.statistics.hset(self.emails_sent_key, self.ben.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
+        self.statistics.hset(self.emails_sent_key, self.ana.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER - 1)
+        self.assertEqual(self.channel(self.ana, "email"), ("ok", None))
 
-        self.statistics.hset(self.emails_sent_key, self.ana.pk, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
+        self.statistics.hincrby(self.emails_sent_key, self.ana.pk, 1)
 
         self.assertEqual(
-            {key: self.health(self.ana)["channels"]["email"][key] for key in ("state", "limit")},
-            {"state": "problem", "limit": "own"},
+            self.health(self.ana)["channels"]["email"],
+            {"state": "problem", "reason": "email_limit_reached", "as_of": None},
         )
 
     def test_the_health_answer_carries_no_token_or_key(self):

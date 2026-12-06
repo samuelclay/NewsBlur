@@ -2,24 +2,26 @@
 _hand_over).
 
 A team's sites are held on one account (apps/team/sites.py): each is that account's UserSubscription, with its read
-state in Redis and its training, saved stories, notification setting and icon in Mongo, and teammates read them through
-it (apps/team/accounts.py). Billing hands the plan, the roles and the grants over in one transaction. The state can't
-move in it: it is up to 10,000 subscriptions with their Redis sets and Mongo documents. So the hand over leaves the
-previous owner's account holding the state (Team.state_user) and writes a TeamStateMove, and a task moves it, a batch
-of sites at a time (run_state_move):
+state in Redis and its training, saved stories and icon in Mongo, and teammates read them through it
+(apps/team/accounts.py). Notifications are no part of it: a notification setting and a training notification are each
+their holder's own, on a team site too (apps/team/notifications.py), so a hand over leaves both owners' where they
+are. Billing hands the plan, the roles and the grants over in one transaction. The state can't move in it: it is up
+to 10,000 subscriptions with their Redis sets and Mongo documents. So the hand over leaves the previous owner's account
+holding the state (Team.state_user) and writes a TeamStateMove, and a task moves it, a batch of sites at a time
+(run_state_move):
 
 - copy: the new owner's account gets the team's read state of each site, a copy that replaces whatever it had for
   the site, and the move keeps a record of that copy (its snapshot, beside the read state in Redis). Whatever the new
-  account kept of its own for a site that is the team's (training, AI prompts, a notification setting, an icon,
-  settings under the team's folders) goes, since the team's state wins for the team's sites. Teammates, the new owner
-  among them, keep reading and writing through the previous owner's account meanwhile.
+  account kept of its own for a site that is the team's (training, AI prompts, an icon, settings under the team's
+  folders) goes, since the team's state wins for the team's sites. Teammates, the new owner among them, keep reading
+  and writing through the previous owner's account meanwhile.
 - flip: in one transaction under the team row lock the subscriptions change account and Team.state_user is cleared,
   so from then on everyone reads and writes the new owner's account. A site the new owner followed on their own keeps
   their subscription, which takes the team's columns, and stays in their folders. A site the previous owner also files
   in folders of their own stays theirs as their own, with a copy of the team's.
 - settle: what was written to the previous account's read state of each site since its copy, the reads and unreads
-  of requests that read the team there, is carried to the new one, and the training, prompts, notification settings,
-  icons, folder settings and saved stories move. Where the new account already has one of these for the same thing,
+  of requests that read the team there, is carried to the new one, and the training, prompts, icons, folder settings
+  and saved stories move. Where the new account already has one of these for the same thing,
   it was made since the flip and is the newer, so it stays.
 - finish: a short while after the flip, what requests already under way at the flip wrote to the previous account is
   carried over once more, and the previous account's copy of the team's read state is cleared, with the snapshot.
@@ -98,7 +100,6 @@ from apps.analyzer.models import (
     matching_classifiers,
     move_classifier,
 )
-from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.profile.models import Profile
 from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
@@ -1122,8 +1123,8 @@ def _catch_up_read_state(r, move, sites, finishing=False, own_reading=False, sig
 
 def _drop_resting_site_state(user_id, sites):
     """What the new owner kept of their own for these sites, the team's, which rested while each was a team site of
-    theirs and gives way to the team's: site training, AI prompts and their cached scores, notification settings,
-    training notifications and custom icons."""
+    theirs and gives way to the team's: site training, AI prompts and their cached scores, and custom icons. Their
+    notifications of the sites stay theirs."""
     if not sites:
         return
     with classifier_write_lock(user_id):
@@ -1134,8 +1135,6 @@ def _drop_resting_site_state(user_id, sites):
         ):
             MClassifierPrompt.invalidate_cache(user_id, str(prompt.pk), [prompt.feed_id])
             prompt.delete()
-    MUserClassifierNotification.objects(user_id=user_id, scope__in=["feed", None], feed_id__in=sites).delete()
-    MUserFeedNotification.objects(user_id=user_id, feed_id__in=sites).delete()
     MCustomFeedIcon.objects(user_id=user_id, feed_id__in=sites).delete()
 
 
@@ -1163,11 +1162,11 @@ def _team_path_of(path, root):
 
 
 def _folder_documents():
-    """(model, path field, extra lookup) of everything an account keeps under a folder's flat path for the team."""
+    """(model, path field, extra lookup) of everything an account keeps under a folder's flat path for the team. A
+    training notification of a folder is its holder's own, and stays where it is."""
     return [(model, "folder_name", {"scope": "folder"}) for model in SCOPED_CLASSIFIER_CLASSES] + [
         (MClassifierPrompt, "folder_id", {"folder_id__ne": ""}),
         (MFolderAutoMarkRead, "folder_title", {}),
-        (MUserClassifierNotification, "folder_name", {"scope": "folder"}),
     ]
 
 
@@ -1187,9 +1186,8 @@ def _drop_resting_folder_state(move):
 
 
 def _move_folder_state(move, r):
-    """The team's folder training, folder prompts, folder auto mark read and folder training notifications moved from
-    the previous account's paths for the team's folders to the new account's, each path under that account's title for
-    the team's top level folder. Where the new account has one for the same place already, it was set since the flip
+    """The team's folder training, folder prompts and folder auto mark read moved from the previous account's paths
+    for the team's folders to the new account's, each path under that account's title for the team's top level folder. Where the new account has one for the same place already, it was set since the flip
     and stays. A folder prompt's cached scores, kept by site, stay behind, and its stories are classified again.
 
     While the previous owner holds their seat, what the previous account holds under those paths is the team's, and all
@@ -1251,14 +1249,8 @@ def _folder_training_unmarked(user_id):
 
 
 def _same_place(model, field, document, user_id):
-    """The lookup of what an account holds at the same place as a folder document: the same path, and for a training
-    notification the same rule."""
-    same_place = {"user_id": user_id, field: getattr(document, field)}
-    if model is MUserClassifierNotification:
-        same_place.update(
-            classifier_type=document.classifier_type, classifier_value=document.classifier_value
-        )
-    return same_place
+    """The lookup of what an account holds at the same place as a folder document: the same path."""
+    return {"user_id": user_id, field: getattr(document, field)}
 
 
 def _move_folder_document(model, field, document, user_id, path):
@@ -1378,6 +1370,10 @@ def _move_captured_folder_state(r, move, new_root):
         if by_model:
             with _classifier_locks(old, new):
                 for model_name, entries in sorted(by_model.items()):
+                    # state_move.py: a capture taken before training notifications stayed with their holder can hold
+                    # some, which are no part of the folder state, and stay on the previous account.
+                    if model_name not in places:
+                        continue
                     model, field = places[model_name]
                     held = model.objects(pk__in=[pk for pk, _ in entries], user_id=old)
                     held = {
@@ -1647,8 +1643,7 @@ def _publish_to_seats(team_id):
 
 def _settle(r, move, sites, finishing=False, own_reading=False):
     """One batch of sites settled on the new account: the reads and unreads written to the previous account since its
-    copy carried over, and the site training, AI prompts, training notifications, notification settings, icons and
-    saved stories moved. With finishing, the previous account's read state of each site is cleared after
+    copy carried over, and the site training, AI prompts, icons and saved stories moved. With finishing, the previous account's read state of each site is cleared after
     (_catch_up_read_state). A site the previous owner keeps as their own keeps its own, and the new account gets copies
     of its training and settings once, at the settle, unless the previous owner's seat has ended by then
     (_kept_sites_taken). Training moves a site at a time, each under both accounts' classifier locks, so a teammate's
@@ -1674,14 +1669,7 @@ def _settle(r, move, sites, finishing=False, own_reading=False):
         ReadPreference.PRIMARY
     ):
         by_site.setdefault(prompt.feed_id, []).append(prompt)
-    settings_of_sites = [
-        (model, list(model.objects(user_id=old, feed_id__in=sites, **lookup)))
-        for model, lookup in (
-            (MUserClassifierNotification, {"scope__in": ["feed", None]}),
-            (MUserFeedNotification, {}),
-            (MCustomFeedIcon, {}),
-        )
-    ]
+    icons = list(MCustomFeedIcon.objects(user_id=old, feed_id__in=sites))
     # state_move.py: looked at once everything above is read, so nothing the previous owner writes on their own after
     # a departure this misses is among what was read (_kept_sites_taken).
     taken = _kept_sites_taken(r, move, finishing) if kept else True
@@ -1689,18 +1677,14 @@ def _settle(r, move, sites, finishing=False, own_reading=False):
         return False
     if not taken:
         by_site = {feed_id: documents for feed_id, documents in by_site.items() if feed_id not in kept}
-        settings_of_sites = [
-            (model, [document for document in documents if document.feed_id not in kept])
-            for model, documents in settings_of_sites
-        ]
+        icons = [icon for icon in icons if icon.feed_id not in kept]
     cache = redis.Redis(connection_pool=settings.REDIS_POOL)
     for feed_id, documents in sorted(by_site.items()):
         with _classifier_locks(old, new):
             for document in documents:
                 _move_training(document, new, feed_id in kept, cache)
-    for model, documents in settings_of_sites:
-        for document in documents:
-            _move_or_copy(model, document, new, keep=document.feed_id in kept)
+    for icon in icons:
+        _move_or_copy_icon(icon, new, keep=icon.feed_id in kept)
     _move_saves(move, sites)
     if by_site:
         trained = UserSubscription.objects.filter(user_id=new, feed_id__in=sorted(by_site))
@@ -1718,9 +1702,9 @@ def _settle(r, move, sites, finishing=False, own_reading=False):
 
 
 def _kept_sites_taken(r, move, finishing):
-    """Whether this pass copies the training, AI prompts, training notifications, notification settings and icons of
-    the sites the previous owner keeps to the new account: at the settle, once, and only while the move has recorded no
-    end of their seat (TeamStateMove.from_user_left_date) and holds no mark of one (_left_key).
+    """Whether this pass copies the training, AI prompts and icons of the sites the previous owner keeps to the new
+    account: at the settle, once, and only while the move has recorded no end of their seat
+    (TeamStateMove.from_user_left_date) and holds no mark of one (_left_key).
 
     Once, because the previous owner's copy keeps all of these for good: a second copy at the finish would bring back
     whatever the team removed from the new account since the settle. And not once their seat has ended, because from
@@ -1779,29 +1763,26 @@ def _copy_document(document, user_id, unique):
         return
 
 
-def _move_or_copy(model, document, user_id, keep):
-    """A notification setting, training notification or icon of the team's site, moved to the new account, or copied
-    there with keep, unless the new account has one for the site already, set since the flip, which stays."""
-    lookup = {"user_id": user_id, "feed_id": document.feed_id}
-    if model is MUserClassifierNotification:
-        lookup.update(classifier_type=document.classifier_type, classifier_value=document.classifier_value)
-    if model.objects(**lookup).first():
+def _move_or_copy_icon(icon, user_id, keep):
+    """An icon of the team's site, moved to the new account, or copied there with keep, unless the new account has one
+    for the site already, set since the flip, which stays."""
+    if MCustomFeedIcon.objects(user_id=user_id, feed_id=icon.feed_id).first():
         if not keep:
-            document.delete()
+            icon.delete()
         return
     if keep:
-        data = _identity(document)
+        data = _identity(icon)
         data["user_id"] = user_id
         try:
-            model(**data).save()
+            MCustomFeedIcon(**data).save()
         except NotUniqueError:
             return
         return
-    document.user_id = user_id
+    icon.user_id = user_id
     try:
-        document.save()
+        icon.save()
     except NotUniqueError:
-        document.delete()
+        icon.delete()
 
 
 def _move_saves(move, sites):

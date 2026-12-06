@@ -15,7 +15,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from apps.analyzer.models import MClassifierPrompt, MClassifierTitle
-from apps.notifications.models import MUserFeedNotification
+from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
 from apps.profile.models import Profile
 from apps.profile.tasks import CleanupUser
 from apps.reader.models import (
@@ -102,7 +102,6 @@ class TransferMixin(MarkingMixin):
         )
         self.prompt_scores = MClassifierPrompt._cache_key(self.owner.pk, str(self.prompt.pk), self.harbor.pk)
         self.cache.hset(self.prompt_scores, mapping={self.ferry.story_hash: "1"})
-        MUserFeedNotification.objects.create(user_id=self.owner.pk, feed_id=self.city.pk, is_email=True)
         MCustomFeedIcon.objects.create(
             user_id=self.owner.pk, feed_id=self.harbor.pk, icon_type="emoji", icon_data="h"
         )
@@ -126,13 +125,33 @@ class TransferMixin(MarkingMixin):
         self.title_rule(self.marta, self.garden, "tips")
         self.title_rule(self.marta, self.harbor, "fair", score=-1)
         RUserStory.mark_read(self.marta.pk, self.harbor.pk, self.ferry.story_hash)
+        MUserFeedNotification.objects.create(user_id=self.owner.pk, feed_id=self.city.pk, is_email=True)
         MUserFeedNotification.objects.create(user_id=self.marta.pk, feed_id=self.harbor.pk, is_web=True)
+        for user, scope, place in (
+            (self.owner, "feed", {"feed_id": self.city.pk}),
+            (self.owner, "folder", {"folder_name": CITY_HALL}),
+            (self.marta, "feed", {"feed_id": self.harbor.pk}),
+        ):
+            MUserClassifierNotification.objects.create(
+                user_id=user.pk,
+                classifier_type="title",
+                classifier_value="ferry",
+                scope=scope,
+                is_web=True,
+                **place
+            )
 
     def delete_moved_documents(self):
         user_ids = list(
             User.objects.filter(pk__gte=test_folder_callers.FIRST_USER_ID).values_list("pk", flat=True)
         )
-        for document in (MUserFeedNotification, MCustomFeedIcon, MStarredStoryCounts, MActivity):
+        for document in (
+            MUserFeedNotification,
+            MUserClassifierNotification,
+            MCustomFeedIcon,
+            MStarredStoryCounts,
+            MActivity,
+        ):
             document.objects(user_id__in=user_ids).delete()
 
     def title_rule(self, user, feed, title, score=1):
@@ -240,12 +259,26 @@ class TransferMixin(MarkingMixin):
             (self.cache.hgetall(moved_scores), self.cache.exists(self.prompt_scores)),
             ({self.ferry.story_hash: "1"}, 0),
         )
+        # Each owner's notification settings and training notifications are their own, and stay where they were.
         self.assertEqual(
             sorted(
                 (n.user_id, n.feed_id, bool(n.is_email), bool(n.is_web))
                 for n in MUserFeedNotification.objects(user_id__in=[owner.pk, marta.pk])
             ),
-            [(marta.pk, self.city.pk, True, False)],
+            sorted([(owner.pk, self.city.pk, True, False), (marta.pk, self.harbor.pk, False, True)]),
+        )
+        self.assertEqual(
+            sorted(
+                (n.user_id, n.scope, n.feed_id, n.folder_name)
+                for n in MUserClassifierNotification.objects(user_id__in=[owner.pk, marta.pk])
+            ),
+            sorted(
+                [
+                    (owner.pk, "feed", self.city.pk, ""),
+                    (owner.pk, "folder", 0, CITY_HALL),
+                    (marta.pk, "feed", self.harbor.pk, ""),
+                ]
+            ),
         )
         self.assertEqual(
             [

@@ -20,8 +20,6 @@ from apps.notifications.models import (
 )
 from apps.notifications.origins import from_this_site
 from apps.rss_feeds.models import Feed
-from apps.team.accounts import site_accounts
-from apps.team.notifications import announce_setting, feed_notifications
 from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
@@ -33,8 +31,8 @@ from utils.view_functions import required_params
 @json.json_view
 def notifications_by_feed(request):
     user = get_user(request)
-    # views.py: a team site's setting is the team's (apps/team/notifications.py).
-    notifications_by_feed = feed_notifications(site_accounts(user))
+    # views.py: every setting is its holder's own, on a team site too (apps/team/notifications.py).
+    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
 
     return notifications_by_feed
 
@@ -53,16 +51,13 @@ def set_notifications_for_feed(request):
     frequency = request.POST.get("notification_frequency")
     if frequency is not None and frequency not in NotificationFrequency.__members__:
         return {"code": -1, "reason": "invalid_frequency"}
-    # views.py: a team site's setting is the team's, kept on the team owner's account and changed by anyone who
-    # sees the site (apps/team/notifications.py).
-    accounts = site_accounts(user)
-    holder_id = accounts.state_user_id(feed_id)
-
+    # views.py: the setting is the asker's own on any site, a team site included, and changes nobody else's
+    # (apps/team/notifications.py).
     try:
-        notification = MUserFeedNotification.objects.get(user_id=holder_id, feed_id=feed_id)
+        notification = MUserFeedNotification.objects.get(user_id=user.pk, feed_id=feed_id)
     except MUserFeedNotification.DoesNotExist:
         params = {
-            "user_id": holder_id,
+            "user_id": user.pk,
             "feed_id": feed_id,
         }
         notification = MUserFeedNotification.objects.create(**params)
@@ -88,10 +83,8 @@ def set_notifications_for_feed(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     if web_was_off and notification.is_web:
         r.publish(user.username, "notification:setup:%s" % feed_id)
-    if accounts.is_team_site(feed_id):
-        announce_setting(accounts, feed_id)
 
-    notifications_by_feed = feed_notifications(accounts)
+    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
 
     return {"notifications_by_feed": notifications_by_feed}
 

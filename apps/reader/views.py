@@ -81,6 +81,7 @@ from apps.analyzer.models import (
     sort_classifiers_by_feed,
 )
 from apps.notifications.devices import forget_at_sign_out
+from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
 from apps.reader.folders import (
     ANY_PARENT,
@@ -121,7 +122,6 @@ from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.models import TeamReadUndo, TeamSiteMute
-from apps.team.notifications import feed_notifications
 from apps.team.read_rows import team_row_of
 from apps.team.reads import TeamBulkRead
 from apps.team.saves import save_values, saved_stories
@@ -712,8 +712,7 @@ def load_feeds(request):
     # (apps/team/accounts.py).
     accounts = site_accounts(user)
     user_subs = accounts.subscriptions(select_feed=True)
-    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
-    notifications = feed_notifications(accounts)
+    notifications = MUserFeedNotification.feeds_for_user(user.pk)
 
     now = datetime.datetime.now()
     day_ago = now - datetime.timedelta(days=1)
@@ -903,8 +902,7 @@ def load_feeds_flat(request):
     expired_mutes = Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
     active_or_expired = Q(active=True) | expired_mutes
     user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
-    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
-    notifications = feed_notifications(accounts)
+    notifications = MUserFeedNotification.feeds_for_user(user.pk)
     # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
     # follows. The team's rows are read again with their expired mutes, which are still muted here.
     if folders and not any(sub.user_id == user.pk and team_row_of(sub) is sub for sub in user_subs):
