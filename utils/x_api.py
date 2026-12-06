@@ -179,6 +179,7 @@ class XApiResult:
         error_title=None,
         error_message=None,
         retry_after=None,
+        ambiguous_billing=False,
     ):
         self.status = status
         self.payload = payload
@@ -188,6 +189,7 @@ class XApiResult:
         self.error_title = error_title or ""
         self.error_message = error_message or ""
         self.retry_after = retry_after
+        self.ambiguous_billing = ambiguous_billing
 
     @property
     def ok(self):
@@ -442,10 +444,19 @@ class XApiClient:
         }
         try:
             response = requests.get(BASE_URL + path, params=params, headers=headers, timeout=timeout)
-        except requests.RequestException as e:
+        except requests.ConnectTimeout as e:
+            # Connection never completed, so X could not have processed or billed the request.
             self.budget.settle(kind, reservation, posts=0, users=0)
-            logging.debug("   ***> ~FRX API request failed for %s: %s" % (path, type(e).__name__))
+            logging.debug("   ***> ~FRX API connect timeout for %s: %s" % (path, type(e).__name__))
             return XApiResult(error_message="X API request failed: %s" % type(e).__name__)
+        except requests.RequestException as e:
+            # Read timeouts and mid-stream drops may happen after X processed and billed the
+            # request; keep the worst-case reservation so monthly spend cannot exceed the cap.
+            logging.debug("   ***> ~FRX API request failed for %s: %s" % (path, type(e).__name__))
+            return XApiResult(
+                error_message="X API request failed: %s" % type(e).__name__,
+                ambiguous_billing=True,
+            )
 
         try:
             body = response.json()
@@ -453,17 +464,25 @@ class XApiClient:
             body = None
 
         retry_after = int_header(response.headers, "retry-after")
-        if response.status_code == 200 and isinstance(body, dict):
-            posts, users = count_billable_resources(body, resource_kind)
-            self.budget.settle(kind, reservation, posts=posts, users=users)
-            error_title, error_message = extract_api_error(body) if "data" not in body else ("", "")
+        if response.status_code == 200:
+            if isinstance(body, dict):
+                posts, users = count_billable_resources(body, resource_kind)
+                self.budget.settle(kind, reservation, posts=posts, users=users)
+                error_title, error_message = extract_api_error(body) if "data" not in body else ("", "")
+                return XApiResult(
+                    status=200,
+                    payload=body,
+                    posts=posts,
+                    users=users,
+                    error_title=error_title,
+                    error_message=error_message,
+                )
+            # HTTP 200 with unreadable JSON may still have been billed; keep worst-case reservation.
+            logging.debug("   ***> ~FRX API HTTP 200 with unreadable body for %s" % path)
             return XApiResult(
                 status=200,
-                payload=body,
-                posts=posts,
-                users=users,
-                error_title=error_title,
-                error_message=error_message,
+                error_message="X API returned unreadable response body",
+                ambiguous_billing=True,
             )
 
         self.budget.settle(kind, reservation, posts=0, users=0)
@@ -493,6 +512,7 @@ class XApiClient:
         self,
         user_id,
         since_id=None,
+        pagination_token=None,
         max_results=20,
         exclude_replies_retweets=True,
         kind=SCHEDULED,
@@ -514,6 +534,8 @@ class XApiClient:
             since_str = str(since_id).strip()
             if NUMERIC_ID_RE.match(since_str):
                 params["since_id"] = since_str
+        if pagination_token:
+            params["pagination_token"] = str(pagination_token).strip()
 
         return self._get(
             "/users/%s/tweets" % user_id_str,

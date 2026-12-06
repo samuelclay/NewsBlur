@@ -2021,6 +2021,10 @@ class Feed(models.Model):
             disp.add_jobs([[self.pk]])
             feed = disp.run_jobs()
 
+        if options.get("_x_skip_schedule"):
+            r.zrem("tasked_feeds", original_feed_id)
+            return feed or self
+
         if feed:
             feed = Feed.get_by_id(feed.pk)
         if feed:

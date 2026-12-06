@@ -23,6 +23,7 @@ import html
 import json
 import re
 import urllib.parse
+import uuid
 
 import dateutil.parser
 import redis
@@ -102,12 +103,17 @@ INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\
 # Redis keys (settings.REDIS_FEED_UPDATE_POOL).
 USER_CACHE_KEY = "xapi:user:%s"  # lowercase username -> JSON profile dict
 USER_CACHE_TTL = 60 * 60 * 24 * 30  # 30 days
-FEED_STATE_KEY = "xapi:feed:%s"  # feed pk -> JSON {since_id, quiet, enabled, day, day_posts}
+FEED_STATE_KEY = "xapi:feed:%s"  # feed pk -> JSON {since_id, quiet, enabled, pending_*, skip_story_since_id}
 FEED_STATE_TTL = 60 * 60 * 24 * 90  # 90 days
+FEED_DAY_POSTS_KEY = "xapi:feed_day:%s:%s"  # (feed_id, YYYYMMDD) -> hash {posts: int}
+FEED_DAY_POSTS_TTL = 60 * 60 * 48  # 48 hours
+FEED_LOCK_KEY = "xapi:feed_lock:%s"  # feed pk -> lock token while fetching
+FEED_LOCK_TTL = 60  # seconds
 
 # Per-feed fetch bounds and scheduling backoff (minutes).
 FIRST_FETCH_LIMIT = 10  # $0.05 on initial subscribe (X minimum is 5)
-MAX_RESULTS_PER_FETCH = 20  # $0.10 ceiling per poll
+MAX_RESULTS_PER_FETCH = 20  # page size for incremental polls
+MAX_PAGES_PER_FETCH = 5  # upper bound on pages drained within one poll (still capped by daily limit)
 FEED_MAX_POSTS_PER_DAY = 50  # $0.25/day ceiling per hyperactive account
 MIN_FETCH_MINUTES = 120  # 2 hours for active feeds
 MAX_FETCH_MINUTES = 60 * 24  # 24 hours for quiet or dormant legacy feeds
@@ -278,6 +284,56 @@ def x_limit_error_message(limit):
     return gettext("You can follow up to %(limit)s X accounts on your current plan.") % {"limit": limit}
 
 
+def authenticated_x_user(request):
+    """Return the genuinely authenticated User for request (session or secret_token), never
+    the HOMEPAGE_USERNAME account that get_user(request) substitutes for anonymous visitors.
+    See utils/twitter_fetcher.py.
+    """
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False):
+        return user
+    if hasattr(request, "POST"):
+        secret_token = request.POST.get("secret_token") or request.GET.get("secret_token")
+        if secret_token:
+            try:
+                resolved = User.objects.select_related("profile").get(profile__secret_token=secret_token)
+                request.user = resolved
+                return resolved
+            except User.DoesNotExist:
+                pass
+    return None
+
+
+def x_refresh_caller_check(request, feed, r=None):
+    """Return (error_message, requesting_user_id) for a manual X feed refresh request.
+
+    Callers invoke this before Feed.update() so ineligible or anonymous readers cannot
+    trigger paid X API calls or increment errors on the shared feed.
+    """
+    user = authenticated_x_user(request)
+    if not user:
+        return gettext("You must be a Premium Archive subscriber to refresh X feeds."), 0
+    if user_x_feed_limit(user) <= 0:
+        return gettext("You must be a Premium Archive subscriber to refresh X feeds."), user.pk
+    if not getattr(settings, "X_API_BEARER_TOKEN", None):
+        return gettext("X feeds are not currently available."), user.pk
+    username = extract_x_username(feed.feed_address)
+    if not username:
+        return gettext("Only individual X user profiles (x.com/username) are supported."), user.pk
+    conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+    state = _load_feed_state(conn, getattr(feed, "pk", None))
+    legacy_dormant = (
+        not state.get("enabled")
+        and bool(getattr(feed, "fetched_once", False))
+        and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
+    )
+    if legacy_dormant:
+        err = x_access_error(user, target_username=username, require_within_limit_if_subscribed=True)
+        if err:
+            return err, user.pk
+    return None, user.pk
+
+
 def _load_feed_state(r, feed_id):
     if not feed_id:
         return {}
@@ -295,6 +351,91 @@ def _save_feed_state(r, feed_id, state):
     if not feed_id:
         return
     r.set(FEED_STATE_KEY % feed_id, json.dumps(state), ex=FEED_STATE_TTL)
+
+
+def _reserve_daily_posts(r, feed_id, today, requested):
+    """Atomically claim up to requested posts from a feed's UTC daily post cap.
+
+    Returns the number of posts reserved (>= MIN_TIMELINE_RESULTS), or 0 when the daily
+    cap cannot fit a minimum X API v2 page. See utils/twitter_fetcher.py.
+    """
+    if not feed_id:
+        return max(MIN_TIMELINE_RESULTS, min(MAX_TIMELINE_RESULTS, int(requested)))
+    key = FEED_DAY_POSTS_KEY % (feed_id, today)
+    current = int((r.hgetall(key) or {}).get("posts") or 0)
+    remaining = FEED_MAX_POSTS_PER_DAY - current
+    if remaining < MIN_TIMELINE_RESULTS:
+        return 0
+    claim = max(MIN_TIMELINE_RESULTS, min(int(requested), remaining))
+    pipe = r.pipeline(transaction=True)
+    pipe.hincrby(key, "posts", claim)
+    pipe.expire(key, FEED_DAY_POSTS_TTL)
+    new_total = int(pipe.execute()[0])
+    if new_total <= FEED_MAX_POSTS_PER_DAY:
+        return claim
+    # Another worker claimed concurrently: trim down to what still fits, or roll back all.
+    overshoot = new_total - FEED_MAX_POSTS_PER_DAY
+    kept = claim - overshoot
+    if kept >= MIN_TIMELINE_RESULTS:
+        r.hincrby(key, "posts", -overshoot)
+        return kept
+    r.hincrby(key, "posts", -claim)
+    return 0
+
+
+def _settle_daily_posts(r, feed_id, today, reserved, actual):
+    """Adjust a daily post reservation after X replies with actual count."""
+    if not feed_id:
+        return
+    delta = int(actual) - int(reserved)
+    if delta:
+        key = FEED_DAY_POSTS_KEY % (feed_id, today)
+        pipe = r.pipeline(transaction=True)
+        pipe.hincrby(key, "posts", delta)
+        pipe.expire(key, FEED_DAY_POSTS_TTL)
+        pipe.execute()
+
+
+def commit_x_feed_state(feed_id, pending_commit, r=None):
+    """Commit an X feed's cursor monotonically after stories have been persisted.
+
+    Reloads current Redis state so an earlier response cannot move since_id backward.
+    Called from utils/feed_fetcher.py only once ProcessFeed.process() returns FEED_OK
+    without losing its lease. See utils/twitter_fetcher.py.
+    """
+    if not feed_id or not pending_commit:
+        return
+    conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+    state = _load_feed_state(conn, feed_id)
+    if pending_commit.get("enabled"):
+        state["enabled"] = True
+    if "quiet" in pending_commit:
+        state["quiet"] = int(pending_commit["quiet"])
+
+    new_since = pending_commit.get("since_id")
+    if new_since and NUMERIC_ID_RE.match(str(new_since)):
+        existing = state.get("since_id")
+        existing_int = int(existing) if (existing and NUMERIC_ID_RE.match(str(existing))) else 0
+        if int(new_since) >= existing_int:
+            state["since_id"] = str(new_since)
+        state.pop("skip_story_since_id", None)
+
+    if pending_commit.get("clear_pending"):
+        state.pop("pending_next_token", None)
+        state.pop("pending_since_id", None)
+    elif pending_commit.get("pending_next_token"):
+        state["pending_next_token"] = str(pending_commit["pending_next_token"])
+        pending_since = pending_commit.get("pending_since_id")
+        if pending_since and NUMERIC_ID_RE.match(str(pending_since)):
+            existing_pending = state.get("pending_since_id")
+            existing_p_int = (
+                int(existing_pending)
+                if (existing_pending and NUMERIC_ID_RE.match(str(existing_pending)))
+                else 0
+            )
+            state["pending_since_id"] = str(max(existing_p_int, int(pending_since)))
+
+    _save_feed_state(conn, feed_id, state)
 
 
 def mark_x_feed_enabled(feed_id, r=None):
@@ -381,19 +522,44 @@ class TwitterFetcher:
         self.client = client or XApiClient()
         self.rate_limited = False
         self.not_modified = False
+        self.caller_denied = False
+        self.fetch_skipped = False
         self.http_error_status = None
         self.error_message = None
         self.retry_after = None
+        self.pending_state_commit = None
+
+    def commit_state(self):
+        """Commit pending_state_commit for this feed once stories are persisted."""
+        if self.pending_state_commit:
+            commit_x_feed_state(getattr(self.feed, "pk", None), self.pending_state_commit, r=self.r)
+            self.pending_state_commit = None
 
     def extract_username(self):
         return extract_x_username(self.address)
 
-    def _fail(self, status, message, rate_limited=False, retry_after=None):
+    def _fail(self, status, message, rate_limited=False, retry_after=None, caller_denied=False):
         self.http_error_status = status
         self.error_message = message
         self.rate_limited = rate_limited
         self.retry_after = retry_after
+        self.caller_denied = caller_denied
         return None
+
+    def _acquire_feed_lock(self, feed_id):
+        if not feed_id:
+            return None
+        token = uuid.uuid4().hex
+        if self.r.set(FEED_LOCK_KEY % feed_id, token, ex=FEED_LOCK_TTL, nx=True):
+            return token
+        return False
+
+    def _release_feed_lock(self, feed_id, token):
+        if not feed_id or not token:
+            return
+        key = FEED_LOCK_KEY % feed_id
+        if self.r.get(key) == token:
+            self.r.delete(key)
 
     def _resolve_requesting_user(self):
         user_id = self.options.get("requesting_user_id")
@@ -407,10 +573,11 @@ class TwitterFetcher:
             return None, True
 
     def _authorize_fetch(self, username, state, reader_requested):
+        """Return (error_message, is_caller_denial)."""
         requesting_user, has_caller = self._resolve_requesting_user()
         if has_caller:
             if user_x_feed_limit(requesting_user) <= 0:
-                return "X feeds require Premium Archive or Pro"
+                return "X feeds require Premium Archive or Pro", True
             legacy_dormant = (
                 reader_requested
                 and not state.get("enabled")
@@ -418,26 +585,27 @@ class TwitterFetcher:
                 and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
             )
             if legacy_dormant:
-                return x_access_error(
+                err = x_access_error(
                     requesting_user,
                     target_username=username,
                     require_within_limit_if_subscribed=True,
                 )
-            return None
+                return (err, True) if err else (None, False)
+            return None, False
 
         has_eligible_sub = (getattr(self.feed, "archive_subscribers", 0) or 0) > 0 or (
             getattr(self.feed, "pro_subscribers", 0) or 0
         ) > 0
         if not has_eligible_sub:
-            return "X feeds require Premium Archive or Pro"
+            return "X feeds require Premium Archive or Pro", False
         if (
             not reader_requested
             and not state.get("enabled")
             and bool(getattr(self.feed, "fetched_once", False))
             and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
         ):
-            return "Legacy X feed paused until refreshed by an Archive subscriber"
-        return None
+            return "Legacy X feed paused until refreshed by an Archive subscriber", False
+        return None, False
 
     def _get_cached_profile(self, username):
         raw = self.r.get(USER_CACHE_KEY % username.lower())
@@ -495,12 +663,20 @@ class TwitterFetcher:
             return None
 
     def fetch(self, address=None):
-        """Return an Atom 1.0 XML string for an individual X user feed, or None."""
+        """Return an Atom 1.0 XML string for an individual X user feed, or None.
+
+        When tweets are returned, the new since_id / pagination cursor is staged in
+        self.pending_state_commit instead of being written to Redis immediately so the
+        caller can commit it only after ProcessFeed stores the stories.
+        """
         self.rate_limited = False
         self.not_modified = False
+        self.caller_denied = False
+        self.fetch_skipped = False
         self.http_error_status = None
         self.error_message = None
         self.retry_after = None
+        self.pending_state_commit = None
 
         if address:
             self.address = address
@@ -518,21 +694,36 @@ class TwitterFetcher:
         reader_requested = bool(self.options.get("reader_requested") or self.options.get("force"))
         state = _load_feed_state(self.r, feed_id)
 
-        auth_error = self._authorize_fetch(username, state, reader_requested)
+        auth_error, is_caller_denial = self._authorize_fetch(username, state, reader_requested)
         if auth_error:
-            return self._fail(403, auth_error)
+            return self._fail(403, auth_error, caller_denied=is_caller_denial)
 
+        lock_token = self._acquire_feed_lock(feed_id)
+        if lock_token is False:
+            self.fetch_skipped = True
+            return None
+
+        try:
+            return self._fetch_locked(feed_id, username, reader_requested)
+        finally:
+            self._release_feed_lock(feed_id, lock_token)
+
+    def _fetch_locked(self, feed_id, username, reader_requested):
+        state = _load_feed_state(self.r, feed_id)
         today = utcnow().strftime("%Y%m%d")
-        day_posts = int(state.get("day_posts") or 0) if state.get("day") == today else 0
-        remaining_today = FEED_MAX_POSTS_PER_DAY - day_posts
-        if remaining_today < MIN_TIMELINE_RESULTS:
+        kind = ONE_OFF if reader_requested else SCHEDULED
+
+        since_id = self._resolve_since_id(state)
+        base_limit = MAX_RESULTS_PER_FETCH if since_id else FIRST_FETCH_LIMIT
+        first_claim = _reserve_daily_posts(self.r, feed_id, today, base_limit)
+        if not first_claim:
             return self._fail(429, "X feed daily post cap reached", rate_limited=True)
 
-        kind = ONE_OFF if reader_requested else SCHEDULED
         profile = self._get_cached_profile(username)
         if not profile:
             user_result = self.client.get_user_by_username(username, kind=kind)
             if user_result.throttled:
+                _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
                 return self._fail(
                     user_result.status or 429,
                     user_result.error_message or "X API rate limit reached",
@@ -540,86 +731,153 @@ class TwitterFetcher:
                     retry_after=user_result.retry_after,
                 )
             if not user_result.ok or not isinstance(user_result.payload.get("data"), dict):
+                _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
                 status = _map_api_error_status(user_result)
                 return self._fail(status, user_result.error_message or "X user lookup failed")
             profile = self._save_cached_profile(username, user_result.payload["data"])
 
         if profile.get("protected"):
+            _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
             return self._fail(403, "X account is protected")
 
-        since_id = self._resolve_since_id(state)
-        base_limit = MAX_RESULTS_PER_FETCH if since_id else FIRST_FETCH_LIMIT
-        max_results = max(MIN_TIMELINE_RESULTS, min(MAX_TIMELINE_RESULTS, base_limit, remaining_today))
         exclude_replies_retweets = bool(getattr(settings, "X_API_EXCLUDE_REPLIES_RETWEETS", True))
+        all_tweets = []
+        seen_tweet_ids = set()
+        media_by_key = {}
 
-        timeline_result = self.client.get_user_tweets(
-            profile["id"],
-            since_id=since_id,
-            max_results=max_results,
-            exclude_replies_retweets=exclude_replies_retweets,
-            kind=kind,
+        next_token = state.get("pending_next_token") if since_id else None
+        pending_since_raw = state.get("pending_since_id") if next_token else None
+        interval_high_water = (
+            int(pending_since_raw)
+            if (pending_since_raw and NUMERIC_ID_RE.match(str(pending_since_raw)))
+            else (int(since_id) if since_id else 0)
         )
-        if timeline_result.throttled:
-            return self._fail(
-                timeline_result.status or 429,
-                timeline_result.error_message or "X API rate limit reached",
-                rate_limited=True,
-                retry_after=timeline_result.retry_after,
-            )
-        if timeline_result.status == 400 and since_id and "since_id" in timeline_result.error_message.lower():
-            state.pop("since_id", None)
-            state["skip_story_since_id"] = True
-            _save_feed_state(self.r, feed_id, state)
-            return self._fail(400, timeline_result.error_message)
-        if not timeline_result.ok:
-            if timeline_result.status in (403, 404):
-                self._invalidate_cached_profile(username)
-            return self._fail(
-                _map_api_error_status(timeline_result),
-                timeline_result.error_message or "X timeline fetch failed",
-            )
+        max_pages = MAX_PAGES_PER_FETCH if since_id else 1
+        page_claim = first_claim
+        stopped_with_token = None
 
-        payload = timeline_result.payload
-        if "data" not in payload and payload.get("errors"):
-            status = _map_api_error_status(timeline_result)
-            if status in (403, 404, 410):
-                self._invalidate_cached_profile(username)
-            return self._fail(status, timeline_result.error_message or "X timeline unavailable")
+        for page_index in range(max_pages):
+            if page_index > 0:
+                page_claim = _reserve_daily_posts(self.r, feed_id, today, MAX_RESULTS_PER_FETCH)
+                if not page_claim:
+                    stopped_with_token = next_token
+                    break
 
-        tweets = payload.get("data") or []
-        if not tweets:
-            state["enabled"] = True
-            state["quiet"] = int(state.get("quiet") or 0) + 1
-            if since_id:
-                state["since_id"] = since_id
-            _save_feed_state(self.r, feed_id, state)
+            timeline_result = self.client.get_user_tweets(
+                profile["id"],
+                since_id=since_id,
+                pagination_token=next_token,
+                max_results=page_claim,
+                exclude_replies_retweets=exclude_replies_retweets,
+                kind=kind,
+            )
+            if timeline_result.ok and isinstance(timeline_result.payload, dict):
+                payload = timeline_result.payload
+                if "data" not in payload and payload.get("errors"):
+                    _settle_daily_posts(self.r, feed_id, today, page_claim, 0)
+                    if all_tweets:
+                        stopped_with_token = next_token
+                        break
+                    status = _map_api_error_status(timeline_result)
+                    if status in (403, 404, 410):
+                        self._invalidate_cached_profile(username)
+                    return self._fail(status, timeline_result.error_message or "X timeline unavailable")
+
+                page_tweets = payload.get("data") or []
+                _settle_daily_posts(self.r, feed_id, today, page_claim, len(page_tweets))
+                for tweet in page_tweets:
+                    tweet_id = str(tweet.get("id") or "")
+                    if tweet_id and tweet_id in seen_tweet_ids:
+                        continue
+                    if tweet_id:
+                        seen_tweet_ids.add(tweet_id)
+                        if NUMERIC_ID_RE.match(tweet_id):
+                            interval_high_water = max(interval_high_water, int(tweet_id))
+                    all_tweets.append(tweet)
+
+                includes = payload.get("includes") or {}
+                for media in includes.get("media") or []:
+                    if isinstance(media, dict) and media.get("media_key"):
+                        media_by_key[media["media_key"]] = media
+
+                page_next = (payload.get("meta") or {}).get("next_token")
+                if since_id and page_next and page_tweets:
+                    next_token = page_next
+                    if page_index + 1 >= max_pages:
+                        stopped_with_token = next_token
+                else:
+                    next_token = None
+                    break
+            else:
+                if not timeline_result.ambiguous_billing:
+                    _settle_daily_posts(self.r, feed_id, today, page_claim, 0)
+                if all_tweets:
+                    stopped_with_token = next_token
+                    break
+                if timeline_result.throttled:
+                    return self._fail(
+                        timeline_result.status or 429,
+                        timeline_result.error_message or "X API rate limit reached",
+                        rate_limited=True,
+                        retry_after=timeline_result.retry_after,
+                    )
+                err_lower = timeline_result.error_message.lower()
+                if timeline_result.status == 400 and next_token and "pagination_token" in err_lower:
+                    state.pop("pending_next_token", None)
+                    state.pop("pending_since_id", None)
+                    _save_feed_state(self.r, feed_id, state)
+                    return self._fail(400, timeline_result.error_message)
+                if timeline_result.status == 400 and since_id and "since_id" in err_lower:
+                    state.pop("since_id", None)
+                    state.pop("pending_next_token", None)
+                    state.pop("pending_since_id", None)
+                    state["skip_story_since_id"] = True
+                    _save_feed_state(self.r, feed_id, state)
+                    return self._fail(400, timeline_result.error_message)
+                if timeline_result.status in (403, 404):
+                    self._invalidate_cached_profile(username)
+                return self._fail(
+                    _map_api_error_status(timeline_result),
+                    timeline_result.error_message or "X timeline fetch failed",
+                )
+
+        if not all_tweets:
+            commit_payload = {
+                "enabled": True,
+                "quiet": int(state.get("quiet") or 0) + 1,
+                "clear_pending": True,
+            }
+            if interval_high_water:
+                commit_payload["since_id"] = str(interval_high_water)
+            commit_x_feed_state(feed_id, commit_payload, r=self.r)
             if since_id:
                 self.not_modified = True
                 return None
             return self._build_atom_feed(profile, [], {})
 
-        newest_id = int(since_id) if since_id else 0
-        for tweet in tweets:
-            tweet_id = str(tweet.get("id") or "")
-            if NUMERIC_ID_RE.match(tweet_id):
-                newest_id = max(newest_id, int(tweet_id))
+        # Mark enabled now since an authorized fetch completed, but defer advancing
+        # since_id / pending_next_token until ProcessFeed persists the returned stories.
+        if not state.get("enabled"):
+            state["enabled"] = True
+            _save_feed_state(self.r, feed_id, state)
 
-        state["enabled"] = True
-        state["quiet"] = 0
-        if newest_id:
-            state["since_id"] = str(newest_id)
-            state.pop("skip_story_since_id", None)
-        state["day"] = today
-        state["day_posts"] = day_posts + len(tweets)
-        _save_feed_state(self.r, feed_id, state)
+        if stopped_with_token:
+            self.pending_state_commit = {
+                "enabled": True,
+                "quiet": 0,
+                "since_id": since_id,
+                "pending_next_token": stopped_with_token,
+                "pending_since_id": str(interval_high_water) if interval_high_water else None,
+            }
+        else:
+            self.pending_state_commit = {
+                "enabled": True,
+                "quiet": 0,
+                "since_id": str(interval_high_water) if interval_high_water else None,
+                "clear_pending": True,
+            }
 
-        media_by_key = {}
-        includes = payload.get("includes") or {}
-        for media in includes.get("media") or []:
-            if isinstance(media, dict) and media.get("media_key"):
-                media_by_key[media["media_key"]] = media
-
-        return self._build_atom_feed(profile, tweets, media_by_key)
+        return self._build_atom_feed(profile, all_tweets, media_by_key)
 
     def _build_atom_feed(self, profile, tweets, media_by_key):
         handle = profile["username"]

@@ -10,20 +10,26 @@ from unittest.mock import MagicMock, patch
 import feedparser
 import requests
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
-from apps.reader.models import UserSubscription
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.fake_redis import FakeRedis
-from apps.rss_feeds.models import Feed, MStory
+from apps.rss_feeds.models import Feed, MFetchHistory, MStory
 from utils import domain_fetch_limiter
-from utils.feed_fetcher import FEED_ERRHTTP, FEED_SAME, FetchFeed
+from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FEED_SAME, Dispatcher, FetchFeed, ProcessFeed
 from utils.twitter_fetcher import (
+    FEED_DAY_POSTS_KEY,
+    FEED_LOCK_KEY,
     FEED_MAX_POSTS_PER_DAY,
     FIRST_FETCH_LIMIT,
     MAX_FETCH_MINUTES,
     MAX_RESULTS_PER_FETCH,
     MIN_FETCH_MINUTES,
     TwitterFetcher,
+    _reserve_daily_posts,
+    commit_x_feed_state,
     extract_x_username,
     is_x_host,
     twitter_fetch_floor_minutes,
@@ -162,11 +168,26 @@ class Test_XApiBudgetAndClient(TestCase):
                 allowed = self.client_api.get_user_by_username("samuelclay", kind=SCHEDULED)
             self.assertTrue(allowed.ok)
 
-    def test_minute_rate_limit_and_request_exception_release_budget(self):
-        with patch("utils.x_api.requests.get", side_effect=requests.Timeout("boom")):
-            failed = self.client_api.get_user_tweets("42", max_results=10, kind=ONE_OFF)
-        self.assertFalse(failed.ok)
+    def test_minute_rate_limit_and_ambiguous_failures_preserve_budget(self):
+        # ConnectTimeout never reached X, so the reservation is released.
+        with patch("utils.x_api.requests.get", side_effect=requests.ConnectTimeout("connect")):
+            failed_connect = self.client_api.get_user_tweets("42", max_results=10, kind=ONE_OFF)
+        self.assertFalse(failed_connect.ok)
+        self.assertFalse(failed_connect.ambiguous_billing)
         self.assertEqual(self.budget.usage()["mills"], 0)
+
+        # ReadTimeout and unreadable HTTP 200 may have been billed; keep worst-case reservation.
+        with patch("utils.x_api.requests.get", side_effect=requests.ReadTimeout("read")):
+            failed_read = self.client_api.get_user_tweets("42", max_results=10, kind=ONE_OFF)
+        self.assertFalse(failed_read.ok)
+        self.assertTrue(failed_read.ambiguous_billing)
+        self.assertEqual(self.budget.usage()["mills"], 50)
+
+        with patch("utils.x_api.requests.get", return_value=_make_response(200, body=None)):
+            bad_json = self.client_api.get_user_tweets("42", max_results=10, kind=ONE_OFF)
+        self.assertFalse(bad_json.ok)
+        self.assertTrue(bad_json.ambiguous_billing)
+        self.assertEqual(self.budget.usage()["mills"], 100)
 
         with override_settings(X_API_REQUESTS_PER_MINUTE=1):
             with patch("utils.x_api.requests.get") as mock_get:
@@ -334,7 +355,10 @@ class Test_TwitterFetcherV2(TestCase):
             _make_response(200, {"data": [_sample_tweet("250")]}),
         ]
         with patch("utils.x_api.requests.get", side_effect=responses) as mock_get:
-            xml1 = self._make_fetcher(feed).fetch()
+            f1 = self._make_fetcher(feed)
+            xml1 = f1.fetch()
+            # Cursor stays uncommitted until stories are persisted.
+            f1.commit_state()
             xml2 = self._make_fetcher(feed).fetch()
 
         self.assertIsNotNone(xml1)
@@ -374,7 +398,9 @@ class Test_TwitterFetcherV2(TestCase):
         ), patch.object(
             FetchFeed, "fetch_scrapingbee", side_effect=AssertionError("must not call ScrapingBee")
         ):
-            self.assertIsNotNone(self._make_fetcher(feed).fetch())
+            f1 = self._make_fetcher(feed)
+            self.assertIsNotNone(f1.fetch())
+            f1.commit_state()
             self.assertEqual(
                 twitter_fetch_floor_minutes(feed.feed_address, feed.pk, r=self.fake_redis),
                 MIN_FETCH_MINUTES,
@@ -452,15 +478,19 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(f_locked.http_error_status, 403)
         self.assertEqual(mock_get.call_count, 1)
 
-    def test_daily_feed_post_cap_throttles_hyperactive_account(self):
+    def test_daily_feed_post_cap_and_concurrent_lock_protect_feed(self):
         feed = Feed.objects.create(
             feed_address="https://x.com/noisy", archive_subscribers=1, fetched_once=False
         )
-        self.fake_redis.set(
-            "xapi:feed:%s" % feed.pk,
-            '{"enabled": true, "day": "%s", "day_posts": %d, "since_id": "10"}'
-            % (self.now.strftime("%Y%m%d"), FEED_MAX_POSTS_PER_DAY),
+        today = self.now.strftime("%Y%m%d")
+        self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true, "since_id": "10"}')
+        # Overlapping fetch reservation near the cap cannot exceed FEED_MAX_POSTS_PER_DAY.
+        self.fake_redis.hset(
+            FEED_DAY_POSTS_KEY % (feed.pk, today), mapping={"posts": FEED_MAX_POSTS_PER_DAY - 7}
         )
+        self.assertEqual(_reserve_daily_posts(self.fake_redis, feed.pk, today, 20), 7)
+        self.assertEqual(_reserve_daily_posts(self.fake_redis, feed.pk, today, 20), 0)
+
         with patch("utils.twitter_fetcher.utcnow", return_value=self.now), patch(
             "utils.x_api.requests.get"
         ) as mock_get:
@@ -469,6 +499,118 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertTrue(fetcher.rate_limited)
         self.assertEqual(fetcher.http_error_status, 429)
         mock_get.assert_not_called()
+
+        # Holding the per-feed lock skips cleanly without writing an error or calling X.
+        self.fake_redis.set(FEED_LOCK_KEY % feed.pk, "other-worker", ex=60)
+        with patch("utils.x_api.requests.get") as mock_get:
+            locked_fetcher = self._make_fetcher(feed)
+            self.assertIsNone(locked_fetcher.fetch())
+        self.assertTrue(locked_fetcher.fetch_skipped)
+        mock_get.assert_not_called()
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    def test_cursor_commits_only_after_process_feed_succeeds_and_is_monotonic(self, _mock_validate):
+        feed = Feed.objects.create(
+            feed_address="https://x.com/deferred", archive_subscribers=1, fetched_once=False
+        )
+        self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true, "since_id": "100"}')
+        responses = [
+            _make_response(200, _sample_user_body(username="deferred")),
+            _make_response(200, {"data": [_sample_tweet("120")]}),
+            _make_response(200, {"data": [_sample_tweet("120")]}),
+        ]
+
+        def _build_fetcher(target_feed, opts=None):
+            return TwitterFetcher(target_feed, options=opts, client=self.api_client, r=self.fake_redis)
+
+        opts = {"force": False, "single_threaded": True, "verbose": False, "timeout": 10}
+        with patch("utils.x_api.requests.get", side_effect=responses) as mock_get, patch(
+            "utils.feed_fetcher.TwitterFetcher", side_effect=_build_fetcher
+        ), patch(
+            "utils.feed_fetcher.commit_x_feed_state",
+            side_effect=lambda fid, p: commit_x_feed_state(fid, p, r=self.fake_redis),
+        ):
+            # First run: ProcessFeed deferred by write lock (FEED_SAME) -> cursor stays at 100.
+            def _deferred_process(pfeed_self):
+                pfeed_self.feed = feed
+                pfeed_self.lease_lost = False
+                return FEED_SAME, {"new": 0, "updated": 0, "same": 0, "error": 0}
+
+            with patch.object(ProcessFeed, "process", autospec=True, side_effect=_deferred_process):
+                disp = Dispatcher(dict(opts), 1)
+                disp.add_jobs([[feed.pk]])
+                disp.run_jobs()
+            self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+
+            # Retry sends since_id=100 again; ProcessFeed returns FEED_OK -> cursor advances to 120.
+            def _ok_process(pfeed_self):
+                pfeed_self.feed = feed
+                pfeed_self.lease_lost = False
+                return FEED_OK, {"new": 0, "updated": 0, "same": 0, "error": 0, "new_story_hashes": []}
+
+            with patch.object(ProcessFeed, "process", autospec=True, side_effect=_ok_process):
+                disp2 = Dispatcher(dict(opts), 1)
+                disp2.add_jobs([[feed.pk]])
+                disp2.run_jobs()
+
+        self.assertEqual(mock_get.call_args_list[2].kwargs["params"]["since_id"], "100")
+        self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+        # A slower worker committing an older cursor cannot move since_id backward.
+        commit_x_feed_state(feed.pk, {"since_id": "110", "enabled": True}, r=self.fake_redis)
+        self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+
+    def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
+        feed = Feed.objects.create(
+            feed_address="https://x.com/busyuser", archive_subscribers=1, fetched_once=True
+        )
+        # Seed since_id via MStory only so we also verify it stays pinned across mid-interval cap.
+        MStory.objects.create(
+            story_feed_id=feed.pk,
+            story_date=self.now,
+            story_title="seed",
+            story_permalink="https://x.com/busyuser/status/100",
+            story_guid="tweet:100",
+            story_hash="%s:seed" % feed.pk,
+        )
+        self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true}')
+        today = self.now.strftime("%Y%m%d")
+        # Leave room for only 20 posts today so page 2 waits for the next day.
+        self.fake_redis.hset(
+            FEED_DAY_POSTS_KEY % (feed.pk, today), mapping={"posts": FEED_MAX_POSTS_PER_DAY - 20}
+        )
+        page1 = [_sample_tweet(str(i)) for i in range(125, 105, -1)]
+        page2 = [_sample_tweet(str(i)) for i in range(105, 100, -1)]
+        responses = [
+            _make_response(200, _sample_user_body(username="busyuser")),
+            _make_response(200, {"data": page1, "meta": {"next_token": "tok_page_2"}}),
+            _make_response(200, {"data": page2, "meta": {"result_count": 5}}),
+        ]
+        tomorrow = self.now + datetime.timedelta(days=1)
+        with patch("utils.x_api.requests.get", side_effect=responses) as mock_get:
+            with patch("utils.twitter_fetcher.utcnow", return_value=self.now):
+                f1 = self._make_fetcher(feed)
+                xml1 = f1.fetch()
+                f1.commit_state()
+            parsed1 = feedparser.parse(xml1, sanitize_html=False)
+            self.assertEqual(len(parsed1.entries), 20)
+            state_mid = self.fake_redis.get("xapi:feed:%s" % feed.pk)
+            self.assertIn('"since_id": "100"', state_mid)
+            self.assertIn('"pending_next_token": "tok_page_2"', state_mid)
+
+            with patch("utils.twitter_fetcher.utcnow", return_value=tomorrow):
+                f2 = self._make_fetcher(feed)
+                xml2 = f2.fetch()
+                f2.commit_state()
+            parsed2 = feedparser.parse(xml2, sanitize_html=False)
+            self.assertEqual(len(parsed2.entries), 5)
+
+        p2_params = mock_get.call_args_list[2].kwargs["params"]
+        self.assertEqual(p2_params["since_id"], "100")
+        self.assertEqual(p2_params["pagination_token"], "tok_page_2")
+        state_done = self.fake_redis.get("xapi:feed:%s" % feed.pk)
+        self.assertIn('"since_id": "125"', state_done)
+        self.assertNotIn("pending_next_token", state_done)
+        MStory.objects(story_feed_id=feed.pk).delete()
 
     @patch("utils.feed_fetcher.validate_public_url")
     def test_unsupported_x_list_returns_410_without_scrapingbee(self, _mock_validate):
@@ -660,3 +802,125 @@ class Test_XSubscriptionGating(TestCase):
         data = response.json()
         self.assertEqual(data["code"], -1)
         self.assertIn("Premium Archive", data["message"])
+
+    def test_anonymous_refresh_does_not_use_archive_homepage_user_or_harm_feed_health(self):
+        homepage, _ = User.objects.get_or_create(username="homepage_arch_test")
+        homepage.profile.is_premium = True
+        homepage.profile.is_archive = True
+        homepage.profile.save()
+
+        x_feed = Feed.objects.create(
+            feed_address="https://x.com/healthy",
+            archive_subscribers=1,
+            fetched_once=True,
+            errors_since_good=0,
+            has_feed_exception=False,
+        )
+        fb_feed = Feed.objects.create(feed_address="https://facebook.com/somepage", fetched_once=True)
+        before_update = x_feed.last_update
+
+        with override_settings(HOMEPAGE_USERNAME=homepage.username), patch(
+            "utils.x_api.requests.get"
+        ) as mock_get, patch(
+            "apps.rss_feeds.models.Feed.update", autospec=True, side_effect=lambda s, **kw: s
+        ) as mock_fb_update:
+            self.client.get("/reader/refresh_feed/%s" % x_feed.pk)
+            mock_get.assert_not_called()
+            mock_fb_update.assert_not_called()
+
+            # Ineligible logged-in Premium user calling exception_retry must not reset feed flags.
+            self.client.force_login(self.premium_user)
+            retry_resp = self.client.post(
+                "/rss_feeds/exception_retry",
+                {"feed_id": x_feed.pk, "reset_fetch": "true"},
+            )
+            self.assertEqual(retry_resp.json()["code"], -1)
+            x_feed.refresh_from_db()
+            self.assertTrue(x_feed.fetched_once)
+            self.assertEqual(x_feed.errors_since_good, 0)
+            self.assertEqual(x_feed.last_update, before_update)
+
+            # Non-X feeds (e.g. Facebook) do not receive requesting_user_id on refresh.
+            self.client.get("/reader/refresh_feed/%s" % fb_feed.pk)
+            self.assertEqual(mock_fb_update.call_count, 1)
+            self.assertNotIn("requesting_user_id", mock_fb_update.call_args.kwargs)
+
+        # Even if FetchFeed is invoked directly with an ineligible caller, shared feed history stays clean.
+        MFetchHistory.objects(feed_id=x_feed.pk).delete()
+        with patch("utils.feed_fetcher.validate_public_url"):
+            status, _ = FetchFeed(
+                x_feed.pk, {"force": True, "requesting_user_id": self.premium_user.pk}
+            ).fetch()
+        self.assertEqual(status, FEED_SAME)
+        self.assertEqual(MFetchHistory.objects(feed_id=x_feed.pk).count(), 0)
+
+    def test_mute_add_unmute_feed_chooser_and_timed_unmute_enforce_x_cap(self):
+        feeds = [Feed.objects.create(feed_address="https://x.com/acct%s" % i) for i in range(3)]
+        sub0 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[0], active=True)
+        sub1 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[1], active=True)
+        self.client.force_login(self.archive_user)
+
+        # Mute acct0, add acct2 (now at cap 2/2: acct1 + acct2), then try to unmute acct0.
+        r_mute = self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "true"})
+        self.assertEqual(r_mute.json()["code"], 1)
+        sub2 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[2], active=True)
+
+        r_unmute = self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "false"})
+        self.assertEqual(r_unmute.json()["code"], -1)
+        sub0.refresh_from_db()
+        self.assertFalse(sub0.active)
+
+        # Feed chooser approving all 3 keeps at most 2 active; swapping acct1 -> acct0 works.
+        self.client.post(
+            "/reader/save_feed_chooser",
+            {"approved_feeds": [feeds[0].pk, feeds[1].pk, feeds[2].pk]},
+        )
+        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 2)
+        self.client.post(
+            "/reader/save_feed_chooser",
+            {"approved_feeds": [feeds[0].pk, feeds[2].pk]},
+        )
+        sub0.refresh_from_db()
+        sub1.refresh_from_db()
+        self.assertTrue(sub0.active)
+        self.assertFalse(sub1.active)
+
+        # Expired timed mute on acct1 stays muted while acct0 + acct2 fill the 2-feed cap.
+        sub1.mute_expires_at = datetime.datetime.now() - datetime.timedelta(minutes=5)
+        sub1.save()
+        self.client.get("/reader/feeds")
+        sub1.refresh_from_db()
+        self.assertFalse(sub1.active)
+
+        # auto_activate also respects the 2-feed X cap when all subscriptions are inactive.
+        UserSubscription.objects.filter(user=self.archive_user).update(active=False)
+        usf, _ = UserSubscriptionFolders.objects.get_or_create(
+            user=self.archive_user,
+            defaults={"folders": "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)},
+        )
+        usf.folders = "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
+        usf.save()
+        usf.auto_activate()
+        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 2)
+        self.assertIsNotNone(sub2)
+
+    @patch("apps.rss_feeds.models.validate_public_url")
+    def test_add_subscription_locks_user_row_after_feed_discovery(self, _mock_validate):
+        saw_discovery_unlocked = []
+
+        def _fake_get_feed(url, user=None, **kw):
+            saw_discovery_unlocked.append(not any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
+            return Feed.objects.create(feed_address="https://x.com/lockedadd")
+
+        with CaptureQueriesContext(connection) as queries, patch(
+            "apps.reader.models.Feed.get_feed_from_url", side_effect=_fake_get_feed
+        ), patch("apps.rss_feeds.models.Feed.setup_feed_for_premium_subscribers"), patch(
+            "utils.twitter_fetcher.mark_x_feed_enabled"
+        ):
+            code, _, _ = UserSubscription.add_subscription(
+                self.archive_user, "https://x.com/lockedadd", folder="", skip_fetch=True
+            )
+
+        self.assertEqual(code, 1)
+        self.assertEqual(saw_discovery_unlocked, [True])
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))

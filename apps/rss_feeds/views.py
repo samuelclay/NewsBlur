@@ -324,6 +324,15 @@ def exception_retry(request):
     if not feed:
         raise Http404
 
+    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+    is_x_feed = is_x_host(feed.feed_address)
+    x_caller_id = None
+    if is_x_feed:
+        x_error, x_caller_id = x_refresh_caller_check(request, feed)
+        if x_error:
+            return {"code": -1, "message": x_error}
+
     feed.schedule_feed_fetch_immediately()
     changed = False
     if feed.has_page_exception:
@@ -349,12 +358,10 @@ def exception_retry(request):
     if feed.fetched_once != original_fetched_once:
         feed.save(update_fields=["fetched_once"])
 
-    feed = feed.update(
-        force=True,
-        compute_scores=False,
-        verbose=True,
-        requesting_user_id=user.pk if user and user.is_authenticated else 0,
-    )
+    update_kwargs = dict(force=True, compute_scores=False, verbose=True)
+    if is_x_feed:
+        update_kwargs["requesting_user_id"] = x_caller_id
+    feed = feed.update(**update_kwargs)
     feed = Feed.get_by_id(feed.pk)
 
     try:
