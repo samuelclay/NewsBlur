@@ -975,6 +975,8 @@ class Test_RealtimeUpdates {
             // only the returned hashes after getStoriesByHash, instead of querying per hash or loading the whole session.
             val nowSec = EPOCH / 1000
             val queriedBatches = mutableListOf<Set<String>>()
+            var requestedHashes = emptyList<String>()
+            var returnedHashes = emptyList<String>()
             every { db.getReadingSessionTimestampBounds() } returns null
             every { db.getReadingSessionStoryHashes(any()) } answers {
                 val batch = firstArg<Collection<String>>().toSet()
@@ -987,9 +989,11 @@ class Test_RealtimeUpdates {
                     unreadHashes = mapOf("1" to manyHashes)
                 }
             coEvery { storyApi.getStoriesByHash(any()) } answers {
-                val requested = firstArg<List<String>>()
+                requestedHashes = firstArg<List<String>>()
+                // Omit the last requested story to prove the post-fetch session check queries only returned hashes.
+                returnedHashes = requestedHashes.dropLast(1)
                 StoriesResponse().apply {
-                    stories = requested.map { hash -> story(hash, secondsAgo = 10) }.toTypedArray()
+                    stories = returnedHashes.map { hash -> story(hash, secondsAgo = 10) }.toTypedArray()
                 }
             }
 
@@ -1001,10 +1005,15 @@ class Test_RealtimeUpdates {
             realtime.onLiveChanged(true)
             runCurrent()
 
+            assertEquals(RealtimeUpdates.NEW_STORIES_CAP, requestedHashes.size)
             assertEquals(2, queriedBatches.size)
             assertEquals(manyHashes.mapTo(HashSet()) { it[0] }, queriedBatches[0])
-            assertEquals(RealtimeUpdates.NEW_STORIES_CAP, queriedBatches[1].size)
-            assertEquals(false, "1:u1" in realtime.newStories.value.storyHashes)
+            assertEquals(returnedHashes.toSet(), queriedBatches[1])
+            assertEquals(false, requestedHashes.last() in queriedBatches[1])
+            val pillHashes = realtime.newStories.value.storyHashes
+            assertEquals(false, "1:u1" in pillHashes)
+            assertEquals(true, "1:u2" in pillHashes)
+            assertEquals(returnedHashes.filter { it != "1:u1" }.toSet(), pillHashes.toSet())
             verify(exactly = 0) { db.isStoryInReadingSession(any()) }
         }
 
