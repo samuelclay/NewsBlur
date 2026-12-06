@@ -1,0 +1,608 @@
+package com.newsblur.util
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RelativeLayout
+import android.widget.TextView
+import com.newsblur.R
+import com.newsblur.design.FeedListLayoutPalette
+import com.newsblur.domain.Feed
+import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.view.FeedRowDecor
+import kotlin.math.roundToInt
+
+/**
+ * FeedListLayoutStyle.kt draws the twelve feed list layouts of the Style screen (ReaderAppearance.kt fl_list,
+ * FeedListLayout.kt), after the web's media/css/reader/feed_list_layouts.css. FeedListStyle.kt still sets how
+ * large, dark and heavy the list's text is and what shape a count has; this changes where things sit and what a
+ * site's own color does. FolderListAdapter.java calls it at the end of binding each row, after FeedListStyle.kt,
+ * so every call sets every property a layout may have changed and recycled rows stay right.
+ *
+ * What a layout draws on a row (a card's edge, a guide line, a spine, a dot, a tile) is drawn by one
+ * view/FeedRowDecor.kt kept on the row, and every other drawable a layout colors is kept on its view too, so
+ * binding a row under a layout makes nothing new once the row has been through it.
+ */
+class FeedListLayoutStyle(
+    private val context: Context,
+    private val appearance: ReaderAppearance,
+) {
+    private val density = context.resources.displayMetrics.density
+    private var layoutName: String? = null
+    private var layout = FeedListLayout.STANDARD
+    private var colorsTheme: ThemeValue? = null
+    private lateinit var colors: FeedListLayoutPalette.Colors
+    private val monoBold by lazy { Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+
+    private fun dp(value: Float): Int = (value * density).roundToInt()
+
+    /** The reader's Layout choice. Read from the preference each time, so a row is never bound under a stale one. */
+    fun current(): FeedListLayout {
+        val name = appearance.value("fl_list")
+        if (name != layoutName) {
+            layoutName = name
+            layout = FeedListLayout.of(name)
+        }
+        return layout
+    }
+
+    private fun colors(theme: ThemeValue): FeedListLayoutPalette.Colors {
+        if (theme != colorsTheme) {
+            colorsTheme = theme
+            colors = FeedListLayoutPalette.colors(context, theme)
+        }
+        return colors
+    }
+
+    private fun mono(weight: String): Typeface = if (ReaderTextStyle.isHeavy(weight)) monoBold else Typeface.MONOSPACE
+
+    private fun isRtl(view: View): Boolean = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
+    // The row's background
+
+    /** The row's drawing layer, made once and cleared for this bind. The row's own background is kept inside it. */
+    private fun decorFor(row: View): FeedRowDecor {
+        val decor =
+            row.getTag(R.id.feed_list_layout_decor) as? FeedRowDecor ?: FeedRowDecor(row.background).also {
+                row.setTag(R.id.feed_list_layout_background, row.background ?: NO_BACKGROUND)
+                row.setTag(R.id.feed_list_layout_decor, it)
+            }
+        decor.clear()
+        decor.isRtl = isRtl(row)
+        decor.hairline = dp(1f).toFloat().coerceAtLeast(1f)
+        return decor
+    }
+
+    /** Puts the layer on the row when the layout drew on it, and the row's own background back when it did not. */
+    private fun show(
+        row: View,
+        decor: FeedRowDecor,
+        isDrawn: Boolean,
+    ) {
+        if (isDrawn) {
+            if (row.background !== decor) row.background = decor
+            decor.invalidateSelf()
+        } else {
+            val own = row.getTag(R.id.feed_list_layout_background)
+            if (row.background === decor) row.background = own as? Drawable
+        }
+    }
+
+    private fun card(
+        decor: FeedRowDecor,
+        part: Int,
+        palette: FeedListLayoutPalette.Colors,
+        ink: Int,
+    ) {
+        decor.cardPart = part
+        decor.isOnCardGround = part == FeedListLayout.CARD_NONE
+        decor.cardInset = dp(8f).toFloat()
+        decor.cardGap = dp(8f).toFloat()
+        decor.cardRadius = dp(11f).toFloat()
+        decor.cardPaper = palette.paper
+        decor.cardGround = palette.ground
+        decor.cardRule = palette.rule(ink)
+        decor.pressedWash = palette.pressed
+    }
+
+    private fun guides(
+        decor: FeedRowDecor,
+        count: Int,
+        palette: FeedListLayoutPalette.Colors,
+        ink: Int,
+    ) {
+        decor.guideCount = count
+        // The first line drops from the middle of a top folder's arrow, and each deeper one a level further in.
+        decor.guideStart = dp(21.5f).toFloat()
+        decor.guideStep = dp(INDENT).toFloat()
+        decor.guideTick = dp(13f).toFloat()
+        decor.guideColor = palette.rule(ink)
+    }
+
+    private fun highlight(
+        decor: FeedRowDecor,
+        palette: FeedListLayoutPalette.Colors,
+    ) {
+        decor.highlight = palette.accent
+        decor.highlightInset = dp(8f).toFloat()
+        decor.highlightRadius = dp(7f).toFloat()
+    }
+
+    // Folders
+
+    /**
+     * A folder's own row. [depth] is how many folders it is inside, [cardPart] which part of a card it is under
+     * Cards (FeedListLayout.CARD_*), and [folderName] the name the adapter has just written on it.
+     */
+    fun styleFolderRow(
+        row: View,
+        folderName: String,
+        depth: Int,
+        isExpanded: Boolean,
+        cardPart: Int,
+        theme: ThemeValue,
+    ) {
+        val layout = current()
+        val palette = colors(theme)
+        val name = row.findViewById<TextView>(R.id.row_foldername)
+        val icon = row.findViewById<ImageView>(R.id.row_folder_icon)
+        val ink = ReaderTextStyle.originalColor(name)
+        val decor = decorFor(row)
+
+        // The folder's icon: gone where folders are headings, an arrow where they disclose.
+        icon.visibility = if (layout.hasHeadingFolders) View.GONE else View.VISIBLE
+        if (layout.hasDisclosure) {
+            icon.setImageResource(R.drawable.ic_feed_list_disclosure)
+            icon.setColorFilter(ReaderTextStyle.fade(ink, 0.6f))
+            icon.rotation = if (isExpanded) 0f else if (isRtl(row)) 90f else -90f
+        } else {
+            icon.clearColorFilter()
+            if (icon.rotation != 0f) icon.rotation = 0f
+        }
+
+        val isLedger = layout == FeedListLayout.LEDGER
+        val nameParams = name.layoutParams as RelativeLayout.LayoutParams
+        val nameStart = if (isLedger) dp(54f) else if (layout.hasHeadingFolders) dp(14f) else 0
+        if (nameParams.marginStart != nameStart) {
+            nameParams.marginStart = nameStart
+            name.layoutParams = nameParams
+        }
+        ledgerFolder(row, name, isLedger)
+
+        if (layout == FeedListLayout.TERMINAL) {
+            // A folder is a path.
+            name.text = TextUtils.concat(folderName, "/")
+            name.typeface = mono(appearance.value("fl_fweight"))
+        }
+
+        var start = dp(INDENT) * depth
+        var top = 0
+        var end = 0
+        var isDrawn = false
+        when (layout) {
+            FeedListLayout.CARDS -> {
+                card(decor, cardPart, palette, ink)
+                decor.hasCardDivider = cardPart == FeedListLayout.CARD_TOP && isExpanded
+                start += dp(8f)
+                end = dp(8f)
+                if (cardPart == FeedListLayout.CARD_TOP || cardPart == FeedListLayout.CARD_ONLY) top = dp(8f)
+                isDrawn = true
+            }
+            FeedListLayout.TREE ->
+                if (depth > 0) {
+                    guides(decor, depth, palette, ink)
+                    isDrawn = true
+                }
+            FeedListLayout.SIDEBAR -> {
+                highlight(decor, palette)
+                isDrawn = true
+            }
+            else -> Unit
+        }
+        if (row.paddingStart != start || row.paddingTop != top || row.paddingEnd != end) row.setPaddingRelative(start, top, end, 0)
+        show(row, decor, isDrawn)
+        adjustCounts(row, layout, palette, ink, R.id.row_foldersumneu, R.id.row_foldersumpos)
+    }
+
+    /** Ledger lines a closed folder's count up in the column before the names. */
+    private fun ledgerFolder(
+        row: View,
+        name: TextView,
+        isLedger: Boolean,
+    ) {
+        if ((row.getTag(R.id.feed_list_layout_applied) == true) == isLedger) return
+        row.setTag(R.id.feed_list_layout_applied, isLedger)
+        val sums = row.findViewById<LinearLayout>(R.id.row_foldersums)
+        val sumsParams = sums.layoutParams as RelativeLayout.LayoutParams
+        val nameParams = name.layoutParams as RelativeLayout.LayoutParams
+        if (isLedger) {
+            sumsParams.removeRule(RelativeLayout.START_OF)
+            sumsParams.addRule(RelativeLayout.ALIGN_PARENT_START)
+            sumsParams.width = dp(LEDGER_COLUMN)
+            sumsParams.marginStart = dp(6f)
+            nameParams.addRule(RelativeLayout.START_OF, R.id.row_folder_indicator)
+            sums.gravity = Gravity.END
+        } else {
+            sumsParams.removeRule(RelativeLayout.ALIGN_PARENT_START)
+            sumsParams.addRule(RelativeLayout.START_OF, R.id.row_folder_indicator)
+            sumsParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
+            sumsParams.marginStart = 0
+            nameParams.addRule(RelativeLayout.START_OF, R.id.row_foldersums)
+            sums.gravity = Gravity.START
+        }
+        sums.layoutParams = sumsParams
+        name.layoutParams = nameParams
+    }
+
+    // Sites
+
+    /**
+     * A site's row. [folderDepth] is how deep its folder is, or negative for a site outside any folder.
+     * [hasUnread] says it has stories to read under the list's filter and [unreadCount] how many; [isCounted]
+     * is false for a muted site, one being fetched, and the saved stories filter, whose rows show no unread
+     * counts. [titlePadding] is the padding the Spacing choice gave the name above and below.
+     */
+    fun styleFeedRow(
+        row: View,
+        feed: Feed,
+        folderDepth: Int,
+        hasUnread: Boolean,
+        unreadCount: Int,
+        isCounted: Boolean,
+        cardPart: Int,
+        titlePadding: Int,
+        theme: ThemeValue,
+    ) {
+        val layout = current()
+        val palette = colors(theme)
+        val name = row.findViewById<TextView>(R.id.row_feedname)
+        val icon = row.findViewById<ImageView>(R.id.row_feedfavicon)
+        val title = row.findViewById<View>(R.id.row_title)
+        val ink = ReaderTextStyle.originalColor(name)
+        val site = UIUtils.decodeColourValue(feed.faviconColor, palette.neutral)
+        val showsIcon = appearance.isOn("fl_favicons")
+        val decor = decorFor(row)
+        var isDrawn = false
+
+        // Where the row starts: under its folder's name, or a step in from it.
+        var indent = if (folderDepth < 0) 0 else dp(INDENT) * (folderDepth + if (layout.hasFlushSites) 0 else 1)
+        if (layout == FeedListLayout.SPINE) indent += dp(5f)
+        // A site in a card stands inside the card's edge, and one outside any folder in line with the cards' sites.
+        val inset = if (layout == FeedListLayout.CARDS) dp(if (folderDepth < 0) 6f else 8f) else 0
+        if (row.paddingStart != inset || row.paddingEnd != inset) row.setPaddingRelative(inset, 0, inset, 0)
+        ledgerFeed(row, title, layout == FeedListLayout.LEDGER, indent)
+
+        // The name.
+        if (layout.graysReadSites) name.alpha = if (hasUnread) 1f else GRAY_SITE
+        if (layout == FeedListLayout.MAIL && hasUnread && !ReaderTextStyle.isHeavy(appearance.value("fl_sweight"))) {
+            // A site with stories is bold, as a mailbox with mail is.
+            name.typeface = ReaderTextStyle.typeface(context, "semibold")
+        }
+        if (layout == FeedListLayout.TERMINAL) name.typeface = mono(appearance.value("fl_sweight"))
+        if (layout == FeedListLayout.AIRY) {
+            name.setPaddingRelative(name.paddingStart, titlePadding + dp(3f), name.paddingEnd, titlePadding + dp(3f))
+        }
+
+        // The icon: on a tile of the site's color, or a dot of it in the icon's place.
+        val isLarge = layout == FeedListLayout.LARGE
+        val iconParams = icon.layoutParams as FrameLayout.LayoutParams
+        val iconStart = dp(if (isLarge) 14f else 12f)
+        if (iconParams.marginStart != iconStart) {
+            iconParams.marginStart = iconStart
+            icon.layoutParams = iconParams
+        }
+        val nameParams = name.layoutParams as FrameLayout.LayoutParams
+        if (isLarge && showsIcon && nameParams.marginStart != dp(LARGE_NAME_START)) {
+            nameParams.marginStart = dp(LARGE_NAME_START)
+            name.layoutParams = nameParams
+        }
+        val rowStart = inset + indent
+        if (isLarge && showsIcon) {
+            decor.tileSize = dp(31f).toFloat()
+            decor.tileRadius = dp(7f).toFloat()
+            decor.tileCenter = rowStart + iconStart + dp(9.5f).toFloat()
+            decor.tileColor = ReaderTextStyle.fade(palette.siteMark(site), FeedListLayoutPalette.TILE_WASH)
+            isDrawn = true
+        }
+        if (layout == FeedListLayout.COLORDOTS && showsIcon) {
+            icon.visibility = View.INVISIBLE
+            decor.dotRadius = dp(4.5f).toFloat()
+            decor.dotCenter = rowStart + iconStart + dp(9.5f).toFloat()
+            decor.dotColor = if (feed.fetchPending) ReaderTextStyle.fade(palette.siteMark(site), 0.5f) else palette.siteMark(site)
+            isDrawn = true
+        }
+        unreadLine(row, name, isLarge, feed, hasUnread, unreadCount, titlePadding, palette, site, ink)
+
+        when (layout) {
+            FeedListLayout.CARDS -> {
+                card(decor, if (folderDepth < 0) FeedListLayout.CARD_NONE else cardPart, palette, ink)
+                isDrawn = true
+            }
+            FeedListLayout.TREE ->
+                if (folderDepth >= 0) {
+                    guides(decor, folderDepth + 1, palette, ink)
+                    isDrawn = true
+                }
+            FeedListLayout.SPINE -> {
+                decor.spineWidth = dp(3f).toFloat()
+                decor.spineInset = dp(3f).toFloat()
+                val mark = palette.siteMark(site)
+                decor.spineColor = if (hasUnread) mark else ReaderTextStyle.fade(mark, FeedListLayoutPalette.SPINE_READ_ALPHA)
+                isDrawn = true
+            }
+            FeedListLayout.SIDEBAR -> {
+                highlight(decor, palette)
+                isDrawn = true
+            }
+            else -> Unit
+        }
+        show(row, decor, isDrawn)
+
+        val neutral = row.findViewById<TextView>(R.id.row_feedneutral)
+        val positive = row.findViewById<TextView>(R.id.row_feedpositive)
+        adjustCounts(row, layout, palette, ink, R.id.row_feedneutral, R.id.row_feedpositive)
+        adjustCount(row.findViewById(R.id.row_feedsaved), layout, palette, ink, isFocus = false, isSaved = true)
+        if (layout == FeedListLayout.LEDGER && isCounted) ledgerCounts(neutral, positive, ink)
+        if (layout == FeedListLayout.TINTCOUNTS) tintCounts(neutral, positive, palette, site, ink)
+    }
+
+    /** Ledger puts a site's count in a column before its name, lined up on the column's end. */
+    private fun ledgerFeed(
+        row: View,
+        title: View,
+        isLedger: Boolean,
+        indent: Int,
+    ) {
+        val counters = row.findViewById<View>(R.id.row_feedcounters)
+        val countersParams = counters.layoutParams as RelativeLayout.LayoutParams
+        val titleParams = title.layoutParams as RelativeLayout.LayoutParams
+        if ((row.getTag(R.id.feed_list_layout_applied) == true) != isLedger) {
+            row.setTag(R.id.feed_list_layout_applied, isLedger)
+            if (isLedger) {
+                countersParams.removeRule(RelativeLayout.ALIGN_PARENT_END)
+                countersParams.addRule(RelativeLayout.ALIGN_PARENT_START)
+                countersParams.width = dp(LEDGER_COLUMN)
+                countersParams.marginEnd = 0
+                titleParams.removeRule(RelativeLayout.ALIGN_PARENT_START)
+                titleParams.removeRule(RelativeLayout.START_OF)
+                titleParams.addRule(RelativeLayout.END_OF, R.id.row_feedcounters)
+                titleParams.addRule(RelativeLayout.ALIGN_PARENT_END)
+            } else {
+                countersParams.removeRule(RelativeLayout.ALIGN_PARENT_START)
+                countersParams.addRule(RelativeLayout.ALIGN_PARENT_END)
+                countersParams.width = ViewGroup.LayoutParams.WRAP_CONTENT
+                countersParams.marginStart = 0
+                countersParams.marginEnd = dp(9f)
+                titleParams.removeRule(RelativeLayout.END_OF)
+                titleParams.removeRule(RelativeLayout.ALIGN_PARENT_END)
+                titleParams.addRule(RelativeLayout.ALIGN_PARENT_START)
+                titleParams.addRule(RelativeLayout.START_OF, R.id.row_feedcounters)
+            }
+        }
+        if (isLedger) {
+            countersParams.marginStart = indent + dp(2f)
+            titleParams.marginStart = 0
+        } else {
+            titleParams.marginStart = indent
+        }
+        counters.layoutParams = countersParams
+        title.layoutParams = titleParams
+    }
+
+    /** One number a site: its unread count, or its focus count when that is all it has, or a dot that holds its place. */
+    private fun ledgerCounts(
+        neutral: TextView,
+        positive: TextView,
+        ink: Int,
+    ) {
+        if (appearance.value("fl_counts") == "hidden") return
+        if (neutral.visibility == View.VISIBLE) {
+            positive.visibility = View.GONE
+        } else if (positive.visibility != View.VISIBLE) {
+            neutral.visibility = View.VISIBLE
+            neutral.text = PLACEHOLDER
+            neutral.background = null
+            neutral.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            neutral.setTextColor(ReaderTextStyle.fade(ink, 0.4f))
+        }
+    }
+
+    /** The unread badge filled with the site's color, and focus stories as a starred number in that color. */
+    private fun tintCounts(
+        neutral: TextView,
+        positive: TextView,
+        palette: FeedListLayoutPalette.Colors,
+        site: Int,
+        ink: Int,
+    ) {
+        val shape = appearance.value("fl_counts")
+        val siteInk = palette.siteInk(site, ink)
+        if (neutral.visibility == View.VISIBLE) {
+            neutral.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            if (shape == "plain") {
+                neutral.setTextColor(siteInk)
+            } else {
+                val fill = neutral.getTag(R.id.feed_list_layout_background) as? GradientDrawable ?: GradientDrawable().also { neutral.setTag(R.id.feed_list_layout_background, it) }
+                // A deep color would vanish into a dark list, so there it is lifted toward white.
+                val color = if (palette.isDark && !FeedListLayoutPalette.isLight(site)) palette.siteMark(site) else site
+                fill.cornerRadius = dp(if (shape == "round") 20f else 3f).toFloat()
+                fill.setColor(color)
+                neutral.background = fill
+                neutral.setTextColor(if (FeedListLayoutPalette.isLight(color)) FeedListLayoutPalette.COUNT_ON_PALE else FeedListLayoutPalette.COUNT_ON_DEEP)
+            }
+        }
+        if (positive.visibility == View.VISIBLE) {
+            positive.background = null
+            positive.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            positive.setTextColor(siteInk)
+            positive.text = TextUtils.concat(positive.text, STAR)
+        }
+    }
+
+    /**
+     * Large writes a site's unread count out under its name. The line is a view of its own inside the name's
+     * frame, made the first time a row is Large, and the name is padded underneath to leave it room.
+     */
+    private fun unreadLine(
+        row: View,
+        name: TextView,
+        isLarge: Boolean,
+        feed: Feed,
+        hasUnread: Boolean,
+        unreadCount: Int,
+        titlePadding: Int,
+        palette: FeedListLayoutPalette.Colors,
+        site: Int,
+        ink: Int,
+    ) {
+        var line = row.findViewById<TextView>(R.id.feed_list_unread_line)
+        if (!isLarge) {
+            line?.visibility = View.GONE
+            return
+        }
+        if (line == null) {
+            line =
+                TextView(context).apply {
+                    id = R.id.feed_list_unread_line
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                }
+            val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
+            (name.parent as FrameLayout).addView(line, params)
+        }
+        val nameParams = name.layoutParams as FrameLayout.LayoutParams
+        val params = line.layoutParams as FrameLayout.LayoutParams
+        val bottom = (titlePadding - dp(2f)).coerceAtLeast(dp(3f))
+        if (params.marginStart != nameParams.marginStart || params.bottomMargin != bottom) {
+            params.marginStart = nameParams.marginStart
+            params.marginEnd = nameParams.marginEnd
+            params.bottomMargin = bottom
+            line.layoutParams = params
+        }
+        line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, name.textSize * 0.86f)
+        line.visibility = View.VISIBLE
+        when {
+            !feed.active -> {
+                line.text = context.getString(R.string.feed_list_muted)
+                line.setTextColor(ReaderTextStyle.fade(ink, 0.52f))
+                line.typeface = ReaderTextStyle.typeface(context, "regular")
+            }
+            hasUnread -> {
+                line.text = context.resources.getQuantityString(R.plurals.feed_list_unread_line, unreadCount, unreadCount)
+                line.setTextColor(palette.siteInk(site, ink))
+                line.typeface = ReaderTextStyle.typeface(context, "medium")
+            }
+            else -> {
+                line.text = context.getString(R.string.feed_list_all_read)
+                line.setTextColor(ReaderTextStyle.fade(ink, 0.52f))
+                line.typeface = ReaderTextStyle.typeface(context, "regular")
+            }
+        }
+        name.setPaddingRelative(name.paddingStart, (titlePadding - dp(1f)).coerceAtLeast(dp(3f)), name.paddingEnd, bottom + line.lineHeight)
+    }
+
+    // Every other row
+
+    /**
+     * A row that is neither a folder nor a site: the rows at the top of the list, saved stories and searches,
+     * and the people and tags under them. They keep their own shape under every layout and take only its type
+     * and what it does to counts. [nameId] is the row's name.
+     */
+    fun styleOtherRow(
+        row: View,
+        nameId: Int,
+        theme: ThemeValue,
+    ) {
+        val layout = current()
+        val name = row.findViewById<TextView>(nameId) ?: return
+        val own = ReaderTextStyle.originalTypeface(name)
+        val ink = ReaderTextStyle.originalColor(name)
+        name.typeface = if (layout == FeedListLayout.TERMINAL) monoBold else own
+        val palette = colors(theme)
+        adjustCounts(row, layout, palette, ink, R.id.row_foldersumneu, R.id.row_foldersumpos)
+        adjustCounts(row, layout, palette, ink, R.id.row_socialsumneu, R.id.row_socialsumpos)
+        adjustCount(row.findViewById(R.id.row_foldersum), layout, palette, ink, isFocus = false, isSaved = true)
+        adjustCount(row.findViewById(R.id.row_saved_tag_sum), layout, palette, ink, isFocus = false, isSaved = true)
+    }
+
+    // Counts
+
+    private fun adjustCounts(
+        row: View,
+        layout: FeedListLayout,
+        palette: FeedListLayoutPalette.Colors,
+        ink: Int,
+        neutralId: Int,
+        positiveId: Int,
+    ) {
+        val neutral = row.findViewById<TextView>(neutralId)
+        val positive = row.findViewById<TextView>(positiveId)
+        // Dots shows one dot, for the strongest kind of story a row has.
+        if (layout == FeedListLayout.DOTS && neutral != null && positive?.visibility == View.VISIBLE) neutral.visibility = View.GONE
+        adjustCount(neutral, layout, palette, ink, isFocus = false, isSaved = false)
+        adjustCount(positive, layout, palette, ink, isFocus = true, isSaved = false)
+    }
+
+    /**
+     * What a layout does to one count, after FeedListStyle.kt has given it its shape: Dots draws a dot in place
+     * of the number, Terminal puts the number in brackets, and Mail's plain numbers are as dark as the names.
+     * Saved stories keep their numbers under Dots, since those count stories and not unread ones.
+     */
+    private fun adjustCount(
+        view: TextView?,
+        layout: FeedListLayout,
+        palette: FeedListLayoutPalette.Colors,
+        ink: Int,
+        isFocus: Boolean,
+        isSaved: Boolean,
+    ) {
+        view ?: return
+        val isDot = layout == FeedListLayout.DOTS && !isSaved
+        val params = view.layoutParams as ViewGroup.MarginLayoutParams
+        val size = if (isDot) dp(8f) else ViewGroup.LayoutParams.WRAP_CONTENT
+        if (params.width != size || params.height != size) {
+            params.width = size
+            params.height = size
+            params.marginEnd = dp(if (isDot) 5f else 3f)
+            view.layoutParams = params
+        }
+        if (view.visibility != View.VISIBLE) return
+        when {
+            isDot -> {
+                val dot = view.getTag(R.id.feed_list_layout_decor) as? GradientDrawable ?: GradientDrawable().apply { shape = GradientDrawable.OVAL }.also { view.setTag(R.id.feed_list_layout_decor, it) }
+                dot.setColor(if (isFocus) FeedListLayoutPalette.DOT_FOCUS else palette.neutral)
+                view.background = dot
+                view.text = ""
+                view.setPadding(0, 0, 0, 0)
+            }
+            layout == FeedListLayout.TERMINAL -> {
+                view.typeface = Typeface.MONOSPACE
+                view.text = TextUtils.concat("[", view.text, "]")
+            }
+            layout == FeedListLayout.MAIL && !isFocus && !isSaved && appearance.value("fl_counts") == "plain" -> view.setTextColor(ink)
+        }
+    }
+
+    companion object {
+        /** How far a level of folders is indented, in dp, as FolderListAdapter.java indents them. */
+        private const val INDENT = 28f
+        private const val LEDGER_COLUMN = 40f
+        private const val LARGE_NAME_START = 53f
+
+        /** How strongly the name of a site with nothing to read shows where a layout grays it. */
+        private const val GRAY_SITE = 0.55f
+        private const val PLACEHOLDER = "·"
+        private const val STAR = "★"
+        private val NO_BACKGROUND = Any()
+    }
+}

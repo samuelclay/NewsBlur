@@ -57,6 +57,8 @@ import com.newsblur.util.Session;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.DailyBriefingFolderPlacementDecision;
 import com.newsblur.util.FeedListOrder;
+import com.newsblur.util.FeedListLayout;
+import com.newsblur.util.FeedListLayoutStyle;
 import com.newsblur.util.FeedListStyle;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReaderAppearance;
@@ -150,6 +152,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
     private float textSize;
     private SpacingStyle spacingStyle;
     private final ReaderAppearance appearance;
+    // FolderListAdapter.java: the Feed list layout of the Style screen, drawn on every row after its text is styled.
+    private final FeedListLayoutStyle layoutStyle;
 
     // in order to implement the laggy disappearance of marked-read feeds, preserve the ID of
     // the last feed or folder viewed and force the DB to include it in the selection
@@ -174,7 +178,24 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         textSize = prefsRepo.getListTextSize();
         spacingStyle = prefsRepo.getSpacingStyle();
         appearance = new ReaderAppearance(context);
+        layoutStyle = new FeedListLayoutStyle(context, appearance);
 	}
+
+    /** True for a folder of the reader's own, and false for the rows that only look like folders (All Stories, Saved Stories). */
+    private boolean isRowFolder(int groupPosition) {
+        if (!isValidGroupPosition(groupPosition)) return false;
+        return !(isRowGlobalSharedStories(groupPosition) || isRowAllSharedStories(groupPosition) || isRowDailyBriefing(groupPosition)
+                || isRowAllStories(groupPosition) || isRowInfrequentStories(groupPosition) || isRowWidelyReadStories(groupPosition)
+                || isRowLongReads(groupPosition) || isRowGoodReads(groupPosition) || isRowReadStories(groupPosition)
+                || isRowSavedSearches(groupPosition) || isRowSavedStories(groupPosition))
+                && flatFolders.get(activeFolderNames.get(groupPosition)) != null;
+    }
+
+    // FolderListAdapter.java: under the Cards layout a top folder's card runs on through the folders inside it,
+    // which this list shows as groups of their own right after it.
+    private boolean cardContinuesAfter(int groupPosition) {
+        return isRowFolder(groupPosition + 1) && getGroupFolder(groupPosition + 1).depth() > 0;
+    }
 
     // FolderListAdapter.java: unread counts follow the Feeds style choice (FeedListStyle.kt) on every kind of row.
     private void styleCounts(View row) {
@@ -191,6 +212,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 	@Override
 	public synchronized View getGroupView(final int groupPosition, final boolean isExpanded, View convertView, ViewGroup parent) {
 		View v = convertView;
+        Folder boundFolder = null;
         if (isRowGlobalSharedStories(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_global_shared_stories, null, false);
         } else if (isRowAllSharedStories(groupPosition)) {
@@ -244,6 +266,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             String folderName = activeFolderNames.get(groupPosition);
 			TextView folderTitle = v.findViewById(R.id.row_foldername);
 		    Folder folder = flatFolders.get(folderName);
+            boundFolder = folder;
             folderTitle.setText(folder.name);
             v.setPaddingRelative(UIUtils.dp2px(context, 28 * folder.depth()), 0, 0, 0);
             folderTitle.setContentDescription(folderName);
@@ -295,6 +318,16 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         }
 
         styleCounts(v);
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
+        if (boundFolder != null) {
+            // A nested folder whose parent is not shown starts a card of its own.
+            boolean startsCard = boundFolder.depth() == 0 || !isRowFolder(groupPosition - 1);
+            boolean hasRowsAfter = (isExpanded && getChildrenCount(groupPosition) > 0) || cardContinuesAfter(groupPosition);
+            layoutStyle.styleFolderRow(v, boundFolder.name, boundFolder.depth(), isExpanded,
+                    FeedListLayout.cardPart(startsCard, hasRowsAfter), theme);
+        } else {
+            layoutStyle.styleOtherRow(v, R.id.row_foldername, theme);
+        }
 		return v;
 	}
 
@@ -343,6 +376,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 	@Override
 	public synchronized View getChildView(int groupPosition, int childPosition, boolean isLastChild, View convertView, ViewGroup parent) {
 		View v = convertView;
+        Feed boundFeed = null;
+        int otherNameId = R.id.row_socialfeed_name;
 		int titleVerticalPadding = spacingStyle.getChildTitleVerticalPadding(context);
 		if (isRowAllSharedStories(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_socialfeed, parent, false);
@@ -378,6 +413,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             }
         } else if (isRowSavedStories(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_saved_tag, parent, false);
+            otherNameId = R.id.row_tag_name;
             StarredCount sc = starredCountsByTag.get(childPosition);
             TextView nameView = v.findViewById(R.id.row_tag_name);
             nameView.setText(sc.tag);
@@ -389,6 +425,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             savedCounter.setTextSize(textSize * defaultTextSize_count);
 		} else if (isRowSavedSearches(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_saved_search_child, parent, false);
+            otherNameId = R.id.row_saved_search_title;
             SavedSearch ss = savedSearches.get(childPosition);
             TextView nameView = v.findViewById(R.id.row_saved_search_title);
             nameView.setText(UIUtils.fromHtml(ss.feedTitle));
@@ -399,6 +436,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         } else {
             if (v == null) v = inflater.inflate(R.layout.row_feed, parent, false);
             Feed f = activeFolderChildren.get(groupPosition).get(childPosition);
+            boundFeed = f;
             FrameLayout containerTitle = v.findViewById(R.id.row_title);
             int rowMarginStart = isRowAllStories(groupPosition) ? 0 : UIUtils.dp2px(context, 28 * (getGroupFolder(groupPosition).depth() + 1));
             RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) containerTitle.getLayoutParams();
@@ -503,6 +541,24 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             FeedListStyle.styleFeedRow(nameView, iconView, appearance);
 		}
         styleCounts(v);
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
+        if (boundFeed != null) {
+            // FolderListAdapter.java: what the feed list's layout needs to know of the site: where it sits, and
+            // whether it has stories to read under the list's filter (FeedListLayoutStyle.kt).
+            int folderDepth = isRowAllStories(groupPosition) ? -1 : getGroupFolder(groupPosition).depth();
+            boolean isCounted = boundFeed.active && !boundFeed.fetchPending && currentState != StateFilter.SAVED;
+            int unreadCount = currentState == StateFilter.BEST
+                    ? Math.max(boundFeed.positiveCount, 0)
+                    : Math.max(boundFeed.neutralCount, 0) + Math.max(boundFeed.positiveCount, 0);
+            boolean hasUnread = currentState == StateFilter.SAVED
+                    ? boundFeed.active && zeroForNull(feedSavedCounts.get(boundFeed.feedId)) > 0
+                    : isCounted && unreadCount > 0;
+            boolean hasRowsAfter = !isLastChild || cardContinuesAfter(groupPosition);
+            layoutStyle.styleFeedRow(v, boundFeed, folderDepth, hasUnread, unreadCount, isCounted,
+                    FeedListLayout.cardPart(false, hasRowsAfter), titleVerticalPadding, theme);
+        } else {
+            layoutStyle.styleOtherRow(v, otherNameId, theme);
+        }
 		return v;
 	}
 
