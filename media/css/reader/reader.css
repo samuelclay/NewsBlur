@@ -12446,6 +12446,17 @@ select.NB-feed-folder-picker-select {
     width: 12px;
     height: 12px;
     margin: 1px 5px -1px 0px;
+    filter: brightness(0) saturate(100%) invert(34%) sepia(56%) saturate(920%) hue-rotate(183deg) brightness(92%) contrast(92%);
+}
+/* reader.css warms the active Unread ring and tints Saved blue across compact and wide web filter bars. */
+.NB-intelligence-slider .NB-intelligence-slider-yellow.NB-active img {
+    filter: brightness(0) saturate(100%) invert(53%) sepia(74%) saturate(650%) hue-rotate(10deg) brightness(92%) contrast(94%);
+}
+body.NB-dark .NB-intelligence-slider .NB-intelligence-slider-blue img {
+    filter: brightness(0) saturate(100%) invert(67%) sepia(39%) saturate(780%) hue-rotate(181deg) brightness(100%) contrast(92%);
+}
+body.NB-dark .NB-intelligence-slider .NB-intelligence-slider-yellow.NB-active img {
+    filter: brightness(0) saturate(100%) invert(78%) sepia(44%) saturate(660%) hue-rotate(358deg) brightness(98%) contrast(96%);
 }
 
 .NB-narrow-pane-green .NB-intelligence-slider .NB-intelligence-slider-green img {
@@ -48416,6 +48427,205 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
     background: #e3e6e0; color: #4b673e; font-size: 20px;
 }
 .NB-dark .NB-motion-refresh-check { background: #303936; color: #b6d99f; }
+
+/* reader.css styles NEWSBLUR.motion.filter_stamp (Liquid Ink Stamp + live count chip) across all 4 web themes. */
+.NB-filter-stamp-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10000;
+    display: none;
+    --nb-stamp-accent: #686C63;
+    --nb-stamp-ink: #FFFFFF;
+    --nb-stamp-badge: rgba(255, 255, 255, 0.21);
+    --nb-stamp-count: rgba(255, 255, 255, 0.22);
+    --nb-stamp-ripple: rgba(104, 108, 99, 0.18);
+    --nb-stamp-border: rgba(255, 255, 255, 0.30);
+    --nb-stamp-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.NB-filter-stamp-layer[data-filter="unread"] { --nb-stamp-accent: #BA8016; --nb-stamp-ripple: rgba(186, 128, 22, 0.18); }
+.NB-filter-stamp-layer[data-filter="focus"] { --nb-stamp-accent: #429450; --nb-stamp-ripple: rgba(66, 148, 80, 0.18); }
+.NB-filter-stamp-layer[data-filter="saved"] { --nb-stamp-accent: #2B66A8; --nb-stamp-ripple: rgba(43, 102, 168, 0.18); }
+
+body.NB-sepia .NB-filter-stamp-layer[data-filter="all"] { --nb-stamp-accent: #766B5E; --nb-stamp-ripple: rgba(118, 107, 94, 0.18); }
+body.NB-sepia .NB-filter-stamp-layer[data-filter="unread"] { --nb-stamp-accent: #B87E1A; --nb-stamp-ripple: rgba(184, 126, 26, 0.18); }
+body.NB-sepia .NB-filter-stamp-layer[data-filter="focus"] { --nb-stamp-accent: #459553; --nb-stamp-ripple: rgba(69, 149, 83, 0.18); }
+body.NB-sepia .NB-filter-stamp-layer[data-filter="saved"] { --nb-stamp-accent: #326CAE; --nb-stamp-ripple: rgba(50, 108, 174, 0.18); }
+
+body.NB-dark .NB-filter-stamp-layer {
+    --nb-stamp-accent: #BABCC3;
+    --nb-stamp-ink: #0B0C0B;
+    --nb-stamp-badge: rgba(0, 0, 0, 0.15);
+    --nb-stamp-count: rgba(0, 0, 0, 0.16);
+    --nb-stamp-ripple: rgba(186, 188, 195, 0.24);
+    --nb-stamp-border: rgba(255, 255, 255, 0.30);
+    --nb-stamp-shadow: 0 10px 28px rgba(0, 0, 0, 0.56);
+}
+body.NB-dark .NB-filter-stamp-layer[data-filter="unread"] { --nb-stamp-accent: #F2C057; --nb-stamp-ripple: rgba(242, 192, 87, 0.24); }
+body.NB-dark .NB-filter-stamp-layer[data-filter="focus"] { --nb-stamp-accent: #7BD98D; --nb-stamp-ripple: rgba(123, 217, 141, 0.24); }
+body.NB-dark .NB-filter-stamp-layer[data-filter="saved"] { --nb-stamp-accent: #74B2F2; --nb-stamp-ripple: rgba(116, 178, 242, 0.24); }
+
+body.NB-dark.NB-gray .NB-filter-stamp-layer[data-filter="all"] { --nb-stamp-accent: #B0B2B9; }
+body.NB-dark.NB-gray .NB-filter-stamp-layer[data-filter="unread"] { --nb-stamp-accent: #EAB64A; }
+body.NB-dark.NB-gray .NB-filter-stamp-layer[data-filter="focus"] { --nb-stamp-accent: #74CF85; }
+body.NB-dark.NB-gray .NB-filter-stamp-layer[data-filter="saved"] { --nb-stamp-accent: #6CA9EA; }
+
+.NB-filter-stamp-anchor {
+    position: fixed;
+    opacity: 0;
+    will-change: transform, left, opacity;
+    transition: left 270ms cubic-bezier(.28, 1.24, .42, 1), opacity 160ms ease;
+}
+.NB-filter-stamp-anchor.NB-visible { opacity: 1; }
+.NB-filter-stamp-anchor.NB-exiting {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(.92);
+    transition: opacity 240ms ease, transform 240ms ease;
+}
+.NB-filter-stamp-anchor.NB-reduced {
+    transition: opacity 160ms ease;
+    transform: none !important;
+    animation: none !important;
+}
+.NB-filter-stamp-anchor.NB-hop-enter {
+    animation: nbStampSquashHop 410ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.NB-filter-stamp-anchor.NB-hop-arc {
+    animation: nbStampArcHop 310ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.NB-filter-stamp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--nb-stamp-accent);
+    color: var(--nb-stamp-ink);
+    border: 0.75px solid var(--nb-stamp-border);
+    box-shadow: var(--nb-stamp-shadow);
+    white-space: nowrap;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    transition: background-color 220ms ease, color 180ms ease;
+}
+.NB-filter-stamp-badge {
+    position: relative;
+    width: 21px;
+    height: 21px;
+    border-radius: 7px;
+    background: var(--nb-stamp-badge);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.NB-filter-stamp-svg { width: 14px; height: 14px; display: block; overflow: visible; }
+.NB-filter-stamp-slot { overflow: hidden; display: inline-flex; align-items: center; }
+.NB-filter-stamp-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 18px;
+    padding-right: 1px;
+}
+.NB-filter-stamp-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 18px;
+    height: 19px;
+    padding: 0 6.5px;
+    border-radius: 999px;
+    background: var(--nb-stamp-count);
+    color: var(--nb-stamp-ink);
+    display: inline-flex;
+    align-items: center;
+}
+.NB-filter-stamp-dot {
+    position: absolute;
+    bottom: -9px;
+    width: 5.5px;
+    height: 5.5px;
+    margin-left: -2.75px;
+    border-radius: 50%;
+    background: var(--nb-stamp-accent);
+    opacity: 0.9;
+    transition: left 270ms cubic-bezier(.28, 1.24, .42, 1), background-color 220ms ease;
+}
+.NB-filter-stamp-ripple {
+    position: fixed;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+    margin-top: -18px;
+    border-radius: 50%;
+    border: 2px solid var(--nb-stamp-accent);
+    background: var(--nb-stamp-ripple);
+    pointer-events: none;
+    animation: nbStampRipple 480ms cubic-bezier(.16, .88, .32, 1) both;
+}
+.NB-filter-stamp-spark {
+    position: absolute;
+    top: -1px;
+    border-radius: 50%;
+    background: var(--nb-stamp-accent);
+    pointer-events: none;
+}
+.NB-filter-stamp-spark.NB-s1 { left: 16%; width: 4.5px; height: 4.5px; animation: nbStampSpark1 440ms cubic-bezier(.16, .88, .32, 1) both; }
+.NB-filter-stamp-spark.NB-s2 { left: 84%; width: 3.5px; height: 3.5px; animation: nbStampSpark2 460ms cubic-bezier(.16, .88, .32, 1) both; }
+.NB-filter-stamp-spark.NB-s3 { left: 52%; width: 3px; height: 3px; animation: nbStampSpark3 420ms cubic-bezier(.16, .88, .32, 1) both; }
+.NB-filter-stamp-sonar {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    opacity: 0;
+}
+.NB-filter-stamp-badge[data-anim="all"] .NB-filter-stamp-svg { animation: nbStampAll 420ms cubic-bezier(.24, 1.32, .42, 1) both; }
+.NB-filter-stamp-badge[data-anim="unread"] .NB-filter-stamp-ring {
+    stroke-dasharray: 66;
+    transform-origin: center;
+    animation: nbStampRing 430ms cubic-bezier(.22, 1.2, .36, 1) both;
+}
+.NB-filter-stamp-badge[data-anim="focus"] .NB-filter-stamp-core {
+    transform-origin: 75px 75px;
+    animation: nbStampFocusCore 390ms cubic-bezier(.22, 1.4, .4, 1) both;
+}
+.NB-filter-stamp-badge[data-anim="focus"] .NB-filter-stamp-sonar {
+    animation: nbStampSonar 540ms cubic-bezier(.16, .88, .32, 1) both;
+}
+.NB-filter-stamp-badge[data-anim="saved"] .NB-filter-stamp-hands {
+    transform-origin: 74px 74px;
+    animation: nbStampClock 440ms cubic-bezier(.22, 1.38, .42, 1) both;
+}
+@keyframes nbStampSquashHop {
+    0% { transform: translate3d(0, 16px, 0) scale(.80, 1.16); }
+    42% { transform: translate3d(0, -6px, 0) scale(1.05, .94); }
+    74% { transform: translate3d(0, 1px, 0) scale(.985, 1.015); }
+    100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+@keyframes nbStampArcHop {
+    0% { transform: translate3d(0, 0, 0) scale(.95, 1.05); }
+    45% { transform: translate3d(0, -8px, 0) scale(1.04, .96); }
+    100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+}
+@keyframes nbStampRipple {
+    0% { opacity: .82; transform: scale(.42); }
+    68% { opacity: .26; transform: scale(1.75); }
+    100% { opacity: 0; transform: scale(2.12); }
+}
+@keyframes nbStampSpark1 { 0% { opacity: .94; transform: translate(0, 2px) scale(.4); } 100% { opacity: 0; transform: translate(-11px, -13px) scale(1.05); } }
+@keyframes nbStampSpark2 { 0% { opacity: .94; transform: translate(0, 2px) scale(.4); } 100% { opacity: 0; transform: translate(11px, -12px) scale(1.05); } }
+@keyframes nbStampSpark3 { 0% { opacity: .9; transform: translate(0, 1px) scale(.4); } 100% { opacity: 0; transform: translate(2px, -16px) scale(.95); } }
+@keyframes nbStampAll { 0% { transform: scale(.72) rotate(-32deg); } 62% { transform: scale(1.12) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes nbStampRing { 0% { stroke-dashoffset: 66; transform: scale(.8); } 65% { stroke-dashoffset: 0; transform: scale(1.1); } 100% { stroke-dashoffset: 0; transform: scale(1); } }
+@keyframes nbStampFocusCore { 0% { transform: scale(.25); } 55% { transform: scale(1.26); } 100% { transform: scale(1); } }
+@keyframes nbStampSonar { 0% { transform: scale(.78); opacity: .72; } 100% { transform: scale(1.95); opacity: 0; } }
+@keyframes nbStampClock { 0% { transform: rotate(-48deg); } 58% { transform: rotate(10deg); } 82% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .NB-filter-stamp-anchor, .NB-filter-stamp-ripple, .NB-filter-stamp-spark,
+    .NB-filter-stamp-badge * { animation: none !important; }
+}
 
 .NB-premium-tier-features-pro .NB-feature-oauth .NB-premium-bullet-image {
     background: transparent url("/media/embed/icons/nouns/dialog-oauth-application.svg") no-repeat center / contain;

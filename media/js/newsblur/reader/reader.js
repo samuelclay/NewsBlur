@@ -7254,6 +7254,12 @@
         slide_intelligence_slider: function (value, initial_load) {
             var $slider = this.$s.$intelligence_slider;
             var real_value = value;
+            var previous_unread = NEWSBLUR.assets.preference('unread_view');
+            var previous_index = previous_unread >= 2 ? 3 :
+                previous_unread > 0 ? 2 :
+                    (!(previous_unread < 0) && NEWSBLUR.assets.preference('hide_read_feeds') ? 1 : 0);
+            var next_index = real_value >= 2 ? 3 :
+                real_value > 0 ? 2 : (real_value <= -1 ? 0 : 1);
 
             var showing_starred = this.flags['feed_list_showing_starred'];
             this.flags['feed_list_showing_starred'] = value == 2;
@@ -7295,6 +7301,9 @@
             NEWSBLUR.app.sidebar_header.count();
             NEWSBLUR.assets.folders.update_all_folder_visibility();
             NEWSBLUR.app.feed_list.scroll_to_selected();
+            if (!initial_load && NEWSBLUR.app.feed_list) {
+                NEWSBLUR.app.feed_list.watch_feed_rows();
+            }
             if (NEWSBLUR.app.dashboard_rivers && !initial_load) {
                 NEWSBLUR.app.dashboard_rivers['left'].load_all_stories();
                 NEWSBLUR.app.dashboard_rivers['right'].load_all_stories();
@@ -7310,6 +7319,43 @@
             } else {
                 $('.NB-intelligence-slider-yellow', $slider).addClass('NB-active');
             }
+            if (!initial_load && next_index !== previous_index && NEWSBLUR.motion && NEWSBLUR.motion.filter_stamp) {
+                this.show_intelligence_filter_stamp(next_index, previous_index);
+            }
+        },
+
+        show_intelligence_filter_stamp: function (next_index, previous_index) {
+            // reader.js mirrors IntelligenceFilterCalloutView.swift (Liquid Ink Stamp + live count chip).
+            var $slider = this.$s.$intelligence_slider;
+            var specs = [
+                { kind: 'all', title: gettext('All Site Stories'), selector: '.NB-intelligence-slider-red' },
+                { kind: 'unread', title: gettext('Unread Stories'), selector: '.NB-intelligence-slider-yellow' },
+                { kind: 'focus', title: gettext('Focus Stories'), selector: '.NB-intelligence-slider-green' },
+                { kind: 'saved', title: gettext('Saved Stories'), selector: '.NB-intelligence-slider-blue' }
+            ];
+            var spec = specs[next_index] || specs[1];
+            var count = null;
+            if (spec.kind === 'all' && NEWSBLUR.assets.feeds) {
+                var active_count = NEWSBLUR.assets.feeds.select(function (f) { return f.get('active'); }).length;
+                var total_sites = active_count || NEWSBLUR.assets.feeds.length;
+                count = Inflector.commas(total_sites) + ' ' + (total_sites === 1 ? gettext('site') : gettext('sites'));
+            } else if ((spec.kind === 'unread' || spec.kind === 'focus') && NEWSBLUR.assets.folders) {
+                var counts = NEWSBLUR.assets.folders.unread_counts();
+                if (NEWSBLUR.assets.social_feeds) {
+                    counts = NEWSBLUR.assets.social_feeds.unread_counts(counts);
+                }
+                var num = spec.kind === 'focus' ? (counts['ps'] || 0) : ((counts['nt'] || 0) + (counts['ps'] || 0));
+                count = Inflector.commas(Math.max(0, num));
+            } else if (spec.kind === 'saved' && _.isNumber(this.model.starred_count)) {
+                count = Inflector.commas(Math.max(0, this.model.starred_count));
+            }
+            NEWSBLUR.motion.filter_stamp({
+                kind: spec.kind,
+                title: spec.title,
+                count: count,
+                direction: next_index >= previous_index ? 1 : -1,
+                anchor: $(spec.selector, $slider)[0]
+            });
         },
 
         move_intelligence_slider: function (direction) {
