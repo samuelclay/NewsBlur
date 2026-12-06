@@ -737,6 +737,24 @@ public void checkOpenFolderPreferences() {
         com.newsblur.util.Log.d(this, "showing " + adapter.lastFeedCount + " feeds");
     }
 
+    public int getTotalActiveFeedCount() {
+        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.totalActiveFeedCount) : -1;
+    }
+
+    public int getTotalUnreadCount() {
+        if (adapter == null || !firstCursorSeenYet) return -1;
+        return Math.max(0, adapter.totalNeutCount + adapter.totalSocialNeutCount) +
+                Math.max(0, adapter.totalPosCount + adapter.totalSocialPosiCount);
+    }
+
+    public int getTotalFocusCount() {
+        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.totalPosCount + adapter.totalSocialPosiCount) : -1;
+    }
+
+    public int getSavedStoriesTotalCount() {
+        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.getSavedStoriesTotalCount()) : -1;
+    }
+
     private void restoreListStateIfReady() {
         if (pendingListState == null || hasRestoredListState || binding == null || !firstCursorSeenYet) {
             return;

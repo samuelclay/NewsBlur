@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.newsblur.R
 import com.newsblur.databinding.StateToggleBinding
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.StateFilter
 import com.newsblur.util.UIUtils
 
@@ -16,6 +17,7 @@ class StateToggleButton(
     art: AttributeSet?,
 ) : LinearLayout(context, art) {
     private var state = StateFilter.SOME
+    private var theme = ThemeValue.LIGHT
     private var stateChangedListener: StateChangedListener? = null
     private val binding: StateToggleBinding
 
@@ -58,14 +60,35 @@ class StateToggleButton(
         stateChangedListener?.changedState(this.state)
     }
 
+    fun setTheme(theme: ThemeValue) {
+        this.theme = theme
+        updateButtonStates()
+    }
+
+    fun buttonForState(target: StateFilter): View =
+        when (target) {
+            StateFilter.ALL -> binding.toggleAll
+            StateFilter.BEST -> binding.toggleFocus
+            StateFilter.SAVED -> binding.toggleSaved
+            else -> binding.toggleSome
+        }
+
     private fun updateButtonStates() {
         binding.toggleAll.isEnabled = state != StateFilter.ALL
         binding.toggleSome.isEnabled = state != StateFilter.SOME
-        binding.toggleSomeIcon.alpha = if (state == StateFilter.SOME) 1.0f else 0.6f
+        binding.toggleSomeIcon.alpha = if (state == StateFilter.SOME) 1.0f else 0.72f
         binding.toggleFocus.isEnabled = state != StateFilter.BEST
-        binding.toggleFocusIcon.alpha = if (state == StateFilter.BEST) 1.0f else 0.6f
+        binding.toggleFocusIcon.alpha = if (state == StateFilter.BEST) 1.0f else 0.78f
         binding.toggleSaved.isEnabled = state != StateFilter.SAVED
-        binding.toggleSavedIcon.alpha = if (state == StateFilter.SAVED) 1.0f else 0.6f
+        binding.toggleSavedIcon.alpha = if (state == StateFilter.SAVED) 1.0f else 0.78f
+        // StateToggleButton.kt applies semantic icon tints from FilterSwitchCalloutView.kt for all 4 themes.
+        FilterSwitchCalloutView.tintToolbarIcons(
+            binding.toggleSomeIcon,
+            binding.toggleFocusIcon,
+            binding.toggleSavedIcon,
+            state,
+            theme,
+        )
     }
 
     override fun onMeasure(

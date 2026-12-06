@@ -104,6 +104,12 @@ people together to talk about the world.</string>
     <string name="title_rename_folder">Rename folder %s</string>
 
     <string name="all_stories_title">All Site Stories</string>
+    <string name="unread_stories_title">Unread Stories</string>
+    <string name="focus_stories_title">Focus Stories</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
     <string name="daily_briefing_title">Daily Briefing</string>
     <string name="infrequent_title">Infrequent Site Stories</string>
     <string name="widely_read_stories_title">Widely Read Stories</string>

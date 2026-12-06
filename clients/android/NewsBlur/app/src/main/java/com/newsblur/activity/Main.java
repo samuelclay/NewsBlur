@@ -135,6 +135,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         FragmentManager fragmentManager = getSupportFragmentManager();
         folderFeedList = (FolderListFragment) fragmentManager.findFragmentByTag("folderFeedListFragment");
         feedSelectorFragment = ((FeedSelectorFragment) fragmentManager.findFragmentByTag("feedIntelligenceSelector"));
+        feedSelectorFragment.applyTheme(prefsRepo.getResolvedTheme(this));
         feedSelectorFragment.setState(folderFeedList.currentState);
 
         // make sure the interval sync is scheduled, since we are the root Activity
@@ -331,6 +332,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
 
     @Override
     public void changedState(StateFilter state) {
+        StateFilter previousState = folderFeedList.currentState;
         if (!((state == StateFilter.ALL) ||
                 (state == StateFilter.SOME) ||
                 (state == StateFilter.BEST))) {
@@ -338,6 +340,44 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         }
 
         folderFeedList.changeState(state);
+        if (state != null && previousState != null && previousState != state && feedSelectorFragment != null) {
+            presentFilterSwitchCallout(state, previousState);
+        }
+    }
+
+    private void presentFilterSwitchCallout(StateFilter state, StateFilter previousState) {
+        // Main.java announces filter switches with FilterSwitchCalloutView.kt (Liquid Ink Stamp + live count chip).
+        String title;
+        String countText = null;
+        if (state == StateFilter.ALL) {
+            title = getString(R.string.all_stories_title);
+            int sites = folderFeedList.getTotalActiveFeedCount();
+            if (sites >= 0) {
+                countText = getResources().getQuantityString(
+                        R.plurals.filter_site_count, sites, unreadCountFormatter.format(sites));
+            }
+        } else if (state == StateFilter.BEST) {
+            title = getString(R.string.focus_stories_title);
+            int focus = folderFeedList.getTotalFocusCount();
+            if (focus >= 0) countText = unreadCountFormatter.format(focus);
+        } else if (state == StateFilter.SAVED) {
+            title = getString(R.string.saved_stories_title);
+            int saved = folderFeedList.getSavedStoriesTotalCount();
+            if (saved >= 0) countText = unreadCountFormatter.format(saved);
+        } else {
+            title = getString(R.string.unread_stories_title);
+            int unread = folderFeedList.getTotalUnreadCount();
+            if (unread >= 0) countText = unreadCountFormatter.format(unread);
+        }
+        com.newsblur.view.FilterSwitchCalloutView.present(
+                this,
+                state,
+                previousState,
+                title,
+                countText,
+                prefsRepo.getResolvedTheme(this),
+                feedSelectorFragment.getAnchorView(state)
+        );
     }
 
     @Override
@@ -728,8 +768,8 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     private void setAndNotifySelectorState(StateFilter state, @StringRes int notifyMsgRes) {
+        // Main.java lets changedState show FilterSwitchCalloutView instead of a redundant Snackbar.
         feedSelectorFragment.setState(state);
-        UIUtils.showSnackBar(binding.getRoot(), getString(notifyMsgRes));
     }
 
     private void showFeedShortcuts() {

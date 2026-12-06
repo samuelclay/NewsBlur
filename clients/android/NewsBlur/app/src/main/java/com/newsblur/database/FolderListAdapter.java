@@ -131,6 +131,10 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
     private int savedStoriesTotalCount;
 
+    public int getSavedStoriesTotalCount() {
+        return savedStoriesTotalCount;
+    }
+
     /** A simple count of how many feeds/children are actually being displayed. */
     public int lastFeedCount = 0;
 
