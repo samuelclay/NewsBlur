@@ -154,6 +154,9 @@ static BOOL NBBoolPreferenceValue(id value) {
 @property (readwrite) BOOL inPullToRefresh_;
 @property (nonatomic) NSDate *leftAppDate;
 @property (nonatomic, strong) NSMutableDictionary<NSIndexPath *, NSNumber *> *rowHeights;
+// FeedsObjCViewController.m caches per-card closing index paths (NSNull when hidden) and leading card gaps.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, id> *cardClosers;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *cardLeadingGaps;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, FolderTitleView *> *folderTitleViews;
 @property (nonatomic, strong) NSIndexPath *lastRowAtIndexPath;
 @property (nonatomic) NSInteger lastSection;
@@ -290,6 +293,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     
     self.rowHeights = [NSMutableDictionary dictionary];
+    self.cardClosers = [NSMutableDictionary dictionary];
+    self.cardLeadingGaps = [NSMutableDictionary dictionary];
     self.folderTitleViews = [NSMutableDictionary dictionary];
     self.faviconPrefetchQueue = [[NSOperationQueue alloc] init];
     self.faviconPrefetchQueue.maxConcurrentOperationCount = 2;
@@ -992,6 +997,7 @@ static BOOL NBBoolPreferenceValue(id value) {
             // FeedsObjCViewController.m recomputes visibility only for rows deliberately hidden on deselection.
             [self.stillVisibleFeeds removeAllObjects];
             [self.rowHeights removeObjectsForKeys:paths];
+            [self resetCardLayoutCache];
         }
         [self.feedTitlesTable reloadRowsAtIndexPaths:paths
                                     withRowAnimation:UITableViewRowAnimationFade];
@@ -1440,6 +1446,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.stillVisibleFeeds = [NSMutableDictionary dictionary];
     self.activeFeedLocations = [NSMutableDictionary dictionary];
     [self.rowHeights removeAllObjects];
+    [self resetCardLayoutCache];
     [self.folderTitleViews removeAllObjects];
     [self.imageCache removeAllObjects];
     self.updatedDictFeeds_ = nil;
@@ -3202,12 +3209,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     NSString *topFolder = [FeedListLayout topFolderOf:folderName];
     if (section + 1 < (NSInteger)folders.count &&
         [[FeedListLayout topFolderOf:folders[section + 1]] isEqualToString:topFolder]) return NO;
-    // A card with no heading showing (every site in it is hidden by the filter) has nothing to close.
-    for (NSInteger member = section; member > NewsBlurTopSectionAllStories; member--) {
-        if (![[FeedListLayout topFolderOf:folders[member]] isEqualToString:topFolder]) break;
-        if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) return YES;
-    }
-    return NO;
+    return [self cardCloserForSection:section] != nil;
 }
 
 // FeedsObjCViewController.m: the last row of a section that has any height (a collapsed folder's and a
@@ -3224,25 +3226,39 @@ static BOOL NBBoolPreferenceValue(id value) {
 // FeedsObjCViewController.m: Cards. What draws the rounded foot of the card that `section` belongs to: the last
 // thing showing in it. That is the last showing site of its last folder (FeedTableCell.m), or, when that folder
 // shows no sites, its heading (FolderTitleView.m; the row is NSNotFound), or, when the filter hides that folder
-// altogether, whatever shows last in the folder before it. Nil when nothing in the card is showing.
+// altogether, whatever shows last in the folder before it. Nil when nothing in the card is showing. Cached once
+// per top-level folder until resetCardLayoutCache clears it on folder, filter, row-height, or collapse changes.
 - (NSIndexPath *)cardCloserForSection:(NSInteger)section {
     NSArray *folders = appDelegate.dictFoldersArray;
     if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
         section <= NewsBlurTopSectionAllStories || section >= (NSInteger)folders.count) return nil;
     if (![FeedListLayout isUserFolder:folders[section]]) return nil;
     NSString *topFolder = [FeedListLayout topFolderOf:folders[section]];
+    id cached = self.cardClosers[topFolder];
+    if (cached != nil) {
+        return cached == [NSNull null] ? nil : (NSIndexPath *)cached;
+    }
     NSInteger last = section;
     while (last + 1 < (NSInteger)folders.count &&
            [[FeedListLayout topFolderOf:folders[last + 1]] isEqualToString:topFolder]) last++;
+    NSIndexPath *closer = nil;
     for (NSInteger member = last; member > NewsBlurTopSectionAllStories; member--) {
         if (![[FeedListLayout topFolderOf:folders[member]] isEqualToString:topFolder]) break;
         NSInteger row = [self lastShowingRowInSection:member];
-        if (row >= 0) return [NSIndexPath indexPathForRow:row inSection:member];
+        if (row >= 0) {
+            closer = [NSIndexPath indexPathForRow:row inSection:member];
+            break;
+        }
         if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) {
-            return [NSIndexPath indexPathForRow:NSNotFound inSection:member];
+            closer = [NSIndexPath indexPathForRow:NSNotFound inSection:member];
+            break;
         }
     }
-    return nil;
+    if (!self.cardClosers) {
+        self.cardClosers = [NSMutableDictionary dictionary];
+    }
+    self.cardClosers[topFolder] = closer ?: (id)[NSNull null];
+    return closer;
 }
 
 - (BOOL)headingClosesCardInSection:(NSInteger)section {
@@ -3250,13 +3266,46 @@ static BOOL NBBoolPreferenceValue(id value) {
     return closer != nil && closer.section == section && closer.row == NSNotFound;
 }
 
-// FeedsObjCViewController.m: Cards. The gap under a card, and the same gap over the first card, between it and
-// the rows above the folders.
+// FeedsObjCViewController.m: Cards. True when at least one user folder card in the contiguous block starting at
+// `startSection` is visible, avoiding an empty leading gap when filters hide every folder card.
+- (BOOL)hasVisibleFolderCardStartingAtSection:(NSInteger)startSection {
+    NSNumber *key = @(startSection);
+    NSNumber *cached = self.cardLeadingGaps[key];
+    if (cached != nil) {
+        return cached.boolValue;
+    }
+    NSArray *folders = appDelegate.dictFoldersArray;
+    BOOL visible = NO;
+    NSString *previousTop = nil;
+    for (NSInteger idx = startSection; idx < (NSInteger)folders.count; idx++) {
+        NSString *folderName = folders[idx];
+        if (![FeedListLayout isUserFolder:folderName]) break;
+        if (idx <= NewsBlurTopSectionAllStories) continue;
+        NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+        if ([topFolder isEqualToString:previousTop]) continue;
+        previousTop = topFolder;
+        if ([self cardCloserForSection:idx] != nil) {
+            visible = YES;
+            break;
+        }
+    }
+    if (!self.cardLeadingGaps) {
+        self.cardLeadingGaps = [NSMutableDictionary dictionary];
+    }
+    self.cardLeadingGaps[key] = @(visible);
+    return visible;
+}
+
+// FeedsObjCViewController.m: Cards. The gap under a card, and the same gap over the first visible card, between
+// it and the rows above the folders.
 - (BOOL)sectionEndsWithCardGap:(NSInteger)section {
     if ([self sectionClosesCard:section]) return YES;
     NSArray *folders = appDelegate.dictFoldersArray;
     if (![FeedListLayout isCards] || appDelegate.hasNoSites || section + 1 >= (NSInteger)folders.count) return NO;
-    return ![FeedListLayout isUserFolder:folders[section]] && [FeedListLayout isUserFolder:folders[section + 1]];
+    if ([FeedListLayout isUserFolder:folders[section]] || ![FeedListLayout isUserFolder:folders[section + 1]]) {
+        return NO;
+    }
+    return [self hasVisibleFolderCardStartingAtSection:section + 1];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -3268,8 +3317,14 @@ static BOOL NBBoolPreferenceValue(id value) {
     return [[FeedListCardFootView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(tableView.bounds), FeedListLayout.cardFootHeight)];
 }
 
+- (void)resetCardLayoutCache {
+    [self.cardClosers removeAllObjects];
+    [self.cardLeadingGaps removeAllObjects];
+}
+
 - (void)resetRowHeights {
     [self.rowHeights removeAllObjects];
+    [self resetCardLayoutCache];
 }
 
 - (void)reloadFeedTitlesTable {
@@ -4714,6 +4769,7 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)calculateFeedLocations {
     self.activeFeedLocations = [NSMutableDictionary dictionary];
     self.visibleFolders = [NSMutableDictionary dictionary];
+    [self resetCardLayoutCache];
     
     for (NSString *folderName in appDelegate.dictFoldersArray) {
         if ([folderName isEqualToString:@"river_global"]) continue;

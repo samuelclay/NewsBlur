@@ -447,18 +447,34 @@ static UIFont *textFont = nil;
         NSMutableParagraphStyle *lineStyle = [paragraphStyle mutableCopy];
         lineStyle.lineBreakMode = NSLineBreakByTruncatingTail;
         NSMutableDictionary *nameAttributes = [titleAttributes mutableCopy];
-        nameAttributes[NSParagraphStyleAttributeName] = lineStyle;
+        nameAttributes[NSParagraphStyleAttributeName] = twoLines ? paragraphStyle : lineStyle;
         BOOL lineHasStories = filteredCount > 0 && !cell.isInactive;
         UIFont *lineFont = [UIFont fontWithName:(lineHasStories ? @"WhitneySSm-Medium" : @"WhitneySSm-Book")
                                            size:round(font.pointSize * 0.86 * 2) / 2] ?: [UIFont systemFontOfSize:font.pointSize * 0.86];
         UIColor *lineColor = (isSidebar && isHighlighted) ? [UIColor colorWithWhite:1 alpha:0.88] :
             lineHasStories ? [FeedListLayout siteInkForSiteColor:(isPlainSite ? cell.siteColor : nil)] :
             [UIColorFromRGB(NEWSBLUR_BLACK_COLOR) colorWithAlphaComponent:0.5];
-        CGFloat nameHeight = ceil(font.lineHeight);
+        // FeedTableCell.m: allow up to two wrapped lines in Large when fl_lines is "two", matching
+        // FeedsObjCViewController.m calculateHeightForRowAtIndexPath:, and place the unread caption below.
+        CGFloat singleLineHeight = ceil(font.lineHeight);
+        CGFloat nameHeight = singleLineHeight;
+        NSStringDrawingOptions nameOptions = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine;
+        if (twoLines && titleWidth > 0 && cell.feedTitle.length > 0) {
+            CGFloat maxNameHeight = ceil(font.lineHeight * 2);
+            CGRect measured = [cell.feedTitle boundingRectWithSize:CGSizeMake(titleWidth, maxNameHeight)
+                                                           options:nameOptions
+                                                        attributes:nameAttributes
+                                                           context:nil];
+            nameHeight = MAX(singleLineHeight, MIN(maxNameHeight, ceil(measured.size.height)));
+        }
         CGFloat lineHeight = ceil(lineFont.lineHeight);
         CGFloat top = floor(CGRectGetMidY(r) - (nameHeight + lineHeight) / 2);
-        [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, top, titleWidth, nameHeight) within:r]
-                    withAttributes:nameAttributes];
+        CGRect nameRect = [self nb_directionalRect:CGRectMake(titleX, top, titleWidth, nameHeight) within:r];
+        if (twoLines) {
+            [cell.feedTitle drawWithRect:nameRect options:nameOptions attributes:nameAttributes context:nil];
+        } else {
+            [cell.feedTitle drawInRect:nameRect withAttributes:nameAttributes];
+        }
         [unreadLine drawInRect:[self nb_directionalRect:CGRectMake(titleX, top + nameHeight, titleWidth, lineHeight) within:r]
                 withAttributes:@{NSFontAttributeName: lineFont, NSForegroundColorAttributeName: lineColor,
                                  NSParagraphStyleAttributeName: lineStyle}];

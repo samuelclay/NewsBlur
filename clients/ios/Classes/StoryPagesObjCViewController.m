@@ -1381,24 +1381,27 @@
 
     UIView *loadedView = self.viewIfLoaded;
     if (!loadedView || loadedView.window == nil) {
-        self.navigationBarFadeAlpha = clampedAlpha;
+        // StoryPagesObjCViewController.m assigns the ivar directly inside the setter to avoid the reentry guard.
+        _navigationBarFadeAlpha = clampedAlpha;
         self.isUpdatingNavigationBarFade = NO;
+        [self updateUITestTraverseFadeProbe];
         return;
     }
 
     UINavigationController *navController = self.navigationController;
     if (!navController) {
-        self.navigationBarFadeAlpha = clampedAlpha;
+        _navigationBarFadeAlpha = clampedAlpha;
         self.isUpdatingNavigationBarFade = NO;
+        [self updateUITestTraverseFadeProbe];
         return;
     }
 
-    if (fabs(self.navigationBarFadeAlpha - clampedAlpha) < 0.001 &&
+    if (fabs(_navigationBarFadeAlpha - clampedAlpha) < 0.001 &&
         self.isNavigationBarFaded == (clampedAlpha < 0.05)) {
         self.isUpdatingNavigationBarFade = NO;
         return;
     }
-    self.navigationBarFadeAlpha = clampedAlpha;
+    _navigationBarFadeAlpha = clampedAlpha;
     navController.navigationBar.alpha = clampedAlpha;
     navController.navigationBar.userInteractionEnabled = clampedAlpha > 0.05;
 
@@ -1424,6 +1427,7 @@
     }
 
     self.isUpdatingNavigationBarFade = NO;
+    [self updateUITestTraverseFadeProbe];
 }
 
 #pragma mark - Custom Toolbar (Scroll-to-hide)
@@ -1445,6 +1449,7 @@
         [self updateStatusBarState];
         // StoryDetailObjCViewController.m already updates this gradient for content scrolling.
         [self.currentPage updateFeedTitleGradientPosition];
+        [self updateUITestTraverseFadeProbe];
     }
 
     // Keep adjacent pages in sync so there's no jump when swiping to them.
@@ -3567,10 +3572,13 @@
         return;
     }
 
-    self.uiTestTraverseFadeProbeView.accessibilityValue = [NSString stringWithFormat:@"alpha=%.3f accumulator=%.3f offset=%.1f",
+    // StoryPagesObjCViewController.m exposes both traversal fade and top-bar state as key=value tokens for UI tests.
+    self.uiTestTraverseFadeProbeView.accessibilityValue = [NSString stringWithFormat:@"alpha=%.3f accumulator=%.3f offset=%.1f toolbar=%.1f nav=%.3f",
                                                            self.traverseView.alpha,
                                                            self.traverseFadeAccumulator,
-                                                           self.currentPage.webView.scrollView.contentOffset.y];
+                                                           self.currentPage.webView.scrollView.contentOffset.y,
+                                                           self.toolbarScrollHandler ? self.toolbarScrollHandler.toolbarOffset : 0.0,
+                                                           self.navigationBarFadeAlpha];
 }
 
 - (void)setTextButton {
@@ -3816,9 +3824,11 @@
 }
 
 // StoryPagesObjCViewController.m swaps the style classes (ReaderAppearance.swift) on the stories that are
-// already loaded, so a choice on the Style screen shows without reloading them.
+// already loaded, so a choice on the Style screen shows without reloading them, and syncs lead images/controls
+// in storyDetailView.js when switching into or out of a lead-image header layout.
 - (void)applyReaderAppearance {
-    NSString *script = [ReaderAppearance storyBodyClassScript];
+    NSString *script = [NSString stringWithFormat:@"%@ if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
+                        [ReaderAppearance storyBodyClassScript]];
     for (StoryDetailViewController *page in @[self.currentPage ?: (id)NSNull.null, self.nextPage ?: (id)NSNull.null, self.previousPage ?: (id)NSNull.null]) {
         if (![page isKindOfClass:[StoryDetailObjCViewController class]]) continue;
         [page.webView evaluateJavaScript:script completionHandler:nil];

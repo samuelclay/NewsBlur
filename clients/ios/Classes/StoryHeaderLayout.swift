@@ -53,9 +53,11 @@ final class StoryHeaderLayout: NSObject {
         let lead = StoryHeaderLayout.leadImageURL(story: story)
         var attributes = ""
         if let lead {
-            // storyDetailView.js newsblurMarkLeadImage finds the story's own copy of the image by either address.
+            // storyDetailView.js newsblurMarkLeadImage finds the story's own copy of the image by either address,
+            // and uses data-lead-label as the localized fallback accessible name when the image has no alt text.
             style += "--sd-lead: url(&quot;\(escape(StoryHeaderLayout.cssURL(lead.drawn)))&quot;);"
             attributes += " data-lead=\"\(escape(lead.drawn))\" data-lead-source=\"\(escape(lead.named))\""
+                + " data-lead-label=\"\(escape(NBLocalization.text("Open lead image")))\""
         }
         if !style.isEmpty {
             attributes += " style=\"\(style)\""

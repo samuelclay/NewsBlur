@@ -1283,28 +1283,31 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         [(cell.isRead ? readColor : siteColor) setFill];
         [[UIBezierPath bezierPathWithOvalInRect:leadingRect(railX - 4.5, titleMiddle - 4.5, 9, 9)] fill];
 
-        NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
-        style.lineBreakMode = NSLineBreakByClipping;
-        style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
-        UIColor *bodyRead = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-        CGFloat readBlend = cell.isRead ? [ReaderAppearance readBlend] : 0;
-        UIColor *leadColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
-                                              withColor:bodyRead amount:readBlend];
-        UIColor *restColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead]
-                                              withColor:bodyRead amount:readBlend];
-        CGFloat leadSize = round(fontSize * 0.95 * 2) / 2;
-        UIFont *leadFont = [UIFont monospacedDigitSystemFontOfSize:leadSize weight:UIFontWeightBold];
-        UIFont *restFont = [UIFont monospacedDigitSystemFontOfSize:round(fontSize * 0.78 * 2) / 2 weight:UIFontWeightRegular];
-        NSString *lead = [StoryRowLayout clockLeadForTimestamp:cell.storyTimestamp];
-        NSString *rest = [StoryRowLayout clockRestForTimestamp:cell.storyTimestamp];
-        CGFloat clockY = titleMiddle - leadFont.lineHeight / 2;
-        [lead drawInRect:leadingRect(10, clockY, clockWidth, ceil(leadFont.lineHeight))
-          withAttributes:@{NSFontAttributeName: leadFont, NSForegroundColorAttributeName: leadColor,
-                           NSParagraphStyleAttributeName: style}];
-        if (rest.length) {
-            [rest drawInRect:leadingRect(10, clockY + ceil(leadFont.lineHeight), clockWidth, ceil(restFont.lineHeight))
-              withAttributes:@{NSFontAttributeName: restFont, NSForegroundColorAttributeName: restColor,
+        // FeedDetailTableCell.m: honor st_time for Dateline's clock while keeping the rail and bead visible.
+        if ([ReaderAppearance isOn:@"st_time"]) {
+            NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+            style.lineBreakMode = NSLineBreakByClipping;
+            style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
+            UIColor *bodyRead = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
+            CGFloat readBlend = cell.isRead ? [ReaderAppearance readBlend] : 0;
+            UIColor *leadColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
+                                                  withColor:bodyRead amount:readBlend];
+            UIColor *restColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead]
+                                                  withColor:bodyRead amount:readBlend];
+            CGFloat leadSize = round(fontSize * 0.95 * 2) / 2;
+            UIFont *leadFont = [UIFont monospacedDigitSystemFontOfSize:leadSize weight:UIFontWeightBold];
+            UIFont *restFont = [UIFont monospacedDigitSystemFontOfSize:round(fontSize * 0.78 * 2) / 2 weight:UIFontWeightRegular];
+            NSString *lead = [StoryRowLayout clockLeadForTimestamp:cell.storyTimestamp];
+            NSString *rest = [StoryRowLayout clockRestForTimestamp:cell.storyTimestamp];
+            CGFloat clockY = titleMiddle - leadFont.lineHeight / 2;
+            [lead drawInRect:leadingRect(10, clockY, clockWidth, ceil(leadFont.lineHeight))
+              withAttributes:@{NSFontAttributeName: leadFont, NSForegroundColorAttributeName: leadColor,
                                NSParagraphStyleAttributeName: style}];
+            if (rest.length) {
+                [rest drawInRect:leadingRect(10, clockY + ceil(leadFont.lineHeight), clockWidth, ceil(restFont.lineHeight))
+                  withAttributes:@{NSFontAttributeName: restFont, NSForegroundColorAttributeName: restColor,
+                                   NSParagraphStyleAttributeName: style}];
+            }
         }
     } else if ([rowLayout isEqualToString:@"index"]) {
         NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];

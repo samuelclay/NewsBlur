@@ -64,6 +64,34 @@ final class Test_ReaderAppearance: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("fl_folders"), "caps")
         XCTAssertEqual(ReaderAppearance.value("fl_fweight"), weight)
     }
+
+    // ReaderAppearanceTests.swift: switching out of text-only minimal restores an image preview on every stacked story-title preset.
+    func test_everyStackedStoryTitlePresetShowsAnImagePreview() {
+        let defaults = UserDefaults.standard
+        let titleKeys = ReaderAppearance.presetKeys(for: .titles)
+        let savedTitles = Dictionary(uniqueKeysWithValues: titleKeys.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in titleKeys {
+                if let value = savedTitles[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        for preset in ReaderAppearance.presets(for: .titles) {
+            ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+            XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+
+            ReaderAppearance.applyPreset(named: preset.name, area: .titles)
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, preset.name)
+            if preset.name == "minimal" {
+                XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+            } else {
+                XCTAssertNotEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none",
+                                  "\(preset.name) should show an image preview")
+            }
+        }
+    }
 }
 
 /// ReaderAppearanceTests.swift: the Story header layouts, their presets and the pieces they draw
@@ -189,6 +217,173 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
         XCTAssertTrue(header.contains("NB-header NB-has-lead"))
         XCTAssertTrue(header.contains("--sd-lead: url(&quot;https://secure.example/lead&quot;)"), header)
+        XCTAssertTrue(header.contains("data-lead-label=\"Open lead image\""), header)
         XCTAssertFalse(header.contains("url(&quot;http://example.com/lead.jpg"), header)
+    }
+}
+
+/// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
+@MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
+    private let keys = ["st_row", "st_time", "st_dot", "st_bar", "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
+    private var saved: [String: Any] = [:]
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        saved = [:]
+        for key in keys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+    }
+
+    override func tearDown() {
+        let defaults = UserDefaults.standard
+        for key in keys {
+            if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
+        super.tearDown()
+    }
+
+    func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
+        UserDefaults.standard.set("dateline", forKey: "st_row")
+        UserDefaults.standard.set("off", forKey: "st_dot")
+        UserDefaults.standard.set("none", forKey: "st_bar")
+        let size = CGSize(width: 340, height: 72)
+
+        func makeCell() -> FeedDetailTableCell {
+            let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
+            cell.frame = CGRect(origin: .zero, size: size)
+            cell.storyTitle = "Dateline title"
+            cell.storyAuthor = "Reporter"
+            cell.storyTimestamp = 1_800_000_000
+            cell.siteTitle = "Example"
+            cell.feedColorBar = .systemBlue
+            cell.feedColorBarTopBorder = .systemBlue
+            cell.storyTextLayoutCache = StoryTextLayoutCache()
+            cell.isRead = false
+            cell.layoutIfNeeded()
+            return cell
+        }
+
+        func renderDateline(time: String) -> (image: UIImage, fontSize: CGFloat) {
+            UserDefaults.standard.set(time, forKey: "st_time")
+            let cell = makeCell()
+            let descriptor = cell.perform(NSSelectorFromString("fontDescriptorUsingPreferredSize:"),
+                                          with: UIFont.TextStyle.caption1)?.takeUnretainedValue() as? UIFontDescriptor
+            let fontSize = descriptor?.pointSize ?? UIFontDescriptor.preferredFontDescriptor(withTextStyle: .caption1).pointSize
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                ThemeManager.shared.storyListBackgroundColor.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+                cell.layer.render(in: ctx.cgContext)
+            }
+            return (image, fontSize)
+        }
+
+        let withTime = renderDateline(time: "on")
+        let withoutTime = renderDateline(time: "off")
+        let railX = Int(StoryRowLayout.leadingWidth(fontSize: withoutTime.fontSize) + 6)
+        let clockRect = CGRect(x: 8, y: 4, width: max(1, railX - 18), height: Int(size.height) - 8)
+        let railRect = CGRect(x: max(0, railX - 6), y: 4, width: 12, height: Int(size.height) - 8)
+
+        XCTAssertGreaterThan(nonBackgroundInkCount(in: withTime.image, rect: clockRect), 10,
+                             "Dateline with st_time=on should draw clock ink in the leading column")
+        XCTAssertEqual(nonBackgroundInkCount(in: withoutTime.image, rect: clockRect), 0,
+                       "Dateline with st_time=off must not draw the clock")
+        XCTAssertGreaterThan(nonBackgroundInkCount(in: withoutTime.image, rect: railRect), 20,
+                             "Dateline with st_time=off must keep the rail and bead visible")
+    }
+
+    func test_largeFeedLayoutWrapsLongTitleToTwoLinesWhenEnabled() throws {
+        UserDefaults.standard.set("large", forKey: "fl_list")
+        UserDefaults.standard.set("hidden", forKey: "fl_counts")
+        UserDefaults.standard.set("off", forKey: "fl_favicons")
+        let size = CGSize(width: 240, height: 80)
+
+        func renderLargeCell(title: String, lines: String) -> UIImage {
+            UserDefaults.standard.set(lines, forKey: "fl_lines")
+            let app = NewsBlurAppDelegate()
+            let cell = FeedTableCell(style: .default, reuseIdentifier: "FeedCell")
+            cell.appDelegate = app
+            cell.frame = CGRect(origin: .zero, size: size)
+            cell.feedTitle = title
+            cell.neutralCount = 5
+            cell.siteColor = .systemBlue
+            cell.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                cell.layer.render(in: ctx.cgContext)
+            }
+        }
+
+        let textRect = CGRect(x: 8, y: 2, width: 210, height: 76)
+        let longTitle = "A Remarkably Long Publication Title That Must Wrap Across Two Lines"
+        let oneLineSpan = verticalInkSpan(in: renderLargeCell(title: longTitle, lines: "one"), rect: textRect)
+        let twoLineSpan = verticalInkSpan(in: renderLargeCell(title: longTitle, lines: "two"), rect: textRect)
+        XCTAssertGreaterThan(twoLineSpan - oneLineSpan, 8,
+                             "Large layout with fl_lines=two must wrap long feed names and place the unread caption below (one=\(oneLineSpan), two=\(twoLineSpan))")
+
+        let shortOne = verticalInkSpan(in: renderLargeCell(title: "Blog", lines: "one"), rect: textRect)
+        let shortTwo = verticalInkSpan(in: renderLargeCell(title: "Blog", lines: "two"), rect: textRect)
+        XCTAssertEqual(shortOne, shortTwo, accuracy: 2)
+    }
+
+    private func rgbaPixels(from image: UIImage) -> (bytes: [UInt8], width: Int, height: Int) {
+        guard let cg = image.cgImage else { return ([], 0, 0) }
+        let width = cg.width
+        let height = cg.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8,
+                                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return (bytes, width, height)
+    }
+
+    private func isDifferentPixel(_ bytes: [UInt8], offset: Int, bg: (Int, Int, Int)) -> Bool {
+        abs(Int(bytes[offset]) - bg.0) + abs(Int(bytes[offset + 1]) - bg.1) + abs(Int(bytes[offset + 2]) - bg.2) > 24
+    }
+
+    private func nonBackgroundInkCount(in image: UIImage, rect: CGRect) -> Int {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return 0 }
+        let bgOffset = (min(height - 1, 2) * width + min(width - 1, 2)) * 4
+        let bg = (Int(bytes[bgOffset]), Int(bytes[bgOffset + 1]), Int(bytes[bgOffset + 2]))
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var count = 0
+        for y in minY..<maxY {
+            for x in minX..<maxX where isDifferentPixel(bytes, offset: (y * width + x) * 4, bg: bg) {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    private func verticalInkSpan(in image: UIImage, rect: CGRect) -> Double {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return 0 }
+        let bgOffset = (min(height - 1, 2) * width + min(width - 1, 2)) * 4
+        let bg = (Int(bytes[bgOffset]), Int(bytes[bgOffset + 1]), Int(bytes[bgOffset + 2]))
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var firstY: Int?
+        var lastY: Int?
+        for y in minY..<maxY {
+            for x in minX..<maxX where isDifferentPixel(bytes, offset: (y * width + x) * 4, bg: bg) {
+                if firstY == nil { firstY = y }
+                lastY = y
+                break
+            }
+        }
+        guard let firstY, let lastY else { return 0 }
+        return Double(lastY - firstY + 1)
     }
 }

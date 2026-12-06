@@ -2899,6 +2899,9 @@ body.NB-iphone {
 .NB-feed-story-lead {
     background: var(--sd-fill) var(--sd-lead) center / cover no-repeat;
 }
+.NB-feed-story-lead[role="button"] {
+    cursor: pointer;
+}
 
 /* Every layout but Standard: the header's padding and ground move to .NB-header-inner, and the room the title
  * kept for the site's bar over the story (StoryDetailObjCViewController.m drawFeedGradient) goes with the bar. */
@@ -3103,11 +3106,33 @@ body.NB-sd-header-cover .NB-header-inner {
 body.NB-sd-header-cover .NB-header-inner > * {
     width: 100%;
 }
+/* storyDetailView.css: in Cover the lead backdrop is an independent sibling control behind title/links so
+ * VoiceOver can activate the image without swallowing nested links, and the permalink stays inline so taps
+ * to the right of a short headline hit the photo rather than navigating. */
+body.NB-sd-header-cover .NB-has-lead .NB-header-inner > :not(.NB-feed-story-lead-inside) {
+    position: relative;
+    z-index: 1;
+}
+body.NB-sd-header-cover .NB-has-lead .NB-feed-story-lead-inside {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    background: none;
+}
 body.NB-sd-header-cover .NB-feed-story-preface {
     margin-bottom: 10px;
 }
 body.NB-sd-header-cover .NB-story-title {
     text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+body.NB-sd-header-cover .NB-story-permalink {
+    display: inline;
 }
 
 /* ---- Tinted: the header washed in the site's color under a solid rule of it. ---- */

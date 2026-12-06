@@ -2293,16 +2293,47 @@ final class ReaderUITests: XCTestCase {
         launch(on: "reader-story-swift-1")
         let story = app.webViews.firstMatch
         XCTAssertTrue(story.waitForExistence(timeout: 10))
+        // ReaderUITests.swift also checks the top toolbar across scroll-down, blank-tap reveal, and re-scroll.
+        let backButton = app.buttons["story-reader-back"]
+        let usesCustomToolbar = backButton.waitForExistence(timeout: 3)
+        let restBackMinY = usesCustomToolbar ? backButton.frame.minY : 0
 
         dragUp(on: story, distance: 200)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 >= 43.0 },
+                          "Scrolling down should hide the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 <= restBackMinY - 40.0 },
+                          "Scrolling down should translate the top toolbar upward; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 < 0.05 },
+                          "Scrolling down should fade out the top navigation bar")
+        }
         attachScreenshot(named: "traversal-hidden-after-downward-scroll")
         story.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 < 1.0 },
+                          "A blank tap should restore the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 >= restBackMinY - 1.0 },
+                          "A blank tap should return the top toolbar to its resting frame; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 > 0.99 },
+                          "A blank tap should restore the top navigation bar")
+        }
         attachScreenshot(named: "traversal-revealed-by-blank-tap")
 
         dragUp(on: story, distance: 150)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 >= 43.0 },
+                          "Scrolling down again should hide the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 <= restBackMinY - 40.0 },
+                          "Scrolling down again should translate the top toolbar upward; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 < 0.05 },
+                          "Scrolling down again should fade out the top navigation bar")
+        }
         let start = story.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
         let peek = start.withOffset(CGVector(dx: -40, dy: 0))
         start.press(forDuration: 0.2, thenDragTo: peek,
@@ -2554,18 +2585,23 @@ final class ReaderUITests: XCTestCase {
         app.staticTexts["story-traverse-fade-state"].firstMatch
     }
 
-    private func traverseFadeAlpha(from element: XCUIElement? = nil) -> Double? {
+    private func traverseProbeMetric(_ key: String, from element: XCUIElement? = nil) -> Double? {
         let fadeElement = element ?? traverseFadeProbe()
         guard let value = fadeElement.value as? String else {
             return nil
         }
 
+        let prefix = "\(key)="
         return value.split(separator: " ")
-            .first { $0.hasPrefix("alpha=") }
-            .flatMap { Double($0.dropFirst("alpha=".count)) }
+            .first { $0.hasPrefix(prefix) }
+            .flatMap { Double($0.dropFirst(prefix.count)) }
     }
 
-    private func waitForTraverseFadeAlpha(_ isExpectedAlpha: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
+    private func traverseFadeAlpha(from element: XCUIElement? = nil) -> Double? {
+        traverseProbeMetric("alpha", from: element)
+    }
+
+    private func waitForTraverseProbeMetric(_ key: String, matching isExpected: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
         let fadeProbe = traverseFadeProbe()
         guard fadeProbe.waitForExistence(timeout: timeout) else {
             return false
@@ -2573,13 +2609,28 @@ final class ReaderUITests: XCTestCase {
 
         let predicate = NSPredicate { object, _ in
             guard let element = object as? XCUIElement,
-                  let alpha = self.traverseFadeAlpha(from: element) else {
+                  let metric = self.traverseProbeMetric(key, from: element) else {
                 return false
             }
 
-            return isExpectedAlpha(alpha)
+            return isExpected(metric)
         }
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: fadeProbe)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    private func waitForTraverseFadeAlpha(_ isExpectedAlpha: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
+        waitForTraverseProbeMetric("alpha", matching: isExpectedAlpha, timeout: timeout)
+    }
+
+    private func waitForElementMinY(_ element: XCUIElement, matching isExpected: @escaping (CGFloat) -> Bool, timeout: TimeInterval = 5) -> Bool {
+        let predicate = NSPredicate { object, _ in
+            guard let target = object as? XCUIElement, target.exists else {
+                return false
+            }
+            return isExpected(target.frame.minY)
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 

@@ -1824,8 +1824,8 @@
                              "%@"
                              "%@"
                              "%@"
-                             "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\"></div>"
-                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\"></div></div>",
+                             "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\" aria-hidden=\"true\"></div>"
+                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\" aria-hidden=\"true\"></div></div>",
                              layout.headerClass,
                              layout.headerAttributes,
                              layout.band,
@@ -4233,9 +4233,11 @@
     }
     self.lastWidthClassKey = widthClassKey;
 
+    // StoryDetailObjCViewController.m refreshes lead image state whenever body layout classes are rewritten.
     NSString *jsString = [[NSString alloc] initWithFormat:
                           @"var w = %li;"
                           "if (document.body) { document.body.className = '%@ %@ %@ %@ NB-width-' + w; }"
+                          "if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }"
                           "var viewport = document.getElementById('viewport');"
                           "if (viewport) { viewport.setAttribute('content', 'width=%li, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'); }",
                           (long)contentWidth,
