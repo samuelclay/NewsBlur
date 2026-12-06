@@ -56,7 +56,8 @@ function newsblurImageRect(token, load_id) {
     if (!load || load.content !== load_id) return null;
     var image = document.querySelector('img[data-newsblur-image-token="' + token + '"]');
     if (!image) return null;
-    var rect = image.getBoundingClientRect();
+    // An image opened from the header's lead is hidden in the text, so it grows from where the header drew it.
+    var rect = (image.newsblur_lead_area || image).getBoundingClientRect();
     return {x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height,
             viewportWidth: window.innerWidth};
 }
@@ -66,10 +67,28 @@ function newsblurIsStoryImage(image) {
         image.complete && image.naturalWidth > 1 && image.naturalHeight > 1;
 }
 
-function newsblurOpenImage(image, accessibility_activation, show_actions) {
+// storyDetailView.js: a Header layout that draws the story's lead image (Cover, Front Page, Card, Longform in
+// storyDetailView.css) hides the story's own copy of it, so a tap on the header's image opens that copy. In
+// Cover the image is the header's whole ground; a tap on a link or tag there is still that link's or tag's.
+function newsblurLeadImageAt(target) {
+    if (!target || !target.closest) return null;
+    var header = target.closest('.NB-header[data-lead]');
+    if (!header) return null;
+    var area = target.closest('.NB-feed-story-lead');
+    if (!area) {
+        if (!document.body.classList.contains('NB-sd-header-cover')) return null;
+        if (target.closest('a,button,[role="button"],.NB-story-tag,.NB-feed-story-tag')) return null;
+        area = header.querySelector('.NB-header-inner') || header;
+    }
+    var copy = document.querySelector('.NB-story img[data-nb-lead-copy]');
+    return copy ? {image: copy, area: area} : null;
+}
+
+function newsblurOpenImage(image, accessibility_activation, show_actions, lead_area) {
     var bridge = window.webkit && window.webkit.messageHandlers.newsblurStoryImage;
     var load = document.querySelector('meta[name="newsblur-story-load"]');
     if (!bridge || !load || !newsblurIsStoryImage(image)) return false;
+    image.newsblur_lead_area = lead_area || null;
     var token = image.getAttribute('data-newsblur-image-token');
     if (!token) {
         token = String(++newsblur_image_sequence);
@@ -90,9 +109,11 @@ function newsblurOpenImage(image, accessibility_activation, show_actions) {
 
 function newsblurOpenImageAt(x, y, offset_x, offset_y, view_width, show_actions) {
     var scale = window.innerWidth / view_width;
-    return newsblurOpenImage(document.elementFromPoint(
-        (x + offset_x) * scale - window.scrollX,
-        (y + offset_y) * scale - window.scrollY), false, show_actions);
+    var target = document.elementFromPoint((x + offset_x) * scale - window.scrollX,
+                                           (y + offset_y) * scale - window.scrollY);
+    var lead = newsblurLeadImageAt(target);
+    if (lead) return newsblurOpenImage(lead.image, false, show_actions, lead.area);
+    return newsblurOpenImage(target, false, show_actions);
 }
 
 document.addEventListener('click', function(event) {
@@ -207,6 +228,16 @@ function newsblurMarkLeadImage() {
         }
         return;
     }
+    // The lead is not among the story's own images (it came from the feed's list of them), so a copy is
+    // kept out of sight for a tap on the header's image to open.
+    var story = document.querySelector('#NB-story');
+    if (!story || story.querySelector('img[data-nb-lead-copy]')) return;
+    var copy = document.createElement('img');
+    copy.setAttribute('data-nb-lead-copy', '1');
+    copy.setAttribute('alt', '');
+    copy.style.display = 'none';
+    copy.src = lead;
+    story.appendChild(copy);
 }
 
 function setImage(img) {

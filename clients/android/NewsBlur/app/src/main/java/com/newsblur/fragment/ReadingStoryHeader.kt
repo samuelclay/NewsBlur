@@ -97,6 +97,9 @@ class ReadingStoryHeader(
     /** Told when a lead image arrives or fails, so the story's page can leave its copy out or bring it back. */
     var onLeadChanged: (() -> Unit)? = null
 
+    /** A tap on the lead image the header draws, with the image's address (ReadingItemFragment.kt opens it). */
+    var onLeadTapped: ((View, String) -> Unit)? = null
+
     init {
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
             view.onLoaded = { loaded -> onLeadLoaded(view, loaded) }
@@ -880,6 +883,9 @@ class ReadingStoryHeader(
                 else -> Unit
             }
             view.visibility = View.VISIBLE
+            // The story's own copy of this image is hidden, so the header's is the one to tap. In Cover the
+            // image lies under the title and byline, and a tap anywhere they do not claim reaches it.
+            view.setOnClickListener { onLeadTapped?.invoke(view, url) }
             if (view.getTag(R.id.story_header_lead_url) != url) {
                 view.setTag(R.id.story_header_lead_url, url)
                 view.setImageDrawable(null)

@@ -31,6 +31,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "mouseenter .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseenter_feed_manage_icon",
         "mouseleave .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseleave_feed_manage_icon",
         "click .NB-feed-story-header-title": "open_feed",
+        "click .NB-feed-story-lead": "open_lead_image",
+        "click .NB-feed-story-header-info": "open_cover_image",
         "click .NB-feed-story-tag": "save_classifier",
         "click .NB-feed-story-author": "save_classifier",
         "click .NB-feed-story-url": "save_url_classifier",
@@ -351,6 +353,24 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-content img').filter(function () {
             return this.getAttribute('src') == lead;
         }).first().addClass('NB-feed-story-lead-copy');
+    },
+
+    // story_detail_view.js: a Header layout that draws the lead image hides the story's own copy of it
+    // (css/reader/story_detail/headers.css), so a click on the header's image opens the image itself.
+    open_lead_image: function (e) {
+        var lead = this.model.image_url(0);
+        if (!lead) return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.open(lead, '_blank', 'noopener');
+    },
+
+    // story_detail_view.js: in Cover the image is the header's whole ground, so a click anywhere on it
+    // that is not the title, the site, the author or a tag opens the image.
+    open_cover_image: function (e) {
+        if (!$('body').hasClass('NB-sd-header-cover')) return;
+        if ($(e.target).closest('a, .NB-feed-story-author, .NB-feed-story-tag, .NB-feed-story-header-title, .NB-feed-story-manage-icon, .NB-feed-story-sentiment, .NB-feed-story-show-changes').length) return;
+        this.open_lead_image(e);
     },
 
     get_url_match: function () {

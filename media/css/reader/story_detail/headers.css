@@ -226,6 +226,12 @@ body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-hea
     display: none;
 }
 
+/* The header's image opens when clicked (views/story_detail_view.js open_lead_image). */
+body .NB-feed-story .NB-feed-story-lead,
+body.NB-sd-header-cover .NB-feed-story .NB-has-lead .NB-feed-story-header-info {
+    cursor: zoom-in;
+}
+
 /* White text, for a header on an image or a dark or site colored ground. */
 body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
     --sd-tag-plain-ink: rgba(255, 255, 255, 0.88);

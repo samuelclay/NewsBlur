@@ -445,6 +445,7 @@ class ReadingItemFragment :
         storyHeader ?: ReadingStoryHeader(binding, readerAppearance, prefsRepo.getResolvedTheme(requireContext()), clusterThumbnailLoader).also {
             // The story's page shows its own copy of the lead image again if the header could not draw it.
             it.onLeadChanged = ::applyStoryBodyClasses
+            it.onLeadTapped = ::openLeadImage
             storyHeader = it
         }
 
@@ -2896,6 +2897,70 @@ class ReadingItemFragment :
             }
         }.getOrNull()
 
+        presentStoryImage(host, source, preview, origin) { finish ->
+            if (readingWebview !== webview || view == null || source.generation != webview.documentGeneration) {
+                finish(null)
+            } else {
+                webview.evaluateJavascript("NB_story_image_rect('${source.token}', ${source.generation});") { result ->
+                    finish(storyImageReturnRect(webview, source, visible, result))
+                }
+            }
+        }
+    }
+
+    /**
+     * ReadingItemFragment.kt: a tap on the lead image a header layout draws (ReadingStoryHeader.kt) opens it in the
+     * photo viewer, as a tap on the story's own copy would. The header hides that copy, so the photo grows from,
+     * and returns to, the header's image.
+     */
+    private fun openLeadImage(leadView: View, url: String) {
+        val host = activity ?: return
+        val webview = readingWebview ?: return
+        if (view == null || !isResumed || storyImageViewer != null || host.isFinishing) return
+        if (android.os.SystemClock.uptimeMillis() - storyImageHostLaunchedAt < STORY_IMAGE_HOST_LAUNCH_GUARD_MS) return
+        if (leadView.width <= 0 || leadView.height <= 0) return
+        fun screenRect(): android.graphics.RectF? {
+            val visible = android.graphics.Rect()
+            if (!leadView.isShown || !leadView.getGlobalVisibleRect(visible)) return null
+            val location = IntArray(2)
+            leadView.getLocationOnScreen(location)
+            return android.graphics.RectF(location[0].toFloat(), location[1].toFloat(),
+                (location[0] + leadView.width).toFloat(), (location[1] + leadView.height).toFloat())
+        }
+        val origin = screenRect() ?: return
+        val source = com.newsblur.image.StoryImageSource(
+            generation = webview.documentGeneration,
+            token = "lead",
+            url = url,
+            title = "",
+            naturalWidth = leadView.width.toFloat(),
+            naturalHeight = leadView.height.toFloat(),
+            x = 0f,
+            y = 0f,
+            width = leadView.width.toFloat(),
+            height = leadView.height.toFloat(),
+            viewportWidth = leadView.width.toFloat(),
+        )
+        val previewScale = minOf(1f, 1024f / maxOf(leadView.width, leadView.height))
+        val preview = runCatching {
+            android.graphics.Bitmap.createBitmap(maxOf(1, (leadView.width * previewScale).toInt()),
+                maxOf(1, (leadView.height * previewScale).toInt()), android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.scale(previewScale, previewScale)
+                leadView.draw(canvas)
+            }
+        }.getOrNull()
+        presentStoryImage(host, source, preview, origin) { finish -> finish(if (view == null) null else screenRect()) }
+    }
+
+    // ReadingItemFragment.kt shows the photo viewer for a story's image or its header's lead image.
+    private fun presentStoryImage(
+        host: android.app.Activity,
+        source: com.newsblur.image.StoryImageSource,
+        preview: android.graphics.Bitmap?,
+        origin: android.graphics.RectF,
+        returnRect: ((android.graphics.RectF?) -> Unit) -> Unit,
+    ) {
         // ReadingItemFragment.kt builds the viewer against whichever activity hosts its window.
         fun createViewer(
             viewerActivity: android.app.Activity,
@@ -2908,15 +2973,7 @@ class ReadingItemFragment :
             storyImageCache,
             imageViewerClient,
             prefsRepo = prefsRepo,
-            returnRect = { finish ->
-                if (readingWebview !== webview || view == null || source.generation != webview.documentGeneration) {
-                    finish(null)
-                } else {
-                    webview.evaluateJavascript("NB_story_image_rect('${source.token}', ${source.generation});") { result ->
-                        finish(storyImageReturnRect(webview, source, visible, result))
-                    }
-                }
-            },
+            returnRect = returnRect,
             onClosed = onClosed,
             // A linked photo's Open Link goes where tapping the photo's link in the story would.
             onOpenLink = { link -> context?.let { UIUtils.handleUri(it, prefsRepo, Uri.parse(link)) } },
