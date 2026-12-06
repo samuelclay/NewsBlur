@@ -589,8 +589,8 @@ class Test_TeamActivityText {
         assertEquals(TeamReorganizeNote(1143, null, lost = true), olderLost.reorganizeAsked(1144).reorganizeSent(1144).reorganizeNote(1143))
     }
 
-    // Test_TeamActivityText.kt: and, with two Undos whose answers were lost, a read that shows one went through drops
-    // the other's note too, so the other can no longer be settled when a read shows it.
+    // Test_TeamActivityText.kt: with two Undos whose answers were lost, a read that shows one went through settles that
+    // one's note and leaves the other's, so the other can still be settled when a read shows it.
     @Test
     fun test_a_read_that_shows_one_of_two_lost_undos_went_through_settles_that_ones_note_and_leaves_the_others() {
         val manager = team("manager")

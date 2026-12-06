@@ -35,6 +35,7 @@ import com.newsblur.preference.ListenPrefKeys
 import com.newsblur.preference.ListenPreferences
 import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.AppIconAppearanceMode
@@ -92,6 +93,8 @@ class SettingsFragment : Fragment() {
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
+            // NotificationDevice.kt reports a permission refused once asked as denied, and one never asked as not_asked.
+            NotificationDevice.markPermissionAsked(requireContext())
             if (!isGranted) {
                 Toast
                     .makeText(requireContext(), R.string.notification_permissions_context, Toast.LENGTH_SHORT)

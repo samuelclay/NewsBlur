@@ -89,6 +89,13 @@ class NotificationsActivity :
         updateNotificationsOffBanner()
     }
 
+    override fun onFrequencyChosen(
+        feed: Feed,
+        frequency: String,
+    ) {
+        viewModel.updateFeed(this, feed, frequency)
+    }
+
     override fun onAndroidNotificationsEnabled() {
         DeviceNotifications.turnOn(this, prefsRepo)
         updateNotificationsOffBanner()

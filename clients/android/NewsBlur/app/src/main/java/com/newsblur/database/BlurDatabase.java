@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 16;
+	static final int VERSION = 17;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -181,6 +181,14 @@ public class BlurDatabase extends SQLiteOpenHelper {
             // table as it is now: one that was there, or one the repair above made. The column is there by now: added
             // above, or made with the table.
             db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
+        }
+        if (previousVersion < 17 && nextVersion >= 17 && existing.contains(DatabaseConstants.FEED_TABLE) &&
+                !hasColumn(db, DatabaseConstants.FEED_TABLE, DatabaseConstants.FEED_NOTIFICATION_FREQUENCY)) {
+            // BlurDatabase.java: how often a site's notifications come, beside its notification setting (Feed.java).
+            // Cached feeds keep their rows, with none until the next feed list fills it in. A table a repair above
+            // already made at the latest schema has the column.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.FEED_NOTIFICATION_FREQUENCY + " TEXT");
         }
     }
 

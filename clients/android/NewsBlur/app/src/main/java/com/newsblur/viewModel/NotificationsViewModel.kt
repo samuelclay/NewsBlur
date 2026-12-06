@@ -32,12 +32,14 @@ class NotificationsViewModel
             loadFeeds()
         }
 
+        /** Saves the feed's notification setting; chosenFrequency only when the reader chose How often (NotificationFrequency.kt). */
         fun updateFeed(
             context: Context,
             feed: Feed,
+            chosenFrequency: String? = null,
         ) {
             viewModelScope.launch(Dispatchers.IO) {
-                feedUtils.updateFeedNotifications(context, feed)
+                feedUtils.updateFeedNotifications(context, feed, chosenFrequency)
             }
         }
 

@@ -53,6 +53,8 @@ public class DatabaseConstants {
 	public static final String FEED_NEGATIVE_COUNT = "ng";
     public static final String FEED_NOTIFICATION_TYPES = "notification_types";
     public static final String FEED_NOTIFICATION_FILTER = "notification_filter";
+    // DatabaseConstants.java: how often the site's notifications come (Feed.java), added in BlurDatabase.java version 17.
+    public static final String FEED_NOTIFICATION_FREQUENCY = "notification_frequency";
     public static final String FEED_FETCH_PENDING = "fetch_pending";
     // BlurDatabase.java version 12 added stories_last_month for the trainer's AI cost estimates. Those are
     // gone and nothing fills it now, but the column stays so existing databases need no migration.
@@ -227,6 +229,7 @@ public class DatabaseConstants {
 		FEED_UPDATED_SECONDS + INTEGER + ", " +
         FEED_NOTIFICATION_TYPES + TEXT + ", " +
         FEED_NOTIFICATION_FILTER + TEXT + ", " +
+        FEED_NOTIFICATION_FREQUENCY + TEXT + ", " +
         FEED_FETCH_PENDING + TEXT + ", " +
         FEED_STORIES_LAST_MONTH + INTEGER +
 		")";

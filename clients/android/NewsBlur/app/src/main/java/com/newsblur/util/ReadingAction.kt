@@ -169,6 +169,8 @@ sealed interface ReadingAction : Serializable {
         val feedId: String? = null,
         val notifyTypes: List<String> = emptyList(),
         val notifyFilter: String? = null,
+        // ReadingAction.kt: how often, only when the reader chose it (NotificationFrequency.kt); null leaves it as stored.
+        val notifyFrequency: String? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
     ) : ReadingAction
@@ -387,7 +389,7 @@ suspend fun ReadingAction.doRemote(
             result = feedApi.setFeedMute(feedId, false)
 
         is ReadingAction.SetNotify ->
-            result = feedApi.updateFeedNotifications(feedId, notifyTypes, notifyFilter)
+            result = feedApi.updateFeedNotifications(feedId, notifyTypes, notifyFilter, notifyFrequency)
 
         is ReadingAction.InstaFetch -> {
             result = feedApi.instaFetch(feedId)

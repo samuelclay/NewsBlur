@@ -23,6 +23,7 @@ import com.newsblur.domain.UserDetails
 import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
 import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.SubscriptionSyncService
@@ -217,6 +218,9 @@ class PrefsRepo(
         context: Context,
         dbHelper: BlurDatabaseHelper,
     ) {
+        // NotificationDevice.kt forgets this install as the account signing out, so it is built before the login goes.
+        NotificationDevice.from(context).forgetOnSignOut()
+
         // PrefsRepo.kt stops Listen first so the signed-out account's story stops playing and its notification goes.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()

@@ -1110,6 +1110,25 @@ people together to talk about the world.</string>
     <string name="notification_android">Android</string>
     <string name="no_feed_notifications">No feed notifications</string>
     <string name="notifications_device_off">Notifications are off on this device. Sites set to notify on Android stay silent here until you turn them on.</string>
+    <!-- How often a site's notifications come (activity/NotificationsAdapter.kt, util/NotificationFrequency.kt), the
+         same words as the web and iOS: the first new story of a quiet window comes at once, and the stories after it
+         come as one summary when the window ends. Under the choice, one sentence says what it means; Immediately has
+         none. -->
+    <string name="notification_frequency_label">How often</string>
+    <string name="notification_frequency_immediately">Immediately</string>
+    <string name="notification_frequency_hour_1">Every hour</string>
+    <string name="notification_frequency_hour_6">Every 6 hours</string>
+    <string name="notification_frequency_hour_12">Every 12 hours</string>
+    <string name="notification_frequency_hour_24">Every day</string>
+    <string name="notification_frequency_hour_1_note">The first new story arrives at once, then one summary an hour.</string>
+    <string name="notification_frequency_hour_6_note">The first new story arrives at once, then one summary every 6 hours.</string>
+    <string name="notification_frequency_hour_12_note">The first new story arrives at once, then one summary every 12 hours.</string>
+    <string name="notification_frequency_hour_24_note">The first new story arrives at once, then one summary a day.</string>
+    <!-- A summary notification (push/StoryPush.kt): the site's title over how many new stories it holds. -->
+    <plurals name="notification_summary_new_stories">
+        <item quantity="one">%1$d new story</item>
+        <item quantity="other">%1$d new stories</item>
+    </plurals>
 
     <string name="notification_permissions_context">Permissions is required for posting notifications</string>
     <string name="notification_permissions_rationale">Notifications permission must be added manually in the app\'s settings before trying again to enable notifications</string>

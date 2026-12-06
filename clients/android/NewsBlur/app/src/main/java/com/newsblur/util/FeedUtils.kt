@@ -459,14 +459,21 @@ class FeedUtils(
         DeviceNotifications.turnOn(context, prefsRepo)
     }
 
+    /**
+     * Saves a site's notification setting as it is now: its channels and filter, and its frequency only when the
+     * reader chose one (NotificationFrequency.kt), since a request without it keeps the frequency the server has. With
+     * every channel off, the server deletes the setting, frequency and all, so the feed forgets its frequency too.
+     */
     fun updateFeedNotifications(
         context: Context,
         feed: Feed,
+        chosenFrequency: String? = null,
     ) {
+        if (feed.notificationTypes.isNullOrEmpty()) feed.notificationFrequency = null
         NBScope.executeAsyncTask(
             doInBackground = {
                 dbHelper.updateFeed(feed)
-                val ra = ReadingAction.SetNotify(feed.feedId, feed.notificationTypes, feed.notificationFilter)
+                val ra = ReadingAction.SetNotify(feed.feedId, feed.notificationTypes, feed.notificationFilter, chosenFrequency)
                 doAction(ra, context)
             },
         )
