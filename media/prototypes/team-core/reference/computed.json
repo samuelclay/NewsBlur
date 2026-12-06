@@ -1,0 +1,130 @@
+{
+ "body": {
+  "bg": "rgb(247, 248, 245)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "static",
+  "overflow": "hidden"
+ },
+ ".left-pane": {
+  "bg": "rgb(247, 248, 245)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "hidden"
+ },
+ ".NB-feedlists": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "hidden auto"
+ },
+ "#feed_list": {
+  "bg": "rgb(247, 248, 245)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "12px",
+  "position": "static",
+  "overflow": "visible"
+ },
+ ".right-pane": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "hidden auto"
+ },
+ ".NB-feedbar": {
+  "bg": "rgb(243, 243, 238)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "visible"
+ },
+ "#story_titles": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "11px",
+  "position": "absolute",
+  "overflow": "auto scroll"
+ },
+ ".NB-story-titles": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "static",
+  "overflow": "visible"
+ },
+ "#story_pane": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Helvetica Neue\", Helvetica, sans-serif",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "hidden"
+ },
+ ".NB-feed-story-view": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Helvetica Neue\", Helvetica, sans-serif",
+  "size": "16px",
+  "position": "relative",
+  "overflow": "hidden"
+ },
+ ".NB-feed-stories": {
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Helvetica Neue\", Helvetica, sans-serif",
+  "size": "16px",
+  "position": "relative",
+  "overflow": "visible"
+ },
+ ".NB-story-title": {
+  "bg": "rgb(253, 252, 250)",
+  "color": "rgb(39, 39, 39)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "14px",
+  "position": "relative",
+  "overflow": "hidden"
+ },
+ ".NB-storytitles-title": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(150, 150, 150)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "14px",
+  "position": "static",
+  "overflow": "visible"
+ },
+ ".NB-feeds-header-user": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(80, 80, 80)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "12px",
+  "position": "static",
+  "overflow": "hidden"
+ },
+ "#story_taskbar": {
+  "bg": "rgb(243, 243, 238)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "hidden"
+ },
+ ".left-south": {
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(0, 0, 0)",
+  "font": "\"Whitney SSm A\", \"Whitney SSm B\", \"Lucida Grande\", Verdana, \"Helvetica Neue\", He",
+  "size": "16px",
+  "position": "absolute",
+  "overflow": "visible"
+ }
+}

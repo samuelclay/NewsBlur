@@ -1,0 +1,75 @@
+<div id="story_pane" class="content-center ui-layout-pane ui-layout-pane-center" style="position: absolute; margin: 0px; inset: 0px 0px 0px 421px; height: 826px; width: 736px; z-index: 0; display: block; visibility: visible;">
+  <div id="mouse-indicator" style="opacity: 1; left: 0px; top: 292px;">
+    <div class="NB-callout-mouse-indicator NB-callout" style="border-radius: 5px;">
+      <div class="NB-callout-container">
+        <div class="NB-callout-text">
+        <div class="NB-callout-arrow">
+  <div class="NB-story-pane-container" style="left: -100%;">
+    <iframe id="feed_iframe" class="NB-feed-iframe">
+    <div class="NB-feed-story-view NB-view-hidden NB-narrow-content">
+      <div class="NB-feed-stories-container">
+        <div class="NB-feed-story-view-header NB-feedbar" style="display: none;">
+        <ul class="NB-feed-stories NB-feed-view-feed">
+          <li class="NB-feed-story NB-river-story read NB-selected NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+          <li class="NB-feed-story NB-river-story NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+          <li class="NB-feed-story NB-river-story NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+          <li class="NB-feed-story NB-river-story NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+          <li class="NB-feed-story NB-river-story NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+          <li class="NB-feed-story NB-river-story NB-story-neutral">
+            <div class="NB-feed-story-header-feed" style="background-color: rgb(255, 133, 64); background-image: -webkit-gradient(linear, 0% 100%, 0% 0%, from(rgb(255, 133, 64)), to(rgb(255, 163, 94))); text-shadow: rgb(191, 99, 48) 0px 1px 0px;">
+              <div class="NB-feed-story-feed">
+            <div class="NB-feed-story-header">
+              <div class="NB-feed-story-header-info">
+            <div class="NB-feed-story-shares-container">
+            <div class="NB-story-content-container">
+              <div class="NB-story-content-wrapper ">
+              <div class="NB-feed-story-comments-container">
+              <div class="NB-feed-story-sideoptions-container">
+    <div class="NB-text-view NB-narrow-content">
+    <div class="NB-story-view">
+      <iframe id="story_iframe" class="NB-story-iframe" sandbox="allow-scripts">
