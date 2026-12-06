@@ -216,11 +216,11 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     frequency_options: function () {
         return [
-            { value: 'immediately', label: gettext("Every story") },
-            { value: 'hour_1', label: gettext("Hourly") },
+            { value: 'immediately', label: gettext("Immediately") },
+            { value: 'hour_1', label: gettext("Every hour") },
             { value: 'hour_6', label: gettext("Every 6 hours") },
             { value: 'hour_12', label: gettext("Every 12 hours") },
-            { value: 'hour_24', label: gettext("Daily") }
+            { value: 'hour_24', label: gettext("Every day") }
         ];
     },
 

@@ -24528,9 +24528,13 @@ h5.NB-classifier-section-header {
     display: none;
 }
 
-/* reader.css: in a popover the row runs from the start, its options sharing the width as the channels do. */
+/* reader.css: in a popover the row stacks, its label, then its options, then its sentence, so it never widens a
+ * popover that takes the width of what is in it (the trainer's, reader_classifier.js show_notification_popover). */
 .NB-feedbar-options-notifications .NB-feed-notification .NB-feed-notification-frequency,
 .NB-classifier-notification-popover .NB-feed-notification .NB-feed-notification-frequency {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
     justify-content: flex-start;
     padding: 6px 0 0;
 }
@@ -24540,16 +24544,21 @@ h5.NB-classifier-section-header {
     text-align: start;
 }
 
-/* reader.css: five options fit the popover's width only with less room around each than its other switches give. */
+/* reader.css: the site options popover is 354px wide (feed_options_popover.js), where five options fit on one row
+ * only in the dialog's smaller type and with less room around each than its other switches give. A longer
+ * translation goes on to a second row rather than past the popover's edge. */
 .NB-filter-popover .segmented-control.NB-feed-notification-frequency-options {
     display: flex;
+    flex-wrap: wrap;
+    box-sizing: border-box;
     width: 100%;
 }
 
 .NB-filter-popover .segmented-control.NB-feed-notification-frequency-options li {
     flex: 1 1 auto;
     min-width: 0;
-    padding: 2px 4px;
+    padding: 2px;
+    font-size: 10px;
     white-space: nowrap;
 }
 

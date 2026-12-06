@@ -97,7 +97,7 @@ function notification_page(options = {}) {
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
-test('How often shows the frequency the feed list gave, Every story for a setting without one, in five options', function () {
+test('How often shows the frequency the feed list gave, Immediately for a setting without one, in five options', function () {
     const { View, site } = notification_page();
     assert.equal(View.frequency_of(site({ notification_types: ['email'], notification_frequency: 'hour_6' })), 'hour_6');
     assert.equal(View.frequency_of(site({ notification_types: ['email'] })), 'immediately');
@@ -128,7 +128,7 @@ test('How often is offered only while at least one channel is on', function () {
     assert.equal(View.offers_frequency(site({ notification_types: ['android'] })), true);
 });
 
-test('a refused or failed save puts How often back to what the server last held, and turning every channel off leaves Every story', function () {
+test('a refused or failed save puts How often back to what the server last held, and turning every channel off leaves Immediately', function () {
     const { site, view_of, sent } = notification_page();
     const feed = site({ notification_types: ['email'], notification_filter: 'unread', notification_frequency: 'hour_1' });
     view_of(feed).choose_frequency({ currentTarget: { frequency: 'hour_6' } });
