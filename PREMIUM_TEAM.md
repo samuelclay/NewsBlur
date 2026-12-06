@@ -211,6 +211,14 @@ Decided on 2026-12-06:
 - [x] A post to a channel holds the story's title, its site, the first 200 characters of its text, its image, and links to the story and to NewsBlur
 - [x] A paused channel is told with an entry in Activity, a notice on the channel list and an email to the owner and managers
 - [x] Anyone on the team may connect, change and remove channels
+- [x] A team rule's emails are bounded only by each teammate's own 20 notification emails a day. There is no pool for the team
+- [x] A rule is edited in rows of cards, chips and selects, like the rest of a folder's settings
+- [x] The checkup opens by folder. A segmented control switches it to by channel, and the choice is remembered for each person
+- [x] "Set by your team" in a teammate's notifications dialog is a block for each rule, with its channels as chips and its switch or lock
+- [x] A Slack post says why a story is in Focus for the team
+- [x] The Focus trigger is one card, "Only Focus stories". There is no separate "Matches team training" card
+- [x] Every team site's menu has "Notifications for the team" above the person's own, which reads "Your notifications"
+- [x] A team folder's banner has a line saying what its rule sends, how often and to whom, with a link to the checkup
 
 Still open. Each has a recommendation further down under "Open decisions":
 
@@ -369,7 +377,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] A manager sets notifications on a team folder and every teammate gets them
 - [ ] A manager sets notifications on a single site in a team folder
 - [ ] Choose who gets them: everyone, the assigned teammates, or named people
-- [ ] Choose what triggers them: every new story, Focus stories only, or stories matching team training
+- [ ] Choose what triggers them: every new story or Focus stories only
 - [ ] Choose whether teammates can turn them off
 - [ ] Instant delivery to iPhone
 - [ ] Instant delivery to Android
@@ -395,7 +403,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Send new stories to any webhook
 - [ ] One post per story in a channel, however many teammates follow the folder
 - [ ] Choose the channel per folder
-- [ ] The same triggers as phone notifications: every story, Focus only, or team training
+- [ ] The same triggers as phone notifications: every story or Focus only
 
 **Screenshots**
 
@@ -408,7 +416,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Train a team site or a team folder once and every teammate gets the same Focus and hidden stories
 - [ ] Any teammate can train, and training on a team site is marked as the team's in the trainer
 - [ ] A teammate's own training on everything else stays their own
-- [ ] Notify the team only when a story matches team training
+- [ ] A rule on Focus stories notifies the team about what team training puts in Focus
 
 **Screenshots**
 
@@ -802,7 +810,7 @@ All of them are built from the redesigned Preferences dialog's pieces (`media/js
 
 A manager creates a rule on a team folder or a single site:
 
-- **What:** every new story, Focus stories, or stories matching team training
+- **What:** every new story, or Focus stories, which include what the team's training puts in Focus
 - **Where:** each teammate's phone, email and browser, plus a Slack channel or a webhook, and a Teams channel once the Teams app of section 19 exists
 - **Who:** everyone with the folder, the assigned teammates, or named people
 - **Control:** teammates can turn it off, or it is required
