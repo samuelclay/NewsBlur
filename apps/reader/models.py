@@ -3534,47 +3534,63 @@ class UserSubscriptionFolders(models.Model):
             self.save()
 
     def auto_activate(self):
-        max_feed_limit = self.user.profile.max_feed_limit
-        active_count = UserSubscription.objects.filter(user=self.user, active=True).count()
-        if active_count:
-            return
+        from django.db import transaction
+
+        from utils.twitter_fetcher import is_x_user_address, user_x_feed_limit
 
         all_feeds = self.flat()
         if not all_feeds:
             return
 
-        from utils.twitter_fetcher import is_x_user_address, user_x_feed_limit
+        feeds_to_recount = []
+        with transaction.atomic():
+            # Serialize auto-activation on the user row lock (same lock as add_subscription,
+            # subscription_batch, set_feed_mute, save_feed_chooser, and _auto_unmute_expired_subs)
+            # so overlapping feed loads cannot both pass active_count == 0 and overshoot limits.
+            # apps/reader/models.py
+            User.objects.select_for_update().get(pk=self.user_id)
+            active_count = UserSubscription.objects.filter(user=self.user, active=True).count()
+            if active_count:
+                return
 
-        x_limit = user_x_feed_limit(self.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
-        x_activated = 0
-        activated = 0
-        subs_by_feed_id = {
-            sub.feed_id: sub
-            for sub in UserSubscription.objects.select_related("feed").filter(
-                user=self.user, feed_id__in=all_feeds
-            )
-        }
-        seen = set()
-        for feed_id in all_feeds:
-            if max_feed_limit is not None and activated >= max_feed_limit:
-                break
-            if feed_id in seen:
-                continue
-            seen.add(feed_id)
-            sub = subs_by_feed_id.get(feed_id)
-            if not sub:
-                continue
-            is_x_sub = is_x_user_address(sub.feed.feed_address)
-            if is_x_sub and x_activated >= x_limit:
-                continue
-            updated = UserSubscription.objects.filter(pk=sub.pk, active=False).update(active=True)
-            if not updated:
-                continue
-            if is_x_sub:
-                x_activated += 1
-            activated += 1
-            if sub.feed.active_subscribers <= 0:
-                sub.feed.count_subscribers()
+            max_feed_limit = self.user.profile.max_feed_limit
+            x_limit = user_x_feed_limit(self.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
+            x_activated = 0
+            activated = 0
+            subs_by_feed_id = {
+                sub.feed_id: sub
+                for sub in UserSubscription.objects.select_related("feed").filter(
+                    user=self.user, feed_id__in=all_feeds
+                )
+            }
+            seen = set()
+            for feed_id in all_feeds:
+                if max_feed_limit is not None and activated >= max_feed_limit:
+                    break
+                if feed_id in seen:
+                    continue
+                seen.add(feed_id)
+                sub = subs_by_feed_id.get(feed_id)
+                if not sub:
+                    continue
+                is_x_sub = is_x_user_address(sub.feed.feed_address)
+                if is_x_sub and x_activated >= x_limit:
+                    continue
+                updated = UserSubscription.objects.filter(pk=sub.pk, active=False).update(active=True)
+                if not updated:
+                    if UserSubscription.objects.filter(pk=sub.pk, active=True).exists():
+                        if is_x_sub:
+                            x_activated += 1
+                        activated += 1
+                    continue
+                if is_x_sub:
+                    x_activated += 1
+                activated += 1
+                if sub.feed.active_subscribers <= 0:
+                    feeds_to_recount.append(sub.feed)
+
+        for feed in feeds_to_recount:
+            feed.count_subscribers()
 
 
 class Feature(models.Model):

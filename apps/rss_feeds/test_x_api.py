@@ -5,13 +5,14 @@ See utils/x_api.py and utils/twitter_fetcher.py.
 """
 
 import datetime
+import threading
 from unittest.mock import MagicMock, patch
 
 import feedparser
 import requests
 from django.contrib.auth.models import User
-from django.db import connection
-from django.test import TestCase, override_settings
+from django.db import connection, connections
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
@@ -1020,3 +1021,78 @@ class Test_XSubscriptionGating(TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(saw_discovery_unlocked, [True])
         self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
+
+
+@override_settings(**BASE_X_SETTINGS)
+class Test_XAutoActivateConcurrency(TransactionTestCase):
+    def test_overlapping_auto_activate_serializes_and_enforces_x_limit(self):
+        from utils.twitter_fetcher import is_x_user_address as real_is_x_user_address
+
+        user = User.objects.create_user(username="arch_race", password="pw")
+        user.profile.is_premium = True
+        user.profile.is_archive = True
+        user.profile.save()
+
+        feeds = [Feed.objects.create(feed_address="https://x.com/race%s" % i) for i in range(3)]
+        for feed in feeds:
+            UserSubscription.objects.create(user=user, feed=feed, active=False)
+        usf = UserSubscriptionFolders.objects.create(
+            user=user, folders="[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
+        )
+
+        start_barrier = threading.Barrier(2, timeout=5)
+        state_lock = threading.Lock()
+        first_thread = []
+        second_in_loop = threading.Event()
+        first_finished = threading.Event()
+        errors = []
+
+        def _coordinated_is_x(address):
+            tid = threading.get_ident()
+            role = None
+            with state_lock:
+                if not first_thread:
+                    first_thread.append(tid)
+                    role = "first"
+                elif first_thread[0] != tid and not second_in_loop.is_set():
+                    second_in_loop.set()
+                    role = "second"
+            if role == "first":
+                second_in_loop.wait(timeout=0.3)
+            elif role == "second":
+                first_finished.wait(timeout=5)
+            return real_is_x_user_address(address)
+
+        def _worker():
+            try:
+                worker_usf = UserSubscriptionFolders.objects.select_related("user__profile").get(pk=usf.pk)
+                start_barrier.wait()
+                try:
+                    worker_usf.auto_activate()
+                finally:
+                    with state_lock:
+                        is_first = bool(first_thread and first_thread[0] == threading.get_ident())
+                    if is_first:
+                        first_finished.set()
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                connections.close_all()
+
+        with patch("utils.twitter_fetcher.is_x_user_address", side_effect=_coordinated_is_x), patch.object(
+            User.objects, "select_for_update", wraps=User.objects.select_for_update
+        ) as lock_user:
+            threads = [threading.Thread(target=_worker) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=10)
+
+        self.assertEqual(errors, [])
+        self.assertFalse(any(t.is_alive() for t in threads))
+        active_feed_ids = list(
+            UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True)
+        )
+        self.assertCountEqual(active_feed_ids, [feeds[0].pk, feeds[1].pk])
+        self.assertFalse(second_in_loop.is_set())
+        self.assertEqual(lock_user.call_count, 2)
