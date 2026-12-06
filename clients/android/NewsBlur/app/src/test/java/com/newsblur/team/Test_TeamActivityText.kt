@@ -589,6 +589,32 @@ class Test_TeamActivityText {
         assertEquals(TeamReorganizeNote(1143, null, lost = true), olderLost.reorganizeAsked(1144).reorganizeSent(1144).reorganizeNote(1143))
     }
 
+    // Test_TeamActivityText.kt: and, with two Undos whose answers were lost, a read that shows one went through drops
+    // the other's note too, so the other can no longer be settled when a read shows it.
+    @Test
+    fun test_a_read_that_shows_one_of_two_lost_undos_went_through_settles_that_ones_note_and_leaves_the_others() {
+        val manager = team("manager")
+        val asked = manager.id to manager.role
+        val newerApplied = entry(TeamActivityText.REORGANIZED, """{"reorganization_id": 1144, "moved": 2}""", undoable = true)
+        val bothLost =
+            log(manager, newerApplied, applied)
+                .reorganizeSent(1143)
+                .reorganizeAnswered(asked, 1143, TeamReorganizeUndo.NoAnswer)
+                .reorganizeSent(1144)
+                .reorganizeAnswered(asked, 1144, TeamReorganizeUndo.NoAnswer)
+        assertEquals(setOf(1143L, 1144L), bothLost.reorganizeNotes.keys)
+        // Test_TeamActivityText.kt: a read that shows only one of them undone, either one: its note goes, the other's stays,
+        // and the feed list is to be read again.
+        for ((confirmed, other) in listOf(1144L to 1143L, 1143L to 1144L)) {
+            val settled = read(bothLost, undoneOf(confirmed), newerApplied, applied)
+            assertNull("$confirmed", settled.reorganizeNote(confirmed))
+            assertEquals("$confirmed", TeamReorganizeNote(other, null, lost = true), settled.reorganizeNote(other))
+            assertTrue("$confirmed", settled.feedsToRead)
+        }
+        // Test_TeamActivityText.kt: a read that shows both settles both.
+        assertTrue(read(bothLost, undoneOf(1144), undoneOf(1143), newerApplied, applied).reorganizeNotes.isEmpty())
+    }
+
     @Test
     fun test_undo_of_the_teams_reorganization_is_no_longer_offered_once_its_answer_says_it_was_undone_before_the_log_is_read_again() {
         val manager = team("manager")
