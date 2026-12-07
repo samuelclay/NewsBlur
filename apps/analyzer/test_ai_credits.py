@@ -341,19 +341,25 @@ class Test_AICredits(TransactionTestCase):
         )
 
     def test_usage_billing_keeps_filters_running_and_charges_after_the_month(self):
-        """Overage waits for the month to end, and only the first week of the next month charges
-        it, so a reader who turns usage billing on mid-month isn't charged early."""
+        """After the first paid invoice ($5), an overage between $5 and $10 waits for the month to
+        end and is charged once the next month begins."""
         self.turn_on_usage_billing()
         with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
             with at(NOV_10):
-                self.spend(1000 + 150_000)
+                # First immediate charge fires at $5 (500,000 credits).
+                self.spend(1000 + 500_000)
+                self.assertEqual(invoices.charged, [500])
+                # Next $6 waits for month-end because subsequent immediate charges fire at $10.
+                self.spend(600_000)
                 self.assertEqual(self.jev_requests_for_new_stories(), 1)
                 ai_credits.charge_last_month(self.profile())
-            self.assertEqual(invoices.charged, [])
+            self.assertEqual(invoices.charged, [500])
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
                 ai_credits.charge_last_month(self.profile())
-            self.assertEqual(invoices.charged, [150], "Charged once, 150,000 credits at 1 cent per 1,000")
+            self.assertEqual(
+                invoices.charged, [500, 600], "Charged once, 600,000 credits at 1 cent per 1,000"
+            )
         self.emailed.assert_not_called()
 
     def test_this_months_overage_waits_however_early_the_monthly_job_runs(self):
@@ -361,54 +367,67 @@ class Test_AICredits(TransactionTestCase):
         self.turn_on_usage_billing()
         with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
             with at(datetime.datetime(2026, 12, 2, 9, 0)):
-                self.spend(1000 + 150_000)
+                self.spend(1000 + 500_000)
+                self.spend(600_000)
             with at(datetime.datetime(2026, 12, 3, 9, 0)):
                 ai_credits.charge_last_month(self.profile())
-            self.assertEqual(invoices.charged, [])
+            self.assertEqual(invoices.charged, [500])
             with at(JAN_1):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [150])
+        self.assertEqual(invoices.charged, [500, 600])
 
-    def test_overage_under_a_dollar_waits_for_a_later_month(self):
+    def test_overage_under_five_dollars_waits_for_a_later_month(self):
         self.turn_on_usage_billing()
-        with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
+        with FakeStripeInvoices().installed() as invoices:
             with at(DEC_10):
-                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 60_000)
+                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 300_000)
             with at(JAN_1):
                 ai_credits.charge_last_month(self.profile())
                 self.assertEqual(invoices.charged, [])
-                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 45_000)
-                self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 1.05)
+                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 250_000)
+                self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 5.5)
             with at(FEB_1):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [105])
+        self.assertEqual(invoices.charged, [550])
 
-    def test_ten_dollars_of_overage_is_charged_right_away(self):
+    def test_first_immediate_charge_is_five_dollars_then_ten_dollars_after(self):
         self.turn_on_usage_billing()
         with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
             with at(NOV_10):
-                self.spend(1000 + 999_999.5)
+                self.assertEqual(ai_credits.state(self.profile())["immediate_charge_usd"], 5.0)
+                self.assertFalse(ai_credits.state(self.profile())["has_completed_charge"])
+                self.spend(1000 + 499_999.5)
                 self.assertEqual(invoices.charged, [])
                 self.spend(1)
-                self.assertEqual(invoices.charged, [1000])
+                self.assertEqual(invoices.charged, [500])
                 self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 0)
-                self.spend(150_000)
+                self.assertEqual(ai_credits.state(self.profile())["immediate_charge_usd"], 10.0)
+                self.assertTrue(ai_credits.state(self.profile())["has_completed_charge"])
+
+                # Second charge waits until $10 (1,000,000 credits), not $5 (0.5 credit carried over).
+                self.spend(600_000)
+                self.assertEqual(invoices.charged, [500])
+                self.spend(399_999)
+                self.assertEqual(invoices.charged, [500])
+                self.spend(1)
+                self.assertEqual(invoices.charged, [500, 1000])
+                self.spend(550_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [1000, 150], "What came after is charged with the month")
+        self.assertEqual(invoices.charged, [500, 1000, 550], "What came after is charged with the month")
 
     def test_the_monthly_limit_pauses_filters_and_caps_the_bill(self):
-        self.turn_on_usage_billing(limit="2.00")
-        with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
+        self.turn_on_usage_billing(limit="6.00")
+        with FakeStripeInvoices().installed() as invoices:
             with at(NOV_10):
-                self.spend(1000 + 150_000)
+                self.spend(1000 + 400_000)
                 self.assertEqual(self.jev_requests_for_new_stories(), 1)
-                self.spend(150_000)
+                self.spend(400_000)
                 self.assertEqual(self.jev_requests_for_new_stories(), 0)
                 self.assertEqual(ai_credits.state(self.profile())["pause_reason"], "limit")
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [200])
+        self.assertEqual(invoices.charged, [600])
         self.assertEqual([c.args for c in self.emailed.call_args_list], [(self.user.pk, "limit")])
 
     def test_credits_stripe_couldnt_invoice_are_charged_next_time(self):
@@ -416,13 +435,15 @@ class Test_AICredits(TransactionTestCase):
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_create = True
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
-                self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 1.2)
+                self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 5.2)
+                self.assertFalse(ai_credits.state(self.profile())["has_completed_charge"])
             with at(DEC_1 + datetime.timedelta(days=1)):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [120])
+        self.assertEqual(invoices.charged, [520])
+        self.assertTrue(ai_credits.state(self.profile())["has_completed_charge"])
 
     def test_an_invoice_left_half_made_is_voided_before_the_credits_are_charged_again(self):
         """Finalizing can go through at Stripe with the response lost. That invoice is voided
@@ -431,14 +452,14 @@ class Test_AICredits(TransactionTestCase):
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_finalize = True
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
             self.assertEqual(len(invoices.cancelled), 1)
             self.assertEqual(invoices.charged, [])
             with at(DEC_1 + datetime.timedelta(days=1)):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [120])
+        self.assertEqual(invoices.charged, [520])
 
     def test_an_invoice_stripe_couldnt_answer_about_is_settled_before_the_next_charge(self):
         """The invoice's line failed and Stripe couldn't be asked about the draft, so its credits
@@ -448,14 +469,14 @@ class Test_AICredits(TransactionTestCase):
             invoices.fail_item = True
             invoices.fail_retrieve = 1
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
                 self.assertEqual(invoices.charged, [])
             with at(DEC_1 + datetime.timedelta(days=1)):
                 ai_credits.charge_last_month(self.profile())
         self.assertEqual(len(invoices.cancelled), 1)
-        self.assertEqual(invoices.charged, [120])
+        self.assertEqual(invoices.charged, [520])
 
     def test_two_charges_settling_one_invoice_give_its_credits_back_once(self):
         """The immediate charge and the monthly one can settle the same pending invoice at
@@ -465,7 +486,7 @@ class Test_AICredits(TransactionTestCase):
             invoices.fail_item = True
             invoices.fail_retrieve = 1
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
             self.assertEqual(ai_credits.unbilled_credits(self.profile()), 0)
@@ -481,7 +502,7 @@ class Test_AICredits(TransactionTestCase):
 
             with patch("apps.analyzer.ai_credits._cancel_invoice", side_effect=settle_again_meanwhile):
                 ai_credits.settle_pending_invoices(self.profile())
-        self.assertEqual(ai_credits.unbilled_credits(self.profile()), 120_000)
+        self.assertEqual(ai_credits.unbilled_credits(self.profile()), 520_000)
 
     def test_a_draft_stripe_deleted_with_the_answer_lost_is_settled_as_cancelled(self):
         """Deleting a half-made invoice can go through at Stripe with the answer lost, so it stays
@@ -494,7 +515,7 @@ class Test_AICredits(TransactionTestCase):
             invoices.fail_item = True
             invoices.lose_delete_response = True
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ChargeMonthlyAICreditOverage()
             self.assertTrue(ai_credits.has_pending_invoices(self.profile()))
@@ -508,7 +529,7 @@ class Test_AICredits(TransactionTestCase):
             with at(DEC_1 + datetime.timedelta(days=2)):
                 ChargeMonthlyAICreditOverage()
                 ChargeMonthlyAICreditOverage()
-        self.assertEqual(invoices.charged, [120])
+        self.assertEqual(invoices.charged, [520])
         self.assertFalse(ai_credits.has_pending_invoices(self.profile()))
         self.assertNotIn(self.user.pk, ai_credits.readers_with_pending_invoices())
 
@@ -529,7 +550,7 @@ class Test_AICredits(TransactionTestCase):
             invoices.fail_item = True
             invoices.fail_retrieve = 1
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ChargeMonthlyAICreditOverage()
             self.assertEqual(ai_credits.unbilled_credits(self.profile()), 0)
@@ -540,7 +561,7 @@ class Test_AICredits(TransactionTestCase):
             with at(DEC_1 + datetime.timedelta(days=1)):
                 ChargeMonthlyAICreditOverage()
             self.assertEqual(len(invoices.cancelled), 1)
-            self.assertEqual(ai_credits.unbilled_credits(self.profile()), 120_000)
+            self.assertEqual(ai_credits.unbilled_credits(self.profile()), 520_000)
             self.assertNotIn(self.user.pk, ai_credits.readers_with_pending_invoices())
             looked_up = len(invoices.retrieved)
             with at(DEC_1 + datetime.timedelta(days=2)):
@@ -559,10 +580,10 @@ class Test_AICredits(TransactionTestCase):
             invoices.customer_source = "card_premium_plan"
             invoices.subscription_card = "pm_old_subscription"
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
-        self.assertEqual(invoices.charged, [120])
+        self.assertEqual(invoices.charged, [520])
         self.assertEqual(invoices.created[0]["default_payment_method"], "pm_old_subscription")
         modify.assert_not_called()
 
@@ -573,13 +594,54 @@ class Test_AICredits(TransactionTestCase):
         with FakeStripeInvoices().installed() as invoices:
             invoices.decline = True
             with at(NOV_10):
-                self.spend(1000 + 120_000)
+                self.spend(1000 + 520_000)
             with at(DEC_1):
                 ai_credits.charge_last_month(self.profile())
                 self.assertFalse(self.profile().is_usage_billing)
+                self.assertFalse(ai_credits.has_completed_charge(self.profile()))
                 self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 0)
                 self.spend(1020)
                 self.assertEqual(self.jev_requests_for_new_stories(), 0)
+
+    def test_x_spend_shares_pool_applies_markup_and_deduplicates_charge_id(self):
+        """X feeds require usage billing, consume included credits first at 1.5x wholesale cost,
+        expose separate AI vs X breakdown + per-feed attribution, and dedup retries by charge_id."""
+        free = self.make_user("xfreebilling")
+        self.assertFalse(ai_credits.can_run_x(self.profile(free)))
+        self.assertEqual(ai_credits.x_pause_reason(self.profile(free)), "billing_off")
+
+        x_feed = Feed.objects.create(feed_address="https://x.com/newsblur", feed_title="@NewsBlur on X")
+        Profile.objects.filter(user=free).update(is_usage_billing=True, stripe_id="cus_xfree")
+        self.assertTrue(ai_credits.can_run_x(self.profile(free)))
+
+        with at(DEC_10):
+            # 10 posts * 750 cr ($0.075) + 1 lookup * 1,500 cr ($0.015) = 9,000 cr ($0.09)
+            charged = ai_credits.spend_x(free.pk, x_feed.pk, posts=10, lookups=1, charge_id="chg-1")
+            dup = ai_credits.spend_x(free.pk, x_feed.pk, posts=10, lookups=1, charge_id="chg-1")
+            self.assertEqual(charged, 90_000)
+            self.assertEqual(dup, 0)
+            st = ai_credits.state(self.profile(free), include_x_feeds=True)
+            self.assertEqual(st["used"], 9000)
+            self.assertEqual(st["x_used"], 9000)
+            self.assertEqual(st["ai_used"], 0)
+            self.assertEqual(st["x_feeds"]["posts"], 10)
+            self.assertEqual(st["x_feeds"]["lookups"], 1)
+            self.assertEqual(st["x_feeds"]["post_credits"], 750)
+            self.assertEqual(st["x_feeds"]["lookup_credits"], 1500)
+            self.assertEqual(st["x_feeds"]["feeds"][0]["feed_id"], x_feed.pk)
+            self.assertEqual(st["x_feeds"]["feeds"][0]["credits"], 9000)
+
+        # Shared pool on a paid plan with included credits (Archive = 10,000 cr = $0.10).
+        Profile.objects.filter(user=self.user).update(is_archive=True)
+        self.turn_on_usage_billing()
+        with at(DEC_10):
+            self.spend(2000)  # AI filters: 2,000 cr
+            ai_credits.spend_x(self.user.pk, x_feed.pk, posts=12, lookups=1, charge_id="chg-2")  # 10,500 cr
+            st_arch = ai_credits.state(self.profile())
+            self.assertEqual(st_arch["used"], 12_500)
+            self.assertEqual(st_arch["ai_used"], 2000)
+            self.assertEqual(st_arch["x_used"], 10_500)
+            self.assertEqual(st_arch["overage_credits"], 2500)
 
     def test_the_forecast_follows_the_pace_since_filters_started(self):
         """Filters that started yesterday project from yesterday, not from a whole week."""
