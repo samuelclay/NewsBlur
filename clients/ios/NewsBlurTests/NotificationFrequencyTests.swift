@@ -9,7 +9,7 @@ import XCTest
 /// for a site the feed list says comes every 6 hours; it shows while no channel is on; choosing a frequency sends the
 /// channels or filter other than they are, which would turn channels off; a channel change sends a frequency the reader
 /// did not choose, which would overwrite one chosen on another device; choosing the frequency already shown sends
-/// anything.
+/// anything; choosing Unread or Focus alone sends nothing while a channel is on, or sends a setting with no channel on.
 @MainActor final class Test_NotificationFrequency: XCTestCase {
     private var app: FrequencyApp!
     private var cell: UITableViewCell!
@@ -107,6 +107,37 @@ import XCTest
         XCTAssertNil(sent.parameters["notification_frequency"])
         XCTAssertEqual(try control(cell).frequency, "immediately", "The server deleted the setting with its frequency")
         XCTAssertEqual(app.posts.count, 3)
+    }
+
+    /// Rule: Unread or Focus saves at once while one of the row's channels is on, with own=1 and the channels as the
+    /// row shows them (on a team site the person's own setting, never what the rules send), and no frequency. With no
+    /// channel on there is no setting to save, so nothing is sent.
+    func test_unreadOrFocusSavesAtOnceWhileAChannelIsOn() throws {
+        func choose(_ index: Int, on row: UITableViewCell) throws {
+            let filter = try XCTUnwrap(row.value(forKey: "filterControl") as? UISegmentedControl)
+            filter.selectedSegmentIndex = index
+            filter.sendActions(for: .valueChanged)
+        }
+        try choose(0, on: cell)
+        var sent = try XCTUnwrap(app.posts.last)
+        XCTAssertEqual(sent.parameters["notification_filter"] as? String, "unread")
+        XCTAssertEqual(sent.parameters["notification_types"] as? [String], ["email", "ios"])
+        XCTAssertEqual(sent.parameters["own"] as? String, "1")
+        XCTAssertNil(sent.parameters["notification_frequency"], "A filter change leaves the frequency to the server")
+
+        app.dictFeeds["987654321"] = ["id": 987654321, "feed_title": "Team Site", "notification_types": ["ios", "web"],
+                                      "notification_filter": "focus", "team_notifications": [[String: Any]](),
+                                      "notification_own": ["notification_types": ["android"], "notification_filter": "unread"]]
+        try choose(1, on: makeCell(feedId: "987654321"))
+        sent = try XCTUnwrap(app.posts.last)
+        XCTAssertEqual(sent.parameters["feed_id"] as? String, "987654321")
+        XCTAssertEqual(sent.parameters["notification_filter"] as? String, "focus")
+        XCTAssertEqual(sent.parameters["notification_types"] as? [String], ["android"], "The own setting, not what the rules send")
+        XCTAssertEqual(sent.parameters["own"] as? String, "1")
+        XCTAssertEqual(app.posts.count, 2)
+
+        try choose(1, on: makeCell(feedId: "43"))
+        XCTAssertEqual(app.posts.count, 2, "No channel on, nothing to save")
     }
 }
 

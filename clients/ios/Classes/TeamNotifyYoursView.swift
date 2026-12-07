@@ -245,6 +245,7 @@ struct TeamNotifyYoursBlock: View {
     @ObservedObject var model: TeamNotifyYoursModel
     let entry: TeamNotifyEntry
     let all: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var regular: Font { TeamSheetLook.font("WhitneySSm-Book", 15, .body) }
     private var bold: Font { TeamSheetLook.font("WhitneySSm-Medium", 15, .body) }
@@ -272,14 +273,10 @@ struct TeamNotifyYoursBlock: View {
                     .foregroundColor(TeamSheetLook.detail)
                 }
                 Spacer(minLength: 4)
-                status
+                // TeamNotifyYoursView.swift keeps "Saved" whole at any text size; the sentence beside it wraps instead.
+                status.fixedSize()
                 if view.required {
-                    Label(NBLocalization.text("Required"), systemImage: "lock.fill")
-                        .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .footnote))
-                        .foregroundColor(TeamSheetLook.detail)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(TeamSheetLook.background))
+                    if !typeSize.isAccessibilitySize { requiredTag }
                 } else {
                     Toggle(isOn: Binding(get: { view.switchOn }, set: { _ in model.press(entry, .toggle) })) { EmptyView() }
                         .labelsHidden()
@@ -287,6 +284,9 @@ struct TeamNotifyYoursBlock: View {
                         .accessibilityLabel(Text(verbatim: String(format: NBLocalization.text("Get the team's notifications for %@"), place)))
                 }
             }
+            // TeamNotifyYoursView.swift: at the accessibility text sizes the "Required" tag takes its own line, since
+            // beside the sentence it was squeezed until its word broke.
+            if view.required, typeSize.isAccessibilitySize { requiredTag }
             if !all {
                 Text(sentenceWithSetBy(sentence, by: view.required ? nil : by.first))
                     .foregroundColor(TeamSheetLook.text)
@@ -296,10 +296,14 @@ struct TeamNotifyYoursBlock: View {
                     .foregroundColor(TeamSheetLook.detail)
             }
             if !view.off {
-                HStack(spacing: 8) {
-                    ForEach(view.chips, id: \.channel) { chip in
-                        TeamNotifyYoursChip(chip: chip) { model.press(entry, .chip(chip.channel)) }
-                    }
+                // TeamNotifyYoursView.swift: the chips side by side, or one under another when the reader's text size
+                // leaves a row too narrow for their words, so a channel's name is never broken.
+                let chips = ForEach(view.chips, id: \.channel) { chip in
+                    TeamNotifyYoursChip(chip: chip) { model.press(entry, .chip(chip.channel)) }
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { chips }
+                    VStack(alignment: .leading, spacing: 8) { chips }
                 }
             }
             if view.required {
@@ -332,6 +336,15 @@ struct TeamNotifyYoursBlock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(TeamSheetLook.rowBackground))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(TeamSheetLook.separator, lineWidth: 1))
+    }
+
+    private var requiredTag: some View {
+        Label(NBLocalization.text("Required"), systemImage: "lock.fill")
+            .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .footnote))
+            .foregroundColor(TeamSheetLook.detail)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(TeamSheetLook.background))
     }
 
     @ViewBuilder private var status: some View {

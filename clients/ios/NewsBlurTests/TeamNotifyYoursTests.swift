@@ -216,6 +216,27 @@ import XCTest
         XCTAssertEqual((feeds()["69"]?["notification_own"] as? [AnyHashable: Any])?["notification_types"] as? [String], ["email", "ios"])
     }
 
+    /// Rule: an own save the server refuses puts the person's own setting back and says why in the server's words,
+    /// where a save with no answer says the connection line; neither leaves the row showing what was not saved.
+    func test_aRefusedOwnSavePutsTheSettingBackAndSaysWhy() {
+        let requests = Requests()
+        let site: [AnyHashable: Any] = ["notification_types": ["web"], "team_notifications": [courts()], "notification_own": NSNull()]
+        let (model, feeds) = model(requests, feeds: ["69": site])
+        var said: [String] = []
+        model.saveOwn(["feed_id": "69", "notification_types": ["ios"], "notification_filter": "unread",
+                       "notification_frequency": "minute_5", "own": "1"], feedId: "69") { said.append($0) }
+        XCTAssertEqual((feeds()["69"]?["notification_own"] as? [AnyHashable: Any])?["notification_types"] as? [String], ["ios"])
+        requests.sent[0].done(.answered(["code": -1, "reason": "invalid_frequency", "message": "Choose how often from the list."]))
+        XCTAssertNil(TeamNotifyYours.ownSetting(feeds()["69"])?["notification_types"], "The refused setting is not left showing")
+        XCTAssertEqual(said, ["Choose how often from the list."])
+
+        model.saveOwn(["feed_id": "69", "notification_types": ["web"], "notification_filter": "unread", "own": "1"], feedId: "69") { said.append($0) }
+        requests.sent[1].done(.failed)
+        XCTAssertNil(TeamNotifyYours.ownSetting(feeds()["69"])?["notification_types"])
+        XCTAssertEqual(said.last, TeamDialogRules.failedMessage)
+        XCTAssertEqual(said.count, 2)
+    }
+
     // MARK: Sentences
 
     func test_theResultLineSaysEverySourceTogetherAsTheServerJoinedThem() {

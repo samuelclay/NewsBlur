@@ -50,14 +50,13 @@
         [self.filterControl setImage:[UIImage imageNamed:@"unread_green.png"] forSegmentAtIndex:1];
         [self.filterControl setTitleTextAttributes:controlAttrs forState:UIControlStateNormal];
         self.filterControl.frame = CGRectMake(36, 38, CGRectGetWidth(self.frame), 28);
+        [self.filterControl addTarget:self action:@selector(changeFilter:) forControlEvents:UIControlEventValueChanged];
         [self.contentView addSubview:self.filterControl];
         self.leftToRightControlFrames = [NSMapTable weakToStrongObjectsMapTable];
         [self.leftToRightControlFrames setObject:[NSValue valueWithCGRect:self.filterControl.frame] forKey:self.filterControl];
         
         CGFloat offset = 0;
-        
-        [[ThemeManager themeManager] updateSegmentedControl:self.filterControl];
-        
+
         self.emailNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"Email" offset:&offset];
         self.webNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"Web" offset:&offset];
         self.iOSNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"iOS" offset:&offset];
@@ -71,9 +70,22 @@
             [weakSelf saveNotificationsWithFrequency:frequency];
         };
         [self.contentView addSubview:self.frequencyControl];
+        [self applyTheme];
     }
-    
+
     return self;
+}
+
+// NotificationFeedCell.m colours its controls for the theme as it is now. The Notifications screen keeps its rows from
+// one opening to the next, so a row made before the theme changed takes the new one when it is laid out again.
+- (void)applyTheme {
+    [[ThemeManager themeManager] updateSegmentedControl:self.filterControl];
+    for (UIButton *button in @[self.emailNotificationTypeButton, self.webNotificationTypeButton,
+                               self.iOSNotificationTypeButton, self.androidNotificationTypeButton]) {
+        button.layer.borderColor = UIColorFromLightDarkRGB(0xe7e6e7, 0x303030).CGColor;
+        [button setTitleColor:UIColorFromLightDarkRGB(0x909090, 0xaaaaaa) forState:UIControlStateNormal];
+        [button setTitleColor:UIColorFromLightDarkRGB(0x0, 0xffffff) forState:UIControlStateSelected];
+    }
 }
 
 - (UIButton *)makeNotificationTypeControlWithTitle:(NSString *)title offset:(CGFloat *)offset {
@@ -81,13 +93,9 @@
     UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
     button.frame = frame;
     
-    button.layer.borderColor = UIColorFromLightDarkRGB(0xe7e6e7, 0x303030).CGColor;
     button.layer.borderWidth = 1.5;
     button.layer.cornerRadius = 8.0;
-    
-    [button setTitleColor:UIColorFromLightDarkRGB(0x909090, 0xaaaaaa) forState:UIControlStateNormal];
-    [button setTitleColor:UIColorFromLightDarkRGB(0x0, 0xffffff) forState:UIControlStateSelected];
-    
+
     button.titleLabel.font = [UIFont systemFontOfSize:14];
     [button setTitle:title forState:UIControlStateNormal];
     
@@ -114,7 +122,8 @@
     self.backgroundColor = UIColorFromRGB(0xFFFFFF);
     self.backgroundView.backgroundColor = UIColorFromRGB(0xFFFFFF);
     self.selectedBackgroundView.backgroundColor = UIColorFromRGB(0xECEEEA);
-    
+    [self applyTheme];
+
     // NotificationFeedCell.m measures with left-to-right frames. UITableViewCell has already mirrored its labels
     // for a right-to-left interface, so they are read back in left-to-right space first.
     BOOL rightToLeft = self.contentView.nb_isRightToLeft;
@@ -198,6 +207,15 @@
 - (void)changeNotification:(UIButton *)button {
     [self updateNotificationTypeButton:button forCondition:!button.selected];
     
+    [self saveNotifications];
+}
+
+// NotificationFeedCell.m saves Unread or Focus at once while one of the row's channels is on, with the channels as the
+// row shows them. With no channel on there is no setting to save, so nothing is sent.
+- (void)changeFilter:(UISegmentedControl *)control {
+    BOOL channelOn = self.emailNotificationTypeButton.selected || self.webNotificationTypeButton.selected ||
+        self.iOSNotificationTypeButton.selected || self.androidNotificationTypeButton.selected;
+    if (!channelOn) return;
     [self saveNotifications];
 }
 

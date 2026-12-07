@@ -1595,7 +1595,7 @@ struct TeamSeatsMeter: View {
             } else if tab == .notifications, let ruleId {
                 currentModel.openCheckup(ruleId: ruleId)
             } else if tab == .notifications, testMe {
-                currentModel.notifications.openTest()
+                currentModel.notifications.openTestInView()
                 currentModel.select(.notifications)
             } else {
                 currentModel.select(tab)

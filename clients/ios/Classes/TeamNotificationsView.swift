@@ -71,6 +71,8 @@ import UIKit
     @Published private(set) var limitErrors: [String: String] = [:]
     @Published private(set) var limitsBusy: Set<String> = []
     @Published private(set) var test: TestSheet?
+    /// The test sheet opened from "Send yourself a test" and is still to be brought into view.
+    @Published private(set) var testScrollPending = false
 
     let requests: TeamRequesting
     let viewerId: Int?
@@ -148,6 +150,7 @@ import UIKit
         limitErrors = [:]
         stopTest()
         test = nil
+        testScrollPending = false
     }
 
     private func loaded(teamId: Int, answers: [String: Any], sentChanges: Int) {
@@ -178,7 +181,7 @@ import UIKit
         asOf = clock()
         if testOnceLoaded {
             testOnceLoaded = false
-            openTest()
+            openTestInView()
         }
     }
 
@@ -186,6 +189,20 @@ import UIKit
     /// tab afresh ("Send yourself a test", TeamNotifyYoursView.swift).
     func openTestOnceLoaded() {
         testOnceLoaded = true
+    }
+
+    /// The test sheet addressed to the reader alone, brought into view: it sits under the callout, which can fill the
+    /// screen ("Send yourself a test", TeamNotifyYoursView.swift).
+    func openTestInView() {
+        openTest()
+        testScrollPending = true
+    }
+
+    /// Whether the test sheet is to be brought into view now: once, while it is open.
+    func takeTestScroll() -> Bool {
+        guard testScrollPending, test != nil else { return false }
+        testScrollPending = false
+        return true
     }
 
     // MARK: The checkup
@@ -475,6 +492,12 @@ struct TeamNotificationsTab: View {
                 let target = wide ? TeamNotifyGrid.columnAnchor(ruleId) : TeamNotifyByFolder.groupAnchor(ruleId)
                 DispatchQueue.main.async { proxy.scrollTo(target, anchor: wide ? .center : .top) }
             }
+            // TeamNotificationsView.swift: "Send yourself a test" lands on the test sheet, under a callout that can
+            // fill the screen, so the sheet comes into view once it is drawn.
+            .task(id: "\(model.testScrollPending) \(model.test != nil)") {
+                guard model.takeTestScroll() else { return }
+                DispatchQueue.main.async { proxy.scrollTo(TeamNotifyTestSheet.anchor, anchor: .top) }
+            }
         }
     }
 
@@ -646,6 +669,7 @@ struct TeamNotifyCheckupGroup: View {
             .padding(.horizontal, 4)
             if let sheet = model.test {
                 TeamNotifyTestSheet(model: model, team: team, sheet: sheet)
+                    .id(TeamNotifyTestSheet.anchor)
             }
             if let checkup = model.checkup, !columns.isEmpty {
                 if model.layout == .folders {
@@ -1282,6 +1306,9 @@ struct TeamNotifyLimitsGroup: View {
 /// The test sheet: who it goes to and the server's refusal with when to try again before it is sent, then its results
 /// as they come.
 struct TeamNotifyTestSheet: View {
+    /// Where "Send yourself a test" scrolls the tab to.
+    static let anchor = "team-notify-test-sheet"
+
     @ObservedObject var model: TeamNotifyModel
     let team: TeamDialogTeam
     let sheet: TeamNotifyModel.TestSheet

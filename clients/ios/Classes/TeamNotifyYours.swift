@@ -629,8 +629,9 @@ enum TeamNotifyYours {
     /// Saves the person's own setting on a team site, sent with own=1: it shows at once in their own controls, and
     /// once the last save out for the site is answered, the answer's notifications_by_feed is laid on the app's feeds,
     /// so the line saying what reaches them hears it. A save not taken puts their own setting back as the server holds
-    /// it. failed hears a save that got no answer, for the screen's error.
-    func saveOwn(_ parameters: [String: Any], feedId: String, failed: @escaping () -> Void = {}) {
+    /// it, and failed hears why for the screen's error: a refusal in the server's words, or the connection line for a
+    /// save that got no answer.
+    func saveOwn(_ parameters: [String: Any], feedId: String, failed: @escaping (String) -> Void = { _ in }) {
         guard let feed = feeds()[feedId] else { return }
         let held = feed[TeamNotifyYours.ownField]
         setFeed(feedId, TeamNotifyYours.withOwn(feed, saving: parameters))
@@ -652,7 +653,11 @@ enum TeamNotifyYours {
                 self.setFeed(feedId, current)
                 self.version += 1
             }
-            if case .failed = answer { failed() }
+            if case let .answered(json) = answer {
+                failed(TeamDialogRules.refusalMessage(json))
+            } else {
+                failed(TeamDialogRules.failedMessage)
+            }
         }
     }
 }
@@ -708,13 +713,11 @@ enum TeamNotifyYours {
     }
 
     /// Saves the person's own setting when the site is a team site for them and answers YES; NO leaves the save to
-    /// the app as on every other site. failed hears a save that got no answer, with the sentence to show.
+    /// the app as on every other site. failed hears a save refused or not answered, with the sentence to show.
     @objc(saveOnTeamSite:feedId:failed:) static func saveOnTeamSite(_ parameters: NSDictionary, feedId: String,
                                                                      failed: @escaping (String) -> Void) -> Bool {
         guard TeamNotifyYours.isTeamSite(NewsBlurAppDelegate.shared?.dictFeeds?[feedId] as? [AnyHashable: Any]) else { return false }
-        TeamNotifyYoursModel.shared.saveOwn(parameters as? [String: Any] ?? [:], feedId: feedId) {
-            failed(TeamDialogRules.failedMessage)
-        }
+        TeamNotifyYoursModel.shared.saveOwn(parameters as? [String: Any] ?? [:], feedId: feedId, failed: failed)
         return true
     }
 

@@ -68,6 +68,14 @@
     self.view.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
 }
 
+// NotificationsViewController.m opens at the top every time, with the site's own section first. The sheet brought the
+// table back to where it was last left after viewWillAppear, so the top is set again once the view is in place.
+- (void)viewIsAppearing:(BOOL)animated {
+    [super viewIsAppearing:animated];
+    [notificationsTable layoutIfNeeded];
+    [notificationsTable setContentOffset:CGPointMake(0, -notificationsTable.adjustedContentInset.top) animated:NO];
+}
+
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     NSLog(@"notifications table: %@ / %@", NSStringFromCGRect(notificationsTable.frame), NSStringFromCGRect(self.view.frame));
