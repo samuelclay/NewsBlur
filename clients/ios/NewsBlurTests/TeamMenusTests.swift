@@ -28,18 +28,18 @@ import XCTest
     // MARK: - Which items
 
     func test_whoMayChangeTheTeamsFoldersComesFromCanEditAlone_theTopLevelFolderIsNeverMovedRenamedOrDeleted() {
-        let siteBase: [TeamMenuKey] = [.markRead, .reload, .separator, .stats, .siteSettings, .notifications, .separator,
-                                       .teamNote, .train, .mute, .rename, .separator]
+        let siteBase: [TeamMenuKey] = [.markRead, .reload, .separator, .stats, .siteSettings, .teamNotifications, .notifications,
+                                       .separator, .teamNote, .train, .mute, .rename, .separator]
         let editors = [root(canEdit: true, role: "owner"), root(canEdit: true, role: "manager"),
                        // TeamMenusTests.swift: a member of a team that lets members edit its folders.
                        root(canEdit: true, role: "member")]
         for team in editors {
             let role = team.role ?? ""
             XCTAssertEqual(menu(.folder, team: team, folder: cityHall), .items([
-                .markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings,
+                .markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings, .teamNotifications,
                 .separator, .teamMove, .teamRename, .teamDelete]), role)
             XCTAssertEqual(menu(.folder, team: team, folder: team), .items([
-                .markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings]), role)
+                .markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings, .teamNotifications]), role)
             XCTAssertEqual(menu(.site, team: team, folder: cityHall, teamSite: true),
                            .items(siteBase + [.teamChangeFolders, .teamRemove]), role)
             XCTAssertEqual(menu(.folder, team: team), .extra([.moveToTeam]), role)
@@ -51,7 +51,7 @@ import XCTest
         // TeamMenusTests.swift: a member while the team keeps its folders to the owner and managers, and a manager
         // whose answer says otherwise is read the same way: the server's can_edit decides.
         for team in [root(canEdit: false, role: "member"), root(canEdit: false, role: "manager")] {
-            let managed: TeamMenuAnswer = .items([.markRead, .separator, .folderSettings, .separator, .managed])
+            let managed: TeamMenuAnswer = .items([.markRead, .separator, .folderSettings, .teamNotifications, .separator, .managed])
             XCTAssertEqual(menu(.folder, team: team, folder: cityHall), managed)
             XCTAssertEqual(menu(.folder, team: team, folder: team), managed)
             XCTAssertEqual(menu(.site, team: team, folder: cityHall, teamSite: true), .items(siteBase + [.managed]))
@@ -83,7 +83,7 @@ import XCTest
         guard case let .items(keys)? = menu(.site, team: root(canEdit: true, role: "manager"), folder: cityHall,
                                              teamSite: true, exception: true) else { return XCTFail() }
         XCTAssertEqual(TeamMenus.groups(keys), [
-            [.markRead, .reload], [.stats, .notifications], [.teamNote, .train, .mute, .rename],
+            [.markRead, .reload], [.stats, .teamNotifications, .notifications], [.teamNote, .train, .mute, .rename],
             [.teamChangeFolders, .teamRemove],
         ])
     }

@@ -535,11 +535,20 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         // list, so an open list draws its banner and its stories' read pills again whenever the feed list loads.
         NotificationCenter.default.addObserver(self, selector: #selector(teamFeedListDidUpdate),
                                                name: TeamFeedList.didUpdateNotification, object: nil)
+        // FeedDetailViewController.swift: a team folder's banner draws at once, and its notifications line once the
+        // team's rules are in, or again after the team dialog changed one (TeamNotifySummary, TeamRuleEditor.swift).
+        NotificationCenter.default.addObserver(self, selector: #selector(teamNotifySummaryDidChange),
+                                               name: TeamNotifySummary.didChange, object: nil)
     }
 
     @objc private func teamFeedListDidUpdate() {
         guard isViewLoaded, TeamFeedList.shared.isOnTeam else { return }
         reload()
+    }
+
+    @objc private func teamNotifySummaryDidChange() {
+        guard isViewLoaded, TeamFeedList.shared.isOnTeam else { return }
+        updateTeamBanner()
     }
 
     fileprivate func refreshDailyBriefingPresentation() {

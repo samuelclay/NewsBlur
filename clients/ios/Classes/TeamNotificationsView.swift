@@ -62,6 +62,8 @@ import UIKit
     @Published private(set) var loading = false
     @Published private(set) var layout: TeamNotifyLayout
     @Published var detail: Detail?
+    /// The rule a folder's settings opened the checkup on, drawn lit.
+    @Published private(set) var litRule: Int?
     /// A limit as the owner is typing it, by its name, until it is saved or put back.
     @Published var drafts: [String: String] = [:]
     @Published private(set) var limitErrors: [String: String] = [:]
@@ -137,6 +139,7 @@ import UIKit
         listing = nil
         checkup = nil
         detail = nil
+        litRule = nil
         drafts = [:]
         limitErrors = [:]
         stopTest()
@@ -183,6 +186,32 @@ import UIKit
 
     func toggle(_ detail: Detail) {
         self.detail = self.detail == detail ? nil : detail
+    }
+
+    /// "Open the checkup" in a rule's Reach (TeamRuleEditorView.swift): the checkup by folder with that rule lit. The
+    /// person's own choice of layout stays theirs, so this one isn't kept on the device.
+    func showCheckup(ruleId: Int) {
+        layout = .folders
+        detail = nil
+        litRule = ruleId
+    }
+
+    // MARK: Rule changes
+
+    /// A rule change went out from a folder's settings (TeamRuleEditor.swift): a read of the tab sent before it never
+    /// draws the rules from before it, as for the owner's limits.
+    func ruleChangeSent() {
+        changes += 1
+        savesOut += 1
+    }
+
+    /// A rule change answered: the listing it answered with is drawn, and the tab is read again for who the rule
+    /// reaches now. A refusal changes nothing.
+    func ruleChangeAnswered(_ response: Any?) {
+        savesOut -= 1
+        guard let fresh = TeamNotifyListing(json: response) else { return }
+        listing = fresh
+        if let teamId { load(teamId: teamId) }
     }
 
     // MARK: Limits
@@ -421,7 +450,7 @@ struct TeamNotificationsTab: View {
         callout(columns)
         TeamNotifyCheckupGroup(dialog: dialog, model: model, team: team, columns: columns, wide: wide)
         if !columns.isEmpty {
-            TeamNotifyRulesGroup(model: model, team: team, columns: columns)
+            TeamNotifyRulesGroup(model: model, team: team, columns: columns) { rule in dialog.openRule(rule) }
         }
         TeamNotifyLimitsGroup(model: model, team: team, listing: listing)
     }
@@ -443,7 +472,13 @@ struct TeamNotificationsTab: View {
     /// send them; or the all clear; or, with no rules, one quiet line.
     @ViewBuilder private func callout(_ columns: [TeamNotifyRule]) -> some View {
         if columns.isEmpty {
-            quietLine("bell", NBLocalization.text("No team notifications are set up yet. Anyone on the team can set them for a folder in its settings."))
+            VStack(alignment: .leading, spacing: 6) {
+                quietLine("bell", NBLocalization.text("No team notifications are set up yet. Anyone on the team can set them for a folder in its settings."))
+                // TeamNotificationsView.swift: the way to the folders, where each folder's settings set them.
+                TeamButton(title: NBLocalization.text("Choose a folder"), style: .plain) { dialog.select(.folders) }
+                    .padding(.leading, 20)
+                    .accessibilityIdentifier("team-notify-choose-folder")
+            }
         } else if let paused = model.paused {
             TeamNotice(kind: .info, title: nil, text: paused)
         } else if let error = model.checkupError {
@@ -714,6 +749,9 @@ struct TeamNotifyByFolder: View {
                 }
             }
             .background(RoundedRectangle(cornerRadius: 12).fill(TeamSheetLook.rowBackground))
+            // TeamNotificationsView.swift: the rule a folder's settings opened the checkup on is lit.
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(TeamSheetLook.accent, lineWidth: model.litRule == rule.ruleId ? 2 : 0))
+            .id("team-notify-rule-group-\(rule.ruleId)")
         }
     }
 }
@@ -1034,6 +1072,8 @@ struct TeamNotifyRulesGroup: View {
     @ObservedObject var model: TeamNotifyModel
     let team: TeamDialogTeam
     let columns: [TeamNotifyRule]
+    /// Opens a rule's place in its editor (TeamRuleEditorView.swift).
+    var open: ((TeamNotifyRule) -> Void)? = nil
 
     private var fmt: TeamNotifyFormats { TeamNotifyFormats(now: model.clock()) }
 
@@ -1041,7 +1081,25 @@ struct TeamNotifyRulesGroup: View {
         TeamGroup(title: NBLocalization.text("Rules")) {
             ForEach(Array(columns.enumerated()), id: \.element.id) { index, rule in
                 if index > 0 { TeamRowDivider() }
-                row(rule)
+                if let open {
+                    Button { open(rule) } label: {
+                        HStack(alignment: .center, spacing: 4) {
+                            row(rule)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.forward")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(TeamSheetLook.detail)
+                                .padding(.trailing, 14)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(String(format: NBLocalization.text("Change the team notifications for %@"),
+                                              TeamNotifyRules.placeName(rule.place, top: team.name)))
+                } else {
+                    row(rule)
+                }
             }
         }
     }

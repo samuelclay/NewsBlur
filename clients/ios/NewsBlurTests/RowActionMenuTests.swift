@@ -641,7 +641,8 @@ import UIKit
 
         TeamFeedList.shared.update(fromFeedList: team(canEdit: true))
         XCTAssertEqual(ids(nil, "Harbor Dispatch \u{25B8} City Hall"), [
-            ["team-mark_read", "team-team_add_site", "team-team_add_folder"], ["team-folder_settings", "team-team_settings"],
+            ["team-mark_read", "team-team_add_site", "team-team_add_folder"],
+            ["team-folder_settings", "team-team_settings", "team-team_notifications"],
             ["team-team_move", "team-team_rename", "team-team_delete"]])
         XCTAssertEqual(ids("84", "Harbor Dispatch \u{25B8} City Hall").last, ["team-team_change_folders", "team-team_remove"])
         // RowActionMenuTests.swift: Slate Magazine, which the team keeps in a personal folder, from devon's own Tech
@@ -662,7 +663,7 @@ import UIKit
 
         TeamFeedList.shared.update(fromFeedList: team(canEdit: false))
         XCTAssertEqual(ids(nil, "Harbor Dispatch \u{25B8} City Hall"),
-                       [["team-mark_read"], ["team-folder_settings"], ["team-managed"]])
+                       [["team-mark_read"], ["team-folder_settings", "team-team_notifications"], ["team-managed"]])
         XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename"], ["delete"]])
 
         TeamFeedList.shared.update(fromFeedList: nil)

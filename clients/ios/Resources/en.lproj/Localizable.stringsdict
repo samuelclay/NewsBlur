@@ -3666,5 +3666,149 @@
 			<string>%@ channel posts per site per check</string>
 		</dict>
 	</dict>
+	<key>Reaching %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_reach@</string>
+		<key>team_rule_reach</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Reaching %2$@ of %1$@ teammate.</string>
+			<key>other</key>
+			<string>Reaching %2$@ of %1$@ teammates.</string>
+		</dict>
+	</dict>
+	<key>None of the stories of the last %@ days would have sent a notification.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_estimate_none@</string>
+		<key>team_rule_estimate_none</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>None of the stories of the last %@ day would have sent a notification.</string>
+			<key>other</key>
+			<string>None of the stories of the last %@ days would have sent a notification.</string>
+		</dict>
+	</dict>
+	<key>About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate_about@</string>
+		<key>team_rule_estimate_about</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>About %1$@ notification a day for each teammate, going by the stories of the last %2$@ days.</string>
+			<key>other</key>
+			<string>About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</string>
+		</dict>
+	</dict>
+	<key>%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate@</string>
+		<key>team_rule_estimate</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ notification a day for each teammate, going by the stories of the last %2$@ days.</string>
+			<key>other</key>
+			<string>%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</string>
+		</dict>
+	</dict>
+	<key>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_liked_more@</string>
+		<key>team_rule_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Every story from %2$@ and %1$@ more site is in Focus, since the team likes those whole sites.</string>
+			<key>other</key>
+			<string>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories from a site each time it's checked keeps it down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_fetch@</string>
+		<key>team_rule_limit_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team's limit of %@ story from a site each time it's checked keeps it down.</string>
+			<key>other</key>
+			<string>The team's limit of %@ stories from a site each time it's checked keeps it down.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_source@</string>
+		<key>team_rule_limit_source</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team's limit of %@ story an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</string>
+			<key>other</key>
+			<string>The team's limit of %@ stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_hourly@</string>
+		<key>team_rule_limit_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team's limit of %@ notification an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</string>
+			<key>other</key>
+			<string>The team's limit of %@ notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</string>
+		</dict>
+	</dict>
+	<key>%@ teammates stop getting them. Everyone's own notifications stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_remove_count@</string>
+		<key>team_rule_remove_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ teammate stops getting them. Everyone's own notifications stay as they are.</string>
+			<key>other</key>
+			<string>%@ teammates stop getting them. Everyone's own notifications stay as they are.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

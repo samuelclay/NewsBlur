@@ -119,8 +119,8 @@ import UIKit
         guard let folder, let context = TeamMenuContext.current, let place = place(feedID: feedId, folder: folder, in: context),
               case let .items(keys)? = TeamMenus.menu(place) else { return false }
         let managing: [TeamMenuKey] = place.kind == .folder ?
-            [.teamAddSite, .teamAddFolder, .teamSettings, .teamMove, .teamRename, .teamDelete, .managed] :
-            [.mute, .rename, .teamChangeFolders, .teamRemove, .changeFolders, .delete, .managed]
+            [.teamAddSite, .teamAddFolder, .teamSettings, .teamNotifications, .teamMove, .teamRename, .teamDelete, .managed] :
+            [.teamNotifications, .mute, .rename, .teamChangeFolders, .teamRemove, .changeFolders, .delete, .managed]
         for key in managing where keys.contains(key) {
             let item = describe(key, place: place, feedID: feedId, in: context)
             // TeamMenuActions.swift: a template glyph, which MenuViewController.m tints as it tints its own icons.
@@ -130,6 +130,23 @@ import UIKit
             }
         }
         return true
+    }
+
+    /// The story list's settings menu on a site (FeedDetailObjCViewController.m doOpenSettingsMenu): on a team site,
+    /// "Notifications for the team" goes above the person's own item, which is then "Your notifications". Returns the
+    /// title of the person's own item; a site that is no team's keeps "Notifications" and gets nothing added.
+    @objc(addTeamNotificationsTo:feedId:folder:)
+    static func addTeamNotifications(to menu: MenuViewController, feedId: String?, folder: String?) -> String {
+        guard let feedId, let folder, let context = TeamMenuContext.current,
+              let place = place(feedID: feedId, folder: folder, in: context), place.teamSite else {
+            return NBLocalization.text("Notifications")
+        }
+        let item = describe(.teamNotifications, place: place, feedID: feedId, in: context)
+        let image = UIImage(systemName: item.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15)) ?? UIImage()
+        menu.addTitle(item.title, iconImage: image, destructive: false, selectionShouldDismiss: true) {
+            perform(.teamNotifications, place: place, feedID: feedId, folder: folder, source: nil, in: context)
+        }
+        return describe(.notifications, place: place, feedID: feedId, in: context).title
     }
 
     // MARK: - What each item does
@@ -157,6 +174,12 @@ import UIKit
         case .notifications:
             guard let feedID else { return }
             app.openNotifications(withFeed: feedID, sender: source)
+        case .teamNotifications:
+            let holding = feedID.map { id in
+                (feeds?.teamFolderNames(holding: id) ?? []).compactMap { TeamFeedList.shared.entry(forNativeFolder: $0) }
+            } ?? []
+            guard let target = TeamMenus.teamNotificationsPlace(place, feedId: feedID.flatMap { Int($0) }, holding: holding) else { return }
+            TeamDialogPresenter.present(tab: .folders, folderId: target.folderId, siteId: target.siteId, notify: true)
         case .train:
             guard let feedID else { return }
             feeds?.selectFeed(feedID, inFolder: folder)

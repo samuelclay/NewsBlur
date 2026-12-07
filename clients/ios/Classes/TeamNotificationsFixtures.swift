@@ -32,6 +32,7 @@ import Foundation
 
     func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
         let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        if state.hasPrefix("editor") { return editorGet(trimmed, path, parameters, done: done) }
         switch trimmed {
         case "/team/notifications": return answer(done, listing())
         case "/team/notifications/checkup": return answer(done, checkup())
@@ -52,6 +53,7 @@ import Foundation
     }
 
     func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
+        if state.hasPrefix("editor") { return editorPost(path, parameters, lists: lists, done: done) }
         guard path.hasPrefix("/team/notifications/test") else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done(nil) }
             return
@@ -227,6 +229,114 @@ import Foundation
         }
         return ["code": 1, "test": ["test_id": 9001, "sender": who(0), "everyone": false, "created_date": created,
                                     "recipients": recipients]]
+    }
+
+    // MARK: The rule editor (TeamRuleEditorView.swift)
+
+    /// With team_notify_fixture "editor..." every read is the server's, and the rules and checkup are the server's
+    /// with this fixture's changes laid on them; no change to a rule is ever sent. "editor" answers a rule change by
+    /// laying it on the listing here; "editor-email" shows Courts with Email on; "editor-chosen" shows Courts for two
+    /// chosen teammates; "editor-refused" refuses every change with the server's words; "editor-reach" shows a
+    /// checkup where Courts misses teammates, one turned it off and one dropped a channel.
+    private func editorGet(_ trimmed: String, _ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
+        server.get(path, parameters) { [weak self] response in
+            guard let self, var answer = response as? [String: Any] else { return done(response) }
+            if trimmed == "/team" {
+                self.members = (answer["team"] as? [String: Any])?["members"] as? [[String: Any]] ?? []
+            } else if trimmed == "/team/notifications" {
+                answer["rules"] = (answer["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
+            } else if trimmed == "/team/notifications/checkup", self.state == "editor-reach" {
+                // TeamNotificationsFixtures.swift: Courts' rule id is the server's, read from its listing.
+                return self.server.get("/team/notifications", parameters) { listing in
+                    let rules = (listing as? [String: Any])?["rules"] as? [[String: Any]] ?? []
+                    let courts = rules.first { (($0["place"] as? [String: Any])?["folder_path"] as? [String]) == ["Courts"] }
+                    done(self.editorReach(answer, courts: TeamReadStatus.intValue(courts?["rule_id"])))
+                }
+            }
+            done(answer)
+        }
+    }
+
+    /// Changes laid on the server's rules, by the place's key ("folder:3", "site:12").
+    private var editorChanges: [String: [String: Any]] {
+        get { Self.editorKept }
+        set { Self.editorKept = newValue }
+    }
+
+    private static var editorKept: [String: [String: Any]] = [:]
+
+    private func editorKey(_ place: [String: Any]?) -> String {
+        if let feedId = TeamReadStatus.intValue(place?["feed_id"]) { return "site:\(feedId)" }
+        return "folder:\(TeamReadStatus.intValue(place?["folder_id"]) ?? 0)"
+    }
+
+    private func editorRule(_ rule: [String: Any]) -> [String: Any] {
+        var rule = rule
+        let place = rule["place"] as? [String: Any]
+        if (place?["folder_path"] as? [String]) == ["Courts"] {
+            if state == "editor-email" { rule["email"] = true }
+            if state == "editor-chosen" {
+                rule["audience"] = "chosen"
+                rule["user_ids"] = members.prefix(3).compactMap { TeamReadStatus.intValue($0["user_id"]) }.dropFirst().map { $0 }
+            }
+        }
+        for (name, value) in editorChanges[editorKey(place)] ?? [:] { rule[name] = value }
+        return rule
+    }
+
+    private func editorReach(_ answer: [String: Any], courts: Int?) -> [String: Any] {
+        var answer = answer
+        let ok: [String: Any] = ["state": "ok", "reason": NSNull(), "as_of": ago(3600)]
+        let blocked: [String: Any] = ["state": "problem", "reason": "permission_denied", "as_of": ago(86400)]
+        let none: [String: Any] = ["state": "problem", "reason": "no_device", "as_of": NSNull()]
+        let cells: [[String: Any]] = [
+            ["cell": "reached", "state": "ok", "channels": ["phone": ok, "browser": ok], "dropped": [String]()],
+            ["cell": "reached", "state": "problem", "channels": ["phone": none, "browser": blocked], "dropped": [String]()],
+            ["cell": "reached", "state": "ok", "channels": ["browser": ok], "dropped": ["phone"]],
+            ["cell": "turned_off"],
+            ["cell": "reached", "state": "problem", "channels": ["phone": blocked, "browser": none], "dropped": [String]()],
+        ]
+        answer["people"] = (answer["people"] as? [[String: Any]] ?? []).enumerated().map { index, person in
+            var person = person
+            var personCells = person["cells"] as? [String: Any] ?? [:]
+            if let courts { personCells[String(courts)] = cells[index % cells.count] }
+            person["cells"] = personCells
+            return person
+        }
+        return answer
+    }
+
+    private func editorPost(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
+        let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        guard trimmed == "/team/notifications/rule" else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { done(nil) }
+            return
+        }
+        if state == "editor-refused" {
+            return answer(done, ["code": -1, "reason": "rule_people", "message": "Choose one or more teammates who get this folder or site."])
+        }
+        let key = parameters["feed_id"].map { "site:\($0)" } ?? "folder:\(parameters["folder_id"] ?? "0")"
+        var change = editorChanges[key] ?? [:]
+        for (name, value) in parameters where !["team_id", "folder_id", "feed_id"].contains(name) {
+            if value == "true" || value == "false" {
+                change[name] = value == "true"
+            } else {
+                change[name] = value
+            }
+        }
+        if let userIds = lists["user_ids"] { change["user_ids"] = userIds.compactMap { Int($0) } }
+        change["changed_by"] = ["user_id": NSNull(), "username": NewsBlurAppDelegate.shared?.activeUsername ?? ""]
+        change["changed_date"] = Self.date(Date())
+        if change["required"] as? Bool == false {
+            change["required_by"] = NSNull()
+            change["required_date"] = NSNull()
+        }
+        editorChanges[key] = change
+        server.get("/team/notifications", ["team_id": parameters["team_id"] ?? ""]) { [weak self] response in
+            guard let self, var listing = response as? [String: Any] else { return done(nil) }
+            listing["rules"] = (listing["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
+            done(listing)
+        }
     }
 }
 #endif

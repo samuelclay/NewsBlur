@@ -42,9 +42,11 @@ import UIKit
             let feedIds = (appDelegate.feedIds(forFolderTitle: collection.activeFolder) ?? []).compactMap(TeamReadStatus.feedKey)
             let reading = TeamReadStatus.riverReading(entry, folders: team.allEntries, feedIds: feedIds,
                                                       teamSites: team.teamSites, siteReaders: team.siteReaders)
-            return TeamReadStatus.banner(isSite: false, entry: entry, mode: reading.mode, people: reading.people,
-                                         shared: reading.shared, teamName: team.teamName, members: team.members,
-                                         viewerId: team.viewerId, canEdit: root.canEdit)
+            var banner = TeamReadStatus.banner(isSite: false, entry: entry, mode: reading.mode, people: reading.people,
+                                               shared: reading.shared, teamName: team.teamName, members: team.members,
+                                               viewerId: team.viewerId, canEdit: root.canEdit)
+            banner?.notify = notifyLine(entry, root: root)
+            return banner
         }
         guard let feedId = collection.activeFeedIdStr, !feedId.isEmpty else { return nil }
         let placed = placedIn(feedId: feedId, openFolder: collection.activeFolder)
@@ -62,6 +64,44 @@ import UIKit
         }
         return TeamReadStatus.banner(isSite: true, entry: entry, mode: mode, people: people, teamName: team.teamName,
                                      members: team.members, viewerId: team.viewerId, canEdit: root.canEdit)
+    }
+
+    /// The notifications line of a team folder's banner (design 2, question 12), from what TeamNotifySummary keeps of
+    /// the team's rules and checkup. The first banner of a team asks for them, and draws without the line until they
+    /// are in; nil also for a folder with no id, and for a listing the server refused.
+    static func notifyLine(_ entry: TeamFolderEntry, root: TeamFolderEntry) -> TeamNotifyBannerLine? {
+        let team = TeamFeedList.shared
+        guard let teamId = root.teamId, entry.id != nil,
+              let kept = TeamNotifySummary.shared.summary(teamId: teamId, account: appDelegate?.activeUsername),
+              let listing = kept.listing else { return nil }
+        // TeamReading.swift: the folder and the folders holding it, nearest first.
+        let chain = team.allEntries
+            .filter { $0.path.count <= entry.path.count && Array(entry.path.prefix($0.path.count)) == $0.path }
+            .sorted { $0.path.count > $1.path.count }
+            .compactMap(\.id)
+        let names: ([Int]) -> String = { ids in
+            TeamReadStatus.listNames(ids.compactMap { TeamReadStatus.member(team.members, $0)?.username })
+        }
+        return TeamNotifyRules.bannerLine(listing, checkup: kept.checkup, folderIds: chain, title: entry.title, top: team.teamName,
+                                          names: names, fmt: TeamNotifyFormats())
+    }
+
+    /// A team rule saved or removed in the team dialog answers with the viewer's whole notifications_by_feed, laid on
+    /// the app's feeds in place of what the feed list gave (TeamRuleEditor.swift laidNotifications): a site it leaves
+    /// out loses its notification fields. Only the team dialog calls this, so an account on no team never runs it.
+    static func takeFeedNotifications(_ map: [String: Any]) {
+        guard let appDelegate, let feeds = appDelegate.dictFeeds else { return }
+        var changed: [(key: Any, feed: [AnyHashable: Any])] = []
+        for case let (key, value as [AnyHashable: Any]) in feeds {
+            if let laid = TeamNotifyRules.laidNotifications(value, entry: map[String(describing: key)] as? [String: Any]) {
+                changed.append((key, laid))
+            }
+        }
+        // TeamReading.swift: set once the walk is done, since a dictionary changed while it is walked throws.
+        for (key, feed) in changed {
+            feeds[key] = feed
+        }
+        appDelegate.checkForFeedNotifications()
     }
 
     /// The banner as the story table's header, sized to the table's width, or nil when the open list has none.
@@ -223,6 +263,8 @@ final class TeamBannerView: UIView {
     private let assignedRow = UIStackView()
     private let assignedLabel = UILabel()
     private let settingsButton = UIButton(type: .system)
+    private let notifyLabel = UILabel()
+    private let notifyButton = UIButton(type: .system)
     private static let settingsHeight: CGFloat = 20
     private var facesWidth: CGFloat = 0
     /// The width it was measured at. A table stretches its header to its own width without measuring it again, so a
@@ -270,6 +312,32 @@ final class TeamBannerView: UIView {
             assignedRow.addArrangedSubview(faces)
             assignedRow.addArrangedSubview(assignedLabel)
             textColumn.addArrangedSubview(assignedRow)
+        }
+        if let line = banner.notify {
+            // TeamReading.swift: what the folder's notification rule sends, how often, to whom and how many it reaches,
+            // with the checkup, or the way to set them up.
+            notifyLabel.numberOfLines = 0
+            notifyLabel.adjustsFontForContentSizeCategory = true
+            notifyLabel.attributedText = Self.notifyText(for: line)
+            notifyLabel.accessibilityIdentifier = "team-banner-notify"
+            textColumn.addArrangedSubview(notifyLabel)
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = line.sends ? NBLocalization.text("Checkup") : NBLocalization.text("Set them up")
+            configuration.image = UIImage(systemName: "bell.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11))
+            configuration.imagePadding = 4
+            configuration.contentInsets = .zero
+            configuration.baseForegroundColor = TeamFeedListLook.accentText
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+                return attributes
+            }
+            notifyButton.configuration = configuration
+            notifyButton.contentHorizontalAlignment = .leading
+            notifyButton.accessibilityIdentifier = "team-banner-notify-button"
+            notifyButton.addTarget(self, action: #selector(openNotifications), for: .touchUpInside)
+            notifyButton.heightAnchor.constraint(equalToConstant: Self.settingsHeight).isActive = true
+            textColumn.addArrangedSubview(notifyButton)
         }
         if banner.canOpenSettings {
             // TeamReading.swift: those who may change the team's folders get the folder's settings, as on the web.
@@ -332,6 +400,32 @@ final class TeamBannerView: UIView {
         TeamDialogPresenter.present(tab: .folders, folderId: banner.folderId)
     }
 
+    @objc private func openNotifications() {
+        Self.openNotifications(banner)
+    }
+
+    /// Checkup opens the Notifications tab with the rule lit; Set them up opens the folder's settings at its
+    /// Notifications group.
+    static func openNotifications(_ banner: TeamBanner) {
+        if let line = banner.notify, line.sends, let ruleId = line.ruleId {
+            TeamDialogPresenter.present(tab: .notifications, ruleId: ruleId)
+        } else {
+            TeamDialogPresenter.present(tab: .folders, folderId: banner.folderId, notify: true)
+        }
+    }
+
+    /// The notifications line: its sentences, then who it reaches, in red when someone it is for can't get it.
+    static func notifyText(for line: TeamNotifyBannerLine) -> NSAttributedString {
+        let font = font(name: "WhitneySSm-Book", size: 12, style: .caption1)
+        let text = NSMutableAttributedString(string: line.sentences.joined(separator: " "), attributes: [.font: font, .foregroundColor: detailColor])
+        if let reach = line.reach {
+            let color = line.failing ? ThemeManager.shared.color(fromLightRGB: 0xB3261E, sepiaRGB: 0xA0321E, mediumRGB: 0xFF8A80, darkRGB: 0xFF8A80) :
+                detailColor
+            text.append(NSAttributedString(string: " " + reach, attributes: [.font: font, .foregroundColor: color]))
+        }
+        return text
+    }
+
     static var detailColor: UIColor {
         ThemeManager.shared.color(fromLightRGB: 0x4C4D4A, sepiaRGB: 0x5C4A3D, mediumRGB: 0xD0D0D0, darkRGB: 0xC8C8C8)
     }
@@ -369,6 +463,13 @@ final class TeamBannerView: UIView {
                 with: CGSize(width: assignedWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [.font: assignedLabel.font as Any], context: nil).height)
             height += 6 + max(20, assignedHeight)
+        }
+        if banner.notify != nil {
+            notifyLabel.preferredMaxLayoutWidth = textWidth
+            let notifyHeight = ceil(notifyLabel.attributedText?.boundingRect(with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+                                                                             options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                                             context: nil).height ?? 0)
+            height += 6 + notifyHeight + 6 + Self.settingsHeight
         }
         if banner.canOpenSettings {
             height += 6 + Self.settingsHeight
@@ -439,6 +540,21 @@ struct TeamBannerCard: View {
                             .font(.custom("WhitneySSm-Book", size: 12, relativeTo: .caption))
                             .foregroundColor(Color(TeamBannerView.detailColor))
                     }
+                }
+                if let line = banner.notify {
+                    Text((try? AttributedString(TeamBannerView.notifyText(for: line), including: \.uiKit)) ??
+                         AttributedString(line.sentences.joined(separator: " ")))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("team-banner-notify")
+                    Button {
+                        TeamBannerView.openNotifications(banner)
+                    } label: {
+                        Label(line.sends ? NBLocalization.text("Checkup") : NBLocalization.text("Set them up"), systemImage: "bell.fill")
+                            .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                            .foregroundColor(Color(TeamFeedListLook.accentText))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("team-banner-notify-button")
                 }
                 if banner.canOpenSettings {
                     Button {

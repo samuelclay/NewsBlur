@@ -33,10 +33,15 @@ enum TeamNewFolderForm: Equatable {
     case list, settings
 }
 
-/// The folder whose settings are open, nil for the top level folder, and whether Coverage opened them.
+/// The folder whose settings are open, nil for the top level folder, and whether Coverage opened them. siteId is the
+/// site whose own notifications are open inside them (TeamRuleEditorView.swift), notify says to show their
+/// Notifications group, and fromNotifications that the Notifications tab's rules list opened them.
 struct TeamOpenFolder: Equatable {
     let folderId: Int?
     let fromCoverage: Bool
+    var siteId: Int? = nil
+    var notify = false
+    var fromNotifications = false
 }
 
 /// What is asked before a change that takes something from teammates: narrowing who gets a folder when assignments
@@ -101,11 +106,12 @@ enum TeamCoverageArrangement: String, Equatable {
     /// The field each folder being made was typed in, by its change's key, so that field is the one cleared.
     private var makingFrom: [String: TeamNewFolderForm] = [:]
 
-    /// opening is the folder whose settings the dialog opens on, once the folders are in.
-    init(requests: TeamRequesting, viewer: TeamDialogViewer, opening: Int?) {
+    /// opening is the folder whose settings the dialog opens on, once the folders are in, at its Notifications group
+    /// when notify says so, or at the own notifications of its site openingSite.
+    init(requests: TeamRequesting, viewer: TeamDialogViewer, opening: Int?, openingSite: Int? = nil, notify: Bool = false) {
         self.requests = requests
         self.viewer = viewer
-        self.opening = opening.map { TeamOpenFolder(folderId: $0, fromCoverage: false) }
+        self.opening = opening.map { TeamOpenFolder(folderId: $0, fromCoverage: false, siteId: openingSite, notify: notify) }
     }
 
     var team: TeamDialogTeam? { dialog?.team }
@@ -223,7 +229,9 @@ enum TeamCoverageArrangement: String, Equatable {
         if let opening {
             self.opening = nil
             if let folder = fresh.folder(opening.folderId) {
-                opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: opening.fromCoverage)
+                opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: opening.fromCoverage,
+                                        siteId: folder.sites.contains { $0.feedId == opening.siteId } ? opening.siteId : nil,
+                                        notify: opening.notify, fromNotifications: opening.fromNotifications)
                 titleDraft = folder.title
             }
         } else if let opened, fresh.folder(opened.folderId) == nil {
@@ -234,6 +242,11 @@ enum TeamCoverageArrangement: String, Equatable {
             // TeamFoldersView.swift: a name being typed stays; one nobody touched follows a rename made elsewhere.
             let saved = before?.folder(opened.folderId)?.title
             if titleDraft.isEmpty || titleDraft == saved { titleDraft = folder.title }
+            // TeamFoldersView.swift: a site that left the folder while its own notifications were open goes back to the
+            // folder's settings.
+            if let siteId = opened.siteId, !folder.sites.contains(where: { $0.feedId == siteId }) {
+                self.opened?.siteId = nil
+            }
         }
     }
 
@@ -282,18 +295,35 @@ enum TeamCoverageArrangement: String, Equatable {
 
     // MARK: - Where the tab is
 
-    func open(_ folderId: Int?, fromCoverage: Bool) {
+    func open(_ folderId: Int?, fromCoverage: Bool, siteId: Int? = nil, notify: Bool = false, fromNotifications: Bool = false) {
         letGoOfFolderDrafts()
-        guard let listing, !listingStale || listing.folder(folderId) != nil else {
-            opening = TeamOpenFolder(folderId: folderId, fromCoverage: fromCoverage)
+        let wanted = TeamOpenFolder(folderId: folderId, fromCoverage: fromCoverage, siteId: siteId, notify: notify,
+                                    fromNotifications: fromNotifications)
+        guard let listing, !listingStale || listing.folder(folderId) != nil, let folder = listing.folder(folderId) else {
+            opening = wanted
             return
         }
-        guard let folder = listing.folder(folderId) else {
-            opening = TeamOpenFolder(folderId: folderId, fromCoverage: fromCoverage)
-            return
-        }
-        opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: fromCoverage)
+        opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: fromCoverage,
+                                siteId: folder.sites.contains { $0.feedId == siteId } ? siteId : nil, notify: notify,
+                                fromNotifications: fromNotifications)
         titleDraft = folder.title
+    }
+
+    /// A site's own notifications, inside its folder's settings.
+    func openSite(_ feedId: Int) {
+        opened?.siteId = feedId
+        opened?.notify = false
+    }
+
+    /// Steps back one level from a site's own notifications, to its folder's settings.
+    func backFromSite() {
+        opened?.siteId = nil
+    }
+
+    /// Back to the Notifications tab that opened these settings.
+    func backToNotifications() {
+        backToList()
+        dialog?.select(.notifications)
     }
 
     /// What was typed or opened for the folder whose settings were showing, let go of when another folder's open.
@@ -436,6 +466,14 @@ enum TeamCoverageArrangement: String, Equatable {
             followed(change, folderId: folderId, fresh: fresh, form: form)
             dialog?.showStatus(NBLocalization.text("Saved"))
             after?(change)
+            switch change {
+            case .delete, .removeSite, .moveSite:
+                // TeamFoldersView.swift: a folder deleted, or a site taken out of a folder, may take notification rules
+                // with it (apps/team/notify_edits.py, decision 40), so the rules are read again.
+                dialog?.rules.placesChanged()
+            default:
+                break
+            }
         }
         settle()
     }
@@ -562,6 +600,11 @@ struct TeamFoldersTab: View {
             .onChange(of: model.opened) { before, after in
                 if after == nil, let before, let folder = model.listing?.folder(before.folderId) {
                     DispatchQueue.main.async { proxy.scrollTo(TeamFolderListRow.anchor(folder), anchor: .center) }
+                } else if let after, after.siteId == nil, let siteId = before?.siteId, before?.folderId == after.folderId {
+                    // TeamFoldersView.swift: stepping back from a site's own notifications lands on the site's row.
+                    DispatchQueue.main.async { proxy.scrollTo(TeamFolderSitesGroup.siteAnchor(siteId), anchor: .center) }
+                } else if let after, after.notify, after.siteId == nil {
+                    DispatchQueue.main.async { proxy.scrollTo(TeamRuleGroup.anchor, anchor: .top) }
                 } else {
                     proxy.scrollTo(Self.top, anchor: .top)
                 }
@@ -618,9 +661,12 @@ struct TeamFolderListView: View {
                 ForEach(listing.folders) { folder in
                     TeamRowDivider()
                     TeamFolderListRow(model: model, listing: listing, folder: folder)
+                    TeamFolderNotifyLine(notify: dialog.notifications, model: model, listing: listing, folder: folder, top: team.name)
                 }
             }
         }
+        // TeamFoldersView.swift: the list says what each folder's notification rule sends, so it reads the rules once.
+        .task { dialog.rules.readRules(always: false) }
     }
 
     @ViewBuilder private var newFolder: some View {
@@ -796,13 +842,26 @@ struct TeamFolderSettingsView: View {
     private var controls: TeamFolderControls { model.controls(folder) }
 
     var body: some View {
+        if let dialog = model.dialog, let siteId = opened.siteId, let site = folder.sites.first(where: { $0.feedId == siteId }) {
+            TeamSiteRuleView(dialog: dialog, model: model, team: team, listing: listing, folder: folder, site: site, opened: opened)
+        } else {
+            settings
+        }
+    }
+
+    @ViewBuilder private var settings: some View {
         crumbs
+            // TeamFoldersView.swift: a folder's settings read the team's rules each time they open, for their
+            // Notifications group (reader_team.js open_folder).
+            .task(id: folder.key) { model.dialog?.rules.readRules(always: true) }
         if !controls.editable {
             if !team.isActive && listing.canEdit {
                 TeamNotice(kind: .warning, title: nil, text: TeamFolderRules.inactiveText)
             } else {
+                // TeamFoldersView.swift: anyone who gets a folder sets its notifications (apps/team/notify_edits.py).
                 TeamNotice(kind: .accent, title: NBLocalization.text("Managed by your team."),
-                           text: TeamFolderRules.managedText(listing))
+                           text: [TeamFolderRules.managedText(listing), NBLocalization.text("You can also set its notifications.")]
+                            .joined(separator: " "))
             }
         }
         TeamFolderIdentityGroup(model: model, team: team, listing: listing, folder: folder, controls: controls)
@@ -810,6 +869,10 @@ struct TeamFolderSettingsView: View {
         TeamFolderReadModeGroup(model: model, listing: listing, folder: folder, controls: controls)
         TeamFolderReadingGroup(folder: folder, readMode: model.shownReadMode(folder))
         TeamFolderAssigneesGroup(model: model, listing: listing, folder: folder, controls: controls)
+        if let dialog = model.dialog, let folderId = folder.folderId {
+            TeamRuleGroup(dialog: dialog, rules: dialog.rules, notify: dialog.notifications, team: team, listing: listing, folder: folder,
+                          place: TeamRulePlace(folderId: folderId, feedId: nil, title: folder.title))
+        }
         TeamFolderSitesGroup(model: model, listing: listing, folder: folder, controls: controls)
         if controls.delete {
             TeamGroup(title: NBLocalization.text("Delete")) {
@@ -853,6 +916,10 @@ struct TeamFolderSettingsView: View {
             if opened.fromCoverage {
                 TeamButton(title: NBLocalization.text("Back to Coverage"), style: .plain, action: model.backToCoverage)
                     .accessibilityIdentifier("team-coverage-back")
+            }
+            if opened.fromNotifications {
+                TeamButton(title: NBLocalization.text("Back to Notifications"), style: .plain, action: model.backToNotifications)
+                    .accessibilityIdentifier("team-notifications-back")
             }
         }
     }
@@ -1216,6 +1283,10 @@ struct TeamFolderSitesGroup: View {
                     .foregroundColor(TeamSheetLook.text)
                     .lineLimit(2)
                 Spacer(minLength: 4)
+                if let dialog = model.dialog, let folderId = folder.folderId {
+                    TeamSiteBell(rules: dialog.rules, notify: dialog.notifications, model: model,
+                                 place: TeamRulePlace(folderId: folderId, feedId: site.feedId, title: site.title))
+                }
                 if controls.sites {
                     Menu {
                         ForEach(TeamFolderRules.siteDestinations(listing, folder)) { destination in
@@ -1260,7 +1331,10 @@ struct TeamFolderSitesGroup: View {
             TeamErrorText(text: model.errors[key])
         }
         .padding(.vertical, 4)
+        .id(Self.siteAnchor(site.feedId))
     }
+
+    static func siteAnchor(_ feedId: Int) -> String { "team-site-row-\(feedId)" }
 }
 
 // MARK: - Pieces
@@ -1367,6 +1441,8 @@ struct TeamOptionCard: Identifiable {
     let title: String
     let tip: String
     let symbol: String
+    /// A short line under the title, such as how many teammates a choice is.
+    var detail: String? = nil
 
     var id: String { value }
 }
@@ -1395,6 +1471,11 @@ struct TeamOptionCards: View {
                             Text(verbatim: option.title)
                                 .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
                                 .foregroundColor(TeamSheetLook.text)
+                            if let detail = option.detail {
+                                Text(verbatim: detail)
+                                    .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .caption))
+                                    .foregroundColor(TeamSheetLook.text)
+                            }
                             Text(verbatim: option.tip)
                                 .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
                                 .foregroundColor(TeamSheetLook.detail)

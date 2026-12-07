@@ -132,6 +132,8 @@ struct TeamBanner: Equatable {
     let canOpenSettings: Bool
     /// The team folder whose settings the banner's Folder settings link opens.
     var folderId: Int? = nil
+    /// A team folder's notifications line (TeamReading.swift notifyLine), nil until the team's rules are in.
+    var notify: TeamNotifyBannerLine? = nil
 }
 
 /// How a team folder's river is read by the viewer (river_reading).

@@ -6852,7 +6852,12 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
             }];
         }
         
-        [viewController addTitle:[NBLocalization text:@"Notifications"] iconName:@"dialog-notifications" iconColor:UIColorFromRGB(0xD58B4F) selectionShouldDismiss:YES handler:^{
+        // FeedDetailObjCViewController.m: on a team site the team's notifications go first and the person's own item
+        // says whose it is (TeamMenuActions.swift). Any other site keeps its one Notifications item.
+        NSString *ownNotificationsTitle = [TeamMenuActions addTeamNotificationsTo:viewController
+                                                                           feedId:[NSString stringWithFormat:@"%@", [self.appDelegate.storiesCollection.activeFeed objectForKey:@"id"]]
+                                                                           folder:self.appDelegate.storiesCollection.activeFolder];
+        [viewController addTitle:ownNotificationsTitle iconName:@"dialog-notifications" iconColor:UIColorFromRGB(0xD58B4F) selectionShouldDismiss:YES handler:^{
             [self
              openNotificationsWithFeed:[NSString stringWithFormat:@"%@", [self.appDelegate.storiesCollection.activeFeed objectForKey:@"id"]]];
         }];

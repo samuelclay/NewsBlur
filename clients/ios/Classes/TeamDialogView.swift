@@ -94,6 +94,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let folders: TeamFoldersModel
     /// The Notifications tab (TeamNotificationsView.swift), which reads nothing until it is shown for a team.
     let notifications: TeamNotifyModel
+    /// The rule editor of a folder's settings and a site's (TeamRuleEditorView.swift), drawing from notifications.
+    let rules: TeamRuleEditorModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -112,16 +114,48 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     private var activitySent = 0
     private var activityStale = true
 
-    init(tab: TeamDialogTab, folderId: Int? = nil, viewer: TeamDialogViewer, requests: TeamRequesting) {
+    /// siteId and notify open a folder's settings at a site's own notifications or at its Notifications group, and
+    /// ruleId opens the Notifications tab's checkup with that rule lit (TeamRuleEditorView.swift, the team menus and the
+    /// story list's banner).
+    init(tab: TeamDialogTab, folderId: Int? = nil, siteId: Int? = nil, notify: Bool = false, ruleId: Int? = nil,
+         viewer: TeamDialogViewer, requests: TeamRequesting) {
         self.tab = tab
         self.folderId = folderId
         self.viewer = viewer
         self.requests = requests
-        self.folders = TeamFoldersModel(requests: requests, viewer: viewer, opening: tab == .folders ? folderId : nil)
+        self.folders = TeamFoldersModel(requests: requests, viewer: viewer, opening: tab == .folders ? folderId : nil,
+                                        openingSite: siteId, notify: notify)
         self.notifications = TeamNotifyModel(requests: requests, viewerId: viewer.userId)
+        self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         folders.dialog = self
+        rules.dialog = self
+        rules.folders = folders
+        if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
+    }
+
+    /// "Open the checkup" in a rule's Reach: the Notifications tab by folder with the rule lit.
+    func openCheckup(ruleId: Int) {
+        notifications.showCheckup(ruleId: ruleId)
+        select(.notifications)
+    }
+
+    /// A rule in the Notifications tab's rules list opens its place's editor: a folder's settings at the
+    /// Notifications group, or a site's own notifications in the first team folder holding it that the viewer gets.
+    func openRule(_ rule: TeamNotifyRule) {
+        let folderId: Int?
+        if rule.place.isSite {
+            let listed = rule.place.folderIds.first { folders.listing?.folder($0) != nil }
+            folderId = listed ?? rule.place.folderIds.first
+        } else {
+            folderId = rule.place.folderId
+        }
+        guard let folderId else { return }
+        tab = .folders
+        folders.open(folderId, fromCoverage: false, siteId: rule.place.isSite ? rule.place.feedId : nil, notify: true,
+                     fromNotifications: true)
+        if team != nil { folders.show(.folders) }
     }
 
     /// The Notifications tab reads the team's rules, limits and checkup whenever it is shown for a team, and again each
@@ -205,10 +239,11 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         showNotifications()
     }
 
-    /// A folder's settings, from a menu or the banner while the dialog is open, or from Coverage.
-    func openFolder(_ folderId: Int?, fromCoverage: Bool = false) {
+    /// A folder's settings, from a menu or the banner while the dialog is open, or from Coverage, at its Notifications
+    /// group or a site's own notifications when asked.
+    func openFolder(_ folderId: Int?, fromCoverage: Bool = false, siteId: Int? = nil, notify: Bool = false) {
         tab = .folders
-        folders.open(folderId, fromCoverage: fromCoverage)
+        folders.open(folderId, fromCoverage: fromCoverage, siteId: siteId, notify: notify)
         if team != nil { folders.show(.folders) }
     }
 
@@ -1540,20 +1575,27 @@ struct TeamSeatsMeter: View {
         return app.loginViewController?.view.window == nil && TeamMarkRead.topPresenter()?.view.window != nil
     }
 
-    static func present(tab: TeamDialogTab = .members, folderId: Int? = nil) {
+    static func present(tab: TeamDialogTab = .members, folderId: Int? = nil, siteId: Int? = nil, notify: Bool = false,
+                        ruleId: Int? = nil) {
         guard TeamFeedList.shared.isOnTeam, readerIsShowing, let app = NewsBlurAppDelegate.shared else { return }
         if let current, current.presentingViewController != nil, let currentModel {
             if tab == .folders, let folderId {
-                currentModel.openFolder(folderId)
+                currentModel.openFolder(folderId, siteId: siteId, notify: notify)
+            } else if tab == .notifications, let ruleId {
+                currentModel.openCheckup(ruleId: ruleId)
             } else {
                 currentModel.select(tab)
             }
             return
         }
         let account = app.activeUsername
-        let model = TeamDialogModel(tab: tab, folderId: folderId,
+        let model = TeamDialogModel(tab: tab, folderId: folderId, siteId: siteId, notify: notify, ruleId: ruleId,
                                     viewer: TeamDialogViewer(userId: TeamFeedList.shared.viewerId, username: account),
                                     requests: TeamBillingFixtures.requests())
+        // TeamDialogView.swift: a rule saved or removed lays the answer's notifications on the app's feeds, and the story
+        // list's banners read the rules again.
+        model.rules.takeFeedNotifications = { map in TeamStoryList.takeFeedNotifications(map) }
+        model.rules.rulesChanged = { TeamNotifySummary.shared.forget() }
         model.after = { change, response in
             switch change {
             case .leave, .rename, .acceptHandOver:

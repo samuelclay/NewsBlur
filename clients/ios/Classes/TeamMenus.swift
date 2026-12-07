@@ -58,6 +58,7 @@ enum TeamMenuKey: String, Equatable {
     case stats
     case siteSettings = "site_settings"
     case notifications
+    case teamNotifications = "team_notifications"
     case teamNote = "team_note"
     case train
     case mute
@@ -160,10 +161,14 @@ enum TeamMenus {
         guard place.team != nil else { return nil }
         let mayEdit = place.mayEdit
 
+        // TeamMenus.swift: anyone holding a seat makes, changes and removes the rule of a team folder they get or of a
+        // site in one (apps/team/notify_edits.py), so every teammate's team folder and team site menus have
+        // "Notifications for the team", and on a team site it sits above the person's own.
         if place.kind == .folder {
             guard let folder = place.folder else { return mayEdit ? .extra([.moveToTeam]) : nil }
-            guard mayEdit else { return .items([.markRead, .separator, .folderSettings, .separator, .managed]) }
-            var items: [TeamMenuKey] = [.markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings]
+            guard mayEdit else { return .items([.markRead, .separator, .folderSettings, .teamNotifications, .separator, .managed]) }
+            var items: [TeamMenuKey] = [.markRead, .teamAddSite, .teamAddFolder, .separator, .folderSettings, .teamSettings,
+                                        .teamNotifications]
             // TeamMenus.swift: the top level folder takes the team's name, so it is renamed with the team and is
             // never moved or deleted (apps/team/folder_edits.py top_level_folder).
             if !folder.isRoot {
@@ -175,7 +180,7 @@ enum TeamMenus {
         guard place.teamSite else { return mayEdit ? .extra([.moveToTeam]) : nil }
         var items: [TeamMenuKey] = []
         if place.exception && mayEdit { items += [.exception, .separator] }
-        items += [.markRead, .reload, .separator, .stats, .siteSettings, .notifications, .separator,
+        items += [.markRead, .reload, .separator, .stats, .siteSettings, .teamNotifications, .notifications, .separator,
                   .teamNote, .train, .mute, .rename, .separator]
         if place.folder == nil {
             // TeamMenus.swift: a private placement of a team site. Its folders are the person's own.
@@ -242,7 +247,11 @@ enum TeamMenus {
         case .stats:
             return TeamMenuItem(key: key, title: NBLocalization.text("Statistics"), symbol: "chart.bar")
         case .notifications:
-            return TeamMenuItem(key: key, title: NBLocalization.text("Notifications"), symbol: "bell")
+            // TeamMenus.swift: on a team site the person's own item sits under the team's, so it says whose it is.
+            return TeamMenuItem(key: key, title: place.teamSite ? NBLocalization.text("Your notifications") : NBLocalization.text("Notifications"),
+                                symbol: "bell")
+        case .teamNotifications:
+            return TeamMenuItem(key: key, title: NBLocalization.text("Notifications for the team"), symbol: "bell.badge")
         case .teamNote:
             return TeamMenuItem(key: key, title: NBLocalization.text("Training, muting and renaming act for the whole team"),
                                 symbol: "person.3.fill", note: true)
@@ -275,6 +284,18 @@ enum TeamMenus {
                 NBLocalization.text("Put it in a team folder")
             return TeamMenuItem(key: key, title: NBLocalization.text("Move to team…"), subtitle: subtitle, symbol: "person.3")
         }
+    }
+
+    /// Where "Notifications for the team" opens the team dialog: a team folder's settings at its Notifications group,
+    /// or a site's own notifications in the team folder its row is placed in, or, for a team site kept in one of the
+    /// person's own folders, in the first team folder holding it. nil for a row that is no team's.
+    static func teamNotificationsPlace(_ place: TeamMenuPlace, feedId: Int?, holding: [TeamFolderEntry]) -> (folderId: Int, siteId: Int?)? {
+        guard place.team != nil else { return nil }
+        if place.kind == .folder {
+            return place.folder?.id.map { ($0, nil) }
+        }
+        guard place.teamSite, let feedId, let folderId = place.folder?.id ?? holding.first(where: { $0.id != nil })?.id else { return nil }
+        return (folderId, feedId)
     }
 
     // MARK: - Questions before a change

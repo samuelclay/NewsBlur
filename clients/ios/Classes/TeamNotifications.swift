@@ -98,6 +98,9 @@ struct TeamNotifyRule: Equatable, Identifiable {
     let setDate: Date?
     let changedBy: TeamNotifyWho?
     let changedDate: Date?
+    /// Whether the viewer turned the rule, or one of its channels, off for themselves (the listing's choice, null once
+    /// nothing is off).
+    let hasOwnChoice: Bool
 
     var id: Int { ruleId }
 
@@ -121,6 +124,9 @@ struct TeamNotifyRule: Equatable, Identifiable {
         setDate = TeamDialogDates.parse(rule["set_date"])
         changedBy = TeamNotifyWho(json: rule["changed_by"])
         changedDate = TeamDialogDates.parse(rule["changed_date"])
+        hasOwnChoice = (rule["choice"] as? [String: Any]).map { choice in
+            choice.values.contains { ($0 as? NSNumber)?.boolValue == true }
+        } ?? false
     }
 
     func sends(_ channel: String) -> Bool {
@@ -931,7 +937,13 @@ enum TeamNotifyRules {
     /// Who made the rule, who last changed it and who made it required, each a sentence with the person's name in bold
     /// (design 2, 7.1): "Set by devon on November 28. Changed by priya today at 9:14 AM." An account deleted since is
     /// never named.
-    static func provenance(_ rule: TeamNotifyRule, fmt: TeamNotifyFormats) -> [TeamSentence] {
+    ///
+    /// A rule made optional no longer says who had required it (making it optional clears them), so the dialog that
+    /// made it optional keeps what the rule said before as note and says it: "Made optional by you just now. devon had
+    /// made it required on November 28." That change is the rule's last, so its "Changed by" line is left out while
+    /// the note holds (madeOptionalNote). Everyone else reads it in Activity.
+    static func provenance(_ rule: TeamNotifyRule, fmt: TeamNotifyFormats, note: TeamMadeOptionalNote? = nil) -> [TeamSentence] {
+        let note = madeOptionalNote(rule, note)
         var lines: [TeamSentence] = []
         func add(_ person: TeamNotifyWho?, _ date: Date?, today: String, day: String) {
             guard let date else { return }
@@ -941,13 +953,36 @@ enum TeamNotifyRules {
                 TeamSentence(format: day, arguments: [name, .text(fmt.day(date))]))
         }
         add(rule.setBy, rule.setDate, today: NBLocalization.text("Set by %1$@ today at %2$@."), day: NBLocalization.text("Set by %1$@ on %2$@."))
-        add(rule.changedBy, rule.changedDate, today: NBLocalization.text("Changed by %1$@ today at %2$@."),
-            day: NBLocalization.text("Changed by %1$@ on %2$@."))
+        if note == nil {
+            add(rule.changedBy, rule.changedDate, today: NBLocalization.text("Changed by %1$@ today at %2$@."),
+                day: NBLocalization.text("Changed by %1$@ on %2$@."))
+        }
         if rule.required {
             add(rule.requiredBy, rule.requiredDate, today: NBLocalization.text("Required by %1$@ today at %2$@."),
                 day: NBLocalization.text("Required by %1$@ on %2$@."))
+        } else if let note {
+            lines.append(TeamSentence(format: NBLocalization.text("Made optional by you just now."), arguments: []))
+            if let date = note.requiredDate {
+                let today = fmt.isToday(date)
+                let when = TeamSentence.Argument.text(today ? fmt.time(date) : fmt.day(date))
+                if let name = note.requiredBy?.username {
+                    lines.append(TeamSentence(format: today ? NBLocalization.text("%1$@ had made it required today at %2$@.") :
+                        NBLocalization.text("%1$@ had made it required on %2$@."), arguments: [.name(name), when]))
+                } else {
+                    lines.append(TeamSentence(format: today ? NBLocalization.text("It had been made required today at %@.") :
+                        NBLocalization.text("It had been made required on %@."), arguments: [when]))
+                }
+            }
         }
         return lines
+    }
+
+    /// The note a dialog keeps after making a rule optional, or nil once it no longer holds: the rule is required
+    /// again, or someone changed it after that change, whose changed date the note keeps.
+    static func madeOptionalNote(_ rule: TeamNotifyRule, _ note: TeamMadeOptionalNote?) -> TeamMadeOptionalNote? {
+        guard let note, !rule.required else { return nil }
+        if let noted = note.changedDate, let changed = rule.changedDate, changed > noted { return nil }
+        return note
     }
 
     // MARK: Limits
