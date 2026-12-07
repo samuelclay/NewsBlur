@@ -52,6 +52,7 @@ from apps.team.models import (
     TeamFolder,
     TeamInvite,
     TeamMember,
+    TeamNotificationRule,
     TeamReadUndo,
 )
 from apps.team.move_to_team import MoveRequest
@@ -69,6 +70,7 @@ from apps.team.notify_edits import (
     set_choice,
     set_limits,
 )
+from apps.team.notify_estimate import rule_estimate
 from apps.team.notify_feedlist import feed_notifications
 from apps.team.notify_test_send import (
     parse_recipients,
@@ -926,6 +928,40 @@ def notification_limits(request):
     if reason:
         return _failure(reason)
     return _notifications_response(user, membership, with_feeds=False)
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def notification_estimate(request):
+    """views.py: the rule editor's volume estimate (notify_estimate.rule_estimate): about how many notifications a day
+    a rule on the team folder folder_id or the team site feed_id, one of the two, would send each teammate it reaches,
+    with the trigger and frequency the editor has now, saved or not, and which sites drive that number. The place is
+    checked as a rule save checks it, and refused as a rule save refuses it."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.GET.get("folder_id"))
+    feed_id = _folder_id(request.GET.get("feed_id"))
+    if (folder_id is None) == (feed_id is None):
+        return _failure("invalid_rule")
+    if not folder_id and not feed_id:
+        return _failure("not_found")
+    sent, reason = parse_rule(request.GET)
+    if reason or "trigger" not in sent:
+        return _failure("invalid_rule")
+    estimate, reason = rule_estimate(
+        membership,
+        folder_id,
+        feed_id,
+        sent["trigger"],
+        sent.get("frequency", TeamNotificationRule.FREQUENCY_IMMEDIATELY),
+    )
+    if reason:
+        return _failure(reason)
+    response = {"code": 1}
+    response.update(estimate)
+    return response
 
 
 def _notifications_paused(team):

@@ -128,9 +128,7 @@ class TeamNotificationPlan:
         self.entries = entries
         self.stories = stories
         self.limits = team_limits(team)
-        # notify_send.py: the account holding the team's sites and training (apps/team/models.py
-        # Team.state_holder_id), loaded with the team's row.
-        self.holder = team.state_user if team.state_user_id else team.owner
+        self.holder = team_holder(team)
         self.sources = {
             entry.rule_id: budget.team_source(team.pk, "rule", entry.rule_id) for entry in entries
         }
@@ -312,22 +310,39 @@ def meets(trigger, score):
     return False
 
 
+def team_holder(team):
+    """The account holding the team's sites and training (apps/team/models.py Team.state_holder_id), from the team's
+    row loaded with its owner and state user."""
+    return team.state_user if team.state_user_id else team.owner
+
+
 def team_scores(holder, feed, stories, trained=True):
     """{story_hash: score} of the stories under the team's training, as the team's story list scores the site
     (apps/reader/views.py load_single_feed with apps/team/accounts.py TeamAccounts.classifier_contexts): the holder's
     training on the site, read only when the team's subscription to it is trained, as the story list reads it, and on
     the team's folders, and the team's AI filters whose verdicts are cached, never the holder's own folders or global
     training."""
-    # notify_send.py: apps.analyzer.models imports apps.reader, and the story views' reader of cached AI verdicts is
-    # in a module of views, so both are imported only here.
+    # notify_send.py: apps.analyzer.models imports apps.reader, so it is imported only here.
     from apps.analyzer.models import ClassifierContext
-    from apps.reader.views import get_prompt_scores_or_queue
 
     context = ClassifierContext(holder, feed_id=feed.pk if trained else None, team_folder_paths=[])
+    return scores_under(holder, context, stories, [feed.pk], feed=feed)
+
+
+def scores_under(holder, context, stories, feed_ids, feed=None):
+    """{story_hash: score} of stories of the sites feed_ids under the team's training in context, a ClassifierContext
+    of the holder's built with team_folder_paths: its classifiers, and the team's AI filters' verdicts the fetch
+    already cached, never a new AI call. feed is the one site the stories are all of, as the story list scores one
+    site's view; without it each story is scored as of its own site. The sender (team_scores) and the rule editor's
+    estimate (apps/team/notify_estimate.py) both score through this, so Focus is one reading for both."""
+    # notify_send.py: the story views' reader of cached AI verdicts is in a module of views, so it is imported only
+    # here.
+    from apps.reader.views import get_prompt_scores_or_queue
+
     prompts = get_prompt_scores_or_queue(
         holder,
         stories,
-        feed_ids=[feed.pk],
+        feed_ids=feed_ids,
         folder_feed_ids=context.folder_feed_ids,
         include_global=False,
         sent_folder_paths=context.sent_folder_paths,

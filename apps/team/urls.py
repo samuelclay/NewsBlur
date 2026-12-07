@@ -36,6 +36,7 @@ urlpatterns = [
     ),
     url(r"^notifications/choice/?$", views.notification_choice, name="team-notifications-choice"),
     url(r"^notifications/limits/?$", views.notification_limits, name="team-notifications-limits"),
+    url(r"^notifications/estimate/?$", views.notification_estimate, name="team-notifications-estimate"),
     url(r"^notifications/checkup/?$", views.notification_checkup, name="team-notifications-checkup"),
     url(r"^notifications/test/?$", views.notification_test, name="team-notifications-test"),
     url(r"^folders/?$", views.folders, name="team-folders"),
