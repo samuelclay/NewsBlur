@@ -15,8 +15,7 @@ name: Claude PR Review
 # `claude setup-token`), not the API key, so reviews draw from the plan's usage limits
 # instead of the API bill.
 #
-# Claude posts at most one top-level summary per PR; later pushes get inline comments
-# only, matching .github/workflows/codex-pr-review.yml.
+# Claude posts at most one top-level summary per PR; later pushes get inline comments only.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
