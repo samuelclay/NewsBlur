@@ -11,6 +11,7 @@ unless the owner files it there too, so the paths that file, delete or mute the 
 owned_team_site first."""
 
 import datetime
+from collections import namedtuple
 
 from django.db import transaction
 from django.db.models import BooleanField, Case, Exists, OuterRef, Q, Value, When
@@ -33,11 +34,14 @@ from apps.team.models import (
     TeamFeed,
     TeamFolder,
     TeamMember,
+    TeamNotificationRule,
     TeamReadRow,
     TeamSiteMute,
     TeamStateMove,
     team_scope,
 )
+from apps.team.notify_places import has_had_rules, rule_records
+from apps.team.notify_rules import rules_changed
 from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from utils import json_functions as json
@@ -46,6 +50,10 @@ from utils.languages import localized_number
 # sites.py: how many sites one recount task takes (sites_left), so each task ends well inside
 # CELERY_TASK_TIME_LIMIT however many sites a change ends.
 RECOUNT_BATCH_SIZE = 100
+# sites.py: what end_unplaced_sites did to the sites that left the last of the team's folders holding them: the feed
+# ids whose owner subscription ended, for sites_left, and the records of the notification rules that went with them
+# (remove_site_rules).
+Unplaced = namedtuple("Unplaced", ("ended_feed_ids", "rules"))
 
 
 def site_limit():
@@ -368,7 +376,8 @@ def remove_team_site(member, team_folder, feed):
 
     Once the site is in none of the team's folders, the owner's subscription stays as their own site if one of their
     own folders places it, and ends otherwise: left placed nowhere, cleanup would file it in the owner's top level
-    folder (UserSubscriptionFolders.add_missing_feeds). Everyone who saw the folder is told to reload."""
+    folder (UserSubscriptionFolders.add_missing_feeds); and its notification rule goes (end_unplaced_sites). Everyone
+    who saw the folder is told to reload."""
     with transaction.atomic():
         team, seat, reason = _locked_folder_change(member, team_folder)
         if reason:
@@ -382,20 +391,18 @@ def remove_team_site(member, team_folder, feed):
         # sites.py: whoever no longer sees the site in a team folder keeps no read state of their own for the team.
         end_read_rows(team, feed_ids=[feed.pk])
         settle_read_rows_on_commit(team)
-        ended_feed_ids = end_unplaced_sites(team, [feed.pk])
+        unplaced = end_unplaced_sites(team, [feed.pk])
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
-        TeamActivity.log(
-            team,
-            seat.user,
-            "site_removed",
-            feed_id=feed.pk,
-            feed_title=feed.feed_title,
-            folder_id=team_folder.pk,
-            folder_path=path,
+        details = dict(
+            feed_id=feed.pk, feed_title=feed.feed_title, folder_id=team_folder.pk, folder_path=path
         )
+        if unplaced.rules:
+            # sites.py: the site's notification rule went with it, out of the team's last folder holding it.
+            details["rules"] = len(unplaced.rules)
+        TeamActivity.log(team, seat.user, "site_removed", **details)
         usernames = list(viewers.values())
-        transaction.on_commit(lambda: sites_left(ended_feed_ids, usernames))
+        transaction.on_commit(lambda: sites_left(unplaced.ended_feed_ids, usernames))
     return None
 
 
@@ -450,16 +457,36 @@ def end_unplaced_sites(team, feed_ids):
     """These sites just left one or more of the team's folders. The owner's subscription to each that is now in none
     of the team's folders stays as their own site if one of their own folders places it, and ends otherwise: left
     placed nowhere, cleanup would file it in the owner's top level folder (UserSubscriptionFolders.add_missing_feeds).
-    Call it under the team row lock. Returns the feed ids whose subscription ended, for sites_left."""
+    Each such site's own notification rule goes, whatever happens to the subscription (remove_site_rules). Call it
+    under the team row lock. Returns Unplaced: the feed ids whose subscription ended, for sites_left, and the records
+    of the rules that went."""
     still_team_sites = set(
         TeamFeed.objects.filter(team_id=team.pk, feed_id__in=feed_ids).values_list("feed_id", flat=True)
     )
     unplaced = set(feed_ids) - still_team_sites
     if not unplaced:
-        return []
+        return Unplaced([], [])
     ended_feed_ids = sorted(unplaced - _own_folder_feed_ids(team.owner_id))
     UserSubscription.objects.filter(user_id=team.owner_id, feed_id__in=ended_feed_ids).delete()
-    return ended_feed_ids
+    return Unplaced(ended_feed_ids, remove_site_rules(team, sorted(unplaced)))
+
+
+def remove_site_rules(team, feed_ids):
+    """Decision 40: the own notification rules of these sites, which have just left the last of the team's folders
+    holding them, go with their chosen teammates and every choice on them, in the change's transaction, so no rule is
+    kept that nobody sees, to start sending again if the site comes back. A site that moves between team folders, or
+    that another team folder still holds, keeps its rule, and a lapse, which leaves every site in its folders
+    (apps/team/lifecycle.py), keeps every rule. Returns the records of the rules that went
+    (apps/team/notify_places.py rule_records), for a reorganization's undo; [] with no query for a team that has never
+    had a rule."""
+    if not has_had_rules(team):
+        return []
+    rules = TeamNotificationRule.objects.filter(team_id=team.pk, feed_id__in=list(feed_ids))
+    records = rule_records(rules)
+    if records:
+        rules.delete()
+        rules_changed(team.pk)
+    return records
 
 
 def sites_left(ended_feed_ids, usernames):

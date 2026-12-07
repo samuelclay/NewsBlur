@@ -1424,8 +1424,8 @@ class TeamNotificationRule(models.Model):
     FREQUENCIES = NOTIFICATION_FREQUENCIES
 
     team = models.ForeignKey(Team, related_name="notification_rules", on_delete=models.CASCADE)
-    # models.py: exactly one of team_folder and feed. A site's rule stays while no team folder holds the site, reaching
-    # nobody, and counts again once one does.
+    # models.py: exactly one of team_folder and feed. A site's rule goes once no team folder holds the site
+    # (apps/team/sites.py remove_site_rules), and a folder's goes with the folder.
     team_folder = models.ForeignKey(
         TeamFolder, related_name="notification_rules", null=True, blank=True, on_delete=models.CASCADE
     )

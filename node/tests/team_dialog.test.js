@@ -129,7 +129,8 @@ test('only owners and managers invite and read the whole activity log, members g
     assert.deepEqual(sections('manager'), {
         rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true,
     });
-    // apps/team/views.py activity answers a member with the bulk marks of sites they see, any of which they can undo.
+    // apps/team/views.py activity answers a member with the bulk marks of sites they see, any of which they can undo,
+    // and the changes to the notification rules of the folders they get and the sites they see.
     assert.deepEqual(sections('member'), {
         rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: false,
     });
@@ -193,11 +194,16 @@ test('every action the server logs reads as its own sentence with every name fil
         moved: 14, copied: 1, folders_created: 1, folders_changed: 3, folders_merged: 1, folders_removed: 1, muted: 2,
         unsubscribed: 1, added: 2, icons: 2, put_back: 12, replaced: 3, left: 2,
     };
+    // apps/team/folder_edits.py, apps/team/sites.py and apps/team/reorganize.py count the notification rules that went
+    // or moved with a folder or a site only when any did, so every action reads with those counts and without them.
+    const with_rules = Object.assign({}, details, { rules: 2, rules_moved: 1, rules_removed: 1 });
     const fallback = rules.activity_message({ action: 'not_an_action', actor: 'maya', details: {} }).message;
     for (const action of actions) {
-        const sentence = rules.activity_message({ action: action, actor: 'maya', details: details }, []);
-        assert.notEqual(sentence.message, fallback, action + ' has no sentence of its own');
-        assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
+        for (const each of [details, with_rules]) {
+            const sentence = rules.activity_message({ action: action, actor: 'maya', details: each }, []);
+            assert.notEqual(sentence.message, fallback, action + ' has no sentence of its own');
+            assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
+        }
     }
 });
 

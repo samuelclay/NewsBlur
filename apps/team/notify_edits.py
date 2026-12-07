@@ -62,6 +62,16 @@ RULE_CHOICES = {
     "frequency": set(TeamNotificationRule.FREQUENCIES),
 }
 LIMITS_CHANGED = "notification_limits_changed"
+# notify_edits.py: the Activity entries of a change to one rule, each naming its place as _place_details does, which a
+# member lists for the folders they get and the sites they see now (decision 39, apps/team/views.py activity). The
+# limits' changes and test notifications stay the owner's and managers'.
+RULE_ACTIONS = (
+    "notification_rule_created",
+    "notification_rule_changed",
+    "notification_rule_required",
+    "notification_rule_optional",
+    "notification_rule_deleted",
+)
 
 
 def parse_rule(post):

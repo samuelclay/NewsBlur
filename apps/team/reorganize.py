@@ -15,8 +15,9 @@ One transaction, under the team row lock (apps/team/sites.py lock_folder_change)
    apply_plan) runs on the team's folders with the team's locks as they are now, which skip every folder that is not
    covered and pin every site also in one, and it runs again without the suggested sites the team can't add.
 4. The changes, in this order: new folders; renames and moves of folders, with one TeamPathMove for the run; the
-   sites' places, arrivals before departures; merges and removes, each merge giving its folder's assignees to the
-   folder that stays at the end of its chain of merges, and every folder that leaves deleted once empty, after the
+   sites' places, arrivals before departures; merges and removes, each merge giving its folder's assignees, and its
+   notification rule while that folder has none, to the folder that stays at the end of its chain of merges, and
+   every folder that leaves deleted once empty, after the
    leaving folders inside it; mutes; unsubscribes; the owner's subscriptions to added sites; icons; and last
    folders_version raised once, the record (TeamReorganization) and one Activity entry. Where the plan names a
    folder, it is told by its key, by its path in the tree read under the lock, or by its path in the new tree, which
@@ -102,9 +103,18 @@ from apps.team.models import (
     TeamFeed,
     TeamFolder,
     TeamFolderMember,
+    TeamNotificationRule,
     TeamReorganization,
     TeamSiteMute,
 )
+from apps.team.notify_places import (
+    existing_user_ids,
+    has_had_rules,
+    remake_rule,
+    rule_records,
+    same_but_place,
+)
+from apps.team.notify_rules import rules_changed
 from apps.team.read_rows import settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.site_settings import mute_for_team
@@ -115,6 +125,7 @@ from apps.team.sites import (
     follow_team_sites,
     lock_folder_change,
     personal_site_reason,
+    remove_site_rules,
     sites_left,
     team_change_refusal,
 )
@@ -169,7 +180,12 @@ CHANGE_KINDS = (
     "added",
     "icons",
     "assignees_moved",
+    "rules_moved",
+    "rules_removed",
 )
+# reorganize.py: the changes to notification rules an apply's Activity entry counts, each only when it made any, so the
+# entry of a team without rules says what it always said.
+RULE_CHANGE_KINDS = ("rules_moved", "rules_removed")
 # reorganize.py: what the record's `before` keeps of the owner's subscription to each site the run mutes, unsubscribes
 # or adds.
 SUBSCRIPTION_FIELDS = (
@@ -636,7 +652,8 @@ class _TeamApply(_TeamChange):
         into, and so on to a folder that stays. Nobody already assigned there is given again, and the rows made are
         recorded. A merge whose chain ends at a removed folder, or at a new folder the plan dropped as empty, gives
         nobody anything. The folder a merge goes into is told by its key in the plan (ApplyResult.merged "into_key"),
-        never by a path, so assignees never go to a folder that merely ends where another stood.
+        never by a path, so assignees never go to a folder that merely ends where another stood. Each leaving folder's
+        notification rule goes to the same folder, or with the folder (_carry_rules).
 
         Then each leaving folder is deleted, every leaving folder inside it first, and checked empty of sites and
         folders as it goes; one that still holds a site or a folder that stays is a fault that rolls the whole apply
@@ -650,6 +667,7 @@ class _TeamApply(_TeamChange):
         for folder_id in merged_into:
             if takers[folder_id] is not None:
                 self._give_assignees(folder_id, takers[folder_id])
+        self._carry_rules(takers)
         # reorganize.py: deepest first in the tree as row 2 left it, where a leaving folder is still where it was and
         # only the folders that stay have moved out of it.
         for folder_id in sorted(takers, key=lambda leaving_id: (-len(self._path_of(leaving_id)), leaving_id)):
@@ -701,6 +719,40 @@ class _TeamApply(_TeamChange):
                 {"from_folder_id": folder_id, "to_folder_id": into_id, "user_ids": given}
             )
 
+    def _carry_rules(self, takers):
+        """Each leaving folder's notification rule, in the order _takers lists the folders, goes where its assignees
+        go: to the folder that takes them, while that folder has no rule of its own, one moved there before included,
+        since a place has one rule. Otherwise, the rule of a folder merged into one with a rule, or of a folder removed
+        or whose chain of merges ends at none, goes with its folder. The record keeps each rule whole as it was before
+        the run (apps/team/notify_places.py rule_records), its chosen teammates and every choice on it with it, under
+        rules_moved with the folder it went to, or under rules_removed, so the undo makes it again. A team that has
+        never had a rule reads nothing."""
+        if not has_had_rules(self.team):
+            return
+        records = rule_records(
+            TeamNotificationRule.objects.filter(team_id=self.team.pk, team_folder_id__in=list(takers))
+        )
+        if not records:
+            return
+        by_folder = {record["team_folder_id"]: record for record in records}
+        holders = set(
+            TeamNotificationRule.objects.filter(
+                team_id=self.team.pk,
+                team_folder_id__in=[taker for taker in takers.values() if taker is not None],
+            ).values_list("team_folder_id", flat=True)
+        )
+        for folder_id, into_id in takers.items():
+            record = by_folder.get(folder_id)
+            if record is None:
+                continue
+            if into_id is None or into_id in holders:
+                self.changes["rules_removed"].append(record)
+                continue
+            TeamNotificationRule.objects.filter(pk=record["id"]).update(team_folder_id=into_id)
+            holders.add(into_id)
+            self.changes["rules_moved"].append({"rule": record, "to_folder_id": into_id})
+        rules_changed(self.team.pk)
+
     def _delete_empty(self, folder_id, into_id):
         if (
             TeamFeed.objects.filter(team_folder_id=folder_id).exists()
@@ -726,14 +778,16 @@ class _TeamApply(_TeamChange):
 
     def _unsubscribe(self):
         """Row 6: the team stops following each site the plan unsubscribes, whose placements row 3 took out. The
-        owner's subscription ends unless a folder of the owner's own files the site, when it stays theirs
-        (end_unplaced_sites). Returns the feed ids whose subscription ended."""
-        ended_feed_ids = end_unplaced_sites(self.team, list(self.plan.unsubscribe_feed_ids))
+        owner's subscription ends unless a folder of the owner's own files the site, when it stays theirs, and the
+        site's own notification rule goes, kept whole under rules_removed for the undo (end_unplaced_sites). Returns
+        the feed ids whose subscription ended."""
+        unplaced = end_unplaced_sites(self.team, list(self.plan.unsubscribe_feed_ids))
         for feed_id in self.plan.unsubscribe_feed_ids:
             self.changes["unsubscribed"].append(
-                {"feed_id": feed_id, "owner_keeps": feed_id not in ended_feed_ids}
+                {"feed_id": feed_id, "owner_keeps": feed_id not in unplaced.ended_feed_ids}
             )
-        return ended_feed_ids
+        self.changes["rules_removed"].extend(unplaced.rules)
+        return unplaced.ended_feed_ids
 
     def _follow_added(self):
         """Row 7: the owner follows each added site as the team, whose placement row 3 made: the subscription made, or
@@ -826,6 +880,9 @@ class _TeamApply(_TeamChange):
             suggested_rejected=_turned_down(in_play, self.decisions),
             redirected=plan.redirected,
         )
+        # reorganize.py: the notification rules it moved or removed are counted in its Activity entry alone
+        # (media/js/newsblur/reader/reader_team.js activity_message words them), not in the apply's answer.
+        rule_counts = {kind: len(self.changes[kind]) for kind in RULE_CHANGE_KINDS if self.changes[kind]}
         TeamActivity.log(
             self.team,
             self.user,
@@ -834,6 +891,7 @@ class _TeamApply(_TeamChange):
             proposal_id=str(self.proposal_doc.id),
             made_by=self.proposal_doc.started_by,
             **counts,
+            **rule_counts,
         )
         index_search_on_commit(self.team.pk)
         MReorganizeProposal.objects(
@@ -967,6 +1025,8 @@ class _TeamUndo(_TeamChange):
         self.renamed = []
         self.followed_again = []
         self.ended_feed_ids = []
+        # reorganize.py: the notification rules of the sites this undo takes out of the team's folders (_end_added).
+        self.rules_removed = 0
 
     def begin(self, seat, reorganization_id):
         """Lock the team row, read the seat again under it, then the record, then the team's folders as they are now.
@@ -1036,6 +1096,7 @@ class _TeamUndo(_TeamChange):
         self._placements_back()
         self._assignees_back()
         self._sites_back()
+        self._rules_back()
         self._icons_back()
         self._delete_made_folders()
         self._record()
@@ -1498,14 +1559,18 @@ class _TeamUndo(_TeamChange):
         unless the owner's own folders file it (end_unplaced_sites). One the run unmuted gets back its `active` and
         `mute_expires_at` and its TeamSiteMute row instead. One that was active before the run is left as it is now:
         the run did not change it, so a mute a teammate set since stays, and no site becomes active outside the room
-        step 5 counts."""
+        step 5 counts. Step 3 has left the site in no team folder (one it leaves as it is never comes here), so in
+        each case a notification rule a teammate made on it since goes with it (remove_site_rules), over their change,
+        counted in the undo's Activity entry."""
         site = self.before_sites.get(feed_id) or {}
         if site.get("subscription") is None:
-            self.ended_feed_ids += end_unplaced_sites(self.team, [feed_id])
-            self._put_back("site", feed_id)
+            unplaced = end_unplaced_sites(self.team, [feed_id])
+            self.ended_feed_ids += unplaced.ended_feed_ids
+            self._site_rule_went(feed_id, unplaced.rules)
             return
+        rules = remove_site_rules(self.team, [feed_id])
         if site["subscription"].get("active"):
-            self._put_back("site", feed_id)
+            self._site_rule_went(feed_id, rules)
             return
         subscription = UserSubscription.objects.filter(user_id=self.team.owner_id, feed_id=feed_id).first()
         if subscription is not None:
@@ -1513,7 +1578,68 @@ class _TeamUndo(_TeamChange):
             subscription.mute_expires_at = _moment(site["subscription"].get("mute_expires_at"))
             subscription.save(update_fields=["active", "mute_expires_at"])
         self._mute_row_back(feed_id, site.get("mute"))
-        self._put_back("site", feed_id)
+        self._site_rule_went(feed_id, rules)
+
+    def _site_rule_went(self, feed_id, rules):
+        """The site the run added is put back, replaced when its notification rule, which a teammate made since, went
+        with it."""
+        self.rules_removed += len(rules)
+        self._put_back("site", feed_id, replaced=bool(rules))
+
+    def _rules_back(self):
+        """Step 5, last: each notification rule the run moved with a merged folder or removed with a folder or site
+        (_TeamApply._carry_rules, _unsubscribe) is made again on its place as the record keeps it, with its id, its
+        chosen teammates and every teammate's choice on it, over a teammate's later change to it, once its place is
+        back: its folder made again in step 1, or its site in a team folder again after step 3 and followed by step 5
+        (one left muted for the team's room included). A rule a merge moved goes back from the folder it went to,
+        unless that folder is not covered now, where it stays (not_covered, as for that folder's assignees). A rule a
+        teammate made since on a site whose rule comes back gives way to it, as a place has one rule; one a teammate
+        made on the folder a rule went to, after removing that one, stays.
+
+        A rule is counted with the folder or site it is back on, never as a thing of its own: replaced when it comes
+        back over a teammate's change to it since, or over their rule on its site. The rule map and the marker rows
+        follow once (rules_changed). A run that moved or removed no rule reads nothing."""
+        moved = self.changes.get("rules_moved", [])
+        removed = self.changes.get("rules_removed", [])
+        if not moved and not removed:
+            return
+        users = existing_user_ids([entry["rule"] for entry in moved] + removed)
+        rules = TeamNotificationRule.objects.filter(team_id=self.team.pk)
+        standing = rule_records(
+            rules.filter(pk__in=[entry["rule"]["id"] for entry in moved])
+            | rules.filter(feed_id__in=[record["feed_id"] for record in removed if record["feed_id"]])
+        )
+        by_id = {record["id"]: record for record in standing}
+        by_site = {record["feed_id"]: record for record in standing if record["feed_id"]}
+        for entry in moved:
+            record, into_id = entry["rule"], entry["to_folder_id"]
+            folder_id = record["team_folder_id"]
+            if folder_id not in self.made_again:
+                continue
+            now = by_id.get(record["id"])
+            if now is not None and into_id in self.left_out:
+                self._left("folder", into_id, NOT_COVERED)
+                continue
+            if now is not None:
+                TeamNotificationRule.objects.filter(pk=record["id"]).delete()
+            remake_rule(self.team.pk, record, users)
+            self._put_back("folder", folder_id, replaced=now is None or not same_but_place(now, record))
+        for record in removed:
+            if record["team_folder_id"]:
+                if record["team_folder_id"] in self.made_again:
+                    remake_rule(self.team.pk, record, users)
+                    self._put_back("folder", record["team_folder_id"])
+                continue
+            feed_id = record["feed_id"]
+            left = (self.things.get(("site", feed_id)) or {}).get("left")
+            if feed_id not in self.team_sites_after or left not in (None, SITE_LIMIT):
+                continue
+            now = by_site.get(feed_id)
+            if now is not None:
+                TeamNotificationRule.objects.filter(pk=now["id"]).delete()
+            remake_rule(self.team.pk, record, users)
+            self._put_back("site", feed_id, replaced=now is not None)
+        rules_changed(self.team.pk)
 
     def _icons_back(self):
         """Step 6: each icon the run gave a folder goes back to the icon the folder had before the run, none, over an
@@ -1599,6 +1725,8 @@ class _TeamUndo(_TeamChange):
             "renamed": self.renamed,
         }
         counts = {count: self.outcome[count] for count in ("put_back", "replaced", "left")}
+        if self.rules_removed:
+            counts["rules_removed"] = self.rules_removed
         TeamActivity.log(
             self.team,
             self.user,

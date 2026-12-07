@@ -9,6 +9,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db.models import Q
 from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy, ngettext
@@ -37,7 +38,12 @@ from apps.team.folder_edits import (
     set_folder_icon,
     set_folder_read_mode,
 )
-from apps.team.folders import forget_seat, team_folder_listing, visible_team_site_ids
+from apps.team.folders import (
+    forget_seat,
+    places_seen_by,
+    team_folder_listing,
+    visible_team_site_ids,
+)
 from apps.team.grants import own_plan_on_join
 from apps.team.models import (
     Team,
@@ -54,6 +60,7 @@ from apps.team.move_to_team import preview_move
 from apps.team.notify_checkup import team_checkup
 from apps.team.notify_edits import (
     CHOICE_FIELDS,
+    RULE_ACTIONS,
     delete_rule,
     notifications_listing,
     parse_limits,
@@ -619,9 +626,15 @@ def activity(request):
     listed = TeamActivity.objects.filter(team_id=membership.team_id)
     if not membership.is_manager:
         # views.py: a member lists only the team's bulk marks of sites they see, which anyone on the team can undo
-        # (apps/team/reads.py), each counting only those sites.
+        # (apps/team/reads.py), each counting only those sites, and the changes to the notification rules of the
+        # folders they get and the sites they see now (decision 39), picked in the query so a page stays whole.
         seen_changes = bulk_changes_seen_by(membership)
-        listed = listed.filter(action__in=BULK_ACTIONS, details__undo_id__in=list(seen_changes))
+        folder_ids, feed_ids = places_seen_by(membership)
+        listed = listed.filter(
+            Q(action__in=BULK_ACTIONS, details__undo_id__in=list(seen_changes))
+            | Q(action__in=RULE_ACTIONS, details__folder_id__in=sorted(folder_ids))
+            | Q(action__in=RULE_ACTIONS, details__feed_id__in=sorted(feed_ids))
+        )
     activities = list(
         listed.select_related("actor").order_by("-created_date", "-pk")[
             offset : offset + TeamActivity.PAGE_SIZE + 1
@@ -629,7 +642,14 @@ def activity(request):
     )
     entries = [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]]
     if not membership.is_manager:
-        entries = [as_seen_by_member(entry, seen_changes[entry["details"]["undo_id"]]) for entry in entries]
+        entries = [
+            (
+                as_seen_by_member(entry, seen_changes[entry["details"]["undo_id"]])
+                if entry["action"] in BULK_ACTIONS
+                else entry
+            )
+            for entry in entries
+        ]
     # views.py: a bulk read or unread of team sites (apps/team/reads.py) can be undone from here while its undo
     # record lasts, read for the whole page in one query.
     undo_ids = {entry["details"]["undo_id"] for entry in entries if entry["action"] in UNDOABLE_ACTIONS}

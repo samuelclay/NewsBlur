@@ -157,6 +157,16 @@ def team_overlay(user, personal_tree, profile=None):
     return TeamOverlay(member, settled_root_title(member, personal_tree, profile), data)
 
 
+def places_seen_by(seat):
+    """(the ids of the team folders the seat's holder sees, the feed ids of the sites in them) as their own feed list
+    has them (overlay_data, cached for them under the team's folders_version): one cache read once their feed list has
+    been served, and overlay_data's five queries otherwise, whatever the team's size. A team without folders yet has
+    none."""
+    data = _cached_overlay_data(seat)
+    folder_ids = {entry["id"] for entry in data["folders"] if entry["id"] is not None}
+    return folder_ids, set(tree_feed_ids(data["tree"]))
+
+
 def visible_team_site_ids(user):
     """The sites in the team folders this User sees, every team site for the team's owner, or an empty set when they
     hold no seat on an active team. Costs what team_overlay costs without reading the person's own folders."""

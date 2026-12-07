@@ -24,7 +24,16 @@ from apps.team.folders import (
     team_folder_path_changed,
     team_seats,
 )
-from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamFolderMember
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamFeed,
+    TeamFolder,
+    TeamFolderMember,
+    TeamNotificationRule,
+)
+from apps.team.notify_places import has_had_rules
+from apps.team.notify_rules import rules_changed
 from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import (
@@ -268,9 +277,10 @@ def move_team_folder(member, folder_id, parent_id):
 def delete_team_folder(member, folder_id):
     """Delete one of the team's folders with every folder and site inside it, in one transaction. Its sites leave
     the team's folders the way apps/team/sites.py remove_team_site takes one out: the owner's subscription to a site
-    no other team folder holds ends, unless one of the owner's own folders places it. Everyone who saw the folder is
-    told to reload. A member deletes a folder they see, and never one holding a folder they don't see, which would go
-    with it."""
+    no other team folder holds ends, unless one of the owner's own folders places it. The notification rules of the
+    folders go with them, and the Activity entry counts them (rules), with the rule of each site no other team folder
+    holds. Everyone who saw the folder is told to reload. A member deletes a folder they see, and never one holding a
+    folder they don't see, which would go with it."""
     with transaction.atomic():
         team, seat, reason = lock_folder_change(member)
         if reason:
@@ -288,23 +298,29 @@ def delete_team_folder(member, folder_id):
         feed_ids = sorted(
             set(TeamFeed.objects.filter(team_folder_id__in=folder_ids).values_list("feed_id", flat=True))
         )
-        # folder_edits.py: the folders inside it, and every folder's sites and people, go with it (on_delete=CASCADE).
+        rules = 0
+        if has_had_rules(team):
+            rules = TeamNotificationRule.objects.filter(
+                team_id=team.pk, team_folder_id__in=folder_ids
+            ).count()
+        # folder_edits.py: the folders inside it, and every folder's sites, people and notification rule, go with it
+        # (on_delete=CASCADE).
         folder.delete()
+        if rules:
+            rules_changed(team.pk)
         end_read_rows(team, feed_ids=feed_ids)
         settle_read_rows_on_commit(team)
-        ended_feed_ids = end_unplaced_sites(team, feed_ids)
+        unplaced = end_unplaced_sites(team, feed_ids)
+        rules += len(unplaced.rules)
         Team.bump_folders_version(team.pk)
-        TeamActivity.log(
-            team,
-            seat.user,
-            "folder_deleted",
-            folder_id=folder_id,
-            folder_path=path,
-            folder_count=len(folder_ids),
-            site_count=len(feed_ids),
+        details = dict(
+            folder_id=folder_id, folder_path=path, folder_count=len(folder_ids), site_count=len(feed_ids)
         )
+        if rules:
+            details["rules"] = rules
+        TeamActivity.log(team, seat.user, "folder_deleted", **details)
         usernames = list(viewers.values())
-        transaction.on_commit(lambda: sites_left(ended_feed_ids, usernames))
+        transaction.on_commit(lambda: sites_left(unplaced.ended_feed_ids, usernames))
     return None
 
 

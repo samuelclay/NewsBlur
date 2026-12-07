@@ -105,7 +105,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
     // the owner invites managers, renames the team and hands it over, and an inactive team takes no invites
     // (Team.invite_by_email). Everyone reads the activity log: the owner and managers all of it, and a member the
     // bulk marks of sites they see, any of which they can undo for 7 days (apps/team/views.py activity,
-    // undo_mark_read).
+    // undo_mark_read), and the changes to the notification rules of the folders they get and the sites they see.
     team_sections: function (team) {
         var is_owner = team.role == 'owner';
         var is_manager = is_owner || team.role == 'manager';
@@ -160,9 +160,15 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     gettext('%(actor)s moved the folder %(folder)s to the team\'s top level folder');
                 values = { actor: actor, folder: folder_name(details.folder_path), parent: folder_name(parent_path) };
                 break;
+            // reader_team.js: rules counts the notification rules that went with the folder: its own, those of the
+            // folders inside it, and those of its sites no other team folder holds (apps/team/folder_edits.py).
             case 'folder_deleted':
-                message = gettext('%(actor)s deleted the folder %(folder)s and everything in it');
+                message = details.rules > 0 ?
+                    ngettext('%(actor)s deleted the folder %(folder)s and everything in it, including %(rules)s notification rule',
+                        '%(actor)s deleted the folder %(folder)s and everything in it, including %(rules)s notification rules', details.rules) :
+                    gettext('%(actor)s deleted the folder %(folder)s and everything in it');
                 values = { actor: actor, folder: folder_name(details.folder_path) };
+                if (details.rules > 0) values.rules = details.rules;
                 break;
             case 'folder_audience_changed':
                 message = details.audience == 'chosen' ?
@@ -197,8 +203,12 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s added %(site)s to %(folder)s');
                 values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
                 break;
+            // reader_team.js: rules is set when the site's notification rule went with it, out of the last team
+            // folder that held it (apps/team/sites.py remove_site_rules).
             case 'site_removed':
-                message = gettext('%(actor)s removed %(site)s from %(folder)s');
+                message = details.rules > 0 ?
+                    gettext('%(actor)s removed %(site)s from %(folder)s. Its notification rule went with it, since no other team folder holds it.') :
+                    gettext('%(actor)s removed %(site)s from %(folder)s');
                 values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
                 break;
             case 'site_moved':
@@ -447,6 +457,18 @@ _.extend(NEWSBLUR.ReaderTeam, {
             // when someone other than the applier made it. made_by is null for an account deleted since.
             case 'folders_reorganized':
                 var changes = NEWSBLUR.team_reorganize.change_phrases(details);
+                // reader_team.js: and the notification rules it moved to the folder a merged folder went into, or
+                // removed with a folder or site that left (apps/team/reorganize.py), which only this entry counts.
+                if (details.rules_moved > 0) {
+                    changes.push(interpolate(ngettext('%(count)s notification rule moved with its folder',
+                        '%(count)s notification rules moved with their folders', details.rules_moved),
+                        { count: details.rules_moved }, true));
+                }
+                if (details.rules_removed > 0) {
+                    changes.push(interpolate(ngettext('%(count)s notification rule removed',
+                        '%(count)s notification rules removed', details.rules_removed),
+                        { count: details.rules_removed }, true));
+                }
                 var maker = details.made_by && details.made_by.username;
                 var by_other = !!maker && details.made_by.user_id != entry.actor_id;
                 if (!changes.length) {
@@ -483,6 +505,13 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     sentences.push(ngettext('%(left)s change couldn\'t be put back.',
                         '%(left)s changes couldn\'t be put back.', details.left));
                     values.left = details.left;
+                }
+                // reader_team.js: the notification rules teammates made since on sites the reorganization had added,
+                // which went with those sites out of the team's folders (apps/team/reorganize.py _end_added).
+                if (details.rules_removed > 0) {
+                    sentences.push(ngettext('It removed %(rules_removed)s notification rule a teammate made since on a site it took out of the team\'s folders.',
+                        'It removed %(rules_removed)s notification rules teammates made since on sites it took out of the team\'s folders.', details.rules_removed));
+                    values.rules_removed = details.rules_removed;
                 }
                 message = sentences.join(' ');
                 break;
@@ -4178,7 +4207,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: the owner and managers see the whole log. A member sees the bulk marks of the sites they see,
     // from the last 7 days, each of which anyone on the team can undo (apps/team/views.py activity), with a line
-    // saying so, since nothing else is logged for them.
+    // saying so, and the changes to the notification rules of the folders they get and the sites they see.
     make_activity_tab: function () {
         var activity = this.activity;
         var full = NEWSBLUR.ReaderTeam.team_sections(this.team).full_activity;
