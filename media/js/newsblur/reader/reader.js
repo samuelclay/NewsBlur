@@ -7192,8 +7192,12 @@
                     return item('NB-menu-manage-feed-stats', gettext('Statistics'));
                 case 'site_settings':
                     return item('NB-menu-manage-feed-settings', gettext('Site settings'));
+                // reader.js: on a team site the person's own notifications sit under the team's
+                // (open_team_notifications), so they are named as theirs.
                 case 'notifications':
-                    return item('NB-menu-manage-feed-notifications', gettext('Notifications'));
+                    return item('NB-menu-manage-feed-notifications', gettext('Your notifications'));
+                case 'team_notifications':
+                    return item('NB-team-menu-notifications', gettext('Notifications for the team'), null, { team_icon: true });
                 case 'team_note':
                     return $.make('li', { className: 'NB-team-menu-note' }, [
                         $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
@@ -7314,6 +7318,25 @@
         open_team_folder_settings: function (folder_id) {
             this.hide_manage_menu();
             this.open_team_modal({ tab: 'folders', folder_id: folder_id });
+        },
+
+        // reader.js: "Notifications for the team" in a team folder's or a team site's menu opens the team dialog on
+        // that place's rule: the folder's settings at the Notifications group, or the site's own level in the team
+        // folder its row is placed in. A private placement of a team site opens it in the first team folder holding
+        // the site that the person sees.
+        open_team_notifications: function (type, feed_id, team_place) {
+            this.hide_manage_menu();
+            var folder = team_place && team_place.folder;
+            var feed = type == 'feed' && this.model.get_feed(feed_id);
+            if (feed && !folder) {
+                folder = _.find(_.map(feed.folders || [], function (collection) {
+                    return this.model.team_folder_for_path(_.compact(collection.parent_folder_names()).reverse());
+                }, this), _.identity);
+            }
+            var options = { tab: 'folders', notify: true };
+            if (folder) options.folder_id = folder.id;
+            if (feed) options.site_id = feed.id;
+            this.open_team_modal(options);
         },
 
         // reader.js: after joining a team (reader_team_join.js), one line over the feed list says where the team's
@@ -11828,6 +11851,12 @@
                 e.preventDefault();
                 var team_place = $t.parents('.NB-menu-manage').data('team_place');
                 self.open_team_folder_settings(team_place && team_place.folder && team_place.folder.id);
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-notifications' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.parents('.NB-menu-manage');
+                var type = $menu.hasClass('NB-menu-manage-folder') ? 'folder' : 'feed';
+                self.open_team_notifications(type, $menu.data('feed_id'), $menu.data('team_place'));
             });
             $.targetIs(e, { tagSelector: '.NB-team-menu-move' }, function ($t, $p) {
                 e.preventDefault();

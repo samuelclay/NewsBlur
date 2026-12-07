@@ -544,13 +544,54 @@ test('the estimate says a day\'s notifications in whole sentences: one, none, ab
     assert.deepEqual(say({ site_count: 0, per_day: 0 }), ['No site here would send these notifications now.']);
 });
 
-test('who a rule reaches counts a teammate who turned it off as reached, notes a channel dropped, and fails only where nothing would arrive', () => {
+test('who a rule reaches leaves out a teammate who turned it off, counts one who dropped a channel by what is left, and fails only where nothing would arrive', () => {
     const rules = rules_only();
     const reach = rules.rule_reach(checkup(), 1, null);
 
     // Courts: noor turned it off, priya dropped phone and her browser has nothing, the rest have nothing set up.
-    assert.deepEqual([reach.count, reach.reaching], [5, 1]);
+    assert.deepEqual([reach.count, reach.reaching], [4, 0]);
     assert.deepEqual(plain(reach.failing.map(failing => failing.person.username)), ['maya', 'devon', 'priya', 'jordan']);
     assert.deepEqual(plain(reach.choices.map(choice => [choice.person.username, choice.off, choice.channels])), [['priya', false, ['phone']], ['noor', true, []]]);
-    assert.equal(rules.reach_sentence(reach), 'Reaching 1 of 5 teammates.');
+    assert.equal(rules.reach_sentence(reach), 'Reaching 0 of 4 teammates.');
+
+    // jordan dropped phone and their browser works, so they are reached by what is left; devon dropped both channels,
+    // so nothing comes to them, by their own choice.
+    const ok = { state: 'ok', reason: null, as_of: null };
+    const dropping = rules.rule_reach(checkup(answer => {
+        answer.people[3].cells[1] = { cell: 'reached', state: 'ok', channels: { browser: ok }, dropped: ['phone'] };
+        answer.people[1].cells[1] = { cell: 'reached', state: null, channels: {}, dropped: ['phone', 'browser'] };
+    }), 1, null);
+    assert.equal(rules.reach_sentence(dropping), 'Reaching 1 of 3 teammates.');
+
+    // Everyone turned it off: nobody gets it.
+    const nobody = rules.rule_reach(checkup(answer => answer.people.forEach(person => { person.cells[1] = { cell: 'turned_off' }; })), 1, null);
+    assert.deepEqual([nobody.count, nobody.choices.length], [0, 5]);
+    assert.equal(rules.reach_sentence(nobody), 'No teammate gets these notifications now.');
+});
+
+test('a team folder\'s banner says what its rule sends, how often and to whom, whose rule it is when a folder above holds it, and counts its reach as the editor does', () => {
+    const rules = rules_only();
+    const names = ids => ids.map(id => MEMBERS.find(member => member.user_id == id).username).join(' and ');
+    const said = (folder_ids, title, changes) => {
+        const line = rules.banner_line(listing(changes), checkup(), folder_ids, title, 'Harbor Dispatch', names);
+        return plain(line.sentences.concat(line.reach ? [rules.reach_sentence(line.reach)] : []));
+    };
+
+    // Courts' own rule: noor turned it off, so it is for four.
+    assert.deepEqual(said([3, 1], 'Courts'), ['Team notifications: only Focus stories, as they come.', 'For everyone who gets Courts.', 'Reaching 0 of 4 teammates.']);
+    // Labor, inside Port and Shipping, has no rule of its own. Everyone is whoever gets Labor (apps/team/notify_rules.py
+    // reached), while Assigned teammates are those of Port and Shipping, the rule's folder.
+    assert.deepEqual(said([5, 4, 1], 'Labor'), ['Team notifications: every new story, in a summary every 6 hours.',
+        'For everyone who gets Labor.', 'It is the rule of Port and Shipping.', 'Reaching 0 of 5 teammates.']);
+    assert.deepEqual(said([5, 4, 1], 'Labor', answer => { answer.rules[2].audience = 'assigned'; }).slice(1, 3),
+        ['For the teammates assigned to Port and Shipping.', 'It is the rule of Port and Shipping.']);
+    // Competitors has none, and none above it.
+    assert.deepEqual(said([8, 1], 'Competitors'), ['No team notifications.']);
+    // An Off rule, seen from its own folder and from one inside it.
+    const quiet = answer => { answer.rules[2].trigger = 'off'; };
+    assert.deepEqual(said([5, 4, 1], 'Labor', quiet), ['Team notifications are off here, by the rule of Port and Shipping.']);
+    assert.deepEqual(said([4, 1], 'Port and Shipping', quiet), ['Team notifications are off for Port and Shipping.']);
+    // Chosen teammates are named.
+    assert.deepEqual(said([2, 1], 'City Hall', answer => Object.assign(answer.rules[1], { audience: 'chosen', user_ids: [24, 25] })).slice(0, 2),
+        ['Team notifications: every new story, in a summary every hour.', 'For devon and priya.']);
 });

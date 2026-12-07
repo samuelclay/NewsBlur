@@ -45,6 +45,16 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-team-folder-banner-settings .NB-team-link": function (e) {
             e.preventDefault();
             NEWSBLUR.reader.open_team_folder_settings(parseInt($(e.currentTarget).attr('data-folder-id'), 10));
+        },
+        // story_titles_view.js: the notifications line's Checkup opens the team dialog's checkup with the rule's
+        // column lit, and its "Set them up" the folder's settings at the Notifications group (reader_team.js).
+        "click .NB-team-notify-banner-checkup": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_modal({ tab: 'notifications', rule_id: parseInt($(e.currentTarget).attr('data-rule-id'), 10) });
+        },
+        "click .NB-team-notify-banner-setup": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_modal({ tab: 'folders', folder_id: parseInt($(e.currentTarget).attr('data-folder-id'), 10), notify: true });
         }
     },
 
@@ -59,6 +69,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.$story_titles = this.options.$story_titles || NEWSBLUR.reader.$s.$story_titles;
         this.$story_titles.scroll(this.scroll);
         this.stories = [];
+        // story_titles_view.js: only the story list that draws team banners hears when this page changes a team rule
+        // (common/assetmodel.js forget_team_notify_summary), to draw its notifications line again.
+        if (this.draws_team_banner()) {
+            NEWSBLUR.assets.bind('team_notify_forgotten', this.redraw_team_notify_line, this);
+        }
     },
 
     // ==========
@@ -262,16 +277,21 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         };
     },
 
+    // story_titles_view.js: whether this story list is the reader's own, which draws team banners, and not one in the
+    // dashboard, a popover, Discover, Trending or Add site.
+    draws_team_banner: function () {
+        var options = this.options;
+        return !(options.on_dashboard || options.on_discover_feed ||
+            options.on_discover_story || options.on_trending_feed ||
+            options.in_trending_view || options.in_popover ||
+            options.in_add_site_view);
+    },
+
     // story_titles_view.js: the banner above a team folder's or a team site's stories: whose it is, that a story read
     // by any of them is read for all of them, who is assigned, and for the owner and managers the folder's settings.
     // It scrolls away with the stories, like the explainer above the curated rivers.
     render_team_banner: function () {
-        if (this.options.on_dashboard || this.options.on_discover_feed ||
-            this.options.on_discover_story || this.options.on_trending_feed ||
-            this.options.in_trending_view || this.options.in_popover ||
-            this.options.in_add_site_view) {
-            return;
-        }
+        if (!this.draws_team_banner()) return;
         var place = this.team_banner_place();
         if (!place) return;
         var entry = place.entry;
@@ -330,10 +350,83 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                     $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
                 ]),
                 $detail,
-                $ranked
+                $ranked,
+                place.kind == 'folder' && this.team_notify_slot(place)
             ]))
         ]);
         this.$el.prepend($banner);
+    },
+
+    // story_titles_view.js: the notifications line of a team folder's banner, for every teammate who sees the
+    // folder. The team's rules and their checkup are asked for the first time a team folder's banner draws and kept
+    // for other folders (common/assetmodel.js team_notify_summary). The banner draws at once; when they are still to
+    // come, the line goes into its empty slot once they do, so the stories below move by the line's height alone.
+    team_notify_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-notify-banner-slot' });
+        this.team_notify_place = place;
+        this.fill_team_notify_slot($slot, place);
+        return $slot;
+    },
+
+    // story_titles_view.js: puts the line in the slot from what is kept, or when the answer comes, in place of the
+    // line already there, which stays until then.
+    fill_team_notify_slot: function ($slot, place) {
+        var draw = _.bind(function (summary) {
+            var $line = summary && this.make_team_notify_line(place, summary);
+            $slot.empty();
+            if ($line) $slot.append($line);
+        }, this);
+        var summary = NEWSBLUR.assets.team_notify_summary(place.team.team_id, draw);
+        if (summary) draw(summary);
+    },
+
+    // story_titles_view.js: this page changed a team rule, so what was kept is gone (common/assetmodel.js
+    // forget_team_notify_summary). A team folder's banner on screen asks again and its line is replaced in place,
+    // without drawing the story list again, so the stories move only by the line's change in height. With no such
+    // banner on screen nothing is asked, and the next banner asks.
+    redraw_team_notify_line: function () {
+        var $slot = this.$el.find('.NB-team-notify-banner-slot');
+        if (!$slot.length || !this.team_notify_place) return;
+        this.fill_team_notify_slot($slot, this.team_notify_place);
+    },
+
+    // story_titles_view.js: what the folder's rule sends, how often and to whom, whose rule it is when a folder above
+    // it holds it, and how many teammates it reaches (common/team_notifications.js banner_line), with Checkup; with no
+    // rule, or an Off one, a way to set them in the folder's settings.
+    make_team_notify_line: function (place, summary) {
+        var assets = NEWSBLUR.assets;
+        var notify = NEWSBLUR.team_notifications;
+        var entry = place.entry;
+        var path = entry.path || [];
+        var folder_ids = [];
+        for (var depth = path.length; depth > 0; depth--) {
+            var holding = assets.team_folder_for_path(path.slice(0, depth));
+            if (holding) folder_ids.push(holding.id);
+        }
+        var members = place.team.members || [];
+        var names = function (user_ids) {
+            var usernames = _.compact(_.map(user_ids, function (user_id) {
+                var member = _.find(members, function (each) { return each.user_id == user_id; });
+                return member && member.username;
+            }));
+            return usernames.length ? NEWSBLUR.Views.Folder.list_names(usernames) : '';
+        };
+        var line = notify.banner_line(summary.listing, summary.checkup, folder_ids, path[path.length - 1],
+            assets.team_root_title(), names);
+        var sending = line.rule && line.rule.trigger != 'off';
+        return $.make('div', { className: 'NB-team-notify-banner-line' + (sending ? '' : ' NB-team-notify-banner-none') }, _.compact([
+            $.make('span', { className: 'NB-team-icon ' + (sending ? 'NB-team-icon-bell' : 'NB-team-icon-bell-slash'), 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
+                $.make('span', { dir: 'auto' }).text(line.sentences.join(' ')),
+                sending && line.reach && ' ',
+                sending && line.reach && $.make('span', {
+                    className: 'NB-team-notify-banner-reach' + (line.reach.failing.length ? ' NB-team-notify-banner-short' : '')
+                }).text(notify.reach_sentence(line.reach))
+            ])),
+            sending ?
+                $.make('button', { type: 'button', className: 'NB-team-link NB-team-notify-banner-checkup', 'data-rule-id': line.rule.rule_id }, gettext('Checkup')) :
+                $.make('button', { type: 'button', className: 'NB-team-link NB-team-notify-banner-setup', 'data-folder-id': entry.id }, gettext('Set them up'))
+        ]));
     },
 
     render_briefing: function (options) {

@@ -54,6 +54,12 @@ NEWSBLUR.ReaderTeam = function (options) {
     // notification being written or sent, and its results.
     this.notify = { listing: null, checkup: null, loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null };
     this.notify_view = { layout: NEWSBLUR.team_notifications.layout(NEWSBLUR.Preferences), detail: null };
+    // reader_team.js: opened with rule_id, from Checkup on a team folder's banner (views/story_titles_view.js), the
+    // checkup opens by folder with that rule's column lit, as "Open the checkup" opens it (open_rule_checkup).
+    if (_.isNumber(this.options.rule_id) && !_.isNaN(this.options.rule_id)) {
+        this.notify_view.layout = 'folders';
+        this.notify_view.lit_rule = this.options.rule_id;
+    }
     this.notify_test = null;
     // reader_team.js: the rule editor in a folder's settings (make_folder_notify_group). notify_estimates is the
     // estimate each place shows, notify_made_optional what a rule this page made optional said about who had made it
@@ -2843,7 +2849,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: who made the rule, who last changed it and who made it required, then that anyone can change it
     // and the way to the Activity log, where every change is (common/team_notifications.js provenance).
     make_rule_provenance: function (rule) {
-        var lines = NEWSBLUR.team_notifications.provenance(rule, new Date(), this.notify_formats(), this.notify_made_optional[rule.rule_id]);
+        // reader_team.js: the note this page kept after making the rule optional goes once the listing shows a later
+        // change, by anyone (common/team_notifications.js made_optional_note).
+        var note = NEWSBLUR.team_notifications.made_optional_note(rule, this.notify_made_optional[rule.rule_id]);
+        if (!note) delete this.notify_made_optional[rule.rule_id];
+        var lines = NEWSBLUR.team_notifications.provenance(rule, new Date(), this.notify_formats(), note);
         var people = _.uniq(_.compact(_.map([rule.set_by, rule.changed_by, rule.required && rule.required_by], function (person) {
             return person && person.user_id;
         })));
@@ -3137,8 +3147,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: the question before a rule is removed: how many teammates stop getting it, as the checkup
-    // counts them, and that everyone's own notifications stay. An Off rule sends nothing, so removing it brings back
-    // the rule above it, or changes nothing.
+    // counts them (common/team_notifications.js rule_reach, which leaves out a teammate who turned it off), and that
+    // everyone's own notifications stay. An Off rule, and one no teammate gets now, send nothing, so removing them
+    // brings back the rule above, or changes nothing.
     make_rule_remove_confirm: function (place, rule, above) {
         if (!rule) return null;
         var rules = NEWSBLUR.team_notifications;
@@ -3151,9 +3162,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 gettext('It sends nothing now, so nothing changes for anyone.'));
         } else {
             var reach = rules.rule_reach(this.notify.checkup, rule.rule_id, null);
-            sentences.push(reach ? interpolate(ngettext('%(count)s teammate stops getting them. Everyone\'s own notifications stay as they are.',
-                '%(count)s teammates stop getting them. Everyone\'s own notifications stay as they are.', reach.count), { count: reach.count }, true) :
-                gettext('Everyone it reaches stops getting them. Everyone\'s own notifications stay as they are.'));
+            if (!reach) {
+                sentences.push(gettext('Everyone it reaches stops getting them. Everyone\'s own notifications stay as they are.'));
+            } else if (reach.count) {
+                sentences.push(interpolate(ngettext('%(count)s teammate stops getting them. Everyone\'s own notifications stay as they are.',
+                    '%(count)s teammates stop getting them. Everyone\'s own notifications stay as they are.', reach.count), { count: reach.count }, true));
+            } else if (!above) {
+                sentences.push(gettext('No teammate gets them now, so nothing changes for anyone.'));
+            }
             if (above) sentences.push(interpolate(gettext('The rule of %(folder)s covers it again.'), { folder: above_name }, true));
         }
         return this.make_confirm([
@@ -3275,7 +3291,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 delete this.pending[key];
                 this.notify_saves_out -= 1;
                 var rule_id = response.rule_id || (rule && rule.rule_id);
-                if (made_optional) this.notify_made_optional[rule_id] = made_optional;
+                if (made_optional) {
+                    // reader_team.js: the note holds until the rule changes again after this change
+                    // (common/team_notifications.js made_optional_note).
+                    var answered = _.find(response.rules || [], function (each) { return each.rule_id === rule_id; });
+                    made_optional.changed_date = answered ? answered.changed_date : null;
+                    this.notify_made_optional[rule_id] = made_optional;
+                }
                 if (fields.required === true) delete this.notify_made_optional[rule_id];
                 if (fields.user_ids) delete this.rule_drafts[place.key];
                 this.rule_saved(response);
@@ -3314,9 +3336,16 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
-    // reader_team.js: after a rule changed or went: the listing it answered with, then the checkup read again.
+    // reader_team.js: after a rule changed or went: the listing it answered with, then the checkup read again. The
+    // answer's notifications_by_feed replaces the feed list's notification fields (common/assetmodel.js
+    // take_feed_notifications), and what a team folder's banner keeps of the rules is dropped
+    // (forget_team_notify_summary), so its next drawing asks again.
     rule_saved: function (response) {
         this.take_notify_listing(response);
+        if (response && response.notifications_by_feed && this.model.take_feed_notifications) {
+            this.model.take_feed_notifications(response.notifications_by_feed);
+        }
+        if (this.model.forget_team_notify_summary) this.model.forget_team_notify_summary();
         this.load_notifications();
     },
 
@@ -3967,6 +3996,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var kept = _.filter(listing.rules, function (rule) { return rule.place.kind != 'site' || placed[rule.place.feed_id]; });
         if (kept.length == listing.rules.length) return;
         this.notify.listing = _.extend({}, listing, { rules: kept });
+        if (this.model.forget_team_notify_summary) this.model.forget_team_notify_summary();
         // reader_team.js: a read of the rules already out may still list it.
         this.notify_changes = (this.notify_changes || 0) + 1;
         this.load_notifications();

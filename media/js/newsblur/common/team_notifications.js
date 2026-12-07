@@ -409,9 +409,11 @@
     //
     // A rule made optional no longer says who had required it (contract section 8, making it optional clears them),
     // so the page that made it optional passes what the rule said before as made_optional, {required_by,
-    // required_date}, and says it: "Made optional by you just now. devon had made it required on November 28."
-    // Everyone else reads it in Activity. An account deleted since is never named.
+    // required_date, changed_date}, and says it: "Made optional by you just now. devon had made it required on
+    // November 28." That change is the rule's last, so its "Changed by" line is left out while the note holds
+    // (made_optional_note). Everyone else reads it in Activity. An account deleted since is never named.
     function provenance(rule, now, fmt, made_optional) {
+        made_optional = made_optional_note(rule, made_optional);
         var lines = [];
         var add = function (person, value, today_message, day_message, nameless) {
             var date = parse_date(value);
@@ -428,7 +430,9 @@
             });
         };
         add(rule.set_by, rule.set_date, gettext('Set by %(username)s today at %(time)s.'), gettext('Set by %(username)s on %(date)s.'));
-        add(rule.changed_by, rule.changed_date, gettext('Changed by %(username)s today at %(time)s.'), gettext('Changed by %(username)s on %(date)s.'));
+        if (!made_optional) {
+            add(rule.changed_by, rule.changed_date, gettext('Changed by %(username)s today at %(time)s.'), gettext('Changed by %(username)s on %(date)s.'));
+        }
         if (rule.required) {
             add(rule.required_by, rule.required_date, gettext('Required by %(username)s today at %(time)s.'), gettext('Required by %(username)s on %(date)s.'));
         } else if (made_optional) {
@@ -438,6 +442,17 @@
                 [gettext('It had been made required today at %(time)s.'), gettext('It had been made required on %(date)s.')]);
         }
         return lines;
+    }
+
+    // The note a page keeps after making a rule optional (provenance), or null once it no longer holds: the rule is
+    // required again, or someone changed it after that change, whose changed_date the note keeps. A later change
+    // brings back the ordinary "Changed by" line and the page drops the note.
+    function made_optional_note(rule, note) {
+        if (!note || rule.required) return null;
+        var noted = parse_date(note.changed_date);
+        var changed = parse_date(rule.changed_date);
+        if (noted && changed && changed.getTime() > noted.getTime()) return null;
+        return note;
     }
 
     // ===================
@@ -522,10 +537,13 @@
         return sent ? params : null;
     }
 
-    // The teammates a rule is for, from the checkup: everyone it reaches or who turned it off. reaching counts them as
-    // W1's callout does (callout): only a reached cell whose every channel won't arrive is one it fails to reach, so a
-    // teammate who turned the rule or a channel off chose to and is never a failure. failing lists each it can't reach
-    // with the reasons, and choices each teammate's own choice on it, for the grey lines under the reach.
+    // Who a rule sends to, from the checkup. count is the teammates it is for who have not turned it off, and
+    // reaching those of them it reaches, as W1's callout judges a cell (callout): only a reached cell whose every
+    // channel won't arrive is one it fails to reach. A teammate who turned the whole rule off is in neither number,
+    // and neither is one who dropped every channel it names, who gets nothing from it by their own choice; a
+    // teammate who dropped one channel counts by the channels left. failing lists each it can't reach with the
+    // reasons, and choices each teammate's own choice on it, turning it off included, for the grey lines under the
+    // reach, which are never a problem. The banner of a team folder's stories counts the same way (banner_line).
     function rule_reach(checkup, rule_id, fmt) {
         var column = null;
         ((checkup && checkup.rules) || []).forEach(function (rule) {
@@ -536,13 +554,15 @@
         (checkup.people || []).forEach(function (person) {
             var cell = cell_of(person, column);
             if (!cell || (cell.cell != 'reached' && cell.cell != 'turned_off')) return;
-            reach.count += 1;
             if (cell.cell == 'turned_off') {
                 reach.choices.push({ person: person, off: true, channels: [] });
-                reach.reaching += 1;
                 return;
             }
             if ((cell.dropped || []).length) reach.choices.push({ person: person, off: false, channels: cell.dropped.slice() });
+            // team_notifications.js: a reached cell's state is null when they dropped every channel it names
+            // (contract section 8, the checkup).
+            if (!cell.state) return;
+            reach.count += 1;
             if (cell.state != 'problem') {
                 reach.reaching += 1;
                 return;
@@ -572,6 +592,61 @@
             message: gettext('%(username)s turned off %(channels)s.'),
             values: { username: choice.person.username, channels: names(choice.channels.map(channel_name)) }
         };
+    }
+
+    // ==============
+    // = The banner =
+    // ==============
+
+    // The notifications line of a team folder's banner over its stories (design 2, question 12;
+    // views/story_titles_view.js team_notify_slot), from the listing and the checkup. folder_ids are the folder and
+    // the folders holding it, nearest first, so the rule is the folder's own or the nearest above it (nearest_rule),
+    // an Off one too. title is the folder's title, top_title the title the feed list gives the team's top level
+    // folder, and names joins the usernames of teammates' ids. Returns the rule or null, whose rule it is when it is a
+    // folder's above (from_above), who it reaches (rule_reach, counted as the rule editor counts) and the sentences:
+    // what it sends and how often, who it is for, and whose rule it is when it comes from above. Who it is for follows
+    // the server (apps/team/notify_rules.py reached): an Everyone rule reaches whoever gets the folder a site is in, so
+    // it names the folder being read, while Assigned teammates are the assignees of the rule's own folder.
+    function banner_line(listing, checkup, folder_ids, title, top_title, names) {
+        var rule = nearest_rule(listing && listing.rules, folder_ids);
+        if (!rule) return { rule: null, sentences: [gettext('No team notifications.')] };
+        var from_above = rule.place.folder_id !== folder_ids[0];
+        var place = from_above ? place_name(rule.place, top_title) : title;
+        if (rule.trigger == 'off') {
+            return {
+                rule: rule, from_above: from_above, reach: null,
+                sentences: [from_above ? interpolate(gettext('Team notifications are off here, by the rule of %(folder)s.'), { folder: place }, true) :
+                    interpolate(gettext('Team notifications are off for %(folder)s.'), { folder: place }, true)]
+            };
+        }
+        var said = {
+            every: {
+                immediately: gettext('Team notifications: every new story, as it comes.'),
+                hour_1: gettext('Team notifications: every new story, in a summary every hour.'),
+                hour_6: gettext('Team notifications: every new story, in a summary every 6 hours.'),
+                hour_12: gettext('Team notifications: every new story, in a summary every 12 hours.'),
+                hour_24: gettext('Team notifications: every new story, in a summary once a day.')
+            },
+            focus: {
+                immediately: gettext('Team notifications: only Focus stories, as they come.'),
+                hour_1: gettext('Team notifications: only Focus stories, in a summary every hour.'),
+                hour_6: gettext('Team notifications: only Focus stories, in a summary every 6 hours.'),
+                hour_12: gettext('Team notifications: only Focus stories, in a summary every 12 hours.'),
+                hour_24: gettext('Team notifications: only Focus stories, in a summary once a day.')
+            }
+        }[rule.trigger == 'focus' ? 'focus' : 'every'];
+        var sentences = [said[rule.frequency] || said.immediately];
+        if (rule.audience == 'chosen') {
+            var chosen = names(rule.user_ids || []);
+            sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
+                gettext('For chosen teammates, none of whom get it now.'));
+        } else if (rule.audience == 'assigned') {
+            sentences.push(interpolate(gettext('For the teammates assigned to %(folder)s.'), { folder: place }, true));
+        } else {
+            sentences.push(interpolate(gettext('For everyone who gets %(folder)s.'), { folder: title }, true));
+        }
+        if (from_above) sentences.push(interpolate(gettext('It is the rule of %(folder)s.'), { folder: place }, true));
+        return { rule: rule, from_above: from_above, reach: rule_reach(checkup, rule.rule_id, null), sentences: sentences };
     }
 
     // ================
@@ -923,6 +998,7 @@
         callout_title: callout_title,
         rule_sentences: rule_sentences,
         provenance: provenance,
+        made_optional_note: made_optional_note,
         rule_for_place: rule_for_place,
         nearest_rule: nearest_rule,
         trigger_values: trigger_values,
@@ -933,6 +1009,7 @@
         rule_reach: rule_reach,
         reach_sentence: reach_sentence,
         choice_sentence: choice_sentence,
+        banner_line: banner_line,
         estimate_sentences: estimate_sentences,
         limit_rows: limit_rows,
         limits_at_default: limits_at_default,

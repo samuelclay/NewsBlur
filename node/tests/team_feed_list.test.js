@@ -87,19 +87,19 @@ test('owners and managers get the team\'s edits on team rows and Move to team on
     const private_copy = () => ({ folder: null, team_site: true });
     const menu = (role, kind, extra) => plain(rules.menu(kind, place(role, kind, extra)));
 
-    const site_base = ['mark_read', 'reload', 'separator', 'stats', 'site_settings', 'notifications', 'separator',
+    const site_base = ['mark_read', 'reload', 'separator', 'stats', 'site_settings', 'team_notifications', 'notifications', 'separator',
         'team_note', 'train', 'mute', 'rename', 'separator'];
     for (const role of ['owner', 'manager']) {
         assert.deepEqual(menu(role, 'folder', team_folder), { items: ['mark_read', 'team_add_site', 'team_add_folder',
-            'separator', 'folder_settings', 'team_settings', 'separator', 'team_move', 'team_rename', 'team_delete'] }, role);
+            'separator', 'folder_settings', 'team_settings', 'team_notifications', 'separator', 'team_move', 'team_rename', 'team_delete'] }, role);
         assert.deepEqual(menu(role, 'folder', root), { items: ['mark_read', 'team_add_site', 'team_add_folder',
-            'separator', 'folder_settings', 'team_settings'] }, role);
+            'separator', 'folder_settings', 'team_settings', 'team_notifications'] }, role);
         assert.deepEqual(menu(role, 'feed', team_site), { items: site_base.concat(['team_change_folders', 'team_remove']) }, role);
         assert.deepEqual(menu(role, 'folder'), { extra: ['move_to_team'] }, role);
         assert.deepEqual(menu(role, 'feed'), { extra: ['move_to_team'] }, role);
     }
 
-    const managed = { items: ['mark_read', 'separator', 'folder_settings', 'separator', 'managed'] };
+    const managed = { items: ['mark_read', 'separator', 'folder_settings', 'team_notifications', 'separator', 'managed'] };
     assert.deepEqual(menu('member', 'folder', team_folder), managed);
     assert.deepEqual(menu('member', 'folder', root), managed);
     assert.deepEqual(menu('member', 'feed', team_site), { items: site_base.concat(['managed']) });
@@ -623,6 +623,16 @@ function team_rows(answer) {
             };
         },
         question: feed_ids => reader.team_mark_read_question(feed_ids, 'this'),
+        // team_feed_list.test.js: what one item of a site row's team menu says, and what the team dialog opens on when
+        // "Notifications for the team" is picked in it.
+        item: (key, feed_id) => text(reader.make_team_menu_item(key, 'feed', feed_id, reader.team_menu_place('feed', feed_id, {}))).replace(/\s+/g, ' ').trim(),
+        opens(feed_id) {
+            const opened = [];
+            reader.hide_manage_menu = () => {};
+            reader.open_team_modal = options => opened.push(plain(options));
+            reader.open_team_notifications('feed', feed_id, reader.team_menu_place('feed', feed_id, {}));
+            return opened[0];
+        },
         // team_feed_list.test.js: a private placement's row, outside the team's band.
         marks(feed_id) {
             const after = [];
@@ -669,4 +679,23 @@ test('a site the team keeps in a personal folder is the team\'s wherever the fee
     assert.deepEqual(before.menu(103), { place: false, menu: { extra: ['move_to_team'] } });
     assert.deepEqual(before.marks(103), { tip: null, badge: false });
     assert.equal(before.menu(84).said.mark_read, 'Mark as read for the team');
+});
+
+test('a team site\'s menu offers Notifications for the team above the person\'s own, named as theirs, opening the site\'s rule in a team folder holding it, and a site that is no team\'s keeps its own menu', () => {
+    const rows = team_rows({
+        team_folders: HARBOR_FOLDERS, team_sites: { 84: 'shared' }, team_site_readers: { 84: [23, 24, 25] },
+        team_site_modes: { 84: 'shared', 103: 'personal' },
+    });
+    const items = rows.menu(84).items;
+    assert.equal(items.indexOf('team_notifications') + 1, items.indexOf('notifications'));
+    assert.deepEqual([rows.item('team_notifications', 84), rows.item('notifications', 84)], ['Notifications for the team', 'Your notifications']);
+
+    // MakeUseOf's row is in City Hall; Slate Magazine's private row in devon's own Reading folder opens it in
+    // Schools, the team folder holding it.
+    assert.deepEqual(rows.opens(84), { tab: 'folders', notify: true, folder_id: 2, site_id: 84 });
+    assert.deepEqual(rows.opens(103), { tab: 'folders', notify: true, folder_id: 7, site_id: 103 });
+
+    // Without team_site_modes Slate Magazine is devon's own site: the reader's own menu, with nothing of the team's.
+    const before = team_rows({ team_folders: HARBOR_FOLDERS, team_sites: { 84: 'shared' }, team_site_readers: { 84: [23, 24, 25] } });
+    assert.deepEqual(before.menu(103), { place: false, menu: { extra: ['move_to_team'] } });
 });

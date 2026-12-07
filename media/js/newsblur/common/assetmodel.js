@@ -3147,6 +3147,84 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // assetmodel.js: the person's notification settings as the answer to a change of a team rule, or of their choice
+    // on one, gives them (apps/team/views.py, notifications_by_feed from apps/team/notify_feedlist.py
+    // feed_notifications), laid on the feed list's sites in place of what the feed list gave them. The map is the
+    // person's whole map, every setting of their own and every team site the team's rules reach them on, so a site
+    // it leaves out has none now and loses the fields it had. A team site carries notification_types,
+    // notification_filter and notification_frequency while something is sent to them there, and always
+    // team_notifications and notification_own. Only a site whose fields change hears of it, and a feed list row
+    // draws none of them (views/feed_title_view.js changed), so the feed list isn't drawn again. Only the team
+    // dialog calls this, so an account on no team never does.
+    take_feed_notifications: function (notifications_by_feed) {
+        if (!notifications_by_feed) return;
+        var fields = ['notification_types', 'notification_filter', 'notification_frequency', 'team_notifications', 'notification_own'];
+        this.feeds.each(function (feed) {
+            var setting = notifications_by_feed[feed.id] || {};
+            var changes = {};
+            var gone = [];
+            _.each(fields, function (field) {
+                if (_.has(setting, field)) {
+                    if (!_.isEqual(feed.get(field), setting[field])) changes[field] = setting[field];
+                } else if (!_.isUndefined(feed.get(field))) {
+                    gone.push(field);
+                }
+            });
+            if (!_.isEmpty(changes)) feed.set(changes);
+            _.each(gone, function (field) {
+                feed.unset(field);
+            });
+        });
+    },
+
+    // assetmodel.js: the team's rules and who they reach (GET /team/notifications and its checkup, apps/team/views.py
+    // notifications and notification_checkup), for the notifications line of a team folder's banner
+    // (views/story_titles_view.js team_notify_slot). Both are asked for together the first time a team folder's
+    // banner draws and kept for TEAM_NOTIFY_KEEP_SECONDS, so other team folders opened meanwhile ask nothing. Returns
+    // what is kept, {listing, checkup}, or null while it is still asked for or when the listing was refused or
+    // failed, which is kept as long so the line stays away rather than being asked for at each folder. done hears
+    // the answer when it comes, for the latest banner to wait for it only. The team dialog drops what is kept when
+    // this page saves or removes a rule (forget_team_notify_summary). Only a team folder's banner asks, so an account
+    // on no team never does.
+    TEAM_NOTIFY_KEEP_SECONDS: 10 * 60,
+
+    team_notify_summary: function (team_id, done) {
+        var kept = this.team_notify_kept;
+        if (kept && kept.team_id === team_id) {
+            if (kept.asking) {
+                kept.done = done;
+                return null;
+            }
+            if ((new Date().getTime() - kept.at) / 1000 < this.TEAM_NOTIFY_KEEP_SECONDS) return kept.summary;
+        }
+        kept = this.team_notify_kept = { team_id: team_id, asking: true, done: done, summary: null, at: null };
+        var answers = {};
+        var answered = _.bind(function (name, answer) {
+            answers[name] = answer;
+            if (!_.has(answers, 'listing') || !_.has(answers, 'checkup') || this.team_notify_kept !== kept) return;
+            var listing = answers.listing && answers.listing.code == 1 && _.isArray(answers.listing.rules) ? answers.listing : null;
+            var checkup = answers.checkup && answers.checkup.code == 1 && _.isArray(answers.checkup.people) ? answers.checkup : null;
+            kept.asking = false;
+            kept.at = new Date().getTime();
+            kept.summary = listing && { listing: listing, checkup: checkup };
+            if (kept.done) kept.done(kept.summary);
+            kept.done = null;
+        }, this);
+        this.fetch_team_notifications(team_id, function (answer) { answered('listing', answer); },
+            function () { answered('listing', null); });
+        this.fetch_team_notifications_checkup(team_id, function (answer) { answered('checkup', answer); },
+            function () { answered('checkup', null); });
+        return null;
+    },
+
+    // assetmodel.js: the team dialog changed a rule (reader/reader_team.js rule_saved and forget_unplaced_site_rules),
+    // so the next team folder banner asks again. An answer still to come is let go. The story list hears it
+    // (views/story_titles_view.js redraw_team_notify_line), so a banner on screen asks again at once.
+    forget_team_notify_summary: function () {
+        this.team_notify_kept = null;
+        this.trigger('team_notify_forgotten');
+    },
+
     // assetmodel.js: what an invite is for, open to anyone holding its token, signed in or not (apps/team/views.py
     // invite_preview), for the join screen (reader/reader_team_join.js).
     fetch_team_invite_preview: function (token, callback, error_callback) {

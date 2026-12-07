@@ -136,6 +136,86 @@ function editor(options) {
     return { context, dialog, sent, folder_sent, reads, place };
 }
 
+// team_rule_editor.test.js: a stand in for $.make keeping each element's attributes, text and children, so a test
+// reads what the story list draws.
+function element(tag, attributes, children) {
+    const node = { tag: tag, attrs: {}, kids: [], own: '' };
+    const take = value => {
+        if (typeof value == 'string') node.own = value;
+        else if (Array.isArray(value)) value.forEach(kid => { if (kid) node.kids.push(kid); });
+        else if (value && value.tag) node.kids.push(value);
+        else if (value) Object.assign(node.attrs, value);
+    };
+    take(attributes);
+    if (children !== undefined) take(children);
+    node.text = value => {
+        if (value === undefined) return [node.own].concat(node.kids.map(kid => (typeof kid == 'string' ? kid : kid.text()))).join(' ');
+        node.own = String(value);
+        return node;
+    };
+    node.attr = () => node;
+    node.append = kid => { node.kids.push(kid); return node; };
+    node.empty = () => { node.kids = []; node.own = ''; return node; };
+    return node;
+}
+
+// team_rule_editor.test.js: the page around the dialog: the reader's own common/assetmodel.js, whose make_request is
+// recorded instead of sent, its feed list's team folders as apps/reader/views.py _team_folder_keys gives them, its
+// sites, each a Backbone model's get, set and unset that records what it was told, and the story list
+// (views/story_titles_view.js). The dialog then saves through the page's own assets.
+const FEED_LIST_FOLDERS = {
+    'Harbor Dispatch': {
+        id: 1, root: true, path: ['Harbor Dispatch'], read_mode: 'shared', can_edit: true, team_id: 1, team_name: 'Harbor Dispatch',
+        members: [{ user_id: 23, username: 'maya' }, { user_id: 25, username: 'priya' }, { user_id: 27, username: 'noor' }],
+    },
+    'Harbor Dispatch - City Hall': { id: 2, path: ['Harbor Dispatch', 'City Hall'], read_mode: 'shared' },
+    'Harbor Dispatch - Courts': { id: 3, path: ['Harbor Dispatch', 'Courts'], read_mode: 'shared' },
+    'Harbor Dispatch - Port and Shipping': { id: 4, path: ['Harbor Dispatch', 'Port and Shipping'], read_mode: 'shared' },
+    'Harbor Dispatch - Port and Shipping - Labor': { id: 5, path: ['Harbor Dispatch', 'Port and Shipping', 'Labor'], read_mode: 'shared' },
+};
+
+function page(dialog, context, sites, team_folders) {
+    context.Backbone = { Router: { extend: methods => methods }, View: { extend: methods => ({ prototype: methods }) } };
+    vm.runInNewContext(read('media/js/newsblur/common/team_feed_list.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/assetmodel.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/views/story_titles_view.js'), context);
+    context.$.make = element;
+    const requests = [];
+    const site = (id, attributes) => {
+        const feed = { id: id, attributes: Object.assign({}, attributes), told: [] };
+        feed.get = key => feed.attributes[key];
+        feed.set = values => { Object.assign(feed.attributes, values); feed.told.push(Object.keys(values)); };
+        feed.unset = key => { delete feed.attributes[key]; feed.told.push(['-' + key]); };
+        return feed;
+    };
+    const feeds = (sites || []).map(each => site(each[0], each[1]));
+    const heard = [];
+    const assets = Object.assign(Object.create(context.NEWSBLUR.AssetModel), {
+        make_request: (url, data, success, failure) => requests.push({ url, data: plain(data), success, failure }),
+        feeds: { each: fn => feeds.forEach(fn) },
+        // The bind and trigger of Backbone.Events, which the reader's AssetModel has as a Backbone.Router.
+        bind: (name, callback, view) => heard.push({ name, callback, view }),
+        trigger: name => heard.filter(each => each.name == name).forEach(each => each.callback.call(each.view)),
+    });
+    assets.set_team_folders({ team_folders: team_folders === undefined ? FEED_LIST_FOLDERS : team_folders });
+    context.NEWSBLUR.assets = assets;
+    dialog.model = assets;
+    const team = assets.team_root();
+    const prototype = context.NEWSBLUR.Views.StoryTitlesView.prototype;
+    const banner = flat_path => {
+        const slot = Object.create(prototype).team_notify_slot({ kind: 'folder', entry: assets.team_folders[flat_path], team: team });
+        return () => slot.text().replace(/\s+/g, ' ').trim();
+    };
+    // The reader's own story list, set up by its initialize, whose $el finds the banner's slot while it is on screen.
+    const story_list = () => {
+        const view = Object.assign(Object.create(prototype), { options: { $story_titles: { scroll() {} } }, collection: { bind() {} }, on_screen: null });
+        view.initialize();
+        view.$el = { find: () => view.on_screen || { length: 0 } };
+        return view;
+    };
+    return { assets, requests, feeds, banner, story_list, asked: () => requests.filter(each => /^\/team\/notifications(\/checkup)?$/.test(each.url)).length };
+}
+
 test('a change to a rule sends its place and only the field changed, so a teammate\'s change to another field stays', () => {
     const { dialog, sent, place } = editor({ folder_id: 3 });
 
@@ -268,12 +348,145 @@ test('a member makes a required rule optional, and the page that did says so, wi
         required: false, required_by: null, required_date: null, changed_by: { user_id: 25, username: 'priya' }, changed_date: '2026-11-29T10:00:00Z',
     })), { rule_id: 2 }));
 
-    // reader_team.js make_rule_provenance draws these lines.
-    const rule = dialog.place_rule(place());
+    // reader_team.js make_rule_provenance draws these lines. The change that made it optional is the note, so its
+    // "Changed by" line is left out.
     const fmt = { day: () => 'November 28', time: () => '9:20 AM' };
-    const lines = context.NEWSBLUR.team_notifications.provenance(rule, new Date('2026-11-29T18:00:00Z'), fmt, dialog.notify_made_optional[rule.rule_id]);
-    assert.deepEqual(plain(lines.slice(2).map(line => [line.message, line.values.username || null])), [
+    const said = () => {
+        const rule = dialog.place_rule(place());
+        dialog.make_rule_provenance(rule);
+        const lines = context.NEWSBLUR.team_notifications.provenance(rule, new Date('2026-12-03T18:00:00Z'), fmt, dialog.notify_made_optional[rule.rule_id]);
+        return plain(lines.map(line => [line.message, line.values.username || null]));
+    };
+    assert.deepEqual(said(), [
+        ['Set by %(username)s on %(date)s.', 'maya'],
         ['Made optional by you just now.', null],
         ['%(username)s had made it required on %(date)s.', 'maya'],
     ]);
+
+    // devon changes it later: the ordinary line is back and the note goes.
+    dialog.take_notify_listing(rules_listing(answer => Object.assign(answer.rules[1], {
+        required: false, required_by: null, required_date: null, frequency: 'hour_6',
+        changed_by: { user_id: 24, username: 'devon' }, changed_date: '2026-11-29T11:00:00Z',
+    })));
+    assert.deepEqual(said(), [
+        ['Set by %(username)s on %(date)s.', 'maya'],
+        ['Changed by %(username)s on %(date)s.', 'devon'],
+    ]);
+    assert.equal(dialog.notify_made_optional[2], undefined);
+});
+
+test('removing a rule says how many teammates stop getting it, never counting one who turned it off, and that nothing changes when nobody gets it', () => {
+    const { dialog, place } = editor({ folder_id: 3 });
+    dialog.make_confirm = children => children;
+    dialog.make_text = (class_name, text) => text;
+    const said = () => dialog.make_rule_remove_confirm(place(), dialog.place_rule(place()), null)[1];
+
+    // Courts: maya and priya get it; noor turned it off.
+    assert.equal(said(), '2 teammates stop getting them. Everyone\'s own notifications stay as they are.');
+    dialog.notify.checkup.people.forEach(person => { person.cells[1] = { cell: 'turned_off' }; });
+    assert.equal(said(), 'No teammate gets them now, so nothing changes for anyone.');
+});
+
+test('a rule change lays the answer\'s notifications_by_feed on the feed list\'s sites: a site it leaves out loses its notification fields, and a site whose fields stay hears nothing', () => {
+    const { dialog, place, context } = editor({ folder_id: 3 });
+    const courts_rule = { rule_id: 1, place: { kind: 'folder', folder_id: 3, folder_path: ['Courts'] }, trigger: 'focus', frequency: 'immediately',
+        channels: ['phone', 'browser'], dropped: [], off: false, required: false, set_by: { user_id: 23, username: 'maya' }, changed_by: null, required_by: null };
+    const own = { notification_types: ['email'], notification_filter: 'unread', notification_frequency: 'immediately' };
+    const { requests, feeds } = page(dialog, context, [
+        // Balloon Juice and MetaFilter in Courts, as the feed list gave them before; Slate Magazine is maya's own setting.
+        [69, { feed_title: 'Balloon Juice', notification_types: ['web', 'ios', 'android'], notification_filter: 'focus', notification_frequency: 'immediately', team_notifications: [courts_rule], notification_own: null }],
+        [74, { feed_title: 'MetaFilter', notification_types: ['web', 'ios', 'android'], notification_filter: 'focus', notification_frequency: 'immediately', team_notifications: [courts_rule], notification_own: null }],
+        [103, Object.assign({ feed_title: 'Slate Magazine' }, own)],
+        [41, { feed_title: 'The Verge' }],
+    ]);
+
+    // maya takes phone and browser off Courts. apps/team/notify_feedlist.py feed_notifications answers with maya's
+    // whole map: Courts' sites send maya nothing now, so they carry only the rule and maya's own setting; MetaFilter
+    // now has a site rule of its own that leaves maya out, so it is in no part of the map; Slate Magazine is as it was.
+    dialog.pick_rule_trigger(place(), 'every');
+    const sent = requests.find(each => each.url == '/team/notifications/rule');
+    const now_courts = Object.assign({}, courts_rule, { trigger: 'every', channels: [] });
+    sent.success(Object.assign(rules_listing(), { rule_id: 1, notifications_by_feed: {
+        69: { team_notifications: [now_courts], notification_own: null },
+        103: own,
+    } }));
+
+    const fields = feed => plain(Object.keys(feed.attributes).filter(key => key != 'feed_title').sort());
+    assert.deepEqual(fields(feeds[0]), ['notification_own', 'team_notifications']);
+    assert.equal(feeds[0].get('team_notifications')[0].trigger, 'every');
+    assert.deepEqual(fields(feeds[1]), []);
+    assert.deepEqual([feeds[2].told, feeds[3].told], [[], []]);
+});
+
+test('a team folder\'s banner asks for the team\'s rules once and keeps them for the next team folder, asks again after this page changes a rule, and a page on no team asks nothing', () => {
+    const { dialog, place, context } = editor({ folder_id: 3 });
+    const { requests, banner, asked } = page(dialog, context, []);
+
+    // The first team folder's banner draws without the line, and asks for the rules and their checkup once.
+    const courts = banner('Harbor Dispatch - Courts');
+    assert.deepEqual([courts(), asked()], ['', 2]);
+    requests[0].success(rules_listing());
+    requests[1].success(Object.assign(checkup(), { code: 1 }));
+    assert.equal(courts(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+
+    // Labor, inside Port and Shipping, draws its line at once from what is kept.
+    assert.equal(banner('Harbor Dispatch - Port and Shipping - Labor')(), 'Team notifications: every new story, in a summary every 6 hours. ' +
+        'For everyone who gets Labor. It is the rule of Port and Shipping. Reaching 3 of 3 teammates. Checkup');
+    assert.equal(asked(), 2);
+
+    // This page changes Courts' rule: the next banner asks again.
+    dialog.pick_rule_frequency(place(), 'hour_1');
+    requests.find(each => each.url == '/team/notifications/rule').success(Object.assign(rules_listing(), { rule_id: 1, notifications_by_feed: {} }));
+    const after_save = asked();
+    banner('Harbor Dispatch - City Hall');
+    assert.equal(asked(), after_save + 2);
+
+    // On no team the story list draws no banner and asks nothing.
+    const lone = editor({ folder_id: 3 });
+    const nobody = page(lone.dialog, lone.context, [], null);
+    const view = Object.assign(Object.create(lone.context.NEWSBLUR.Views.StoryTitlesView.prototype), { options: {}, $el: { prepend() {} } });
+    lone.context.NEWSBLUR.reader = { flags: { river_view: true }, active_folder: { team_folder: () => null } };
+    view.render_team_banner();
+    assert.equal(nobody.requests.length, 0);
+});
+
+test('a rule this page changes draws the line of a team folder banner on screen again in its place, and with no banner on screen asks nothing until the next banner', () => {
+    const { dialog, place, context } = editor({ folder_id: 3 });
+    const { assets, requests, story_list } = page(dialog, context, []);
+    const reads = from => requests.slice(from).filter(each => /^\/team\/notifications(\/checkup)?$/.test(each.url));
+    const answer = (asked, frequency) => {
+        asked[0].success(rules_listing(listing => { listing.rules[0].frequency = frequency; }));
+        asked[1].success(checkup());
+    };
+    // Each save is answered; the reads it starts come back in the order they were sent: the banner's first, when it
+    // asks, then the dialog's own.
+    const save = frequency => {
+        const from = requests.length;
+        dialog.pick_rule_frequency(place(), frequency);
+        requests.slice(from).find(each => each.url == '/team/notifications/rule')
+            .success(Object.assign(rules_listing(listing => { listing.rules[0].frequency = frequency; }), { rule_id: 1, notifications_by_feed: {} }));
+        return reads(from);
+    };
+
+    // The reader's story list shows Courts' banner.
+    const view = story_list();
+    const slot = view.team_notify_slot({ kind: 'folder', entry: assets.team_folders['Harbor Dispatch - Courts'], team: assets.team_root() });
+    view.on_screen = Object.assign(slot, { length: 1 });
+    const line = () => slot.text().replace(/\s+/g, ' ').trim();
+    answer(reads(0), 'immediately');
+    assert.equal(line(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+
+    // A change while it shows: the banner asks again before the dialog does, and its line stays until the answer
+    // comes, then the new line takes its place in the same slot.
+    let asked = save('hour_6');
+    assert.equal(asked.length, 4);
+    assert.equal(line(), 'Team notifications: only Focus stories, as they come. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    answer(asked, 'hour_6');
+    assert.equal(line(), 'Team notifications: only Focus stories, in a summary every 6 hours. For everyone who gets Courts. Reaching 2 of 2 teammates. Checkup');
+    answer(asked.slice(2), 'hour_6');
+
+    // A site is open now, so no banner is on screen: only the dialog reads again.
+    view.on_screen = null;
+    asked = save('hour_12');
+    assert.equal(asked.length, 2);
 });

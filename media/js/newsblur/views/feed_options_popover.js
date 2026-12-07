@@ -25,6 +25,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         "click .NB-filter-popover-filter-icon": "open_site_settings",
         "click .NB-filter-popover-stats-icon": "open_site_statistics",
         "click .NB-filter-popover-notifications-icon": "open_notifications",
+        "click .NB-feedbar-options-team-notifications": "open_team_notifications",
         "click .NB-filter-popover-auto-mark-read-icon": "open_auto_mark_read",
         "click .NB-filter-popover-dashboard-add-module-left": "add_dashboard_module_left",
         "click .NB-filter-popover-dashboard-add-module-right": "add_dashboard_module_right",
@@ -98,6 +99,8 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             }
         }
         var is_feed = feed && feed.is_feed && feed.is_feed();
+        // feed_options_popover.js: an account on no team has no team sites (assetmodel.js is_team_site).
+        var is_team_site = is_feed && NEWSBLUR.assets.team_folders && NEWSBLUR.assets.is_team_site(feed.id);
 
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
@@ -236,13 +239,19 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     $.make('div', { className: 'NB-stat' }, interpolate(gettext("Fetched every %(value_1)s"), {value_1: NEWSBLUR.utils.calculate_update_interval(feed.get('min_to_decay'))}, true))
                 ]))
             ])),
-            (is_feed && $.make('div', { className: 'NB-popover-section' }, [
+            (is_feed && $.make('div', { className: 'NB-popover-section' }, _.compact([
                 $.make('div', { className: 'NB-section-icon NB-filter-popover-notifications-icon' }),
-                $.make('div', { className: 'NB-popover-section-title' }, gettext('Notifications')),
+                $.make('div', { className: 'NB-popover-section-title' }, is_team_site ? gettext('Your notifications') : gettext('Notifications')),
+                // feed_options_popover.js: on a team site the team's rules sit above the person's own, as in the
+                // site's menu (reader.js open_team_notifications).
+                is_team_site && $.make('button', { type: 'button', className: 'NB-team-link NB-feedbar-options-team-notifications' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                    gettext('Notifications for the team')
+                ]),
                 $.make('div', { className: 'NB-feedbar-options-notifications' }, [
                     new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: true }).render().$el
                 ])
-            ])),
+            ]))),
             ((is_feed || is_river) && $.make('div', { className: 'NB-popover-section NB-popover-section-auto-mark-read' }, [
                 $.make('div', { className: 'NB-auto-mark-read-title-row' }, [
                     $.make('div', { className: 'NB-popover-section-title' }, gettext('Auto mark as read')),
@@ -941,6 +950,13 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         this.close(_.bind(function () {
             NEWSBLUR.reader.open_notifications_modal(this.options.feed_id);
         }, this));
+    },
+
+    open_team_notifications: function () {
+        var feed_id = this.options.feed_id || NEWSBLUR.reader.active_feed;
+        this.close(function () {
+            NEWSBLUR.reader.open_team_notifications('feed', feed_id, NEWSBLUR.reader.team_menu_place('feed', feed_id, null));
+        });
     },
 
     open_auto_mark_read: function () {

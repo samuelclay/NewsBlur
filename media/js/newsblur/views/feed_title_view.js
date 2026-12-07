@@ -43,7 +43,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
     changed: function (model, options) {
         options = options || {};
         var changes = _.keys(this.model.changedAttributes());
-        var ignore_attributes = ['notification_types', 'notification_filter'];
+        // feed_title_view.js: a row draws none of a site's notification fields, which a team rule change sets on many
+        // sites at once (common/assetmodel.js take_feed_notifications).
+        var ignore_attributes = ['notification_types', 'notification_filter', 'notification_frequency', 'team_notifications', 'notification_own'];
 
         var only_ignored = !_.any(changes, function (key) {
             return !_.contains(ignore_attributes, key);

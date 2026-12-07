@@ -65,15 +65,18 @@
         if (!team) return null;
         var manager = !!team.can_edit;
 
+        // team_feed_list.js: anyone holding a seat makes, changes and removes the rule of a team folder they get or of
+        // a site in one (apps/team/notify_edits.py), so every teammate's team folder and team site menus have
+        // "Notifications for the team" (team_notifications), and on a team site it sits above the person's own.
         if (kind == 'folder') {
             if (!place.folder) return manager ? { extra: ['move_to_team'] } : null;
             if (!manager) {
-                return { items: ['mark_read', 'separator', 'folder_settings', 'separator', 'managed'] };
+                return { items: ['mark_read', 'separator', 'folder_settings', 'team_notifications', 'separator', 'managed'] };
             }
             // team_feed_list.js: the reader's own folder settings keep a team folder's auto mark read, mark unread
             // and RSS feed; the team's icon is set in its team folder settings (reader_team.js), so the reader's
             // dialog leaves out its icon tab there (reader_feed_exception.js team_folder).
-            var items = ['mark_read', 'team_add_site', 'team_add_folder', 'separator', 'folder_settings', 'team_settings'];
+            var items = ['mark_read', 'team_add_site', 'team_add_folder', 'separator', 'folder_settings', 'team_settings', 'team_notifications'];
             // team_feed_list.js: the top level folder takes the team's name, so it is renamed with the team and is
             // never moved or deleted (apps/team/folder_edits.py top_level_folder).
             if (!place.folder.root) {
@@ -86,7 +89,7 @@
         var site_items = [];
         if (place.exception && manager) site_items.push('exception', 'separator');
         site_items = site_items.concat([
-            'mark_read', 'reload', 'separator', 'stats', 'site_settings', 'notifications', 'separator',
+            'mark_read', 'reload', 'separator', 'stats', 'site_settings', 'team_notifications', 'notifications', 'separator',
             'team_note', 'train', 'mute', 'rename', 'separator'
         ]);
         if (!place.folder) {

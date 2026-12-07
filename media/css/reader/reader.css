@@ -34740,6 +34740,52 @@ body.NB-dark {
     padding-left: 12px;
 }
 
+/* reader.css: the banner's notifications line (views/story_titles_view.js make_team_notify_line). Its slot is empty
+ * until the team's rules come, so the line moves the stories below by its own height alone. */
+.NB-team-notify-banner-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-notify-banner-line > .NB-team-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-notify-banner-none > .NB-team-icon,
+.NB-team-notify-banner-none .NB-team-notify-banner-text {
+    color: var(--nb-team-muted);
+}
+
+.NB-team-notify-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-notify-banner-short {
+    color: var(--nb-notify-bad);
+    font-weight: bold;
+}
+
+.NB-team-notify-banner-line > .NB-team-link {
+    flex: none;
+    margin-left: auto;
+    padding-left: 12px;
+}
+
+/* reader.css: "Notifications for the team" over the person's own in a team site's story list options
+ * (views/feed_options_popover.js). */
+.NB-feedbar-options-team-notifications {
+    margin: 0 0 8px 0;
+}
+
 /* reader.css: a link styled like the team dialog's (.NB-team-link-button), with a hit area taller than its text. */
 .NB-team-link {
     position: relative;
