@@ -20,19 +20,25 @@ from apps.notifications.models import (
 )
 from apps.notifications.origins import from_this_site
 from apps.rss_feeds.models import Feed
+from apps.team.notify_feedlist import (
+    feed_notifications,
+    released_app_change,
+    rule_sends,
+)
 from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
-from utils.view_functions import required_params
+from utils.view_functions import is_true, required_params
 
 
 @ajax_login_required
 @json.json_view
 def notifications_by_feed(request):
     user = get_user(request)
-    # views.py: every setting is its holder's own, on a team site too (apps/team/notifications.py).
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: every setting is its holder's own, on a team site too (apps/team/notifications.py), and a team site
+    # also says what the team's rules send them there (apps/team/notify_feedlist.py).
+    notifications_by_feed = feed_notifications(user)
 
     return notifications_by_feed
 
@@ -52,7 +58,8 @@ def set_notifications_for_feed(request):
     if frequency is not None and frequency not in NotificationFrequency.__members__:
         return {"code": -1, "reason": "invalid_frequency"}
     # views.py: the setting is the asker's own on any site, a team site included, and changes nobody else's
-    # (apps/team/notifications.py).
+    # (apps/team/notifications.py). It never changes a team's rule.
+    created = False
     try:
         notification = MUserFeedNotification.objects.get(user_id=user.pk, feed_id=feed_id)
     except MUserFeedNotification.DoesNotExist:
@@ -61,6 +68,18 @@ def set_notifications_for_feed(request):
             "feed_id": feed_id,
         }
         notification = MUserFeedNotification.objects.create(**params)
+        created = True
+
+    # views.py: an app released before team rules sends back the whole list the feed list showed it, the rules'
+    # channels among them, so on a site where rules send the asker anything only what it changed is stored, as a
+    # change of their own setting (apps/team/notify_feedlist.py released_app_change). A client that sends own=1
+    # sends their own setting as it is.
+    if not is_true(request.POST.get("own")) and str(feed_id).isdigit():
+        sent_by_rules = rule_sends(user, int(feed_id))
+        if sent_by_rules:
+            notification_types, notification_filter = released_app_change(
+                None if created else notification, sent_by_rules, notification_types, notification_filter
+            )
 
     web_was_off = not notification.is_web
     notification.is_focus = bool(notification_filter == "focus")
@@ -84,7 +103,7 @@ def set_notifications_for_feed(request):
     if web_was_off and notification.is_web:
         r.publish(user.username, "notification:setup:%s" % feed_id)
 
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    notifications_by_feed = feed_notifications(user)
 
     return {"notifications_by_feed": notifications_by_feed}
 

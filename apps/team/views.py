@@ -36,7 +36,7 @@ from apps.team.folder_edits import (
     set_folder_icon,
     set_folder_read_mode,
 )
-from apps.team.folders import team_folder_listing, visible_team_site_ids
+from apps.team.folders import forget_seat, team_folder_listing, visible_team_site_ids
 from apps.team.grants import own_plan_on_join
 from apps.team.models import (
     Team,
@@ -50,6 +50,17 @@ from apps.team.models import (
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
+from apps.team.notify_edits import (
+    CHOICE_FIELDS,
+    delete_rule,
+    notifications_listing,
+    parse_limits,
+    parse_rule,
+    save_rule,
+    set_choice,
+    set_limits,
+)
+from apps.team.notify_feedlist import feed_notifications
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -131,6 +142,21 @@ FAILURE_MESSAGES = {
     ),
     # views.py: what the owner or a manager setting when Coverage calls out a folder is told (coverage_stale_days).
     "invalid_stale_days": gettext_lazy("Choose a number of days from 1 to 90."),
+    # views.py: what someone changing the team's notification rules, their own choice on one, or the team's
+    # notification limits is told (apps/team/notify_edits.py).
+    "notifications_inactive": gettext_lazy(
+        "This team's plan has ended, so its notifications can't be changed right now."
+    ),
+    "rule_not_found": gettext_lazy("That notification rule wasn't found."),
+    "invalid_rule": gettext_lazy("Check the notification settings and try again."),
+    "rule_people": gettext_lazy("Choose one or more teammates who get this folder or site."),
+    "rule_required": gettext_lazy(
+        "These notifications are required, so they can't be turned off for you. Anyone on the team can make them "
+        "optional."
+    ),
+    "rule_not_reaching": gettext_lazy("These notifications don't reach you, so there's nothing to turn off."),
+    # views.py: the owner's limit outside its range, told with the range (notification_limits).
+    "invalid_limit": gettext_lazy("Choose a number from %(least)s to %(most)s."),
 }
 
 
@@ -734,6 +760,134 @@ def coverage_stale_days(request):
     response = {"code": 1}
     response.update(team_coverage(Team.objects.get(pk=membership.team_id), membership))
     return response
+
+
+# ======================
+# = Team notifications =
+# ======================
+
+# views.py: the team dialog's Notifications tab (apps/team/notify_edits.py). Anyone holding a seat reads the rules of
+# the folders they get and the sites in them, and makes, changes and removes those rules, a required one too; each
+# makes their own choice on an optional rule that reaches them; the owner alone sets the limits. A rule change and a
+# change of the limits answer with the tab as it is after, and a rule or choice change also with the asker's
+# notifications_by_feed (apps/team/notify_feedlist.py), which a rule reaching them changes.
+
+
+def _notifications_response(user, membership, with_feeds=True, **extra):
+    response = {"code": 1}
+    response.update(notifications_listing(Team.objects.get(pk=membership.team_id), membership))
+    if with_feeds:
+        # views.py: the seat kept for this request holds the team row from before the change, whose rule map is gone.
+        forget_seat(user)
+        response["notifications_by_feed"] = feed_notifications(user)
+    response.update(extra)
+    return response
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def notifications(request):
+    """views.py: the Notifications tab for anyone holding a seat (notify_edits.notifications_listing). An account on
+    no team is answered after its seat lookup alone."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    response = {"code": 1}
+    response.update(notifications_listing(membership.team, membership))
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def notification_rule(request):
+    """views.py: make or change the rule of the team folder folder_id or of the team site feed_id, one of the two
+    (notify_edits.save_rule). A field the request leaves out keeps what the rule had, or its default on a new rule.
+    """
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    folder_id = _folder_id(request.POST.get("folder_id"))
+    feed_id = _folder_id(request.POST.get("feed_id"))
+    if (folder_id is None) == (feed_id is None):
+        return _failure("invalid_rule")
+    if not folder_id and not feed_id:
+        return _failure("not_found")
+    sent, reason = parse_rule(request.POST)
+    if reason:
+        return _failure(reason)
+    rule_id, reason = save_rule(membership, folder_id, feed_id, sent)
+    if reason:
+        return _failure(reason)
+    return _notifications_response(user, membership, rule_id=rule_id)
+
+
+@required_params(team_id=int, rule_id=int)
+@ajax_login_required
+@json.json_view
+def notification_rule_delete(request):
+    """views.py: remove a rule whose place the asker gets, a required one too (notify_edits.delete_rule)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    reason = delete_rule(membership, int(request.POST["rule_id"]))
+    if reason:
+        return _failure(reason)
+    return _notifications_response(user, membership)
+
+
+@required_params(team_id=int, rule_id=int)
+@ajax_login_required
+@json.json_view
+def notification_choice(request):
+    """views.py: the asker's own choice on an optional rule that reaches them: any of off, phone_off, browser_off and
+    email_off, each true or false, one left out keeping what it was (notify_edits.set_choice). Answers the choice as
+    it is after, null once nothing is off, and the asker's notifications_by_feed. Nobody else's feed list changes.
+    """
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    sent = {field: is_true(request.POST[field]) for field in CHOICE_FIELDS if field in request.POST}
+    rule_id = int(request.POST["rule_id"])
+    choice, reason = set_choice(membership, rule_id, sent)
+    if reason:
+        return _failure(reason)
+    forget_seat(user)
+    return {
+        "code": 1,
+        "rule_id": rule_id,
+        "choice": choice,
+        "notifications_by_feed": feed_notifications(user),
+    }
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def notification_limits(request):
+    """views.py: the team's owner sets any of its notification limits, each a whole number from its least to its most
+    or empty for NewsBlur's default (notify_edits.set_limits), answered with the tab as it is after. Anyone else is
+    refused before what they sent is read, and a value out of its range is refused with the range and its limit, with
+    nothing set."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    values, refusal = parse_limits(request.POST)
+    if refusal:
+        reason, column, limit = refusal
+        message = str(FAILURE_MESSAGES[reason]) % {"least": limit.least, "most": limit.most}
+        return _failure(reason, message=message, limit=column, least=limit.least, most=limit.most)
+    reason = set_limits(membership, values)
+    if reason:
+        return _failure(reason)
+    return _notifications_response(user, membership, with_feeds=False)
 
 
 # ================

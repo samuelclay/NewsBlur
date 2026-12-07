@@ -486,11 +486,150 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 }
                 message = sentences.join(' ');
                 break;
+            // reader_team.js: a change to the team's notification rules (apps/team/notify_edits.py), whose place is a
+            // team folder, logged by its titles below the team's top level folder, or a team site.
+            case 'notification_rule_created':
+                if (details.trigger == 'off') {
+                    message = gettext('%(actor)s turned off the notifications for %(place)s');
+                } else if (details.trigger == 'every') {
+                    message = details.required ?
+                        gettext('%(actor)s turned on required notifications for every new story in %(place)s') :
+                        gettext('%(actor)s turned on notifications for every new story in %(place)s');
+                } else if (details.trigger == 'focus') {
+                    message = details.required ?
+                        gettext('%(actor)s turned on required notifications for Focus stories in %(place)s') :
+                        gettext('%(actor)s turned on notifications for Focus stories in %(place)s');
+                } else {
+                    message = gettext('%(actor)s set the notifications for %(place)s');
+                }
+                values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                break;
+            case 'notification_rule_changed':
+                // reader_team.js: changes holds [before, after] of each setting that changed, apart from required,
+                // which is an entry of its own.
+                var changed = _.keys(details.changes || {});
+                var only = function (fields) {
+                    return changed.length && _.all(changed, function (field) { return _.contains(fields, field); });
+                };
+                var trigger = details.changes && details.changes.trigger && details.changes.trigger[1];
+                if (trigger == 'off') {
+                    message = gettext('%(actor)s turned off the notifications for %(place)s');
+                } else if (trigger == 'every') {
+                    message = gettext('%(actor)s changed the notifications for %(place)s to every new story');
+                } else if (trigger == 'focus') {
+                    message = gettext('%(actor)s changed the notifications for %(place)s to Focus stories');
+                } else if (only(['phone', 'browser', 'email'])) {
+                    message = gettext('%(actor)s changed how the notifications for %(place)s are sent');
+                } else if (only(['audience', 'user_ids'])) {
+                    message = gettext('%(actor)s changed who gets the notifications for %(place)s');
+                } else if (only(['frequency'])) {
+                    message = gettext('%(actor)s changed how often the notifications for %(place)s are sent');
+                } else {
+                    message = gettext('%(actor)s changed the notifications for %(place)s');
+                }
+                values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                break;
+            case 'notification_rule_required':
+                message = gettext('%(actor)s made the notifications for %(place)s required');
+                values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                break;
+            // reader_team.js: making a rule optional, or removing one that was required, keeps who had made it
+            // required and when, null for an account deleted since.
+            case 'notification_rule_optional':
+            case 'notification_rule_deleted':
+                var optional = entry.action == 'notification_rule_optional';
+                var required_by = details.required_by && details.required_by.username;
+                var required_on = NEWSBLUR.ReaderTeam.notification_day(details.required_date);
+                values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                if (!optional && !details.required) {
+                    message = gettext('%(actor)s removed the notifications for %(place)s');
+                } else if (required_by && required_on) {
+                    message = optional ?
+                        gettext('%(actor)s made the notifications for %(place)s optional. %(required_by)s had made them required on %(date)s.') :
+                        gettext('%(actor)s removed the required notifications for %(place)s. %(required_by)s had made them required on %(date)s.');
+                    values.required_by = required_by;
+                    values.date = required_on;
+                } else if (required_by) {
+                    message = optional ?
+                        gettext('%(actor)s made the notifications for %(place)s optional. %(required_by)s had made them required.') :
+                        gettext('%(actor)s removed the required notifications for %(place)s. %(required_by)s had made them required.');
+                    values.required_by = required_by;
+                } else {
+                    message = optional ?
+                        gettext('%(actor)s made the notifications for %(place)s optional') :
+                        gettext('%(actor)s removed the required notifications for %(place)s');
+                }
+                break;
+            // reader_team.js: the owner's change of the team's notification limits (apps/team/notify_edits.py
+            // set_limits): each limit changed, with the number in force before and after and whether it went back
+            // to NewsBlur's default.
+            case 'notification_limits_changed':
+                var limits = _.compact(_.map(NEWSBLUR.ReaderTeam.NOTIFICATION_LIMITS, function (column) {
+                    var change = details.limits && details.limits[column];
+                    return change && _.extend({ column: column }, change);
+                }));
+                values = { actor: actor };
+                if (limits.length == 1) {
+                    var limit = limits[0];
+                    if (limit['default']) {
+                        message = gettext('%(actor)s put the team\'s notification limit back to the default of %(limit)s');
+                    } else if (limit['new'] < limit['old']) {
+                        message = gettext('%(actor)s lowered the team\'s notification limit to %(limit)s');
+                    } else {
+                        message = gettext('%(actor)s raised the team\'s notification limit to %(limit)s');
+                    }
+                    values.limit = NEWSBLUR.ReaderTeam.notification_limit_phrase(limit.column, limit['new']);
+                } else if (limits.length) {
+                    message = gettext('%(actor)s changed the team\'s notification limits to %(limits)s');
+                    values.limits = NEWSBLUR.team_reorganize.list_changes(_.map(limits, function (limit) {
+                        return NEWSBLUR.ReaderTeam.notification_limit_phrase(limit.column, limit['new']);
+                    }), document.documentElement.lang);
+                } else {
+                    message = gettext('%(actor)s changed the team\'s notification limits');
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
         }
         return { message: message, values: values };
+    },
+
+    // reader_team.js: the place of a notification rule an Activity entry names (apps/team/notify_edits.py
+    // _place_details): a team site by its title, or a team folder by its own title.
+    notification_place: function (details) {
+        if (details.feed_id) return details.feed_title || gettext('a site');
+        var path = details.folder_path;
+        return path && path.length ? path[path.length - 1] : gettext('the team\'s top level folder');
+    },
+
+    // reader_team.js: the day a rule was made required, as a notification rule's Activity entry gives it, or null.
+    notification_day: function (value) {
+        var date = NEWSBLUR.ReaderTeam.parse_date(value);
+        if (!date || isNaN(date.getTime())) return null;
+        var language = (document.documentElement.lang || 'en');
+        return date.toLocaleDateString(language + '-u-nu-latn', { month: 'long', day: 'numeric' });
+    },
+
+    // reader_team.js: the team's notification limits in the order the Notifications tab lists them
+    // (apps/team/notify_rules.py LIMITS).
+    NOTIFICATION_LIMITS: ['notify_hourly_limit', 'notify_fetch_limit', 'source_hourly_limit', 'channel_hourly_limit', 'channel_fetch_limit'],
+
+    // reader_team.js: one of the team's notification limits at a number, as a phrase.
+    notification_limit_phrase: function (column, count) {
+        var phrases = {
+            notify_hourly_limit: ngettext('%(count)s team notification an hour for each teammate',
+                '%(count)s team notifications an hour for each teammate', count),
+            notify_fetch_limit: ngettext('%(count)s story per site per check for each teammate',
+                '%(count)s stories per site per check for each teammate', count),
+            source_hourly_limit: ngettext('%(count)s story an hour sent at once from each rule',
+                '%(count)s stories an hour sent at once from each rule', count),
+            channel_hourly_limit: ngettext('%(count)s channel post an hour',
+                '%(count)s channel posts an hour', count),
+            channel_fetch_limit: ngettext('%(count)s channel post per site per check',
+                '%(count)s channel posts per site per check', count)
+        };
+        return interpolate(phrases[column], { count: count }, true);
     },
 
     // reader_team.js: an Activity entry of the team's reorganization with AI that names the record its Undo would
@@ -4073,7 +4212,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             $.make('div', { className: 'NB-team-activity-text' },
                 this.make_sentence(sentence.message, sentence.values,
                     ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'title', 'usernames',
-                        'maker', 'applier'])),
+                        'maker', 'applier', 'place', 'required_by'])),
             this.confirming != undo_key && this.make_activity_undo(entry, undo_key),
             $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date)),
             this.confirming == undo_key && this.make_activity_undo(entry, undo_key),
