@@ -97,6 +97,9 @@ jobs:
       - name: Test the team dialog's notification rule editor
         run: node --test node/tests/team_rule_editor.test.js
 
+      - name: Test a teammate's own view of the team's notifications and the browser card
+        run: node --test node/tests/team_notify_yours.test.js node/tests/team_notify_browser.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

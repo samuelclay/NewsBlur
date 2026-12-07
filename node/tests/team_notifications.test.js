@@ -595,3 +595,67 @@ test('a team folder\'s banner says what its rule sends, how often and to whom, w
     assert.deepEqual(said([2, 1], 'City Hall', answer => Object.assign(answer.rules[1], { audience: 'chosen', user_ids: [24, 25] })).slice(0, 2),
         ['Team notifications: every new story, in a summary every hour.', 'For devon and priya.']);
 });
+
+// team_notifications.test.js: a team site's team_notifications entry as the feed list gives it (contract section 3):
+// Courts sends phones and browsers, optional, set by maya.
+function entry(changes) {
+    return Object.assign({
+        rule_id: 1, place: { kind: 'folder', folder_id: 3, folder_path: ['Courts'] }, trigger: 'focus', frequency: 'immediately',
+        channels: ['phone', 'browser'], dropped: [], off: false, required: false,
+        set_by: { user_id: 23, username: 'maya' }, changed_by: null, required_by: null,
+    }, changes);
+}
+
+test('a rule\'s block has a chip for each channel it names and no other, on unless the person dropped it, and a required rule\'s are all on and locked', () => {
+    const rules = rules_only();
+    const chips = view => plain(view.chips).map(chip => chip.channel + (chip.on ? '+' : '-') + (chip.locked ? 'L' : ''));
+    assert.deepEqual(chips(rules.block_view(entry({ dropped: ['phone'] }))), ['phone-', 'browser+']);
+    assert.deepEqual(chips(rules.block_view(entry({ channels: ['email'] }))), ['email+']);
+    // priya dropped phone while Courts was optional; once required, choices don't count.
+    const required = rules.block_view(entry({ dropped: ['phone'], off: true, required: true, required_by: { user_id: 24, username: 'devon' } }));
+    assert.deepEqual(chips(required), ['phone+L', 'browser+L']);
+    assert.equal(required.switch_on, true);
+    assert.equal(required.off, false);
+});
+
+test('turning the last chip off turns the whole rule off with the chips kept, so turning it on brings them back as they were, and a required rule\'s controls send nothing', () => {
+    const rules = rules_only();
+    assert.deepEqual(plain(rules.choice_change(entry(), 'chip', 'phone')), { phone_off: true });
+    // browser is the last chip on: the rule goes off and phone stays as priya left it.
+    const last = entry({ dropped: ['phone'] });
+    const sent = rules.choice_change(last, 'chip', 'browser');
+    assert.deepEqual(plain(sent), { off: true });
+    const after = rules.choice_applied(last, sent);
+    assert.equal(rules.block_view(after).switch_on, false);
+    assert.deepEqual(plain(rules.choice_change(after, 'switch')), { off: false });
+    assert.deepEqual(plain(rules.block_view(rules.choice_applied(after, { off: false })).chips.map(chip => chip.on)), [false, true]);
+    assert.deepEqual(plain(rules.choice_change(entry({ dropped: ['phone'] }), 'chip', 'phone')), { phone_off: false });
+    // A rule with every channel dropped and not turned off takes them all back when switched on.
+    assert.deepEqual(plain(rules.choice_change(entry({ dropped: ['phone', 'browser'] }), 'switch')), { off: false, phone_off: false, browser_off: false });
+    const required = entry({ required: true, required_by: { user_id: 24, username: 'devon' } });
+    assert.equal(rules.choice_change(required, 'chip', 'phone'), null);
+    assert.equal(rules.choice_change(required, 'switch'), null);
+    assert.equal(rules.choice_change(entry(), 'chip', 'email'), null);
+});
+
+test('the result line says what reaches the person on the site from every source, as its notification_types says, a dropped channel their own setting asks for included', () => {
+    const rules = rules_only();
+    const said = types => interpolate(rules.result_sentence(types).message, { site: 'Bayport County Superior Court' });
+    // priya dropped phone from Courts, and her own setting asks for Android and email.
+    assert.equal(said(['email', 'web', 'android']), 'You get Bayport County Superior Court on your phone, in your browser and by email.');
+    assert.equal(said(['email', 'ios', 'android']), 'You get Bayport County Superior Court on your phone and by email.');
+    assert.equal(said(['web']), 'You get Bayport County Superior Court in your browser.');
+    assert.equal(said(undefined), 'No notifications from Bayport County Superior Court reach you.');
+});
+
+test('"From your team" lists each rule reaching the person once, however many sites it reaches them on, folders in the team\'s order', () => {
+    const rules = rules_only();
+    const city_hall = entry({ rule_id: 2, place: { kind: 'folder', folder_id: 2, folder_path: ['City Hall'] }, trigger: 'every', channels: ['phone'] });
+    const site_rule = entry({ rule_id: 9, place: { kind: 'site', feed_id: 41 } });
+    const listed = rules.rules_reaching_me([
+        { id: 69, team_notifications: [entry()] }, { id: 459, team_notifications: [city_hall] },
+        { id: 74, team_notifications: [entry()] }, { id: 41, team_notifications: [site_rule] },
+        { id: 12, notification_types: ['email'] }, { id: 84, team_notifications: [] },
+    ]);
+    assert.deepEqual(plain(listed.map(listing => [listing.entry.rule_id, listing.feed_ids])), [[2, [459]], [1, [69, 74]], [9, [41]]]);
+});

@@ -969,6 +969,192 @@
         };
     }
 
+    // ==================================
+    // = A person's own notifications   =
+    // ==================================
+
+    // The person's own notifications dialog and the story list's options popover on a team site
+    // (views/team_notify_yours_view.js) read the site's team_notifications from the feed list (contract section 3, "On
+    // a team site the person sees"): one entry for each rule reaching them there, with the channels it names, the
+    // ones they dropped and whether they turned it off. A site without the list has no team rules for the person and
+    // reads as before.
+    function has_team_entries(feed_attributes) {
+        return !!feed_attributes && Array.isArray(feed_attributes.team_notifications) && feed_attributes.team_notifications.length > 0;
+    }
+
+    // An entry's block: a chip for each channel the rule names and no other, a switch for the whole rule, and on a
+    // required rule every chip on and locked whatever was chosen before it was required (choices don't count then).
+    // The switch is on while the rule sends them something: not turned off, and some channel left.
+    function block_view(entry) {
+        var named = CHANNELS.filter(function (channel) { return contains(entry.channels, channel); });
+        var required = !!entry.required;
+        var off = !required && !!entry.off;
+        var chips = named.map(function (channel) {
+            return { channel: channel, on: required || (!off && !contains(entry.dropped, channel)), locked: required };
+        });
+        var sending = chips.filter(function (chip) { return chip.on; }).length > 0;
+        return { required: required, off: off || !sending, switch_on: required || sending, chips: chips };
+    }
+
+    // What a press on a block's control sends to POST /team/notifications/choice (contract section 8), or null when it
+    // changes nothing: every control of a required rule is locked. The last chip on turns the whole rule off instead
+    // of dropping its channel, so the switch goes off with it and turning it on again brings the chips back as they
+    // were. Turning on a rule whose every channel was dropped takes them all back, so something arrives.
+    function choice_change(entry, control, channel) {
+        var view = block_view(entry);
+        if (view.required) return null;
+        if (control == 'switch') {
+            if (view.switch_on) return { off: true };
+            var change = { off: false };
+            var any_left = view.chips.some(function (chip) { return !contains(entry.dropped, chip.channel); });
+            if (!any_left) view.chips.forEach(function (chip) { change[chip.channel + '_off'] = false; });
+            return change;
+        }
+        var chip = view.chips.filter(function (chip) { return chip.channel == channel; })[0];
+        if (!chip || view.off) return null;
+        if (!chip.on) {
+            var back = {};
+            back[channel + '_off'] = false;
+            return back;
+        }
+        var others_on = view.chips.filter(function (other) { return other.on && other.channel != channel; }).length;
+        if (!others_on) return { off: true };
+        var drop = {};
+        drop[channel + '_off'] = true;
+        return drop;
+    }
+
+    // The entry as it reads once a change is sent and before the server answers, so the control shows it at once.
+    function choice_applied(entry, change) {
+        var applied = Object.assign({}, entry, { dropped: (entry.dropped || []).slice() });
+        Object.keys(change || {}).forEach(function (key) {
+            if (key == 'off') {
+                applied.off = change.off;
+                return;
+            }
+            var channel = key.replace(/_off$/, '');
+            applied.dropped = applied.dropped.filter(function (dropped) { return dropped != channel; });
+            if (change[key]) applied.dropped.push(channel);
+        });
+        return applied;
+    }
+
+    // The rule in one sentence, naming its place: "Every new story in City Hall, every hour." A site's own rule names
+    // the site.
+    function entry_sentence(entry, place) {
+        var site = entry.place && entry.place.kind == 'site';
+        var focus = entry.trigger == 'focus';
+        var messages = site ? (focus ? {
+            immediately: gettext('Only Focus stories from %(place)s, as they come.'),
+            hour_1: gettext('Only Focus stories from %(place)s, every hour.'),
+            hour_6: gettext('Only Focus stories from %(place)s, every 6 hours.'),
+            hour_12: gettext('Only Focus stories from %(place)s, every 12 hours.'),
+            hour_24: gettext('Only Focus stories from %(place)s, once a day.')
+        } : {
+            immediately: gettext('Every new story from %(place)s, as it comes.'),
+            hour_1: gettext('Every new story from %(place)s, every hour.'),
+            hour_6: gettext('Every new story from %(place)s, every 6 hours.'),
+            hour_12: gettext('Every new story from %(place)s, every 12 hours.'),
+            hour_24: gettext('Every new story from %(place)s, once a day.')
+        }) : (focus ? {
+            immediately: gettext('Only Focus stories in %(place)s, as they come.'),
+            hour_1: gettext('Only Focus stories in %(place)s, every hour.'),
+            hour_6: gettext('Only Focus stories in %(place)s, every 6 hours.'),
+            hour_12: gettext('Only Focus stories in %(place)s, every 12 hours.'),
+            hour_24: gettext('Only Focus stories in %(place)s, once a day.')
+        } : {
+            immediately: gettext('Every new story in %(place)s, as it comes.'),
+            hour_1: gettext('Every new story in %(place)s, every hour.'),
+            hour_6: gettext('Every new story in %(place)s, every 6 hours.'),
+            hour_12: gettext('Every new story in %(place)s, every 12 hours.'),
+            hour_24: gettext('Every new story in %(place)s, once a day.')
+        });
+        return { message: messages[entry.frequency] || messages.immediately, values: { place: place } };
+    }
+
+    // Who set an optional rule, and who made a required one required and where it can be changed (design 2, 7.5). An
+    // account deleted since is never named.
+    function entry_by(entry, place) {
+        if (entry.required) {
+            var by = entry.required_by && entry.required_by.username;
+            return [
+                by ? { message: gettext('Required by %(username)s for %(place)s.'), values: { username: by, place: place } } :
+                    { message: gettext('Required for %(place)s.'), values: { place: place } },
+                { message: gettext('You can change the rule in the settings of %(place)s. Everyone sees who changed it.'), values: { place: place } }
+            ];
+        }
+        var set_by = entry.set_by && entry.set_by.username;
+        return set_by ? [{ message: gettext('Set by %(username)s.'), values: { username: set_by } }] : [];
+    }
+
+    // The result line under the blocks and the person's own row: what reaches them on the site, every source together
+    // as the server joins them (design 2, 1.5), read from the site's notification_types. A rule's phone is ios and
+    // android both, so either is the phone.
+    function result_sentence(notification_types) {
+        var types = notification_types || [];
+        var got = [];
+        if (contains(types, 'ios') || contains(types, 'android')) got.push('phone');
+        if (contains(types, 'web')) got.push('browser');
+        if (contains(types, 'email')) got.push('email');
+        var messages = {
+            '': gettext('No notifications from %(site)s reach you.'),
+            'phone': gettext('You get %(site)s on your phone.'),
+            'browser': gettext('You get %(site)s in your browser.'),
+            'email': gettext('You get %(site)s by email.'),
+            'phone+browser': gettext('You get %(site)s on your phone and in your browser.'),
+            'phone+email': gettext('You get %(site)s on your phone and by email.'),
+            'browser+email': gettext('You get %(site)s in your browser and by email.'),
+            'phone+browser+email': gettext('You get %(site)s on your phone, in your browser and by email.')
+        };
+        return { channels: got, message: messages[got.join('+')] };
+    }
+
+    // "From your team" in All Notifications: every rule reaching the person, once, from the team_notifications of
+    // every site the feed list gives (feeds_attributes, a list of each site's fields). The same rule on several sites
+    // carries the same choice, so the first site's entry stands for it, with the sites it reaches them on. Folders
+    // come in the team's order and a site's own rule after them.
+    function rules_reaching_me(feeds_attributes) {
+        var by_rule = {};
+        var order = [];
+        (feeds_attributes || []).forEach(function (attributes) {
+            if (!has_team_entries(attributes)) return;
+            attributes.team_notifications.forEach(function (entry) {
+                if (!by_rule[entry.rule_id]) {
+                    by_rule[entry.rule_id] = { entry: entry, feed_ids: [] };
+                    order.push(entry.rule_id);
+                }
+                by_rule[entry.rule_id].feed_ids.push(attributes.id);
+            });
+        });
+        var listed = order.map(function (rule_id) { return by_rule[rule_id]; });
+        return listed.sort(function (a, b) {
+            var a_site = a.entry.place.kind == 'site', b_site = b.entry.place.kind == 'site';
+            if (a_site != b_site) return a_site ? 1 : -1;
+            if (a_site) return a.entry.rule_id - b.entry.rule_id;
+            return compare_paths(a.entry.place.folder_path || [], b.entry.place.folder_path || []) || a.entry.rule_id - b.entry.rule_id;
+        });
+    }
+
+    // ====================
+    // = The browser card =
+    // ====================
+
+    // Whether the feed list's card offers this browser's notifications (views/team_notify_browser_card_view.js): a
+    // team rule reaching the person sends them Browser (an entry naming browser that is required, or that they
+    // haven't dropped browser from or turned off), they haven't answered "Not now" in this browser, and the browser
+    // can still be asked: browser is 'ask' while its permission has never been answered, and 'home_screen' for Safari
+    // in a tab on an iPhone or iPad, which is told how to get them instead. A browser already allowed or blocked, or
+    // with no notifications at all, gets no card.
+    function shows_browser_card(feeds_attributes, browser, dismissed) {
+        if (dismissed || (browser != 'ask' && browser != 'home_screen')) return false;
+        return (feeds_attributes || []).some(function (attributes) {
+            return has_team_entries(attributes) && attributes.team_notifications.some(function (entry) {
+                if (!contains(entry.channels, 'browser')) return false;
+                return !!entry.required || (!entry.off && !contains(entry.dropped, 'browser'));
+            });
+        });
+    }
+
     return {
         CHANNELS: CHANNELS,
         SHOWN_LIMITS: SHOWN_LIMITS,
@@ -1026,6 +1212,15 @@
         test_summary: test_summary,
         platform_name: platform_name,
         device_channel: device_channel,
-        device_view: device_view
+        device_view: device_view,
+        has_team_entries: has_team_entries,
+        block_view: block_view,
+        choice_change: choice_change,
+        choice_applied: choice_applied,
+        entry_sentence: entry_sentence,
+        entry_by: entry_by,
+        result_sentence: result_sentence,
+        rules_reaching_me: rules_reaching_me,
+        shows_browser_card: shows_browser_card
     };
 });

@@ -10596,7 +10596,15 @@
             }, $.noop);
         },
 
+        // reader.js: the open tab's own notices use the permission a click already got (reader_web_push.js turn_on)
+        // and show nothing without it. push.js asks for the permission whenever it hasn't been told it has it, so it is
+        // reached only once the browser has allowed them, where the browser answers at once and asks nothing.
+        can_notify_here: function () {
+            return !!(window.Notification && window.Notification.permission == 'granted');
+        },
+
         push_notification_setup: function (feed_id) {
+            if (!this.can_notify_here()) return;
             var feed = NEWSBLUR.assets.get_feed(feed_id);
             if (!feed) {
                 console.log(['Notification setup failed, no feed!', feed_id]);
@@ -10617,6 +10625,7 @@
             // reader.js: a browser the server sends Web Push to shows the story or summary from its service worker
             // (reader_web_push.js worker_shows), so its tabs show none of their own.
             if (NEWSBLUR.web_push && NEWSBLUR.web_push.worker_shows()) return;
+            if (!this.can_notify_here()) return;
             var feed_id = story_hash.slice(0, story_hash.indexOf(':'));
             var feed = NEWSBLUR.assets.get_feed(feed_id);
             if (!feed) {

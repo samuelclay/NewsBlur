@@ -2628,14 +2628,27 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // often it comes ("immediately", or a summary each "hour_1", "hour_6", "hour_12" or "hour_24"), sent with
     // the channels and filter whenever the feed list gave one; a request without it leaves the stored value.
     // error_callback hears a refusal, such as invalid_frequency, which applies nothing of the request.
+    //
+    // Every save sends own=1: what it sends is the person's own setting as they want it, the setting their row shows
+    // (contract section 3), so a teammate's rule made after this page loaded its feed list is never read into it. On
+    // a site where team rules reach the person (team_notifications in the feed list) that row is notification_own,
+    // never what the rules send them, and the answer's notifications_by_feed is laid on the feed list
+    // (views/feed_notification_view.js save); on any other site it is the site's setting, as always.
     set_notifications_for_feed: function (feed, callback, error_callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
+            var team_site = _.isArray(feed.get('team_notifications'));
+            var setting = team_site ? (feed.get('notification_own') || {}) : {
+                notification_types: feed.get('notification_types'),
+                notification_filter: feed.get('notification_filter'),
+                notification_frequency: feed.get('notification_frequency')
+            };
             var data = {
                 'feed_id': feed.id,
-                'notification_types': feed.get('notification_types'),
-                'notification_filter': feed.get('notification_filter')
+                'notification_types': setting.notification_types || (team_site ? [] : setting.notification_types),
+                'notification_filter': setting.notification_filter,
+                'own': 1
             };
-            if (feed.get('notification_frequency')) data.notification_frequency = feed.get('notification_frequency');
+            if (setting.notification_frequency) data.notification_frequency = setting.notification_frequency;
             this.make_request('/notifications/feed/', data, callback, error_callback);
         } else {
             if ($.isFunction(callback)) callback();
@@ -3124,8 +3137,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    fetch_team_notifications_checkup: function (team_id, callback, error_callback) {
-        this.make_request('/team/notifications/checkup', { team_id: team_id }, callback, error_callback, {
+    // assetmodel.js: with own, the asker's own row alone, for "Your checkup" in their notifications dialog
+    // (views/team_notify_checkup_view.js, drawn by reader/reader_notifications.js make_checkup).
+    fetch_team_notifications_checkup: function (team_id, callback, error_callback, own) {
+        var data = own ? { team_id: team_id, own: 1 } : { team_id: team_id };
+        this.make_request('/team/notifications/checkup', data, callback, error_callback, {
             request_type: 'GET', ajax_group: 'rapid'
         });
     },
@@ -3175,6 +3191,40 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 feed.unset(field);
             });
         });
+    },
+
+    // assetmodel.js: the person's own choice on an optional team rule that reaches them (POST
+    // /team/notifications/choice, apps/team/views.py notification_choice): change holds any of off, phone_off,
+    // browser_off and email_off (common/team_notifications.js choice_change). The answer's notifications_by_feed is
+    // laid on the feed list's sites, and what a team folder's banner keeps is let go, since the choice changes who the
+    // rule reaches. callback hears the answer; error_callback the refusal's sentence, or null when the request failed.
+    // One choice goes out at a time, so a later answer always holds the earlier choice: one asked for while another
+    // is out is refused at once (returns false). Only a team site's controls call this, so an account on no team
+    // never does.
+    save_team_notify_choice: function (rule_id, change, callback, error_callback) {
+        var team = this.team_root();
+        if (!team || this.team_notify_choice_out) return false;
+        this.team_notify_choice_out = true;
+        // assetmodel.js: make_request calls neither callback for a lost session or an abort, so the request's end
+        // settles it, as in undo_team_mark_read.
+        var settled = false;
+        var done = _.bind(function (response) {
+            if (settled) return;
+            settled = true;
+            this.team_notify_choice_out = false;
+            if (response && _.isNumber(response.code) && response.code >= 0) {
+                this.take_feed_notifications(response.notifications_by_feed);
+                this.forget_team_notify_summary();
+                callback(response);
+                return;
+            }
+            var message = response && (_.isString(response.message) ? response.message :
+                response.responseJSON && response.responseJSON.message);
+            error_callback(message || null);
+        }, this);
+        this.make_request('/team/notifications/choice', _.extend({ team_id: team.team_id, rule_id: rule_id }, change),
+            done, done, { retry: false, complete: function () { done(null); } });
+        return true;
     },
 
     // assetmodel.js: the team's rules and who they reach (GET /team/notifications and its checkup, apps/team/views.py

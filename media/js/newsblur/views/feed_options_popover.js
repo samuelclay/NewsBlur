@@ -248,8 +248,13 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                     $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
                     gettext('Notifications for the team')
                 ]),
+                // feed_options_popover.js: where team rules reach the person, each rule's line with its chips or its
+                // lock comes above their own controls, and what reaches them under them
+                // (views/team_notify_yours_view.js).
                 $.make('div', { className: 'NB-feedbar-options-notifications' }, [
-                    new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: true }).render().$el
+                    NEWSBLUR.Views.FeedNotificationView.is_own_row(feed) ?
+                        new NEWSBLUR.Views.TeamNotifyYoursView({ model: feed, popover: true, leave: _.bind(this.leave_for_team, this) }).render().$el :
+                        new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: true }).render().$el
                 ])
             ]))),
             ((is_feed || is_river) && $.make('div', { className: 'NB-popover-section NB-popover-section-auto-mark-read' }, [
@@ -957,6 +962,12 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         this.close(function () {
             NEWSBLUR.reader.open_team_notifications('feed', feed_id, NEWSBLUR.reader.team_menu_place('feed', feed_id, null));
         });
+    },
+
+    // feed_options_popover.js: a rule's link out of the popover (views/team_notify_yours_view.js open_rule) closes it
+    // first.
+    leave_for_team: function (open) {
+        this.close(open);
     },
 
     open_auto_mark_read: function () {

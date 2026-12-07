@@ -114,7 +114,7 @@ test('choosing How often sends it with the site\'s channels and filter as they a
     assert.equal(sent.length, 1);
     assert.equal(sent[0].url, '/notifications/feed/');
     assert.deepEqual(plain(sent[0].data), {
-        feed_id: 42, notification_types: ['email', 'web'], notification_filter: 'focus', notification_frequency: 'hour_12',
+        feed_id: 42, notification_types: ['email', 'web'], notification_filter: 'focus', notification_frequency: 'hour_12', own: 1,
     });
     // A channel change sends the frequency it holds, so the setting keeps it.
     view_of(feed).toggle_type('ios');
@@ -153,6 +153,6 @@ test('a team site\'s How often follows its channels: offered where they are, and
     const feed = site({ notification_types: ['web'], notification_filter: 'unread', notification_frequency: 'hour_1' });
     assert.equal(View.offers_frequency(feed), true);
     view_of(feed).choose_frequency({ currentTarget: { frequency: 'hour_6' } });
-    assert.deepEqual(plain(sent[0].data), { feed_id: 42, notification_types: ['web'], notification_filter: 'unread', notification_frequency: 'hour_6' });
+    assert.deepEqual(plain(sent[0].data), { feed_id: 42, notification_types: ['web'], notification_filter: 'unread', notification_frequency: 'hour_6', own: 1 });
     assert.equal(View.offers_frequency(site({ notification_types: [] })), false);
 });

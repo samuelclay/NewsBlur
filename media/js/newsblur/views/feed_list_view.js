@@ -146,6 +146,13 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                 // feed_list_view.js: this browser is reported as a notification device once a page, with the
                 // sites' Web channels known (reader_web_push.js start).
                 if (NEWSBLUR.web_push) NEWSBLUR.web_push.start();
+                // feed_list_view.js: someone on a team whom a team rule sends Browser to is offered this browser's
+                // notifications at the top of the list (views/team_notify_browser_card_view.js).
+                if (NEWSBLUR.web_push && NEWSBLUR.assets.team_root()) {
+                    NEWSBLUR.Views.TeamNotifyBrowserCardView.offer($('.NB-feedlists'), NEWSBLUR.assets.feeds.map(function (feed) {
+                        return feed.attributes;
+                    }), window);
+                }
                 NEWSBLUR.reader.toggle_focus_in_slider();
                 this.scroll_to_selected();
                 if (NEWSBLUR.reader.socket) {

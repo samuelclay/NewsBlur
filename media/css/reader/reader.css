@@ -33963,6 +33963,475 @@ button.NB-team-notify-matrix-cell:active {
     max-width: 140px;
 }
 
+/* ================================= */
+/* = Team notifications: your own  = */
+/* ================================= */
+
+/* reader.css: "Set by your team" in a person's own notifications dialog and the story list's options popover
+ * (views/team_notify_yours_view.js): a block for each rule reaching them, "Also notify me" over their own row, the
+ * result line, and "From your team" in All Notifications. Borders and tints mix the text color, so Light, Warm, Dark
+ * and Gray each take theirs; the switch's on color is the checkup's green (--nb-notify-good). */
+.NB-team-notify-yours {
+    padding: 4px 0 2px;
+}
+
+.NB-team-notify-yours-rule {
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 17px;
+    transition: opacity 0.14s ease-out;
+}
+
+.NB-team-notify-yours-busy {
+    opacity: 0.75;
+}
+
+.NB-team-notify-yours-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 20px;
+}
+
+.NB-team-notify-yours-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--nb-notify-quiet);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.NB-team-notify-yours-badge .NB-team-icon {
+    width: 13px;
+    height: 13px;
+}
+
+.NB-team-notify-yours-status {
+    margin-inline-start: auto;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+}
+
+.NB-team-notify-yours-status.NB-visible {
+    opacity: 1;
+}
+
+.NB-team-notify-yours-required-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: var(--nb-notify-gray-tint);
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-notify-yours-required-tag .NB-team-icon {
+    width: 10px;
+    height: 10px;
+}
+
+/* reader.css: the switch for a whole optional rule: a track with a knob, green while the rule sends them something. */
+.NB-team-notify-switch {
+    position: relative;
+    flex: none;
+    width: 32px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background-color: color-mix(in srgb, currentColor 25%, transparent);
+    cursor: pointer;
+    transition: background-color 0.16s ease-out;
+}
+
+.NB-team-notify-switch-knob {
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.16s ease-out;
+}
+
+.NB-team-notify-switch.NB-active {
+    background-color: var(--nb-notify-good);
+}
+
+.NB-team-notify-switch.NB-active .NB-team-notify-switch-knob {
+    transform: translateX(14px);
+}
+
+[dir="rtl"] .NB-team-notify-switch.NB-active .NB-team-notify-switch-knob {
+    transform: translateX(-14px);
+}
+
+.NB-team-notify-yours-sentence {
+    margin: 6px 0 0;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-yours-head .NB-team-notify-yours-lead {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.NB-team-notify-yours-set-by {
+    margin: 2px 0 0;
+}
+
+.NB-team-notify-yours-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 0;
+}
+
+.NB-team-notify-yours-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 3px 10px;
+    border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 12px;
+    background: none;
+    color: var(--nb-notify-quiet);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    cursor: pointer;
+    transition: background-color 0.14s ease-out, border-color 0.14s ease-out;
+}
+
+.NB-team-notify-yours-chip.NB-active {
+    border-style: solid;
+    background-color: var(--nb-notify-gray-tint);
+    color: inherit;
+}
+
+.NB-team-notify-yours-chip .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-team-notify-yours-chip .NB-team-icon-lock {
+    width: 10px;
+    height: 10px;
+    opacity: 0.55;
+}
+
+.NB-team-notify-yours-chip.NB-locked {
+    cursor: default;
+}
+
+.NB-team-notify-switch:focus-visible,
+.NB-team-notify-yours-chip:focus-visible,
+.NB-team-notify-yours-open:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
+/* reader.css: a required rule says who required it and where it changes, beside a lock. */
+.NB-team-notify-yours-ask {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 8px 0 0;
+    color: var(--nb-notify-quiet);
+    text-wrap: pretty;
+}
+
+.NB-team-notify-yours-ask > .NB-team-icon {
+    width: 11px;
+    height: 11px;
+    margin-top: 3px;
+}
+
+.NB-team-notify-yours-open {
+    margin: 4px 0 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #2B6CB0;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.NB-dark .NB-team-notify-yours-open {
+    color: #8CB4E8;
+}
+
+.NB-team-notify-yours-open:hover {
+    text-decoration: underline;
+}
+
+.NB-team-notify-yours-offline {
+    margin: 6px 0 0;
+}
+
+.NB-team-notify-yours-error {
+    margin: 8px 0 0;
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-own-label {
+    margin: 12px 0 0;
+    color: #808080;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* reader.css: the result line, what reaches the person on the site from every source together. */
+.NB-team-notify-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 10px 0 2px;
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-result .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    margin-top: 2px;
+    color: var(--nb-notify-good);
+}
+
+.NB-team-notify-result-none,
+.NB-team-notify-result-none .NB-team-icon {
+    color: var(--nb-notify-quiet);
+}
+
+/* reader.css: "From your team" at the top of All Notifications. */
+.NB-team-notify-from-team {
+    padding: 10px 0 2px;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.NB-team-notify-from-team-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.NB-team-notify-from-team-label .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* reader.css: the popover is narrower, so its blocks are tighter. */
+.NB-team-notify-yours-popover .NB-team-notify-yours-rule {
+    padding: 8px 10px;
+}
+
+/* reader.css: "Your checkup" in the person's own notifications dialog (views/team_notify_checkup_view.js): their
+ * phone, browser and email side by side as the team dialog's checkup draws a cell, each with its reason written out,
+ * then their devices and a test to themselves. The cells open nothing here. */
+.NB-team-notify-own-checkup-text {
+    margin: 0 0 10px;
+    color: var(--nb-notify-quiet);
+    text-wrap: pretty;
+}
+
+.NB-team-notify-own-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell {
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+    text-align: start;
+    cursor: default;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell:hover {
+    background-color: transparent;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell-bad,
+.NB-team-notify-own-cells .NB-team-notify-cell-bad:hover {
+    background-color: var(--nb-notify-bad-tint);
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell:active {
+    transform: none;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell-channel {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell-channel .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-team-notify-own-cells .NB-team-notify-cell-short {
+    font-weight: normal;
+}
+
+/* reader.css: on a phone each cell takes the dialog's width, so it keeps the desktop cell's layout and every line,
+ * which the team checkup's narrow phone cells leave out. */
+.NB-mobile .NB-team-notify-own-cells {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.NB-mobile .NB-team-notify-own-cells .NB-team-notify-cell {
+    flex-direction: row;
+    gap: 9px;
+    padding: 8px 10px;
+}
+
+.NB-mobile .NB-team-notify-own-cells .NB-team-notify-cell-device {
+    display: block;
+}
+
+.NB-mobile .NB-team-notify-own-cells .NB-team-notify-cell-dropped {
+    display: flex;
+}
+
+.NB-mobile .NB-team-notify-own-cells .NB-team-notify-cell-channel {
+    gap: 5px;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.NB-mobile .NB-team-notify-own-cells .NB-team-notify-cell-channel .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-team-notify-own-reason {
+    margin-top: 2px;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 16px;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-own-checkup .NB-team-notify-devices {
+    margin-top: 6px;
+}
+
+.NB-team-notify-own-checkup-foot {
+    margin-top: 10px;
+}
+
+.NB-team-notify-own-test {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.NB-team-notify-own-test .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* reader.css: the card at the top of the feed list that offers this browser's notifications to someone a team rule
+ * sends Browser to (views/team_notify_browser_card_view.js). */
+.NB-team-notify-card {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 4px 10px;
+    margin: 8px 8px 6px;
+    padding-block: 12px;
+    padding-inline: 10px 12px;
+    border-radius: 10px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 0 0 1px var(--nb-team-line), 0 2px 8px rgba(0, 0, 0, 0.07);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-notify-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-notify-card-icon .NB-team-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.NB-team-notify-card-blocked .NB-team-notify-card-icon {
+    background-color: var(--nb-notify-bad-tint);
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-card-text {
+    align-self: center;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-card-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    grid-column: 2;
+    margin-top: 4px;
+}
+
+.NB-team-notify-card-buttons .NB-modal-submit-button {
+    float: none;
+    margin: 0;
+    padding: 5px 12px;
+    font-size: 12px;
+}
+
+.NB-team-notify-card-later {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--nb-notify-quiet);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.NB-team-notify-card-later:hover {
+    text-decoration: underline;
+}
+
+.NB-team-notify-card-buttons button:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
 /* ==================== */
 /* = Team feed list   = */
 /* ==================== */

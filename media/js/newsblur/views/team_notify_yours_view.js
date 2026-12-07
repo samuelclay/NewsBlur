@@ -1,0 +1,280 @@
+// team_notify_yours_view.js: "Set by your team" in a person's own notifications (design 2, 4.2): the notifications
+// dialog's Site Notifications and the story list's options popover on a site team rules reach them on
+// (reader/reader_notifications.js, views/feed_options_popover.js), and "From your team" in the dialog's All
+// Notifications. Each rule reaching them is a block: what it sends in one sentence and who set it, and on an optional
+// rule a chip for each channel it names and a switch for the whole rule, saved at once through
+// assetmodel.js save_team_notify_choice; a required rule is locked, says who required it and leads to its editor.
+// For one site the person's own setting follows ("Also notify me", views/feed_notification_view.js) and the result
+// line, what reaches them there. The words and what a press sends are common/team_notifications.js's. Only a site
+// whose feed list entry carries team_notifications gets this view, so an account on no team never builds one.
+NEWSBLUR.Views.TeamNotifyYoursView = Backbone.View.extend({
+
+    className: 'NB-team-notify-yours',
+
+    events: {
+        'click .NB-team-notify-yours-chip': 'press_chip',
+        'click .NB-team-notify-switch': 'press_switch',
+        'click .NB-team-notify-yours-open': 'open_rule'
+    },
+
+    // options.model is the site, or options.all draws "From your team" for every site. options.popover draws the
+    // popover's narrower blocks. options.leave(open) closes the dialog or popover it is in, then opens the team
+    // dialog.
+    initialize: function (options) {
+        this.options = options || {};
+        // team_notify_yours_view.js: a choice sent and not yet answered, shown at once (choice_applied), the refusal
+        // each rule shows under it, and the control the keyboard was on before a redraw.
+        this.pending = {};
+        this.errors = {};
+        this.saved_rule = null;
+        this.focus_key = null;
+        if (this.model) {
+            this.listenTo(this.model, 'change:team_notifications change:notification_types', this.heard);
+        } else {
+            this.listenTo(NEWSBLUR.assets.feeds, 'change:team_notifications', this.heard);
+        }
+    },
+
+    render: function () {
+        var rules = NEWSBLUR.team_notifications;
+        // team_notify_yours_view.js: the own row is kept across redraws, with its events and what it shows.
+        if (this.own_view) this.own_view.$el.detach();
+        this.$el.empty();
+        if (this.options.all) {
+            var listed = rules.rules_reaching_me(NEWSBLUR.assets.feeds.map(function (feed) {
+                return _.extend({ id: feed.id }, feed.attributes);
+            }));
+            this.$el.toggleClass('NB-hidden', !listed.length).addClass('NB-team-notify-from-team');
+            if (!listed.length) return this;
+            this.$el.append($.make('div', { className: 'NB-notification-scope-label NB-team-notify-from-team-label' }, [
+                this.make_glyph('team'),
+                gettext('From your team')
+            ]));
+            _.each(listed, function (listing) {
+                this.$el.append(this.make_block(listing.entry, listing.feed_ids[0]));
+            }, this);
+            this.restore_focus();
+            return this;
+        }
+
+        var feed = this.model;
+        var entries = feed.get('team_notifications') || [];
+        this.$blocks = $.make('div', { className: 'NB-team-notify-yours-blocks' }, _.map(entries, function (entry) {
+            return this.make_block(entry, feed.id);
+        }, this));
+        if (!this.own_view) this.own_view = new NEWSBLUR.Views.FeedNotificationView({ model: feed, popover: this.options.popover }).render();
+        this.$result = this.make_result();
+        this.$el.toggleClass('NB-team-notify-yours-popover', !!this.options.popover);
+        this.$el.append(this.$blocks);
+        if (entries.length) {
+            this.$el.append($.make('div', { className: 'NB-team-notify-own-label' }, gettext('Also notify me')));
+        }
+        this.$el.append(this.own_view.$el);
+        if (entries.length) this.$el.append(this.$result);
+        this.own_view.delegateEvents();
+        this.restore_focus();
+        return this;
+    },
+
+    make_glyph: function (name) {
+        return $.make('span', { className: 'NB-team-icon NB-team-icon-' + name, 'aria-hidden': 'true' });
+    },
+
+    // team_notify_yours_view.js: a sentence from team_notifications.js with its names and places in bold.
+    make_sentence: function (said) {
+        var nodes = {};
+        _.each(said.values, function (value, key) {
+            nodes[key] = $.make('b', { dir: 'auto' }).text(value)[0];
+        });
+        return NEWSBLUR.utils.interpolate_nodes(said.message, nodes);
+    },
+
+    place_name: function (entry) {
+        if (entry.place && entry.place.kind == 'site') {
+            var feed = NEWSBLUR.assets.get_feed(entry.place.feed_id);
+            return feed ? NEWSBLUR.text_utils.decode_entities(feed.get('feed_title')) : gettext('A site');
+        }
+        return NEWSBLUR.team_notifications.place_name(entry.place, NEWSBLUR.assets.team_root_title());
+    },
+
+    // team_notify_yours_view.js: one rule reaching the person, as they get it now or as the choice they just sent
+    // leaves it.
+    make_block: function (entry, feed_id) {
+        var rules = NEWSBLUR.team_notifications;
+        var shown = this.pending[entry.rule_id] || entry;
+        var view = rules.block_view(shown);
+        var place = this.place_name(shown);
+        var busy = !!this.pending[entry.rule_id];
+        var by = rules.entry_by(shown, place);
+        var error = this.errors[entry.rule_id];
+        var saved = this.saved_rule === entry.rule_id;
+        var switch_label = interpolate(gettext('Get the team\'s notifications for %(place)s'), { place: place }, true);
+        return $.make('div', {
+            className: 'NB-team-notify-yours-rule' + (view.required ? ' NB-team-notify-yours-required' : '') +
+                (view.off ? ' NB-team-notify-yours-off' : '') + (busy ? ' NB-team-notify-yours-busy' : ''),
+            'data-rule-id': entry.rule_id,
+            'data-feed-id': feed_id,
+            'aria-busy': busy ? 'true' : 'false'
+        }, _.compact([
+            $.make('div', { className: 'NB-team-notify-yours-head' }, [
+                // team_notify_yours_view.js: under "From your team" every block is the team's, so the badge would
+                // only repeat it; the sentence leads instead.
+                this.options.all ? $.make('span', { className: 'NB-team-notify-yours-sentence NB-team-notify-yours-lead' },
+                    this.make_sentence(rules.entry_sentence(shown, place))) :
+                    $.make('span', { className: 'NB-team-notify-yours-badge' }, [this.make_glyph('team'), gettext('Set by your team')]),
+                $.make('span', { className: 'NB-team-notify-yours-status' + (saved || busy ? ' NB-visible' : ''), role: 'status' },
+                    busy ? gettext('Saving...') : saved ? gettext('Saved') : ''),
+                view.required ? $.make('span', { className: 'NB-team-notify-yours-required-tag' }, [this.make_glyph('lock'), gettext('Required')]) :
+                    $.make('button', {
+                        type: 'button', className: 'NB-team-notify-switch' + (view.switch_on ? ' NB-active' : ''), role: 'switch',
+                        'aria-checked': view.switch_on ? 'true' : 'false', 'aria-label': switch_label, title: switch_label,
+                        'data-focus': 'switch:' + entry.rule_id
+                    }, [$.make('span', { className: 'NB-team-notify-switch-knob' })])
+            ]),
+            this.options.all ? (!view.required && by.length && $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-set-by' }, this.make_sentence(by[0]))) :
+                $.make('div', { className: 'NB-team-notify-yours-sentence' }, this.make_sentence(rules.entry_sentence(shown, place)).concat(
+                    !view.required && by.length ? [' '].concat(this.make_sentence(by[0])) : [])),
+            !view.off && $.make('div', { className: 'NB-team-notify-yours-chips', role: 'group', 'aria-label': switch_label }, _.map(view.chips, function (chip) {
+                return $.make('button', _.extend({
+                    type: 'button',
+                    className: 'NB-team-notify-yours-chip' + (chip.on ? ' NB-active' : '') + (chip.locked ? ' NB-locked' : ''),
+                    'aria-pressed': chip.on ? 'true' : 'false',
+                    'data-channel': chip.channel,
+                    'data-focus': 'chip:' + entry.rule_id + ':' + chip.channel
+                }, chip.locked ? { disabled: 'disabled', 'aria-disabled': 'true' } : {}), _.compact([
+                    this.make_glyph(chip.channel),
+                    rules.channel_name(chip.channel),
+                    chip.locked && this.make_glyph('lock')
+                ]));
+            }, this)),
+            view.required && $.make('div', { className: 'NB-team-notify-yours-ask' }, [
+                this.make_glyph('lock'),
+                $.make('div', _.compact([
+                    $.make('div', this.make_sentence(by[0])),
+                    !this.options.popover && $.make('div', this.make_sentence(by[1])),
+                    !this.options.popover && $.make('button', { type: 'button', className: 'NB-team-notify-yours-open', 'data-focus': 'open:' + entry.rule_id },
+                        gettext('Open the rule'))
+                ]))
+            ]),
+            view.off && !view.required && $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-yours-offline' }, gettext('Turned off for you.')),
+            error && $.make('div', { className: 'NB-team-notify-yours-error', role: 'alert' }).text(error)
+        ]));
+    },
+
+    // team_notify_yours_view.js: what reaches the person on this site from every source together, as the server
+    // joins them into notification_types (common/team_notifications.js result_sentence).
+    make_result: function () {
+        var feed = this.model;
+        var said = NEWSBLUR.team_notifications.result_sentence(feed.get('notification_types'));
+        var title = NEWSBLUR.text_utils.decode_entities(feed.get('feed_title') || '');
+        return $.make('div', { className: 'NB-team-notify-result' + (said.channels.length ? '' : ' NB-team-notify-result-none') }, [
+            this.make_glyph(said.channels.length ? 'bell' : 'bell-slash'),
+            $.make('span', NEWSBLUR.utils.interpolate_nodes(said.message, { site: $.make('b', { dir: 'auto' }).text(title)[0] }))
+        ]);
+    },
+
+    // team_notify_yours_view.js: the feed list's notification fields changed, after a choice or an own save on this
+    // page (assetmodel.js take_feed_notifications). A view no longer on the page stops listening.
+    heard: function () {
+        if (!document.documentElement.contains(this.el)) {
+            this.stopListening();
+            return;
+        }
+        if (this.redraw_asked) return;
+        this.redraw_asked = true;
+        _.defer(_.bind(function () {
+            this.redraw_asked = false;
+            this.render();
+        }, this));
+    },
+
+    restore_focus: function () {
+        if (!this.focus_key) return;
+        var $focus = this.$('[data-focus="' + this.focus_key + '"]');
+        this.focus_key = null;
+        if ($focus.length && !$focus.prop('disabled')) $focus[0].focus();
+    },
+
+    entry_of: function ($target) {
+        var $rule = $target.closest('.NB-team-notify-yours-rule');
+        var rule_id = parseInt($rule.attr('data-rule-id'), 10);
+        var feed = NEWSBLUR.assets.get_feed($rule.attr('data-feed-id'));
+        var entry = feed && _.find(feed.get('team_notifications') || [], function (entry) { return entry.rule_id === rule_id; });
+        return entry || null;
+    },
+
+    press_chip: function (e) {
+        e.preventDefault();
+        var $chip = $(e.currentTarget);
+        var entry = this.entry_of($chip);
+        if (!entry) return;
+        this.send_choice(entry, NEWSBLUR.team_notifications.choice_change(entry, 'chip', $chip.attr('data-channel')), $chip.attr('data-focus'));
+    },
+
+    press_switch: function (e) {
+        e.preventDefault();
+        var $switch = $(e.currentTarget);
+        var entry = this.entry_of($switch);
+        if (!entry) return;
+        this.send_choice(entry, NEWSBLUR.team_notifications.choice_change(entry, 'switch'), $switch.attr('data-focus'));
+    },
+
+    // team_notify_yours_view.js: a choice shows at once and saves at once. A refusal shows the server's sentence under
+    // the rule and the control goes back to what the feed list holds. Nothing is sent for a required rule's controls,
+    // nor while another choice is out (assetmodel.js save_team_notify_choice).
+    send_choice: function (entry, change, focus_key) {
+        if (!change || this.pending[entry.rule_id]) return;
+        var rule_id = entry.rule_id;
+        var errors = this.errors;
+        var held_error = errors[rule_id];
+        delete errors[rule_id];
+        this.pending[rule_id] = NEWSBLUR.team_notifications.choice_applied(entry, change);
+        var sent = NEWSBLUR.assets.save_team_notify_choice(rule_id, change, _.bind(function () {
+            delete this.pending[rule_id];
+            this.saved_rule = rule_id;
+            this.redraw(focus_key);
+            _.delay(_.bind(function () {
+                if (this.saved_rule !== rule_id) return;
+                this.saved_rule = null;
+                this.$('.NB-team-notify-yours-rule[data-rule-id="' + rule_id + '"] .NB-team-notify-yours-status').removeClass('NB-visible').text('');
+            }, this), 2000);
+        }, this), _.bind(function (message) {
+            delete this.pending[rule_id];
+            this.errors[rule_id] = message || gettext('That change could not be saved');
+            this.redraw(focus_key);
+        }, this));
+        if (!sent) {
+            delete this.pending[rule_id];
+            if (held_error) errors[rule_id] = held_error;
+            return;
+        }
+        if (this.pending[rule_id]) this.redraw(focus_key);
+    },
+
+    redraw: function (focus_key) {
+        this.focus_key = focus_key || null;
+        this.render();
+    },
+
+    // team_notify_yours_view.js: a required rule is changed in its place's settings in the team dialog, which anyone
+    // on the team may do (reader.js open_team_notifications for a site's own rule).
+    open_rule: function (e) {
+        e.preventDefault();
+        var entry = this.entry_of($(e.currentTarget));
+        if (!entry || !entry.place) return;
+        var place = entry.place;
+        var open = function () {
+            if (place.kind == 'site') {
+                NEWSBLUR.reader.open_team_notifications('feed', place.feed_id, null);
+            } else {
+                NEWSBLUR.reader.open_team_modal({ tab: 'folders', folder_id: place.folder_id, notify: true });
+            }
+        };
+        if (this.options.leave) {
+            this.options.leave(open);
+        } else {
+            open();
+        }
+    }
+
+});

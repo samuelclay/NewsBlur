@@ -111,6 +111,7 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
                     ])
                 ])
             ]),
+            this.make_checkup(),
             (this.feed && $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
                 $.make('fieldset', [
                     $.make('legend', gettext('Site Notifications')),
@@ -129,6 +130,17 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
             ]),
             this.make_team_callout()
         ]);
+    },
+
+    // reader_notifications.js: "Your checkup" for someone on a team (views/team_notify_checkup_view.js), which reads
+    // their own row of the team's checkup once each time the dialog opens. An account on no team gets no section and
+    // sends no request.
+    make_checkup: function () {
+        if (!this.model.team_root()) return null;
+        return new NEWSBLUR.Views.TeamNotifyCheckupView({
+            leave: _.bind(this.close, this),
+            resized: _.bind(this.resize, this)
+        }).render().$el;
     },
 
     handle_cancel: function () {
@@ -207,9 +219,19 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
             ].concat($folder_rows)));
         });
 
-        // Feeds with feed-scoped classifiers underneath
+        // reader_notifications.js: the team's rules reaching the person, once each, at the top of the list
+        // (views/team_notify_yours_view.js). Only someone on a team gets it.
+        if (this.model.team_root()) {
+            $elements.unshift(new NEWSBLUR.Views.TeamNotifyYoursView({ all: true, leave: _.bind(this.close, this) }).render().$el);
+        }
+
+        // Feeds with feed-scoped classifiers underneath. On a site team rules reach the person on, notification_types
+        // is what reaches them from every source, so the site is listed here only for a setting of their own
+        // (views/feed_notification_view.js setting_of).
         var feed_notifications = this.model.get_feeds().select(function (feed) {
-            return (feed.get('notification_types') && feed.id != site_feed_id) ||
+            var has_setting = NEWSBLUR.Views.FeedNotificationView.is_own_row(feed) ?
+                !_.isEmpty(NEWSBLUR.Views.FeedNotificationView.setting_of(feed).notification_types) : feed.get('notification_types');
+            return (has_setting && feed.id != site_feed_id) ||
                    (feed_classifiers[feed.id] && feed.id != site_feed_id);
         });
 
@@ -247,9 +269,13 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
         });
     },
 
+    // reader_notifications.js: on a site team rules reach the person on, their blocks, their own row ("Also notify
+    // me") and the result line (views/team_notify_yours_view.js); elsewhere the site's row as always.
     make_site_notification: function () {
         var self = this;
-        var $content = [this.make_feed_notification(this.feed)];
+        var $content = [NEWSBLUR.Views.FeedNotificationView.is_own_row(this.feed) ?
+            new NEWSBLUR.Views.TeamNotifyYoursView({ model: this.feed, leave: _.bind(this.close, this) }).render().$el :
+            this.make_feed_notification(this.feed)];
 
         if (this.classifier_notifications) {
             var feed_id = this.feed_id;

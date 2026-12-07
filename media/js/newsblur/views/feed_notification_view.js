@@ -16,6 +16,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
     render: function () {
         var feed = this.model;
         var Rules = NEWSBLUR.Views.FeedNotificationView;
+        var setting = Rules.setting_of(feed);
         var channel_icons = NEWSBLUR.Views.ClassifierNotificationPopover.CHANNEL_ICONS;
         var $feed = $(_.template('<div class="NB-feed-notification <% if (selected) { %>selected<% } %>">\
             <div class="NB-feed-notification-controls">\
@@ -62,11 +63,11 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
             frequency_options: Rules.frequency_options(),
             notify_frequency: Rules.frequency_of(feed),
             frequency_note: Rules.frequency_note(Rules.frequency_of(feed)),
-            is_email: _.contains(feed.get('notification_types'), 'email'),
-            is_ios: _.contains(feed.get('notification_types'), 'ios'),
-            is_android: _.contains(feed.get('notification_types'), 'android'),
-            is_web: _.contains(feed.get('notification_types'), 'web'),
-            is_focus: feed.get('notification_filter') == 'focus',
+            is_email: _.contains(setting.notification_types, 'email'),
+            is_ios: _.contains(setting.notification_types, 'ios'),
+            is_android: _.contains(setting.notification_types, 'android'),
+            is_web: _.contains(setting.notification_types, 'web'),
+            is_focus: setting.notification_filter == 'focus',
             channel_icons: channel_icons,
             // iOS and Android are platform names, so only Email and Web are translated.
             channel_labels: {
@@ -122,7 +123,9 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
     follow_web_channel: function () {
         var feed = this.model;
         var $note = this.$('.NB-feed-notification-web-note');
-        var is_web = function () { return _.contains(feed.get('notification_types'), 'web'); };
+        var is_web = function () {
+            return _.contains(NEWSBLUR.Views.FeedNotificationView.setting_of(feed).notification_types, 'web');
+        };
         $note.text('').addClass('NB-hidden');
         if (!NEWSBLUR.web_push) return;
         if (!is_web()) return NEWSBLUR.web_push.turn_off();
@@ -135,14 +138,14 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     toggle_type: function (type) {
         this.keep_held_frequency();
-        var notification_types = this.model.get('notification_types') || [];
+        var notification_types = NEWSBLUR.Views.FeedNotificationView.setting_of(this.model).notification_types;
         var is_type = _.contains(notification_types, type);
         if (is_type) {
             notification_types.splice(notification_types.indexOf(type), 1);
         } else {
             notification_types.push(type);
         }
-        this.model.set('notification_types', notification_types);
+        this.set_setting({ notification_types: notification_types });
         this.save();
 
         _.each(['web', 'ios', 'android', 'email'], _.bind(function (type) {
@@ -159,9 +162,20 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         if (!_.contains(NEWSBLUR.Views.FeedNotificationView.FREQUENCIES, frequency)) return;
         if (frequency == NEWSBLUR.Views.FeedNotificationView.frequency_of(this.model)) return;
         this.keep_held_frequency();
-        this.model.set('notification_frequency', frequency);
+        this.set_setting({ notification_frequency: frequency });
         this.save();
         this.fill_frequency();
+    },
+
+    // feed_notification_view.js: a change to the setting this row shows (setting_of): the person's own,
+    // notification_own, on a site team rules reach them on, the site's fields elsewhere.
+    set_setting: function (changes) {
+        var feed = this.model;
+        if (!NEWSBLUR.Views.FeedNotificationView.is_own_row(feed)) {
+            _.each(changes, function (value, key) { feed.set(key, value); });
+            return;
+        }
+        feed.set('notification_own', _.extend({}, feed.get('notification_own') || {}, changes));
     },
 
     // feed_notification_view.js: the How often row as the site's setting is now: there only while a channel is on,
@@ -180,7 +194,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     toggle_focus: function () {
         this.keep_held_frequency();
-        this.model.set('notification_filter', 'focus');
+        this.set_setting({ notification_filter: 'focus' });
         this.save();
 
         this.$(".NB-feed-notification-filter-focus").addClass("NB-active");
@@ -189,7 +203,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
 
     toggle_unread: function () {
         this.keep_held_frequency();
-        this.model.set('notification_filter', 'unread');
+        this.set_setting({ notification_filter: 'unread' });
         this.save();
 
         this.$(".NB-feed-notification-filter-focus").removeClass("NB-active");
@@ -208,13 +222,24 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
     // feed_notification_view.js: a save the server took is what it holds now, and with no channel on it deleted the
     // setting, frequency included, as the feed list then says. A refused or failed one puts How often back to what
     // the server last held.
+    //
+    // On a site team rules reach the person on, the answer is their whole notifications_by_feed (contract section 3),
+    // laid on the feed list as a team choice's is (assetmodel.js take_feed_notifications), so the result line under
+    // the row hears what reaches them now. The answer to the last save out is the one that holds.
     save: function () {
         var feed = this.model;
         var Rules = NEWSBLUR.Views.FeedNotificationView;
         var held = feed.held_notification_frequency;
+        var own_row = Rules.is_own_row(feed);
         feed.notification_saves_out = (feed.notification_saves_out || 0) + 1;
-        NEWSBLUR.assets.set_notifications_for_feed(feed, _.bind(function () {
+        NEWSBLUR.assets.set_notifications_for_feed(feed, _.bind(function (response) {
             feed.notification_saves_out -= 1;
+            if (own_row) {
+                if (!feed.notification_saves_out && response) NEWSBLUR.assets.take_feed_notifications(response.notifications_by_feed);
+                feed.held_notification_frequency = Rules.frequency_of(feed);
+                NEWSBLUR.reader.make_feed_title_in_stories();
+                return;
+            }
             var saved = Rules.offers_frequency(feed) ? Rules.frequency_of(feed) : 'immediately';
             feed.held_notification_frequency = saved;
             if (!Rules.offers_frequency(feed)) feed.set('notification_frequency', saved);
@@ -222,7 +247,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         }, this), _.bind(function () {
             feed.notification_saves_out -= 1;
             feed.held_notification_frequency = held;
-            feed.set('notification_frequency', held);
+            this.set_setting({ notification_frequency: held });
             this.fill_frequency();
         }, this));
     }
@@ -244,16 +269,41 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
         ];
     },
 
+    // feed_notification_view.js: a site whose feed list entry carries team_notifications has team rules reaching the
+    // person (contract section 3), and there this row is their own setting alone ("Also notify me"). Everywhere else,
+    // an account on no team included, it is the site's setting as it always was.
+    is_own_row: function (feed) {
+        return _.isArray(feed.get('team_notifications'));
+    },
+
+    // feed_notification_view.js: the setting this row shows and saves: notification_own on such a site, never the
+    // notification_types the rules send there; the site's own fields everywhere else, as the feed list gives them.
+    setting_of: function (feed) {
+        if (!NEWSBLUR.Views.FeedNotificationView.is_own_row(feed)) {
+            return {
+                notification_types: feed.get('notification_types') || [],
+                notification_filter: feed.get('notification_filter'),
+                notification_frequency: feed.get('notification_frequency')
+            };
+        }
+        var own = feed.get('notification_own') || {};
+        return {
+            notification_types: (own.notification_types || []).slice(),
+            notification_filter: own.notification_filter,
+            notification_frequency: own.notification_frequency
+        };
+    },
+
     // feed_notification_view.js: the frequency the feed list gave the site, "immediately" for a setting with none.
     frequency_of: function (feed) {
-        var frequency = feed.get('notification_frequency');
+        var frequency = NEWSBLUR.Views.FeedNotificationView.setting_of(feed).notification_frequency;
         return _.contains(NEWSBLUR.Views.FeedNotificationView.FREQUENCIES, frequency) ? frequency : 'immediately';
     },
 
     // feed_notification_view.js: How often is offered while at least one channel is on. A team site's follows its
     // channels, as everywhere: whoever may change those changes it too, in the same request.
     offers_frequency: function (feed) {
-        return !_.isEmpty(feed.get('notification_types'));
+        return !_.isEmpty(NEWSBLUR.Views.FeedNotificationView.setting_of(feed).notification_types);
     },
 
     // feed_notification_view.js: the sentence under How often for the chosen frequency, or '' for every story.

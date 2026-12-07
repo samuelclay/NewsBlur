@@ -61,6 +61,11 @@ NEWSBLUR.ReaderTeam = function (options) {
         this.notify_view.lit_rule = this.options.rule_id;
     }
     this.notify_test = null;
+    // reader_team.js: opened with test_me, from "Send yourself a test" in a person's own notifications dialog
+    // (views/team_notify_checkup_view.js), the tab opens with the test sheet addressed to them, which comes into view
+    // with its Send focused once the tab has drawn it and the dialog shows (want_test_me).
+    if (this.options.test_me) this.notify_test = { stage: 'compose', to: 'me', chosen: [], refusal: null };
+    this.test_me_waiting = !!this.options.test_me;
     // reader_team.js: the rule editor in a folder's settings (make_folder_notify_group). notify_estimates is the
     // estimate each place shows, notify_made_optional what a rule this page made optional said about who had made it
     // required, rule_drafts a "Chosen teammates" picked with nobody chosen yet (saved once someone is), and
@@ -1028,6 +1033,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             // reader_team.js: a team that loaded before the dialog finished opening was drawn while hidden, where
             // the tab strip has no size to bring the open tab into view in.
             this.show_active_tab();
+            this.dialog_shown();
         }, this);
         this.make_modal();
         this.bind_events();
@@ -4025,7 +4031,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (this.active_tab == 'notifications') this.show_notify_opened($tab);
         if (this.active_tab != 'folders') return;
         this.want_rule_estimate();
-        if (this.scroll_to_notify && this.folder_view && this.notify.listing) {
+        if (this.scroll_to_notify && this.folder_view && this.notify.listing && this.on_screen) {
             // reader_team.js: opened with notify, from the Notifications tab's rules or from what a folder's
             // notifications send in the list, the settings land on the Notifications group, under the breadcrumb
             // that stays at the top.
@@ -5905,6 +5911,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 notify.checkup_error = this.failure_message(checkup);
             }
             notify.as_of = new Date();
+            this.want_test_me();
             this.render();
         }, this));
         var team_id = this.team.id;
@@ -6040,6 +6047,25 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.focus_after_render = 'notify-test-send';
         this.scroll_notify_to = '.NB-team-notify-test';
         this.render();
+    },
+
+    // reader_team.js: the dialog has finished opening (runner's onOpen). Nothing drawn while it was hidden can take
+    // focus or scroll, so a place's Notifications group the dialog was opened on (options.notify, after_render) and the
+    // test sheet it was opened with (options.test_me) come into view now, if they were drawn first.
+    dialog_shown: function () {
+        this.on_screen = true;
+        var test_me = this.want_test_me();
+        if (test_me || (this.scroll_to_notify && this.folder_view && this.notify.listing)) this.render();
+    },
+
+    // reader_team.js: the test sheet the dialog opened with comes into view with its Send focused, once the tab has
+    // drawn it and the dialog shows.
+    want_test_me: function () {
+        if (!this.test_me_waiting || !this.on_screen || !this.notify.listing) return false;
+        this.test_me_waiting = false;
+        this.focus_after_render = 'notify-test-send';
+        this.scroll_notify_to = '.NB-team-notify-test';
+        return true;
     },
 
     close_notify_test: function () {
