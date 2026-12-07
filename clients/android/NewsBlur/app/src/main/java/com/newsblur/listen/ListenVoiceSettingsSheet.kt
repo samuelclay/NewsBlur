@@ -524,7 +524,7 @@ private fun VoiceList(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = colors.cardBackground,
-        modifier = Modifier.fillMaxWidth().border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(14.dp)),
+        modifier = Modifier.fillMaxWidth().border(WindowLightSheetMetrics.hairlineBorder, colors.border, RoundedCornerShape(14.dp)),
     ) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().height(VOICE_LIST_HEIGHT.dp)) {
             val stillLoading = state.loading || state.library.loading
@@ -806,11 +806,12 @@ private fun SettingsCard(
     actions: ListenVoiceSettingsActions,
 ) {
     val settings = state.settings
-    val divider = colors.border.copy(alpha = 0.6f)
+    // ListenVoiceSettingsSheet.kt keeps colors.border at its theme alpha instead of overriding it via copy(alpha = ...).
+    val divider = colors.border
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = colors.cardBackground,
-        modifier = Modifier.fillMaxWidth().border(1.dp, divider, RoundedCornerShape(14.dp)),
+        modifier = Modifier.fillMaxWidth().border(WindowLightSheetMetrics.hairlineBorder, divider, RoundedCornerShape(14.dp)),
     ) {
         Column {
             // Custom only appears once the fine-tune sliders are in use.

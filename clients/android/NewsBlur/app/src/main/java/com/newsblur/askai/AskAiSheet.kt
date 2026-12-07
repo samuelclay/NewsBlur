@@ -1178,7 +1178,7 @@ private fun AskAiMarkdownText(
                         }
 
                         line.startsWith("---") -> {
-                            HorizontalDivider(color = palette.border.copy(alpha = 0.8f))
+                            HorizontalDivider(color = palette.border)
                         }
 
                         else -> {

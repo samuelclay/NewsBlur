@@ -121,7 +121,7 @@ fun ListenUpNextSection(
                 )
             }
             state.upNext.forEachIndexed { index, item ->
-                if (index > 0) HorizontalDivider(color = colors.border.copy(alpha = 0.5f))
+                if (index > 0) HorizontalDivider(color = colors.border)
                 Column(
                     modifier =
                         Modifier
@@ -231,7 +231,7 @@ private fun QueueList(
                                         }
                                 },
                     ) {
-                        if (index > 0) HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
+                        if (index > 0) HorizontalDivider(color = colors.border)
                         QueueRow(
                             item = item,
                             colors = colors,

@@ -124,7 +124,7 @@ public class ChooseFoldersFragment extends BottomSheetDialogFragment {
                 View v = super.getView(position, convertView, parent);
                 CheckBox row = v.findViewById(R.id.choosefolders_foldername);
                 Folder folder = folders.get(position);
-                row.setText(AppConstants.ROOT_FOLDER.equals(folder.name) ? getString(R.string.top_level) : folder.name);
+                row.setText(AppConstants.ROOT_FOLDER.equals(folder.name) ? getString(R.string.discover_folder_top_level) : folder.name);
                 row.setContentDescription(AppConstants.ROOT_FOLDER.equals(folder.name) ? row.getText() : folder.flatName());
                 row.setTextColor(textPrimary);
                 TextViewCompat.setCompoundDrawableTintList(row, checkTint);
