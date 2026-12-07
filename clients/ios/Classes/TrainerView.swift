@@ -17,6 +17,10 @@ import SwiftUI
     func dismissTrainer()
 }
 
+extension TrainerInteraction {
+    func dismissTrainer() {}
+}
+
 struct TrainerView: View {
     var interaction: TrainerInteraction
 
