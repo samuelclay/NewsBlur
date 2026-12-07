@@ -74,25 +74,27 @@ object TeamStringsXml {
      * fills them, without the bold. Counts listed as units are joined as English lists units, with commas only.
      */
     fun sentence(sentence: TeamActivityText.Sentence): String {
-        val args =
-            sentence.args.map { arg ->
-                when (arg) {
-                    is TeamActivityText.Arg.Text -> arg.value
-                    is TeamActivityText.Arg.Res -> string(arg.id)
-                    is TeamActivityText.Arg.Plural -> plural(arg.id, arg.quantity, arg.quantity)
-                    is TeamActivityText.Arg.Number -> arg.value.toString()
-                    is TeamActivityText.Arg.Names -> names(arg.names)
-                    is TeamActivityText.Arg.Units -> arg.counts.joinToString(", ") { plural(it.id, it.quantity, it.quantity) }
-                    // TeamStringsXml.kt: a month and its day as English writes them, in the zone the test runs in.
-                    is TeamActivityText.Arg.Day -> java.text.SimpleDateFormat("MMMM d", Locale.US).format(java.util.Date(arg.millis))
-                }
-            }
-        val said =
+        val args = sentence.args.map(::value)
+        val own =
             if (sentence.plural != 0) {
                 plural(sentence.plural, sentence.quantity, *args.toTypedArray())
             } else {
                 string(sentence.text, *args.toTypedArray())
             }
+        val said = if (sentence.ended) string(R.string.team_activity_sentence_ended, own) else own
         return (listOf(said) + sentence.following.map(::sentence)).joinToString(" ")
     }
+
+    private fun value(arg: TeamActivityText.Arg): String =
+        when (arg) {
+            is TeamActivityText.Arg.Text -> arg.value
+            is TeamActivityText.Arg.Res -> string(arg.id)
+            is TeamActivityText.Arg.Plural -> plural(arg.id, arg.quantity, arg.quantity)
+            is TeamActivityText.Arg.Number -> arg.value.toString()
+            is TeamActivityText.Arg.Names -> names(arg.names)
+            is TeamActivityText.Arg.Units -> arg.counts.joinToString(", ") { plural(it.id, it.quantity, it.quantity) }
+            // TeamStringsXml.kt: a month and its day as English writes them, in the zone the test runs in.
+            is TeamActivityText.Arg.Day -> java.text.SimpleDateFormat("MMMM d", Locale.US).format(java.util.Date(arg.millis))
+            is TeamActivityText.Arg.Joined -> names(arg.items.map(::value))
+        }
 }

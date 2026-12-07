@@ -61,12 +61,22 @@ object TeamActivityText {
             val millis: Long,
             val bold: Boolean = false,
         ) : Arg
+
+        /**
+         * Values of any kind joined the way the reader's language joins a list, such as "Courts, the team's top level
+         * folder and 1 place you don't get" (TeamChannels.kt), where a name and the app's own words are listed together.
+         */
+        data class Joined(
+            val items: List<Arg>,
+            val bold: Boolean = true,
+        ) : Arg
     }
 
     /**
      * A string resource, or a plural resource with its quantity, and its arguments in order. following are whole
      * sentences said after it, each with its own resource and arguments, so a translator never sees a sentence glued
-     * from parts.
+     * from parts. ended gives the sentence its full stop (team_activity_sentence_ended), for an Activity entry whose
+     * own words end without one when sentences follow it ("They also post to...").
      */
     data class Sentence(
         @StringRes val text: Int = 0,
@@ -74,6 +84,7 @@ object TeamActivityText {
         val quantity: Int = 0,
         val args: List<Arg> = emptyList(),
         val following: List<Sentence> = emptyList(),
+        val ended: Boolean = false,
     )
 
     // TeamActivityText.kt: the team's AI reorganization of its folders and its undo (apps/team/reorganize.py ACTION and
@@ -458,6 +469,19 @@ object TeamActivityText {
             "notification_rule_deleted",
             -> notificationRule(entry.action, details, actor)
             "notification_limits_changed" -> notificationLimits(details, actor)
+            "channel_added",
+            "channel_renamed",
+            "channel_reconnected",
+            "channel_secret_rolled",
+            "channel_test_sent",
+            "channel_resumed",
+            "channel_removed",
+            "channel_broken",
+            "slack_connected",
+            "slack_reconnected",
+            "slack_disconnected",
+            "slack_removed",
+            -> channelEntry(entry.action, details, actor)
             // TeamActivityText.kt: a test sent to teammates (apps/team/notify_test_send.py), with the usernames it went
             // to, anyone skipped at their limit left out; an entry naming nobody says teammates.
             "notification_test_sent" -> {
@@ -611,45 +635,46 @@ object TeamActivityText {
             @StringRes id: Int,
             vararg more: Arg,
         ) = Sentence(text = id, args = listOf(actor, place) + more)
+
+        // TeamActivityText.kt: the names of the team channels a new rule posts to, or a change added and took away
+        // (apps/team/notify_edits.py channels_added, channels_removed), each a sentence after the entry's own, which
+        // then ends with its full stop. Never an address.
+        fun channels(
+            sentence: Sentence,
+            vararg said: Pair<String, Int>,
+        ): Sentence {
+            val following =
+                said.mapNotNull { (key, id) ->
+                    details.strings(key).takeIf { it.isNotEmpty() }?.let { Sentence(text = id, args = listOf(Arg.Names(it))) }
+                }
+            return if (following.isEmpty()) sentence else sentence.copy(following = following, ended = true)
+        }
         return when (action) {
             "notification_rule_created" ->
-                when (details.string("trigger")) {
-                    "off" -> text(R.string.team_activity_notify_created_off)
-                    "every" ->
-                        text(
-                            if (details.bool("required")) {
-                                R.string.team_activity_notify_created_every_required
-                            } else {
-                                R.string.team_activity_notify_created_every
-                            },
-                        )
-                    "focus" ->
-                        text(
-                            if (details.bool("required")) {
-                                R.string.team_activity_notify_created_focus_required
-                            } else {
-                                R.string.team_activity_notify_created_focus
-                            },
-                        )
-                    else -> text(R.string.team_activity_notify_set)
-                }
+                channels(notificationRuleCreated(details) { id -> text(id) }, "channels_added" to R.string.team_activity_notify_also_post)
             // TeamActivityText.kt: changes holds [before, after] of each setting that changed, apart from required,
-            // which is an entry of its own.
+            // which is an entry of its own; channel_ids is among them when the rule's team channels changed.
             "notification_rule_changed" -> {
                 val changes = details.obj("changes")
                 val changed = changes?.keySet().orEmpty()
                 val trigger = (changes?.get("trigger") as? JsonArray)?.takeIf { it.size() > 1 }?.get(1)?.takeIf { it.isJsonPrimitive }?.asString
 
                 fun only(fields: Set<String>) = changed.isNotEmpty() && fields.containsAll(changed)
-                when {
-                    trigger == "off" -> text(R.string.team_activity_notify_created_off)
-                    trigger == "every" -> text(R.string.team_activity_notify_changed_every)
-                    trigger == "focus" -> text(R.string.team_activity_notify_changed_focus)
-                    only(setOf("phone", "browser", "email")) -> text(R.string.team_activity_notify_changed_channels)
-                    only(setOf("audience", "user_ids")) -> text(R.string.team_activity_notify_changed_audience)
-                    only(setOf("frequency")) -> text(R.string.team_activity_notify_changed_frequency)
-                    else -> text(R.string.team_activity_notify_changed)
-                }
+                val sentence =
+                    when {
+                        trigger == "off" -> text(R.string.team_activity_notify_created_off)
+                        trigger == "every" -> text(R.string.team_activity_notify_changed_every)
+                        trigger == "focus" -> text(R.string.team_activity_notify_changed_focus)
+                        only(setOf("phone", "browser", "email", "channel_ids")) -> text(R.string.team_activity_notify_changed_channels)
+                        only(setOf("audience", "user_ids")) -> text(R.string.team_activity_notify_changed_audience)
+                        only(setOf("frequency")) -> text(R.string.team_activity_notify_changed_frequency)
+                        else -> text(R.string.team_activity_notify_changed)
+                    }
+                channels(
+                    sentence,
+                    "channels_added" to R.string.team_activity_notify_now_also_post,
+                    "channels_removed" to R.string.team_activity_notify_no_longer_post,
+                )
             }
             "notification_rule_required" -> text(R.string.team_activity_notify_required)
             else -> {
@@ -670,6 +695,144 @@ object TeamActivityText {
                             requiredBy,
                         )
                     else -> text(if (optional) R.string.team_activity_notify_optional else R.string.team_activity_notify_deleted_required)
+                }
+            }
+        }
+    }
+
+    // TeamActivityText.kt: a new rule's entry by its trigger, and whether it was made required.
+    private fun notificationRuleCreated(
+        details: JsonObject,
+        text: (Int) -> Sentence,
+    ): Sentence =
+        when (details.string("trigger")) {
+            "off" -> text(R.string.team_activity_notify_created_off)
+            "every" ->
+                text(
+                    if (details.bool("required")) {
+                        R.string.team_activity_notify_created_every_required
+                    } else {
+                        R.string.team_activity_notify_created_every
+                    },
+                )
+            "focus" ->
+                text(
+                    if (details.bool("required")) {
+                        R.string.team_activity_notify_created_focus_required
+                    } else {
+                        R.string.team_activity_notify_created_focus
+                    },
+                )
+            else -> text(R.string.team_activity_notify_set)
+        }
+
+    // TeamActivityText.kt: a team channel or Slack workspace entry (contract section 10, "Activity entries";
+    // apps/team/channel_edits.py, channel_posts.py, slack_edits.py), each named by its name and kind and never by an
+    // address. Entries NewsBlur makes itself (a channel paused, Slack removing NewsBlur) have no actor. An entry
+    // missing its name still reads as a sentence.
+    private fun channelEntry(
+        action: String,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence {
+        val name = details.string("name")
+        val channel: Arg = name?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_channel)
+        val workspace: Arg = name?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_the_teams)
+        val slack = details.string("kind") == "slack"
+
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        // TeamActivityText.kt: a Slack channel's words, or a webhook's.
+        fun kind(
+            @StringRes slackId: Int,
+            @StringRes webhookId: Int,
+        ) = if (slack) slackId else webhookId
+
+        fun plural(
+            @PluralsRes id: Int,
+            quantity: Int,
+            vararg args: Arg,
+        ) = Sentence(plural = id, quantity = quantity, args = args.toList())
+
+        // TeamActivityText.kt: each place whose rule posted to a removed channel, and those whose rule went with it,
+        // since it sent to nobody and posted nowhere else.
+        val places = (details.get("places") as? JsonArray)?.mapNotNull { it.takeIf { place -> place.isJsonObject }?.asJsonObject }.orEmpty()
+        val stopped = Arg.Joined(places.map(::notificationPlace))
+        val went = Arg.Joined(places.filter { it.bool("rule_deleted") }.map(::notificationPlace))
+        return when (action) {
+            "channel_added" ->
+                text(kind(R.string.team_activity_channel_added_slack, R.string.team_activity_channel_added_webhook), actor, channel)
+            "channel_renamed" ->
+                details.string("old_name")?.let { text(R.string.team_activity_channel_renamed, actor, Arg.Text(it), channel) }
+                    ?: text(R.string.team_activity_channel_renamed_unnamed, actor, channel)
+            "channel_reconnected" -> text(R.string.team_activity_channel_reconnected, actor, channel)
+            "channel_secret_rolled" -> text(R.string.team_activity_channel_secret_rolled, actor, channel)
+            "channel_test_sent" -> text(R.string.team_activity_channel_test_sent, actor, channel)
+            "channel_resumed" -> text(R.string.team_activity_channel_resumed, actor, channel)
+            "channel_removed" ->
+                when {
+                    went.items.isNotEmpty() ->
+                        text(
+                            kind(R.string.team_activity_channel_removed_slack_went, R.string.team_activity_channel_removed_webhook_went),
+                            actor,
+                            channel,
+                            stopped,
+                            went,
+                        )
+                    stopped.items.isNotEmpty() ->
+                        text(
+                            kind(
+                                R.string.team_activity_channel_removed_slack_stopped,
+                                R.string.team_activity_channel_removed_webhook_stopped,
+                            ),
+                            actor,
+                            channel,
+                            stopped,
+                        )
+                    else -> {
+                        val removed = kind(R.string.team_activity_channel_removed_slack, R.string.team_activity_channel_removed_webhook)
+                        text(removed, actor, channel)
+                    }
+                }
+            "channel_broken" ->
+                when (details.string("reason")) {
+                    "gone" -> text(R.string.team_activity_channel_broken_gone, channel)
+                    "not_in_channel" -> text(R.string.team_activity_channel_broken_not_in_channel, channel)
+                    "missing" -> text(R.string.team_activity_channel_broken_missing, channel)
+                    "archived" -> text(R.string.team_activity_channel_broken_archived, channel)
+                    "restricted" -> text(R.string.team_activity_channel_broken_restricted, channel)
+                    "missing_scope" -> text(R.string.team_activity_channel_broken_missing_scope, channel)
+                    // TeamActivityText.kt: failing, or a reason the server adds later, reads as posts that failed for days.
+                    else -> {
+                        val days = maxOf(1, details.int("days") ?: 3)
+                        plural(R.plurals.team_activity_channel_broken_failing, days, Arg.Number(days), channel)
+                    }
+                }
+            "slack_connected" -> text(R.string.team_activity_slack_connected, actor, workspace)
+            "slack_reconnected" -> text(R.string.team_activity_slack_reconnected, actor, workspace)
+            "slack_disconnected" -> {
+                val channels = details.strings("channels")
+                if (channels.isEmpty()) return text(R.string.team_activity_slack_disconnected, actor, workspace)
+                val size = channels.size
+                val count = Arg.Number(size)
+                val named = Arg.Names(channels)
+                when {
+                    went.items.isNotEmpty() ->
+                        plural(R.plurals.team_activity_slack_disconnected_went, size, count, actor, workspace, named, stopped, went)
+                    stopped.items.isNotEmpty() ->
+                        plural(R.plurals.team_activity_slack_disconnected_stopped, size, count, actor, workspace, named, stopped)
+                    else -> plural(R.plurals.team_activity_slack_disconnected_channels, size, count, actor, workspace, named)
+                }
+            }
+            else -> {
+                val channels = details.strings("channels")
+                if (channels.isEmpty()) {
+                    text(R.string.team_activity_slack_removed, workspace)
+                } else {
+                    text(R.string.team_activity_slack_removed_paused, workspace, Arg.Names(channels))
                 }
             }
         }

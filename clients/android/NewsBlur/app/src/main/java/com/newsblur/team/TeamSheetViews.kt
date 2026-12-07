@@ -560,21 +560,36 @@ class TeamSheetViews(
                     is TeamActivityText.Arg.Names -> names(arg.names) to arg.bold
                     is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural)) to false
                     is TeamActivityText.Arg.Day -> monthDay(arg.millis) to arg.bold
+                    is TeamActivityText.Arg.Joined -> names(arg.items.map(::plain)) to arg.bold
                 }
             }
         val markers = values.indices.map { "\u0001$it\u0002" }
-        val template =
+        val own =
             if (sentence.plural != 0) {
                 context.resources.getQuantityString(sentence.plural, sentence.quantity, *markers.toTypedArray())
             } else {
                 context.getString(sentence.text, *markers.toTypedArray())
             }
+        val template = if (sentence.ended) context.getString(com.newsblur.R.string.team_activity_sentence_ended, own) else own
         val said = SpannableStringBuilder(bold(template, markers, values))
         for (next in sentence.following) said.append(' ').append(sentence(next))
         return said
     }
 
     private fun plural(arg: TeamActivityText.Arg.Plural): String = context.resources.getQuantityString(arg.id, arg.quantity, arg.quantity)
+
+    // TeamSheetViews.kt: one value of a joined list (TeamActivityText.Arg.Joined) as plain words.
+    private fun plain(arg: TeamActivityText.Arg): String =
+        when (arg) {
+            is TeamActivityText.Arg.Text -> arg.value
+            is TeamActivityText.Arg.Res -> context.getString(arg.id)
+            is TeamActivityText.Arg.Plural -> plural(arg)
+            is TeamActivityText.Arg.Number -> NumberFormat.getIntegerInstance().format(arg.value)
+            is TeamActivityText.Arg.Names -> names(arg.names)
+            is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural))
+            is TeamActivityText.Arg.Day -> monthDay(arg.millis)
+            is TeamActivityText.Arg.Joined -> names(arg.items.map(::plain))
+        }
 
     /** A string resource with its arguments, each set in bold where named so. */
     fun bolded(

@@ -14,9 +14,10 @@ import com.newsblur.util.UIUtils
 /**
  * TeamRuleEditorViews.kt: the Notifications group of a team folder's settings and of a site's own level in the Folders
  * tab (TeamFoldersPane.kt), the web's reader_team.js make_rule_* rows, drawn with TeamSheetViews.kt in the theme's
- * colours: who set the rule, Notify with the estimate under it, Who gets them, How, Can teammates turn them off?, How
- * often, Reach, and the way to remove it, asked in place. Everyone who gets the folder sees every control live, a
- * member whose other groups are read only too. What each control does is TeamRuleEditorSource.kt's.
+ * colours: who set the rule, Notify with the estimate under it, Who gets them, How, Also post to (the team's channels,
+ * TeamChannels.kt), Can teammates turn them off?, How often, Reach, and the way to remove it, asked in place. Everyone
+ * who gets the folder sees every control live, a member whose other groups are read only too. What each control does
+ * is TeamRuleEditorSource.kt's.
  */
 class TeamRuleEditorViews(
     private val activity: TeamDialogActivity,
@@ -92,6 +93,7 @@ class TeamRuleEditorViews(
             val folders = placeFolders(listing, folder, place)
             renderAudience(group, listing, folders, place, shown)
             renderHow(group, place, shown)
+            renderPost(group, place)
             renderRequired(group, place, shown)
             renderFrequency(group, place, shown)
             if (saved != null) TeamRuleEditor.ruleReach(notify.checkup, saved, formats)?.let { renderReach(group, saved, it) }
@@ -284,9 +286,40 @@ class TeamRuleEditorViews(
                 }
             }
         views.chips(row, items, activity.dark)
-        if (!shown.phone && !shown.browser && !shown.email) quiet(row, string(R.string.team_rule_no_channel))
+        if (!shown.phone && !shown.browser && !shown.email) {
+            // TeamRuleEditorViews.kt: a rule with every way off that posts to a team channel is a rule for channels alone.
+            quiet(row, string(if (shown.channelIds.isNotEmpty()) R.string.team_rule_channels_only else R.string.team_rule_no_channel))
+        }
         if (shown.email) quiet(row, string(R.string.team_rule_email_count))
         refusal(row, place, "channels")
+    }
+
+    /**
+     * "Also post to": a chip for each of the team's channels, on where the rule posts, "Paused" on a paused one; one
+     * line when the team has none, which are added on the web; no row while the server gives no channel list and the
+     * rule names none (TeamChannelRules.postRow).
+     */
+    private fun renderPost(
+        group: LinearLayout,
+        place: Place,
+    ) {
+        val chips = editor.postChips(place) ?: return
+        val row = views.row(group, string(R.string.team_rule_post), string(R.string.team_rule_post_hint))
+        row.tag = TAG_POST
+        if (chips.isEmpty()) {
+            quiet(row, string(R.string.team_rule_post_none))
+        } else {
+            val busy = editor.isBusy(place)
+            val paused = string(R.string.team_rule_post_paused)
+            val items =
+                chips.map { chip ->
+                    TeamSheetViews.ChipItem(chip.name, chip.on, !busy, note = paused.takeIf { chip.paused }) {
+                        editor.toggleChannelPost(place, chip.channelId)
+                    }
+                }
+            views.chips(row, items, activity.dark)
+        }
+        refusal(row, place, "post")
     }
 
     private fun renderRequired(
@@ -399,5 +432,6 @@ class TeamRuleEditorViews(
 
     companion object {
         const val TAG_GROUP = "team_rule_group"
+        const val TAG_POST = "team_rule_post"
     }
 }

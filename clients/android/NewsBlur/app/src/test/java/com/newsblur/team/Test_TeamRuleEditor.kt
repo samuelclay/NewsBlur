@@ -140,6 +140,11 @@ class Test_TeamRuleEditor {
 
         override fun folders(): TeamFolderListing? = folders
 
+        // Test_TeamRuleEditor.kt: the team's channels as the Notifications tab read them, null while the server gave none.
+        var channelList: TeamChannelList? = null
+
+        override fun channels(): TeamChannelList? = channelList
+
         override fun ruleChangeSent() = Unit
 
         override fun ruleChangeAnswered(listing: NotifyListing?) {
@@ -480,5 +485,120 @@ class Test_TeamRuleEditor {
         val same = json("""{"notification_types": ["ios", "android"], "notification_filter": "focus", "notification_frequency": "hour_1"}""")
         assertNull(TeamRuleEditor.laidNotifications(current, same))
         assertNull(TeamRuleEditor.laidNotifications(TeamRuleEditor.FeedNotify(emptyList(), null, null), null))
+    }
+
+    // ===== Also post to (TeamChannels.kt) =====
+
+    // Test_TeamRuleEditor.kt: the team's channels, oldest first: Newsroom wall (31, a webhook), #courts-alerts (32,
+    // Slack, paused) and Wire (33, a webhook); and Courts posting to Newsroom wall.
+    private val channelList =
+        requireNotNull(
+            TeamChannelList.from(
+                json(
+                    """{"code": 1, "can_change": true, "channels": [
+                      {"channel_id": 31, "kind": "webhook", "name": "Newsroom wall", "status": "active", "rules": []},
+                      {"channel_id": 32, "kind": "slack", "name": "#courts-alerts", "status": "paused", "rules": []},
+                      {"channel_id": 33, "kind": "webhook", "name": "Wire", "status": "active", "rules": []}], "workspaces": []}""",
+                ).let { TeamApi.Answer(1, null, null, it) },
+            ),
+        )
+
+    private val postsToNewsroom =
+        """, "channel_ids": [31], "channels": [{"channel_id": 31, "name": "Newsroom wall", "kind": "webhook", "status": "active"}]"""
+    private val courtsPosting = courts.dropLast(1) + postsToNewsroom + "}"
+
+    @Test
+    fun test_also_post_to_sends_the_rules_whole_channel_list_none_as_one_empty_value_and_another_fields_save_sends_no_channels() =
+        runTest {
+            val saved = rules(courtsPosting).single()
+            assertEquals(
+                listOf("channel_ids" to "31", "channel_ids" to "33"),
+                TeamRuleEditor.ruleRequest(1, courtsPlace, saved, Fields(channelIds = listOf(31, 33)))?.params?.drop(2),
+            )
+            assertEquals(listOf("channel_ids" to ""), TeamRuleEditor.ruleRequest(1, courtsPlace, saved, Fields(channelIds = emptyList()))?.params?.drop(2))
+
+            val server = Server(NotifyListing.from(json(listing(courtsPosting))), folders)
+            server.channelList = channelList
+            server.answer = { listing(courtsPosting) }
+            val editor = editor(this, server)
+            // Test_TeamRuleEditor.kt: turning on Wire sends Newsroom wall too, in the list's order; a paused channel can be chosen.
+            editor.toggleChannelPost(courtsPlace, 33)
+            runCurrent()
+            assertEquals(listOf("channel_ids" to "31", "channel_ids" to "33"), server.params().drop(2))
+            editor.toggleChannelPost(courtsPlace, 32)
+            runCurrent()
+            assertEquals(listOf("channel_ids" to "31", "channel_ids" to "32"), server.params().drop(2))
+            // Test_TeamRuleEditor.kt: turning off the last one sends one empty value, never nothing, which keeps them.
+            editor.toggleChannelPost(courtsPlace, 31)
+            runCurrent()
+            assertEquals(listOf("channel_ids" to ""), server.params().drop(2))
+            // Test_TeamRuleEditor.kt: a save of another field leaves the rule's channels out.
+            editor.pickFrequency(courtsPlace, "hour_1")
+            runCurrent()
+            assertEquals(listOf("frequency" to "hour_1"), server.params().drop(2))
+        }
+
+    @Test
+    fun test_a_refused_channel_change_puts_the_chips_back_with_the_servers_words_under_also_post_to() =
+        runTest {
+            val server = Server(NotifyListing.from(json(listing(courtsPosting))), folders)
+            server.channelList = channelList
+            server.answer = { """{"code": -1, "reason": "channel_not_found", "message": "That channel wasn't found."}""" }
+            val editor = editor(this, server)
+            editor.toggleChannelPost(courtsPlace, 33)
+            assertEquals(listOf(31L, 33L), editor.postChips(courtsPlace)?.filter { it.on }?.map { it.channelId })
+            runCurrent()
+            assertEquals("That channel wasn't found.", editor.refusal(courtsPlace, "post")?.message)
+            assertNull(editor.refusal(courtsPlace, "channels"))
+            assertEquals(listOf(31L), editor.postChips(courtsPlace)?.filter { it.on }?.map { it.channelId })
+        }
+
+    @Test
+    fun test_with_no_channel_list_also_post_to_shows_only_the_rules_own_channels_so_they_can_be_taken_off() {
+        val server = Server(NotifyListing.from(json(listing(courtsPosting, port))), folders)
+        val editor = editor(CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), server)
+        val portPlace = Place(4, title = "Port and Shipping")
+        assertEquals(listOf(TeamChannelChip(31, "Newsroom wall", false, false, true)), editor.postChips(courtsPlace))
+        assertNull(editor.postChips(portPlace))
+        // Test_TeamRuleEditor.kt: with the list read, every channel shows, "Paused" on a paused one; none is the line.
+        server.channelList = channelList
+        assertEquals(listOf(31L to true, 32L to false, 33L to false), editor.postChips(courtsPlace)?.map { it.channelId to it.on })
+        assertTrue(editor.postChips(portPlace).orEmpty().single { it.channelId == 32L }.paused)
+        server.channelList = channelList.copy(channels = emptyList())
+        assertEquals(emptyList<TeamChannelChip>(), editor.postChips(portPlace))
+    }
+
+    @Test
+    fun test_a_rule_for_channels_alone_says_where_it_posts_never_sent_nowhere_and_one_that_also_posts_says_so() {
+        val alone = courtsPosting.replace(""""phone": true""", """"phone": false""")
+        val two =
+            courts.dropLast(1) +
+                """, "channel_ids": [31, 33], "channels": [{"channel_id": 31, "name": "Newsroom wall", "kind": "webhook", "status": "active"},
+                {"channel_id": 33, "name": "Wire", "kind": "webhook", "status": "active"}]}"""
+        fun said(rule: String) = TeamNotifyRules.ruleSentences(rules(rule).single()) { emptyList() }.map(::say)
+        assertEquals(
+            listOf("Only Focus stories.", "Posted only to the channel Newsroom wall, and sent to no teammate.", "Each story arrives as it comes."),
+            said(alone),
+        )
+        assertEquals(
+            listOf(
+                "Only Focus stories.",
+                "Sent to phones.",
+                "Also posted to the channels Newsroom wall and Wire.",
+                "Each story arrives as it comes.",
+                "For everyone who gets this folder.",
+            ),
+            said(two),
+        )
+        // Test_TeamRuleEditor.kt: with no way to a teammate and no channel, or from a server older than channels, as before.
+        assertEquals("Sent nowhere until a way to send it is chosen.", said(courts.replace(""""phone": true""", """"phone": false"""))[1])
+        val banner = TeamRuleEditor.bannerLine(requireNotNull(NotifyListing.from(json(listing(alone)))), null, listOf(3, 1), "Courts", words, { emptyList() }, fmt())
+        assertEquals("Posted only to the channel Newsroom wall, and sent to no teammate.", say(banner.sentences[1]))
+        assertEquals(2, banner.sentences.size)
+        val also = TeamRuleEditor.bannerLine(requireNotNull(NotifyListing.from(json(listing(two)))), null, listOf(3, 1), "Courts", words, { emptyList() }, fmt())
+        assertEquals(
+            listOf("For everyone who gets Courts.", "Also posted to the channels Newsroom wall and Wire."),
+            also.sentences.drop(1).map(::say),
+        )
     }
 }

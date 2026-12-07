@@ -155,6 +155,8 @@ class TeamDialogActivity : NbActivity() {
 
                 override fun folders(): TeamFolderListing? = pane.listing
 
+                override fun channels(): TeamChannelList? = notify.channels
+
                 override fun ruleChangeSent() = notify.ruleChangeSent()
 
                 override fun ruleChangeAnswered(listing: NotifyListing?) {

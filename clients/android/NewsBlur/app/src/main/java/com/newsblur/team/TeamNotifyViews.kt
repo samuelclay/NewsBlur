@@ -16,7 +16,8 @@ import java.util.TimeZone
 /**
  * TeamNotifyViews.kt: draws the team dialog's Notifications tab (TeamDialogActivity.kt) from what TeamNotifySource.kt
  * holds, in the words and colours TeamNotifyRules.kt decides: the test sheet when it is open, the callout, the checkup
- * by folder or by channel with what a teammate's line opens, the legend, the rules (read only) and the limits. On a
+ * by folder or by channel with what a teammate's line opens, the legend, the rules (read only), the team's channels
+ * (TeamChannelViews.kt, read only) and the limits. On a
  * phone the checkup by folder is a card for each rule with a line for each teammate, and by channel a card for each
  * teammate with a line for each channel, where the web draws a grid: the same lists Coverage draws on a phone
  * (TeamCoverageViews.kt). Colours are the theme's (design/AiClassifierPalette.kt), so every theme gets its own.
@@ -81,12 +82,14 @@ class TeamNotifyViews(
         renderCallout(content, checkup, columns)
         renderCheckup(content, checkup, columns)
         renderRules(content, listing)
+        // TeamNotifyViews.kt: the team's channels between the rules and the limits, only once the server gave the list.
+        source.channels?.let { TeamChannelViews(activity, this).render(content, it) }
         renderLimits(content, listing)
     }
 
     // ===== Marks =====
 
-    private fun toneColor(tone: Tone): Int =
+    internal fun toneColor(tone: Tone): Int =
         when (tone) {
             Tone.GOOD -> colors.matchText
             Tone.WAIT -> colors.warningText
@@ -95,7 +98,7 @@ class TeamNotifyViews(
         }
 
     /** A state's mark: a check, a clock, a cross, a circle crossed out for a teammate's own choice, a dash for nothing. */
-    private fun mark(tone: Tone): View =
+    internal fun mark(tone: Tone): View =
         when (tone) {
             Tone.GOOD -> views.glyph(R.drawable.ic_check, toneColor(tone), 16)
             Tone.WAIT, Tone.SENDING -> views.glyph(R.drawable.ic_history, toneColor(tone), 16)

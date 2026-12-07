@@ -38,6 +38,9 @@ class TeamRuleEditorSource(
 
         fun folders(): TeamFolderListing?
 
+        /** The team's channels the Notifications tab read (TeamNotifySource.channels), null while the server gave none. */
+        fun channels(): TeamChannelList? = null
+
         /** A rule change went out, then answered with the listing, or null when refused (TeamNotifySource.kt). */
         fun ruleChangeSent()
 
@@ -204,6 +207,26 @@ class TeamRuleEditorSource(
                 else -> return
             }
         save(place, fields, "channels")
+    }
+
+    /**
+     * A chip of "Also post to": the rule's whole channel list with that channel turned on or off goes out, so a
+     * refusal shows under "Also post to" (row "post") and the chips go back to what was saved.
+     */
+    fun toggleChannelPost(
+        place: Place,
+        channelId: Long,
+    ) {
+        val rule = savedRule(place) ?: return
+        if (place.key in busy) return
+        val ids = TeamChannelRules.toggledChannelIds(rule.channelIds.orEmpty(), rule.postsTo, host.channels(), channelId)
+        save(place, Fields(channelIds = ids), "post")
+    }
+
+    /** What "Also post to" draws for a place, null for no row (TeamChannelRules.postRow). */
+    fun postChips(place: Place): List<TeamChannelChip>? {
+        val shown = shown(place) ?: return null
+        return TeamChannelRules.postRow(shown.channelIds, savedRule(place)?.postsTo.orEmpty(), host.channels())
     }
 
     fun pickRequired(

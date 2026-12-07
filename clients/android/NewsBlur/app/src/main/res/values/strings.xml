@@ -4023,4 +4023,162 @@ people together to talk about the world.</string>
     <string name="team_yours_device_unknown">The system didn\'t say whether notifications from NewsBlur are allowed here.</string>
     <string name="team_yours_allow">Allow notifications</string>
     <string name="team_yours_open_settings">Open Settings</string>
+    <!-- The team's channels in the Notifications tab (team/TeamChannels.kt, TeamChannelViews.kt). -->
+    <string name="team_channels_title">Channels</string>
+    <!-- %1$s is a Slack workspace's name in Slack. -->
+    <string name="team_channels_workspace">%1$s Slack</string>
+    <string name="team_channels_in_workspace">in the %1$s Slack</string>
+    <!-- %1$s is a username, %2$s a time today or a day. -->
+    <string name="team_channels_added_today">Added by %1$s today at %2$s.</string>
+    <string name="team_channels_added_on">Added by %1$s on %2$s.</string>
+    <string name="team_channels_added_left_today">Added by %1$s, who has left the team, today at %2$s.</string>
+    <string name="team_channels_added_left_on">Added by %1$s, who has left the team, on %2$s.</string>
+    <string name="team_channels_added_former_today">Added by a former teammate today at %1$s.</string>
+    <string name="team_channels_added_former_on">Added by a former teammate on %1$s.</string>
+    <string name="team_channels_connected_today">Connected by %1$s today at %2$s.</string>
+    <string name="team_channels_connected_on">Connected by %1$s on %2$s.</string>
+    <string name="team_channels_connected_left_today">Connected by %1$s, who has left the team, today at %2$s.</string>
+    <string name="team_channels_connected_left_on">Connected by %1$s, who has left the team, on %2$s.</string>
+    <string name="team_channels_connected_former_today">Connected by a former teammate today at %1$s.</string>
+    <string name="team_channels_connected_former_on">Connected by a former teammate on %1$s.</string>
+    <string name="team_channels_removed_today">NewsBlur was removed from this Slack today at %1$s.</string>
+    <string name="team_channels_removed_on">NewsBlur was removed from this Slack on %1$s.</string>
+    <string name="team_channels_removed">NewsBlur was removed from this Slack.</string>
+    <string name="team_channels_reconnect_slack">Reconnect Slack to post to its channels again.</string>
+    <!-- %1$s is the folders and sites posting to a channel, joined as a list. -->
+    <string name="team_channels_posts_from">Posts from %1$s.</string>
+    <plurals name="team_channels_places_hidden">
+        <item quantity="one">%1$s place you don\'t get</item>
+        <item quantity="other">%1$s places you don\'t get</item>
+    </plurals>
+    <string name="team_channels_no_folder">No folder posts here yet.</string>
+    <string name="team_channels_paused_today">Paused today at %1$s.</string>
+    <string name="team_channels_paused_on">Paused on %1$s.</string>
+    <string name="team_channels_paused">Paused.</string>
+    <string name="team_channels_failing_since">Failing since %1$s. NewsBlur keeps trying.</string>
+    <string name="team_channels_failing">Failing. NewsBlur keeps trying.</string>
+    <string name="team_channels_working_today">Working. Last post went through today at %1$s.</string>
+    <string name="team_channels_working_on">Working. Last post went through on %1$s.</string>
+    <string name="team_channels_working">Working.</string>
+    <string name="team_channels_nothing_yet">Nothing posted yet.</string>
+    <string name="team_channels_last_test_failed">The last test post didn\'t go through.</string>
+    <string name="team_channels_last_connected_failed">The first post after it was picked didn\'t go through.</string>
+    <string name="team_channels_last_story_failed">The last story post didn\'t go through.</string>
+    <!-- %1$s is an HTTP status, such as 404. -->
+    <string name="team_channels_outcome_status">The address refused it with status %1$s.</string>
+    <string name="team_channels_outcome_accepted_slack">Slack took it.</string>
+    <string name="team_channels_outcome_accepted">The address took it.</string>
+    <string name="team_channels_outcome_gone">The address answered that it is gone.</string>
+    <string name="team_channels_outcome_unreachable_slack">Slack didn\'t answer. NewsBlur tries again.</string>
+    <string name="team_channels_outcome_unreachable">The address couldn\'t be reached, or answered with an error. NewsBlur tries again.</string>
+    <string name="team_channels_outcome_redirect">The address answered with a redirect, which NewsBlur never follows.</string>
+    <string name="team_channels_outcome_error">Sending it failed.</string>
+    <string name="team_channels_outcome_too_large">The post was too large to send, even cut down. That story was skipped.</string>
+    <string name="team_channels_outcome_unreadable_slack">NewsBlur can no longer read its Slack connection. Reconnect Slack.</string>
+    <string name="team_channels_outcome_unreadable">NewsBlur can no longer read this webhook\'s address. Give it its address again with Reconnect.</string>
+    <string name="team_channels_outcome_rejected">Slack refused that story\'s post, so the story was skipped. The channel keeps working.</string>
+    <string name="team_channels_outcome_rate_limited">Slack asked NewsBlur to wait, so posts to it wait a moment.</string>
+    <string name="team_channels_outcome_slack_error">Slack answered with an error. NewsBlur tries again.</string>
+    <string name="team_channels_outcome_unknown">It didn\'t go through.</string>
+    <!-- Why a channel is paused; %1$s is the channel's name, or for restricted_workspace the workspace's then %2$s the channel's. -->
+    <string name="team_channels_paused_gone">Its address answered that it is gone. Give it a new address with Reconnect.</string>
+    <string name="team_channels_paused_failing">Every post to it failed for 3 days. Press Try again once it works.</string>
+    <string name="team_channels_paused_not_in_channel">NewsBlur was removed from the private channel %1$s. Invite @NewsBlur back in Slack, then press Try again.</string>
+    <string name="team_channels_paused_missing">Slack can\'t find %1$s any more. If it\'s private, invite @NewsBlur back, then press Try again.</string>
+    <string name="team_channels_paused_archived">Slack says %1$s was archived. Unarchive it in Slack, then press Try again.</string>
+    <string name="team_channels_paused_restricted_workspace">The %1$s Slack doesn\'t let apps post in %2$s. Pick another channel, or ask your Slack admin.</string>
+    <string name="team_channels_paused_restricted">Slack doesn\'t let apps post in %1$s. Pick another channel, or ask your Slack admin.</string>
+    <string name="team_channels_paused_missing_scope">Slack didn\'t give NewsBlur the permissions it needs. Reconnect Slack, or ask your Slack admin.</string>
+    <string name="team_channels_paused_revoked_workspace">NewsBlur was removed from the %1$s Slack. Reconnect Slack to post here again.</string>
+    <string name="team_channels_paused_revoked">NewsBlur was removed from this Slack. Reconnect Slack to post here again.</string>
+    <string name="team_channels_paused_unknown">Press Try again to post here again.</string>
+    <!-- %1$s is how many channels are paused, %2$s their names joined as a list. -->
+    <plurals name="team_channels_paused_notice">
+        <item quantity="one">%2$s is paused and gets no posts until someone mends it. Its row says how.</item>
+        <item quantity="other">%2$s are paused and get no posts until someone mends them. Their rows say how.</item>
+    </plurals>
+    <string name="team_channels_empty">No channels yet. Connect a webhook or a Slack channel, and a folder\'s team notifications can post their stories there.</string>
+    <string name="team_channels_empty_ended">No channels.</string>
+    <string name="team_channels_plan_ended">The team\'s plan has ended, so channels can only be removed until it is renewed.</string>
+    <string name="team_channels_on_web">Channels are connected, tested and removed on the web, where anyone on the team can manage them.</string>
+    <string name="team_channels_manage_on_web">Manage channels on the web</string>
+    <string name="team_channels_private">Private</string>
+    <string name="team_channels_kind_slack">Slack</string>
+    <string name="team_channels_kind_webhook">Webhook</string>
+    <!-- A rule's Also post to in the rule editor, and where a rule posts in its sentences. -->
+    <string name="team_rule_post">Also post to</string>
+    <string name="team_rule_post_hint">A story is posted once to each channel, however many teammates get it. Posts follow How often.</string>
+    <string name="team_rule_post_paused">Paused</string>
+    <string name="team_rule_post_none">No channel is connected yet. Channels are added on the web, in the team\'s Notifications tab.</string>
+    <string name="team_rule_channels_only">No teammate gets them. They only post to the channels chosen below.</string>
+    <!-- %1$s is how many channels, %2$s their names joined as a list. -->
+    <plurals name="team_notify_rule_posted_only">
+        <item quantity="one">Posted only to the channel %2$s, and sent to no teammate.</item>
+        <item quantity="other">Posted only to the channels %2$s, and sent to no teammate.</item>
+    </plurals>
+    <plurals name="team_notify_rule_also_posted">
+        <item quantity="one">Also posted to the channel %2$s.</item>
+        <item quantity="other">Also posted to the channels %2$s.</item>
+    </plurals>
+    <string name="team_notify_limit_channel_hourly">Posts to each channel, an hour</string>
+    <string name="team_notify_limit_channel_fetch">Posts to each channel each time a site is checked</string>
+    <string name="team_notify_limit_channel_hourly_hint">The rest of that hour come in the channel\'s summary when the hour ends.</string>
+    <string name="team_notify_limit_channel_fetch_hint">The rest come in the channel\'s summary when the hour ends.</string>
+    <!-- The team's channels in Activity; %1$s is who did it, %2$s the channel's name. -->
+    <string name="team_activity_channel_added_webhook">%1$s added the webhook %2$s</string>
+    <string name="team_activity_channel_added_slack">%1$s added %2$s in Slack</string>
+    <string name="team_activity_channel_renamed">%1$s renamed the channel %2$s to %3$s</string>
+    <string name="team_activity_channel_renamed_unnamed">%1$s renamed the channel %2$s</string>
+    <string name="team_activity_channel_reconnected">%1$s gave %2$s a new address</string>
+    <string name="team_activity_channel_secret_rolled">%1$s made a new signing secret for %2$s</string>
+    <string name="team_activity_channel_test_sent">%1$s sent a test post to %2$s</string>
+    <string name="team_activity_channel_resumed">%1$s turned posts to %2$s back on</string>
+    <!-- %3$s is the folders and sites that posted there, %4$s those whose notifications went with it. -->
+    <string name="team_activity_channel_removed_webhook_went">%1$s removed the webhook %2$s. %3$s stopped posting there, and the notifications for %4$s went with it.</string>
+    <string name="team_activity_channel_removed_webhook_stopped">%1$s removed the webhook %2$s. %3$s stopped posting there.</string>
+    <string name="team_activity_channel_removed_webhook">%1$s removed the webhook %2$s</string>
+    <string name="team_activity_channel_removed_slack_went">%1$s removed %2$s in Slack. %3$s stopped posting there, and the notifications for %4$s went with it.</string>
+    <string name="team_activity_channel_removed_slack_stopped">%1$s removed %2$s in Slack. %3$s stopped posting there.</string>
+    <string name="team_activity_channel_removed_slack">%1$s removed %2$s in Slack</string>
+    <!-- A channel NewsBlur paused; %1$s is the channel's name. -->
+    <string name="team_activity_channel_broken_gone">Posts to %1$s were paused because its address answered that it is gone</string>
+    <string name="team_activity_channel_broken_not_in_channel">Posts to %1$s were paused because NewsBlur was removed from the private channel in Slack</string>
+    <string name="team_activity_channel_broken_missing">Posts to %1$s were paused because Slack can\'t find the channel any more</string>
+    <string name="team_activity_channel_broken_archived">Posts to %1$s were paused because the channel was archived in Slack</string>
+    <string name="team_activity_channel_broken_restricted">Posts to %1$s were paused because Slack doesn\'t let apps post there</string>
+    <string name="team_activity_channel_broken_missing_scope">Posts to %1$s were paused until someone reconnects Slack</string>
+    <!-- %1$s is how many days, %2$s the channel's name. -->
+    <plurals name="team_activity_channel_broken_failing">
+        <item quantity="one">Posts to %2$s were paused after every post to it failed for %1$s day</item>
+        <item quantity="other">Posts to %2$s were paused after every post to it failed for %1$s days</item>
+    </plurals>
+    <!-- A team's Slack workspaces in Activity; %2$s is the workspace's name in Slack. -->
+    <string name="team_activity_slack_connected">%1$s connected the %2$s Slack</string>
+    <string name="team_activity_slack_reconnected">%1$s reconnected the %2$s Slack</string>
+    <string name="team_activity_slack_disconnected">%1$s disconnected the %2$s Slack</string>
+    <!-- %1$s is how many channels, %2$s who, %3$s the workspace, %4$s its channels, %5$s the folders and sites that posted
+    there, %6$s those whose notifications went with them. -->
+    <plurals name="team_activity_slack_disconnected_channels">
+        <item quantity="one">%2$s disconnected the %3$s Slack and its channel %4$s</item>
+        <item quantity="other">%2$s disconnected the %3$s Slack and its channels %4$s</item>
+    </plurals>
+    <plurals name="team_activity_slack_disconnected_stopped">
+        <item quantity="one">%2$s disconnected the %3$s Slack and its channel %4$s. %5$s stopped posting there.</item>
+        <item quantity="other">%2$s disconnected the %3$s Slack and its channels %4$s. %5$s stopped posting there.</item>
+    </plurals>
+    <plurals name="team_activity_slack_disconnected_went">
+        <item quantity="one">%2$s disconnected the %3$s Slack and its channel %4$s. %5$s stopped posting there, and the notifications for %6$s went with it.</item>
+        <item quantity="other">%2$s disconnected the %3$s Slack and its channels %4$s. %5$s stopped posting there, and the notifications for %6$s went with it.</item>
+    </plurals>
+    <string name="team_activity_slack_removed">NewsBlur was removed from the %1$s Slack</string>
+    <string name="team_activity_slack_removed_paused">NewsBlur was removed from the %1$s Slack, so posts to %2$s were paused</string>
+    <!-- After a rule's Activity entry; %1$s is the names of its team channels, joined as a list. -->
+    <string name="team_activity_notify_also_post">They also post to %1$s.</string>
+    <string name="team_activity_notify_now_also_post">They now also post to %1$s.</string>
+    <string name="team_activity_notify_no_longer_post">They no longer post to %1$s.</string>
+    <!-- An Activity entry's own words given their full stop, when sentences follow it; %1$s is the entry. -->
+    <string name="team_activity_sentence_ended">%1$s.</string>
+    <!-- Words for an entry missing a channel's or a workspace's name ("the team's Slack"). -->
+    <string name="team_activity_a_channel">a channel</string>
+    <string name="team_activity_the_teams">team\'s</string>
 </resources>

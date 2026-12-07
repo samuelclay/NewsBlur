@@ -97,6 +97,14 @@ class Test_TeamActivityText {
     // sentence in TeamActivityText.kt.
     private val serverActions =
         listOf(
+            "channel_added",
+            "channel_broken",
+            "channel_reconnected",
+            "channel_removed",
+            "channel_renamed",
+            "channel_resumed",
+            "channel_secret_rolled",
+            "channel_test_sent",
             "comp_ended",
             "comp_started",
             "coverage_stale_days_changed",
@@ -140,6 +148,10 @@ class Test_TeamActivityText {
             "sites_marked_read",
             "sites_marked_unread",
             "sites_read_undone",
+            "slack_connected",
+            "slack_disconnected",
+            "slack_reconnected",
+            "slack_removed",
             "stories_marked_read",
             "team_activated",
             "team_created",
@@ -313,6 +325,81 @@ class Test_TeamActivityText {
                 actor = "devon",
                 actorId = 24,
             ),
+        )
+    }
+
+    // Test_TeamActivityText.kt: the team's channels and Slack workspaces (contract section 10, "Activity entries"), and
+    // the rule entries whose channels changed, as iOS words them: each from only the keys it carries, names joined with
+    // "and", the entry's own sentence ended before "They also post to", and never an address, even one sent by mistake.
+    @Test
+    fun test_each_channel_entry_reads_as_the_webs_sentence_from_only_the_keys_it_carries_never_an_address() {
+        val wall = """"channel_id": 31, "name": "Newsroom wall", "kind": "webhook", "address": "https://hooks.example.com/abc""""
+        val alerts = """"channel_id": 32, "name": "#courts-alerts", "kind": "slack", "workspace_id": 4"""
+        val places =
+            """"places": [{"rule_id": 12, "folder_id": 31, "folder_path": ["Courts"], "rule_deleted": false},
+            {"rule_id": 15, "feed_id": 4512, "feed_title": "Transit", "rule_deleted": true}, {"rule_id": 16, "folder_id": 1, "folder_path": []}]"""
+        val workspace = """"workspace_id": 4, "name": "Harbor Dispatch""""
+        val lines =
+            listOf(
+                "maya added the webhook Newsroom wall" to said("channel_added", "{$wall}"),
+                "maya added #courts-alerts in Slack" to said("channel_added", "{$alerts}"),
+                "maya renamed the channel Newsroom wall to Wall" to said("channel_renamed", """{"channel_id": 31, "name": "Wall", "old_name": "Newsroom wall"}"""),
+                "maya renamed the channel Wall" to said("channel_renamed", """{"channel_id": 31, "name": "Wall"}"""),
+                "maya gave Newsroom wall a new address" to said("channel_reconnected", "{$wall}"),
+                "maya made a new signing secret for Newsroom wall" to said("channel_secret_rolled", "{$wall}"),
+                "maya sent a test post to #courts-alerts" to said("channel_test_sent", "{$alerts}"),
+                "devon turned posts to Newsroom wall back on" to said("channel_resumed", "{$wall}", actor = "devon", actorId = 24),
+                "maya removed the webhook Newsroom wall. Courts, Transit, and the team's top level folder stopped posting there, " +
+                    "and the notifications for Transit went with it." to said("channel_removed", "{$wall, $places}"),
+                "maya removed #courts-alerts in Slack. Courts stopped posting there." to
+                    said("channel_removed", """{$alerts, "places": [{"rule_id": 12, "folder_id": 31, "folder_path": ["Courts"], "rule_deleted": false}]}"""),
+                "maya removed the webhook Newsroom wall" to said("channel_removed", "{$wall, \"places\": []}"),
+                "Posts to Newsroom wall were paused because its address answered that it is gone" to
+                    said("channel_broken", """{$wall, "reason": "gone"}""", actor = null, actorId = null),
+                "Posts to Newsroom wall were paused after every post to it failed for 3 days" to
+                    said("channel_broken", """{$wall, "reason": "failing", "days": 3}""", actor = null, actorId = null),
+                "Posts to Newsroom wall were paused after every post to it failed for 1 day" to
+                    said("channel_broken", """{$wall, "reason": "failing", "days": 1}""", actor = null, actorId = null),
+                "Posts to #courts-alerts were paused because NewsBlur was removed from the private channel in Slack" to
+                    said("channel_broken", """{$alerts, "reason": "not_in_channel"}""", actor = null, actorId = null),
+                "Posts to #courts-alerts were paused because Slack can't find the channel any more" to
+                    said("channel_broken", """{$alerts, "reason": "missing"}""", actor = null, actorId = null),
+                "Posts to #courts-alerts were paused because the channel was archived in Slack" to
+                    said("channel_broken", """{$alerts, "reason": "archived"}""", actor = null, actorId = null),
+                "Posts to #courts-alerts were paused because Slack doesn't let apps post there" to
+                    said("channel_broken", """{$alerts, "reason": "restricted"}""", actor = null, actorId = null),
+                "Posts to #courts-alerts were paused until someone reconnects Slack" to
+                    said("channel_broken", """{$alerts, "reason": "missing_scope"}""", actor = null, actorId = null),
+                "maya connected the Harbor Dispatch Slack" to said("slack_connected", "{$workspace}"),
+                "devon reconnected the Harbor Dispatch Slack" to said("slack_reconnected", "{$workspace}", actor = "devon", actorId = 24),
+                "maya disconnected the Harbor Dispatch Slack" to said("slack_disconnected", "{$workspace}"),
+                "maya disconnected the Harbor Dispatch Slack and its channel #courts-alerts" to
+                    said("slack_disconnected", """{$workspace, "channels": ["#courts-alerts"], "places": []}"""),
+                "maya disconnected the Harbor Dispatch Slack and its channels #courts-alerts and #transit-desk. Courts, Transit, and the " +
+                    "team's top level folder stopped posting there, and the notifications for Transit went with it." to
+                    said("slack_disconnected", """{$workspace, "channels": ["#courts-alerts", "#transit-desk"], $places}"""),
+                "NewsBlur was removed from the Harbor Dispatch Slack, so posts to #courts-alerts and #transit-desk were paused" to
+                    said("slack_removed", """{$workspace, "channels": ["#courts-alerts", "#transit-desk"]}""", actor = null, actorId = null),
+                "NewsBlur was removed from the Harbor Dispatch Slack" to said("slack_removed", "{$workspace}", actor = null, actorId = null),
+            )
+        for ((expected, actual) in lines) assertEquals(expected, actual)
+        assertTrue(lines.none { (_, line) -> line.contains("example.com") })
+
+        val courts = """"folder_id": 31, "folder_path": ["Courts"], "rule_id": 12"""
+        assertEquals(
+            "maya turned on notifications for Focus stories in Courts. They also post to Newsroom wall and #courts-alerts.",
+            said("notification_rule_created", """{$courts, "trigger": "focus", "channel_ids": [31, 32], "channels_added": ["Newsroom wall", "#courts-alerts"]}"""),
+        )
+        assertEquals(
+            "maya changed how the notifications for Courts are sent. They now also post to #courts-alerts. They no longer post to Newsroom wall.",
+            said(
+                "notification_rule_changed",
+                """{$courts, "changes": {"channel_ids": [[31], [32]]}, "channels_added": ["#courts-alerts"], "channels_removed": ["Newsroom wall"]}""",
+            ),
+        )
+        assertEquals(
+            "maya changed the notifications for Courts to every new story",
+            said("notification_rule_changed", """{$courts, "changes": {"trigger": ["focus", "every"]}}"""),
         )
     }
 

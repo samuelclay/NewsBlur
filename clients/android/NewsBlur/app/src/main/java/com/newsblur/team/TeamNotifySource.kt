@@ -56,8 +56,16 @@ class TeamNotifySource(
     var readAt: Long? = null
         private set
 
+    /**
+     * The team's channels (GET /team/channels, TeamChannels.kt), read with the tab on their own: the tab never waits on
+     * them, and an answer that isn't the list (channels_unavailable, a refusal, no answer) leaves none and no error.
+     */
+    var channels: TeamChannelList? = null
+        private set
+
     private var team: Pair<Long, String>? = null
     private var readJob: Job? = null
+    private var channelJob: Job? = null
 
     // TeamNotifySource.kt: a read of the listing sent before a limit change, or while one is out, would draw the limits
     // from before it; such a read keeps its rules and leaves the limits as they are.
@@ -161,9 +169,11 @@ class TeamNotifySource(
         team = now
         if (first) return false
         readJob?.cancel()
+        channelJob?.cancel()
         pollJob?.cancel()
         listing = null
         checkup = null
+        channels = null
         error = null
         loading = false
         readAt = null
@@ -177,9 +187,13 @@ class TeamNotifySource(
         return true
     }
 
-    /** Reads the listing and the checkup together, as the web does when the tab is shown and on a refresh. */
+    /**
+     * Reads the listing and the checkup together, as the web does when the tab is shown and on a refresh, and the
+     * team's channels beside them (readChannels).
+     */
     fun load() {
         val teamId = host.teamId() ?: return
+        readChannels(teamId)
         readJob?.cancel()
         loading = true
         val changesBefore = limitChanges
@@ -215,6 +229,18 @@ class TeamNotifySource(
             }
     }
 
+    // TeamNotifySource.kt: the channel list in a job of its own, so the listing and checkup are drawn whenever it
+    // answers, or if it never does. Each answer stands as the server gave it: anything but the list draws no group.
+    private fun readChannels(teamId: Long) {
+        channelJob?.cancel()
+        channelJob =
+            scope.launch {
+                val answer = host.send(TeamChannelRules.listRequest(teamId))
+                channels = TeamChannelList.from(answer)
+                host.changed()
+            }
+    }
+
     // ===== The owner's limits =====
 
     /** What the owner typed in a limit's field and hasn't saved, by the limit's name. */
@@ -235,7 +261,7 @@ class TeamNotifySource(
     /**
      * Saves what the owner typed in a limit's field once they are done with it: a whole number other than the value
      * in force is sent; anything else puts the field back. Only the owner of an active team sends (can_set_limits),
-     * and only the three limits that act now. False when nothing is sent.
+     * and only a limit drawn (TeamNotifyRules.SHOWN_LIMITS). False when nothing is sent.
      */
     fun commitLimit(name: String): Boolean {
         val text = drafts[name] ?: return false

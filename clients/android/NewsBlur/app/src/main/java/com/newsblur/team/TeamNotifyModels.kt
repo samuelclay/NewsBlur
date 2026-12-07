@@ -54,9 +54,19 @@ data class NotifyRule(
     @SerializedName("changed_date") val changedDate: String? = null,
     // TeamNotifyModels.kt: the asker's own choice on the rule, null when nothing is off (the listing only).
     @SerializedName("choice") val choice: NotifyChoice? = null,
+    // TeamNotifyModels.kt: the team channels the rule also posts to (contract section 8, C4), in the order of GET
+    // /team/channels, and the same channels by name, kind and status; null from a server older than team channels.
+    @SerializedName("channel_ids") val channelIds: List<Long>? = null,
+    @SerializedName("channels") val channels: List<NotifyRuleChannel>? = null,
 ) {
     /** Whether the asker turned the rule or one of its channels off for themselves. */
     val hasOwnChoice: Boolean get() = choice?.let { it.off || it.phoneOff || it.browserOff || it.emailOff } == true
+
+    /** Whether the rule sends to teammates at all: on a phone, a browser or by email. */
+    val sendsToTeammates: Boolean get() = phone || browser || email
+
+    /** The rule's team channels by name, kind and status, each with an id. */
+    val postsTo: List<NotifyRuleChannel> get() = channels.orEmpty().filter { it.channelId > 0 }
 
     /** Whether the rule sends on a channel: phone, browser or email. */
     fun sends(channel: String): Boolean =
@@ -66,6 +76,18 @@ data class NotifyRule(
             TeamNotifyRules.EMAIL -> email
             else -> false
         }
+}
+
+/** A team channel as a rule of the listing names it (contract section 8): never its address. */
+data class NotifyRuleChannel(
+    @SerializedName("channel_id") val channelId: Long = 0,
+    @SerializedName("name") val name: String? = null,
+    // TeamNotifyModels.kt: "webhook" or "slack".
+    @SerializedName("kind") val kind: String? = null,
+    // TeamNotifyModels.kt: "active" or "paused".
+    @SerializedName("status") val status: String? = null,
+) {
+    val paused: Boolean get() = status == "paused"
 }
 
 data class NotifyChoice(
@@ -230,8 +252,8 @@ data class NotifyTest(
     }
 }
 
-/** TeamNotifyModels.kt: an answer read into its model, or null when it can't be. */
-private object TeamNotifyJson {
+/** TeamNotifyModels.kt: an answer read into its model, or null when it can't be (TeamChannels.kt reads with it too). */
+internal object TeamNotifyJson {
     fun <T> read(
         body: JsonObject,
         type: Class<T>,

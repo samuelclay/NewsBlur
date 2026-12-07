@@ -25,9 +25,10 @@ object TeamNotifyRules {
     // TeamNotifyRules.kt: a rule's channels, in the order the checkup draws them.
     val CHANNELS = listOf(PHONE, BROWSER, EMAIL)
 
-    // TeamNotifyRules.kt: the limits that act now (apps/team/notify_rules.py LIMITS). The two channel limits the listing
-    // also carries come with team channels and are not drawn until then.
-    val SHOWN_LIMITS = listOf("notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit")
+    // TeamNotifyRules.kt: the team's limits in the order the server and the web list them (apps/team/notify_rules.py
+    // LIMITS): the three for teammates, then the two for the team's channels (contract section 10).
+    val SHOWN_LIMITS =
+        listOf("notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit", "channel_hourly_limit", "channel_fetch_limit")
 
     // TeamNotifyRules.kt: a push with no acknowledgement this long after it was sent is "not received", and so is a
     // delivery still waiting to go this long after the test was made (contract section 4). The results are read again
@@ -461,20 +462,28 @@ object TeamNotifyRules {
         }
         val sentences = mutableListOf<Sentence>()
         sentences += Sentence(text = if (rule.trigger == "focus") R.string.team_notify_rule_focus else R.string.team_notify_rule_every)
+        // TeamNotifyRules.kt: a rule that sends to no teammate and posts to a team channel is a rule for channels alone
+        // (contract section 8), never one sent nowhere, and who it is for says nothing of it.
+        val channelsOnly = !rule.sendsToTeammates && rule.postsTo.isNotEmpty()
         sentences +=
-            Sentence(
-                text =
-                    when (Triple(rule.phone, rule.browser, rule.email)) {
-                        Triple(true, false, false) -> R.string.team_notify_rule_sent_phone
-                        Triple(false, true, false) -> R.string.team_notify_rule_sent_browser
-                        Triple(false, false, true) -> R.string.team_notify_rule_sent_email
-                        Triple(true, true, false) -> R.string.team_notify_rule_sent_phone_browser
-                        Triple(true, false, true) -> R.string.team_notify_rule_sent_phone_email
-                        Triple(false, true, true) -> R.string.team_notify_rule_sent_browser_email
-                        Triple(true, true, true) -> R.string.team_notify_rule_sent_all
-                        else -> R.string.team_notify_rule_sent_nowhere
-                    },
-            )
+            if (channelsOnly) {
+                postedOnlySentence(rule)
+            } else {
+                Sentence(
+                    text =
+                        when (Triple(rule.phone, rule.browser, rule.email)) {
+                            Triple(true, false, false) -> R.string.team_notify_rule_sent_phone
+                            Triple(false, true, false) -> R.string.team_notify_rule_sent_browser
+                            Triple(false, false, true) -> R.string.team_notify_rule_sent_email
+                            Triple(true, true, false) -> R.string.team_notify_rule_sent_phone_browser
+                            Triple(true, false, true) -> R.string.team_notify_rule_sent_phone_email
+                            Triple(false, true, true) -> R.string.team_notify_rule_sent_browser_email
+                            Triple(true, true, true) -> R.string.team_notify_rule_sent_all
+                            else -> R.string.team_notify_rule_sent_nowhere
+                        },
+                )
+            }
+        if (rule.sendsToTeammates) alsoPostedSentence(rule)?.let { sentences += it }
         sentences +=
             Sentence(
                 text =
@@ -486,6 +495,7 @@ object TeamNotifyRules {
                         else -> R.string.team_notify_rule_immediately
                     },
             )
+        if (channelsOnly) return sentences
         sentences +=
             when (rule.audience) {
                 "chosen" -> {
@@ -501,6 +511,27 @@ object TeamNotifyRules {
             }
         return sentences
     }
+
+    /**
+     * "Posted only to the channel Newsroom wall, and sent to no teammate." for a rule for channels alone, by the names
+     * the listing gives its channels (team_notifications.js rule_sentences).
+     */
+    fun postedOnlySentence(rule: NotifyRule): Sentence = channelsSentence(R.plurals.team_notify_rule_posted_only, rule)
+
+    private fun channelsSentence(
+        plural: Int,
+        rule: NotifyRule,
+    ): Sentence {
+        val names = rule.postsTo.map { it.name.orEmpty() }
+        return Sentence(plural = plural, quantity = names.size, args = listOf(Arg.Number(names.size), Arg.Names(names)))
+    }
+
+    /**
+     * "Also posted to the channels Newsroom wall and #courts-alerts." for a rule that sends to teammates too, or null for
+     * one that posts to no channel (team_notifications.js channels_sentence).
+     */
+    fun alsoPostedSentence(rule: NotifyRule): Sentence? =
+        if (rule.postsTo.isEmpty()) null else channelsSentence(R.plurals.team_notify_rule_also_posted, rule)
 
     /** Where a rule's place sits: the folder holding an inner folder, or the team folders holding a site, as far as their titles are known. */
     fun ruleWhere(
@@ -567,7 +598,7 @@ object TeamNotifyRules {
         val atDefault: Boolean get() = value == defaultValue
     }
 
-    /** The limits drawn, each with its value, NewsBlur's default and its range: the three that act now, never the channel limits. */
+    /** The limits drawn, each with its value, NewsBlur's default and its range: each of the five the listing carries. */
     fun limitRows(listing: NotifyListing?): List<LimitRow> =
         SHOWN_LIMITS.mapNotNull { name ->
             val limit = listing?.limits?.get(name) ?: return@mapNotNull null
@@ -579,6 +610,8 @@ object TeamNotifyRules {
         when (name) {
             "notify_fetch_limit" -> R.string.team_notify_limit_fetch
             "source_hourly_limit" -> R.string.team_notify_limit_source
+            "channel_hourly_limit" -> R.string.team_notify_limit_channel_hourly
+            "channel_fetch_limit" -> R.string.team_notify_limit_channel_fetch
             else -> R.string.team_notify_limit_hourly
         }
 
@@ -593,6 +626,8 @@ object TeamNotifyRules {
             when (row.name) {
                 "notify_hourly_limit" -> R.string.team_notify_limit_hourly_hint
                 "source_hourly_limit" -> R.string.team_notify_limit_source_hint
+                "channel_hourly_limit" -> R.string.team_notify_limit_channel_hourly_hint
+                "channel_fetch_limit" -> R.string.team_notify_limit_channel_fetch_hint
                 else -> return range
             }
         return Sentence(text = about, following = listOf(range))

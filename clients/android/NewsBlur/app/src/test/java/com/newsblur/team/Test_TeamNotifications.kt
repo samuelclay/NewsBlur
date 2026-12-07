@@ -24,11 +24,15 @@ import java.util.TimeZone
 // in the callout; the callout names someone the rule doesn't reach by their own choice, or says a reason twice; a member
 // is shown another teammate's devices, or the owner isn't shown them; an unknown state, reason, cell, outcome or
 // platform crashes or shows a raw word; a count of 1 reads as a plural; the by channel choice is forgotten; a manager
-// or member sends a limit; a channel limit gets a field; an out of range limit stays in its field; a read sent before a
+// or member sends a limit; a channel limit gets no field or is left out of the reset (A4); an out of range limit stays in
+// its field; a read sent before a
 // limit change draws the old limits; a test line reads "Not received" before 2 minutes, or ever for an email; the
 // reading again never stops, stops before the last line settles, or goes on after the sheet is gone; a refusal loses
 // when to try again; a date is read in the wrong zone; an account on no team sends a request; a rule's sentences name a
-// deleted account as "null".
+// deleted account as "null". The team's channels (A4, the iOS piece's list): the group draws when the server has no list
+// to give, the channel read holds up or fails the tab, an account on no team asks for channels; a row's state disagrees
+// with the server's words, or an unknown outcome or reason shows its word; someone who left reads as a teammate, a
+// deleted account as "null"; an address or its hint is shown; a count of 1 reads as a plural.
 class Test_TeamNotifications {
     private val la = TimeZone.getTimeZone("America/Los_Angeles")
 
@@ -220,9 +224,21 @@ class Test_TeamNotifications {
         // Test_TeamNotifications.kt: answers every request at once when set.
         var responder: ((TeamRequests.Request) -> String)? = null
 
+        // Test_TeamNotifications.kt: the channel list read with the tab (TeamChannels.kt) is kept apart from the
+        // requests above, which the tests answer in order: each read is answered at once from channelAnswer, or held
+        // in heldChannels until a test answers it when channelAnswer is null.
+        val channelReads = mutableListOf<TeamRequests.Request>()
+        var channelAnswer: String? = """{"code": -1, "reason": "channels_unavailable", "message": "Channels aren't available."}"""
+        val heldChannels = mutableListOf<CompletableDeferred<TeamApi.Answer>>()
+
         override fun teamId(): Long? = team
 
         override suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
+            if (request.path == TeamChannelRules.PATH) {
+                channelReads += request
+                channelAnswer?.let { return answerOf(it) }
+                return CompletableDeferred<TeamApi.Answer>().also { heldChannels += it }.await()
+            }
             sent += request
             responder?.let { return answerOf(it(request)) }
             return CompletableDeferred<TeamApi.Answer>().also { answers += it }.await()
@@ -275,15 +291,52 @@ class Test_TeamNotifications {
             assertEquals(TeamNotifyRules.Layout.CHANNELS, TeamNotifySource(this, server).layout)
         }
 
+    // Test_TeamNotifications.kt: the two channel limits are drawn beside the three since team channels came (A4): the
+    // owner gets a field for each, a refusal goes under its own field, and "Back to NewsBlur's defaults" sends all five.
     @Test
-    fun test_only_the_three_limits_that_act_now_are_drawn_never_the_channel_limits() {
-        val rows = TeamNotifyRules.limitRows(NotifyListing.from(JsonParser.parseString(listing()).asJsonObject))
-        assertEquals(listOf("notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit"), rows.map { it.name })
-        assertEquals(
-            "The rest of that hour come in a summary for each site. From 3 to 24. NewsBlur's default is 12.",
-            say(TeamNotifyRules.limitHint(rows[2])),
-        )
-    }
+    fun test_the_five_limits_are_drawn_the_owner_saves_a_channel_limit_and_back_to_defaults_sends_all_five() =
+        runTest {
+            val rows = TeamNotifyRules.limitRows(NotifyListing.from(JsonParser.parseString(listing()).asJsonObject))
+            assertEquals(
+                listOf("notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit", "channel_hourly_limit", "channel_fetch_limit"),
+                rows.map { it.name },
+            )
+            assertEquals(
+                "The rest of that hour come in a summary for each site. From 3 to 24. NewsBlur's default is 12.",
+                say(TeamNotifyRules.limitHint(rows[2])),
+            )
+            assertEquals("Posts to each channel each time a site is checked", say(TeamNotifyRules.limitTitle("channel_fetch_limit")))
+            assertEquals(
+                "The rest of that hour come in the channel's summary when the hour ends. From 10 to 120. NewsBlur's default is 60.",
+                say(TeamNotifyRules.limitHint(rows[3])),
+            )
+
+            val server = Server { base }
+            val source = TeamNotifySource(this, server)
+            source.teamRead(1, "owner")
+            source.load()
+            runCurrent()
+            server.answer(0, listing(defaultLimits.replace(""""value": 10,""", """"value": 15,""")))
+            server.answer(1, checkupAnswer)
+            runCurrent()
+            source.typeLimit("channel_fetch_limit", "99")
+            assertTrue(source.commitLimit("channel_fetch_limit"))
+            runCurrent()
+            assertEquals(listOf("99"), server.param(2, "channel_fetch_limit"))
+            server.answer(2, """{"code": -1, "reason": "invalid_limit", "limit": "channel_fetch_limit", "message": "Choose a number from 1 to 20."}""")
+            runCurrent()
+            assertEquals("Choose a number from 1 to 20.", source.limitErrors["channel_fetch_limit"])
+            assertNull(source.limitErrors["notify_hourly_limit"])
+            assertEquals(15, TeamNotifyRules.limitRows(source.listing).last().value)
+            assertTrue(source.backToDefaults())
+            runCurrent()
+            assertEquals(
+                listOf("notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit", "channel_hourly_limit", "channel_fetch_limit"),
+                server.sent[3].params.drop(1).map { it.first },
+            )
+            assertTrue(server.sent[3].params.drop(1).all { it.second.isEmpty() })
+            server.answer(3, listing())
+        }
 
     @Test
     fun test_only_the_owner_sends_a_limit_and_an_out_of_range_value_is_refused_under_its_field_and_put_back() =
@@ -544,5 +597,189 @@ class Test_TeamNotifications {
             TeamNotifyRules.provenance(site, base, fmt()).joinToString(" ", transform = ::say),
         )
         assertEquals("A site in Courts", say(requireNotNull(TeamNotifyRules.ruleWhere(site) { if (it == 31L) "Courts" else null })))
+    }
+
+    // ===== The team's channels (TeamChannels.kt) =====
+
+    private fun answer(json: String): TeamApi.Answer {
+        val body = JsonParser.parseString(json).asJsonObject
+        return TeamApi.Answer(body.get("code")?.asInt, body.get("reason")?.asString, body.get("message")?.asString, body)
+    }
+
+    private fun channel(
+        id: Long,
+        kind: String,
+        name: String,
+        extra: String,
+    ) = """{"channel_id": $id, "kind": "$kind", "name": "$name", "address_hint": "${if (kind == "webhook") "hooks.example.com …9wPa" else ""}",
+        "status": "active", "paused_reason": null, "paused_date": null, "failures": 0, "failing_since": null, "last_post": null,
+        "last_accepted_date": null, "connected_by": {"user_id": 9, "username": "priya"}, "connected_date": "2026-11-28T10:00:00Z",
+        "changed_by": null, "changed_date": null, "rules": [], "workspace_id": ${if (kind == "slack") 4 else null},
+        "is_private": ${if (kind == "slack") false else null} $extra}"""
+
+    // Test_TeamNotifications.kt: a channel of every state the contract names, and some it doesn't, with Harbor Dispatch's
+    // Slack. The tests stand at 7:00 AM in Los Angeles on December 6, so 14:00 UTC that day is "today at 6:00 AM".
+    private val channelList =
+        """{"code": 1, "channels_limit": 20, "can_change": true, "slack_available": true, "channels": [
+          ${channel(31, "webhook", "Newsroom wall", """, "status": "paused", "paused_reason": "gone", "paused_date": "2026-12-06T14:00:00Z",
+            "failures": 3, "last_post": {"event": "story", "outcome": "gone", "date": "2026-12-06T14:00:00Z"},
+            "rules": [{"rule_id": 12, "place": {"kind": "folder", "folder_id": 31, "folder_path": ["Courts"]}, "goes_with_channel": false},
+                      {"rule_id": 15, "place": null, "goes_with_channel": true}]""")},
+          ${channel(32, "slack", "#courts-alerts", """, "last_post": {"event": "connected", "outcome": "accepted", "date": "2026-12-04T22:10:40Z"},
+            "last_accepted_date": "2026-12-04T22:10:40Z"""")},
+          ${channel(33, "webhook", "Archive feed", """, "failures": 2, "failing_since": "2026-12-05T09:00:00Z",
+            "last_post": {"event": "story", "outcome": "http_404", "date": "2026-12-05T09:00:00Z"}, "last_accepted_date": "2026-12-01T10:00:00Z"""")},
+          ${channel(34, "webhook", "Wire test", "")},
+          ${channel(35, "slack", "#legal-desk", """, "is_private": true, "status": "paused", "paused_reason": "not_in_channel"""")},
+          ${channel(36, "slack", "#bulletins", """, "last_post": {"event": "test", "outcome": "bounced", "date": "2026-12-05T09:00:00Z"}""")},
+          ${channel(37, "slack", "#general", """, "status": "paused", "paused_reason": "restricted", "paused_date": "2026-12-02T10:00:00Z"""")},
+          ${channel(38, "webhook", "Night desk", """, "status": "paused", "paused_reason": "melted", "paused_date": "2026-12-02T10:00:00Z"""")},
+          ${channel(39, "webhook", "Teapot", """, "last_post": {"event": "story", "outcome": "http_teapot", "date": "2026-12-05T09:00:00Z"}""")}],
+         "workspaces": [{"workspace_id": 4, "name": "Harbor Dispatch", "status": "working", "connected_by": {"user_id": 9, "username": "priya"},
+           "connected_date": "2026-12-06T14:00:00Z", "revoked_date": null, "channel_ids": [32, 35, 36, 37]}]}"""
+
+    private fun channels(json: String = channelList) = requireNotNull(TeamChannelList.from(answer(json)))
+
+    @Test
+    fun test_the_channels_are_read_with_the_tab_never_holding_it_up_and_no_group_is_drawn_when_the_server_has_none_to_give() =
+        runTest {
+            val server = Server { base }
+            server.channelAnswer = null
+            val source = TeamNotifySource(this, server)
+            source.teamRead(1, "member")
+            source.load()
+            runCurrent()
+            server.answer(0, listing(canSet = false))
+            server.answer(1, checkupAnswer)
+            runCurrent()
+            // Test_TeamNotifications.kt: the listing and the checkup are drawn while the channel read is still out.
+            assertNotNull(source.listing)
+            assertNotNull(source.checkup)
+            assertNull(source.error)
+            assertNull(source.channels)
+            assertEquals(listOf("team_id" to "1"), server.channelReads.single().params)
+            assertFalse(server.channelReads.single().post)
+            server.heldChannels[0].complete(answer(channelList))
+            runCurrent()
+            assertEquals(9, source.channels?.shown?.size)
+            // Test_TeamNotifications.kt: a server with no channel key, a refusal, an older server's answer without the
+            // list, a 404 and no answer each draw no group, and are no error.
+            val notTheList =
+                listOf(
+                    answer("""{"code": -1, "reason": "channels_unavailable", "message": "Channels aren't available."}"""),
+                    answer("""{"code": -1, "reason": "not_found", "message": "That team wasn't found."}"""),
+                    answer("""{"code": 1}"""),
+                    TeamApi.Answer(null, null, null, null, status = 404),
+                    TeamApi.Answer(null, null, null, null),
+                )
+            notTheList.forEachIndexed { index, refused ->
+                source.load()
+                runCurrent()
+                server.heldChannels[index + 1].complete(refused)
+                runCurrent()
+                assertNull("answer $index", source.channels)
+                server.answer(2 + index * 2, listing(canSet = false))
+                server.answer(3 + index * 2, checkupAnswer)
+                runCurrent()
+                assertNull("answer $index", source.error)
+                assertNotNull(source.listing)
+            }
+            // Test_TeamNotifications.kt: an account on no team asks for no channels.
+            val noTeam = Server(team = null) { base }
+            TeamNotifySource(this, noTeam).load()
+            runCurrent()
+            assertTrue(noTeam.channelReads.isEmpty())
+        }
+
+    @Test
+    fun test_a_channels_state_reads_the_servers_words_and_an_outcome_or_reason_this_app_doesnt_know_never_shows_its_word() {
+        val list = channels()
+
+        fun state(id: Long): Pair<TeamNotifyRules.Tone, List<String>> {
+            val channel = list.shown.first { it.channelId == id }
+            val state = TeamChannelRules.state(channel, list.workspace(channel), base, fmt())
+            return state.tone to state.lines.map(::say)
+        }
+        val (red, newsroom) = state(31)
+        assertEquals(TeamNotifyRules.Tone.BAD, red)
+        assertEquals(listOf("Paused today at 6:00 AM.", "Its address answered that it is gone. Give it a new address with Reconnect."), newsroom)
+        assertEquals(TeamNotifyRules.Tone.GOOD to listOf("Working. Last post went through on December 4."), state(32))
+        assertEquals(
+            TeamNotifyRules.Tone.WAIT to
+                listOf("Failing since December 5. NewsBlur keeps trying.", "The last story post didn't go through.", "The address refused it with status 404."),
+            state(33),
+        )
+        assertEquals(TeamNotifyRules.Tone.NONE to listOf("Nothing posted yet."), state(34))
+        assertEquals(
+            listOf("Paused.", "NewsBlur was removed from the private channel #legal-desk. Invite @NewsBlur back in Slack, then press Try again."),
+            state(35).second,
+        )
+        assertEquals(listOf("Working.", "The last test post didn't go through.", "It didn't go through."), state(36).second)
+        assertEquals(
+            "The Harbor Dispatch Slack doesn't let apps post in #general. Pick another channel, or ask your Slack admin.",
+            state(37).second.last(),
+        )
+        assertEquals(listOf("Paused on December 2.", "Press Try again to post here again."), state(38).second)
+        assertEquals("It didn't go through.", state(39).second.last())
+        // Test_TeamNotifications.kt: no sentence of any row names the webhook's address or its hint.
+        val everything =
+            list.shown.flatMap { channel ->
+                TeamChannelRules.state(channel, list.workspace(channel), base, fmt()).lines +
+                    TeamChannelRules.placesSentence(channel, words) +
+                    listOfNotNull(TeamChannelRules.addedSentence(channel.connectedBy, channel.connectedDate, setOf(9L), base, fmt()))
+            }.map(::say)
+        assertTrue(everything.none { it.contains("example.com") || it.contains("9wPa") || it.contains("http_") || it.contains("bounced") })
+        assertEquals("Posts from Courts and 1 place you don't get.", say(TeamChannelRules.placesSentence(list.shown[0], words)))
+        assertEquals("No folder posts here yet.", say(TeamChannelRules.placesSentence(list.shown[1], words)))
+    }
+
+    @Test
+    fun test_who_added_a_channel_is_named_someone_who_left_says_so_and_a_deleted_account_is_a_former_teammate() {
+        val members = setOf(7L, 9L)
+        val priya = NotifyPerson(9, "priya")
+        val lee = NotifyPerson(12, "lee")
+        fun added(
+            person: NotifyPerson?,
+            date: String,
+            connected: Boolean = false,
+        ) = say(requireNotNull(TeamChannelRules.addedSentence(person, date, members, base, fmt(), connected)))
+        assertEquals("Added by priya on November 28.", added(priya, "2026-11-28T10:00:00Z"))
+        assertEquals("Added by lee, who has left the team, today at 6:00 AM.", added(lee, "2026-12-06T14:00:00Z"))
+        assertEquals("Added by a former teammate on November 28.", added(null, "2026-11-28T10:00:00Z"))
+        assertEquals("Connected by priya today at 6:00 AM.", added(priya, "2026-12-06T14:00:00Z", connected = true))
+        assertEquals("Connected by lee, who has left the team, on November 28.", added(lee, "2026-11-28T10:00:00Z", connected = true))
+        assertNull(TeamChannelRules.addedSentence(priya, null, members, base, fmt()))
+        val revoked =
+            TeamChannelWorkspace(4, "Harbor Dispatch", "revoked", priya, "2026-11-28T10:00:00Z", "2026-12-02T10:00:00Z")
+        assertEquals(
+            listOf("NewsBlur was removed from this Slack on December 2.", "Reconnect Slack to post to its channels again."),
+            TeamChannelRules.workspaceSentences(revoked, members, base, fmt()).map(::say),
+        )
+        assertEquals(
+            listOf("Connected by priya today at 6:00 AM."),
+            TeamChannelRules.workspaceSentences(channels().shownWorkspaces.single(), members, base, fmt()).map(::say),
+        )
+    }
+
+    @Test
+    fun test_a_channel_count_of_one_reads_singular() {
+        val all = channels()
+        val one = all.copy(channels = all.shown.map { if (it.channelId == 31L) it else it.copy(status = "active") })
+        assertEquals("Newsroom wall is paused and gets no posts until someone mends it. Its row says how.", say(requireNotNull(TeamChannelRules.pausedNotice(one))))
+        assertEquals(
+            "Newsroom wall, #legal-desk, #general, and Night desk are paused and get no posts until someone mends them. Their rows say how.",
+            say(requireNotNull(TeamChannelRules.pausedNotice(all))),
+        )
+        assertNull(TeamChannelRules.pausedNotice(all.copy(channels = all.shown.map { it.copy(status = "active") })))
+        val twoHidden = all.shown[0].copy(rules = listOf(TeamChannelRuleLink(1, null), TeamChannelRuleLink(2, null)))
+        assertEquals("Posts from 2 places you don't get.", say(TeamChannelRules.placesSentence(twoHidden, words)))
+    }
+
+    @Test
+    fun test_the_way_to_the_web_is_the_teams_notifications_tab_on_the_apps_own_site() {
+        assertEquals("https://www.newsblur.com/?next=team&team_tab=notifications", TeamChannelRules.webAddress("https://www.newsblur.com"))
+        assertEquals("https://10.0.2.2:8586/?next=team&team_tab=notifications", TeamChannelRules.webAddress("https://10.0.2.2:8586/"))
+        assertNull(TeamChannelRules.webAddress(""))
+        assertNull(TeamChannelRules.webAddress("ftp://files.example.com"))
     }
 }

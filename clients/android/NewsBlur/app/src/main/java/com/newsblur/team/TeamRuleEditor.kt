@@ -50,6 +50,8 @@ object TeamRuleEditor {
         val email: Boolean? = null,
         val required: Boolean? = null,
         val frequency: String? = null,
+        // TeamRuleEditor.kt: the rule's whole team channel list, sent only by "Also post to".
+        val channelIds: List<Long>? = null,
     )
 
     /** A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults. */
@@ -62,6 +64,7 @@ object TeamRuleEditor {
         val email: Boolean = false,
         val required: Boolean = false,
         val frequency: String = "immediately",
+        val channelIds: List<Long> = emptyList(),
     ) {
         val sends: Boolean get() = trigger == EVERY || trigger == FOCUS
 
@@ -86,6 +89,7 @@ object TeamRuleEditor {
                 email = fields.email ?: email,
                 required = fields.required ?: required,
                 frequency = fields.frequency ?: frequency,
+                channelIds = fields.channelIds ?: channelIds,
             )
 
         companion object {
@@ -102,6 +106,7 @@ object TeamRuleEditor {
                         rule.email,
                         rule.required,
                         rule.frequency ?: "immediately",
+                        rule.channelIds.orEmpty(),
                     )
                 }
         }
@@ -279,7 +284,8 @@ object TeamRuleEditor {
      * What a save sends (POST /team/notifications/rule): the place, and only the fields the person changed, so a
      * teammate's change to another field made meanwhile stays. A place with no rule yet is made, which needs its
      * trigger, so a change of anything else there sends nothing (null). Chosen teammates go only with the chosen
-     * audience, and never empty, which the server refuses.
+     * audience, and never empty, which the server refuses. The team channels go as the rule's whole list, and none as
+     * one empty channel_ids, since leaving the key out keeps the rule's channels (contract section 8).
      */
     fun ruleRequest(
         teamId: Long,
@@ -299,6 +305,9 @@ object TeamRuleEditor {
         fields.frequency?.let { sent += "frequency" to it }
         val userIds = fields.userIds?.takeIf { audience == "chosen" }.orEmpty()
         userIds.forEach { sent += "user_ids" to it.toString() }
+        fields.channelIds?.let { ids ->
+            if (ids.isEmpty()) sent += "channel_ids" to "" else ids.forEach { sent += "channel_ids" to it.toString() }
+        }
         if (audience == "chosen" && (fields.audience == "chosen" || fields.userIds != null) && userIds.isEmpty()) return null
         if (sent.isEmpty()) return null
         return Request("/team/notifications/rule", placeParams(teamId, place) + sent)
@@ -638,9 +647,11 @@ object TeamRuleEditor {
             return BannerLine(rule.ruleId, false, listOf(sentence), null, false)
         }
         val sentences = mutableListOf(Sentence(text = bannerWhat(rule.trigger, rule.frequency)))
+        // TeamRuleEditor.kt: a rule for channels alone says where it posts in place of who it is for.
         sentences +=
-            when (rule.audience) {
-                "chosen" -> {
+            when {
+                !rule.sendsToTeammates && rule.postsTo.isNotEmpty() -> TeamNotifyRules.postedOnlySentence(rule)
+                rule.audience == "chosen" -> {
                     val chosen = names(rule.userIds.orEmpty())
                     if (chosen.isEmpty()) {
                         Sentence(text = R.string.team_notify_rule_for_chosen_none)
@@ -648,9 +659,10 @@ object TeamRuleEditor {
                         Sentence(text = R.string.team_notify_rule_for_names, args = listOf(Arg.Names(chosen)))
                     }
                 }
-                "assigned" -> Sentence(text = R.string.team_banner_for_assigned, args = listOf(Arg.Text(place)))
+                rule.audience == "assigned" -> Sentence(text = R.string.team_banner_for_assigned, args = listOf(Arg.Text(place)))
                 else -> Sentence(text = R.string.team_banner_for_everyone, args = listOf(Arg.Text(title)))
             }
+        if (rule.sendsToTeammates) TeamNotifyRules.alsoPostedSentence(rule)?.let { sentences += it }
         if (fromAbove) sentences += Sentence(text = R.string.team_banner_rule_of, args = listOf(Arg.Text(place)))
         val reach = ruleReach(checkup, rule, fmt)
         return BannerLine(rule.ruleId, true, sentences, reach?.let(::reachSentence), reach?.failing?.isNotEmpty() == true)
