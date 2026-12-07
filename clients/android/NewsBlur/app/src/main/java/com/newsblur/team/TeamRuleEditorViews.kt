@@ -1,0 +1,403 @@
+package com.newsblur.team
+
+import android.text.SpannableStringBuilder
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.annotation.StringRes
+import com.newsblur.R
+import com.newsblur.team.TeamActivityText.Sentence
+import com.newsblur.team.TeamRuleEditor.Place
+import com.newsblur.util.NotificationFrequency
+import com.newsblur.util.UIUtils
+
+/**
+ * TeamRuleEditorViews.kt: the Notifications group of a team folder's settings and of a site's own level in the Folders
+ * tab (TeamFoldersPane.kt), the web's reader_team.js make_rule_* rows, drawn with TeamSheetViews.kt in the theme's
+ * colours: who set the rule, Notify with the estimate under it, Who gets them, How, Can teammates turn them off?, How
+ * often, Reach, and the way to remove it, asked in place. Everyone who gets the folder sees every control live, a
+ * member whose other groups are read only too. What each control does is TeamRuleEditorSource.kt's.
+ */
+class TeamRuleEditorViews(
+    private val activity: TeamDialogActivity,
+) {
+    private val views get() = activity.views
+    private val colors get() = views.colors
+    private val editor get() = activity.ruleEditor
+    private val notify get() = activity.notify
+
+    private fun dp(value: Int) = UIUtils.dp2px(activity, value)
+
+    private fun string(
+        @StringRes id: Int,
+        vararg args: Any,
+    ): String = activity.getString(id, *args)
+
+    private fun said(sentence: Sentence): CharSequence = views.sentence(sentence)
+
+    private fun joined(sentences: List<Sentence>): CharSequence = sentences.map(::said).joinTo(SpannableStringBuilder(), " ")
+
+    private val formats by lazy { TeamNotifyViews.formats(activity) }
+
+    val words by lazy { TeamNotifyRules.PlaceWords(string(R.string.team_notify_a_site), string(R.string.team_notify_top_folder)) }
+
+    private fun memberNames(ids: List<Long>): List<String> {
+        val members = activity.team?.members.orEmpty()
+        return ids.mapNotNull { id -> members.firstOrNull { it.userId == id }?.username }
+    }
+
+    private fun refusal(
+        row: LinearLayout,
+        place: Place,
+        name: String,
+    ) {
+        editor.refusal(place, name)?.let { row.addView(views.error(it.message ?: string(it.text))) }
+    }
+
+    private fun quiet(
+        row: LinearLayout,
+        text: CharSequence,
+    ) {
+        row.addView(views.secondary(text).apply { setPadding(0, dp(6), 0, 0) })
+    }
+
+    /**
+     * The group for a place: folder is the folder whose settings are open (for a site, the one it was opened from), and
+     * listing the team's folders, which say who gets the place and the folders holding a site.
+     */
+    fun render(
+        content: LinearLayout,
+        listing: TeamFolderListing,
+        folder: TeamListedFolder,
+        place: Place,
+    ) {
+        val group = views.group(content, string(if (place.isSite) R.string.team_rule_group_site else R.string.team_tab_notifications))
+        group.tag = TAG_GROUP
+        if (notify.listing == null) {
+            val error = notify.error
+            if (error != null && !notify.loading) {
+                group.addView(views.error(error))
+                views.buttons(group, views.button(string(R.string.team_try_again), TeamSheetViews.Kind.MAIN) { notify.load() })
+            } else {
+                group.addView(views.secondary(string(R.string.team_loading)).apply { setPadding(0, dp(8), 0, dp(4)) })
+            }
+            return
+        }
+        val saved = editor.savedRule(place)
+        val shown = editor.shown(place)
+        val above = editor.ruleAbove(place)
+        if (saved != null) renderProvenance(group, saved)
+        renderNotify(group, listing, folder, place, saved, shown, above)
+        if (shown != null && shown.sends) {
+            val folders = placeFolders(listing, folder, place)
+            renderAudience(group, listing, folders, place, shown)
+            renderHow(group, place, shown)
+            renderRequired(group, place, shown)
+            renderFrequency(group, place, shown)
+            if (saved != null) TeamRuleEditor.ruleReach(notify.checkup, saved, formats)?.let { renderReach(group, saved, it) }
+        }
+        if (saved != null) renderFoot(group, place, saved, above)
+    }
+
+    // TeamRuleEditorViews.kt: the people who get the place: for a site, everyone who gets any team folder holding it.
+    private fun placeFolders(
+        listing: TeamFolderListing,
+        folder: TeamListedFolder,
+        place: Place,
+    ): List<TeamListedFolder> {
+        val site = place.feedId?.let { id -> folder.sites.firstOrNull { it.feedId == id } } ?: return listOf(folder)
+        return listOf(folder) + site.alsoIn.mapNotNull { TeamFolderRules.listedFolder(listing, it) }
+    }
+
+    private fun renderProvenance(
+        group: LinearLayout,
+        rule: NotifyRule,
+    ) {
+        val row = views.row(group, null)
+        val lines = TeamRuleEditor.provenance(rule, editor.notes[rule.ruleId], System.currentTimeMillis(), formats) +
+            Sentence(text = R.string.team_rule_anyone_can_change)
+        val face =
+            ImageView(activity).apply {
+                setImageDrawable(TeamFaces.drawable(rule.setBy?.username.orEmpty(), activity.dark, dp(24)))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+            }
+        row.addView(views.line(face, views.fill(joined(lines), 14f)))
+        row.addView(views.link(string(R.string.team_rule_see_activity)) { activity.selectTab(TeamDialogActivity.Tab.ACTIVITY, read = true) })
+    }
+
+    private fun renderNotify(
+        group: LinearLayout,
+        listing: TeamFolderListing,
+        folder: TeamListedFolder,
+        place: Place,
+        saved: NotifyRule?,
+        shown: TeamRuleEditor.Shown?,
+        above: NotifyRule?,
+    ) {
+        val site = place.isSite
+        val aboveName = above?.let { TeamNotifyRules.placeName(it.place, words) }.orEmpty()
+        val hint = string(if (site) R.string.team_rule_notify_site_hint else R.string.team_rule_notify_folder_hint, place.title)
+        val row = views.row(group, string(R.string.team_rule_notify), hint)
+        val busy = editor.isBusy(place)
+        val aboveSentences = above?.let { joined(TeamNotifyRules.ruleSentences(it, ::memberNames)) }
+        val chosen = TeamRuleEditor.shownTrigger(shown, site, above != null)
+        for (value in TeamRuleEditor.triggerValues(site, above != null)) {
+            val (title, tip) =
+                when (value) {
+                    TeamRuleEditor.SAME -> {
+                        val word = above?.let { string(TeamRuleEditor.triggerWord(it.trigger)) } ?: string(R.string.team_rule_no_notifications)
+                        // TeamRuleEditorViews.kt: the covering rule's sentences show on the card only while the place has
+                        // its own rule; otherwise the note under the cards says them.
+                        val tip = if (shown != null && aboveSentences != null) "$word\n$aboveSentences" else word
+                        (if (site) string(R.string.team_rule_same_folder) else string(R.string.team_rule_same_as, aboveName)) to tip
+                    }
+                    TeamRuleEditor.OFF -> {
+                        val title =
+                            when {
+                                site -> string(R.string.team_rule_off_site)
+                                above != null -> string(R.string.team_rule_off_inner)
+                                else -> string(R.string.team_rule_off)
+                            }
+                        val tip =
+                            when {
+                                above == null -> string(if (site) R.string.team_rule_off_site_tip_none else R.string.team_rule_off_folder_tip_none)
+                                site -> string(R.string.team_rule_off_site_tip, aboveName)
+                                else -> string(R.string.team_rule_off_folder_tip, aboveName)
+                            }
+                        title to tip
+                    }
+                    TeamRuleEditor.EVERY -> string(R.string.team_rule_every) to string(R.string.team_rule_every_tip)
+                    else -> string(R.string.team_rule_focus) to string(R.string.team_rule_focus_tip)
+                }
+            views.optionCard(row, title, tip, checked = value == chosen, enabled = !busy) { editor.pickTrigger(place, value) }
+        }
+        if (shown != null && shown.sends) renderEstimate(row, place)
+        val note: CharSequence? =
+            when {
+                shown?.trigger == TeamRuleEditor.OFF ->
+                    string(if (site) R.string.team_notify_rule_off_site else R.string.team_notify_rule_off_folder)
+                shown == null && above != null -> {
+                    val covers = Sentence(text = if (site) R.string.team_rule_covers_site else R.string.team_rule_covers_folder, args = listOf(TeamActivityText.Arg.Text(aboveName)))
+                    joined(listOf(covers) + TeamNotifyRules.ruleSentences(above, ::memberNames))
+                }
+                else -> null
+            }
+        note?.let { quiet(row, it) }
+        if (shown == null && above == null && !site) {
+            quiet(row, said(Sentence(text = R.string.team_rule_empty, args = listOf(TeamActivityText.Arg.Text(place.title)))))
+        }
+        if (site) siteFoldersNote(listing, folder, place)?.let { quiet(row, said(it)) }
+        if (saved != null && editor.confirming == TeamRuleEditorSource.Confirming(place.key, fromFoot = false)) confirm(row, place, saved, above)
+        refusal(row, place, "trigger")
+    }
+
+    private fun siteFoldersNote(
+        listing: TeamFolderListing,
+        folder: TeamListedFolder,
+        place: Place,
+    ): Sentence? {
+        val site = folder.sites.firstOrNull { it.feedId == place.feedId } ?: return null
+        val titles = listOf(folder.title) + site.alsoIn.mapNotNull { TeamFolderRules.listedFolder(listing, it)?.title }
+        return TeamRuleEditor.siteFoldersNote(site.title, titles)
+    }
+
+    // TeamRuleEditorViews.kt: the estimate under the cards. It keeps its height while it counts again: the last answer,
+    // dimmed, and it is asked for here, once for what shows (TeamRuleEditorSource.wantEstimate).
+    private fun renderEstimate(
+        row: LinearLayout,
+        place: Place,
+    ) {
+        editor.wantEstimate(place)
+        val line = editor.estimateLine(place, activity.resources.configuration.locales[0]) ?: return
+        val text =
+            views.line(
+                views.glyph(R.drawable.ic_history, colors.accent, 14),
+                views.fill(joined(line.sentences), 14f),
+            ).apply {
+                setPadding(0, dp(8), 0, 0)
+                alpha = if (line.current) 1f else 0.55f
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+        row.addView(text)
+    }
+
+    private fun renderAudience(
+        group: LinearLayout,
+        listing: TeamFolderListing,
+        folders: List<TeamListedFolder>,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val site = place.isSite
+        val row = views.row(group, string(R.string.team_rule_who), string(R.string.team_rule_who_hint, place.title))
+        val busy = editor.isBusy(place)
+        val people = listing.members.filter { member -> folders.any { TeamFolderRules.sees(it.effectiveAudience, member.userId) } }
+        val assignees = folders.flatMap { it.assignees }.distinct()
+        val assigned = TeamFolderRules.names(listing, assignees)
+        val count = activity.resources.getQuantityString(R.plurals.team_member_count, people.size, people.size)
+        views.optionCard(
+            row,
+            string(if (site) R.string.team_rule_everyone_site else R.string.team_rule_everyone_folder),
+            string(if (site) R.string.team_rule_everyone_site_tip else R.string.team_rule_everyone_folder_tip) + "\n" + count,
+            checked = shown.audience == "everyone",
+            enabled = !busy,
+        ) { editor.pickAudience(place, "everyone") }
+        views.optionCard(
+            row,
+            string(R.string.team_rule_assigned),
+            string(R.string.team_rule_assigned_tip) + "\n" + (if (assigned.isEmpty()) string(R.string.team_rule_assigned_nobody) else views.names(assigned)),
+            checked = shown.audience == "assigned",
+            enabled = !busy,
+        ) { editor.pickAudience(place, "assigned") }
+        views.optionCard(
+            row,
+            string(R.string.team_folder_gets_chosen),
+            string(R.string.team_folder_gets_chosen_tip),
+            checked = shown.audience == "chosen",
+            enabled = !busy,
+        ) { editor.pickAudience(place, "chosen") }
+        if (shown.audience == "chosen") {
+            val items =
+                people.map { member ->
+                    TeamSheetViews.ChipItem(member.username, member.userId in shown.userIds, !busy, face = member.username) {
+                        editor.togglePerson(place, member.userId)
+                    }
+                }
+            views.chips(row, items, activity.dark)
+            if (shown.userIds.isEmpty()) quiet(row, string(R.string.team_rule_chosen_draft))
+        }
+        refusal(row, place, "audience")
+    }
+
+    private fun renderHow(
+        group: LinearLayout,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val row = views.row(group, string(R.string.team_rule_how), string(R.string.team_rule_how_hint))
+        val busy = editor.isBusy(place)
+        val items =
+            TeamNotifyRules.CHANNELS.map { channel ->
+                TeamSheetViews.ChipItem(string(TeamNotifyRules.channelName(channel)), shown.sends(channel), !busy) {
+                    editor.toggleChannel(place, channel)
+                }
+            }
+        views.chips(row, items, activity.dark)
+        if (!shown.phone && !shown.browser && !shown.email) quiet(row, string(R.string.team_rule_no_channel))
+        if (shown.email) quiet(row, string(R.string.team_rule_email_count))
+        refusal(row, place, "channels")
+    }
+
+    private fun renderRequired(
+        group: LinearLayout,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val row = views.row(group, string(R.string.team_rule_required_title))
+        val busy = editor.isBusy(place)
+        views.optionCard(row, string(R.string.team_rule_optional_card), string(R.string.team_rule_optional_tip), !shown.required, !busy) {
+            editor.pickRequired(place, false)
+        }
+        views.optionCard(row, string(R.string.team_rule_required_card), string(R.string.team_rule_required_tip), shown.required, !busy) {
+            editor.pickRequired(place, true)
+        }
+        if (shown.required) {
+            quiet(row, joined(listOf(Sentence(text = R.string.team_rule_required_note), Sentence(text = R.string.team_rule_required_block))))
+        }
+        refusal(row, place, "required")
+    }
+
+    private fun renderFrequency(
+        group: LinearLayout,
+        place: Place,
+        shown: TeamRuleEditor.Shown,
+    ) {
+        val row = views.row(group, string(R.string.notification_frequency_label), string(R.string.team_rule_often_hint))
+        val busy = editor.isBusy(place)
+        val chosen = NotificationFrequency.entries.firstOrNull { it.value == shown.frequency } ?: NotificationFrequency.IMMEDIATELY
+        val items =
+            NotificationFrequency.entries.map { option ->
+                TeamSheetViews.ChipItem(string(option.label), option == chosen, !busy) { checked ->
+                    if (checked) editor.pickFrequency(place, option.value)
+                }
+            }
+        views.chips(row, items, activity.dark, single = true)
+        chosen.note?.let { quiet(row, string(it)) }
+        refusal(row, place, "frequency")
+    }
+
+    private fun renderReach(
+        group: LinearLayout,
+        rule: NotifyRule,
+        reach: TeamRuleEditor.Reach,
+    ) {
+        val row = views.row(group, string(R.string.team_rule_reach))
+        val short = reach.failing.isNotEmpty()
+        val mark =
+            if (short) views.glyph(R.drawable.ic_clear, colors.pausedText, 16) else views.glyph(R.drawable.ic_check, colors.matchText, 16)
+        row.addView(views.line(mark, views.fill(said(TeamRuleEditor.reachSentence(reach)), 14f, bold = true)).apply { setPadding(0, dp(4), 0, 0) })
+        row.addView(views.link(string(R.string.team_rule_open_checkup)) { activity.openCheckup(rule.ruleId) })
+        val viewerId = activity.viewerId()
+        for (missed in reach.failing) {
+            val face =
+                ImageView(activity).apply {
+                    setImageDrawable(TeamFaces.drawable(missed.person.username.orEmpty(), activity.dark, dp(22)))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                }
+            // TeamRuleEditorViews.kt: the reasons follow the sentence in the same text, so they read at its size.
+            val text = joined(listOf(TeamRuleEditor.missedSentence(missed, viewerId)) + missed.reasons)
+            row.addView(views.line(face, views.fill(text, 14f)).apply { setPadding(0, dp(8), 0, 0) })
+        }
+        if (reach.choices.isNotEmpty()) {
+            val choices = reach.choices.map { choice -> TeamRuleEditor.choiceSentence(choice) { string(TeamNotifyRules.channelName(it)) } }
+            quiet(row, joined(choices))
+        }
+    }
+
+    private fun renderFoot(
+        group: LinearLayout,
+        place: Place,
+        rule: NotifyRule,
+        above: NotifyRule?,
+    ) {
+        val row = views.row(group, null)
+        if (editor.confirming == TeamRuleEditorSource.Confirming(place.key, fromFoot = true)) {
+            confirm(row, place, rule, above)
+            return
+        }
+        row.addView(
+            views.action(string(R.string.team_rule_remove), null, !editor.isBusy(place)) { editor.askRemove(place) }.apply {
+                setTextColor(colors.textSecondary)
+            },
+        )
+        refusal(row, place, "remove")
+    }
+
+    /** The question before removing, in place: what happens, then Remove or Cancel. */
+    private fun confirm(
+        row: LinearLayout,
+        place: Place,
+        rule: NotifyRule,
+        above: NotifyRule?,
+    ) {
+        val question = said(Sentence(text = R.string.team_rule_remove_question, args = listOf(TeamActivityText.Arg.Text(place.title))))
+        val reach = TeamRuleEditor.ruleReach(notify.checkup, rule, formats)
+        val what = joined(TeamRuleEditor.removeSentences(rule, reach, above?.let { TeamNotifyRules.placeName(it.place, words) }))
+        val busy = editor.isBusy(place)
+        views.confirm(
+            row,
+            android.text.TextUtils.concat(question, "\n", what),
+            string(if (busy) R.string.team_working else R.string.team_menu_remove),
+            busy = busy,
+            error = null,
+            onAction = { editor.confirmRemove(place) },
+            onCancel = { editor.cancelRemove() },
+        )
+    }
+
+    companion object {
+        const val TAG_GROUP = "team_rule_group"
+    }
+}

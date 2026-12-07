@@ -19,6 +19,8 @@ object FeedMenuPopover {
         Action(R.id.menu_mark_all_as_read, R.drawable.ic_mark_read, 1),
         Action(R.id.menu_instafetch_feed, R.drawable.ic_cloud_download, 1),
         Action(R.id.menu_statistics, R.drawable.ic_burst, 2),
+        // FeedMenuPopover.kt: "Notifications for the team", on a team folder's or team site's stories (team/TeamMenus.kt).
+        Action(R.id.menu_team_notifications, R.drawable.nb_menu_notifications, 2),
         Action(R.id.menu_notifications, R.drawable.nb_menu_notifications, 2),
         Action(R.id.menu_intel, R.drawable.ic_feed_train, 2),
         Action(R.id.menu_discover_related_sites, R.drawable.ic_discover, 2),

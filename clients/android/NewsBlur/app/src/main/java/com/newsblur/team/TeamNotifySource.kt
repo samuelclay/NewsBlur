@@ -64,6 +64,16 @@ class TeamNotifySource(
     private var limitChanges = 0
     private var limitsOut = 0
 
+    // TeamNotifySource.kt: the same for the rule editor's changes (TeamRuleEditorSource.kt): a read sent before one, or
+    // while one is out, keeps the rules drawn now.
+    private var ruleChanges = 0
+    private var rulesOut = 0
+
+    /** The rule "Open the checkup" lit, and the one still to bring into view once the checkup draws it. */
+    var litRule: Long? = null
+        private set
+    var litScroll: Long? = null
+
     // ===== The checkup's layout and what is open =====
 
     // TeamNotifySource.kt: read from the device the first time the checkup is drawn, then kept here.
@@ -71,6 +81,31 @@ class TeamNotifySource(
 
     val layout: TeamNotifyRules.Layout
         get() = chosenLayout ?: TeamNotifyRules.layout(host.savedLayout()).also { chosenLayout = it }
+
+    /**
+     * "Open the checkup" from a rule's Reach: the checkup by folder with that rule lit, brought into view once drawn.
+     * By folder is shown without being kept as the device's choice.
+     */
+    fun showCheckup(ruleId: Long) {
+        chosenLayout = TeamNotifyRules.Layout.FOLDERS
+        detail = null
+        litRule = ruleId
+        litScroll = ruleId
+    }
+
+    /** A rule change went out from the rule editor. */
+    fun ruleChangeSent() {
+        ruleChanges += 1
+        rulesOut += 1
+    }
+
+    /** A rule change answered: the listing it answered with is drawn, and the tab is read again for who it reaches now. */
+    fun ruleChangeAnswered(answered: NotifyListing?) {
+        rulesOut = (rulesOut - 1).coerceAtLeast(0)
+        if (answered == null) return
+        listing = answered
+        load()
+    }
 
     fun chooseLayout(chosen: TeamNotifyRules.Layout) {
         if (chosen == layout) return
@@ -133,6 +168,8 @@ class TeamNotifySource(
         loading = false
         readAt = null
         detail = null
+        litRule = null
+        litScroll = null
         sheet = null
         drafts.clear()
         limitErrors.clear()
@@ -146,6 +183,7 @@ class TeamNotifySource(
         readJob?.cancel()
         loading = true
         val changesBefore = limitChanges
+        val rulesBefore = ruleChanges
         readJob =
             scope.launch {
                 val listingAnswer = async { host.send(TeamNotifyRequests.listing(teamId)) }
@@ -162,16 +200,15 @@ class TeamNotifySource(
                 }
                 error = null
                 val current = listing
+                val limitsStand = current != null && (limitChanges != changesBefore || limitsOut > 0)
+                val rulesStand = current != null && (ruleChanges != rulesBefore || rulesOut > 0)
                 listing =
-                    if (current != null && (limitChanges != changesBefore || limitsOut > 0)) {
-                        readListing.copy(
-                            limits = current.limits,
-                            limitsChangedBy = current.limitsChangedBy,
-                            limitsChangedDate = current.limitsChangedDate,
-                        )
-                    } else {
-                        readListing
-                    }
+                    readListing.copy(
+                        rules = if (rulesStand) current?.rules else readListing.rules,
+                        limits = if (limitsStand) current?.limits else readListing.limits,
+                        limitsChangedBy = if (limitsStand) current?.limitsChangedBy else readListing.limitsChangedBy,
+                        limitsChangedDate = if (limitsStand) current?.limitsChangedDate else readListing.limitsChangedDate,
+                    )
                 checkup = readCheckup
                 readAt = host.now()
                 host.changed()

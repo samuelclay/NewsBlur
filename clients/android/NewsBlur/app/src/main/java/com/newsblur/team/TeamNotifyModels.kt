@@ -1,6 +1,7 @@
 package com.newsblur.team
 
 import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
@@ -51,7 +52,12 @@ data class NotifyRule(
     @SerializedName("set_date") val setDate: String? = null,
     @SerializedName("changed_by") val changedBy: NotifyPerson? = null,
     @SerializedName("changed_date") val changedDate: String? = null,
+    // TeamNotifyModels.kt: the asker's own choice on the rule, null when nothing is off (the listing only).
+    @SerializedName("choice") val choice: NotifyChoice? = null,
 ) {
+    /** Whether the asker turned the rule or one of its channels off for themselves. */
+    val hasOwnChoice: Boolean get() = choice?.let { it.off || it.phoneOff || it.browserOff || it.emailOff } == true
+
     /** Whether the rule sends on a channel: phone, browser or email. */
     fun sends(channel: String): Boolean =
         when (channel) {
@@ -60,6 +66,42 @@ data class NotifyRule(
             TeamNotifyRules.EMAIL -> email
             else -> false
         }
+}
+
+data class NotifyChoice(
+    @SerializedName("off") val off: Boolean = false,
+    @SerializedName("phone_off") val phoneOff: Boolean = false,
+    @SerializedName("browser_off") val browserOff: Boolean = false,
+    @SerializedName("email_off") val emailOff: Boolean = false,
+)
+
+/** One limit or "how often" that kept an estimate down: its name, and its number or frequency as the server wrote it. */
+data class NotifyEstimateLimit(
+    @SerializedName("limit") val limit: String? = null,
+    @SerializedName("value") val value: JsonElement? = null,
+) {
+    val valueText: String? get() = value?.takeIf { it.isJsonPrimitive }?.asString
+}
+
+data class NotifyEstimateSite(
+    @SerializedName("feed_title") val feedTitle: String? = null,
+)
+
+/** GET /team/notifications/estimate: about how many notifications a day a rule would send each teammate. */
+data class NotifyEstimate(
+    @SerializedName("per_day") val perDay: Double = 0.0,
+    @SerializedName("days") val days: Int = 30,
+    @SerializedName("approximate") val approximate: Boolean = false,
+    @SerializedName("limited_by") val limitedBy: List<NotifyEstimateLimit>? = null,
+    @SerializedName("site_count") val siteCount: Int = 0,
+    @SerializedName("liked_sites") val likedSites: List<NotifyEstimateSite>? = null,
+    @SerializedName("liked_site_count") val likedSiteCount: Int = 0,
+    @SerializedName("sites") val sites: List<NotifyEstimateSite>? = null,
+) {
+    companion object {
+        fun from(body: JsonObject?): NotifyEstimate? =
+            body?.takeIf { it.get("per_day")?.isJsonPrimitive == true }?.let { TeamNotifyJson.read(it, NotifyEstimate::class.java) }
+    }
 }
 
 /** A limit's value in force, NewsBlur's default, and the least and most it can be set to. */

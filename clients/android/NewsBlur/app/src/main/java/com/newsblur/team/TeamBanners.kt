@@ -51,7 +51,28 @@ object TeamBanners {
         // TeamBanners.kt: a team folder's banner for someone who may edit the team's folders links to its settings in
         // the team dialog (TeamDialogActivity.kt), naming the folder by its id.
         val settingsFolder: TeamFolder? = null,
+        // TeamBanners.kt: a team folder's banner says its notifications for every teammate (TeamRuleEditor.bannerLine).
+        val notify: Notify? = null,
     )
+
+    /** What a team folder's notifications line is read for: the team, the folder and the folders holding it, nearest first. */
+    data class Notify(
+        val teamId: Long,
+        val folderId: Long,
+        val folderIds: List<Long>,
+        val title: String,
+    )
+
+    /** The notifications line's place for a team folder with an id, or null. */
+    fun notifyFor(
+        team: TeamState,
+        folderPath: List<String>,
+    ): Notify? {
+        val folder = team.folderAtPath(folderPath) ?: return null
+        val folderId = folder.id ?: return null
+        val chain = (folderPath.size downTo 1).mapNotNull { team.folderAtPath(folderPath.take(it))?.id }.distinct()
+        return Notify(team.teamId, folderId, chain, folder.title)
+    }
 
     fun content(
         context: Context,
@@ -67,6 +88,7 @@ object TeamBanners {
             assigned = text.bannerAssigned(banner.assigned),
             assignees = banner.assigneeIds.mapNotNull { team.member(it) },
             settingsFolder = folder,
+            notify = folderPath?.let { notifyFor(team, it) },
         )
     }
 }

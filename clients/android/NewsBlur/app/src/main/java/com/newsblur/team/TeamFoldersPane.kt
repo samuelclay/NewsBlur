@@ -42,10 +42,16 @@ class TeamFoldersPane(
     /** Where a folder's settings were opened from, which stepping back returns to. */
     enum class From { LIST, READER, COVERAGE }
 
+    // TeamFoldersPane.kt: siteId is the site whose own notifications are open inside the folder (TeamRuleEditorViews.kt);
+    // notify brings the folder's Notifications group into view once drawn; fromNotifications offers the way back to
+    // the Notifications tab, which opened it from a rule's row.
     private data class FolderView(
         val folderId: Long?,
         val from: From,
         var title: String?,
+        var siteId: Long? = null,
+        var notify: Boolean = false,
+        val fromNotifications: Boolean = false,
     )
 
     // TeamFoldersPane.kt: said once on the list when the folder whose settings were open is gone.
@@ -165,7 +171,11 @@ class TeamFoldersPane(
     /** A tab shown: its data is read when it has none yet or a change made it stale; Coverage is read every time. */
     fun tabShown(tab: TeamDialogActivity.Tab) {
         when (tab) {
-            TeamDialogActivity.Tab.FOLDERS -> if (listing == null || foldersStale) loadFolders()
+            TeamDialogActivity.Tab.FOLDERS -> {
+                if (listing == null || foldersStale) loadFolders()
+                // TeamFoldersPane.kt: the list says each folder's notifications, so the rules are read once for it.
+                if (activity.notify.listing == null) activity.notify.load()
+            }
             TeamDialogActivity.Tab.COVERAGE -> loadCoverage()
             else -> Unit
         }
@@ -207,23 +217,78 @@ class TeamFoldersPane(
         if (tab == TeamDialogActivity.Tab.COVERAGE) loadCoverage()
     }
 
-    /** Opens a folder's settings from the feed list's menus or a banner; null names the top level folder. */
-    fun openFromReader(folderId: Long?) {
-        open(folderId, From.READER)
+    /**
+     * Opens a folder's settings from the feed list's menus or a banner; null names the top level folder. notify opens
+     * them at their Notifications group, and siteId at that site's own notifications inside the folder.
+     */
+    fun openFromReader(
+        folderId: Long?,
+        siteId: Long? = null,
+        notify: Boolean = false,
+    ) {
+        open(folderId, From.READER, siteId = siteId, notify = notify)
+    }
+
+    /**
+     * A rule's row in the Notifications tab opens its place: a folder's settings at the Notifications group, or a site's
+     * own notifications in the first team folder holding it, with the way back to the tab.
+     */
+    fun openRule(rule: NotifyRule) {
+        val place = rule.place ?: return
+        val folderId =
+            if (place.isSite) {
+                place.folderIds.orEmpty().firstOrNull { id -> TeamFolderRules.listedFolder(listing, id) != null } ?: place.folderIds?.firstOrNull()
+            } else {
+                place.folderId
+            } ?: return
+        activity.selectTab(TeamDialogActivity.Tab.FOLDERS, read = false)
+        open(folderId, From.LIST, siteId = place.feedId?.takeIf { place.isSite }, notify = true, fromNotifications = true)
+        if (foldersStale || listing == null) loadFolders()
     }
 
     private fun open(
         folderId: Long?,
         from: From,
+        siteId: Long? = null,
+        notify: Boolean = false,
+        fromNotifications: Boolean = false,
     ) {
         closePanels()
         newFolderOpen = false
         subfolderOpen = false
         gone = null
-        if (from == From.LIST) listScroll = activity.contentScroll()
-        view = FolderView(folderId, from, TeamFolderRules.listedFolder(listing, folderId)?.title)
+        if (from == From.LIST && !fromNotifications) listScroll = activity.contentScroll()
+        view = FolderView(folderId, from, TeamFolderRules.listedFolder(listing, folderId)?.title, siteId, notify, fromNotifications)
+        // TeamFoldersPane.kt: the rules are read each time a folder's settings open, for its Notifications group.
+        activity.notify.load()
         activity.scrollContentTo(0)
         activity.render()
+    }
+
+    /** A site's own notifications inside the folder whose settings are open (its row's bell). */
+    private fun openSite(feedId: Long) {
+        val open = view ?: return
+        closePanels()
+        open.siteId = feedId
+        activity.scrollContentTo(0)
+        activity.render()
+    }
+
+    // TeamFoldersPane.kt: back one level from a site's notifications, to its folder's settings with the site's row in view.
+    private fun backFromSite() {
+        val open = view ?: return
+        val siteId = open.siteId ?: return
+        open.siteId = null
+        activity.ruleEditor.cancelRemove()
+        activity.render()
+        activity.scrollToTag("$TAG_SITE$siteId")
+    }
+
+    private fun backToNotifications() {
+        closePanels()
+        view = null
+        activity.selectTab(TeamDialogActivity.Tab.NOTIFICATIONS, read = true)
+        activity.scrollContentTo(0)
     }
 
     // TeamFoldersPane.kt: what was typed in a folder's settings, and its refusals, go with them, so they open again on
@@ -293,6 +358,18 @@ class TeamFoldersPane(
             return true
         }
         val open = view
+        if (tab == TeamDialogActivity.Tab.FOLDERS && open != null && activity.ruleEditor.confirming != null) {
+            activity.ruleEditor.cancelRemove()
+            return true
+        }
+        if (tab == TeamDialogActivity.Tab.FOLDERS && open?.siteId != null) {
+            backFromSite()
+            return true
+        }
+        if (tab == TeamDialogActivity.Tab.FOLDERS && open?.fromNotifications == true) {
+            backToNotifications()
+            return true
+        }
         if (tab == TeamDialogActivity.Tab.FOLDERS && open != null) {
             when (open.from) {
                 From.READER -> return false
@@ -632,6 +709,7 @@ class TeamFoldersPane(
             saved = R.string.team_folder_site_removed,
         ) { _, _ ->
             confirming = null
+            activity.ruleEditor.placesChanged()
         }
     }
 
@@ -646,7 +724,10 @@ class TeamFoldersPane(
             siteKey,
             TeamRequests.moveSite(team.id, site.feedId.toString(), folder.requestId, to.requestId),
             saved = R.string.team_folder_site_moved,
-        ) { _, _ -> sitePanel = null }
+        ) { _, _ ->
+            sitePanel = null
+            activity.ruleEditor.placesChanged()
+        }
     }
 
     private fun deleteFolder(folder: TeamListedFolder) {
@@ -659,6 +740,7 @@ class TeamFoldersPane(
             confirming = null
             val open = view
             view = null
+            activity.ruleEditor.placesChanged()
             activity.scrollContentTo(if (open?.from == From.LIST) listScroll else 0)
         }
     }
@@ -745,9 +827,17 @@ class TeamFoldersPane(
             }
             return
         }
-        val folder = view?.let { TeamFolderRules.listedFolder(listing, it.folderId) }
-        if (folder != null) {
-            renderSettings(content, team, listing, folder)
+        val open = view
+        val folder = open?.let { TeamFolderRules.listedFolder(listing, it.folderId) }
+        if (open != null && folder != null) {
+            // TeamFoldersPane.kt: a site that left the folder while its notifications were open goes back to the folder.
+            val site = open.siteId?.let { id -> folder.sites.firstOrNull { it.feedId == id } }
+            if (site == null) open.siteId = null
+            if (site != null) renderSiteLevel(content, listing, folder, site) else renderSettings(content, team, listing, folder)
+            if (open.notify && site == null) {
+                open.notify = false
+                activity.scrollToTag(TeamRuleEditorViews.TAG_GROUP)
+            }
             if (scrollToAssigned) {
                 scrollToAssigned = false
                 content.post {
@@ -928,6 +1018,20 @@ class TeamFoldersPane(
         val assignedText = views.word("$assigned  ·  $sites", 13f, if (nobody) views.colors.warningText else views.colors.textSecondary)
         val assignedLine = if (folder.assignees.isEmpty()) views.line(assignedText) else views.line(faces, assignedText)
         texts.addView(assignedLine.apply { setPadding(0, dp(2), 0, 0) })
+        // TeamFoldersPane.kt: what the folder's rule sends, or whose rule covers it, opening its Notifications group.
+        TeamRuleEditor.folderListLine(activity.notify.listing?.rules, listing, folder, activity.ruleViews.words)?.let { line ->
+            val said = views.sentence(line)
+            texts.addView(
+                views.line(views.glyph(R.drawable.nb_menu_notifications, views.colors.accent, 14), views.word(said, 13f, views.colors.accent, bold = true)).apply {
+                    isClickable = true
+                    isFocusable = true
+                    background = selectable()
+                    setPadding(0, dp(4), dp(8), dp(4))
+                    contentDescription = listOf(string(R.string.team_rule_bell_label, folder.title), said).joinToString(". ")
+                    setOnClickListener { open(folder.id, From.LIST, notify = true) }
+                },
+            )
+        }
         val row =
             LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1038,7 +1142,9 @@ class TeamFoldersPane(
         if (!controls.editable && !renderInactive(content, team, listing)) {
             val managers = TeamFolderRules.managerNames(listing)
             val text = activity.resources.getQuantityString(R.plurals.team_folder_managed_text, managers.size, views.names(managers))
-            views.notice(content, string(R.string.team_folder_managed_title), text)
+            // TeamFoldersPane.kt: whoever gets the folder sets its notifications, so the notice says so after its own.
+            val notifies = folder.id != null
+            views.notice(content, string(R.string.team_folder_managed_title), if (notifies) "$text ${string(R.string.team_rule_member_also)}" else text)
         }
         // TeamFoldersPane.kt: someone who may no longer change the folders loses the icon chooser open over them.
         if (!controls.icon) closeIconChooser()
@@ -1047,6 +1153,7 @@ class TeamFoldersPane(
         renderReadMode(content, listing, folder, controls)
         renderReading(content, folder)
         renderAssignees(content, listing, folder, controls)
+        folder.id?.let { activity.ruleViews.render(content, listing, folder, TeamRuleEditor.Place(it, title = folder.title)) }
         renderSites(content, listing, folder, controls)
         if (controls.delete) renderDelete(content, listing, folder)
     }
@@ -1076,6 +1183,10 @@ class TeamFoldersPane(
         if (view?.from == From.COVERAGE) {
             bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
             bar.addView(views.link(string(R.string.team_folder_back_to_coverage)) { backToCoverage() })
+        }
+        if (view?.fromNotifications == true) {
+            bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+            bar.addView(views.link(string(R.string.team_rule_back_to_notifications)) { backToNotifications() })
         }
         content.addView(bar)
         val parent = if (folder.root) null else TeamFolderRules.listedFolder(listing, folder.parentId)
@@ -1755,8 +1866,13 @@ class TeamFoldersPane(
             )
         }
         TeamFolderRules.siteFrequency(site)?.let { texts.addView(views.secondary(views.sentence(it))) }
+        row.tag = "$TAG_SITE${site.feedId}"
         row.addView(
-            views.line(favicon, texts.apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }),
+            views.line(
+                favicon,
+                texts.apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) },
+                siteBell(site),
+            ),
         )
         if (!controls.sites) return
         val working = siteKey in busy
@@ -1828,6 +1944,70 @@ class TeamFoldersPane(
                 ).apply { setPaddingRelative(dp(26), 0, 0, 0) },
         )
         errors[siteKey]?.let { row.addView(views.error(it)) }
+    }
+
+    // TeamFoldersPane.kt: a site row's bell opens the site's own notifications, with a few words when it has a rule of
+    // its own. Everyone who gets the folder has it, whatever else they may change.
+    private fun siteBell(site: TeamListedSite): View {
+        val mark = TeamRuleEditor.siteMark(activity.ruleEditor.savedRule(TeamRuleEditor.Place(0, site.feedId, site.title)))
+        val pieces = listOfNotNull(views.glyph(R.drawable.nb_menu_notifications, views.colors.accent, 18), mark?.let { views.word(string(it), 12f, views.colors.accent, bold = true) })
+        return views.line(*pieces.toTypedArray()).apply {
+            isClickable = true
+            isFocusable = true
+            background = selectable()
+            setPadding(dp(8), dp(6), dp(4), dp(6))
+            contentDescription = listOfNotNull(string(R.string.team_rule_bell_label, site.title), mark?.let(::string)).joinToString(". ")
+            setOnClickListener { openSite(site.feedId) }
+        }
+    }
+
+    // TeamFoldersPane.kt: a site's own notifications inside a folder: the way back to the list and to the folder's
+    // settings, the site, then its Notifications group. Back steps to the folder's settings.
+    private fun renderSiteLevel(
+        content: LinearLayout,
+        listing: TeamFolderListing,
+        folder: TeamListedFolder,
+        site: TeamListedSite,
+    ) {
+        val toList =
+            views.line(
+                views.glyph(R.drawable.ic_chevron_left, views.colors.accent, 18),
+                views.word(string(R.string.team_tab_folders), 15f, views.colors.accent, bold = true),
+            ).apply {
+                isClickable = true
+                isFocusable = true
+                background = selectable()
+                setPadding(0, dp(4), dp(4), dp(4))
+                contentDescription = string(R.string.team_folder_back_label)
+                setOnClickListener {
+                    view?.siteId = null
+                    showList()
+                }
+            }
+        val toFolder =
+            views.word("›  ${folder.title}", 15f, views.colors.accent, bold = true).apply {
+                isClickable = true
+                isFocusable = true
+                background = selectable()
+                setPadding(dp(4), dp(4), dp(8), dp(4))
+                contentDescription = string(R.string.team_rule_back_to_folder, folder.title)
+                setOnClickListener { backFromSite() }
+            }
+        val bar = views.line(toList, toFolder)
+        if (view?.fromNotifications == true) {
+            bar.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+            bar.addView(views.link(string(R.string.team_rule_back_to_notifications)) { backToNotifications() })
+        }
+        content.addView(bar)
+        val favicon =
+            ImageView(activity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+        activity.iconLoader.displayImage(APIConstants.buildUrl(APIConstants.PATH_FEED_FAVICON_URL) + site.feedId, favicon, dp(22), false)
+        content.addView(views.line(favicon, views.fill(site.title, 20f, bold = true)).apply { setPadding(0, dp(8), 0, 0) })
+        content.addView(views.secondary(string(R.string.team_folder_in, folder.title)))
+        folder.id?.let { activity.ruleViews.render(content, listing, folder, TeamRuleEditor.Place(it, site.feedId, site.title)) }
     }
 
     // TeamFoldersPane.kt: a site moves to one other team folder, picked here, then Move.
@@ -1954,6 +2134,9 @@ class TeamFoldersPane(
 
     companion object {
         private const val TAG_ASSIGNED = "team_folder_assigned"
+
+        // TeamFoldersPane.kt: a site's row in a folder's settings, followed by its feed id, for stepping back to it.
+        private const val TAG_SITE = "team_folder_site:"
 
         // TeamFoldersPane.kt: a folder's name starts with a capital, and the rest is typed as meant ("Zz piece 4").
         private const val FOLDER_NAME_INPUT = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES

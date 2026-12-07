@@ -168,6 +168,7 @@ object TeamMenuActions {
             TeamMenus.Key.RELOAD -> R.id.menu_instafetch_feed
             TeamMenus.Key.STATS -> R.id.menu_statistics
             TeamMenus.Key.NOTIFICATIONS -> R.id.menu_notifications
+            TeamMenus.Key.TEAM_NOTIFICATIONS -> R.id.menu_team_notifications
             TeamMenus.Key.TEAM_NOTE -> R.id.menu_team_note
             TeamMenus.Key.TRAIN -> R.id.menu_intel
             TeamMenus.Key.MUTE -> if (entry.title == R.string.team_menu_mute) R.id.menu_team_mute else R.id.menu_team_unmute
@@ -234,6 +235,7 @@ object TeamMenuActions {
                     TeamDialogActivity.open(context, TeamDialogActivity.Tab.FOLDERS)
                 }
             }
+            R.id.menu_team_notifications -> openNotifications(context, team, TeamFeedList.teamFolder(team, folder), feed?.feedId)
             R.id.menu_team_move_folder ->
                 teamPath?.let {
                     TeamActionDialogFragment.show(
@@ -297,6 +299,18 @@ object TeamMenuActions {
         }
     }
 
+    /** "Notifications for the team": the team dialog on the place's rule (TeamMenus.notificationsPlace). */
+    @JvmStatic
+    fun openNotifications(
+        context: Context,
+        team: TeamState?,
+        teamFolder: TeamFolder?,
+        feedId: String?,
+    ) {
+        val (folderId, siteId) = TeamMenus.notificationsPlace(team, teamFolder, feedId) ?: return
+        TeamDialogActivity.openNotifications(context, folderId, siteId)
+    }
+
     private const val EXTRA_GROUP = 3
     private const val SUBTITLE_SIZE = 0.82f
 
@@ -309,6 +323,7 @@ object TeamMenuActions {
             R.id.menu_team_rename_folder,
             R.id.menu_team_delete_folder,
             R.id.menu_team_managed,
+            R.id.menu_team_notifications,
             R.id.menu_team_note,
             R.id.menu_team_mute,
             R.id.menu_team_unmute,

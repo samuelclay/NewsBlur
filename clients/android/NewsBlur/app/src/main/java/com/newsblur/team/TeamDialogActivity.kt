@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.gson.JsonObject
 import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ActivityTeamDialogBinding
@@ -32,6 +33,7 @@ import com.newsblur.util.PrefConstants
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -132,6 +134,47 @@ class TeamDialogActivity : NbActivity() {
         )
     }
 
+    // TeamDialogActivity.kt: the rule editor in a folder's and a site's settings (TeamRuleEditorSource.kt), drawn by
+    // TeamRuleEditorViews.kt, made on first use; it reads through the Notifications tab's listing and checkup.
+    internal val ruleEditor by lazy {
+        TeamRuleEditorSource(
+            lifecycleScope,
+            object : TeamRuleEditorSource.Host {
+                override fun teamId(): Long? = team?.id
+
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = this@TeamDialogActivity.send(request)
+
+                override fun refusal(answer: TeamApi.Answer): String =
+                    answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
+
+                override fun changed() = render()
+
+                override fun listing(): NotifyListing? = notify.listing
+
+                override fun checkup(): NotifyCheckup? = notify.checkup
+
+                override fun folders(): TeamFolderListing? = pane.listing
+
+                override fun ruleChangeSent() = notify.ruleChangeSent()
+
+                override fun ruleChangeAnswered(listing: NotifyListing?) {
+                    notify.ruleChangeAnswered(listing)
+                    if (listing != null) markActivityStale()
+                }
+
+                override fun readRules() = notify.load()
+
+                override fun showStatus(text: Int?) = showPill(text?.let(::getString))
+
+                override fun takeFeedNotifications(map: JsonObject) = layFeedNotifications(map)
+
+                override fun rulesChanged() = TeamNotifySummary.forget()
+            },
+        )
+    }
+
+    internal val ruleViews by lazy { TeamRuleEditorViews(this) }
+
     // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
     private val bill = TeamBillingRules.OncePerPayload { team -> TeamBillingRules.bill(team, billingWords()) }
 
@@ -151,8 +194,14 @@ class TeamDialogActivity : NbActivity() {
         // and back from them goes straight back to the feed list.
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_FOLDER, false)) {
             tab = Tab.FOLDERS
-            pane.openFromReader(intent.getLongExtra(EXTRA_FOLDER_ID, NO_FOLDER).takeIf { it != NO_FOLDER })
+            pane.openFromReader(
+                intent.getLongExtra(EXTRA_FOLDER_ID, NO_FOLDER).takeIf { it != NO_FOLDER },
+                intent.getLongExtra(EXTRA_SITE_ID, NO_FOLDER).takeIf { it != NO_FOLDER },
+                intent.getBooleanExtra(EXTRA_NOTIFY, false),
+            )
         }
+        // TeamDialogActivity.kt: a banner's Checkup opens the checkup by folder with that rule lit.
+        if (savedInstanceState == null && intent.hasExtra(EXTRA_RULE_ID)) notify.showCheckup(intent.getLongExtra(EXTRA_RULE_ID, 0L))
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -253,6 +302,7 @@ class TeamDialogActivity : NbActivity() {
         // TeamDialogActivity.kt: the Notifications tab drops what it read for the team or role before, and closes its
         // test sheet, as the Folders and Coverage tabs do.
         val notifyReset = notify.teamRead(loaded.id, loaded.role)
+        if (notifyReset) ruleEditor.teamChanged()
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
             confirming = null
@@ -336,6 +386,52 @@ class TeamDialogActivity : NbActivity() {
 
     internal fun markActivityStale() {
         activity = activity.copy(stale = true)
+    }
+
+    /** "Open the checkup" from a rule's Reach: the Notifications tab, by folder, with the rule lit and in view. */
+    internal fun openCheckup(ruleId: Long) {
+        notify.showCheckup(ruleId)
+        selectTab(Tab.NOTIFICATIONS, read = true)
+        scrollContentTo(0)
+    }
+
+    /** A rule's row in the Notifications tab opens its place's editor in the Folders tab. */
+    internal fun openRule(rule: NotifyRule) = pane.openRule(rule)
+
+    /** The Folders tab's list, from the Notifications tab's line for a team with no rules. */
+    internal fun chooseFolder() = selectTab(Tab.FOLDERS, read = true)
+
+    /**
+     * Lays a rule change's notifications_by_feed on the app's feeds (TeamRuleEditor.laidNotifications): the asker's
+     * whole map, so a feed it leaves out has no notifications any more. Only the feeds whose fields change are written.
+     */
+    private fun layFeedNotifications(map: JsonObject) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            for (feedId in dbHelper.getAllFeeds()) {
+                val feed = dbHelper.getFeed(feedId) ?: continue
+                val current = TeamRuleEditor.FeedNotify(feed.notificationTypes, feed.notificationFilter, feed.notificationFrequency)
+                val laid = TeamRuleEditor.laidNotifications(current, map.get(feedId)?.takeIf { it.isJsonObject }?.asJsonObject) ?: continue
+                feed.notificationTypes = laid.types?.toMutableList()
+                feed.notificationFilter = laid.filter
+                feed.notificationFrequency = laid.frequency
+                dbHelper.updateFeed(feed)
+            }
+        }
+    }
+
+    /** Brings a view of the tab drawn now into view near the top, by its tag. */
+    internal fun scrollToTag(tag: String) {
+        val content = binding.content
+        content.post {
+            val target = content.findViewWithTag<View>(tag) ?: return@post
+            var top = 0
+            var at: View? = target
+            while (at != null && at !== content) {
+                top += at.top
+                at = at.parent as? View
+            }
+            binding.container.scrollTo(0, (top - UIUtils.dp2px(this, 48)).coerceAtLeast(0))
+        }
     }
 
     internal fun contentScroll(): Int = binding.container.scrollY
@@ -1410,6 +1506,9 @@ class TeamDialogActivity : NbActivity() {
         private const val EXTRA_TAB = "team_tab"
         private const val EXTRA_FOLDER = "team_folder"
         private const val EXTRA_FOLDER_ID = "team_folder_id"
+        private const val EXTRA_SITE_ID = "team_site_id"
+        private const val EXTRA_NOTIFY = "team_notify"
+        private const val EXTRA_RULE_ID = "team_rule_id"
         private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
 
@@ -1437,6 +1536,39 @@ class TeamDialogActivity : NbActivity() {
                     .putExtra(EXTRA_TAB, Tab.FOLDERS.name)
                     .putExtra(EXTRA_FOLDER, true)
                     .putExtra(EXTRA_FOLDER_ID, folderId ?: NO_FOLDER),
+            )
+        }
+
+        /**
+         * "Notifications for the team" from a team folder's or a team site's menu, or a banner's "Set them up": the
+         * folder's settings at their Notifications group, or, with siteId, that site's own notifications in the folder.
+         */
+        @JvmStatic
+        fun openNotifications(
+            context: Context,
+            folderId: Long,
+            siteId: Long?,
+        ) {
+            context.startActivity(
+                Intent(context, TeamDialogActivity::class.java)
+                    .putExtra(EXTRA_TAB, Tab.FOLDERS.name)
+                    .putExtra(EXTRA_FOLDER, true)
+                    .putExtra(EXTRA_FOLDER_ID, folderId)
+                    .putExtra(EXTRA_SITE_ID, siteId ?: NO_FOLDER)
+                    .putExtra(EXTRA_NOTIFY, true),
+            )
+        }
+
+        /** A banner's Checkup: the Notifications tab, by folder, with the rule lit. */
+        @JvmStatic
+        fun openCheckup(
+            context: Context,
+            ruleId: Long,
+        ) {
+            context.startActivity(
+                Intent(context, TeamDialogActivity::class.java)
+                    .putExtra(EXTRA_TAB, Tab.NOTIFICATIONS.name)
+                    .putExtra(EXTRA_RULE_ID, ruleId),
             )
         }
     }

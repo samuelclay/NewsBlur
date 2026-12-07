@@ -523,11 +523,13 @@ object TeamNotifyRules {
     /**
      * Who made the rule, who last changed it and who made it required, each a sentence with the person's name: "Set by
      * devon on November 28." "Changed by priya today at 9:14 AM." An account deleted since is "a former teammate".
+     * changed false leaves out who changed it, which the rule editor does while it says who made it optional.
      */
     fun provenance(
         rule: NotifyRule,
         nowMillis: Long,
         fmt: Formats,
+        changed: Boolean = true,
     ): List<Sentence> {
         val lines = mutableListOf<Sentence>()
 
@@ -546,7 +548,7 @@ object TeamNotifyRules {
                 }
         }
         add(rule.setBy, rule.setDate, R.string.team_notify_set_by_today, R.string.team_notify_set_by_on)
-        add(rule.changedBy, rule.changedDate, R.string.team_notify_changed_by_today, R.string.team_notify_changed_by_on)
+        if (changed) add(rule.changedBy, rule.changedDate, R.string.team_notify_changed_by_today, R.string.team_notify_changed_by_on)
         if (rule.required) add(rule.requiredBy, rule.requiredDate, R.string.team_notify_required_by_today, R.string.team_notify_required_by_on)
         return lines
     }

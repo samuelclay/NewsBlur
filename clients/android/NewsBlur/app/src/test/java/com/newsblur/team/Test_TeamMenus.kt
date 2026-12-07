@@ -44,6 +44,7 @@ class Test_TeamMenus {
                 Key.SEPARATOR,
                 Key.FOLDER_SETTINGS,
                 Key.TEAM_SETTINGS,
+                Key.TEAM_NOTIFICATIONS,
                 Key.SEPARATOR,
                 Key.TEAM_MOVE,
                 Key.TEAM_RENAME,
@@ -58,6 +59,7 @@ class Test_TeamMenus {
             Key.SEPARATOR,
             Key.STATS,
             Key.SITE_SETTINGS,
+            Key.TEAM_NOTIFICATIONS,
             Key.NOTIFICATIONS,
             Key.SEPARATOR,
             Key.TEAM_NOTE,
@@ -79,7 +81,7 @@ class Test_TeamMenus {
         for (team in listOf(owner, manager, memberEditing)) {
             assertEquals(editorFolderMenu, TeamMenus.menu(Kind.FOLDER, Place(team, team.folder("City Hall"))))
             assertEquals(
-                Menu.Items(editorFolderMenu.keys.take(6)),
+                Menu.Items(editorFolderMenu.keys.take(7)),
                 TeamMenus.menu(Kind.FOLDER, Place(team, team.folder(null))),
             )
         }
@@ -87,7 +89,7 @@ class Test_TeamMenus {
 
     @Test
     fun test_a_member_who_cant_edit_reads_team_folders_and_is_told_who_manages_them() {
-        val expected = Menu.Items(listOf(Key.MARK_READ, Key.SEPARATOR, Key.FOLDER_SETTINGS, Key.SEPARATOR, Key.MANAGED))
+        val expected = Menu.Items(listOf(Key.MARK_READ, Key.SEPARATOR, Key.FOLDER_SETTINGS, Key.TEAM_NOTIFICATIONS, Key.SEPARATOR, Key.MANAGED))
         assertEquals(expected, TeamMenus.menu(Kind.FOLDER, Place(memberReading, memberReading.folder("City Hall"))))
         assertEquals(expected, TeamMenus.menu(Kind.FOLDER, Place(memberReading, memberReading.folder(null))))
 
@@ -202,6 +204,7 @@ class Test_TeamMenus {
                 Key.TEAM_ADD_SITE to 1,
                 Key.TEAM_ADD_FOLDER to 1,
                 Key.TEAM_SETTINGS to 2,
+                Key.TEAM_NOTIFICATIONS to 2,
                 Key.TEAM_MOVE to 3,
                 Key.TEAM_RENAME to 3,
                 Key.TEAM_DELETE to 3,

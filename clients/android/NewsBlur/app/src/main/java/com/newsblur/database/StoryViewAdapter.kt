@@ -39,6 +39,8 @@ import com.newsblur.R
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.ItemsList
 import com.newsblur.activity.NbActivity
+import androidx.lifecycle.lifecycleScope
+import com.newsblur.design.AiClassifierPalette
 import com.newsblur.design.StoryRowPalette
 import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
@@ -60,7 +62,12 @@ import com.newsblur.relevance.RelevanceViews
 import com.newsblur.team.TeamBanners
 import com.newsblur.team.TeamDialogActivity
 import com.newsblur.team.TeamFaces
+import com.newsblur.team.TeamNotifyRules
+import com.newsblur.team.TeamNotifySummary
+import com.newsblur.team.TeamNotifyViews
 import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamRuleEditor
+import com.newsblur.team.TeamSheetViews
 import com.newsblur.team.TeamReads
 import com.newsblur.team.TeamState
 import com.newsblur.team.TeamStateStore
@@ -865,6 +872,7 @@ class StoryViewAdapter(
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
+        TeamNotifySummary.listen(::teamNotifyChanged)
         fun finishOpeningEntrances() = finishOpeningEntrances(recyclerView)
         motionScrollListener = object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(view: RecyclerView, newState: Int) {
@@ -950,6 +958,7 @@ class StoryViewAdapter(
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        TeamNotifySummary.unlisten(::teamNotifyChanged)
         motionScrollListener?.let(recyclerView::removeOnScrollListener)
         motionScrollListener = null
         isFollowingReadingStory = false
@@ -1888,6 +1897,59 @@ class StoryViewAdapter(
         vh.settings.setOnClickListener {
             folder?.let { TeamDialogActivity.openFolder(context, it.id) }
         }
+        bindTeamNotifyLine(vh, content.notify)
+    }
+
+    // StoryViewAdapter.kt: a team folder's notifications line. The banner draws at once without it; the team's rules
+    // are read the first time a team folder's banner draws and kept ten minutes (TeamNotifySummary.kt), and a banner on
+    // screen draws its line again when they come in, or after the team dialog changed a rule, keeping the old line
+    // until then.
+    private fun bindTeamNotifyLine(
+        vh: TeamBannerViewHolder,
+        notify: TeamBanners.Notify?,
+    ) {
+        val kept = notify?.let { TeamNotifySummary.summary(it.teamId, userId, context.lifecycleScope) { request -> context.teamApi.send(request) } }
+        val listing = kept?.listing
+        if (notify == null || listing == null) {
+            vh.notify.visibility = View.GONE
+            vh.notifyAction.visibility = View.GONE
+            return
+        }
+        val team = team
+        val words = TeamNotifyRules.PlaceWords(context.getString(R.string.team_notify_a_site), context.getString(R.string.team_notify_top_folder))
+        val names: (List<Long>) -> List<String> = { ids -> ids.mapNotNull { id -> team?.member(id)?.username } }
+        val line = TeamRuleEditor.bannerLine(listing, kept.checkup, notify.folderIds, notify.title, words, names, TeamNotifyViews.formats(context))
+        val theme = prefsRepo.getResolvedTheme(context)
+        val sheet = TeamSheetViews(context, AiClassifierPalette.colors(theme))
+        val text = SpannableStringBuilder()
+        line.sentences.forEach { if (text.isNotEmpty()) text.append(' ').append(sheet.sentence(it)) else text.append(sheet.sentence(it)) }
+        line.reach?.let { reach ->
+            val start = text.length + 1
+            text.append(' ').append(sheet.sentence(reach))
+            if (line.failing) {
+                text.setSpan(android.text.style.ForegroundColorSpan(sheet.colors.pausedText), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        vh.notify.text = text
+        vh.notify.visibility = View.VISIBLE
+        vh.notifyAction.text = context.getString(if (line.sends) R.string.team_notify_checkup else R.string.team_banner_set_up)
+        vh.notifyAction.visibility = View.VISIBLE
+        vh.notifyAction.setOnClickListener {
+            val ruleId = line.ruleId
+            if (line.sends && ruleId != null) {
+                TeamDialogActivity.openCheckup(context, ruleId)
+            } else {
+                TeamDialogActivity.openNotifications(context, notify.folderId, null)
+            }
+        }
+    }
+
+    // StoryViewAdapter.kt: the team's rules came in, or the team dialog changed one: a team folder's banner on screen
+    // draws its line again. Any other list does nothing with it.
+    private fun teamNotifyChanged() {
+        if (teamBanner?.notify == null) return
+        val position = displayItems.indexOfFirst { it is DisplayItem.TeamBanner }
+        if (position >= 0) notifyItemChanged(position)
     }
 
     /** The banner over a team folder's or team site's stories. */
@@ -1899,6 +1961,8 @@ class StoryViewAdapter(
         val faces: android.widget.LinearLayout = view.findViewById(R.id.team_banner_faces)
         val assigned: TextView = view.findViewById(R.id.team_banner_assigned)
         val settings: TextView = view.findViewById(R.id.team_banner_settings)
+        val notify: TextView = view.findViewById(R.id.team_banner_notify)
+        val notifyAction: TextView = view.findViewById(R.id.team_banner_notify_action)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */

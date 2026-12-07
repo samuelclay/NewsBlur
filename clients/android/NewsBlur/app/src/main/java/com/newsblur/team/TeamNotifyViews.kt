@@ -41,18 +41,24 @@ class TeamNotifyViews(
 
     private val words by lazy { TeamNotifyRules.PlaceWords(string(R.string.team_notify_a_site), string(R.string.team_notify_top_folder)) }
 
-    // TeamNotifyViews.kt: days and times in the reader's zone and language, the year only when it isn't this year's.
-    private val formats by lazy {
-        val locale = activity.resources.configuration.locales[0]
-        val time = if (android.text.format.DateFormat.is24HourFormat(activity)) "Hm" else "hm"
-        TeamNotifyRules.Formats(
-            TimeZone.getDefault(),
-            locale,
-            System.currentTimeMillis(),
-            android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMd"),
-            android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMMd"),
-            android.text.format.DateFormat.getBestDateTimePattern(locale, time),
-        )
+    private val formats by lazy { formats(activity) }
+
+    companion object {
+        private const val TAG_RULE_CARD = "team_notify_rule_card:"
+
+        /** Days and times in the reader's zone and language, the year only when it isn't this year's. */
+        fun formats(context: android.content.Context): TeamNotifyRules.Formats {
+            val locale = context.resources.configuration.locales[0]
+            val time = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "hm"
+            return TeamNotifyRules.Formats(
+                TimeZone.getDefault(),
+                locale,
+                System.currentTimeMillis(),
+                android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMd"),
+                android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMMd"),
+                android.text.format.DateFormat.getBestDateTimePattern(locale, time),
+            )
+        }
     }
 
     fun render(content: LinearLayout) {
@@ -130,7 +136,9 @@ class TeamNotifyViews(
         columns: List<NotifyRule>,
     ) {
         if (columns.isEmpty()) {
-            views.notice(content, null, string(R.string.team_notify_no_rules))
+            // TeamNotifyViews.kt: rules are made in a folder's settings, so the line leads to the folders.
+            val box = views.notice(content, null, string(R.string.team_notify_no_rules))
+            box.addView(views.link(string(R.string.team_rule_choose_folder)) { activity.chooseFolder() })
             return
         }
         val problems = TeamNotifyRules.callout(checkup, columns, formats)
@@ -195,6 +203,16 @@ class TeamNotifyViews(
     ) {
         val place = TeamNotifyRules.placeName(rule.place, words)
         val card = views.group(content, place)
+        card.tag = "$TAG_RULE_CARD${rule.ruleId}"
+        // TeamNotifyViews.kt: the rule "Open the checkup" came from is lit, and brought into view once drawn.
+        if (source.litRule == rule.ruleId) {
+            val accent = colors.accent
+            card.background = views.rounded(colors.cardBackground, accent).apply { setStroke(dp(2), accent) }
+            if (source.litScroll == rule.ruleId) {
+                source.litScroll = null
+                activity.scrollToTag("$TAG_RULE_CARD${rule.ruleId}")
+            }
+        }
         val trigger = TeamNotifyRules.ruleSentences(rule) { emptyList() }.first()
         card.addView(
             views.line(
@@ -411,7 +429,7 @@ class TeamNotifyViews(
         return ids.mapNotNull { id -> members.firstOrNull { it.userId == id }?.username }
     }
 
-    /** The rules, read only: each row keeps its rule's id, for the rule editor to open its place from it. */
+    /** The rules: each row opens its place's editor in the Folders tab (TeamRuleEditorViews.kt). */
     private fun renderRules(
         content: LinearLayout,
         listing: NotifyListing,
@@ -423,6 +441,7 @@ class TeamNotifyViews(
         for (rule in rules) {
             val row = views.row(group, null)
             row.tag = "rule:${rule.ruleId}"
+            clickable(row, string(R.string.team_rule_change_label, TeamNotifyRules.placeName(rule.place, words))) { activity.openRule(rule) }
             row.addView(
                 views.line(
                     views.fill(TeamNotifyRules.placeName(rule.place, words), 15f, bold = true),

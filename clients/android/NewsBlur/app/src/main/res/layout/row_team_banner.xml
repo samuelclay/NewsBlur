@@ -66,6 +66,32 @@
 
         </LinearLayout>
 
+        <!-- row_team_banner.xml: a team folder's notifications line (team/TeamRuleEditor.kt bannerLine), with Checkup or
+             Set them up under it. Both stay gone until the team's rules are read. -->
+        <TextView
+            android:id="@+id/team_banner_notify"
+            style="?defaultText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="2dp"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrong"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/team_banner_notify_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="4dp"
+            android:textColor="?attr/teamAccentTextColor"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/team_banner_settings"
             android:layout_width="wrap_content"

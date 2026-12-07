@@ -23,6 +23,8 @@
     <item name="menu_move_to_team" type="id" />
     <!-- ids.xml: on no team, "Share this folder with a team" in a person's own folder's menu (TeamCallouts.kt). -->
     <item name="menu_team_callout" type="id" />
+    <!-- ids.xml: "Notifications for the team" in a team folder's and a team site's menus (team/TeamMenus.kt). -->
+    <item name="menu_team_notifications" type="id" />
     <!-- ids.xml: More like this, Less like this and "Why it's here" in a story's menus (relevance/RelevanceViews.kt). -->
     <item name="menu_relevance_more" type="id" />
     <item name="menu_relevance_less" type="id" />

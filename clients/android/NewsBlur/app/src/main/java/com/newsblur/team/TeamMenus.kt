@@ -40,6 +40,9 @@ object TeamMenus {
         RELOAD,
         STATS,
         SITE_SETTINGS,
+
+        // TeamMenus.kt: "Notifications for the team", the team rule of the place (TeamRuleEditorViews.kt).
+        TEAM_NOTIFICATIONS,
         NOTIFICATIONS,
         TEAM_NOTE,
         TRAIN,
@@ -76,8 +79,9 @@ object TeamMenus {
         val editor = team.canEdit
         if (kind == Kind.FOLDER) {
             val folder = place.folder ?: return if (editor) Menu.Extra(listOf(Key.MOVE_TO_TEAM)) else null
+            // TeamMenus.kt: everyone who gets a team folder sets its notifications, so every role has the item.
             if (!editor) {
-                return Menu.Items(listOf(Key.MARK_READ, Key.SEPARATOR, Key.FOLDER_SETTINGS, Key.SEPARATOR, Key.MANAGED))
+                return Menu.Items(listOf(Key.MARK_READ, Key.SEPARATOR, Key.FOLDER_SETTINGS, Key.TEAM_NOTIFICATIONS, Key.SEPARATOR, Key.MANAGED))
             }
             val items =
                 mutableListOf(
@@ -87,6 +91,7 @@ object TeamMenus {
                     Key.SEPARATOR,
                     Key.FOLDER_SETTINGS,
                     Key.TEAM_SETTINGS,
+                    Key.TEAM_NOTIFICATIONS,
                 )
             // TeamMenus.kt: the top level folder takes the team's name, so it is never moved, renamed or deleted
             // (apps/team/folder_edits.py top_level_folder).
@@ -104,6 +109,7 @@ object TeamMenus {
                 Key.SEPARATOR,
                 Key.STATS,
                 Key.SITE_SETTINGS,
+                Key.TEAM_NOTIFICATIONS,
                 Key.NOTIFICATIONS,
                 Key.SEPARATOR,
                 Key.TEAM_NOTE,
@@ -207,7 +213,15 @@ object TeamMenus {
                 )
             Key.RELOAD -> Entry(key, R.string.menu_instafetch_feed, icon = R.drawable.ic_cloud_download, group = group)
             Key.STATS -> Entry(key, R.string.menu_statistics, icon = R.drawable.ic_burst, group = group)
-            Key.NOTIFICATIONS -> Entry(key, R.string.menu_notifications_choose, icon = R.drawable.nb_menu_notifications, group = group)
+            // TeamMenus.kt: on a team site the person's own item sits under the team's, so it says whose it is.
+            Key.NOTIFICATIONS ->
+                Entry(
+                    key,
+                    if (place.teamSite) R.string.team_menu_your_notifications else R.string.menu_notifications_choose,
+                    icon = R.drawable.nb_menu_notifications,
+                    group = group,
+                )
+            Key.TEAM_NOTIFICATIONS -> Entry(key, R.string.team_menu_notifications_team, icon = R.drawable.nb_menu_notifications, group = group)
             Key.TEAM_NOTE -> Entry(key, R.string.team_menu_note, icon = R.drawable.ic_team_people, group = group, enabled = false)
             Key.TRAIN ->
                 Entry(
@@ -279,6 +293,25 @@ object TeamMenus {
                 )
             Key.FOLDER_SETTINGS, Key.SITE_SETTINGS, Key.EXCEPTION, Key.SEPARATOR -> null
         }
+    }
+
+    /**
+     * Where "Notifications for the team" opens the team dialog: a team folder's settings at its Notifications group, or
+     * a site's own notifications in the team folder its row is placed in, or, for a team site kept in one of the
+     * person's own folders, in the first team folder holding it. null for a place that is no team's, or a top level
+     * folder with no id yet. folder is the row's team folder, or the one a site row is placed in.
+     */
+    fun notificationsPlace(
+        team: TeamState?,
+        folder: TeamFolder?,
+        feedId: String?,
+    ): Pair<Long, Long?>? {
+        if (team == null) return null
+        if (feedId == null) return folder?.id?.let { it to null }
+        if (!team.isTeamSite(feedId) && folder == null) return null
+        val folderId = folder?.id ?: team.foldersHolding(feedId).firstNotNullOfOrNull { it.id } ?: return null
+        val siteId = feedId.toLongOrNull() ?: return null
+        return folderId to siteId
     }
 
     /**

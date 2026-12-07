@@ -10,6 +10,11 @@ import com.newsblur.R
 import com.newsblur.activity.ItemsList
 import com.newsblur.fragment.ItemSetFragment
 import com.newsblur.fragment.SaveSearchFragment
+import com.newsblur.network.FolderPath
+import com.newsblur.team.TeamDialogActivity
+import com.newsblur.team.TeamMenus
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedSet
@@ -117,6 +122,14 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_statistics).isVisible = false
         }
 
+        // ItemListContextMenuDelegate.kt: a team folder's and a team site's stories offer the team's notifications,
+        // and on a team site the person's own item says it is theirs. A site that is no team's keeps its own menu.
+        val team = TeamStateStore.peek()
+        if (teamNotificationsPlace(team, fs) != null) {
+            menu.findItem(R.id.menu_team_notifications).isVisible = true
+            if (fs.isSingleNormal) menu.findItem(R.id.menu_notifications).setTitle(R.string.team_menu_your_notifications)
+        }
+
         menu.findItem(R.id.menu_rename_folder).isVisible = fs.isFolder
         menu.findItem(R.id.menu_mute_folder).isVisible = fs.isFolder
         menu.findItem(R.id.menu_unmute_folder).isVisible = fs.isFolder
@@ -212,6 +225,19 @@ open class ItemListContextMenuDelegateImpl(
         return true
     }
 
+    // ItemListContextMenuDelegate.kt: where "Notifications for the team" opens the team dialog for these stories: a team
+    // folder's rule, or a team site's own in the first team folder holding it (TeamMenus.notificationsPlace).
+    private fun teamNotificationsPlace(
+        team: TeamState?,
+        fs: FeedSet,
+    ): Pair<Long, Long?>? =
+        when {
+            team == null || fs.isFilterSaved || fs.searchQuery != null -> null
+            fs.isFolder -> TeamMenus.notificationsPlace(team, team.folderAtPath(FolderPath.parts(fs.folderName)), null)
+            fs.isSingleNormal && team.isTeamSite(fs.singleFeed) -> TeamMenus.notificationsPlace(team, null, fs.singleFeed)
+            else -> null
+        }
+
     override fun onOptionsItemSelected(
         item: MenuItem,
         fragment: ItemSetFragment,
@@ -225,6 +251,11 @@ open class ItemListContextMenuDelegateImpl(
         }
         if (item.itemId == android.R.id.home) {
             activity.finish()
+            return true
+        } else if (item.itemId == R.id.menu_team_notifications) {
+            teamNotificationsPlace(TeamStateStore.peek(), fs)?.let { (folderId, siteId) ->
+                TeamDialogActivity.openNotifications(activity, folderId, siteId)
+            }
             return true
         } else if (item.itemId == R.id.menu_mark_all_as_read) {
             feedUtils.markRead(activity, fs, null, null, R.array.mark_all_read_options, this)
