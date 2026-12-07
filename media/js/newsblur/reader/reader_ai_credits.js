@@ -456,7 +456,7 @@ NEWSBLUR.AICredits = {
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('What credits cost'),
                 $.make('div', { className: 'NB-preference-sublabel' },
-                    gettext("X reads are billed at 1.5\u00d7 API cost. Included plan credits are used first."))
+                    gettext("Included plan credits are used first."))
             ])
         ]);
     },

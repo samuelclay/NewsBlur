@@ -390,6 +390,16 @@
 .NB-add-x-hint a.NB-add-open-usage-credits {
     margin-left: 6px;
     font-weight: 600;
+    color: #2F6FB3;
+    text-decoration: none;
+}
+
+.NB-add-x-hint a.NB-add-open-usage-credits:hover {
+    text-decoration: underline;
+}
+
+.NB-dark .NB-add-x-hint a.NB-add-open-usage-credits {
+    color: #8CC4FF;
 }
 
 .NB-add-x-billing-action {
