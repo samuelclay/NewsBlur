@@ -12,6 +12,10 @@
 
 @interface NotificationsViewController ()
 
+// NotificationsViewController.m draws the rows TeamNotifyYoursView.swift lists: the team's blocks, "From your team"
+// and "Your checkup" for someone on a team, and for everyone else the rows it always had.
+@property (nonatomic, strong) TeamNotifyYoursRows *teamRows;
+
 @end
 
 @implementation NotificationsViewController
@@ -51,6 +55,12 @@
     notificationsTable.sectionIndexBackgroundColor = UIColorFromRGB(0xDCDFD6);
     
     notificationFeedIds = [appDelegate.notificationFeedIds copy];
+    [TeamNotifyOwn screenOpened];
+    self.teamRows = [[TeamNotifyYoursRows alloc] initWithFeedId:self.feedId feedIds:notificationFeedIds];
+    __weak NotificationsViewController *weakSelf = self;
+    self.teamRows.reload = ^{
+        [weakSelf.notificationsTable reloadData];
+    };
     [notificationsTable reloadData];
     
     [notificationsTable setContentOffset:CGPointZero];
@@ -110,11 +120,7 @@ viewForHeaderInSection:(NSInteger)section {
     headerLabel.frame = CGRectMake(36.0, 1.0, 286.0, headerLabelHeight);
     headerLabel.shadowColor = UIColorFromRGB(0xF0F0F7);
     headerLabel.shadowOffset = CGSizeMake(0.0, 1.0);
-    if (self.feedId && section == 0) {
-        headerLabel.text = [NBLocalization text:@"SITE NOTIFICATIONS"];
-    } else {
-        headerLabel.text = [NBLocalization text:@"ALL NOTIFICATIONS"];
-    }
+    headerLabel.text = [self.teamRows headerForSection:section];
     
     customView.backgroundColor = [UIColorFromRGB(0xF7F7F5)
                                   colorWithAlphaComponent:0.8];
@@ -130,35 +136,30 @@ viewForHeaderInSection:(NSInteger)section {
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    if (self.feedId) {
-        return 2;
-    }
-    
-    return 1;
+    return self.teamRows.sectionCount;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    // NotificationsViewController.m makes room for How often under a site with a channel on (NotificationFrequency.swift).
-    NSDictionary *feed = nil;
-    if (self.feedId && indexPath.section == 0) {
-        feed = [appDelegate.dictFeeds objectForKey:feedId];
-    } else if (indexPath.row < notificationFeedIds.count) {
-        feed = [appDelegate.dictFeeds objectForKey:[NSString stringWithFormat:@"%@", notificationFeedIds[indexPath.row]]];
+    if ([self.teamRows isDrawnHereAtIndexPath:indexPath]) {
+        return UITableViewAutomaticDimension;
     }
-    return [NotificationFrequencyControl rowHeightForFeed:feed width:CGRectGetWidth(tableView.bounds)];
+    // NotificationsViewController.m makes room for How often under a site with a channel on (NotificationFrequency.swift),
+    // reading the person's own setting on a team site.
+    NSString *rowFeedId = [self.teamRows feedIdAtIndexPath:indexPath];
+    NSDictionary *feed = rowFeedId ? [appDelegate.dictFeeds objectForKey:rowFeedId] : nil;
+    return [NotificationFrequencyControl rowHeightForFeed:[TeamNotifyOwn ownSettingOf:feed] width:CGRectGetWidth(tableView.bounds)];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (self.feedId && section == 0) {
-        return 1;
-    }
-    return MAX(notificationFeedIds.count, 1);
+    return [self.teamRows rowCountInSection:section];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    BOOL feedSection = NO;
-    if (self.feedId != nil && indexPath.section == 0) feedSection = YES;
-    if (notificationFeedIds.count == 0 && !feedSection) {
+    UITableViewCell *drawn = [self.teamRows cellForIndexPath:indexPath];
+    if (drawn) {
+        return drawn;
+    }
+    if ([self.teamRows isEmptyAtIndexPath:indexPath]) {
         UITableViewCell *cell = [[UITableViewCell alloc] init];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.backgroundColor = [UIColor clearColor];
@@ -190,16 +191,8 @@ viewForHeaderInSection:(NSInteger)section {
 
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     
-    NSDictionary *feed;
-    NSString *feedIdStr;
-    if (self.feedId && indexPath.section == 0) {
-        feedIdStr = feedId;
-        feed = [appDelegate.dictFeeds objectForKey:feedId];
-    } else {
-        feedIdStr = [NSString stringWithFormat:@"%@",
-                     notificationFeedIds[indexPath.row]];
-        feed = [appDelegate.dictFeeds objectForKey:feedIdStr];
-    }
+    NSString *feedIdStr = [self.teamRows feedIdAtIndexPath:indexPath];
+    NSDictionary *feed = [appDelegate.dictFeeds objectForKey:feedIdStr];
     cell.feedId = feedIdStr;
     cell.textLabel.text = [feed objectForKey:@"feed_title"];
     cell.imageView.image = [self.appDelegate getFavicon:feedIdStr isSocial:NO isSaved:NO];

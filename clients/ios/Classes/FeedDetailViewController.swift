@@ -1812,11 +1812,12 @@ private final class DailyBriefingStore: ObservableObject {
             completion()
             return
         }
-        let parameters: [String: Any] = [
+        // FeedDetailViewController.swift sends own=1, as every save of a site's notifications does (TeamNotifyYours.swift).
+        let parameters = TeamNotifyYours.ownParameters([
             "feed_id": feedId,
             "notification_types": notificationTypes,
             "notification_filter": "unread",
-        ]
+        ])
 
         appDelegate.post(url, parameters: parameters, success: { _, _ in
             completion()

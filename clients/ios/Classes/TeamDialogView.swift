@@ -1575,6 +1575,17 @@ struct TeamSeatsMeter: View {
         return app.loginViewController?.view.window == nil && TeamMarkRead.topPresenter()?.view.window != nil
     }
 
+    /// The Notifications tab with its test sheet addressed to the reader alone ("Send yourself a test" in their own
+    /// Notifications screen, TeamNotifyYoursView.swift).
+    static func presentTestToMe() {
+        testMe = true
+        defer { testMe = false }
+        present(tab: .notifications)
+    }
+
+    /// Set only while presentTestToMe opens the dialog.
+    private static var testMe = false
+
     static func present(tab: TeamDialogTab = .members, folderId: Int? = nil, siteId: Int? = nil, notify: Bool = false,
                         ruleId: Int? = nil) {
         guard TeamFeedList.shared.isOnTeam, readerIsShowing, let app = NewsBlurAppDelegate.shared else { return }
@@ -1583,6 +1594,9 @@ struct TeamSeatsMeter: View {
                 currentModel.openFolder(folderId, siteId: siteId, notify: notify)
             } else if tab == .notifications, let ruleId {
                 currentModel.openCheckup(ruleId: ruleId)
+            } else if tab == .notifications, testMe {
+                currentModel.notifications.openTest()
+                currentModel.select(.notifications)
             } else {
                 currentModel.select(tab)
             }
@@ -1592,6 +1606,7 @@ struct TeamSeatsMeter: View {
         let model = TeamDialogModel(tab: tab, folderId: folderId, siteId: siteId, notify: notify, ruleId: ruleId,
                                     viewer: TeamDialogViewer(userId: TeamFeedList.shared.viewerId, username: account),
                                     requests: TeamBillingFixtures.requests())
+        if tab == .notifications, testMe { model.notifications.openTestOnceLoaded() }
         // TeamDialogView.swift: a rule saved or removed lays the answer's notifications on the app's feeds, and the story
         // list's banners read the rules again.
         model.rules.takeFeedNotifications = { map in TeamStoryList.takeFeedNotifications(map) }

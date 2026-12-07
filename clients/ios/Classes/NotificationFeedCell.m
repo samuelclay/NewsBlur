@@ -169,7 +169,9 @@
         }
     }
     
-    NSDictionary *feed = [self.appDelegate.dictFeeds objectForKey:self.feedId];
+    // NotificationFeedCell.m shows the person's own setting alone on a site team rules reach them on ("Also notify
+    // me"), never what the rules send them, and the site's setting everywhere else (TeamNotifyYours.swift).
+    NSDictionary *feed = [TeamNotifyOwn ownSettingOf:[self.appDelegate.dictFeeds objectForKey:self.feedId]];
     if ([[feed objectForKey:@"notification_filter"] isEqualToString:@"focus"]) {
         self.filterControl.selectedSegmentIndex = 1;
     } else {

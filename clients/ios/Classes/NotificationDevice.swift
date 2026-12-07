@@ -156,6 +156,12 @@ enum NotificationDeviceAnswer: Equatable {
 
     /// Shows the permission prompt if it was never answered, asks for the APNs token, and reports what was answered.
     @objc func askPermission() {
+        askPermission(answered: {})
+    }
+
+    /// The same, and answered hears when the system has answered, for a screen that shows the permission
+    /// (TeamNotifyYours.swift, this device's line in "Your checkup").
+    func askPermission(answered: @escaping () -> Void) {
         system.askPermission { [weak self] asked in
             guard let self else { return }
             if asked {
@@ -163,6 +169,7 @@ enum NotificationDeviceAnswer: Equatable {
                 self.system.registerForToken()
             }
             self.report()
+            answered()
         }
     }
 

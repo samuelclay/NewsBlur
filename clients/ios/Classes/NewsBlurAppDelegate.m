@@ -2003,6 +2003,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)updateNotifications:(NSDictionary *)params feed:(NSString *)feedId {
+    // NewsBlurAppDelegate.m sends own=1 with every save: the channels and filter are the person's own setting. On a
+    // site team rules reach them on, that setting is saved apart from what the rules send (TeamNotifyYours.swift).
+    params = [TeamNotifyOwn ownParameters:params];
+    if ([TeamNotifyOwn saveOnTeamSite:params feedId:feedId failed:^(NSString *message) {
+        [self.notificationsViewController informError:message];
+    }]) return;
     NSString *urlString = [NSString stringWithFormat:@"%@/notifications/feed/",
                            self.url];
     NSMutableDictionary *feed = [[self.dictFeeds objectForKey:feedId] mutableCopy];
@@ -2031,7 +2037,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (void)checkForFeedNotifications {
     NSMutableArray *foundNotificationFeedIds = [NSMutableArray array];
-    BOOL hasIOSNotifications = NO;
+    // NewsBlurAppDelegate.m asks for the permission when a site sends to this app from any source, a team's rules
+    // after the person's choices included (TeamNotifyYours.swift wantsPhonePermission).
+    BOOL hasIOSNotifications = [TeamNotifyOwn wantsPhonePermission:self.dictFeeds.allValues];
 
     for (NSDictionary *feed in self.dictFeeds.allValues) {
         if (![feed isKindOfClass:[NSDictionary class]]) {
@@ -2040,11 +2048,6 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
         NSArray *types = [feed objectForKey:@"notification_types"];
         if (types) {
-            for (NSString *notificationType in types) {
-                if ([notificationType isEqualToString:@"ios"]) {
-                    hasIOSNotifications = YES;
-                }
-            }
             if ([types count]) {
                 [foundNotificationFeedIds addObject:[feed objectForKey:@"id"]];
             }

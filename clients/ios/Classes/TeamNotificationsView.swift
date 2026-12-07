@@ -90,6 +90,7 @@ import UIKit
     private var changes = 0
     private var savesOut = 0
     private var limitAgain: Set<String> = []
+    private var testOnceLoaded = false
     /// Moves on whenever the results' reading again is stopped or scheduled anew, so a stale one does nothing.
     private var pollGeneration = 0
 
@@ -175,6 +176,16 @@ import UIKit
             checkupError = TeamDialogRules.refusalMessage(answer ?? [:])
         }
         asOf = clock()
+        if testOnceLoaded {
+            testOnceLoaded = false
+            openTest()
+        }
+    }
+
+    /// The test sheet opens addressed to the reader alone once the tab has been read, since the first read starts the
+    /// tab afresh ("Send yourself a test", TeamNotifyYoursView.swift).
+    func openTestOnceLoaded() {
+        testOnceLoaded = true
     }
 
     // MARK: The checkup
