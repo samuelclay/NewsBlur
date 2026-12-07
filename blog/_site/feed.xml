@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-02T10:30:24-05:00</updated>
+  <updated>2026-12-07T18:37:01-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,79 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title>
+    <link href="https://blog.newsblur.com/2026/12/07/x-feeds-are-back/" rel="alternate" type="text/html" title="X (Twitter) feeds are back on NewsBlur with usage-based billing" />
+    <published>2026-12-07T12:00:00-05:00</published>
+    <updated>2026-12-07T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/07/x-feeds-are-back</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/07/x-feeds-are-back/">
+      <![CDATA[<p>X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by <a href="/2026/04/02/natural-language-text-and-image-classifiers/">natural language classifiers</a>.</p>
+
+<p>Because you only pay for the posts you fetch, X feeds are open to every NewsBlur plan, including Free, with no cap on how many X accounts you can follow.</p>
+
+<p><img src="/assets/x-feeds-newsblur-feed.png" alt="The @NewsBlur on X feed open in the NewsBlur web reader in the Light theme, showing recent posts in the story list and an open post with its link, tags, and embedded image" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-to-turn-it-on-and-add-accounts">How to turn it on and add accounts</h3>
+
+<ol>
+  <li>Open <strong>Account → Usage credits</strong> on the web and click <strong>Set up usage billing</strong> to save a card on Stripe. You can add a monthly spending limit before or after turning it on.</li>
+  <li>Open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) and paste any public profile address, like <code class="language-plaintext highlighter-rouge">https://x.com/newsblur</code>. Old <code class="language-plaintext highlighter-rouge">twitter.com/username</code> links work too and reuse existing feeds.</li>
+</ol>
+
+<p><img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing the credit cost per post and per 30-day profile lookup along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If you still have older X feeds sitting paused in your sidebar, NewsBlur won’t start charging for them on its own. Refresh one manually or re-add it once usage billing is on to wake it back up.</p>
+
+<h3 id="what-it-costs">What it costs</h3>
+
+<p>Each X post delivered costs 750 credits ($0.0075), which is just under a penny per post, or about 133 posts per dollar. Credits are billed at 1¢ per 1,000 ($1 per 100,000) in the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (100 on Premium, 10,000 on Premium Archive, and 100,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.</p>
+
+<ul>
+  <li><strong>X post:</strong> 750 credits ($0.0075), just under a penny per post delivered.</li>
+  <li><strong>X profile lookup:</strong> 1,500 credits ($0.015), run once when you add an account and cached for 30 days to pick up its name, bio, and avatar.</li>
+  <li><strong>Empty check:</strong> 0 credits ($0.00) when an account has no new posts.</li>
+</ul>
+
+<p>Your first card charge runs right away once unbilled usage hits $5. After that, charges run right away at $10. At the end of the month, any remaining balance of at least $5 is billed, and anything smaller rolls over to a later month.</p>
+
+<p><img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credit bar, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-x-feeds-are-fetched">How X feeds are fetched</h3>
+
+<ul>
+  <li><strong>Individual public profiles only.</strong> Lists, search feeds, and protected accounts aren’t supported.</li>
+  <li><strong>Replies and retweets are excluded</strong> so you aren’t paying for noise.</li>
+  <li><strong>Full posts and media come through,</strong> including long-form posts, expanded links, photos, and videos.</li>
+  <li><strong>Quiet polling and daily guardrails.</strong> Feeds check at most every two hours, back off up to 24 hours when quiet, and cap at 50 posts per feed per day.</li>
+  <li><strong>Monthly limits protect your bill.</strong> If usage hits your limit, both X feeds and natural language classifiers pause until the 1st of next month unless you raise or clear it.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>X feeds work on any plan, including Free, subject to your plan’s normal site limit (64 sites on Free). Fetching happens on NewsBlur’s servers, so once you turn on usage billing on the web, your X feeds update on the web and in the iPhone, iPad, Mac, and Android apps automatically. The updated <strong>Usage credits</strong> screen ships on the web now and comes to iPhone, iPad, Mac, and Android in their next updates.</p>
+
+<p>If an X account isn’t coming through the way you’d expect, or you have questions about credit usage, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur,...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Reorganize your sites with AI</title>
@@ -1944,101 +2017,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Natural language text and image classifiers: Train your feeds with plain English</title>
-    <link href="https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers/" rel="alternate" type="text/html" title="Natural language text and image classifiers: Train your feeds with plain English" />
-    <published>2026-04-02T00:00:00-04:00</published>
-    <updated>2026-04-02T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers/">
-      <![CDATA[<p>The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every clickbait pattern you can think of. If you want to focus on stories about local government accountability, good luck expressing that as a regex.</p>
-
-<p>Natural language classifiers let you describe what you want in plain English. Instead of matching keywords, NewsBlur sends your description and each story to an AI model that understands what you mean. Write “stories about practical cooking techniques, not restaurant reviews” and it just works. Write “product launch announcements” and it finds them regardless of how each site phrases it. And with image classifiers, you can filter on what’s actually shown in a story’s photos, not just what’s written in the text.</p>
-
-<h3 id="text-classifiers">Text classifiers</h3>
-
-<p>Open the Intelligence Trainer on any feed and you’ll see a new section: <strong>Natural Language Text Classifier</strong>. Type a description of what you want to focus on or hide, and press Enter. Not sure if your prompt will catch the right stories? Click <strong>Test on this story</strong> to see how the classifier would score it before you save, so you can refine your wording.</p>
-
-<p><img src="/assets/nl-text-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Your prompt is saved as a classifier pill, just like title and author classifiers. Toggle it between focus (green) and hidden (red) to control whether matching stories are promoted or suppressed. You can add multiple prompts per feed, and each one works independently.</p>
-
-<p>When you save a new prompt, NewsBlur immediately classifies your recent stories against it. Within a few seconds, you’ll see stories re-sort as the classifications come in. From then on, every new story is classified as it arrives.</p>
-
-<p>The classifier sends each story’s title and content to the AI model along with your description. The model decides whether the story matches, doesn’t match, or is clearly the opposite of what you described. That three-way classification means a “focus” prompt can also actively hide stories that are the antithesis of your interest.</p>
-
-<p>When a text classifier matches, you’ll see a colored pill in the story header showing which prompt matched.</p>
-
-<p><img src="/assets/nl-classifier-story-pills-text.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="image-classifiers">Image classifiers</h3>
-
-<p>Image classifiers work the same way, but they look at the photos in each story instead of the text. Describe what you want to see (or hide) visually, and the AI model examines each image to decide if it matches.</p>
-
-<p><img src="/assets/nl-image-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Some examples:</p>
-
-<ul>
-  <li><strong>“Charts and data visualizations”</strong> — Focus on stories with graphs, tables, or infographics</li>
-  <li><strong>“Screenshots of user interfaces”</strong> — Find product announcements that include actual UI screenshots</li>
-  <li><strong>“Nature and landscape photography”</strong> — Surface photography posts in mixed-content feeds</li>
-  <li><strong>“Memes”</strong> — Hide (or focus on) image macros and memes</li>
-</ul>
-
-<p>The image classifier is strict about what counts as a match. It only triggers when the subject is literally visible as the main focus of the image, not when something is vaguely related or appears in a logo or watermark. “Food photos” matches a photo of a plate of pasta, not a restaurant storefront.</p>
-
-<p>Image classifier matches also show as pills in the story header, just like text classifiers.</p>
-
-<p><img src="/assets/nl-classifier-story-pills-image.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="combining-with-classifier-notifications">Combining with classifier notifications</h3>
-
-<p>Natural language classifiers become even more powerful when paired with <a href="/2026/03/27/super-dislikes-and-classifier-notifications/">per-classifier notifications</a>. Set up a text classifier like “breaking news about AI regulation” on a high-volume news feed, then attach a notification to that classifier pill. You’ll get a push notification or email only when a story matches your natural language description, not every time the feed publishes.</p>
-
-<p>This turns NewsBlur into a semantic alert system. Instead of monitoring keywords, you’re monitoring concepts. A classifier for “security vulnerabilities in open source libraries” will catch stories whether they say “CVE,” “zero-day,” “supply chain attack,” or any other phrasing. Add a notification and you have a monitoring pipeline that understands what you care about.</p>
-
-<h3 id="scoping">Scoping</h3>
-
-<p>Like all classifiers in NewsBlur, natural language classifiers support three scope levels:</p>
-
-<ul>
-  <li><strong>Per site</strong> — Applies only to the feed you’re training (default)</li>
-  <li><strong>Per folder</strong> — Applies to every feed in the folder</li>
-  <li><strong>Global</strong> — Applies to every feed you subscribe to</li>
-</ul>
-
-<p>A global text classifier like “sponsored content” can hide promotional stories across your entire feed list with a single prompt.</p>
-
-<h3 id="usage-based-billing">Usage-based billing</h3>
-
-<p>Natural language classifiers use AI models to evaluate every story, which means there’s a real cost per classification. Rather than bundling this into a fixed subscription tier, NewsBlur uses usage-based billing so you only pay for what you use.</p>
-
-<p>Text classifications cost roughly a tenth of a cent per story. Image classifications cost more because they process image data, roughly half a cent per story. The actual cost depends on story length and image count, but for a typical feed publishing 30 stories a month with one text classifier, you’d pay about 5 cents a month.</p>
-
-<p>You can set a monthly spending limit to cap your costs. If you hit the limit, classification pauses until the next billing cycle. Your existing cached results still show, but new stories won’t be classified until the limit resets.</p>
-
-<p><img src="/assets/nl-classifier-billing.png" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Natural language text and image classifiers are available now on the web for Premium subscribers with usage-based billing enabled. Enable it from <strong>Manage &gt; Account</strong> to get started.</p>
-
-<p>If you have feedback or ideas for improvements, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every...]]>
     </summary>
     
   </entry>
