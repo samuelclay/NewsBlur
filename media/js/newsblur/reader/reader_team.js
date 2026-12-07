@@ -575,8 +575,8 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
                 // reader_team.js: the names of the team channels the new rule posts to (apps/team/notify_edits.py).
                 if (details.channels_added && details.channels_added.length) {
-                    message += ' ' + gettext('They also post to %(channels_added)s.');
-                    values.channels_added = NEWSBLUR.team_reorganize.list_changes(details.channels_added, document.documentElement.lang);
+                    message = NEWSBLUR.ReaderTeam.ended_sentence(message) + ' ' + gettext('They also post to %(channels_added)s.');
+                    values.channels_added = NEWSBLUR.ReaderTeam.join_names(details.channels_added);
                 }
                 break;
             case 'notification_rule_changed':
@@ -604,13 +604,16 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 }
                 values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
                 // reader_team.js: the names of the team channels the change added and took away, never an address.
-                if (details.channels_added && details.channels_added.length) {
+                var channels_now = details.channels_added || [];
+                var channels_no_longer = details.channels_removed || [];
+                if (channels_now.length || channels_no_longer.length) message = NEWSBLUR.ReaderTeam.ended_sentence(message);
+                if (channels_now.length) {
                     message += ' ' + gettext('They now also post to %(channels_added)s.');
-                    values.channels_added = NEWSBLUR.team_reorganize.list_changes(details.channels_added, document.documentElement.lang);
+                    values.channels_added = NEWSBLUR.ReaderTeam.join_names(channels_now);
                 }
-                if (details.channels_removed && details.channels_removed.length) {
+                if (channels_no_longer.length) {
                     message += ' ' + gettext('They no longer post to %(channels_removed)s.');
-                    values.channels_removed = NEWSBLUR.team_reorganize.list_changes(details.channels_removed, document.documentElement.lang);
+                    values.channels_removed = NEWSBLUR.ReaderTeam.join_names(channels_no_longer);
                 }
                 break;
             case 'notification_rule_required':
@@ -726,7 +729,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = slack ?
                         gettext('%(actor)s removed %(name)s in Slack. %(places)s stopped posting there, and the notifications for %(gone)s went with it.') :
                         gettext('%(actor)s removed the webhook %(name)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.');
-                    values.gone = NEWSBLUR.team_reorganize.list_changes(went, document.documentElement.lang);
+                    values.gone = NEWSBLUR.ReaderTeam.join_names(went);
                 } else if (stopped.length) {
                     message = slack ?
                         gettext('%(actor)s removed %(name)s in Slack. %(places)s stopped posting there.') :
@@ -736,7 +739,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
                         gettext('%(actor)s removed %(name)s in Slack') :
                         gettext('%(actor)s removed the webhook %(name)s');
                 }
-                if (stopped.length) values.places = NEWSBLUR.team_reorganize.list_changes(stopped, document.documentElement.lang);
+                if (stopped.length) values.places = NEWSBLUR.ReaderTeam.join_names(stopped);
                 break;
             // reader_team.js: a channel NewsBlur paused, with no actor (apps/team/channel_posts.py): its address
             // answered that it is gone, or every post to it failed for days.
@@ -784,7 +787,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 } else if (slack_went.length) {
                     message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.',
                         '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.', slack_channels.length);
-                    values.gone = NEWSBLUR.team_reorganize.list_changes(slack_went, document.documentElement.lang);
+                    values.gone = NEWSBLUR.ReaderTeam.join_names(slack_went);
                 } else if (slack_stopped.length) {
                     message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s. %(places)s stopped posting there.',
                         '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s. %(places)s stopped posting there.', slack_channels.length);
@@ -792,8 +795,8 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s',
                         '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s', slack_channels.length);
                 }
-                if (slack_channels.length) values.channels = NEWSBLUR.team_reorganize.list_changes(slack_channels, document.documentElement.lang);
-                if (slack_stopped.length) values.places = NEWSBLUR.team_reorganize.list_changes(slack_stopped, document.documentElement.lang);
+                if (slack_channels.length) values.channels = NEWSBLUR.ReaderTeam.join_names(slack_channels);
+                if (slack_stopped.length) values.places = NEWSBLUR.ReaderTeam.join_names(slack_stopped);
                 break;
             // reader_team.js: Slack said NewsBlur was uninstalled or its token revoked, with no actor: channels are
             // the workspace's channels that were posting and are paused until someone reconnects Slack.
@@ -803,7 +806,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 if (removed_channels.length) {
                     message = ngettext('NewsBlur was removed from the %(name)s Slack, so posts to %(channels)s were paused',
                         'NewsBlur was removed from the %(name)s Slack, so posts to %(channels)s were paused', removed_channels.length);
-                    values.channels = NEWSBLUR.team_reorganize.list_changes(removed_channels, document.documentElement.lang);
+                    values.channels = NEWSBLUR.ReaderTeam.join_names(removed_channels);
                 } else {
                     message = gettext('NewsBlur was removed from the %(name)s Slack');
                 }
@@ -813,6 +816,23 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 values = entry.actor ? { actor: actor } : {};
         }
         return { message: message, values: values };
+    },
+
+    // reader_team.js: an Activity entry's own sentence ended as the reader's language ends a sentence, for an entry
+    // that more sentences follow. The message keeps its placeholders for activity_message's values, so it is laid
+    // into the translated ending as it is rather than interpolated.
+    ended_sentence: function (message) {
+        return gettext('%(sentence)s.').replace('%(sentence)s', message);
+    },
+
+    // reader_team.js: names inside an Activity sentence joined as the reader's language joins a list, "Courts and
+    // Transit", as the dialog's own sentences join them (list_names).
+    join_names: function (names) {
+        try {
+            return new Intl.ListFormat(document.documentElement.lang || 'en', { style: 'long', type: 'conjunction' }).format(names);
+        } catch (e) {
+            return names.join(', ');
+        }
     },
 
     // reader_team.js: the place of a notification rule an Activity entry names (apps/team/notify_edits.py

@@ -507,6 +507,12 @@
         }
     }
 
+    // Where signing in takes a visitor who opened the team dialog's address signed out (the apps' "Manage channels on
+    // the web"): the same address, carried by the log in and sign up forms' next. Only a tab name is carried.
+    function team_next_after_login(team_tab) {
+        return '/?next=team' + (/^[a-z]+$/.test(team_tab || '') ? '&team_tab=' + team_tab : '');
+    }
+
     // "Add to Slack" and "Reconnect Slack" open the server's start address in the same tab.
     function slack_start_address(team_id) {
         return '/team/channels/slack/start?team_id=' + encodeURIComponent(team_id);
@@ -629,6 +635,7 @@
         landing_workspace: landing_workspace,
         landing_sentence: landing_sentence,
         slack_start_address: slack_start_address,
+        team_next_after_login: team_next_after_login,
         post_chips: post_chips,
         toggled_channel_ids: toggled_channel_ids,
         folder_post_change: folder_post_change,

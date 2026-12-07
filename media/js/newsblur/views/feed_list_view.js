@@ -447,6 +447,11 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             NEWSBLUR.reader.open_referrals_modal({ tab: 'refer' });
         } else if (next == 'gift') {
             NEWSBLUR.reader.open_referrals_modal({ tab: 'gift' });
+        } else if (next == 'team' && !NEWSBLUR.Globals.is_authenticated) {
+            // feed_list_view.js: signed out, the team dialog opens nothing and asks nothing. The log in and sign up
+            // forms (templates/reader/welcome.xhtml) carry the address on, so signing in lands on the same tab
+            // (common/team_channels.js team_next_after_login).
+            $('form input[type="hidden"][name="next"]').val(NEWSBLUR.team_channels.team_next_after_login($.getQueryString('team_tab')));
         } else if (next == 'team') {
             // feed_list_view.js: where a team purchase ends up, and where the server sends one it refused, with
             // the reason in team_purchase (apps/profile/views.py _team_purchase_refused). team_tab opens a tab of

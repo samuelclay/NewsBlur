@@ -563,6 +563,59 @@ test('"Which folders post here?" adds the channel to a folder\'s rule, gives a f
     assert.equal(reads.listing.length, 1);
 });
 
+test('a rule\'s Activity entry ends its own sentence before the sentences naming its channels, and one with no channel change reads as before', () => {
+    const { context } = channels_dialog();
+    const message = details => context.NEWSBLUR.ReaderTeam.activity_message(Object.assign({ actor: 'priya' }, details), MEMBERS).message;
+    const place = { folder_id: 3, folder_path: ['Courts'], rule_id: 1 };
+    assert.equal(message({ action: 'notification_rule_changed', details: Object.assign({ changes: { channel_ids: [[31], [41]] }, channels_added: ['#courts-alerts'], channels_removed: ['Newsroom wall'] }, place) }),
+        '%(actor)s changed how the notifications for %(place)s are sent. They now also post to %(channels_added)s. They no longer post to %(channels_removed)s.');
+    assert.equal(message({ action: 'notification_rule_created', details: Object.assign({ trigger: 'focus', required: false, channels_added: ['#courts-alerts'] }, place) }),
+        '%(actor)s turned on notifications for Focus stories in %(place)s. They also post to %(channels_added)s.');
+    assert.equal(message({ action: 'notification_rule_changed', details: Object.assign({ changes: { frequency: ['immediately', 'hour_1'] } }, place) }),
+        '%(actor)s changed how often the notifications for %(place)s are sent');
+});
+
+test('the channel and Slack Activity entries join the names they list as the dialog\'s sentences do, "Courts and Transit"', () => {
+    const { context } = channels_dialog();
+    const entry = (action, details) => context.NEWSBLUR.ReaderTeam.activity_message({ action: action, actor: 'jordan', details: details }, MEMBERS).values;
+    const places = [{ rule_id: 1, folder_id: 3, folder_path: ['Courts'], rule_deleted: false }, { rule_id: 50, folder_id: 6, folder_path: ['Transit'], rule_deleted: true }];
+    const removed = entry('channel_removed', { channel_id: 31, name: 'Newsroom wall', kind: 'webhook', places: places });
+    assert.deepEqual([removed.places, removed.gone], ['Courts and Transit', 'Transit']);
+    const disconnected = entry('slack_disconnected', { workspace_id: 4, name: 'Harbor Dispatch', channels: ['#courts-alerts', '#transit-desk'], places: places });
+    assert.deepEqual([disconnected.channels, disconnected.places], ['#courts-alerts and #transit-desk', 'Courts and Transit']);
+    const changed = entry('notification_rule_changed', Object.assign({ changes: { channel_ids: [[], [41, 42]] }, channels_added: ['#courts-alerts', '#legal-desk'] }, places[0]));
+    assert.equal(changed.channels_added, '#courts-alerts and #legal-desk');
+});
+
+test('signed out, the team dialog\'s address opens nothing and asks nothing, and signing in carries on to the same tab', () => {
+    const page = (signed_in, team_tab) => {
+        const heard = { opened: [], asked: [], next: [] };
+        const recorder = list => new Proxy({}, { get: (target, name) => (...args) => { list.push(name); } });
+        const query = { next: 'team', team_tab: team_tab };
+        const context = {
+            NEWSBLUR: { Views: {}, Globals: { is_authenticated: signed_in }, reader: recorder(heard.opened), assets: recorder(heard.asked),
+                ReaderTeamJoin: recorder(heard.opened), team_plans: { refusal_dialog: () => null } },
+            Backbone: { View: { extend: proto => ({ prototype: proto }) } },
+            console: { log() {} },
+            window: { history: { replaceState() {} }, location: { pathname: '/', search: '?next=team', hash: '' } },
+            _: null,
+        };
+        context.$ = Object.assign(selector => ({ val: value => heard.next.push([selector, value]) }), { getQueryString: name => query[name] || null });
+        vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+        vm.runInNewContext(read('media/js/newsblur/common/team_channels.js'), context);
+        vm.runInNewContext(read('media/js/newsblur/views/feed_list_view.js'), context);
+        context.NEWSBLUR.Views.FeedList.prototype.load_url_next_param.call({}, false);
+        return heard;
+    };
+    const signed_out = page(false, 'notifications');
+    assert.deepEqual([signed_out.opened, signed_out.asked], [[], []]);
+    assert.deepEqual(signed_out.next, [['form input[type="hidden"][name="next"]', '/?next=team&team_tab=notifications']]);
+    // Only a tab's name goes on to the form.
+    assert.deepEqual(page(false, 'notifications&next=premium').next[0][1], '/?next=team');
+    // Signed in, the address opens the dialog as before.
+    assert.deepEqual(page(true, 'notifications').opened, ['open_team_modal']);
+});
+
 test('an Activity entry for a test notification that names nobody it went to reads as a whole sentence', () => {
     const { context } = channels_dialog();
     const entry = context.NEWSBLUR.ReaderTeam.activity_message({ action: 'notification_test_sent', actor: 'priya', details: { test_id: 4, everyone: false, user_ids: [], usernames: [] } }, MEMBERS);
