@@ -31,6 +31,8 @@ data class DiscoveryFeed(
     val description: String = "",
     val storiesPerMonth: Int = 0,
     val lastStoryDate: String = "",
+    val faviconColor: String = "",
+    val faviconFade: String = "",
 ) {
     fun asFeed(resolvedId: String = id) =
         Feed().also {
@@ -39,6 +41,8 @@ data class DiscoveryFeed(
             it.title = title
             it.feedLink = link
             it.faviconUrl = image
+            it.faviconColor = faviconColor.takeIf(String::isNotBlank)
+            it.faviconFade = faviconFade.takeIf(String::isNotBlank)
             it.subscribers = subscribers.toString()
             it.active = true
         }
@@ -73,6 +77,8 @@ data class DiscoveryFeed(
                 description = first("description"),
                 storiesPerMonth = first("average_stories_per_month").toIntOrNull() ?: 0,
                 lastStoryDate = first("last_story_date"),
+                faviconColor = normalizeFeedColorHex(first("favicon_color")),
+                faviconFade = normalizeFeedColorHex(first("favicon_fade")),
                 stories =
                     entry
                         .objects(
@@ -91,6 +97,7 @@ data class DiscoveryStory(
     val timestamp: Long? = null,
     val excerpt: String = "",
     val imageUrl: String = "",
+    val tags: List<String> = emptyList(),
 ) {
     companion object {
         private val hiddenContent =
@@ -125,6 +132,15 @@ data class DiscoveryStory(
                     json.obj("secure_image_urls")?.string(original).orEmpty(),
                     original,
                 ).firstNotNullOfOrNull { imageAddress(it).takeIf(String::isNotEmpty) }.orEmpty()
+            val storyTags =
+                json
+                    .get("story_tags")
+                    ?.takeIf { it.isJsonArray }
+                    ?.asJsonArray
+                    ?.filter { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.map { it.asString.trim() }
+                    ?.filter(String::isNotEmpty)
+                    .orEmpty()
             return DiscoveryStory(
                 title = title,
                 hash = json.string("story_hash"),
@@ -133,9 +149,10 @@ data class DiscoveryStory(
                 timestamp =
                     json.string("story_timestamp").toLongOrNull()?.takeIf { it > 0 && it <= Long.MAX_VALUE / 1000 }
                         ?: DiscoverFeedFreshnessFormatter.parseApiDateMillis(json.string("story_date"))?.div(1000)?.takeIf { it > 0 },
-                // DiscoveryModels.kt: preserve entities for Android's HTML decoder in DiscoveryStoryRow.
+                // DiscoveryModels.kt: preserve entities for Android's HTML decoder in DiscoveryStoryTitleRow.kt.
                 excerpt = whitespace.replace(tags.replace(blockTags.replace(content, " "), ""), " ").trim().take(320),
                 imageUrl = image,
+                tags = storyTags,
             )
         }
 
@@ -204,3 +221,11 @@ data class WebDiscoveryState(
     val staleness: Int = 30,
     val markUnread: Boolean = false,
 )
+
+// DiscoveryModels.kt strips any leading '#' and drops literal "null" strings so UIUtils/Color.parseColor stay safe.
+internal fun normalizeFeedColorHex(raw: String?): String =
+    raw
+        ?.trim()
+        ?.removePrefix("#")
+        ?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+        .orEmpty()

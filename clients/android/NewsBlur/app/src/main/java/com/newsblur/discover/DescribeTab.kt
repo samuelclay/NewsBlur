@@ -112,6 +112,7 @@ import com.newsblur.design.windowLightCard
 import com.newsblur.design.withContentDirection
 import com.newsblur.util.DiscoverFeedFreshnessFormatter
 import com.newsblur.util.ImageLoader
+import com.newsblur.util.PrefConstants.ThemeValue
 import java.text.NumberFormat
 
 // DescribeTab.kt renders the Describe tab of DiscoveryScreen.kt (Variation C — Editorial Prompt Studio):
@@ -121,6 +122,7 @@ import java.text.NumberFormat
 internal fun LazyGridScope.describeItems(
     state: DiscoveryState,
     model: DiscoveryViewModel,
+    theme: ThemeValue,
     colors: ReaderSheetPalette.Colors,
     palette: DescribePalette.Colors,
     loader: ImageLoader,
@@ -177,7 +179,7 @@ internal fun LazyGridScope.describeItems(
     }
     if (search != null) {
         items(search.results, key = { "describe-result-${it.feedId}" }) { result ->
-            DescribeResultCard(result, state, model, colors, palette, loader, thumbnailLoader)
+            DescribeResultCard(result, state, model, theme, colors, palette, loader, thumbnailLoader)
         }
     }
     if (search == null && !describe.loading && !describe.showsUpgrade) {
@@ -902,25 +904,28 @@ private fun DescribeResultCard(
     result: DescribeResult,
     state: DiscoveryState,
     model: DiscoveryViewModel,
+    theme: ThemeValue,
     colors: ReaderSheetPalette.Colors,
     palette: DescribePalette.Colors,
     loader: ImageLoader,
     thumbnailLoader: ImageLoader,
 ) {
     val feed = result.feed
+    // DescribeTab.kt always shows stored Describe headlines/stories with DiscoveryStoryTitleRow even when state.grid is on.
     DiscoveryFeedCard(
         feed,
         feed.url in state.added,
         !state.busy,
-        state.grid,
-        colors,
-        loader,
-        thumbnailLoader,
-        { model.add(feed) },
-        { model.preview(feed) },
-        state,
-        model::chooseFolder,
-        { story -> model.preview(feed, story) },
+        grid = false,
+        theme = theme,
+        colors = colors,
+        loader = loader,
+        thumbnailLoader = thumbnailLoader,
+        onAdd = { model.add(feed) },
+        onPreview = { model.preview(feed) },
+        state = state,
+        onChooseFolder = model::chooseFolder,
+        onOpenStory = { story -> model.preview(feed, story) },
     ) { DescribeVerdict(result, colors, palette) }
 }
 

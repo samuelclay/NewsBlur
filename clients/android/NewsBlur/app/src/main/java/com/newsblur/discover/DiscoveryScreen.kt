@@ -206,7 +206,7 @@ fun DiscoveryScreen(
                     when (state.tab) {
                         DiscoveryTab.WEB -> item { WebFeedForm(state, model, colors) }
                         DiscoveryTab.GOOGLE -> item { GoogleNewsForm(state, model, colors) }
-                        DiscoveryTab.DESCRIBE -> describeItems(state, model, colors, describePalette, loader, thumbnailLoader, onUpgrade)
+                        DiscoveryTab.DESCRIBE -> describeItems(state, model, theme, colors, describePalette, loader, thumbnailLoader, onUpgrade)
                         else -> {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,6 +284,7 @@ fun DiscoveryScreen(
                                     feed.url in state.added,
                                     !state.busy,
                                     state.grid,
+                                    theme,
                                     colors,
                                     loader,
                                     thumbnailLoader,

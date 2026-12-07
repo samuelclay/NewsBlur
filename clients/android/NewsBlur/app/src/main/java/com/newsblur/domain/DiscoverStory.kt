@@ -23,4 +23,6 @@ data class DiscoverStory(
     val secureImageUrls: Map<String, String> = emptyMap(),
     @SerializedName("secure_image_thumbnails")
     val secureImageThumbnails: Map<String, String> = emptyMap(),
+    @SerializedName("story_tags")
+    val storyTags: List<String> = emptyList(),
 )

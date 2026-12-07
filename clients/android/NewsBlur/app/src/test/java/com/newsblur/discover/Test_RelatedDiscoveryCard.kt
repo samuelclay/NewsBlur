@@ -10,24 +10,29 @@ class Test_RelatedDiscoveryCard {
     @Test fun test_related_api_retains_fields_needed_by_the_shared_story_card() {
         val gson = Gson()
         val payload = gson.fromJson("""{
-            "feed":{"id":42,"feed_address":"https://example.com/rss","feed_title":"Example"},
+            "feed":{"id":42,"feed_address":"https://example.com/rss","feed_title":"Example","favicon_color":"#2b6cb0","favicon_fade":"63b3ed"},
             "stories":[{
                 "story_hash":"42:second-story","story_title":"A story headline",
                 "story_authors":"Ada","story_timestamp":"1789444800",
                 "story_permalink":"https://example.com/second-story",
                 "story_content":"<p>A useful preview.</p>",
+                "story_tags":["Tech","News"],
                 "image_urls":["http://example.com/photo.jpg"],
                 "secure_image_thumbnails":{"http://example.com/photo.jpg":"https://imageproxy.newsblur.com/thumbnail"}
             }]
         }""", DiscoverFeedPayload::class.java)
         // Test_RelatedDiscoveryCard.kt catches data discarded before the shared card can render it.
+        val relatedFeed = payload.asDiscoveryFeed()
+        assertEquals("2b6cb0", relatedFeed.faviconColor)
+        assertEquals("63b3ed", relatedFeed.faviconFade)
         val story = DiscoveryFeed.parse(gson.toJsonTree(payload).asJsonObject)!!.stories.single()
         assertEquals("A useful preview.", story.excerpt)
         assertEquals("https://imageproxy.newsblur.com/thumbnail", story.imageUrl)
         assertEquals(1789444800L, story.timestamp)
         assertEquals("42:second-story", story.hash)
-        assertEquals(story, payload.asDiscoveryFeed().stories.single())
-        assertEquals("https://example.com/second-story", payload.asDiscoveryFeed().stories.single().permalink)
+        assertEquals(listOf("Tech", "News"), story.tags)
+        assertEquals(story, relatedFeed.stories.single())
+        assertEquals("https://example.com/second-story", relatedFeed.stories.single().permalink)
     }
 
     @Test fun test_related_story_uses_shared_html_sanitization_and_secure_image_fallback() {
