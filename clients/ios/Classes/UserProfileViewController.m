@@ -64,14 +64,18 @@
     self.profileTable.frame = vb;
     self.profileBadge.frame = CGRectMake(0, 0, vb.size.width, 140);
 
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
-    self.profileTable.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    [WindowLightSheetHelper styleNavigationBar:self.navigationController.navigationBar];
 
-    // Fix white bar above navigation bar (same fix as DetailViewController.tidyNavigationController)
-    UIView *navBarFirstSubview = self.navigationController.navigationBar.subviews.firstObject;
-    if (navBarFirstSubview) {
-        navBarFirstSubview.backgroundColor = [UINavigationBar appearance].backgroundColor;
+    if (self.navigationController.presentingViewController != nil && self.navigationController.viewControllers.firstObject == self) {
+        self.navigationItem.rightBarButtonItem = [WindowLightSheetHelper makeCloseBarButtonItemWithTarget:self action:@selector(dismissProfileSheet)];
     }
+}
+
+- (void)dismissProfileSheet {
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 //- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {

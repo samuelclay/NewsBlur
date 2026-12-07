@@ -499,14 +499,14 @@ private struct AccountDeletionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack {
-                Text(NBLocalization.text("Delete account")).font(.title2.weight(.semibold))
-                Spacer()
-                Button(NBLocalization.text("Cancel"), action: cancel).disabled(model.deleting)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Delete account"),
+                closeAccessibilityId: "account-deletion-close-button",
+                onClose: model.deleting ? nil : cancel
+            )
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
                     Image(systemName: model.isVerified ? "person.crop.circle.badge.checkmark" : "person.crop.circle.badge.minus")
                         .font(.system(size: 42, weight: .light)).foregroundStyle(DiscoverColors.textSecondary).accessibilityHidden(true)
                     Text(model.isVerified ? NBLocalization.text("Your identity is verified") : NBLocalization.text("Verify your identity first"))
@@ -546,11 +546,16 @@ private struct AccountDeletionView: View {
                     if let message = model.message ?? authentication.message {
                         Text(message).font(.subheadline).foregroundStyle(.red).accessibilityIdentifier("account-deletion.error")
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-        }.padding(28).foregroundStyle(DiscoverColors.textPrimary)
-            .background(DiscoverColors.background.ignoresSafeArea())
-            .task { await model.load() }
+        }
+        .foregroundStyle(WindowLightSheetPalette.textPrimary)
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
+        .task { await model.load() }
     }
 }
 

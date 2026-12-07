@@ -2368,9 +2368,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         navController.navigationBarHidden = YES;
         navController.modalPresentationStyle = UIModalPresentationPageSheet;
         if (navController.sheetPresentationController) {
-            navController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            navController.sheetPresentationController.prefersGrabberVisible = YES;
-            navController.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureLargeSheet:navController.sheetPresentationController];
         }
         [self.appDelegate.feedsNavigationController presentViewController:navController animated:YES completion:nil];
     }

@@ -79,18 +79,19 @@
 }
 
 - (void)updateTheme {
-    self.topToolbar.barTintColor = [UINavigationBar appearance].barTintColor;
-    self.topToolbar.backgroundColor = [UINavigationBar appearance].backgroundColor;
-    self.toolbar.barTintColor = [UINavigationBar appearance].barTintColor;
-    self.segmentedButton.tintColor = [UINavigationBar appearance].tintColor;
+    UIColor *sheetBg = WindowLightSheetHelper.backgroundColor;
+    self.topToolbar.barTintColor = sheetBg;
+    self.topToolbar.backgroundColor = sheetBg;
+    self.toolbar.barTintColor = sheetBg;
+    self.segmentedButton.tintColor = WindowLightSheetHelper.primaryActionColor;
     
-    self.view.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
+    self.view.backgroundColor = sheetBg;
     
-    self.interactionsModule.interactionsTable.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
-    self.activitiesModule.activitiesTable.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
+    self.interactionsModule.interactionsTable.backgroundColor = sheetBg;
+    self.activitiesModule.activitiesTable.backgroundColor = sheetBg;
     
-    self.interactionsModule.interactionsTable.separatorColor = UIColorFromRGB(0xE9E8E4);
-    self.activitiesModule.activitiesTable.separatorColor = UIColorFromRGB(0xE9E8E4);
+    self.interactionsModule.interactionsTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    self.activitiesModule.activitiesTable.separatorColor = WindowLightSheetHelper.separatorColor;
     
     [self.interactionsModule.interactionsTable reloadData];
     [self.activitiesModule.activitiesTable reloadData];

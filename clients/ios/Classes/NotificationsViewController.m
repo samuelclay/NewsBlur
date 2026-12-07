@@ -11,7 +11,7 @@
 #import "NotificationFeedCell.h"
 
 @interface NotificationsViewController ()
-
+@property (nonatomic, strong) UIView *sheetHeaderView;
 @end
 
 @implementation NotificationsViewController
@@ -22,14 +22,32 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     
+    self.sheetHeaderView = [WindowLightSheetHelper makeHeaderViewWithTitle:[NBLocalization text:@"Notifications"]
+                                                                  subtitle:nil
+                                                                    target:self
+                                                               closeAction:@selector(doCancelButton)];
+    [self.view addSubview:self.sheetHeaderView];
+
     notificationsTable = [[UITableView alloc] init];
+    notificationsTable.translatesAutoresizingMaskIntoConstraints = NO;
     notificationsTable.delegate = self;
     notificationsTable.dataSource = self;
-    notificationsTable.frame = CGRectMake(0, 0, self.view.frame.size.width, self.view.frame.size.height);;
-    notificationsTable.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     notificationsTable.separatorStyle = UITableViewCellSeparatorStyleNone;
+    if (@available(iOS 15.0, *)) {
+        notificationsTable.sectionHeaderTopPadding = 0;
+    }
 
     [self.view addSubview:notificationsTable];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [self.sheetHeaderView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [self.sheetHeaderView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.sheetHeaderView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [notificationsTable.topAnchor constraintEqualToAnchor:self.sheetHeaderView.bottomAnchor],
+        [notificationsTable.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [notificationsTable.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [notificationsTable.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    ]];
 }
 
 - (void)didReceiveMemoryWarning {
@@ -45,17 +63,17 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     
-    notificationsTable.backgroundColor = UIColorFromRGB(0xECEEEA);
-    notificationsTable.separatorColor = UIColorFromRGB(0xF0F0F0);
-    notificationsTable.sectionIndexColor = UIColorFromRGB(0x303030);
-    notificationsTable.sectionIndexBackgroundColor = UIColorFromRGB(0xDCDFD6);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    [WindowLightSheetHelper refreshHeaderTheme:self.sheetHeaderView title:nil subtitle:nil];
+    notificationsTable.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    notificationsTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    notificationsTable.sectionIndexColor = WindowLightSheetHelper.textSecondaryColor;
+    notificationsTable.sectionIndexBackgroundColor = WindowLightSheetHelper.backgroundColor;
     
     notificationFeedIds = [appDelegate.notificationFeedIds copy];
     [notificationsTable reloadData];
     
     [notificationsTable setContentOffset:CGPointZero];
-    
-    self.view.backgroundColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -71,60 +89,22 @@
 
 - (UIView *)tableView:(UITableView *)tableView
 viewForHeaderInSection:(NSInteger)section {
-    int headerLabelHeight, folderImageViewY;
+    const CGFloat headerLabelHeight = 36.0;
     
-    if (!self.isPhone) {
-        headerLabelHeight = 36;
-        folderImageViewY = 8;
-    } else {
-        headerLabelHeight = 36;
-        folderImageViewY = 8;
-    }
-    
-    // create the parent view that will hold header Label
-    UIControl* customView = [[UIControl alloc]
-                             initWithFrame:CGRectMake(0.0, 0.0,
-                                                      tableView.bounds.size.width, headerLabelHeight + 1)];
-    UIView *borderTop = [[UIView alloc]
-                         initWithFrame:CGRectMake(0.0, 0,
-                                                  tableView.bounds.size.width, 1.0)];
-    borderTop.backgroundColor = UIColorFromRGB(0xe0e0e0);
-    borderTop.opaque = NO;
-    [customView addSubview:borderTop];
-    
-    
-    UIView *borderBottom = [[UIView alloc]
-                            initWithFrame:CGRectMake(0.0, headerLabelHeight,
-                                                     tableView.bounds.size.width, 1.0)];
-    borderBottom.backgroundColor = [UIColorFromRGB(0xB7BDC6) colorWithAlphaComponent:0.5];
-    borderBottom.opaque = NO;
-    [customView addSubview:borderBottom];
-    
-    UILabel * headerLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-    customView.opaque = NO;
+    UIControl *customView = [[UIControl alloc]
+                             initWithFrame:CGRectMake(0.0, 0.0, tableView.bounds.size.width, headerLabelHeight)];
+    customView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+
+    UILabel *headerLabel = [[UILabel alloc] initWithFrame:CGRectMake(20.0, 10.0, tableView.bounds.size.width - 40.0, 20.0)];
     headerLabel.backgroundColor = [UIColor clearColor];
-    headerLabel.opaque = NO;
-    headerLabel.textColor = UIColorFromRGB(0x4C4C4C);
-    headerLabel.highlightedTextColor = UIColorFromRGB(NEWSBLUR_WHITE_COLOR);
-    headerLabel.font = [UIFont boldSystemFontOfSize:11];
-    headerLabel.frame = CGRectMake(36.0, 1.0, 286.0, headerLabelHeight);
-    headerLabel.shadowColor = UIColorFromRGB(0xF0F0F7);
-    headerLabel.shadowOffset = CGSizeMake(0.0, 1.0);
+    headerLabel.textColor = WindowLightSheetHelper.textSecondaryColor;
+    headerLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
     if (self.feedId && section == 0) {
-        headerLabel.text = [NBLocalization text:@"SITE NOTIFICATIONS"];
+        headerLabel.text = [NBLocalization text:@"Site Notifications"];
     } else {
-        headerLabel.text = [NBLocalization text:@"ALL NOTIFICATIONS"];
+        headerLabel.text = [NBLocalization text:@"All Notifications"];
     }
-    
-    customView.backgroundColor = [UIColorFromRGB(0xF7F7F5)
-                                  colorWithAlphaComponent:0.8];
     [customView addSubview:headerLabel];
-    
-    UIImage *folderImage = [UIImage imageNamed:@"dialog-notifications"];
-    int folderImageViewX = 9;
-    UIImageView *folderImageView = [[UIImageView alloc] initWithImage:folderImage];
-    folderImageView.frame = CGRectMake(folderImageViewX, folderImageViewY, 20, 20);
-    [customView addSubview:folderImageView];
     [customView setAutoresizingMask:UIViewAutoresizingNone];
     return customView;
 }

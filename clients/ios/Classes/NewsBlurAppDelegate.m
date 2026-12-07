@@ -1114,9 +1114,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     premiumNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (premiumNavigationController.sheetPresentationController) {
-        premiumNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        premiumNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        premiumNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:premiumNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:premiumNavigationController animated:YES completion:nil];
     [self.premiumViewController.view setNeedsLayout];
@@ -1268,9 +1266,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             swiftUIPrefs.preferredContentSize = CGSizeMake(720.0, 800.0);
         }
         if (swiftUIPrefs.sheetPresentationController) {
-            swiftUIPrefs.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            swiftUIPrefs.sheetPresentationController.prefersGrabberVisible = YES;
-            swiftUIPrefs.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureLargeSheet:swiftUIPrefs.sheetPresentationController];
         }
 
         [presenter presentViewController:swiftUIPrefs animated:YES completion:^{
@@ -1288,9 +1284,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
         shortcutsVC.modalPresentationStyle = UIModalPresentationPageSheet;
         if (shortcutsVC.sheetPresentationController) {
-            shortcutsVC.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.mediumDetent];
-            shortcutsVC.sheetPresentationController.prefersGrabberVisible = YES;
-            shortcutsVC.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:shortcutsVC.sheetPresentationController];
         }
 
         // NewsBlurAppDelegate.m waits for the story settings popover before presenting its shortcuts dialog.
@@ -1316,9 +1310,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     if (nav.sheetPresentationController) {
-        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        nav.sheetPresentationController.prefersGrabberVisible = YES;
-        nav.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:nav.sheetPresentationController];
     }
 
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
@@ -1357,9 +1349,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     self.modalNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (self.modalNavigationController.sheetPresentationController) {
-        self.modalNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        self.modalNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        self.modalNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:self.modalNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
     
@@ -1521,9 +1511,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.shareNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
     UISheetPresentationController *sheet = self.shareNavigationController.sheetPresentationController;
-    sheet.detents = @[UISheetPresentationControllerDetent.largeDetent];
-    sheet.prefersGrabberVisible = YES;
-    sheet.preferredCornerRadius = 12.0;
+    [WindowLightSheetHelper configureMediumSheet:sheet];
 
     [self.feedsNavigationController presentViewController:self.shareNavigationController animated:YES completion:^{
         [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
@@ -1731,10 +1719,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
     }
@@ -1761,10 +1746,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
             UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-            sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-            sheet.prefersGrabberVisible = YES;
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-            sheet.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:sheet];
 
             [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
         };
@@ -1789,14 +1771,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         askAINavController.navigationBarHidden = YES;
 
         UISheetPresentationController *sheet = askAINavController.sheetPresentationController;
-        // Start with only medium detent - AskAIViewController will add large when answer mode
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = NO;
-        // Allow interaction with story content behind the sheet when at medium height
-        sheet.largestUndimmedDetentIdentifier = UISheetPresentationControllerDetentIdentifierMedium;
-        // Set fixed corner radius to prevent iOS 26 liquid glass scaling effect on touch
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureSheet:sheet halfHeight:YES undimmedMedium:YES scrollsExpand:NO];
 
         [navController presentViewController:askAINavController animated:YES completion:^{
             // Add tap gesture to container view to dismiss on tap outside sheet (iOS only)
@@ -1880,10 +1855,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     discoverNavController.preferredContentSize = CGSizeMake(500, 550);
 
     UISheetPresentationController *sheet = discoverNavController.sheetPresentationController;
-    sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-    sheet.prefersGrabberVisible = YES;
-    sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-    sheet.preferredCornerRadius = 12.0;
+    [WindowLightSheetHelper configureMediumSheet:sheet];
     // NewsBlurAppDelegate.m keeps an already-open portrait sheet dismissible when the phone rotates.
     sheet.prefersEdgeAttachedInCompactHeight = YES;
     sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = YES;
@@ -2005,10 +1977,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         self.notificationsNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.notificationsNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.notificationsNavigationController animated:YES completion:nil];
     }

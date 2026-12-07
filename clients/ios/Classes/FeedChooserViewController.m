@@ -83,10 +83,11 @@ static const CGFloat kFolderTitleHeight = 36.0;
         self.tableView.editing = YES;
     }
     
-    self.tableView.backgroundColor = UIColorFromRGB(0xECEEEA);
-    self.tableView.separatorColor = UIColorFromRGB(0xF0F0F0);
-    self.tableView.sectionIndexColor = UIColorFromRGB(0x303030);
-    self.tableView.sectionIndexBackgroundColor = UIColorFromRGB(0xDCDFD6);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.tableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.tableView.separatorColor = WindowLightSheetHelper.separatorColor;
+    self.tableView.sectionIndexColor = WindowLightSheetHelper.textSecondaryColor;
+    self.tableView.sectionIndexBackgroundColor = WindowLightSheetHelper.backgroundColor;
     
     if (@available(iOS 15.0, *)) {
         self.tableView.sectionHeaderTopPadding = 0;
@@ -134,22 +135,10 @@ static const CGFloat kFolderTitleHeight = 36.0;
 
 - (void)updateNavigationBarAppearance {
     UINavigationBar *navBar = self.navigationController.navigationBar;
-    navBar.translucent = NO;
-    [[ThemeManager themeManager] updateNavigationController:self.navigationController];
-
-    if (@available(iOS 13.0, *)) {
-        UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
-        [appearance configureWithOpaqueBackground];
-        UIColor *backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222);
-        appearance.backgroundColor = backgroundColor;
-        appearance.shadowColor = [UIColor clearColor];
-        appearance.titleTextAttributes = [UINavigationBar appearance].titleTextAttributes ?: @{};
-
-        navBar.standardAppearance = appearance;
-        navBar.scrollEdgeAppearance = appearance;
-        navBar.compactAppearance = appearance;
-        navBar.compactScrollEdgeAppearance = appearance;
-    }
+    [WindowLightSheetHelper styleNavigationBar:navBar];
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.tableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.tableView.separatorColor = WindowLightSheetHelper.separatorColor;
 }
 
 - (void)performGetInactiveFeeds {

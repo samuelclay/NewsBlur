@@ -71,28 +71,39 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     self.navigationItem.leftBarButtonItem = nil;
     self.navigationItem.rightBarButtonItem = nil;
 
-    // Comment field styling
-    commentField.layer.borderWidth = 1.0f;
-    commentField.layer.cornerRadius = 6;
-    commentField.font = [UIFont systemFontOfSize:14];
+    // Comment field styling (Window Light continuous card)
+    commentField.layer.borderWidth = 0.75f;
+    commentField.layer.cornerRadius = 13.0f;
+    commentField.layer.cornerCurve = kCACornerCurveContinuous;
+    commentField.textContainerInset = UIEdgeInsetsMake(10, 10, 10, 10);
+    commentField.font = [UIFont systemFontOfSize:15];
 
-    // Create header label
+    // Create header label (Window Light bold 19pt)
     UILabel *header = [[UILabel alloc] init];
     header.text = [NBLocalization text:@"Share this story"];
-    header.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+    header.font = [UIFont systemFontOfSize:19 weight:UIFontWeightBold];
     header.textAlignment = NSTextAlignmentLeft;
+    header.adjustsFontSizeToFitWidth = YES;
+    header.minimumScaleFactor = 0.82;
     self.headerLabel = header;
     [self.view addSubview:header];
 
-    // Create inline submit button (UIButtonTypeCustom to avoid system tint/double border)
+    // Circular close button matching WindowLightSheetHeader
+    UIButton *closeBtn = [WindowLightSheetHelper makeCloseButtonWithTarget:self action:@selector(doCancelButton:)];
+    closeBtn.translatesAutoresizingMaskIntoConstraints = YES;
+    closeBtn.tag = 9201;
+    closeBtn.accessibilityIdentifier = @"share-close-button";
+    [self.view addSubview:closeBtn];
+
+    // Create inline submit button (NewsBlur green primary CTA)
     UIButton *inlineBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     [inlineBtn setTitle:[NBLocalization text:@"Share"] forState:UIControlStateNormal];
     inlineBtn.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
     [inlineBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    [inlineBtn setTitleColor:[[UIColor whiteColor] colorWithAlphaComponent:0.4] forState:UIControlStateDisabled];
-    // Use direct color to avoid theme matrix transformation
-    inlineBtn.backgroundColor = [UIColor colorWithRed:0.439 green:0.620 blue:0.365 alpha:1.0]; // #709E5D
-    inlineBtn.layer.cornerRadius = 6;
+    [inlineBtn setTitleColor:WindowLightSheetHelper.disabledActionForegroundColor forState:UIControlStateDisabled];
+    inlineBtn.backgroundColor = WindowLightSheetHelper.primaryActionColor;
+    inlineBtn.layer.cornerRadius = 11.0f;
+    inlineBtn.layer.cornerCurve = kCACornerCurveContinuous;
     inlineBtn.contentEdgeInsets = UIEdgeInsetsMake(10, 20, 10, 20);
     [inlineBtn addTarget:self action:@selector(doShareThisStory:) forControlEvents:UIControlEventTouchUpInside];
     self.inlineSubmitButton = inlineBtn;
@@ -167,14 +178,24 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
 
     [self adjustCommentField:CGSizeZero];
 
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xEAECE6, 0xF3E2CB, 0x3D3D3D, 0x1A1A1A);
-    self.commentField.layer.borderColor = [UIColorFromLightSepiaMediumDarkRGB(0xD0D2CC, 0xD4C8B8, 0x5A5A5A, 0x404040) CGColor];
-    self.commentField.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xF8F9F6, 0xFAF5ED, 0x3A3A3A, 0x222222);
-    self.commentField.textColor = UIColorFromLightSepiaMediumDarkRGB(0x5E6267, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8);
-    self.commentField.tintColor = UIColorFromLightSepiaMediumDarkRGB(0x5E6267, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8);
-    self.headerLabel.textColor = UIColorFromLightSepiaMediumDarkRGB(0x5E6267, 0x5C4A3D, 0xC0C0C0, 0xD0D0D0);
-    self.storyTitle.textColor = UIColorFromLightSepiaMediumDarkRGB(0x404040, 0x5C4A3D, 0xA0A0A0, 0xB0B0B0);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.commentField.layer.borderColor = [WindowLightSheetHelper.borderColor CGColor];
+    self.commentField.backgroundColor = WindowLightSheetHelper.surfaceColor;
+    self.commentField.textColor = WindowLightSheetHelper.textPrimaryColor;
+    self.commentField.tintColor = WindowLightSheetHelper.primaryActionColor;
+    self.headerLabel.textColor = WindowLightSheetHelper.textPrimaryColor;
+    self.storyTitle.textColor = WindowLightSheetHelper.textSecondaryColor;
+    self.storyTitle.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
     self.storyTitle.shadowColor = nil;
+    self.inlineSubmitButton.backgroundColor = WindowLightSheetHelper.primaryActionColor;
+    UIButton *closeBtn = [self.view viewWithTag:9201];
+    if (closeBtn.subviews.firstObject) {
+        closeBtn.subviews.firstObject.backgroundColor = WindowLightSheetHelper.closeFillColor;
+        UIImageView *img = (UIImageView *)closeBtn.subviews.firstObject.subviews.firstObject;
+        if ([img isKindOfClass:[UIImageView class]]) {
+            img.tintColor = WindowLightSheetHelper.textSecondaryColor;
+        }
+    }
 
     if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
         self.storyTitle.text = [[appDelegate.activeStory objectForKey:@"story_title"]
@@ -199,30 +220,37 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
 - (void)adjustCommentField:(CGSize)kbSize {
     CGSize v = self.view.frame.size;
     int k = kbSize.height;
-    int margin = 12;
-    int headerHeight = 20;
-    int btnHeight = 38;
-    int btnPadding = 10;
-    int topPadding = 12;
-    int stOffset = 0;
-    int stHeight = 0;
+    CGFloat margin = 16;
+    CGFloat headerTop = 18;
+    CGFloat headerHeight = 26;
+    CGFloat btnHeight = 41;
+    CGFloat btnPadding = 10;
+    CGFloat closeSize = 44;
 
-    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
-        self.storyTitle.frame = CGRectMake(20, 8, v.width - 20*2, 24);
-        stOffset = self.storyTitle.frame.origin.y + self.storyTitle.frame.size.height;
-        stHeight = self.storyTitle.frame.size.height;
-    } else if (!self.isPhone) {
+    if (!self.isPhone) {
         k = 0;
     }
 
-    // Header label at top
-    self.headerLabel.frame = CGRectMake(margin, topPadding + stOffset, v.width - margin*2, headerHeight);
+    // Header label + trailing circular close button aligned with WindowLightSheetHeader
+    UIButton *closeBtn = [self.view viewWithTag:9201];
+    closeBtn.frame = CGRectMake(v.width - 9 - closeSize, headerTop - 9, closeSize, closeSize);
+    self.headerLabel.frame = CGRectMake(margin + 4, headerTop, v.width - (margin + 4) - closeSize - 12, headerHeight);
+
+    CGFloat fieldTop = CGRectGetMaxY(self.headerLabel.frame) + 10;
+    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && self.storyTitle.text.length > 0) {
+        self.storyTitle.hidden = NO;
+        self.storyTitle.frame = CGRectMake(margin + 4, CGRectGetMaxY(self.headerLabel.frame) + 2, v.width - (margin + 4) - closeSize - 12, 18);
+        fieldTop = CGRectGetMaxY(self.storyTitle.frame) + 10;
+    } else if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
+        self.storyTitle.hidden = YES;
+    }
 
     // Comment field below header
-    CGFloat fieldTop = CGRectGetMaxY(self.headerLabel.frame) + 8;
-    CGFloat fieldHeight = v.height - k - fieldTop - btnHeight - btnPadding*2;
-    if (fieldHeight < 40) fieldHeight = 40;
-    self.commentField.frame = CGRectMake(margin, fieldTop, v.width - margin*2, fieldHeight);
+    CGFloat bottomInset = self.view.safeAreaInsets.bottom;
+    CGFloat effectiveBottom = MAX(k, bottomInset);
+    CGFloat fieldHeight = v.height - effectiveBottom - fieldTop - btnHeight - btnPadding * 2;
+    if (fieldHeight < 64) fieldHeight = 64;
+    self.commentField.frame = CGRectMake(margin, fieldTop, v.width - margin * 2, fieldHeight);
 
     // Position inline submit button below the comment field, right-aligned
     [self.inlineSubmitButton sizeToFit];

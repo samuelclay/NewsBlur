@@ -45,8 +45,8 @@
 {
     [super viewDidLoad];
     
-    self.navigationItem.title = nil;
-    self.navigationItem.rightBarButtonItem = nil;
+    self.navigationItem.title = [NBLocalization text:@"Find Friends"];
+    self.navigationItem.rightBarButtonItem = [WindowLightSheetHelper makeCloseBarButtonItemWithTarget:self action:@selector(dismissFriendsSheet)];
     
     // Do any additional setup after loading the view from its nib.
     self.appDelegate = (NewsBlurAppDelegate *)[[UIApplication sharedApplication] delegate]; 
@@ -59,7 +59,17 @@
     [super viewWillAppear:animated];
     
     [self updateTheme];
+    [WindowLightSheetHelper styleNavigationBar:self.navigationController.navigationBar];
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.friendsTable.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.friendsTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    self.friendSearchBar.barTintColor = WindowLightSheetHelper.backgroundColor;
+    self.friendSearchBar.backgroundColor = WindowLightSheetHelper.backgroundColor;
     [self.friendSearchBar becomeFirstResponder];
+}
+
+- (void)dismissFriendsSheet {
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)viewDidLayoutSubviews {

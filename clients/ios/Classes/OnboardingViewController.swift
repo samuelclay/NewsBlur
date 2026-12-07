@@ -1068,20 +1068,27 @@ private struct OnboardingView: View {
         }
         .task { await bundles.loadCatalog() }
         .sheet(isPresented: $showBundle) {
-            NavigationStack {
+            VStack(spacing: 0) {
+                WindowLightSheetHeader(
+                    title: selectedInterest.map(OnboardingCatalogSelector.displayTitle)
+                        ?? NBLocalization.text("A little of everything"),
+                    closeAccessibilityId: "onboarding-bundle-close-button",
+                    onClose: { showBundle = false }
+                )
+
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text(NBLocalization.text("Choose feeds for your folder")).font(.title.bold())
+                        Text(NBLocalization.text("Choose feeds for your folder")).font(.title2.bold())
                         HStack(spacing: 12) {
-                            Image(systemName: "folder.fill").foregroundStyle(DiscoverColors.textSecondary)
+                            Image(systemName: "folder.fill").foregroundStyle(WindowLightSheetPalette.textSecondary)
                                 .accessibilityHidden(true)
                             TextField(NBLocalization.text("Folder name"), text: $bundles.folder).font(.title3.bold())
                                 .submitLabel(.done)
                                 .accessibilityLabel(NBLocalization.text("Bundle folder name"))
                                 .accessibilityIdentifier("onboarding.bundleFolder")
-                        }.padding(16)
-                            .background(DiscoverColors.textFieldBackground, in: RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(DiscoverColors.border, lineWidth: 1))
+                        }
+                        .padding(14)
+                        .windowLightCard(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
                         ForEach(bundles.feeds) { feed in
                             DiscoverFeedCardView(feed: feed.preview, showStories: true, selection: Binding(
                                 get: { bundles.selection.contains(feed.url) },
@@ -1093,12 +1100,12 @@ private struct OnboardingView: View {
                         }
                         if bundles.busy {
                             HStack(spacing: 14) {
-                                ProgressView().tint(DiscoverColors.textSecondary)
+                                ProgressView().tint(WindowLightSheetPalette.textSecondary)
                                 Text(bundles.feeds.isEmpty ? NBLocalization.text("Loading feeds to choose from…") : NBLocalization.text("Loading more feeds…")).font(.subheadline)
-                                    .foregroundStyle(DiscoverColors.textSecondary)
+                                    .foregroundStyle(WindowLightSheetPalette.textSecondary)
                                 Spacer(minLength: 0)
                             }.padding(24).frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
-                                .background(DiscoverColors.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                                .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
                                 .accessibilityIdentifier("onboarding.bundleLoading")
                         }
                         if !bundles.busy && bundles.feeds.isEmpty {
@@ -1107,23 +1114,27 @@ private struct OnboardingView: View {
                         }
                         if let message = bundles.message { Text(message).font(.subheadline) }
                         subscriptionStatus
-                    }.padding(24)
+                    }
+                    .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                    .padding(.top, 8)
+                    .padding(.bottom, 20)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .background(DiscoverColors.background)
                 .safeAreaInset(edge: .bottom) {
                     if !bundles.busy || !bundles.feeds.isEmpty {
                         Button(bundleActionTitle) {
                             if bundles.queueSubscriptions(interest: selectedInterest) != nil { showBundle = false }
                         }
                             .accessibilityIdentifier("onboarding.addBundle")
-                            .buttonStyle(OnboardingPrimaryButton()).padding().background(DiscoverColors.background)
+                            .buttonStyle(OnboardingPrimaryButton()).padding().background(WindowLightSheetPalette.background)
                             .disabled(bundles.selection.isEmpty || bundles.folder.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
-                .navigationTitle(selectedInterest.map(OnboardingCatalogSelector.displayTitle) ?? "A little of everything").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(NBLocalization.text("Done")) { showBundle = false } } }
-            }.foregroundColor(DiscoverColors.textPrimary).interactiveDismissDisabled()
+            }
+            .background(WindowLightSheetPalette.background.ignoresSafeArea())
+            .foregroundColor(WindowLightSheetPalette.textPrimary)
+            .presentationDragIndicator(.visible)
+            .interactiveDismissDisabled()
         }
     }
 
