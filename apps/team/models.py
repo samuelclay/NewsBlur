@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, connection, models, transaction
 from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from django.template.loader import render_to_string
@@ -145,6 +145,19 @@ class Team(models.Model):
     # models.py: when the subscription's base was moved to the told version's price, in the month before
     # rate_change_month, so the renewal on its 1st charges the new base. Empty until then.
     rate_price_moved_date = models.DateTimeField(null=True, blank=True)
+    # models.py: part of the cache key of the team's notification rule map with folders_version
+    # (apps/team/notify_rules.py), raised by every change to a rule or a choice (bump_notifications_version). Empty
+    # until the team's first rule, so a team without rules queues no marker sync on a folder change
+    # (bump_folders_version).
+    notifications_version = models.PositiveIntegerField(null=True, blank=True)
+    # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
+    # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
+    # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
+    notify_hourly_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    notify_fetch_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    channel_hourly_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    channel_fetch_limit = models.PositiveSmallIntegerField(null=True, blank=True)
+    source_hourly_limit = models.PositiveSmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -165,8 +178,40 @@ class Team(models.Model):
     def bump_folders_version(cls, team_id):
         """The one place that retires every member's cached team folders (apps/team/folders.py). Call it inside
         the transaction of any change to the team's folders, their sites or people, or to who is on the team, so
-        no request after the commit reads the old copy."""
-        cls.objects.filter(pk=team_id).update(folders_version=Coalesce(F("folders_version"), 0) + 1)
+        no request after the commit reads the old copy. The same change can move which sites the team's notification
+        rules cover, so for a team that has had a rule (notifications_version) it also queues the sync of the team's
+        marker rows once the change commits (apps/team/notify_rules.py); the update returns that column, so no query is
+        added for that."""
+        table = connection.ops.quote_name(cls._meta.db_table)
+        folders_version = connection.ops.quote_name(cls._meta.get_field("folders_version").column)
+        notifications_version = connection.ops.quote_name(cls._meta.get_field("notifications_version").column)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE %s SET %s = COALESCE(%s, 0) + 1 WHERE %s = %%s RETURNING %s"
+                % (
+                    table,
+                    folders_version,
+                    folders_version,
+                    connection.ops.quote_name(cls._meta.pk.column),
+                    notifications_version,
+                ),
+                [team_id],
+            )
+            row = cursor.fetchone()
+        if row and row[0] is not None:
+            # models.py: apps/team/notify_rules.py imports this module.
+            from apps.team.notify_rules import sync_markers_on_commit
+
+            sync_markers_on_commit(team_id)
+
+    @classmethod
+    def bump_notifications_version(cls, team_id):
+        """The one place that retires the team's cached notification rule map (apps/team/notify_rules.py). Call it
+        inside the transaction of any change to a rule, its people or a choice, so no request after the commit reads
+        the old map."""
+        cls.objects.filter(pk=team_id).update(
+            notifications_version=Coalesce(F("notifications_version"), 0) + 1
+        )
 
     @classmethod
     def lapsed(cls, now):
@@ -1258,6 +1303,8 @@ class TeamFeed(models.Model):
         team's site moves, as an exception fix that leaves its feed for another moves it
         (apps/team/site_settings.py switch_team_site). Once each team's change commits, the feed its site follows now
         is indexed for the searches of the teammates who see it if nobody has indexed it (apps/team/search_indexing.py).
+        A team's notification rule on the site moves to the original too (TeamNotificationRule.switch_feed), a rule
+        on a site no team folder holds as well.
         """
         # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
         from apps.reader.models import UserSubscription
@@ -1265,6 +1312,8 @@ class TeamFeed(models.Model):
         from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
         from apps.team.search_indexing import index_search_on_commit
 
+        # models.py: the loop below names each team team_id, so the one an exception fix asks for is kept here.
+        only_team_id = team_id
         team_feeds = cls.objects.filter(feed_id=duplicate_feed_id)
         if team_id is not None:
             team_feeds = team_feeds.filter(team_id=team_id)
@@ -1312,6 +1361,7 @@ class TeamFeed(models.Model):
                 " ---> Switched the team sites of %s teams from feed %s to %s"
                 % (len(team_ids), duplicate_feed_id, original_feed_id)
             )
+        TeamNotificationRule.switch_feed(original_feed_id, duplicate_feed_id, team_id=only_team_id)
         return len(team_ids)
 
 
@@ -1336,6 +1386,187 @@ class TeamFolderMember(models.Model):
 
     def __str__(self):
         return "%s %s on %s" % (self.user_id, self.kind, self.team_folder_id)
+
+
+# models.py: the names of NotificationFrequency (apps/notifications/models.py), which this module can't import, as a
+# person's own setting gives them (MUserFeedNotification.settings_by_feed), immediately first. Past immediately, the
+# first story of a window is sent at once and the rest in one summary when it ends (apps/notifications/frequency.py).
+NOTIFICATION_FREQUENCIES = ("immediately", "hour_1", "hour_6", "hour_12", "hour_24")
+
+
+class TeamNotificationRule(models.Model):
+    """A team's notification rule, on one team folder or on one team site, at most one on each. Who it reaches is read
+    from the team's folders whenever they change (apps/team/notify_rules.py team_rule_map): a folder's rule covers the
+    folders inside it unless one of them has its own, the nearest rule of each chain wins and Off quiets the ones above
+    it, a site's rule replaces its folders', and each person is reached only for the folders they see. Anyone who sees
+    the place may make, change and remove it, a required one too. Every write to a rule or its people calls
+    apps/team/notify_rules.py rules_changed in the same transaction."""
+
+    TRIGGER_OFF = "off"
+    TRIGGER_EVERY = "every"
+    TRIGGER_FOCUS = "focus"
+    TRIGGER_CHOICES = (
+        (TRIGGER_OFF, "Off"),
+        (TRIGGER_EVERY, "Every new story"),
+        (TRIGGER_FOCUS, "Only Focus stories"),
+    )
+
+    AUDIENCE_EVERYONE = "everyone"
+    AUDIENCE_ASSIGNED = "assigned"
+    AUDIENCE_CHOSEN = "chosen"
+    AUDIENCE_CHOICES = (
+        (AUDIENCE_EVERYONE, "Everyone who gets it"),
+        (AUDIENCE_ASSIGNED, "Assigned teammates"),
+        (AUDIENCE_CHOSEN, "Chosen teammates"),
+    )
+
+    FREQUENCY_IMMEDIATELY = NOTIFICATION_FREQUENCIES[0]
+    FREQUENCIES = NOTIFICATION_FREQUENCIES
+
+    team = models.ForeignKey(Team, related_name="notification_rules", on_delete=models.CASCADE)
+    # models.py: exactly one of team_folder and feed. A site's rule stays while no team folder holds the site, reaching
+    # nobody, and counts again once one does.
+    team_folder = models.ForeignKey(
+        TeamFolder, related_name="notification_rules", null=True, blank=True, on_delete=models.CASCADE
+    )
+    feed = models.ForeignKey(
+        "rss_feeds.Feed", related_name="+", null=True, blank=True, on_delete=models.CASCADE
+    )
+    trigger = models.CharField(max_length=16, choices=TRIGGER_CHOICES)
+    audience = models.CharField(max_length=16, choices=AUDIENCE_CHOICES, default=AUDIENCE_EVERYONE)
+    # models.py: phone is every NewsBlur app a teammate has: iPhone, iPad, Mac and Android. Browser is Web Push and
+    # open tabs.
+    phone = models.BooleanField(default=False)
+    browser = models.BooleanField(default=False)
+    email = models.BooleanField(default=False)
+    # models.py: a required rule can't be turned off by the teammates it reaches (TeamNotificationChoice). Who last
+    # made it required and when, empty while it is optional.
+    required = models.BooleanField(default=False)
+    required_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    required_date = models.DateTimeField(null=True, blank=True)
+    frequency = models.CharField(
+        max_length=16,
+        choices=tuple((name, name) for name in FREQUENCIES),
+        default=FREQUENCY_IMMEDIATELY,
+    )
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team", "team_folder"],
+                condition=Q(team_folder__isnull=False),
+                name="team_notification_rule_one_per_folder",
+            ),
+            models.UniqueConstraint(
+                fields=["team", "feed"],
+                condition=Q(feed__isnull=False),
+                name="team_notification_rule_one_per_site",
+            ),
+            models.CheckConstraint(
+                check=Q(team_folder__isnull=False, feed__isnull=True)
+                | Q(team_folder__isnull=True, feed__isnull=False),
+                name="team_notification_rule_one_place",
+            ),
+            models.CheckConstraint(
+                check=Q(frequency__in=NOTIFICATION_FREQUENCIES), name="team_notification_rule_frequency"
+            ),
+        ]
+
+    def __str__(self):
+        place = "folder %s" % self.team_folder_id if self.team_folder_id else "site %s" % self.feed_id
+        return "%s on %s of team %s" % (self.trigger, place, self.team_id)
+
+    @classmethod
+    def switch_feed(cls, original_feed_id, duplicate_feed_id, team_id=None):
+        """A feed merge, or an exception fix that leaves a team's site for another feed (TeamFeed.switch_feed), moves
+        each team's rule on the duplicate to the original. A team with a rule on the original already keeps that one,
+        and the duplicate's goes with its choices. Each team is changed under its row lock, as every rule write is.
+        With team_id only that team's rule moves."""
+        # models.py: apps/team/notify_rules.py imports this module.
+        from apps.rss_feeds.models import renew_merge_feeds_locks
+        from apps.team.notify_rules import rules_changed
+
+        rules = cls.objects.filter(feed_id=duplicate_feed_id)
+        if team_id is not None:
+            rules = rules.filter(team_id=team_id)
+        team_ids = sorted(set(rules.values_list("team_id", flat=True)))
+        for rule_team_id in team_ids:
+            renew_merge_feeds_locks()
+            with transaction.atomic():
+                Team.objects.select_for_update().filter(pk=rule_team_id).first()
+                duplicate_rules = cls.objects.filter(team_id=rule_team_id, feed_id=duplicate_feed_id)
+                if cls.objects.filter(team_id=rule_team_id, feed_id=original_feed_id).exists():
+                    duplicate_rules.delete()
+                else:
+                    duplicate_rules.update(feed_id=original_feed_id)
+                rules_changed(rule_team_id)
+        if team_ids:
+            logging.info(
+                " ---> Switched the notification rules of %s teams from feed %s to %s"
+                % (len(team_ids), duplicate_feed_id, original_feed_id)
+            )
+        return len(team_ids)
+
+
+class TeamNotificationRulePerson(models.Model):
+    """A teammate a rule with the chosen audience reaches. Rows of someone who has left are kept, as TeamFolderMember's
+    are, and the rule map keeps to the seats held now and to the people who see the rule's place."""
+
+    rule = models.ForeignKey(TeamNotificationRule, related_name="people", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("rule", "user")
+
+    def __str__(self):
+        return "%s on rule %s" % (self.user_id, self.rule_id)
+
+
+class TeamNotificationChoice(models.Model):
+    """One teammate's choice on one rule: the whole rule off for them, or some of the channels it names dropped. It
+    counts only while the rule is optional, and is kept while the rule is required so it counts again if the rule goes
+    back to optional. A choice with nothing off is deleted rather than kept. Every change calls
+    Team.bump_notifications_version in the same transaction."""
+
+    rule = models.ForeignKey(TeamNotificationRule, related_name="choices", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    off = models.BooleanField(default=False)
+    phone_off = models.BooleanField(default=False)
+    browser_off = models.BooleanField(default=False)
+    email_off = models.BooleanField(default=False)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("rule", "user")
+
+    def __str__(self):
+        return "%s on rule %s" % (self.user_id, self.rule_id)
+
+
+class TeamNotificationTest(models.Model):
+    """A test notification someone on the team sent, to everyone or to the teammates in recipient_ids, kept for the
+    limits on how many tests a team and a person may send."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    everyone = models.BooleanField(default=False)
+    recipient_ids = models.JSONField(default=list, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["team", "created_date"], name="team_notification_test_team"),
+            models.Index(fields=["sender", "created_date"], name="team_notification_test_sender"),
+        ]
+
+    def __str__(self):
+        return "Test by %s on team %s" % (self.sender_id, self.team_id)
 
 
 class TeamMove(models.Model):

@@ -49,6 +49,7 @@ from apps.team.models import (
     TeamParking,
     TeamSeatStint,
 )
+from apps.team.notify_rules import sync_markers_on_commit
 from apps.team.read_rows import (
     end_person_read_rows,
     end_team_read_rows,
@@ -397,8 +398,9 @@ def end_team_with_owner(user):
     Profile.delete_user): the team goes with it, read again under its row lock so a join that committed since keeps
     the account, returning the refusal then. Its folders, seats, invites and join link, activity, settings and undo
     records are deleted with the team row, and once that commits so is what Redis keeps for it, the last read of each
-    site (apps/team/reads.py). An invite or join link anyone kept then answers that it isn't valid, as an unknown one
-    does (apps/team/views.py invite_preview). Returns None once nothing of a team is left."""
+    site (apps/team/reads.py), and the marker rows of its notification rules (apps/team/notify_rules.py). An invite or
+    join link anyone kept then answers that it isn't valid, as an unknown one does (apps/team/views.py
+    invite_preview). Returns None once nothing of a team is left."""
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(owner=user).first()
         if not team:
@@ -407,9 +409,14 @@ def end_team_with_owner(user):
         if refusal:
             return refusal
         team_id = team.pk
+        had_rules = team.notifications_version is not None
         logging.user(user, "~FRDeleting team %s with its owner's account" % team_id)
         team.delete()
         transaction.on_commit(lambda: _delete_team_keys(team_id))
+        # lifecycle.py: its rules go with the team row, and once that commits so do its markers, which a sync of a team
+        # that is gone removes (apps/team/notify_rules.py).
+        if had_rules:
+            sync_markers_on_commit(team_id)
     return None
 
 

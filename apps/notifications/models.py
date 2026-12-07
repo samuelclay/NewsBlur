@@ -414,8 +414,14 @@ class MUserFeedNotification(mongo.Document):
         if self.is_android:
             notification_types.append("android")
 
+        # models.py: a negative user id is a team's marker, the sign its rules cover the site
+        # (apps/team/notify_rules.py), and no account.
+        if self.user_id is not None and self.user_id < 0:
+            holder = "team %s" % -self.user_id
+        else:
+            holder = User.objects.get(pk=self.user_id).username
         return "%s/%s: %s -> %s" % (
-            User.objects.get(pk=self.user_id).username,
+            holder,
             Feed.get_by_id(self.feed_id),
             ",".join(notification_types),
             self.last_notification_date,

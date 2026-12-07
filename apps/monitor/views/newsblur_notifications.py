@@ -15,7 +15,10 @@ class Notifications(View):
         classifier_coll = MUserClassifierNotification.objects._collection
 
         # -- Notification type counts --
-        data["feed"] = feed_coll.estimated_document_count()
+        # newsblur_notifications.py: a negative user id is a team's marker (apps/team/notify_rules.py), which is no
+        # one's setting, so markers are counted out of the settings and their teams out of the users below.
+        team_markers = {"user_id": {"$lt": 0}}
+        data["feed"] = feed_coll.estimated_document_count() - feed_coll.count_documents(team_markers)
 
         classifier_types = ["author", "tag", "title", "text", "url"]
         for ct in classifier_types:
@@ -30,7 +33,7 @@ class Notifications(View):
             data[f"classifier_{channel}"] = classifier_coll.count_documents({channel: True})
 
         # -- Unique users: active (last seen within 90 days) vs stale --
-        feed_user_ids = set(feed_coll.distinct("user_id"))
+        feed_user_ids = set(feed_coll.distinct("user_id", {"user_id": {"$not": {"$lt": 0}}}))
         classifier_user_ids = set(classifier_coll.distinct("user_id"))
         all_user_ids = feed_user_ids | classifier_user_ids
 

@@ -1,7 +1,7 @@
 """Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
 upkeep of teammates' Premium Pro (apps/team/grants.py), the month's bill for a team's teammates
-(apps/team/month_bill.py), the work a change to the team's folders leaves for after its commit, and a teammate's visit
-counted as the owner's."""
+(apps/team/month_bill.py), the work a change to the team's folders leaves for after its commit, a teammate's visit
+counted as the owner's, and the marker rows of the team's notification rules (apps/team/notify_rules.py)."""
 
 import datetime
 
@@ -29,6 +29,10 @@ from apps.team.lifecycle import (
 )
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
+from apps.team.notify_rules import (
+    resync_notification_markers,
+    sync_notification_markers,
+)
 from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
 from apps.team.search_indexing import index_team_sites
@@ -481,3 +485,23 @@ def FinishTeamMove(move_id):
 @app.task(name="team-finish-moves")
 def FinishTeamMoves():
     finish_left_moves()
+
+
+# tasks.py: queued once a change to a team's notification rules, or to its folders or who is on it while it has had a
+# rule, commits (apps/team/notify_rules.py queue_marker_sync). A sync makes the team's markers the sites its rules
+# cover, so a retry repeats it all.
+@app.task(
+    name="team-sync-notification-markers",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def SyncTeamNotificationMarkers(team_id):
+    sync_notification_markers(team_id)
+
+
+# tasks.py: hourly. Queues the marker sync of every team with rules or markers, for markers a sync lost to a crash
+# left out or left behind (apps/team/notify_rules.py resync_notification_markers).
+@app.task(name="team-resync-notification-markers")
+def ResyncTeamNotificationMarkers():
+    resync_notification_markers()
