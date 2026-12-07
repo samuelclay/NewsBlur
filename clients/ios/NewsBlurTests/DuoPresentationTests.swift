@@ -493,36 +493,35 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
 }
 
 @MainActor final class Test_FindFriendsRendering: XCTestCase {
-    func test_suggestedProfilesRenderTheirNamesWithoutEnteringSearch() throws {
+    func test_suggestedProfilesSyncIntoSwiftUIModelWithoutEnteringSearch() throws {
         let controller = try makeController()
-        // DuoPresentationTests.swift uses a local-only URL so badge rendering cannot send a remote image request.
+        // DuoPresentationTests.swift uses a local-only URL so profile mapping cannot send a remote image request.
         let profiles = [["user_id": 4242, "username": "duo-friend", "bio": "A suggested reader",
                          "location": "", "photo_url": "file:///dev/null", "followed_by_you": 0] as [String: Any]]
         controller.setValue(profiles, forKey: "suggestedUserProfiles")
         controller.setValue(false, forKey: "inSearch_")
-        let table = try XCTUnwrap(controller.value(forKey: "friendsTable") as? UITableView)
-        table.reloadData()
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
-        let cell = try XCTUnwrap(table.dataSource?.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0)))
-        XCTAssertTrue(labels(in: cell).contains { $0.text == "duo-friend" },
-                      "A loaded suggested profile must render its username instead of an empty row")
-        XCTAssertEqual(cell.accessoryType, .detailDisclosureButton)
+        let hosting = try XCTUnwrap(controller.children.first as? FindFriendsHostingController)
+        XCTAssertFalse(hosting.viewModel.inSearch)
+        XCTAssertEqual(hosting.viewModel.activeProfiles.map(\.username), ["duo-friend"],
+                       "A loaded suggested profile must appear in activeProfiles without entering search")
+        XCTAssertTrue(hosting.viewModel.hasLoadedSuggestions)
     }
 
-    func test_emptySuggestionsAndSearchResultsRenderAnExplicitMessage() throws {
+    func test_emptySuggestionsAndSearchResultsExposeEmptyActiveProfilesAndModeFlag() throws {
         for searching in [false, true] {
             let controller = try makeController()
             controller.setValue([], forKey: "suggestedUserProfiles")
             controller.setValue([], forKey: "userProfiles")
             controller.setValue(searching, forKey: "inSearch_")
-            let table = try XCTUnwrap(controller.value(forKey: "friendsTable") as? UITableView)
-            table.reloadData()
-            XCTAssertEqual(table.numberOfRows(inSection: 0), 1,
-                           "An empty result must display one explanatory row, not blank placeholders")
-            let cell = try XCTUnwrap(table.dataSource?.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0)))
-            let expected = searching ? "No results." : "No friends to suggest."
-            XCTAssertTrue(labels(in: cell).contains { $0.text == expected }, expected)
-            XCTAssertEqual(cell.accessoryType, .none)
+            let hosting = try XCTUnwrap(controller.children.first as? FindFriendsHostingController)
+            XCTAssertEqual(hosting.viewModel.inSearch, searching)
+            XCTAssertTrue(hosting.viewModel.activeProfiles.isEmpty,
+                          "Empty response must yield zero active profiles so the explicit empty-state card displays")
+            if searching {
+                XCTAssertTrue(hosting.viewModel.hasCompletedCurrentSearch)
+            } else {
+                XCTAssertTrue(hosting.viewModel.hasLoadedSuggestions)
+            }
         }
     }
 
@@ -530,15 +529,11 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
         let type = try XCTUnwrap(NSClassFromString("FriendsListViewController") as? UIViewController.Type)
         let controller = type.init(nibName: nil, bundle: nil)
         controller.loadViewIfNeeded()
-        // DuoPresentationTests.swift isolates controller state after its legacy viewDidLoad assigns the application delegate.
+        // DuoPresentationTests.swift isolates controller state after its viewDidLoad assigns the application delegate.
         controller.setValue(NewsBlurAppDelegate(), forKey: "appDelegate")
         controller.view.frame = CGRect(x: 0, y: 0, width: 450, height: 600)
         controller.view.layoutIfNeeded()
         return controller
-    }
-
-    private func labels(in view: UIView) -> [UILabel] {
-        (view as? UILabel).map { [$0] } ?? view.subviews.flatMap { labels(in: $0) }
     }
 }
 

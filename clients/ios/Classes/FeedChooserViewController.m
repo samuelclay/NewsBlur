@@ -6,29 +6,42 @@
 //  Created by David Sinclair on 2016-01-22.
 //  Copyright © 2016 NewsBlur. All rights reserved.
 //
+//  FeedChooserViewController.m owns data loading, sorting, UserDefaults persistence,
+//  and API mutations for Mute Sites, Organize Sites, Widget Sites, and Dashboard Sites,
+//  hosting the Window Light SwiftUI presentation defined in FeedChooserView.swift.
+//
 
 #import "FeedChooserViewController.h"
 #import "NewsBlurAppDelegate.h"
 #import "NSObject+SBJSON.h"
-#import "MenuViewController.h"
-#import "FeedChooserTitleView.h"
-#import "FeedChooserViewCell.h"
 #import "FeedChooserItem.h"
 
-static const CGFloat kTableViewRowHeight = 31.0;
-static const CGFloat kFolderTitleHeight = 36.0;
+static NSString * const kWidgetGroupSuiteName = @"group.com.newsblur.NewsBlur-Group";
+static NSString * const kWidgetFeedsArrayKey = @"widget:feeds_array";
+static NSString * const kWidgetShowFolderKey = @"widget:show_folder";
 
-@interface FeedChooserViewController () <FeedChooserTitleDelegate>
+@interface FeedChooserViewController ()
 
-@property (nonatomic, strong) UIBarButtonItem *doneItem;
-@property (nonatomic, strong) UIBarButtonItem *optionsItem;
-@property (nonatomic, strong) UIBarButtonItem *moveItem;
-@property (nonatomic, strong) UIBarButtonItem *deleteItem;
-@property (nonatomic, strong) NSArray *sections;
-@property (nonatomic, strong) NSArray *indexTitles;
-@property (nonatomic, strong) NSArray *folders;
+@property (nonatomic, strong) FeedChooserBridge *bridge;
+@property (nonatomic, strong) UIViewController *hostingController;
+
+@property (nonatomic, strong) NSArray<FeedChooserItem *> *sections;
+@property (nonatomic, strong) NSArray<NSString *> *sectionKeys;
+@property (nonatomic, strong) NSArray<FeedChooserItem *> *folders;
 @property (nonatomic, strong) NSDictionary *dictFolders;
 @property (nonatomic, strong) NSDictionary *inactiveFeeds;
+@property (nonatomic, strong) NSSet<NSString *> *initialMutedIdentifiers;
+@property (nonatomic) BOOL hasLoadedInactiveFeeds;
+@property (nonatomic) BOOL isBusy;
+
+@property (nonatomic, strong) NSMutableSet<NSString *> *selectedRowKeys;
+@property (nonatomic, strong) NSArray<NSString *> *allRowKeys;
+@property (nonatomic, strong) NSDictionary<NSString *, FeedChooserItem *> *rowItemByKey;
+@property (nonatomic, strong) NSDictionary<NSString *, id> *rowSourceFolderByKey;
+@property (nonatomic, strong) NSDictionary<NSString *, NSNumber *> *rowSectionIndexByKey;
+@property (nonatomic, strong) NSDictionary<NSString *, NSArray<NSString *> *> *rowKeysByIdentifier;
+@property (nonatomic, strong) NSArray<NSArray<NSString *> *> *rowKeysBySection;
+
 @property (nonatomic) FeedChooserSort sort;
 @property (nonatomic) BOOL ascending;
 @property (nonatomic) BOOL flat;
@@ -44,162 +57,382 @@ static const CGFloat kFolderTitleHeight = 36.0;
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (void)loadView {
+    // FeedChooserViewController.m uses a plain UIView so it never loads the legacy XIB.
+    UIView *rootView = [[UIView alloc] initWithFrame:CGRectZero];
+    rootView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.view = rootView;
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    if (self.operation == FeedChooserOperationWidgetSites) {
-        self.groupDefaults = [[NSUserDefaults alloc] initWithSuiteName:@"group.com.newsblur.NewsBlur-Group"];
-    }
-    
-    self.doneItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)];
-    self.optionsItem = [[UIBarButtonItem alloc] initWithImage:[Utilities imageNamed:@"settings" sized:30] style:UIBarButtonItemStylePlain target:self action:@selector(showOptionsMenu)];
-    
-    if (self.operation == FeedChooserOperationMuteSites) {
-        UIBarButtonItem *cancelItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
-        
-        self.navigationItem.leftBarButtonItem = cancelItem;
-        self.navigationItem.rightBarButtonItems = @[self.doneItem, self.optionsItem];
-        
-        self.tableView.editing = NO;
-    } else if (self.operation == FeedChooserOperationOrganizeSites) {
-        self.moveItem = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"menu_icn_move.png"] style:UIBarButtonItemStylePlain target:self action:@selector(showMoveMenu)];
-        self.deleteItem = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"menu_icn_delete.png"] style:UIBarButtonItemStylePlain target:self action:@selector(deleteFeeds)];
-        
-        self.navigationItem.leftBarButtonItems = @[self.moveItem, self.deleteItem];
-        self.navigationItem.rightBarButtonItems = @[self.doneItem, self.optionsItem];
-        
-        self.tableView.editing = YES;
-    } else if (self.operation == FeedChooserOperationDashboardSites) {
-        UIBarButtonItem *cancelItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
-        
-        self.navigationItem.leftBarButtonItem = cancelItem;
-        self.navigationItem.rightBarButtonItems = @[self.doneItem, self.optionsItem];
-        
-        self.tableView.editing = YES;
-    } else {
-        self.navigationItem.leftBarButtonItems = nil;
-        self.navigationItem.rightBarButtonItems = @[self.doneItem, self.optionsItem];
-        
-        self.tableView.editing = YES;
-    }
-    
-    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
-    self.tableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
-    self.tableView.separatorColor = WindowLightSheetHelper.separatorColor;
-    self.tableView.sectionIndexColor = WindowLightSheetHelper.textSecondaryColor;
-    self.tableView.sectionIndexBackgroundColor = WindowLightSheetHelper.backgroundColor;
-    
-    if (@available(iOS 15.0, *)) {
-        self.tableView.sectionHeaderTopPadding = 0;
-    }
-    
+    self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     self.selectedSection = -1;
-    
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(finishedLoadingFeedsNotification:) name:@"FinishedLoadingFeedsNotification" object:nil];
-    
-    [self updateTitle];
-    
+    self.selectedRowKeys = [NSMutableSet set];
+    self.allRowKeys = @[];
+    self.rowItemByKey = @{};
+    self.rowSourceFolderByKey = @{};
+    self.rowSectionIndexByKey = @{};
+    self.rowKeysByIdentifier = @{};
+    self.rowKeysBySection = @[];
+    self.sections = @[];
+    self.sectionKeys = @[];
+    self.folders = @[];
+
+    if (self.operation == FeedChooserOperationWidgetSites) {
+        self.groupDefaults = [[NSUserDefaults alloc] initWithSuiteName:kWidgetGroupSuiteName];
+    }
+
+    [self setupSwiftUIHost];
+    [self addCancelKeyCommandWithAction:@selector(cancel)
+                   discoverabilityTitle:[NBLocalization text:@"Cancel"]];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(finishedLoadingFeedsNotification:)
+                                                 name:@"FinishedLoadingFeedsNotification"
+                                               object:nil];
+
+    [self updateControls];
+
     if (self.operation == FeedChooserOperationMuteSites) {
         [self performGetInactiveFeeds];
     } else if (self.operation == FeedChooserOperationOrganizeSites) {
         [self updateDictFolders];
-        [self rebuildItemsAnimated:NO];
+        [self rebuildItems];
     } else if (self.operation == FeedChooserOperationDashboardSites) {
         [self updateDictFolders];
-        [self rebuildItemsAnimated:NO];
-        
-        if (self.dashboardRiverId != nil) {
-            id identifier = self.dashboardRiverId;
-            
-            if ([identifier hasPrefix:@"feed:"]) {
-                identifier = [NSNumber numberWithInteger:[identifier substringFromIndex:@"feed:".length].integerValue];
-            }
-            
-            [self selectItemsWithIdentifiers:@[identifier] animated:NO scrollPosition:UITableViewScrollPositionMiddle];
-        }
+        [self rebuildItems];
+        [self applyInitialDashboardSelection];
     } else {
         [self updateDictFolders];
-        [self rebuildItemsAnimated:NO];
+        [self rebuildItems];
         [self updateSelectedWidgets];
     }
 }
 
-- (void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-}
-
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    [self updateNavigationBarAppearance];
+    [self.navigationController setNavigationBarHidden:YES animated:animated];
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    [self.bridge refreshTheme];
 }
 
-- (void)updateNavigationBarAppearance {
-    UINavigationBar *navBar = self.navigationController.navigationBar;
-    [WindowLightSheetHelper styleNavigationBar:navBar];
+- (void)updateTheme {
+    [super updateTheme];
     self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
-    self.tableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
-    self.tableView.separatorColor = WindowLightSheetHelper.separatorColor;
+    [self.bridge refreshTheme];
 }
+
+- (void)systemAppearanceDidChange:(BOOL)isDark {
+    [super systemAppearanceDidChange:isDark];
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    [self.bridge refreshTheme];
+}
+
+- (NewsBlurAppDelegate *)appDelegate {
+    return [NewsBlurAppDelegate sharedAppDelegate];
+}
+
+#pragma mark - SwiftUI Host Setup
+
+- (void)setupSwiftUIHost {
+    FeedChooserBridge *bridge = [FeedChooserBridge new];
+    [bridge configureWithOperation:(NSInteger)self.operation];
+
+    __weak typeof(self) weakSelf = self;
+    bridge.onToggleRow = ^(NSString *rowKey) {
+        [weakSelf handleToggleRowKey:rowKey];
+    };
+    bridge.onToggleSection = ^(NSInteger sectionIndex, NSArray<NSString *> *visibleRowKeys) {
+        [weakSelf handleToggleSection:sectionIndex visibleRowKeys:visibleRowKeys];
+    };
+    bridge.onSelectSort = ^(NSInteger sortValue) {
+        [weakSelf sort:(FeedChooserSort)sortValue];
+    };
+    bridge.onSelectAscending = ^(BOOL ascending) {
+        [weakSelf handleSetAscending:ascending];
+    };
+    bridge.onSelectFlat = ^(BOOL flat) {
+        [weakSelf handleSetFlat:flat];
+    };
+    bridge.onSelectAll = ^{
+        [weakSelf handleSelectAll:YES];
+    };
+    bridge.onSelectNone = ^{
+        [weakSelf handleSelectAll:NO];
+    };
+    bridge.onMoveToFolderIndex = ^(NSInteger folderIndex) {
+        [weakSelf handleMoveToFolderIndex:folderIndex];
+    };
+    bridge.onConfirmDelete = ^{
+        [weakSelf performDeleteFeeds];
+    };
+    bridge.onDone = ^{
+        [weakSelf done];
+    };
+    bridge.onCancel = ^{
+        [weakSelf cancel];
+    };
+
+    self.bridge = bridge;
+
+    UIViewController *hostingController = [bridge makeHostingController];
+    self.hostingController = hostingController;
+
+    [self addChildViewController:hostingController];
+    hostingController.view.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:hostingController.view];
+    [hostingController didMoveToParentViewController:self];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [hostingController.view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [hostingController.view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [hostingController.view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [hostingController.view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    ]];
+}
+
+#pragma mark - Network Requests
 
 - (void)performGetInactiveFeeds {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Loading..."];
-    
-    NSArray *selection = self.tableView.indexPathsForSelectedRows;
-    NSMutableArray *feedsByFolder = [NSMutableArray arrayWithCapacity:selection.count];
-    
-    for (NSIndexPath *indexPath in selection) {
-        FeedChooserItem *fromFolder = self.sections[indexPath.section];
-        FeedChooserItem *item = fromFolder.contents[indexPath.row];
-        
-        [feedsByFolder addObject:@[item.identifier, fromFolder.identifier]];
-    }
-    
+    self.isBusy = YES;
+    self.hasLoadedInactiveFeeds = NO;
+    [self.bridge showErrorMessage:nil];
+    [self.bridge updateLoading:YES saving:NO statusMessage:[NBLocalization text:@"Loading..."]];
+
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/feeds?flat=true&update_counts=false&include_inactive=true", self.appDelegate.url];
-    [appDelegate GET:urlString parameters:nil target:self success:@selector(finishLoadingInactiveFeeds:) failure:@selector(finishedWithError:)];
+    [self.appDelegate GET:urlString
+               parameters:nil
+                   target:self
+                  success:@selector(finishLoadingInactiveFeeds:)
+                  failure:@selector(finishedWithError:)];
 }
 
 - (void)finishLoadingInactiveFeeds:(NSDictionary *)results {
-    self.dictFolders = results[@"flat_folders_with_inactive"];
-    self.inactiveFeeds = results[@"inactive_feeds"];
-    
-    [self rebuildItemsAnimated:NO];
-    
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
+    self.isBusy = NO;
+    if ([results isKindOfClass:[NSDictionary class]]) {
+        NSDictionary *folders = results[@"flat_folders_with_inactive"];
+        NSDictionary *inactive = results[@"inactive_feeds"];
+        self.dictFolders = [folders isKindOfClass:[NSDictionary class]] ? folders : @{};
+        self.inactiveFeeds = [inactive isKindOfClass:[NSDictionary class]] ? inactive : @{};
+        self.hasLoadedInactiveFeeds = YES;
+    }
+
+    [self rebuildItems];
+
+    NSMutableSet<NSString *> *mutedKeys = [NSMutableSet set];
+    NSMutableSet<NSString *> *mutedIdentifiers = [NSMutableSet set];
+    for (NSString *rowKey in self.allRowKeys) {
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
         if (![item.info[@"active"] boolValue]) {
-            [self.tableView selectRowAtIndexPath:indexPath animated:NO scrollPosition:UITableViewScrollPositionNone];
+            [mutedKeys addObject:rowKey];
+            if (item.identifierString.length) {
+                [mutedIdentifiers addObject:item.identifierString];
+            }
         }
-    }];
-    
+    }
+
+    self.selectedRowKeys = mutedKeys;
+    self.initialMutedIdentifiers = [mutedIdentifiers copy];
+
+    [self.bridge updateLoading:NO saving:NO statusMessage:@""];
     [self updateControls];
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
 }
 
 - (void)finishedWithError:(NSError *)error {
     NSLog(@"informError: %@", error);
-    NSString *errorMessage = [error localizedDescription];
-    
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    [HUD setCustomView:[[UIImageView alloc]
-                        initWithImage:[UIImage imageNamed:@"warning.gif"]]];
-    [HUD setMode:MBProgressHUDModeCustomView];
-    HUD.labelText = errorMessage;
-    [HUD hide:YES afterDelay:1];
-    
-    [self rebuildItemsAnimated:YES];
+    self.isBusy = NO;
+    NSString *errorMessage = [error localizedDescription] ?: @"";
+
+    [self.bridge updateLoading:NO saving:NO statusMessage:@""];
+    [self.bridge showErrorMessage:errorMessage];
+
+    if (self.operation == FeedChooserOperationMuteSites) {
+        NSSet<NSString *> *preservedIdentifiers = [self selectedIdentifierSet];
+        [self rebuildItems];
+        [self selectRowsMatchingIdentifierSet:preservedIdentifiers];
+    } else if (self.operation == FeedChooserOperationOrganizeSites) {
+        NSSet<NSString *> *preservedPairs = [self selectedFolderFeedPairSet];
+        [self rebuildItems];
+        [self selectRowsMatchingFolderFeedPairSet:preservedPairs];
+    } else {
+        [self rebuildItems];
+    }
+    [self updateControls];
 }
 
-- (void)rebuildItemsAnimated:(BOOL)animated {
+- (void)performMoveToFolder:(FeedChooserItem *)toFolder {
+    if (!toFolder || !self.selectedRowKeys.count) {
+        return;
+    }
+
+    self.isBusy = YES;
+    [self.bridge showErrorMessage:nil];
+    [self.bridge updateLoading:NO saving:YES statusMessage:[NBLocalization text:@"Moving..."]];
+
+    NSMutableArray *feedsByFolder = [self selectedFeedsByFolderPayload];
+    NSString *urlString = [NSString stringWithFormat:@"%@/reader/move_feeds_by_folder_to_folder", self.appDelegate.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    params[@"feeds_by_folder"] = feedsByFolder.JSONRepresentation;
+    params[@"to_folder"] = toFolder.identifier ?: @"";
+
+    __weak typeof(self) weakSelf = self;
+    [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        [strongSelf.bridge updateLoading:NO saving:YES statusMessage:[NBLocalization text:@"Reloading..."]];
+        [strongSelf.appDelegate reloadFeedsView:YES];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [weakSelf finishedWithError:error];
+    }];
+}
+
+- (void)performDeleteFeeds {
+    if (self.isBusy || !self.selectedRowKeys.count) {
+        return;
+    }
+
+    self.isBusy = YES;
+    [self.bridge showErrorMessage:nil];
+    [self.bridge updateLoading:NO saving:YES statusMessage:[NBLocalization text:@"Deleting..."]];
+
+    NSMutableArray *feedsByFolder = [self selectedFeedsByFolderPayload];
+    NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feeds_by_folder", self.appDelegate.url];
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    params[@"feeds_by_folder"] = feedsByFolder.JSONRepresentation;
+
+    __weak typeof(self) weakSelf = self;
+    [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        [strongSelf.bridge updateLoading:NO saving:YES statusMessage:[NBLocalization text:@"Reloading..."]];
+        [strongSelf.appDelegate reloadFeedsView:YES];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [weakSelf finishedWithError:error];
+    }];
+}
+
+- (void)performSaveActiveFeeds {
+    if (!self.hasLoadedInactiveFeeds) {
+        [self dismissViewControllerAnimated:YES completion:nil];
+        return;
+    }
+
+    self.isBusy = YES;
+    [self.bridge showErrorMessage:nil];
+    [self.bridge updateLoading:NO saving:YES statusMessage:[NBLocalization text:@"Updating..."]];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/reader/save_feed_chooser", self.appDelegate.url];
+    NSSet<NSString *> *mutedIdentifiers = [self selectedIdentifierSet];
+    NSMutableArray *feeds = [NSMutableArray array];
+    NSMutableSet<NSString *> *addedIdentifiers = [NSMutableSet set];
+
+    // FeedChooserViewController.m always builds approved_feeds from all rows (ignoring any search filter).
+    for (NSString *rowKey in self.allRowKeys) {
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        NSString *idStr = item.identifierString;
+        if (!item.identifier || !idStr.length) {
+            continue;
+        }
+        if (![mutedIdentifiers containsObject:idStr] && ![addedIdentifiers containsObject:idStr]) {
+            [addedIdentifiers addObject:idStr];
+            [feeds addObject:item.identifier];
+        }
+    }
+
+    NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    params[@"approved_feeds"] = feeds;
+
+    __weak typeof(self) weakSelf = self;
+    [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) {
+            return;
+        }
+        strongSelf.isBusy = NO;
+        [strongSelf.bridge updateLoading:NO saving:NO statusMessage:@""];
+        [strongSelf.appDelegate reloadFeedsView:YES];
+        [strongSelf dismissViewControllerAnimated:YES completion:nil];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        [weakSelf finishedWithError:error];
+    }];
+}
+
+- (NSMutableArray *)selectedFeedsByFolderPayload {
+    NSMutableArray *feedsByFolder = [NSMutableArray arrayWithCapacity:self.selectedRowKeys.count];
+    for (NSString *rowKey in self.allRowKeys) {
+        if (![self.selectedRowKeys containsObject:rowKey]) {
+            continue;
+        }
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        id fromFolderIdentifier = self.rowSourceFolderByKey[rowKey] ?: @"";
+        if (item.identifier) {
+            [feedsByFolder addObject:@[item.identifier, fromFolderIdentifier]];
+        }
+    }
+    return feedsByFolder;
+}
+
+#pragma mark - Notifications
+
+- (void)finishedLoadingFeedsNotification:(NSNotification *)note {
+    BOOL wasMute = (self.operation == FeedChooserOperationMuteSites);
+    NSSet<NSString *> *preservedIdentifiers = wasMute ? [self selectedIdentifierSet] : nil;
+    NSString *preservedDashboardId = (self.operation == FeedChooserOperationDashboardSites) ? [self currentDashboardIdentifier] : nil;
+
+    if (!wasMute) {
+        [self updateDictFolders];
+    }
+
+    if (self.operation == FeedChooserOperationOrganizeSites) {
+        [self.selectedRowKeys removeAllObjects];
+    }
+
+    [self rebuildItems];
+
+    if (wasMute) {
+        [self selectRowsMatchingIdentifierSet:preservedIdentifiers];
+    } else if (self.operation == FeedChooserOperationWidgetSites) {
+        [self updateSelectedWidgets];
+    } else if (self.operation == FeedChooserOperationDashboardSites && preservedDashboardId.length) {
+        [self restoreDashboardIdentifier:preservedDashboardId scrollToSelection:NO];
+    }
+
+    self.isBusy = NO;
+    [self.bridge updateLoading:NO saving:NO statusMessage:@""];
+    [self updateControls];
+}
+
+#pragma mark - Data Building & Sorting
+
+- (void)updateDictFolders {
+    NSMutableDictionary *folders = [self.appDelegate.dictFolders mutableCopy] ?: [NSMutableDictionary dictionary];
+    if (folders[@"everything"]) {
+        id everything = folders[@"everything"];
+        [folders removeObjectForKey:@"everything"];
+        folders[@" "] = everything;
+    }
+    self.dictFolders = folders;
+}
+
+- (void)rebuildItems {
+    NewsBlurAppDelegate *delegate = self.appDelegate;
+    BOOL isDashboard = (self.operation == FeedChooserOperationDashboardSites);
     FeedChooserItem *section = nil;
-    
-    BOOL isDashboard = self.operation == FeedChooserOperationDashboardSites;
-    
-    NSMutableArray *sections = [NSMutableArray array];
-    NSMutableArray *indexTitles = [NSMutableArray array];
-    NSMutableArray *folders = [NSMutableArray array];
-    
+
+    NSMutableArray<FeedChooserItem *> *sections = [NSMutableArray array];
+    NSMutableArray<FeedChooserItem *> *folders = [NSMutableArray array];
+
+    NSMutableDictionary<NSValue *, id> *sourceFolderByItemPtr = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSValue *, NSString *> *faviconKeyByItemPtr = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSValue *, NSString *> *rawFolderTitleByItemPtr = [NSMutableDictionary dictionary];
+    NSMutableSet<NSValue *> *folderRowPtrs = [NSMutableSet set];
+
     if (self.flat) {
         if (isDashboard) {
             [sections addObject:[FeedChooserItem makeFolderWithIdentifier:@"dash:folders" title:[NBLocalization text:@"Folders"]]];
@@ -212,98 +445,300 @@ static const CGFloat kFolderTitleHeight = 36.0;
             [sections addObject:section];
         }
     }
-    
-    NSMutableDictionary *flatSectionsDict = [NSMutableDictionary new];
-    
+
+    NSMutableDictionary<NSString *, FeedChooserItem *> *flatSectionsDict = [NSMutableDictionary dictionary];
     if (isDashboard && self.flat) {
         for (FeedChooserItem *item in sections) {
-            flatSectionsDict[item.identifier] = item;
+            flatSectionsDict[item.identifierString] = item;
         }
     }
-    
-    NSMutableDictionary *allFoldersDict = [self.dictFolders mutableCopy];
-    NSArray *specialFolders = @[@"river_blurblogs", @"trending:well_read", @"trending:long_reads", @"trending:good_reads", @"saved_searches", @"saved_stories"];
-    
+
+    NSMutableDictionary *allFoldersDict = [self.dictFolders mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSArray<NSString *> *specialFolders = @[
+        @"river_blurblogs",
+        @"trending:well_read",
+        @"trending:long_reads",
+        @"trending:good_reads",
+        @"saved_searches",
+        @"saved_stories",
+    ];
     [allFoldersDict removeObjectsForKeys:specialFolders];
-    
-    NSMutableArray *folderArray = [[allFoldersDict.allKeys sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)] mutableCopy];
-    
+
+    NSMutableArray<NSString *> *folderArray = [[allFoldersDict.allKeys sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)] mutableCopy];
     if (isDashboard) {
         [folderArray addObjectsFromArray:specialFolders];
     }
-    
+
     for (NSString *folderName in folderArray) {
         NSString *identifier = [self identifierForFolderName:folderName];
         NSString *title = [self titleForFolderName:folderName];
         FeedChooserItem *folder = [FeedChooserItem makeFolderWithIdentifier:identifier title:title];
         [folders addObject:folder];
-        
+
         if (!self.flat) {
             section = folder;
         } else if (isDashboard) {
             section = flatSectionsDict[@"dash:folders"];
             [section addItem:folder];
+            NSValue *folderPtr = [NSValue valueWithNonretainedObject:folder];
+            [folderRowPtrs addObject:folderPtr];
+            rawFolderTitleByItemPtr[folderPtr] = folderName ?: @"";
+            sourceFolderByItemPtr[folderPtr] = section.identifier ?: @"";
         }
-        
-        for (id feedId in self.dictFolders[folderName]) {
-            NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
-            NSString *searchQuery = [appDelegate searchQueryForFeedId:feedIdStr];
-            feedIdStr = [appDelegate feedIdWithoutSearchQuery:feedIdStr];
-            NSDictionary *info = appDelegate.dictFeeds[feedIdStr];
-            
-            if (!info) {
-                info = self.inactiveFeeds[feedIdStr];
-            }
-            
-            BOOL isSocialFeed = [appDelegate isSocialFeed:feedIdStr];
-            BOOL isSavedFeed = [appDelegate isSavedFeed:feedIdStr];
-            BOOL wantFeed = (!isSocialFeed && !isSavedFeed) || isDashboard;
-            
-            if (wantFeed && isSocialFeed) {
-                info = [appDelegate.dictSocialFeeds objectForKey:feedIdStr];
-            }
-            
-            if (wantFeed && isSavedFeed) {
-                info = [appDelegate.dictSavedStoryTags objectForKey:feedIdStr];
-            }
-            
-            if (wantFeed && self.operation == FeedChooserOperationWidgetSites && ![info[@"active"] boolValue]) {
-                wantFeed = NO;
-            }
-            
-            if (wantFeed) {
-                if (self.flat && isDashboard) {
-                    if (isSocialFeed) {
-                        section = flatSectionsDict[@"dash:river_blurblogs"];
-                    } else if (isSavedFeed) {
-                        section = flatSectionsDict[@"dash:saved_stories"];
-                    } else {
-                        section = flatSectionsDict[@"dash:feeds"];
-                    }
+
+        id folderContents = self.dictFolders[folderName];
+        if ([folderContents isKindOfClass:[NSArray class]]) {
+            for (id feedId in folderContents) {
+                NSString *rawFeedIdStr = [NSString stringWithFormat:@"%@", feedId];
+                NSString *searchQuery = [delegate searchQueryForFeedId:rawFeedIdStr];
+                NSString *feedIdStr = [delegate feedIdWithoutSearchQuery:rawFeedIdStr];
+                NSDictionary *info = delegate.dictFeeds[feedIdStr];
+
+                if (!info) {
+                    info = self.inactiveFeeds[feedIdStr];
                 }
-                
-                [section addItemWithInfo:info search:searchQuery];
+
+                BOOL isSocialFeed = [delegate isSocialFeed:feedIdStr];
+                BOOL isSavedFeed = [delegate isSavedFeed:feedIdStr];
+                BOOL wantFeed = (!isSocialFeed && !isSavedFeed) || isDashboard;
+
+                if (wantFeed && isSocialFeed) {
+                    info = delegate.dictSocialFeeds[feedIdStr];
+                }
+
+                if (wantFeed && isSavedFeed) {
+                    info = delegate.dictSavedStoryTags[feedIdStr];
+                }
+
+                if (wantFeed && !info && searchQuery.length) {
+                    NSString *fallbackTitle = [delegate folderTitle:feedIdStr] ?: feedIdStr;
+                    info = @{@"id": feedIdStr, @"feed_title": fallbackTitle};
+                }
+
+                if (!info) {
+                    wantFeed = NO;
+                }
+
+                if (wantFeed && self.operation == FeedChooserOperationWidgetSites && ![info[@"active"] boolValue]) {
+                    wantFeed = NO;
+                }
+
+                if (wantFeed) {
+                    FeedChooserItem *targetSection = section;
+                    if (self.flat && isDashboard) {
+                        if (searchQuery.length) {
+                            targetSection = flatSectionsDict[@"dash:saved_searches"];
+                        } else if (isSocialFeed) {
+                            targetSection = flatSectionsDict[@"dash:river_blurblogs"];
+                        } else if (isSavedFeed) {
+                            targetSection = flatSectionsDict[@"dash:saved_stories"];
+                        } else {
+                            targetSection = flatSectionsDict[@"dash:feeds"];
+                        }
+                    }
+
+                    FeedChooserItem *createdItem = [FeedChooserItem makeItemWithInfo:info search:searchQuery];
+                    [targetSection addItem:createdItem];
+
+                    NSValue *itemPtr = [NSValue valueWithNonretainedObject:createdItem];
+                    // Preserve each row's true folder identifier so Organize Sites Move/Delete also works in Flat mode.
+                    sourceFolderByItemPtr[itemPtr] = folder.identifier ?: @"";
+                    faviconKeyByItemPtr[itemPtr] = feedIdStr ?: @"";
+                }
             }
         }
-        
+
         if (!self.flat && section.contents.count) {
             [sections addObject:section];
-            [indexTitles addObject:section.title.length ? [section.title substringToIndex:1] : @"-"];
         }
     }
-    
+
     self.sections = sections;
-    self.indexTitles = indexTitles;
     self.folders = folders;
-    
-    [self.tableView reloadData];
-    [self sortItemsAnimated:animated];
+
+    [self sortSectionContents];
+    [self publishSectionsSnapshotWithSourceFolders:sourceFolderByItemPtr
+                                       faviconKeys:faviconKeyByItemPtr
+                                   rawFolderTitles:rawFolderTitleByItemPtr
+                                     folderRowPtrs:folderRowPtrs];
     [self updateControls];
 }
 
+- (void)sortSectionContents {
+    NSString *key = [FeedChooserItem keyForSort:self.sort];
+    NSArray<NSSortDescriptor *> *descriptors;
+    if (self.sort == FeedChooserSortName) {
+        descriptors = @[
+            [NSSortDescriptor sortDescriptorWithKey:key ascending:self.ascending selector:@selector(caseInsensitiveCompare:)],
+            [NSSortDescriptor sortDescriptorWithKey:@"info.feed_title" ascending:self.ascending selector:@selector(caseInsensitiveCompare:)],
+        ];
+    } else {
+        descriptors = @[
+            [NSSortDescriptor sortDescriptorWithKey:key ascending:self.ascending],
+            [NSSortDescriptor sortDescriptorWithKey:@"info.feed_title" ascending:self.ascending selector:@selector(caseInsensitiveCompare:)],
+        ];
+    }
+
+    for (FeedChooserItem *folder in self.sections) {
+        if (folder.contents.count > 1) {
+            [folder.contents sortUsingDescriptors:descriptors];
+        }
+    }
+}
+
+- (void)publishSectionsSnapshotWithSourceFolders:(NSDictionary<NSValue *, id> *)sourceFolderByItemPtr
+                                     faviconKeys:(NSDictionary<NSValue *, NSString *> *)faviconKeyByItemPtr
+                                 rawFolderTitles:(NSDictionary<NSValue *, NSString *> *)rawFolderTitleByItemPtr
+                                   folderRowPtrs:(NSSet<NSValue *> *)folderRowPtrs {
+    NewsBlurAppDelegate *delegate = self.appDelegate;
+    BOOL isDashboard = (self.operation == FeedChooserOperationDashboardSites);
+    BOOL isMute = (self.operation == FeedChooserOperationMuteSites);
+
+    NSMutableArray<FeedChooserSectionData *> *sectionSnapshots = [NSMutableArray arrayWithCapacity:self.sections.count];
+    NSMutableArray<NSString *> *sectionKeys = [NSMutableArray arrayWithCapacity:self.sections.count];
+    NSMutableArray<NSString *> *allRowKeys = [NSMutableArray array];
+    NSMutableDictionary<NSString *, FeedChooserItem *> *rowItemByKey = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, id> *rowSourceFolderByKey = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSNumber *> *rowSectionIndexByKey = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *rowKeysByIdentifier = [NSMutableDictionary dictionary];
+    NSMutableArray<NSArray<NSString *> *> *rowKeysBySection = [NSMutableArray arrayWithCapacity:self.sections.count];
+    NSMutableSet<NSString *> *uniqueFeedIdentifiers = [NSMutableSet set];
+
+    for (NSUInteger sectionIdx = 0; sectionIdx < self.sections.count; sectionIdx++) {
+        FeedChooserItem *folder = self.sections[sectionIdx];
+        NSString *sectionId = folder.identifierString ?: @"";
+        NSString *sectionKey = [NSString stringWithFormat:@"%lu:%@", (unsigned long)sectionIdx, sectionId];
+        [sectionKeys addObject:sectionKey];
+
+        NSString *rawTitle = folder.title ?: @"";
+        BOOL isTopLevel = (!self.flat && !rawTitle.length) || [sectionId isEqualToString:@"river:everything"];
+        NSString *displayTitle = rawTitle;
+        if (!self.flat && !rawTitle.length) {
+            displayTitle = [NBLocalization text:@"Top Level"];
+        }
+
+        NSMutableArray<FeedChooserRowData *> *rowSnapshots = [NSMutableArray arrayWithCapacity:folder.contents.count];
+        NSMutableArray<NSString *> *sectionRowKeys = [NSMutableArray arrayWithCapacity:folder.contents.count];
+        NSMutableDictionary<NSString *, NSNumber *> *occurrenceByIdentifier = [NSMutableDictionary dictionary];
+
+        for (FeedChooserItem *item in folder.contents) {
+            NSValue *itemPtr = [NSValue valueWithNonretainedObject:item];
+            NSString *identifierStr = item.identifierString ?: @"";
+            NSUInteger occurrence = occurrenceByIdentifier[identifierStr].unsignedIntegerValue;
+            occurrenceByIdentifier[identifierStr] = @(occurrence + 1);
+
+            NSString *rowKey = [NSString stringWithFormat:@"%@\x1F%@\x1F%lu", sectionKey, identifierStr, (unsigned long)occurrence];
+            id sourceFolder = sourceFolderByItemPtr[itemPtr] ?: (folder.identifier ?: @"");
+            NSString *sourceFolderStr = [NSString stringWithFormat:@"%@", sourceFolder];
+            NSString *faviconKey = faviconKeyByItemPtr[itemPtr] ?: identifierStr;
+            BOOL isFolderRow = [folderRowPtrs containsObject:itemPtr];
+            NSString *rawFolderTitle = rawFolderTitleByItemPtr[itemPtr] ?: (item.title ?: @"");
+            BOOL isSocial = !isFolderRow && [delegate isSocialFeed:faviconKey];
+            BOOL isSaved = !isFolderRow && [delegate isSavedFeed:faviconKey];
+            BOOL isSearch = item.search.length > 0;
+
+            NSString *title = item.title ?: @"";
+            if (isFolderRow && !title.length) {
+                title = [NBLocalization text:@"Top Level"];
+            }
+            NSString *detail = [item detailForSort:self.sort] ?: @"";
+            BOOL isFaded = detail.length > 2 ? [[detail substringToIndex:2] isEqualToString:@"0 "] : NO;
+
+            FeedChooserRowData *rowData = [[FeedChooserRowData alloc]
+                initWithRowKey:rowKey
+                    identifier:identifierStr
+                    faviconKey:faviconKey
+              folderIdentifier:sourceFolderStr
+                         title:title
+                        detail:detail
+                       isFaded:isFaded
+                      isSocial:isSocial
+                       isSaved:isSaved
+                      isSearch:isSearch
+                   isFolderRow:isFolderRow
+                rawFolderTitle:rawFolderTitle];
+
+            [rowSnapshots addObject:rowData];
+            [sectionRowKeys addObject:rowKey];
+            [allRowKeys addObject:rowKey];
+            rowItemByKey[rowKey] = item;
+            rowSourceFolderByKey[rowKey] = sourceFolder;
+            rowSectionIndexByKey[rowKey] = @(sectionIdx);
+
+            if (identifierStr.length) {
+                NSMutableArray<NSString *> *keysForId = rowKeysByIdentifier[identifierStr];
+                if (!keysForId) {
+                    keysForId = [NSMutableArray array];
+                    rowKeysByIdentifier[identifierStr] = keysForId;
+                }
+                [keysForId addObject:rowKey];
+                [uniqueFeedIdentifiers addObject:identifierStr];
+            }
+        }
+
+        [rowKeysBySection addObject:sectionRowKeys];
+
+        FeedChooserSectionData *sectionData = [[FeedChooserSectionData alloc]
+            initWithSectionIndex:(NSInteger)sectionIdx
+                      sectionKey:sectionKey
+                      identifier:sectionId
+                        rawTitle:rawTitle
+                    displayTitle:displayTitle
+                      isTopLevel:isTopLevel
+              isSelectableHeader:(isDashboard && !self.flat)
+                    isFlatHeader:(isDashboard && self.flat)
+                            rows:rowSnapshots];
+        [sectionSnapshots addObject:sectionData];
+    }
+
+    NSMutableArray<FeedChooserFolderOption *> *moveFolders = [NSMutableArray array];
+    if (self.operation == FeedChooserOperationOrganizeSites) {
+        for (NSUInteger idx = 0; idx < self.folders.count; idx++) {
+            FeedChooserItem *folder = self.folders[idx];
+            NSString *rawTitle = folder.title ?: @"";
+            NSString *displayTitle = rawTitle;
+            NSInteger depth = 0;
+            BOOL isTopLevel = NO;
+            if (!rawTitle.length) {
+                displayTitle = [NBLocalization text:@"Top Level"];
+                isTopLevel = YES;
+            } else {
+                NSArray<NSString *> *components = [rawTitle componentsSeparatedByString:@" ▸ "];
+                displayTitle = components.lastObject ?: rawTitle;
+                depth = (NSInteger)components.count;
+            }
+            FeedChooserFolderOption *option = [[FeedChooserFolderOption alloc]
+                initWithFolderIndex:(NSInteger)idx
+                         identifier:folder.identifierString ?: @""
+                           rawTitle:rawTitle
+                       displayTitle:displayTitle
+                              depth:depth
+                         isTopLevel:isTopLevel];
+            [moveFolders addObject:option];
+        }
+    }
+
+    self.sectionKeys = sectionKeys;
+    self.allRowKeys = allRowKeys;
+    self.rowItemByKey = rowItemByKey;
+    self.rowSourceFolderByKey = rowSourceFolderByKey;
+    self.rowSectionIndexByKey = rowSectionIndexByKey;
+    self.rowKeysByIdentifier = rowKeysByIdentifier;
+    self.rowKeysBySection = rowKeysBySection;
+
+    NSInteger totalCount = isMute ? (NSInteger)uniqueFeedIdentifiers.count : (NSInteger)allRowKeys.count;
+    [self.bridge updateSections:sectionSnapshots
+                    moveFolders:moveFolders
+                           sort:(NSInteger)self.sort
+                      ascending:self.ascending
+                           flat:self.flat
+                     hasNoSites:delegate.hasNoSites
+                 totalItemCount:totalCount];
+}
+
 - (NSString *)identifierForFolderName:(NSString *)folderName {
-    NSString *identifier = [[NewsBlurAppDelegate sharedAppDelegate] extractFolderName:folderName];
-    
+    NSString *identifier = [self.appDelegate extractFolderName:folderName];
+
     if (self.operation == FeedChooserOperationDashboardSites) {
         if ([folderName isEqualToString:@" "]) {
             identifier = @"river:everything";
@@ -319,289 +754,317 @@ static const CGFloat kFolderTitleHeight = 36.0;
             identifier = [NSString stringWithFormat:@"river:%@", folderName];
         }
     }
-    
+
     return identifier;
 }
 
 - (NSString *)titleForFolderName:(NSString *)folderName {
-    NSString *title = folderName;
-    
     if (self.operation == FeedChooserOperationDashboardSites) {
-        title = [appDelegate folderTitle:folderName];
+        return [self.appDelegate folderTitle:folderName];
     }
-    
-    return title;
+    return folderName;
 }
 
-- (void)sortItemsAnimated:(BOOL)animated {
-    [self.tableView beginUpdates];
-    
-    NSString *key = [FeedChooserItem keyForSort:self.sort];
-    
-    [self enumerateSectionsUsingBlock:^(NSUInteger section, FeedChooserItem *folder) {
-        NSArray *oldItems = [NSArray arrayWithArray:folder.contents];
-        
-        if (self.sort == FeedChooserSortName) {
-            [folder.contents sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:key ascending:self.ascending selector:@selector(caseInsensitiveCompare:)], [NSSortDescriptor sortDescriptorWithKey:@"info.feed_title" ascending:self.ascending selector:@selector(caseInsensitiveCompare:)]]];
-        } else {
-            [folder.contents sortUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:key ascending:self.ascending], [NSSortDescriptor sortDescriptorWithKey:@"info.feed_title" ascending:self.ascending selector:@selector(caseInsensitiveCompare:)]]];
-        }
-        
-        if (animated) {
-            [self enumerateRowsInSection:section usingBlock:^(NSUInteger row, FeedChooserItem *item) {
-                NSUInteger newRow = [folder.contents indexOfObject:oldItems[row]];
-                
-                [self.tableView moveRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section] toIndexPath:[NSIndexPath indexPathForRow:newRow inSection:section]];
-            }];
-        }
-    }];
-    
-    [self.tableView endUpdates];
-    
-    if (!animated) {
-        [self.tableView reloadData];
-    }
-}
+#pragma mark - Selection Helpers
 
-- (FeedChooserItem *)itemForIndexPath:(NSIndexPath *)indexPath {
-    FeedChooserItem *folder = self.sections[indexPath.section];
-    
-    return folder.contents[indexPath.row];
-}
-
-- (NSIndexPath *)indexPathForItem:(FeedChooserItem *)item {
-    __block NSIndexPath *indexPath = nil;
-    
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *localIndexPath, FeedChooserItem *localItem) {
-        if ([item.identifierString isEqualToString:localItem.identifierString]) {
-            indexPath = localIndexPath;
-        }
-    }];
-    
-    return indexPath;
-}
-
-- (NewsBlurAppDelegate *)appDelegate {
-    return [NewsBlurAppDelegate sharedAppDelegate];
-}
-
-- (void)enumerateSectionsUsingBlock:(void (^)(NSUInteger section, FeedChooserItem *folder))block {
-    if (!block) {
-        return;
-    }
-    
-    for (NSUInteger section = 0; section < self.sections.count; section++) {
-        FeedChooserItem *folder = self.sections[section];
-        
-        block(section, folder);
-    }
-}
-
-- (void)enumerateRowsInSection:(NSUInteger)section usingBlock:(void (^)(NSUInteger row, FeedChooserItem *item))block {
-    if (!block) {
-        return;
-    }
-    
-    FeedChooserItem *folder = self.sections[section];
-    
-    for (NSUInteger row = 0; row < folder.contents.count; row++) {
-        FeedChooserItem *item = folder.contents[row];
-        
-        block(row, item);
-    }
-}
-
-- (void)enumerateAllRowsUsingBlock:(void (^)(NSIndexPath *indexPath, FeedChooserItem *item))block {
-    if (!block) {
-        return;
-    }
-    
-    [self enumerateSectionsUsingBlock:^(NSUInteger section, FeedChooserItem *folder) {
-        [self enumerateRowsInSection:section usingBlock:^(NSUInteger row, FeedChooserItem *item) {
-            NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:section];
-            
-            block(indexPath, item);
-        }];
-    }];
-}
-
-- (BOOL)isSelectionInSection:(NSUInteger)section {
-    NSArray *selection = self.tableView.indexPathsForSelectedRows;
-    
-    for (NSIndexPath *indexPath in selection) {
-        if (indexPath.section == section) {
-            return YES;
+- (NSSet<NSString *> *)selectedIdentifierSet {
+    NSMutableSet<NSString *> *identifiers = [NSMutableSet set];
+    for (NSString *rowKey in self.selectedRowKeys) {
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        if (item.identifierString.length) {
+            [identifiers addObject:item.identifierString];
         }
     }
-    
-    return NO;
-}
-
-- (NSArray *)selectedItemIdentifiers {
-    NSMutableArray *identifiers = [NSMutableArray array];
-    NSArray *selection = self.tableView.indexPathsForSelectedRows;
-    
-    for (NSIndexPath *indexPath in selection) {
-        [identifiers addObject:[self itemForIndexPath:indexPath].identifier];
-    }
-    
     return identifiers;
 }
 
-- (void)selectItemsWithIdentifiers:(NSArray *)itemIdentifiers animated:(BOOL)animated scrollPosition:(UITableViewScrollPosition)scrollPosition {
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        if ([itemIdentifiers containsObject:item.identifier]) {
-            [self.tableView selectRowAtIndexPath:indexPath animated:animated scrollPosition:scrollPosition];
-        } else {
-            [self.tableView deselectRowAtIndexPath:indexPath animated:animated];
+- (NSSet<NSString *> *)selectedFolderFeedPairSet {
+    NSMutableSet<NSString *> *pairs = [NSMutableSet set];
+    for (NSString *rowKey in self.selectedRowKeys) {
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        id sourceFolder = self.rowSourceFolderByKey[rowKey] ?: @"";
+        if (item.identifierString.length) {
+            [pairs addObject:[NSString stringWithFormat:@"%@\x1F%@", sourceFolder, item.identifierString]];
         }
-    }];
-    
-    [self updateControls];
-}
-
-- (void)deselectAll {
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        [self.tableView deselectRowAtIndexPath:indexPath animated:NO];
-    }];
-}
-
-- (void)deselectRowsOutsideSection:(NSUInteger)section {
-    [self enumerateSectionsUsingBlock:^(NSUInteger thisSection, FeedChooserItem *folder) {
-        if (thisSection != section) {
-            [self select:NO section:thisSection isSelectAll:NO];
-        }
-    }];
-}
-
-- (void)deselectRowsOtherThan:(NSIndexPath *)thisIndexPath animated:(BOOL)animated {
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        if (indexPath != thisIndexPath) {
-            [self.tableView deselectRowAtIndexPath:indexPath animated:animated];
-        }
-    }];
-}
-
-- (void)select:(BOOL)select section:(NSUInteger)section isSelectAll:(BOOL)isSelectAll {
-    if (select && !isSelectAll && self.operation == FeedChooserOperationWidgetSites) {
-        [self deselectRowsOutsideSection:section];
     }
-    
-    [self enumerateRowsInSection:section usingBlock:^(NSUInteger row, FeedChooserItem *item) {
-        if (select) {
-            [self.tableView selectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section] animated:YES scrollPosition:UITableViewScrollPositionNone];
+    return pairs;
+}
+
+- (void)selectRowsMatchingIdentifierSet:(NSSet<NSString *> *)identifiers {
+    [self.selectedRowKeys removeAllObjects];
+    if (!identifiers.count) {
+        return;
+    }
+    for (NSString *idStr in identifiers) {
+        NSArray<NSString *> *matchingKeys = self.rowKeysByIdentifier[idStr];
+        if (matchingKeys.count) {
+            [self.selectedRowKeys addObjectsFromArray:matchingKeys];
+        }
+    }
+}
+
+- (void)selectRowsMatchingFolderFeedPairSet:(NSSet<NSString *> *)pairs {
+    [self.selectedRowKeys removeAllObjects];
+    if (!pairs.count) {
+        return;
+    }
+    for (NSString *rowKey in self.allRowKeys) {
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        id sourceFolder = self.rowSourceFolderByKey[rowKey] ?: @"";
+        NSString *pair = [NSString stringWithFormat:@"%@\x1F%@", sourceFolder, item.identifierString ?: @""];
+        if ([pairs containsObject:pair]) {
+            [self.selectedRowKeys addObject:rowKey];
+        }
+    }
+}
+
+- (void)setMuted:(BOOL)muted forIdentifier:(NSString *)identifierString fallbackRowKey:(NSString *)rowKey {
+    NSArray<NSString *> *matchingKeys = identifierString.length ? self.rowKeysByIdentifier[identifierString] : nil;
+    if (matchingKeys.count) {
+        if (muted) {
+            [self.selectedRowKeys addObjectsFromArray:matchingKeys];
         } else {
-            [self.tableView deselectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section] animated:YES];
+            for (NSString *key in matchingKeys) {
+                [self.selectedRowKeys removeObject:key];
+            }
         }
-        
-        if (self.operation == FeedChooserOperationWidgetSites) {
-            [self setWidgetIncludes:select item:item];
+    } else if (rowKey.length) {
+        if (muted) {
+            [self.selectedRowKeys addObject:rowKey];
+        } else {
+            [self.selectedRowKeys removeObject:rowKey];
         }
-    }];
-    
+    }
+}
+
+- (void)deselectRowsOutsideSection:(NSInteger)sectionIndex {
+    NSMutableSet<NSString *> *keptKeys = [NSMutableSet set];
+    for (NSString *rowKey in self.selectedRowKeys) {
+        NSNumber *rowSection = self.rowSectionIndexByKey[rowKey];
+        if (rowSection && rowSection.integerValue == sectionIndex) {
+            [keptKeys addObject:rowKey];
+        }
+    }
+    self.selectedRowKeys = keptKeys;
+}
+
+- (NSString *)currentDashboardIdentifier {
+    if (self.selectedSection >= 0 && self.selectedSection < (NSInteger)self.sections.count) {
+        return self.sections[self.selectedSection].identifierString;
+    }
+    NSString *firstKey = self.selectedRowKeys.anyObject;
+    return firstKey ? self.rowItemByKey[firstKey].identifierString : nil;
+}
+
+- (void)applyInitialDashboardSelection {
+    if (!self.dashboardRiverId.length) {
+        return;
+    }
+
+    NSString *identifier = self.dashboardRiverId;
+    if ([identifier hasPrefix:@"feed:"]) {
+        identifier = [NSString stringWithFormat:@"%ld", (long)[identifier substringFromIndex:@"feed:".length].integerValue];
+    } else if ([identifier hasPrefix:@"starred:"]) {
+        identifier = [identifier stringByReplacingOccurrencesOfString:@"starred:" withString:@"saved:"];
+    }
+
+    if (![self restoreDashboardIdentifier:identifier scrollToSelection:YES] &&
+        ![identifier isEqualToString:self.dashboardRiverId]) {
+        [self restoreDashboardIdentifier:self.dashboardRiverId scrollToSelection:YES];
+    }
+
     [self updateControls];
 }
 
-- (void)updateTitle {
+- (BOOL)restoreDashboardIdentifier:(NSString *)identifier scrollToSelection:(BOOL)scrollToSelection {
+    self.selectedSection = -1;
+    [self.selectedRowKeys removeAllObjects];
+
+    if (!identifier.length) {
+        return NO;
+    }
+
+    NSArray<NSString *> *matchingRowKeys = self.rowKeysByIdentifier[identifier];
+    if (matchingRowKeys.count) {
+        NSString *targetKey = matchingRowKeys.firstObject;
+        [self.selectedRowKeys addObject:targetKey];
+        if (scrollToSelection) {
+            [self.bridge requestScrollToId:targetKey];
+        }
+        return YES;
+    }
+
+    if (!self.flat) {
+        for (NSUInteger idx = 0; idx < self.sections.count; idx++) {
+            FeedChooserItem *section = self.sections[idx];
+            if ([section.identifierString isEqualToString:identifier]) {
+                self.selectedSection = (NSInteger)idx;
+                if (scrollToSelection && idx < self.sectionKeys.count) {
+                    [self.bridge requestScrollToId:self.sectionKeys[idx]];
+                }
+                return YES;
+            }
+        }
+    }
+
+    return NO;
+}
+
+#pragma mark - Title & Controls State
+
+- (NSString *)formattedTitleForCount:(NSUInteger)count {
     if (self.operation == FeedChooserOperationMuteSites) {
-        NSUInteger count = self.tableView.indexPathsForSelectedRows.count;
-        
         if (count == 0) {
-            self.navigationItem.title = [NBLocalization text:@"Mute Sites"];
+            return [NBLocalization text:@"Mute Sites"];
         } else if (count == 1) {
-            self.navigationItem.title = [NBLocalization text:@"Mute 1 Site"];
+            return [NBLocalization text:@"Mute 1 Site"];
         } else {
-            self.navigationItem.title = [NBLocalization plural:@"Mute %@ Sites" count:@(count)];
+            return [NBLocalization plural:@"Mute %@ Sites" groupedCount:(NSInteger)count];
         }
     } else if (self.operation == FeedChooserOperationOrganizeSites) {
-        self.navigationItem.title = [NBLocalization text:@"Organize Sites"];
+        return [NBLocalization text:@"Organize Sites"];
     } else if (self.operation == FeedChooserOperationDashboardSites) {
-        self.navigationItem.title = [NBLocalization text:@"Choose Story List"];
+        return [NBLocalization text:@"Choose Story List"];
     } else {
-        NSUInteger count = self.tableView.indexPathsForSelectedRows.count;
-        
         if (count == 0) {
-            self.navigationItem.title = [NBLocalization text:@"No Widget Sites"];
+            return [NBLocalization text:@"No Widget Sites"];
         } else if (count == 1) {
-            self.navigationItem.title = [NBLocalization text:@"1 Widget Site"];
+            return [NBLocalization text:@"1 Widget Site"];
         } else {
-            self.navigationItem.title = [NBLocalization plural:@"%@ Widget Sites" count:@(count)];
+            return [NBLocalization plural:@"%@ Widget Sites" groupedCount:(NSInteger)count];
         }
     }
 }
 
 - (void)updateControls {
-    BOOL hasSelection = self.tableView.indexPathsForSelectedRows.count > 0;
-    
-    self.moveItem.enabled = hasSelection;
-    self.deleteItem.enabled = hasSelection;
-    
-    if (self.operation == FeedChooserOperationDashboardSites) {
-        self.doneItem.enabled = self.selectedSection >= 0 || hasSelection;
+    NSUInteger selectedCount = self.selectedRowKeys.count;
+    NSUInteger activeCount = 0;
+    NSUInteger mutedCount = 0;
+    BOOL hasChanges = NO;
+    NSString *dashboardLabel = nil;
+
+    if (self.operation == FeedChooserOperationMuteSites) {
+        NSSet<NSString *> *mutedIdentifiers = [self selectedIdentifierSet];
+        NSUInteger totalUnique = self.rowKeysByIdentifier.count;
+        mutedCount = mutedIdentifiers.count;
+        activeCount = totalUnique >= mutedCount ? (totalUnique - mutedCount) : 0;
+        selectedCount = mutedCount;
+        hasChanges = [self didChangeActiveFeeds];
+    } else if (self.operation == FeedChooserOperationDashboardSites) {
+        if (self.selectedSection >= 0 && self.selectedSection < (NSInteger)self.sections.count) {
+            FeedChooserItem *section = self.sections[self.selectedSection];
+            dashboardLabel = section.title.length ? section.title : [NBLocalization text:@"Top Level"];
+        } else {
+            NSString *firstKey = self.selectedRowKeys.anyObject;
+            FeedChooserItem *item = firstKey ? self.rowItemByKey[firstKey] : nil;
+            if (item) {
+                dashboardLabel = item.title.length ? item.title : [NBLocalization text:@"Top Level"];
+            }
+        }
     }
-    
-    [self updateTitle];
+
+    BOOL canFinish = YES;
+    if (self.operation == FeedChooserOperationDashboardSites) {
+        canFinish = (self.selectedSection >= 0 || self.selectedRowKeys.count > 0);
+    }
+
+    NSString *title = [self formattedTitleForCount:selectedCount];
+    self.navigationItem.title = title;
+
+    [self.bridge updateSelectionWithRowKeys:self.selectedRowKeys.allObjects
+                       selectedSectionIndex:self.selectedSection
+                                      title:title
+                              selectedCount:(NSInteger)selectedCount
+                                activeCount:(NSInteger)activeCount
+                                 mutedCount:(NSInteger)mutedCount
+                          hasUnsavedChanges:hasChanges
+                                  canFinish:canFinish
+                     selectedDashboardLabel:dashboardLabel];
 }
 
-- (NSArray *)widgetFeeds {
-    NSMutableArray *feeds = [self.groupDefaults objectForKey:@"widget:feeds_array"];
-    
-    if (feeds == nil) {
-        feeds = [NSMutableArray array];
-        
-        [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-            [feeds addObject:[self widgetFeedForItem:item]];
-        }];
-        
-        [self.groupDefaults setObject:feeds forKey:@"widget:feeds_array"];
+- (BOOL)didChangeActiveFeeds {
+    if (!self.hasLoadedInactiveFeeds) {
+        return NO;
     }
-    
+
+    NSSet<NSString *> *currentMuted = [self selectedIdentifierSet];
+    NSSet<NSString *> *initialMuted = self.initialMutedIdentifiers ?: [NSSet set];
+    return ![currentMuted isEqualToSet:initialMuted];
+}
+
+#pragma mark - Widget Defaults
+
+- (NSArray *)widgetFeeds {
+    NSArray *feeds = [self.groupDefaults objectForKey:kWidgetFeedsArrayKey];
+
+    if (feeds == nil) {
+        NSMutableArray *initialFeeds = [NSMutableArray arrayWithCapacity:self.allRowKeys.count];
+        for (NSString *rowKey in self.allRowKeys) {
+            FeedChooserItem *item = self.rowItemByKey[rowKey];
+            if (item) {
+                [initialFeeds addObject:[self widgetFeedForItem:item]];
+            }
+        }
+        [self.groupDefaults setObject:initialFeeds forKey:kWidgetFeedsArrayKey];
+        return initialFeeds;
+    }
+
     return feeds;
 }
 
 - (NSDictionary *)widgetFeedForItem:(FeedChooserItem *)item {
     NSMutableDictionary *dict = [NSMutableDictionary dictionary];
-    
-    dict[@"id"] = item.identifierString;
-    dict[@"feed_title"] = item.title;
-    
-    if (item.info[@"favicon_fade"] != [NSNull null]) {
+    dict[@"id"] = item.identifierString ?: @"";
+    dict[@"feed_title"] = item.title ?: @"";
+
+    if (item.info[@"favicon_fade"] && item.info[@"favicon_fade"] != [NSNull null]) {
         dict[@"favicon_fade"] = item.info[@"favicon_fade"];
     }
-    
-    if (item.info[@"favicon_color"] != [NSNull null]) {
+
+    if (item.info[@"favicon_color"] && item.info[@"favicon_color"] != [NSNull null]) {
         dict[@"favicon_color"] = item.info[@"favicon_color"];
     }
-    
+
     return dict;
 }
 
-- (NSInteger)widgetIndexOfFeed:(NSString *)feedId {
-    return [self.widgetFeeds indexOfObjectPassingTest:^BOOL(id  _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
-        return [obj[@"id"] isEqualToString:feedId];
-    }];
-}
+- (void)syncWidgetFeedsForCurrentSelection {
+    if (self.operation != FeedChooserOperationWidgetSites) {
+        return;
+    }
 
-- (void)setWidgetIncludes:(BOOL)include item:(FeedChooserItem *)item {
-    NSMutableArray *feeds = [self.widgetFeeds mutableCopy];
-    NSInteger feedIndex = [self widgetIndexOfFeed:item.identifierString];
-    
-    if (include) {
-        if (feedIndex == NSNotFound) {
+    NSMutableArray *feeds = [NSMutableArray arrayWithCapacity:self.selectedRowKeys.count];
+    NSMutableSet<NSString *> *addedIds = [NSMutableSet set];
+    for (NSString *rowKey in self.allRowKeys) {
+        if (![self.selectedRowKeys containsObject:rowKey]) {
+            continue;
+        }
+        FeedChooserItem *item = self.rowItemByKey[rowKey];
+        NSString *idStr = item.identifierString;
+        if (idStr.length && ![addedIds containsObject:idStr]) {
+            [addedIds addObject:idStr];
             [feeds addObject:[self widgetFeedForItem:item]];
         }
-    } else {
-        if (feedIndex != NSNotFound) {
-            [feeds removeObjectAtIndex:feedIndex];
-        }
     }
-    
-    [self.groupDefaults setObject:feeds forKey:@"widget:feeds_array"];
+    [self.groupDefaults setObject:feeds forKey:kWidgetFeedsArrayKey];
 }
 
-- (void)setWidgetIncludes:(BOOL)include itemForIndexPath:(NSIndexPath *)indexPath {
-    [self setWidgetIncludes:include item:[self itemForIndexPath:indexPath]];
+- (void)updateSelectedWidgets {
+    NSMutableSet<NSString *> *widgetIds = [NSMutableSet set];
+    for (id obj in self.widgetFeeds) {
+        if ([obj isKindOfClass:[NSDictionary class]]) {
+            NSString *feedId = obj[@"id"];
+            if (feedId.length) {
+                [widgetIds addObject:feedId];
+            }
+        }
+    }
+
+    [self selectRowsMatchingIdentifierSet:widgetIds];
+    [self updateControls];
 }
+
+#pragma mark - UserDefaults Persistence
 
 - (NSString *)operationKey {
     switch (self.operation) {
@@ -644,498 +1107,229 @@ static const CGFloat kFolderTitleHeight = 36.0;
     [[NSUserDefaults standardUserDefaults] setBool:newFlat forKey:[self keyForProperty:@"flat"]];
 }
 
-#pragma mark - Title delegate methods
+#pragma mark - Interaction Handlers
 
-- (void)didSelectTitleView:(UIButton *)sender {
-    NSUInteger section = sender.tag;
-    
+- (void)handleToggleRowKey:(NSString *)rowKey {
+    if (self.isBusy || !rowKey.length) {
+        return;
+    }
+
+    FeedChooserItem *item = self.rowItemByKey[rowKey];
+    if (!item) {
+        return;
+    }
+
+    if (self.operation == FeedChooserOperationMuteSites) {
+        BOOL shouldMute = ![self.selectedRowKeys containsObject:rowKey];
+        [self setMuted:shouldMute forIdentifier:item.identifierString fallbackRowKey:rowKey];
+    } else if (self.operation == FeedChooserOperationOrganizeSites) {
+        if ([self.selectedRowKeys containsObject:rowKey]) {
+            [self.selectedRowKeys removeObject:rowKey];
+        } else {
+            [self.selectedRowKeys addObject:rowKey];
+        }
+    } else if (self.operation == FeedChooserOperationWidgetSites) {
+        BOOL shouldSelect = ![self.selectedRowKeys containsObject:rowKey];
+        NSNumber *sectionNum = self.rowSectionIndexByKey[rowKey];
+        if (shouldSelect && sectionNum) {
+            NSInteger sectionIndex = sectionNum.integerValue;
+            [self deselectRowsOutsideSection:sectionIndex];
+            [self.selectedRowKeys addObject:rowKey];
+            if (sectionIndex >= 0 && sectionIndex < (NSInteger)self.sections.count) {
+                FeedChooserItem *folderItem = self.sections[sectionIndex];
+                [self.groupDefaults setObject:folderItem.identifierString ?: @"" forKey:kWidgetShowFolderKey];
+            }
+        } else {
+            [self.selectedRowKeys removeObject:rowKey];
+        }
+        [self syncWidgetFeedsForCurrentSelection];
+    } else if (self.operation == FeedChooserOperationDashboardSites) {
+        self.selectedSection = -1;
+        [self.selectedRowKeys removeAllObjects];
+        [self.selectedRowKeys addObject:rowKey];
+    }
+
+    [self updateControls];
+}
+
+- (void)handleToggleSection:(NSInteger)sectionIndex visibleRowKeys:(NSArray<NSString *> *)visibleRowKeys {
+    if (self.isBusy || sectionIndex < 0 || sectionIndex >= (NSInteger)self.sections.count) {
+        return;
+    }
+
     if (self.operation == FeedChooserOperationDashboardSites) {
         if (self.flat) {
             return;
         }
-        
-        [self deselectAll];
-        
-        self.selectedSection = section;
-        
+        [self.selectedRowKeys removeAllObjects];
+        self.selectedSection = sectionIndex;
         [self updateControls];
-        [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:section] withRowAnimation:UITableViewRowAnimationNone];
-        
         return;
     }
-    
-    BOOL select = ![self isSelectionInSection:section];
-    
-    [self enumerateRowsInSection:section usingBlock:^(NSUInteger row, FeedChooserItem *item) {
-        [self select:select section:section isSelectAll:NO];
-    }];
-    
-    if (self.operation == FeedChooserOperationWidgetSites) {
-        FeedChooserItem *folderItem = self.sections[section];
-        
-        [self.groupDefaults setObject:folderItem.identifierString forKey:@"widget:show_folder"];
+
+    NSArray<NSString *> *targetKeys = visibleRowKeys.count ? visibleRowKeys : self.rowKeysBySection[sectionIndex];
+    BOOL hasSelection = NO;
+    for (NSString *key in targetKeys) {
+        if ([self.selectedRowKeys containsObject:key]) {
+            hasSelection = YES;
+            break;
+        }
     }
+    BOOL select = !hasSelection;
+
+    if (select && self.operation == FeedChooserOperationWidgetSites) {
+        [self deselectRowsOutsideSection:sectionIndex];
+    }
+
+    for (NSString *key in targetKeys) {
+        if (self.operation == FeedChooserOperationMuteSites) {
+            FeedChooserItem *item = self.rowItemByKey[key];
+            [self setMuted:select forIdentifier:item.identifierString fallbackRowKey:key];
+        } else if (select) {
+            [self.selectedRowKeys addObject:key];
+        } else {
+            [self.selectedRowKeys removeObject:key];
+        }
+    }
+
+    if (self.operation == FeedChooserOperationWidgetSites) {
+        [self syncWidgetFeedsForCurrentSelection];
+        FeedChooserItem *folderItem = self.sections[sectionIndex];
+        [self.groupDefaults setObject:folderItem.identifierString ?: @"" forKey:kWidgetShowFolderKey];
+    }
+
+    [self updateControls];
 }
 
-#pragma mark - Target/action methods
-
-- (NSString *)sortIconName {
-    if (self.ascending) {
-        return @"barbutton_sort_asc.png";
-    } else {
-        return @"barbutton_sort_desc.png";
+- (void)handleSelectAll:(BOOL)selectAll {
+    if (self.isBusy || self.operation == FeedChooserOperationDashboardSites) {
+        return;
     }
+
+    if (selectAll) {
+        self.selectedRowKeys = [NSMutableSet setWithArray:self.allRowKeys];
+    } else {
+        [self.selectedRowKeys removeAllObjects];
+    }
+
+    if (self.operation == FeedChooserOperationWidgetSites) {
+        [self syncWidgetFeedsForCurrentSelection];
+        [self.groupDefaults setObject:@"everything" forKey:kWidgetShowFolderKey];
+    }
+
+    [self updateControls];
+}
+
+- (void)rebuildPreservingSelectionWithBlock:(void (^)(void))mutationBlock {
+    if (self.operation == FeedChooserOperationDashboardSites) {
+        NSString *preservedDashboardId = [self currentDashboardIdentifier];
+        if (mutationBlock) {
+            mutationBlock();
+        }
+        [self rebuildItems];
+        if (preservedDashboardId.length) {
+            [self restoreDashboardIdentifier:preservedDashboardId scrollToSelection:NO];
+        }
+    } else if (self.operation == FeedChooserOperationOrganizeSites) {
+        NSSet<NSString *> *preservedPairs = [self selectedFolderFeedPairSet];
+        if (mutationBlock) {
+            mutationBlock();
+        }
+        [self rebuildItems];
+        [self selectRowsMatchingFolderFeedPairSet:preservedPairs];
+    } else {
+        NSSet<NSString *> *preservedIdentifiers = [self selectedIdentifierSet];
+        if (mutationBlock) {
+            mutationBlock();
+        }
+        [self rebuildItems];
+        [self selectRowsMatchingIdentifierSet:preservedIdentifiers];
+    }
+
+    [self updateControls];
 }
 
 - (void)sort:(FeedChooserSort)sort {
-    NSArray *identifiers = [self selectedItemIdentifiers];
-    
-    // Rebuild to get the new info values (which also quietly sorts in the old order), then sort with animation:
-    [self rebuildItemsAnimated:NO];
-    self.sort = sort;
-    [self sortItemsAnimated:YES];
-    
-    [self selectItemsWithIdentifiers:identifiers animated:NO scrollPosition:UITableViewScrollPositionNone];
-}
-
-- (void)showOptionsMenu {
-    MenuViewController *viewController = [MenuViewController new];
-    BOOL isMute = self.operation == FeedChooserOperationMuteSites;
-    
-    [viewController addTitle:[NBLocalization text:@"Name"] iconTemplateName:[self sortIconName] selectionShouldDismiss:YES handler:^{
-        [self sort:FeedChooserSortName];
-    }];
-    
-    [viewController addTitle:[NBLocalization text:@"Subscribers"] iconTemplateName:[self sortIconName] selectionShouldDismiss:YES handler:^{
-        [self sort:FeedChooserSortSubscribers];
-    }];
-    
-    [viewController addTitle:[NBLocalization text:@"Stories per Month"] iconTemplateName:[self sortIconName] selectionShouldDismiss:YES handler:^{
-        [self sort:FeedChooserSortFrequency];
-    }];
-    
-    [viewController addTitle:[NBLocalization text:@"Most Recent Story"] iconTemplateName:[self sortIconName] selectionShouldDismiss:YES handler:^{
-        [self sort:FeedChooserSortRecency];
-    }];
-    
-    [viewController addTitle:[NBLocalization text:@"Number of Opens"] iconTemplateName:[self sortIconName] selectionShouldDismiss:YES handler:^{
-        [self sort:FeedChooserSortOpens];
-    }];
-    
-    viewController.checkedRow = self.sort;
-    
-    [viewController addSegmentedControlWithTitles:@[@"Ascending", @"Descending"] selectIndex:self.ascending ? 0 : 1 selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
-        NSArray *identifiers = [self selectedItemIdentifiers];
-        self.ascending = selectedIndex == 0;
-        [self sortItemsAnimated:YES];
-        [self selectItemsWithIdentifiers:identifiers animated:NO scrollPosition:UITableViewScrollPositionNone];
-    }];
-    
-    [viewController addSegmentedControlWithTitles:@[[NBLocalization text:@"Nested"], [NBLocalization text:@"Flat"]] selectIndex:self.flat ? 1 : 0 selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
-        NSArray *identifiers = [self selectedItemIdentifiers];
-        self.flat = selectedIndex == 1;
-        [self rebuildItemsAnimated:YES];
-        [self selectItemsWithIdentifiers:identifiers animated:NO scrollPosition:UITableViewScrollPositionNone];
-    }];
-    
-    MenuItemHandler selectAllHandler = ^{
-        [self enumerateSectionsUsingBlock:^(NSUInteger section, FeedChooserItem *folder) {
-            [self select:YES section:section isSelectAll:YES];
-        }];
-        
-        if (self.operation == FeedChooserOperationWidgetSites) {
-            [self.groupDefaults setObject:@"everything" forKey:@"widget:show_folder"];
-        }
-    }, selectNoneHandler = ^{
-        [self enumerateSectionsUsingBlock:^(NSUInteger section, FeedChooserItem *folder) {
-            [self select:NO section:section isSelectAll:NO];
-        }];
-        
-        if (self.operation == FeedChooserOperationWidgetSites) {
-            [self.groupDefaults setObject:@"everything" forKey:@"widget:show_folder"];
-        }
-    };
-    
-    if (isMute) {
-        [viewController addTitle:[NBLocalization text:@"Mute All"] iconName:@"mute_feed_off.png" selectionShouldDismiss:YES handler:selectAllHandler];
-        [viewController addTitle:[NBLocalization text:@"Unmute All"] iconName:@"mute_feed_on.png" selectionShouldDismiss:YES handler:selectNoneHandler];
-    } else if (self.operation != FeedChooserOperationDashboardSites) {
-        [viewController addTitle:[NBLocalization text:@"Select All"] iconTemplateName:@"barbutton_selection.png" selectionShouldDismiss:YES handler:selectAllHandler];
-        [viewController addTitle:[NBLocalization text:@"Select None"] iconTemplateName:@"barbutton_selection_off.png" selectionShouldDismiss:YES handler:selectNoneHandler];
+    if (self.isBusy || self.sort == sort) {
+        return;
     }
-    
-    [viewController showFromNavigationController:self.navigationController barButtonItem:self.optionsItem];
+    [self rebuildPreservingSelectionWithBlock:^{
+        self.sort = sort;
+    }];
 }
 
-- (void)performMoveToFolder:(FeedChooserItem *)toFolder {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Moving..."];
-    
-    NSArray *selection = self.tableView.indexPathsForSelectedRows;
-    NSMutableArray *feedsByFolder = [NSMutableArray arrayWithCapacity:selection.count];
-    
-    for (NSIndexPath *indexPath in selection) {
-        FeedChooserItem *fromFolder = self.sections[indexPath.section];
-        FeedChooserItem *item = fromFolder.contents[indexPath.row];
-        
-        [feedsByFolder addObject:@[item.identifier, fromFolder.identifier]];
+- (void)handleSetAscending:(BOOL)ascending {
+    if (self.isBusy || self.ascending == ascending) {
+        return;
     }
-    
-    NSString *urlString = [NSString stringWithFormat:@"%@/reader/move_feeds_by_folder_to_folder", self.appDelegate.url];
-    NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    [params setObject:feedsByFolder.JSONRepresentation forKey:@"feeds_by_folder"];
-    [params setObject:toFolder.identifier forKey:@"to_folder"];
-    [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        HUD.labelText = [NBLocalization text:@"Reloading..."];
-        [self.appDelegate reloadFeedsView:YES];
-    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self finishedWithError:error];
+    [self rebuildPreservingSelectionWithBlock:^{
+        self.ascending = ascending;
     }];
-    
 }
 
-- (void)showMoveMenu {
-    MenuViewController *viewController = [MenuViewController new];
-    
-    for (FeedChooserItem *folder in self.folders) {
-        NSString *title = folder.title;
-        NSString *iconName = @"menu_icn_move.png";
-        
-        if (!title.length) {
-            title = [NBLocalization text:@"Top Level"];
-            iconName = @"menu_icn_all.png";
-        } else {
-            NSArray *components = [title componentsSeparatedByString:@" ▸ "];
-            title = components.lastObject;
-            for (NSUInteger idx = 0; idx < components.count; idx++) {
-                title = [@"\t" stringByAppendingString:title];
-            }
-        }
-        
-        [viewController addTitle:title iconName:iconName selectionShouldDismiss:YES handler:^{
-            [self performMoveToFolder:folder];
-        }];
+- (void)handleSetFlat:(BOOL)flat {
+    if (self.isBusy || self.flat == flat) {
+        return;
     }
-    
-    [viewController showFromNavigationController:self.navigationController barButtonItem:self.moveItem];
+    [self rebuildPreservingSelectionWithBlock:^{
+        self.flat = flat;
+    }];
 }
 
-- (void)performDeleteFeeds {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
-    
-    NSArray *selection = self.tableView.indexPathsForSelectedRows;
-    NSMutableArray *feedsByFolder = [NSMutableArray arrayWithCapacity:selection.count];
-    
-    for (NSIndexPath *indexPath in selection) {
-        FeedChooserItem *fromFolder = self.sections[indexPath.section];
-        FeedChooserItem *item = fromFolder.contents[indexPath.row];
-        
-        [feedsByFolder addObject:@[item.identifier, fromFolder.identifier]];
+- (void)handleMoveToFolderIndex:(NSInteger)folderIndex {
+    if (self.isBusy || folderIndex < 0 || folderIndex >= (NSInteger)self.folders.count) {
+        return;
     }
-    
-    NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feeds_by_folder", self.appDelegate.url];
-    NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    [params setObject:feedsByFolder.JSONRepresentation forKey:@"feeds_by_folder"];
-    [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        HUD.labelText = [NBLocalization text:@"Reloading..."];
-        [self.appDelegate reloadFeedsView:YES];
-    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self finishedWithError:error];
-    }];
-}
-
-- (void)deleteFeeds {
-    MenuViewController *viewController = [MenuViewController new];
-    NSUInteger count = self.tableView.indexPathsForSelectedRows.count;
-    // FeedChooserViewController.m asks with the interface language's plural rules for more than one site.
-    NSString *title = count == 1 ? [NBLocalization text:@"Delete selected site?"] : [NBLocalization plural:@"Delete %@ sites?" groupedCount:count];
-    
-    [viewController addTitle:title iconName:@"menu_icn_delete.png" destructive:YES selectionShouldDismiss:YES handler:^{
-        [self performDeleteFeeds];
-    }];
-    
-    [viewController showFromNavigationController:self.navigationController barButtonItem:self.deleteItem];
-}
-
-- (void)finishedLoadingFeedsNotification:(NSNotification *)note {
-    if (self.operation != FeedChooserOperationMuteSites) {
-        [self updateDictFolders];
-    }
-    
-    [self rebuildItemsAnimated:YES];
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-}
-
-- (void)updateDictFolders {
-    NSMutableDictionary *folders = [self.appDelegate.dictFolders mutableCopy];
-    if ([folders objectForKey:@"everything"]) {
-        NSDictionary *everything = folders[@"everything"];
-    
-        [folders removeObjectForKey:@"everything"];
-        [folders setObject:everything forKey:@" "];
-    }
-    
-    self.dictFolders = folders;
-}
-
-- (void)updateSelectedWidgets {
-    NSMutableArray *identifiers = [NSMutableArray array];
-    
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        if ([self widgetIndexOfFeed:item.identifierString] != NSNotFound) {
-            [identifiers addObject:item.identifier];
-        }
-    }];
-    
-    [self selectItemsWithIdentifiers:identifiers animated:NO scrollPosition:UITableViewScrollPositionNone];
-}
-
-- (void)performSaveActiveFeeds {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Updating..."];
-    
-    NSString *urlString = [NSString stringWithFormat:@"%@/reader/save_feed_chooser", self.appDelegate.url];
-    NSArray *mutedIndexPaths = self.tableView.indexPathsForSelectedRows;
-    NSMutableArray *feeds = [NSMutableArray array];
-    NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        if (![mutedIndexPaths containsObject:indexPath]) {
-            [feeds addObject:item.identifier];
-        }
-    }];
-    
-    [params setObject:feeds forKey:@"approved_feeds"];
-    [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [self.appDelegate reloadFeedsView:YES];
-        [self dismissViewControllerAnimated:YES completion:nil];
-    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [self finishedWithError:error];
-    }];
-}
-
-- (BOOL)didChangeActiveFeeds {
-    __block BOOL didChange = NO;
-    NSArray *inactiveFeedsIdentifiers = self.inactiveFeeds.allKeys;
-    NSArray *selectedIndexPaths = self.tableView.indexPathsForSelectedRows;
-    
-    [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        BOOL wasInactive = [inactiveFeedsIdentifiers containsObject:item.identifierString];
-        BOOL isInactive = [selectedIndexPaths containsObject:indexPath];
-        
-        if (wasInactive != isInactive) {
-            didChange = YES;
-        }
-    }];
-    
-    return didChange;
+    FeedChooserItem *toFolder = self.folders[folderIndex];
+    [self performMoveToFolder:toFolder];
 }
 
 - (void)done {
+    if (self.isBusy) {
+        return;
+    }
+
     if (self.operation == FeedChooserOperationMuteSites && [self didChangeActiveFeeds]) {
         [self performSaveActiveFeeds];
     } else {
         if (self.operation == FeedChooserOperationWidgetSites) {
             [self.appDelegate.storyPagesViewController reloadWidget];
         } else if (self.operation == FeedChooserOperationDashboardSites) {
-            NSString *riverId;
-            
-            if (self.selectedSection >= 0) {
+            NSString *riverId = nil;
+
+            if (self.selectedSection >= 0 && self.selectedSection < (NSInteger)self.sections.count) {
                 FeedChooserItem *section = self.sections[self.selectedSection];
-                riverId = section.identifier;
+                riverId = section.identifierString;
             } else {
-                riverId = [[self selectedItemIdentifiers] firstObject];
-                
+                NSString *firstKey = self.selectedRowKeys.anyObject;
+                FeedChooserItem *item = firstKey ? self.rowItemByKey[firstKey] : nil;
+                riverId = item.identifierString;
+
                 if (riverId.integerValue) {
                     riverId = [NSString stringWithFormat:@"feed:%@", riverId];
                 }
             }
-            
+
             if ([riverId hasPrefix:@"saved:"]) {
                 riverId = [riverId stringByReplacingOccurrencesOfString:@"saved:" withString:@"starred:"];
             } else if ([riverId containsString:@" ▸ "]) {
-                riverId = [NSString stringWithFormat:@"river:%@", [appDelegate.feedsViewController folderTitleForFullFolderPath:riverId]];
+                riverId = [NSString stringWithFormat:@"river:%@", [self.appDelegate.feedsViewController folderTitleForFullFolderPath:riverId]];
             }
-            
+
             if ([riverId containsString:@"?"]) {
                 riverId = [riverId stringByReplacingOccurrencesOfString:@"?" withString:@":"];
                 riverId = [NSString stringWithFormat:@"search:%@", riverId];
             }
-            
+
             [self.appDelegate.feedDetailViewController doneDashboardChooseSite:riverId];
         }
-        
+
         [self dismissViewControllerAnimated:YES completion:nil];
     }
 }
 
 - (void)cancel {
     [self dismissViewControllerAnimated:YES completion:nil];
-}
-
-#pragma mark - Table view data source
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    if (self.appDelegate.hasNoSites) {
-        return 0;
-    } else {
-        return self.sections.count;
-    }
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    FeedChooserItem *item = self.sections[section];
-    return item.title;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    FeedChooserItem *item = self.sections[section];
-    NSArray *contents = item.contents;
-    return contents.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    static NSString *CellIdentifier = @"FeedChooserCell";
-    FeedChooserViewCell *cell = [tableView dequeueReusableCellWithIdentifier:CellIdentifier];
-    
-    if (!cell) {
-        cell = [[FeedChooserViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:CellIdentifier];
-    }
-    
-    FeedChooserItem *item = [self itemForIndexPath:indexPath];
-    
-    cell.isMuteOperation = self.operation == FeedChooserOperationMuteSites;
-    cell.textLabel.text = item.title;
-    cell.detailTextLabel.text = [item detailForSort:self.sort];
-    cell.isFaded = cell.detailTextLabel.text.length > 2 ? [[cell.detailTextLabel.text substringToIndex:2] isEqualToString:@"0 "] : NO;
-    cell.imageView.image = item.icon;
-    
-    if (self.operation == FeedChooserOperationMuteSites) {
-        UIImage *image = [UIImage imageNamed:@"mute_feed_on.png"];
-        UIImage *highlightedImage = [UIImage imageNamed:@"mute_feed_off.png"];
-        UIImageView *imageView = [[UIImageView alloc] initWithImage:image highlightedImage:highlightedImage];
-        imageView.highlighted = [tableView.indexPathsForSelectedRows containsObject:indexPath];
-        cell.accessoryView = imageView;
-    } else {
-        cell.accessoryView = nil;
-    }
-    
-    return cell;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-    CGRect rect = CGRectMake(0.0, 0.0, tableView.frame.size.width, kFolderTitleHeight);
-    FeedChooserTitleView *titleView = [[FeedChooserTitleView alloc] initWithFrame:rect];
-    FeedChooserItem *item = self.sections[section];
-    
-    titleView.isFlat = self.operation == FeedChooserOperationDashboardSites ? self.flat : NO;
-    titleView.isSelected = self.selectedSection == section;
-    titleView.delegate = self;
-    titleView.section = section;
-    titleView.title = item.title;
-    
-    return titleView;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-    FeedChooserItem *item = self.sections[section];
-    
-    return !item.title.length ? 0.0 : kFolderTitleHeight;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return kTableViewRowHeight;
-}
-
-- (NSArray *)sectionIndexTitlesForTableView:(UITableView *)theTableView {
-    return self.indexTitles;
-}
-
-- (NSInteger)tableView:(UITableView *)theTableView sectionForSectionIndexTitle:(NSString *)indexTitle atIndex:(NSInteger)indexIndex {
-    return indexIndex;
-}
-
-#if TARGET_OS_MACCATALYST
-- (NSIndexPath *)tableView:(UITableView *)tableView willSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (self.operation == FeedChooserOperationDashboardSites) {
-        return indexPath;
-    }
-    
-    NSArray<NSIndexPath *> *selectedRows = [tableView indexPathsForSelectedRows];
-    if ([selectedRows containsObject:indexPath]) {
-        [tableView deselectRowAtIndexPath:indexPath animated:false];
-        return nil;
-    }
-    
-    return indexPath;
-}
-
-- (NSIndexPath *)tableView:(UITableView *)tableView willDeselectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (self.operation == FeedChooserOperationDashboardSites) {
-        return indexPath;
-    }
-    
-    NSArray<NSIndexPath *> *selectedRows = [tableView indexPathsForSelectedRows];
-    if ([selectedRows containsObject:indexPath]) {
-        return nil;
-    }
-    
-    return indexPath;
-}
-
-- (BOOL)tableView:(UITableView *)tableView shouldHighlightRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (self.operation == FeedChooserOperationDashboardSites) {
-        return indexPath;
-    }
-    
-    NSArray<NSIndexPath *> *selectedRows = [tableView indexPathsForSelectedRows];
-    for (NSIndexPath *index in selectedRows) {
-        [[tableView cellForRowAtIndexPath:index] setHighlighted:YES];
-    }
-    
-    return YES;
-}
-#endif
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (self.operation == FeedChooserOperationMuteSites) {
-        UIImageView *imageView = (UIImageView *)[tableView cellForRowAtIndexPath:indexPath].accessoryView;
-        
-        imageView.highlighted = YES;
-    } else if (self.operation == FeedChooserOperationWidgetSites) {
-        [self deselectRowsOutsideSection:indexPath.section];
-        [self setWidgetIncludes:YES itemForIndexPath:indexPath];
-        
-        FeedChooserItem *folderItem = self.sections[indexPath.section];
-        
-        [self.groupDefaults setObject:folderItem.identifierString forKey:@"widget:show_folder"];
-    } else if (self.operation == FeedChooserOperationDashboardSites) {
-        NSInteger oldSelectedSection = self.selectedSection;
-        self.selectedSection = -1;
-        if (oldSelectedSection >= 0) {
-            [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:oldSelectedSection] withRowAnimation:UITableViewRowAnimationNone];
-            [self.tableView selectRowAtIndexPath:indexPath animated:NO scrollPosition:UITableViewScrollPositionNone];
-        }
-        [self deselectRowsOtherThan:indexPath animated:false];
-    }
-    
-    [self updateControls];
-}
-
-- (void)tableView:(UITableView *)tableView didDeselectRowAtIndexPath:(NSIndexPath *)indexPath {
-    if (self.operation == FeedChooserOperationMuteSites) {
-        UIImageView *imageView = (UIImageView *)[tableView cellForRowAtIndexPath:indexPath].accessoryView;
-        
-        imageView.highlighted = NO;
-    } else if (self.operation == FeedChooserOperationWidgetSites) {
-        [self setWidgetIncludes:NO itemForIndexPath:indexPath];
-    }
-    
-    [self updateControls];
 }
 
 @end

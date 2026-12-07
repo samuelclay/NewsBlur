@@ -1150,6 +1150,9 @@
 		460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
 		B9D4A2E13F8C417500A1B201 /* WindowLightSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E03F8C417500A1B201 /* WindowLightSheet.swift */; };
+		B9D4A2E43F8C417500A1B201 /* FindFriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E33F8C417500A1B201 /* FindFriendsView.swift */; };
+		B9D4A2E73F8C417500A1B201 /* FeedChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E63F8C417500A1B201 /* FeedChooserView.swift */; };
+		B9D4A2EA3F8C417500A1B201 /* ActivitiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E93F8C417500A1B201 /* ActivitiesView.swift */; };
 		A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
 		A7C1E5F72D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */; };
 		A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
@@ -1707,6 +1710,9 @@
 		PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
 		B9D4A2E23F8C417500A1B201 /* WindowLightSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E03F8C417500A1B201 /* WindowLightSheet.swift */; };
+		B9D4A2E53F8C417500A1B201 /* FindFriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E33F8C417500A1B201 /* FindFriendsView.swift */; };
+		B9D4A2E83F8C417500A1B201 /* FeedChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E63F8C417500A1B201 /* FeedChooserView.swift */; };
+		B9D4A2EB3F8C417500A1B201 /* ActivitiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D4A2E93F8C417500A1B201 /* ActivitiesView.swift */; };
 		A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
 		A7C1E5F82D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */; };
 		A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
@@ -2378,6 +2384,9 @@
 		8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 		868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceView.swift; sourceTree = "<group>"; };
 		B9D4A2E03F8C417500A1B201 /* WindowLightSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLightSheet.swift; sourceTree = "<group>"; };
+		B9D4A2E33F8C417500A1B201 /* FindFriendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindFriendsView.swift; sourceTree = "<group>"; };
+		B9D4A2E63F8C417500A1B201 /* FeedChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedChooserView.swift; sourceTree = "<group>"; };
+		B9D4A2E93F8C417500A1B201 /* ActivitiesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitiesView.swift; sourceTree = "<group>"; };
 		A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceIcons.swift; sourceTree = "<group>"; };
 		A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderStyleButton.swift; sourceTree = "<group>"; };
 		A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryHeaderLayout.swift; sourceTree = "<group>"; };
@@ -3618,6 +3627,9 @@
 				8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */,
 				868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */,
 				B9D4A2E03F8C417500A1B201 /* WindowLightSheet.swift */,
+				B9D4A2E33F8C417500A1B201 /* FindFriendsView.swift */,
+				B9D4A2E63F8C417500A1B201 /* FeedChooserView.swift */,
+				B9D4A2E93F8C417500A1B201 /* ActivitiesView.swift */,
 				A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */,
 				A7C1E5F62D9B4A6100F1C0DE /* ReaderStyleButton.swift */,
 				A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */,
@@ -6228,6 +6240,9 @@
 				460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */,
 				3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */,
 				B9D4A2E13F8C417500A1B201 /* WindowLightSheet.swift in Sources */,
+				B9D4A2E43F8C417500A1B201 /* FindFriendsView.swift in Sources */,
+				B9D4A2E73F8C417500A1B201 /* FeedChooserView.swift in Sources */,
+				B9D4A2EA3F8C417500A1B201 /* ActivitiesView.swift in Sources */,
 				A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
 				A7C1E5F72D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */,
 				A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,
@@ -6651,6 +6666,9 @@
 				PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */,
 				527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */,
 				B9D4A2E23F8C417500A1B201 /* WindowLightSheet.swift in Sources */,
+				B9D4A2E53F8C417500A1B201 /* FindFriendsView.swift in Sources */,
+				B9D4A2E83F8C417500A1B201 /* FeedChooserView.swift in Sources */,
+				B9D4A2EB3F8C417500A1B201 /* ActivitiesView.swift in Sources */,
 				A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
 				A7C1E5F82D9B4A6100F1C0DE /* ReaderStyleButton.swift in Sources */,
 				A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,

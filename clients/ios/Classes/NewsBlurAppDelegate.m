@@ -4406,9 +4406,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 // NewsBlurAppDelegate.m reloads the interactions list when RealtimeUpdates.swift hears of a new one while it's showing.
 - (void)refreshVisibleInteractions {
-    InteractionsModule *interactions = self.activitiesViewController.interactionsModule;
-    if (!interactions.window || interactions.hidden) return;
-    [interactions fetchInteractionsDetail:1];
+    if (!self.activitiesViewController.isViewLoaded || !self.activitiesViewController.view.window) return;
+    [self.activitiesViewController refreshInteractions];
 }
 
 - (NSArray *)updateStarredStoryCounts:(NSDictionary *)results {
