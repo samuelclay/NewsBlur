@@ -1,0 +1,8 @@
+{% load i18n utils_tags %}{% autoescape off %}{% current_domain as domain %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
+
+{% if channels %}{% blocktrans count channels=channels with workspace=workspace_name team=team_name %}NewsBlur was removed from the {{ workspace }} Slack, so it stopped posting stories from {{ team }} to its {{ channels }} channel.{% plural %}NewsBlur was removed from the {{ workspace }} Slack, so it stopped posting stories from {{ team }} to its {{ channels }} channels.{% endblocktrans %}{% else %}{% blocktrans with workspace=workspace_name team=team_name %}NewsBlur was removed from the {{ workspace }} Slack, so {{ team }} can't post there.{% endblocktrans %}{% endif %}
+
+{% trans "Anyone on the team can reconnect Slack in your team's notifications, and its channels post again:" %} https://{{ domain }}/?next=team&team_tab=notifications
+
+Sam
+{% endautoescape %}

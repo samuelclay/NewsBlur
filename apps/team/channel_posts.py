@@ -58,7 +58,7 @@ from apps.notifications.checkups import DATE_FORMAT
 from apps.profile.models import Profile
 from apps.rss_feeds.models import Feed, MStory
 from apps.team import channel_secrets, grants
-from apps.team.channel_edits import locked_channel
+from apps.team.channel_edits import locked_channel, slack_refusal
 from apps.team.folders import TeamFolderTree
 from apps.team.models import (
     Team,
@@ -67,6 +67,7 @@ from apps.team.models import (
     TeamMember,
     TeamNotificationRule,
     TeamNotificationRuleChannel,
+    TeamSlackWorkspace,
 )
 from utils import log as logging
 from utils.languages import account_translation
@@ -74,6 +75,9 @@ from utils.url_safety import public_session
 
 EVENT_STORY = "story"
 EVENT_TEST = "test"
+# channel_posts.py: the line a Slack channel gets once it is picked (apps/team/slack_edits.py pick_channel), which,
+# like a test, is never tried again and never counts as a failure.
+EVENT_CONNECTED = "connected"
 
 # channel_posts.py: a channel post's outcomes, the vocabulary of a channel's last_post, which the channel list words.
 # They are named apart from a person's delivery outcomes (apps/notifications/models.py PUSH_ACCEPTED and the
@@ -86,6 +90,38 @@ FAILED = "error"
 # channel_posts.py: outcomes of NewsBlur's own making, kept as last_post but never counted against the address.
 TOO_LARGE = "too_large"
 UNREADABLE = "unreadable"
+# channel_posts.py: a Slack channel's outcomes besides accepted, unreachable and unreadable (apps/team/slack_posts.py),
+# each read from Slack's answer to chat.postMessage. Each of the first five pauses the channel at once, with itself
+# as the channel's paused_reason: NewsBlur was removed from the private channel (not_in_channel), Slack can't find it
+# (missing), it was archived (archived), the workspace doesn't let apps post there (restricted), or the token lacks a
+# scope, which Reconnect Slack mends (missing_scope). revoked: the workspace's token is gone, so the workspace is
+# revoked and every channel of it paused, with revoked as their reason. rejected: Slack refused this post's own
+# blocks, so the story is skipped and the channel stays as it was. rate_limited: Slack asked to wait (a 429), which
+# the next try does without counting a failure. slack_error: an error string Slack documents for none of these,
+# counted and tried again like unreachable.
+NOT_IN_CHANNEL = "not_in_channel"
+MISSING = "missing"
+ARCHIVED = "archived"
+RESTRICTED = "restricted"
+MISSING_SCOPE = "missing_scope"
+REVOKED = "revoked"
+REJECTED = "rejected"
+RATE_LIMITED = "rate_limited"
+SLACK_ERROR = "slack_error"
+# channel_posts.py: the outcomes that pause a channel at its first failed story post, each with the reason kept as
+# TeamChannel.paused_reason; any other failure pauses it only after PAUSE_AFTER of them (failing).
+PAUSE_AT_ONCE = {
+    GONE: TeamChannel.PAUSED_GONE,
+    NOT_IN_CHANNEL: NOT_IN_CHANNEL,
+    MISSING: MISSING,
+    ARCHIVED: ARCHIVED,
+    RESTRICTED: RESTRICTED,
+    MISSING_SCOPE: MISSING_SCOPE,
+}
+# channel_posts.py: outcomes kept as last_post that never count as a failure of the channel.
+COUNTS_FOR_NOTHING = (TOO_LARGE, UNREADABLE, REJECTED, RATE_LIMITED, REVOKED)
+# channel_posts.py: outcomes a story's post is tried again after, RETRY_MINUTES apart, or after a 429's Retry-After.
+TRIED_AGAIN = (UNREACHABLE, SLACK_ERROR, RATE_LIMITED)
 # channel_posts.py: how deliver answers a try that posted nothing, with why, kept in no row.
 NOT_POSTED = "not_posted:%s"
 
@@ -122,6 +158,7 @@ def send_channel_test(member, channel_id):
     queued once the request commits. Returns (None, None) or (reason, {field: value} the refusal carries)."""
     with transaction.atomic():
         team, seat, channel, reason = locked_channel(member, channel_id)
+        reason = reason or slack_refusal(channel)
         if reason:
             return reason, {}
         r = _redis()
@@ -152,11 +189,12 @@ def deliver(
     was posted: channels_unavailable, no_channel, team_inactive, paused, unlinked, claimed or no_story."""
     if not channel_secrets.available():
         return NOT_POSTED % "channels_unavailable"
-    channel = TeamChannel.objects.select_related("team").filter(pk=channel_id).first()
+    channel = TeamChannel.objects.select_related("team", "workspace").filter(pk=channel_id).first()
     skipped = _skip_reason(channel, event, rule_id)
     story = None
-    # channel_posts.py: a try again holds the claim its first try took.
-    claim_held = event == EVENT_STORY and attempt > 0
+    # channel_posts.py: a try again holds the claim its first try took, and so does a try put off while another post
+    # to its Slack channel went out, which carries its first try's delivery id.
+    claim_held = event == EVENT_STORY and (attempt > 0 or delivery_id is not None)
     if not skipped and event == EVENT_STORY:
         if not claim_held:
             if not _claim(channel_id, story_hash):
@@ -173,12 +211,39 @@ def deliver(
 
     delivery_id = delivery_id or "msg_%s" % uuid.uuid4().hex
     sent_at = sent_at or datetime.datetime.utcnow().strftime(DATE_FORMAT)
-    if event == EVENT_STORY:
-        payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score)
+    retry = dict(
+        channel_id=channel_id,
+        event=event,
+        rule_id=rule_id,
+        story_hash=story_hash,
+        score=score,
+        delivery_id=delivery_id,
+        sent_at=sent_at,
+        attempt=attempt,
+    )
+    if sender_id is not None:
+        retry["sender_id"] = sender_id
+    ts, wait = None, None
+    if channel.kind == TeamChannel.KIND_SLACK:
+        # channel_posts.py: slack_posts.py imports this module for its outcomes, so it loads when a post needs it.
+        from apps.team import slack_posts
+
+        message = slack_posts.message(channel, event, rule_id, story, sender_id, delivery_id, sent_at)
+        outcome, ts, wait = slack_posts.post(channel, message)
+        if outcome == slack_posts.BUSY:
+            # channel_posts.py: another post to the channel is going out, or Slack asked it to wait: this try waits
+            # its turn, counting nothing and keeping a story's claim.
+            if event == EVENT_STORY:
+                _redis().expire(_claim_key(channel_id, story_hash), CLAIM_SECONDS)
+            _queue_retry(retry, wait)
+            return NOT_POSTED % "waiting"
     else:
-        payload = test_payload(channel.team, sender_id, delivery_id, sent_at)
-    body = fit(payload)
-    outcome = TOO_LARGE if body is None else _post(channel, event, delivery_id, body)
+        if event == EVENT_STORY:
+            payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score)
+        else:
+            payload = test_payload(channel.team, sender_id, delivery_id, sent_at)
+        body = fit(payload)
+        outcome = TOO_LARGE if body is None else _post(channel, event, delivery_id, body)
     logging.info(
         " ---> ~FBTeam channel ~SB%s~SN (%s, %s) %s, try %s: %s"
         % (channel.pk, channel.kind, _host(channel), event, attempt + 1, outcome)
@@ -190,22 +255,12 @@ def deliver(
         if outcome == ACCEPTED:
             from apps.notifications.frequency import SENT_MARK_SECONDS
 
-            r.set(_claim_key(channel_id, story_hash), "sent", ex=SENT_MARK_SECONDS)
-        elif outcome == UNREACHABLE and not paused and attempt < len(RETRY_MINUTES):
+            # channel_posts.py: a Slack post's ts is kept as the mark, the seam for updating the post later.
+            r.set(_claim_key(channel_id, story_hash), ts or "sent", ex=SENT_MARK_SECONDS)
+        elif outcome in TRIED_AGAIN and not paused and attempt < len(RETRY_MINUTES):
             r.expire(_claim_key(channel_id, story_hash), CLAIM_SECONDS)
-            _queue_retry(
-                dict(
-                    channel_id=channel_id,
-                    event=event,
-                    rule_id=rule_id,
-                    story_hash=story_hash,
-                    score=score,
-                    delivery_id=delivery_id,
-                    sent_at=sent_at,
-                    attempt=attempt + 1,
-                ),
-                RETRY_MINUTES[attempt] * 60,
-            )
+            countdown = wait if outcome == RATE_LIMITED else RETRY_MINUTES[attempt] * 60
+            _queue_retry(dict(retry, attempt=attempt + 1), countdown)
         else:
             r.delete(_claim_key(channel_id, story_hash))
     return outcome
@@ -318,6 +373,11 @@ def send_channel_paused_email(channel_id, user_id):
         "days": PAUSE_AFTER.days,
     }
     with account_translation(profile):
+        if channel.kind == TeamChannel.KIND_SLACK:
+            from apps.team import slack_posts
+
+            # channel_posts.py: why Slack refused the channel's posts, and what mends it, in the reader's language.
+            data["slack_reason"] = slack_posts.paused_sentence(channel)
         text = render_to_string("mail/email_team_channel_paused.txt", data)
         html_body = render_to_string("mail/email_team_channel_paused.xhtml", data)
         subject = gettext("NewsBlur stopped posting to %(channel)s") % {"channel": channel.name}
@@ -330,6 +390,10 @@ def _skip_reason(channel, event, rule_id):
     team = channel.team
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return NOT_POSTED % "team_inactive"
+    if channel.kind == TeamChannel.KIND_SLACK and (
+        channel.workspace is None or channel.workspace.status != TeamSlackWorkspace.STATUS_WORKING
+    ):
+        return NOT_POSTED % "slack_revoked"
     if event == EVENT_STORY:
         if channel.status != TeamChannel.STATUS_ACTIVE:
             return NOT_POSTED % "paused"
@@ -404,7 +468,7 @@ def _record(channel, event, outcome):
     now = datetime.datetime.now()
     post = {"event": event, "outcome": outcome, "date": datetime.datetime.utcnow().strftime(DATE_FORMAT)}
     rows = TeamChannel.objects.filter(pk=channel.pk)
-    if event == EVENT_TEST or outcome in (TOO_LARGE, UNREADABLE):
+    if event != EVENT_STORY or outcome in COUNTS_FOR_NOTHING:
         fields = {"last_post": post}
         if outcome == ACCEPTED:
             fields["last_accepted_date"] = now
@@ -420,9 +484,9 @@ def _record(channel, event, outcome):
     }
     with transaction.atomic():
         pausing = rows.filter(status=TeamChannel.STATUS_ACTIVE)
-        if outcome != GONE:
+        if outcome not in PAUSE_AT_ONCE:
             pausing = pausing.filter(failing_since__lte=now - PAUSE_AFTER)
-        reason = TeamChannel.PAUSED_GONE if outcome == GONE else TeamChannel.PAUSED_FAILING
+        reason = PAUSE_AT_ONCE.get(outcome, TeamChannel.PAUSED_FAILING)
         if pausing.update(status=TeamChannel.STATUS_PAUSED, paused_reason=reason, paused_date=now, **failed):
             _paused(channel, reason)
             return True

@@ -1,0 +1,17 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n utils_tags %}
+
+{% block body %}
+    {% current_domain as domain %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    {% if channels %}
+    <p style="line-height: 20px;">{% blocktrans trimmed count channels=channels with workspace=workspace_name team=team_name %}NewsBlur was removed from the {{ workspace }} Slack, so it stopped posting stories from {{ team }} to its {{ channels }} channel.{% plural %}NewsBlur was removed from the {{ workspace }} Slack, so it stopped posting stories from {{ team }} to its {{ channels }} channels.{% endblocktrans %}</p>
+    {% else %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with workspace=workspace_name team=team_name %}NewsBlur was removed from the {{ workspace }} Slack, so {{ team }} can't post there.{% endblocktrans %}</p>
+    {% endif %}
+    <p style="line-height: 20px;">{% trans "Anyone on the team can reconnect Slack in your team's notifications, and its channels post again:" %} <a href="https://{{ domain }}/?next=team&amp;team_tab=notifications">{% trans "Open your team" %}</a></p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

@@ -156,6 +156,30 @@ def EmailTeamChannelPaused(channel_id, user_id):
     send_channel_paused_email(channel_id, user_id)
 
 
+# tasks.py: one task for each of the team's owner and managers, queued once Slack's revocation of a workspace has
+# committed (apps/team/slack_edits.py revoke_workspace): one email for the workspace, never one for each channel.
+@app.task(
+    name="email-team-slack-removed",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def EmailTeamSlackRemoved(workspace_id, user_id):
+    # tasks.py: slack_edits.py queues this task, so it loads when the task runs rather than with this module.
+    from apps.team.slack_edits import send_slack_removed_email
+
+    send_slack_removed_email(workspace_id, user_id)
+
+
+# tasks.py: what Slack's app_uninstalled or tokens_revoked event does, queued by apps/team/views.py
+# channel_slack_events once the request is verified, so Slack gets its answer at once.
+@app.task(name="team-slack-revoked")
+def SlackWorkspaceRevoked(slack_team_id, bot_user_ids=None):
+    from apps.team.slack_edits import revoke_from_event
+
+    revoke_from_event(slack_team_id, bot_user_ids)
+
+
 # tasks.py: queued once the first payment for a team has committed (apps/team/billing.py).
 @app.task(
     name="email-team-welcome", autoretry_for=(Exception,), retry_backoff=60, retry_kwargs={"max_retries": 3}

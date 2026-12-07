@@ -714,14 +714,71 @@ _.extend(NEWSBLUR.ReaderTeam, {
             // reader_team.js: a channel NewsBlur paused, with no actor (apps/team/channel_posts.py): its address
             // answered that it is gone, or every post to it failed for days.
             case 'channel_broken':
+                values = { name: details.name };
                 if (details.reason == 'gone') {
                     message = gettext('Posts to %(name)s were paused because its address answered that it is gone');
-                    values = { name: details.name };
+                } else if (details.reason == 'not_in_channel') {
+                    // reader_team.js: Slack's own refusals of a Slack channel's posts (apps/team/slack_posts.py).
+                    message = gettext('Posts to %(name)s were paused because NewsBlur was removed from the private channel in Slack');
+                } else if (details.reason == 'missing') {
+                    message = gettext('Posts to %(name)s were paused because Slack can\'t find the channel any more');
+                } else if (details.reason == 'archived') {
+                    message = gettext('Posts to %(name)s were paused because the channel was archived in Slack');
+                } else if (details.reason == 'restricted') {
+                    message = gettext('Posts to %(name)s were paused because Slack doesn\'t let apps post there');
+                } else if (details.reason == 'missing_scope') {
+                    message = gettext('Posts to %(name)s were paused until someone reconnects Slack');
                 } else {
                     var days = details.days || 3;
                     message = ngettext('Posts to %(name)s were paused after every post to it failed for %(days)s day',
                         'Posts to %(name)s were paused after every post to it failed for %(days)s days', days);
                     values = { name: details.name, days: days };
+                }
+                break;
+            // reader_team.js: a team's Slack workspaces (apps/team/slack_edits.py), each named by its name in Slack.
+            case 'slack_connected':
+                message = gettext('%(actor)s connected the %(name)s Slack');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'slack_reconnected':
+                message = gettext('%(actor)s reconnected the %(name)s Slack');
+                values = { actor: actor, name: details.name };
+                break;
+            // reader_team.js: channels are the workspace's channels that went with it, and places the folders and
+            // sites whose rules posted to them, each with whether its rule went too.
+            case 'slack_disconnected':
+                var slack_channels = details.channels || [];
+                var slack_stopped = _.map(details.places || [], NEWSBLUR.ReaderTeam.notification_place);
+                var slack_went = _.map(_.filter(details.places || [], function (place) { return place.rule_deleted; }),
+                    NEWSBLUR.ReaderTeam.notification_place);
+                values = { actor: actor, name: details.name };
+                if (!slack_channels.length) {
+                    message = gettext('%(actor)s disconnected the %(name)s Slack');
+                } else if (slack_went.length) {
+                    message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.',
+                        '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.', slack_channels.length);
+                    values.gone = NEWSBLUR.team_reorganize.list_changes(slack_went, document.documentElement.lang);
+                } else if (slack_stopped.length) {
+                    message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s. %(places)s stopped posting there.',
+                        '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s. %(places)s stopped posting there.', slack_channels.length);
+                } else {
+                    message = ngettext('%(actor)s disconnected the %(name)s Slack and its channel %(channels)s',
+                        '%(actor)s disconnected the %(name)s Slack and its channels %(channels)s', slack_channels.length);
+                }
+                if (slack_channels.length) values.channels = NEWSBLUR.team_reorganize.list_changes(slack_channels, document.documentElement.lang);
+                if (slack_stopped.length) values.places = NEWSBLUR.team_reorganize.list_changes(slack_stopped, document.documentElement.lang);
+                break;
+            // reader_team.js: Slack said NewsBlur was uninstalled or its token revoked, with no actor: channels are
+            // the workspace's channels that were posting and are paused until someone reconnects Slack.
+            case 'slack_removed':
+                var removed_channels = details.channels || [];
+                values = { name: details.name };
+                if (removed_channels.length) {
+                    message = ngettext('NewsBlur was removed from the %(name)s Slack, so posts to %(channels)s were paused',
+                        'NewsBlur was removed from the %(name)s Slack, so posts to %(channels)s were paused', removed_channels.length);
+                    values.channels = NEWSBLUR.team_reorganize.list_changes(removed_channels, document.documentElement.lang);
+                } else {
+                    message = gettext('NewsBlur was removed from the %(name)s Slack');
                 }
                 break;
             default:

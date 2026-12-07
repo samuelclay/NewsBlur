@@ -24,7 +24,7 @@ from django.conf import settings
 from django.db import transaction
 
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import channel_secrets
+from apps.team import channel_secrets, slack_api
 from apps.team.folders import TeamFolderTree, team_seats
 from apps.team.models import (
     Team,
@@ -33,6 +33,7 @@ from apps.team.models import (
     TeamMember,
     TeamNotificationRule,
     TeamNotificationRuleChannel,
+    TeamSlackWorkspace,
 )
 from apps.team.notify_edits import rules_seen_by, team_rules
 from apps.team.notify_feedlist import person
@@ -151,6 +152,13 @@ def channels_listing(team, seat):
                 "place": seen.get(rule["id"]),
                 "goes_with_channel": posts_to[rule["id"]] == 1 and _sends_to_nobody(rule),
             }
+    # channel_edits.py: a team that never connected Slack reads no workspace (has_slack, apps/team/views.py
+    # _channels_response), so its list costs what it did before Slack.
+    workspaces = _workspaces(team) if getattr(team, "has_slack", True) else []
+    for workspace in workspaces:
+        workspace["channel_ids"] = [
+            channel.pk for channel in channels if channel.workspace_id == workspace["workspace_id"]
+        ]
     return {
         "channels": [
             _channel_answer(
@@ -161,6 +169,8 @@ def channels_listing(team, seat):
         ],
         "channels_limit": CHANNELS_PER_TEAM,
         "can_change": _team_active(team),
+        "slack_available": slack_api.configured(),
+        "workspaces": workspaces,
     }
 
 
@@ -250,6 +260,9 @@ def try_channel_again(member, channel_id):
             return reason
         if channel.status != TeamChannel.STATUS_PAUSED:
             return None
+        reason = slack_refusal(channel)
+        if reason:
+            return reason
         TeamChannel.objects.filter(pk=channel.pk).update(updated_by=seat.user, **_active_again())
         TeamActivity.log(team, seat.user, CHANNEL_RESUMED, **_details(channel))
     return None
@@ -265,38 +278,80 @@ def remove_channel(member, channel_id):
         team, seat, channel, reason = locked_channel(member, channel_id, lapsed=True)
         if reason:
             return reason
-        rule_ids = list(
-            TeamNotificationRuleChannel.objects.filter(channel=channel).values_list("rule_id", flat=True)
-        )
-        places = []
-        if rule_ids:
-            posting_elsewhere = set(
-                TeamNotificationRuleChannel.objects.filter(rule_id__in=rule_ids)
-                .exclude(channel=channel)
-                .values_list("rule_id", flat=True)
-            )
-            tree = TeamFolderTree(team)
-            for rule in team_rules(team):
-                if rule["id"] not in rule_ids:
-                    continue
-                if rule["team_folder_id"]:
-                    place = {
-                        "folder_id": rule["team_folder_id"],
-                        "folder_path": tree.path(rule["team_folder_id"]),
-                    }
-                else:
-                    place = {"feed_id": rule["feed_id"], "feed_title": rule["feed__feed_title"]}
-                goes = rule["id"] not in posting_elsewhere and _sends_to_nobody(rule)
-                places.append(dict(place, rule_id=rule["id"], rule_deleted=goes))
         details = _details(channel)
-        channel.delete()
-        gone = [place["rule_id"] for place in places if place["rule_deleted"]]
-        if gone:
-            TeamNotificationRule.objects.filter(team_id=team.pk, pk__in=gone).delete()
-        if rule_ids:
-            rules_changed(team.pk)
+        places = take_away_channels(team, [channel.pk])
         TeamActivity.log(team, seat.user, CHANNEL_REMOVED, places=places, **details)
     return None
+
+
+def take_away_channels(team, channel_ids):
+    """Delete the team's channels channel_ids, in the caller's transaction under the team row lock, with what that
+    does to the rules posting there (remove_channel; apps/team/slack_edits.py disconnect_workspace), and answer the
+    places that stopped posting there, each with its rule_id and whether its rule went (rule_deleted)."""
+    rule_ids = list(
+        TeamNotificationRuleChannel.objects.filter(channel_id__in=channel_ids)
+        .values_list("rule_id", flat=True)
+        .distinct()
+    )
+    places = []
+    if rule_ids:
+        posting_elsewhere = set(
+            TeamNotificationRuleChannel.objects.filter(rule_id__in=rule_ids)
+            .exclude(channel_id__in=channel_ids)
+            .values_list("rule_id", flat=True)
+        )
+        tree = TeamFolderTree(team)
+        for rule in team_rules(team):
+            if rule["id"] not in rule_ids:
+                continue
+            if rule["team_folder_id"]:
+                place = {
+                    "folder_id": rule["team_folder_id"],
+                    "folder_path": tree.path(rule["team_folder_id"]),
+                }
+            else:
+                place = {"feed_id": rule["feed_id"], "feed_title": rule["feed__feed_title"]}
+            goes = rule["id"] not in posting_elsewhere and _sends_to_nobody(rule)
+            places.append(dict(place, rule_id=rule["id"], rule_deleted=goes))
+    TeamChannel.objects.filter(team_id=team.pk, pk__in=channel_ids).delete()
+    gone = [place["rule_id"] for place in places if place["rule_deleted"]]
+    if gone:
+        TeamNotificationRule.objects.filter(team_id=team.pk, pk__in=gone).delete()
+    if rule_ids:
+        rules_changed(team.pk)
+    return places
+
+
+def slack_refusal(channel):
+    """slack_revoked for a Slack channel whose workspace was revoked, which only reconnecting Slack mends; else None.
+    "Try again" and the test post (apps/team/channel_posts.py send_channel_test) ask this."""
+    if channel.kind != TeamChannel.KIND_SLACK:
+        return None
+    workspace = TeamSlackWorkspace.objects.filter(pk=channel.workspace_id).first()
+    if workspace is None or workspace.status != TeamSlackWorkspace.STATUS_WORKING:
+        return "slack_revoked"
+    return None
+
+
+def _workspaces(team):
+    """The team's Slack workspaces as the list gives them, oldest first, each with its channels' ids; never a token.
+    One query, made only for a team that has one (channels_listing)."""
+    workspaces = (
+        TeamSlackWorkspace.objects.filter(team_id=team.pk).select_related("installed_by").order_by("pk")
+    )
+    return [
+        {
+            "workspace_id": workspace.pk,
+            "name": workspace.slack_team_name,
+            "status": workspace.status,
+            "connected_by": person(
+                workspace.installed_by_id, workspace.installed_by and workspace.installed_by.username
+            ),
+            "connected_date": _date(workspace.installed_date),
+            "revoked_date": _date(workspace.revoked_date),
+        }
+        for workspace in workspaces
+    ]
 
 
 def _channel_answer(channel, rules):
@@ -321,6 +376,8 @@ def _channel_answer(channel, rules):
             else None
         ),
         "last_accepted_date": _date(channel.last_accepted_date),
+        "workspace_id": channel.workspace_id,
+        "is_private": channel.is_private,
         "connected_by": person(channel.created_by_id, channel.created_by and channel.created_by.username),
         "connected_date": _date(channel.created_date),
         "changed_by": person(channel.updated_by_id, channel.updated_by and channel.updated_by.username),

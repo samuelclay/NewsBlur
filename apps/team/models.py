@@ -1611,8 +1611,53 @@ class TeamChannel(models.Model):
     created_date = models.DateTimeField(default=datetime.datetime.now)
     updated_date = models.DateTimeField(auto_now=True)
 
+    # models.py: a Slack channel's workspace, Slack's id for the channel (C... or G...) and whether it is private
+    # (apps/team/slack_edits.py pick_channel); null for a webhook. A Slack channel's address and secret are empty,
+    # since its workspace holds the token.
+    workspace = models.ForeignKey(
+        "TeamSlackWorkspace", related_name="channels", null=True, blank=True, on_delete=models.CASCADE
+    )
+    slack_channel_id = models.CharField(max_length=32, null=True, blank=True)
+    is_private = models.BooleanField(null=True, blank=True)
+
     def __str__(self):
         return "%s channel %s of team %s" % (self.kind, self.pk, self.team_id)
+
+
+class TeamSlackWorkspace(models.Model):
+    """A Slack workspace a team connected with "Add to Slack" (apps/team/slack_edits.py), whose bot token its Slack
+    channels post with. Anyone holding a seat connects, reconnects or disconnects one; installed_by is whoever
+    completed the install or the last reconnect. One Slack workspace may be connected to two teams, each with its
+    own row.
+
+    The token is sealed with TEAM_CHANNEL_KEYS (apps/team/channel_secrets.py) and opened only in the call to Slack
+    that uses it (apps/team/slack_api.py call); it is never answered, logged or kept in any other form. A workspace is
+    working or revoked: revoked once Slack said the app was uninstalled or its token was revoked, or answered a post
+    as a token that is gone. A revoked workspace holds no token, and its channels are paused until someone reconnects
+    it."""
+
+    STATUS_WORKING = "working"
+    STATUS_REVOKED = "revoked"
+    STATUS_CHOICES = ((STATUS_WORKING, "Working"), (STATUS_REVOKED, "Revoked"))
+
+    team = models.ForeignKey(Team, related_name="slack_workspaces", on_delete=models.CASCADE)
+    slack_team_id = models.CharField(max_length=32, db_index=True)
+    slack_team_name = models.CharField(max_length=255)
+    enterprise_id = models.CharField(max_length=32, null=True, blank=True)
+    bot_user_id = models.CharField(max_length=32)
+    app_id = models.CharField(max_length=32)
+    scopes = models.CharField(max_length=255)
+    token = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_WORKING)
+    installed_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    installed_date = models.DateTimeField(default=datetime.datetime.now)
+    revoked_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("team", "slack_team_id")
+
+    def __str__(self):
+        return "Slack workspace %s of team %s" % (self.slack_team_id, self.team_id)
 
 
 class TeamNotificationRuleChannel(models.Model):

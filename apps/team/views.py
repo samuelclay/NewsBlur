@@ -2,6 +2,7 @@
 their sites (apps/team/folder_edits.py, apps/team/sites.py)."""
 
 import datetime
+import json as stdlib_json
 import re
 from urllib.parse import urlencode
 
@@ -9,17 +10,23 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Q
-from django.http import HttpResponseForbidden, HttpResponseRedirect
+from django.db.models import Exists, OuterRef, Q
+from django.http import (
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseNotFound,
+    HttpResponseRedirect,
+)
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy, ngettext
+from django.views.decorators.csrf import csrf_exempt
 
 from apps.notifications.origins import from_this_site
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import channel_secrets
+from apps.team import channel_secrets, slack_api
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -67,6 +74,7 @@ from apps.team.models import (
     TeamMember,
     TeamNotificationRule,
     TeamReadUndo,
+    TeamSlackWorkspace,
 )
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
@@ -106,6 +114,13 @@ from apps.team.sites import (
     move_team_site,
     personal_site_reason,
     remove_team_site,
+)
+from apps.team.slack_edits import (
+    disconnect_workspace,
+    finish_install,
+    pick_channel,
+    slack_channels,
+    start_install,
 )
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
@@ -210,6 +225,21 @@ FAILURE_MESSAGES = {
     "invalid_kind": gettext_lazy("That can't be changed on this kind of channel."),
     "too_many_channels": gettext_lazy("A team can connect up to 20 channels. Remove one to connect another."),
     "channel_test_too_soon": gettext_lazy("A test post went to this channel less than a minute ago."),
+    # views.py: what someone connecting Slack, picking a Slack channel or disconnecting a workspace is told
+    # (apps/team/slack_edits.py), besides the channel refusals above.
+    "slack_unavailable": gettext_lazy("Slack isn't available right now."),
+    "workspace_not_found": gettext_lazy("That Slack workspace wasn't found."),
+    "slack_revoked": gettext_lazy(
+        "NewsBlur was removed from this Slack workspace. Reconnect Slack to post there."
+    ),
+    "slack_missing_scope": gettext_lazy(
+        "Slack didn't give NewsBlur the permissions it needs. Reconnect Slack, or ask your Slack admin."
+    ),
+    "slack_error": gettext_lazy("Slack didn't answer. Try again in a minute."),
+    "slack_channel_not_found": gettext_lazy(
+        "Slack doesn't list that channel. A private channel shows once someone invites @NewsBlur to it in Slack."
+    ),
+    "slack_channel_picked": gettext_lazy("That Slack channel is already one of the team's channels."),
 }
 
 
@@ -1082,7 +1112,12 @@ def _channel_membership(request, params):
 
 def _channels_response(membership, **extra):
     response = {"code": 1}
-    response.update(channels_listing(Team.objects.get(pk=membership.team_id), membership))
+    # views.py: whether the team has a Slack workspace rides on the team's own query, so the list of a team that
+    # never connected Slack makes no query more (apps/team/channel_edits.py channels_listing).
+    team = Team.objects.annotate(
+        has_slack=Exists(TeamSlackWorkspace.objects.filter(team_id=OuterRef("pk")))
+    ).get(pk=membership.team_id)
+    response.update(channels_listing(team, membership))
     response.update(extra)
     return response
 
@@ -1209,6 +1244,177 @@ def channel_test(request):
     if reason:
         return _failure(reason, **extra)
     return _channels_response(membership)
+
+
+# ==============
+# = Team Slack =
+# ==============
+
+# views.py: a team's Slack workspaces and the Slack channels it picks (apps/team/slack_edits.py), for anyone holding a
+# seat. While the NewsBlur Slack app's four values or TEAM_CHANNEL_KEYS are missing (apps/team/slack_api.py available),
+# Slack isn't offered: the list says so (slack_available), every endpoint below refuses, and the events and interact
+# addresses answer 404. The install's start and callback are pages the browser opens, so they answer by sending it on:
+# to Slack, or back to the team dialog (_slack_landing).
+
+
+def _slack_membership(request, params):
+    """(seat, None), or (None, the refusal): not_found, channels_unavailable, then slack_unavailable."""
+    membership, refusal = _channel_membership(request, params)
+    if refusal:
+        return None, refusal
+    if not slack_api.configured():
+        return None, _failure("slack_unavailable")
+    return membership, None
+
+
+def _slack_landing(slack, reason=None):
+    """views.py: where the install sends the browser back to, the team dialog's Notifications tab with slack the
+    connected workspace's id, cancelled, or failed with a reason word the web words."""
+    query = {"next": "team", "team_tab": "notifications", "slack": slack}
+    if reason:
+        query["reason"] = reason
+    return HttpResponseRedirect("%s?%s" % (reverse("index"), urlencode(query)))
+
+
+def channel_slack_start(request):
+    """views.py: "Add to Slack" for the team team_id, which sends the browser to Slack's own screen, or back with
+    slack=failed and not_found, slack_unavailable or notifications_inactive."""
+    if not request.user.is_authenticated:
+        return _slack_landing("failed", "not_found")
+    try:
+        team_id = int(request.GET.get("team_id") or "")
+    except ValueError:
+        return _slack_landing("failed", "not_found")
+    membership = _membership(request.user, team_id)
+    if not membership:
+        return _slack_landing("failed", "not_found")
+    if not slack_api.available():
+        return _slack_landing("failed", "slack_unavailable")
+    address, reason = start_install(request.session, membership)
+    if reason:
+        return _slack_landing("failed", reason)
+    return HttpResponseRedirect(address)
+
+
+def channel_slack_callback(request):
+    """views.py: where Slack sends the browser back (slack_edits.finish_install)."""
+    if not slack_api.available():
+        return _slack_landing("failed", "slack_unavailable")
+    user = request.user if request.user.is_authenticated else None
+    workspace_id, reason = finish_install(user, request.session, request.GET)
+    if reason == "cancelled":
+        return _slack_landing("cancelled")
+    if reason:
+        return _slack_landing("failed", reason)
+    return _slack_landing(workspace_id)
+
+
+@required_params(team_id=int, workspace_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def channel_slack_channels(request):
+    """views.py: the picker, the channels Slack lists for one of the team's workspaces, read again past the minute
+    they are kept with refresh."""
+    membership, refusal = _slack_membership(request, request.GET)
+    if refusal:
+        return refusal
+    listing, reason = slack_channels(
+        membership, int(request.GET["workspace_id"]), refresh=is_true(request.GET.get("refresh"))
+    )
+    if reason:
+        return _failure(reason)
+    response = {"code": 1}
+    response.update(listing)
+    return response
+
+
+@required_params(team_id=int, workspace_id=int, slack_channel_id=str)
+@ajax_login_required
+@json.json_view
+def channel_slack_pick(request):
+    """views.py: make a channel Slack lists one of the team's channels. The answer is the list and its channel_id."""
+    membership, refusal = _slack_membership(request, request.POST)
+    if refusal:
+        return refusal
+    channel_id, reason = pick_channel(
+        membership, int(request.POST["workspace_id"]), request.POST["slack_channel_id"].strip()
+    )
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership, channel_id=channel_id)
+
+
+@required_params(team_id=int, workspace_id=int)
+@ajax_login_required
+@json.json_view
+def channel_slack_disconnect(request):
+    """views.py: disconnect a workspace and every channel of it (slack_edits.disconnect_workspace)."""
+    membership, refusal = _slack_membership(request, request.POST)
+    if refusal:
+        return refusal
+    reason = disconnect_workspace(membership, int(request.POST["workspace_id"]))
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership)
+
+
+@csrf_exempt
+def channel_slack_events(request):
+    """views.py: Slack's Events API address. A request is verified over its raw body before anything else is read
+    (slack_api.request_verified), and one that isn't answers 401 with nothing read, logged or queued. The address's
+    challenge is answered; app_uninstalled and tokens_revoked for this app queue SlackWorkspaceRevoked, so Slack gets
+    its 200 at once. Any other event is answered and does nothing."""
+    if request.method != "POST" or not slack_api.available():
+        return HttpResponseNotFound()
+    body = request.body
+    if not slack_api.request_verified(
+        request.headers.get("X-Slack-Request-Timestamp"), request.headers.get("X-Slack-Signature"), body
+    ):
+        return HttpResponse(status=401)
+    try:
+        payload = stdlib_json.loads(body)
+    except ValueError:
+        return HttpResponse(status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse(status=400)
+    if payload.get("type") == "url_verification":
+        challenge = payload.get("challenge")
+        return HttpResponse(challenge if isinstance(challenge, str) else "", content_type="text/plain")
+    event = payload.get("event") if isinstance(payload.get("event"), dict) else {}
+    slack_team_id = payload.get("team_id")
+    if (
+        payload.get("type") != "event_callback"
+        or payload.get("api_app_id") != slack_api.setting("SLACK_APP_ID")
+        or not isinstance(slack_team_id, str)
+    ):
+        return HttpResponse(status=200)
+    # views.py: apps/team/tasks.py imports most of the team's modules, so it loads when an event needs it.
+    from apps.team.tasks import SlackWorkspaceRevoked
+
+    if event.get("type") == "app_uninstalled":
+        SlackWorkspaceRevoked.delay(slack_team_id=slack_team_id)
+    elif event.get("type") == "tokens_revoked":
+        tokens = event.get("tokens") if isinstance(event.get("tokens"), dict) else {}
+        bots = [bot for bot in tokens.get("bot") or [] if isinstance(bot, str)]
+        if bots:
+            SlackWorkspaceRevoked.delay(slack_team_id=slack_team_id, bot_user_ids=bots)
+    return HttpResponse(status=200)
+
+
+@csrf_exempt
+def channel_slack_interact(request):
+    """views.py: Slack's interactivity address, which a press of a post's "Open in NewsBlur" button reaches. It is
+    verified as the events address is, answers 200 with an empty body, and does nothing else: no button acts yet.
+    """
+    if request.method != "POST" or not slack_api.available():
+        return HttpResponseNotFound()
+    if not slack_api.request_verified(
+        request.headers.get("X-Slack-Request-Timestamp"),
+        request.headers.get("X-Slack-Signature"),
+        request.body,
+    ):
+        return HttpResponse(status=401)
+    return HttpResponse(status=200)
 
 
 # ================
