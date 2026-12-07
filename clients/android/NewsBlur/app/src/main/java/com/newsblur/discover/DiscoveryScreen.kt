@@ -27,14 +27,24 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -66,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -76,9 +87,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.newsblur.R
 import com.newsblur.design.DescribePalette
 import com.newsblur.design.ReaderSheetPalette
+import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 
@@ -104,12 +117,17 @@ fun DiscoveryScreen(
                 .safeDrawingPadding()
                 .imePadding(),
         ) {
-            Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 6.dp, top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.contact_back)) }
                 Text(
                     stringResource(R.string.i18n_add_discover_sites),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -117,11 +135,15 @@ fun DiscoveryScreen(
                 IconButton(onClick = onQuickAdd) { Icon(Icons.Rounded.Add, stringResource(R.string.discover_quick_add)) }
             }
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 DiscoveryTab.entries.forEach { tab ->
                     val tabVisibility = remember { BringIntoViewRequester() }
+                    val selected = state.tab == tab
                     LaunchedEffect(state.tab) {
                         if (state.tab == tab) {
                             withFrameNanos { }
@@ -130,14 +152,37 @@ fun DiscoveryScreen(
                     }
                     FilterChip(
                         modifier = Modifier.bringIntoViewRequester(tabVisibility),
-                        selected = state.tab == tab,
+                        selected = selected,
                         onClick = { model.selectTab(tab) },
-                        label = { Text(tabTitle(tab)) },
+                        shape = CircleShape,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = tabIcon(tab),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        },
+                        label = {
+                            Text(
+                                tabTitle(tab),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                            )
+                        },
+                        border =
+                            FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = colors.border,
+                                selectedBorderColor = Color.Transparent,
+                                borderWidth = WindowLightSheetMetrics.hairlineBorder,
+                                selectedBorderWidth = 0.dp,
+                            ),
                         colors = chipColors(colors),
                     )
                 }
             }
-            HorizontalDivider(color = colors.border)
+            HorizontalDivider(thickness = WindowLightSheetMetrics.hairlineBorder, color = colors.separator)
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
             state.error?.let { Text(it, Modifier.padding(12.dp), color = colors.stale) }
             state.notice?.let { Text(it, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = colors.accent) }
@@ -396,10 +441,25 @@ internal fun DiscoveryInput(
 private fun chipColors(colors: ReaderSheetPalette.Colors) =
     FilterChipDefaults.filterChipColors(
         containerColor = colors.cardBackground,
-        labelColor = colors.textPrimary,
-        selectedContainerColor = colors.siteButton,
+        labelColor = colors.textSecondary,
+        iconColor = colors.textSecondary,
+        selectedContainerColor = colors.primaryAction,
         selectedLabelColor = Color.White,
+        selectedLeadingIconColor = Color.White,
     )
+
+private fun tabIcon(tab: DiscoveryTab): ImageVector =
+    when (tab) {
+        DiscoveryTab.SEARCH -> Icons.Rounded.Search
+        DiscoveryTab.DESCRIBE -> Icons.Rounded.AutoAwesome
+        DiscoveryTab.WEB -> Icons.Rounded.Language
+        DiscoveryTab.POPULAR -> Icons.Rounded.LocalFireDepartment
+        DiscoveryTab.YOUTUBE -> Icons.Rounded.SmartDisplay
+        DiscoveryTab.REDDIT -> Icons.Rounded.Forum
+        DiscoveryTab.NEWSLETTERS -> Icons.Rounded.Mail
+        DiscoveryTab.PODCASTS -> Icons.Rounded.Mic
+        DiscoveryTab.GOOGLE -> Icons.Rounded.Newspaper
+    }
 
 @Composable
 private fun WebFeedForm(
