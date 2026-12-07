@@ -439,9 +439,12 @@ import SwiftUI
 
     @objc(presentFromController:) static func present(from controller: UIViewController) {
         let deletion = AccountDeletionController()
-        deletion.modalPresentationStyle = .formSheet
-        deletion.preferredContentSize = CGSize(width: 520, height: 560)
+        deletion.modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .phone ? .pageSheet : .formSheet
+        deletion.preferredContentSize = CGSize(width: 520, height: 520)
         deletion.isModalInPresentation = true
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            WindowLightSheetHelper.configureMediumSheet(deletion.sheetPresentationController)
+        }
         controller.present(deletion, animated: true)
     }
 
@@ -535,7 +538,7 @@ private struct AccountDeletionView: View {
                                     else { Image("google-signin").resizable().frame(width: 22, height: 22) }
                                     Text(provider == "apple" ? NBLocalization.text("Verify with Apple") : NBLocalization.text("Verify with Google")).fontWeight(.semibold)
                                     Spacer()
-                                }.padding(16).background(DiscoverColors.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+                                }.padding(16).windowLightCard(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
                             }.buttonStyle(.plain).disabled(authentication.busy)
                         }
                         if authentication.busy { ProgressView("Verifying your identity…") }
