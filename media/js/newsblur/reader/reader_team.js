@@ -32,6 +32,9 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.folder_view = null;
     if (_.isNumber(this.options.folder_id) && !_.isNaN(this.options.folder_id)) {
         this.folder_view = { folder_id: this.options.folder_id, from: 'reader' };
+        // reader_team.js: opened with site_id, the dialog shows that site's own notifications inside the folder
+        // holding it (make_site_rule_settings).
+        if (_.isNumber(this.options.site_id)) this.folder_view.site_id = this.options.site_id;
     }
     this.pending = {};
     this.site_panel = null;
@@ -52,6 +55,16 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.notify = { listing: null, checkup: null, loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null };
     this.notify_view = { layout: NEWSBLUR.team_notifications.layout(NEWSBLUR.Preferences), detail: null };
     this.notify_test = null;
+    // reader_team.js: the rule editor in a folder's settings (make_folder_notify_group). notify_estimates is the
+    // estimate each place shows, notify_made_optional what a rule this page made optional said about who had made it
+    // required, rule_drafts a "Chosen teammates" picked with nobody chosen yet (saved once someone is), and
+    // rule_error_row the row a place's refusal shows under.
+    this.notify_estimates = {};
+    this.notify_made_optional = {};
+    this.rule_drafts = {};
+    this.rule_error_row = {};
+    // reader_team.js: opened with notify, a folder's or site's settings start at the Notifications group.
+    this.scroll_to_notify = !!this.options.notify;
     this.runner();
 };
 
@@ -1060,6 +1073,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.animate_sections($('.NB-tab.NB-active', this.$modal));
             this.focus_name_prompt();
             if (this.team && this.active_tab == 'folders') this.load_folders();
+            if (this.team && this.active_tab == 'folders') this.load_notifications();
             if (this.team && this.active_tab == 'coverage') this.load_coverage();
             if (this.team && this.active_tab == 'notifications') this.load_notifications();
             // reader_team.js: opened on the Activity tab, as the notice after a team mark as read opens it
@@ -1892,6 +1906,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     $.make('div', gettext('Folder')),
                     $.make('div', gettext('Who gets it')),
                     $.make('div', gettext('Assigned')),
+                    $.make('div', gettext('Notifications')),
                     $.make('div', { className: 'NB-team-folders-head-sites' }, gettext('Sites')),
                     $.make('div')
                 ])
@@ -2028,9 +2043,35 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             ]),
             $.make('div', { className: 'NB-team-folder-gets' }, gets),
             $.make('div', { className: 'NB-team-folder-assigned' }, assigned),
+            this.make_folder_notify_cell(folder),
             $.make('div', { className: 'NB-team-folder-sites' },
                 interpolate(ngettext('%(count)s site', '%(count)s sites', folder.sites.length), { count: folder.sites.length }, true)),
             $.make('div', { className: 'NB-team-folder-open', 'aria-hidden': 'true' }, [this.make_glyph('caret')])
+        ]);
+    },
+
+    // reader_team.js: what a folder's team notifications send, in a few words: its own rule's, "Same as" the folder
+    // whose rule covers it, or nothing. Pressing it opens the folder's settings at the Notifications group
+    // (open_folder_row).
+    make_folder_notify_cell: function (folder) {
+        if (!this.notify.listing || folder.id === null) return $.make('div', { className: 'NB-team-folder-notify' });
+        var rules = NEWSBLUR.team_notifications;
+        var place = this.folder_place(folder);
+        var rule = this.place_rule(place);
+        var above = !rule && this.place_rule_above(place);
+        var words = null;
+        if (rule) {
+            words = { off: gettext('Off'), every: gettext('Every new story'), focus: gettext('Only Focus stories') }[rule.trigger];
+        } else if (above) {
+            words = interpolate(gettext('Same as %(folder)s'), { folder: rules.place_name(above.place, this.notify_top_title()) }, true);
+        }
+        if (!words) return $.make('div', { className: 'NB-team-folder-notify' });
+        return $.make('div', {
+            className: 'NB-team-folder-notify' + (rule ? '' : ' NB-team-folder-notify-same') + (rule && rule.trigger == 'off' ? ' NB-team-folder-notify-off' : ''),
+            'data-tip': rules.rule_sentences(rule || above, _.bind(this.notify_names, this)).join(' ')
+        }, [
+            this.make_glyph(rules.trigger_glyph(rule || above)),
+            this.make_text('NB-team-folder-gets-text', words)
         ]);
     },
 
@@ -2039,6 +2080,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // ======================
 
     make_folder_settings: function (folder) {
+        var view = this.folder_view;
+        var site = view && view.site_id && _.find(folder.sites, function (each) { return each.feed_id === view.site_id; });
+        if (site && folder.id !== null) return this.make_site_rule_settings(folder, site);
         var controls = NEWSBLUR.ReaderTeam.folder_controls(this.folders.listing, folder, this.team.status);
         return [
             this.make_folder_crumbs(folder),
@@ -2049,6 +2093,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.make_folder_read_mode_group(folder, controls),
                 this.make_folder_reading_group(folder),
                 this.make_folder_assignees_group(folder, controls),
+                folder.id !== null && this.make_folder_notify_group(this.folder_place(folder)),
                 this.make_folder_sites_group(folder, controls),
                 controls.delete && this.make_folder_delete_group(folder)
             ]))
@@ -2077,8 +2122,84 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             ]),
             $.make('span', { className: 'NB-team-crumb-sub' }).text(where),
             this.folder_view && this.folder_view.from == 'coverage' && this.make_link_button('NB-team-crumb-return NB-team-coverage-back',
-                gettext('Back to Coverage')).attr('data-focus', 'coverage-back')
+                gettext('Back to Coverage')).attr('data-focus', 'coverage-back'),
+            this.folder_view && this.folder_view.from == 'notifications' && this.make_link_button('NB-team-crumb-return NB-team-notify-back',
+                gettext('Back to Notifications')).attr('data-focus', 'notify-back')
         ]);
+    },
+
+    // reader_team.js: one site's own team notifications, a level inside its folder's settings (design 7.1, "A single
+    // site's rule"), under the breadcrumb "Folders › Courts › Courthouse Wire West". The folder's name goes back to
+    // its settings, as Esc does (close_site_rule).
+    make_site_rule_settings: function (folder, site) {
+        return [
+            $.make('div', { className: 'NB-team-crumbs NB-team-site-crumbs' }, _.compact([
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-crumb-link NB-team-folders-back',
+                    'data-focus': 'folders-back',
+                    'aria-label': gettext('Back to all team folders')
+                }, [this.make_glyph('back'), gettext('Folders')]),
+                $.make('span', { className: 'NB-team-crumb-sep', 'aria-hidden': 'true' }, '›'),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-crumb-link NB-team-site-crumb-folder',
+                    'data-focus': 'site-crumb-folder',
+                    'aria-label': interpolate(gettext('Back to the settings of %(folder)s'), { folder: folder.title }, true)
+                }, [this.make_folder_icon(folder, folder.icon), this.make_text('NB-team-crumb-title', folder.title)]),
+                $.make('span', { className: 'NB-team-crumb-sep', 'aria-hidden': 'true' }, '›'),
+                $.make('span', { className: 'NB-team-crumb-current' }, _.compact([
+                    $.favicon_el(site.feed_id, {
+                        image_class: 'NB-team-notify-crumb-favicon',
+                        emoji_class: 'NB-team-notify-crumb-favicon NB-feed-emoji',
+                        colored_class: 'NB-team-notify-crumb-favicon NB-feed-icon-colored'
+                    }),
+                    this.make_text('NB-team-crumb-title', site.feed_title).attr('title', site.feed_title)
+                ])),
+                this.folder_view && this.folder_view.from == 'notifications' && this.make_link_button('NB-team-crumb-return NB-team-notify-back',
+                    gettext('Back to Notifications')).attr('data-focus', 'notify-back')
+            ])),
+            $.make('div', { className: 'NB-team-drill-body' }, [this.make_folder_notify_group(this.site_place(folder, site))])
+        ];
+    },
+
+    // reader_team.js: a site in more than one team folder the viewer sees: its own rule replaces the rules of each
+    // (contract section 8, the nearest rule wins).
+    make_rule_site_note: function (place) {
+        var folders = this.place_folders(place);
+        if (folders.length < 2) return null;
+        var titles = _.pluck(folders, 'title');
+        var message = folders.length == 2 ?
+            gettext('%(site)s is in %(folder)s and %(other)s. A rule here replaces both folders\' rules for it.') :
+            gettext('%(site)s is in %(folders)s. A rule here replaces the rules of all those folders for it.');
+        return $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet NB-team-notify-site-note' }, [
+            this.make_glyph('team'),
+            $.make('span', this.make_sentence(message, { site: place.title, folder: titles[0], other: titles[1], folders: this.list_names(titles) }, ['site']))
+        ]);
+    },
+
+    open_site_rule: function (feed_id) {
+        if (!this.folder_view) return;
+        this.close_folder_panels();
+        this.folder_view.site_id = feed_id;
+        this.folder_view.site_scroll = $('.NB-tab.NB-active', this.$modal).scrollTop();
+        this.scroll_to = 0;
+        this.focus_after_render = 'site-crumb-folder';
+        this.render();
+        this.load_notifications();
+    },
+
+    // reader_team.js: back from a site's own notifications to its folder's settings, where they were left, the
+    // keyboard on the site's bell.
+    close_site_rule: function () {
+        var view = this.folder_view;
+        if (!view || !view.site_id) return;
+        var feed_id = view.site_id;
+        this.close_folder_panels();
+        delete view.site_id;
+        this.scroll_to = view.site_scroll || 0;
+        this.focus_after_render = 'site-bell:' + feed_id;
+        this.render();
     },
 
     // reader_team.js: a member sees a folder's settings as they are, with who looks after them, and nothing to
@@ -2091,7 +2212,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ' ',
                 this.make_sentence(ngettext('%(managers)s looks after this folder and can change it. You can still collapse it, change how you view it and train on top of it.',
                     '%(managers)s look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.',
-                    managers.length), { managers: this.list_names(managers) }, ['managers'])
+                    managers.length), { managers: this.list_names(managers) }, ['managers']),
+                ' ',
+                // reader_team.js: anyone who gets a folder sets its team notifications (apps/team/notify_edits.py),
+                // so the Notifications group below is theirs to change too.
+                $.make('span', gettext('You can also set its notifications.'))
             ])
         ]);
     },
@@ -2465,6 +2590,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 $.make('span', { dir: 'auto' }).text(interpolate(gettext('Also in %(folder)s'), { folder: this.list_names(_.pluck(others, 'title')) }, true))
             ]),
             frequency && $.make('span', { className: 'NB-team-site-meta' }, frequency),
+            folder.id !== null && this.make_site_rule_mark(site),
+            folder.id !== null && this.make_site_rule_bell(site),
             controls.sites && $.make('button', {
                 type: 'button',
                 className: 'NB-team-site-button NB-team-site-move',
@@ -2496,6 +2623,30 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             panel && $.make('div', { className: 'NB-team-site-panel NB-team-appear' }, [panel]),
             !panel && this.errors[key] && $.make('div', { className: 'NB-team-site-panel' }, [this.make_error(key)])
         ]);
+    },
+
+    // reader_team.js: a site with a team notification rule of its own says what it sends in a few words, and every
+    // site's bell opens its own notifications (open_site_rule), for anyone who gets the folder.
+    make_site_rule_mark: function (site) {
+        var rule = this.notify.listing && NEWSBLUR.team_notifications.rule_for_place(this.notify_rules(), 'site', site.feed_id);
+        if (!rule) return null;
+        var words = { off: gettext('Off'), every: gettext('Every story'), focus: gettext('Focus only') }[rule.trigger] || gettext('Off');
+        return $.make('span', {
+            className: 'NB-team-notify-site-mark' + (rule.trigger == 'off' ? ' NB-team-notify-site-mark-off' : ''),
+            'data-tip': NEWSBLUR.team_notifications.rule_sentences(rule, _.bind(this.notify_names, this)).join(' ')
+        }, [this.make_glyph(NEWSBLUR.team_notifications.trigger_glyph(rule)), $.make('span', words)]);
+    },
+
+    make_site_rule_bell: function (site) {
+        var own = !!(this.notify.listing && NEWSBLUR.team_notifications.rule_for_place(this.notify_rules(), 'site', site.feed_id));
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-site-button NB-team-notify-site-bell' + (own ? ' NB-active' : ''),
+            'data-feed-id': site.feed_id,
+            'data-focus': 'site-bell:' + site.feed_id,
+            'data-tip': gettext('Notifications for this site'),
+            'aria-label': interpolate(gettext('Notifications for %(site)s'), { site: site.feed_title }, true)
+        }, [this.make_glyph('bell')]);
     },
 
     make_site_remove_confirm: function (folder, site, others, key) {
@@ -2578,6 +2729,670 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
+    // ============================
+    // = Folders: notifications   =
+    // ============================
+
+    // reader_team.js: a place a team notification rule is on (contract section 8): a team folder, or one of its sites
+    // opened from that folder's settings. key names the place in control keys, what is out, refusals and estimates.
+    folder_place: function (folder) {
+        return { kind: 'folder', folder_id: folder.id, key: 'folder:' + folder.id, folder: folder, title: folder.title };
+    },
+
+    site_place: function (folder, site) {
+        return { kind: 'site', feed_id: site.feed_id, key: 'site:' + site.feed_id, folder: folder, site: site, title: site.feed_title };
+    },
+
+    notify_rules: function () {
+        return (this.notify.listing && this.notify.listing.rules) || [];
+    },
+
+    // reader_team.js: the folders holding a folder, nearest first, from the folder listing.
+    folder_ancestors: function (folder) {
+        var ids = [];
+        var parent = folder.parent_id === null ? null : this.listed_folder(folder.parent_id);
+        while (parent) {
+            ids.push(parent.id);
+            parent = parent.parent_id === null ? null : this.listed_folder(parent.parent_id);
+        }
+        return ids;
+    },
+
+    // reader_team.js: the rule a place has of its own, and the rule covering it when it has none: for a folder the
+    // nearest folder above it with a rule, for a site the folder its settings were opened from or the nearest above.
+    place_rule: function (place) {
+        return NEWSBLUR.team_notifications.rule_for_place(this.notify_rules(), place.kind, place.kind == 'site' ? place.feed_id : place.folder_id);
+    },
+
+    place_rule_above: function (place) {
+        var holders = this.folder_ancestors(place.folder);
+        if (place.kind == 'site') holders = [place.folder.id].concat(holders);
+        return NEWSBLUR.team_notifications.nearest_rule(this.notify_rules(), holders);
+    },
+
+    // reader_team.js: the rule as the editor draws it: the saved one with the change that is out laid over it, none
+    // while its removal is out, and with "Chosen teammates" picked and nobody chosen yet, chosen with nobody.
+    shown_place_rule: function (place) {
+        var rule = this.place_rule(place);
+        var pending = this.pending['rule:' + place.key];
+        if (pending && pending.removing) return null;
+        if (pending) rule = _.extend({}, rule || NEWSBLUR.team_notifications.RULE_DEFAULTS, pending);
+        if (rule && this.rule_drafts[place.key] == 'chosen' && rule.audience != 'chosen') {
+            rule = _.extend({}, rule, { audience: 'chosen', user_ids: [] });
+        }
+        return rule;
+    },
+
+    // reader_team.js: the folders a place is in that the viewer gets: a folder itself, or each team folder holding a
+    // site (its also_in), for who gets it and who is assigned to it.
+    place_folders: function (place) {
+        if (place.kind == 'folder') return [place.folder];
+        return [place.folder].concat(_.compact(_.map(place.site.also_in || [], this.listed_folder, this)));
+    },
+
+    place_people: function (place) {
+        var folders = this.place_folders(place);
+        return _.filter(this.folders.listing.members, function (member) {
+            return _.any(folders, function (folder) { return NEWSBLUR.ReaderTeam.sees(folder.effective_audience, member.user_id); });
+        });
+    },
+
+    place_assignees: function (place) {
+        return _.uniq(_.flatten(_.pluck(this.place_folders(place), 'assignees')));
+    },
+
+    // reader_team.js: the Notifications group of a folder's settings, or of one of its sites (design 2, 7.1), the
+    // same for everyone who gets the place: anyone who gets it makes, changes and removes its rule, a required one too
+    // (apps/team/notify_edits.py). Who made and changed it first, then Notify, and once it sends something, who gets
+    // it, how, whether teammates can turn it off, how often and who it reaches. Each change saves as it is made
+    // (save_place_rule).
+    make_folder_notify_group: function (place) {
+        var site = place.kind == 'site';
+        var title = site ? gettext('Notifications for this site') : gettext('Notifications');
+        var rows;
+        if (!this.notify.listing) {
+            rows = [this.notify.error ? this.make_notify_error(this.notify.error) :
+                $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })])];
+        } else {
+            var rules = NEWSBLUR.team_notifications;
+            var saved = this.place_rule(place);
+            var rule = this.shown_place_rule(place);
+            var above = this.place_rule_above(place);
+            var sends = !!rule && (rule.trigger == 'every' || rule.trigger == 'focus');
+            rows = [
+                saved && this.make_rule_provenance(saved),
+                this.make_rule_trigger_row(place, rule, above)
+            ];
+            if (sends) {
+                rows = rows.concat([
+                    this.make_rule_audience_row(place, rule),
+                    this.make_rule_how_row(place, rule),
+                    this.make_rule_required_row(place, rule),
+                    this.make_rule_frequency_row(place, rule),
+                    saved && this.make_rule_reach_row(place, saved)
+                ]);
+            }
+            if (saved) rows.push(this.make_rule_foot(place, saved, above));
+        }
+        return $.make('div', { className: 'NB-preference-group NB-team-notify-group', 'data-place': place.key }, [
+            $.make('div', { className: 'NB-preference-group-title' }, title),
+            $.make('div', { className: 'NB-preference-group-rows' }, _.compact(rows))
+        ]);
+    },
+
+    // reader_team.js: who made the rule, who last changed it and who made it required, then that anyone can change it
+    // and the way to the Activity log, where every change is (common/team_notifications.js provenance).
+    make_rule_provenance: function (rule) {
+        var lines = NEWSBLUR.team_notifications.provenance(rule, new Date(), this.notify_formats(), this.notify_made_optional[rule.rule_id]);
+        var people = _.uniq(_.compact(_.map([rule.set_by, rule.changed_by, rule.required && rule.required_by], function (person) {
+            return person && person.user_id;
+        })));
+        var text = [];
+        _.each(lines, function (line) {
+            text.push($.make('span', this.make_sentence(line.message, line.values, ['username'])), ' ');
+        }, this);
+        return $.make('div', { className: 'NB-team-notify-provenance' }, [
+            people.length ? this.make_faces(people, 3, true) : this.make_glyph('bell'),
+            $.make('span', { className: 'NB-team-notify-provenance-text' }, text.concat([
+                $.make('span', gettext('Anyone on the team can change it.')),
+                ' ',
+                this.make_link_button('NB-team-notify-activity', gettext('See the Activity log')).attr('data-focus', 'notify-activity')
+            ]))
+        ]);
+    },
+
+    // reader_team.js: option cards whose chosen one is marked as they are drawn, each carrying attribute with its
+    // value for the click handler. A caption with a second line is [name, line]. Captions hold folder names and
+    // usernames, so they go in as text.
+    make_rule_cards: function (options, attribute, value, class_name) {
+        return this.make_field_cards(_.map(options, function (option) {
+            var data = {};
+            data[attribute] = option.value;
+            data['aria-checked'] = option.value == value ? 'true' : 'false';
+            var lines = _.isArray(option.caption) ? option.caption : [option.caption];
+            var caption = _.compact([
+                $.make('span', { className: 'NB-team-notify-card-name', dir: 'auto' }).text(lines[0]),
+                lines[1] && $.make('span', { className: 'NB-team-notify-card-sub', dir: 'auto' }).text(lines[1])
+            ]);
+            return { data: data, caption: caption, art: option.art, tip: option.tip, class_name: option.value == value ? 'NB-active' : '' };
+        }), class_name);
+    },
+
+    // reader_team.js: the refusal of a place's last change, under the row whose control made it.
+    make_rule_error: function (place, row) {
+        if (this.rule_error_row[place.key] != row || this.confirming == 'rule_remove:' + place.key) return null;
+        return this.make_error('rule:' + place.key);
+    },
+
+    rule_busy_class: function (place) {
+        return this.busy['rule:' + place.key] ? ' NB-busy' : '';
+    },
+
+    // reader_team.js: Notify, as picture cards. A folder nothing above covers has Off and the two that send; a folder
+    // inside a covered one, and a site, start with "Same as", whose second line says what that rule sends. "Same as",
+    // and Off with nothing above, mean no rule of its own (trigger_pick).
+    make_rule_trigger_row: function (place, rule, above) {
+        var rules = NEWSBLUR.team_notifications;
+        var site = place.kind == 'site';
+        var names = _.bind(this.notify_names, this);
+        var above_name = above ? rules.place_name(above.place, this.notify_top_title()) : '';
+        var words = { off: gettext('Off'), every: gettext('Every new story'), focus: gettext('Only Focus stories') };
+        var options = {
+            same: {
+                value: 'same',
+                caption: [site ? gettext('Same as the folder') : interpolate(gettext('Same as %(folder)s'), { folder: above_name }, true),
+                    above ? words[above.trigger] : gettext('No team notifications')],
+                art: 'notify-same',
+                tip: above ? rules.rule_sentences(above, names).join(' ') : gettext('No team notifications for this site')
+            },
+            off: {
+                value: 'off',
+                caption: site ? gettext('Off for this site') : above ? gettext('Off in this folder') : gettext('Off'),
+                art: 'notify-off',
+                tip: !above ? (site ? gettext('No team notifications for this site') : gettext('No team notifications for this folder')) :
+                    site ? interpolate(gettext('Quiets the rule of %(folder)s for this site only'), { folder: above_name }, true) :
+                    interpolate(gettext('Quiets the rule of %(folder)s for this folder'), { folder: above_name }, true)
+            },
+            every: { value: 'every', caption: words.every, art: 'notify-every', tip: gettext('Every story the team\'s training doesn\'t hide') },
+            focus: { value: 'focus', caption: words.focus, art: 'notify-focus', tip: gettext('Stories the team\'s training puts in Focus, every story of a site the team likes included') }
+        };
+        var values = rules.trigger_values(place.kind, !!above);
+        var shown = rules.shown_trigger(rule, place.kind, !!above);
+        var $cards = this.make_rule_cards(_.map(values, function (value) { return options[value]; }), 'data-rule-trigger', shown,
+            'NB-team-notify-trigger-cards' + (values.length == 4 ? ' NB-team-notify-cards-four' : '') + this.rule_busy_class(place));
+        var note = null;
+        if (rule && rule.trigger == 'off') {
+            note = rules.rule_sentences(_.extend({}, rule, { place: { kind: place.kind } }), names)[0];
+        } else if (!rule && above) {
+            note = [interpolate(site ? gettext('The rule of %(folder)s covers this site.') : gettext('The rule of %(folder)s covers this folder.'), { folder: above_name }, true)]
+                .concat(rules.rule_sentences(above, names)).join(' ');
+        }
+        var confirming = this.confirming == 'rule_remove:' + place.key && this.rule_remove_from == 'cards';
+        return this.make_row('NB-team-notify-trigger-row', gettext('Notify'), site ?
+            this.make_sentence(gettext('When %(site)s has a new story.'), { site: place.title }) :
+            this.make_sentence(gettext('When a new story arrives in %(folder)s or the folders inside it.'), { folder: place.title }), _.compact([
+            $cards,
+            rule && this.make_rule_estimate(place, rule),
+            note && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet', dir: 'auto' }).text(note),
+            !rule && !above && !site && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, this.make_sentence(
+                gettext('No team notifications for %(folder)s yet. Pick which stories send them, and who gets them comes next. Anyone on the team can set them.'),
+                { folder: place.title }, ['folder'])),
+            site && this.make_rule_site_note(place),
+            confirming && this.make_rule_remove_confirm(place, this.place_rule(place), above),
+            this.make_rule_error(place, 'trigger')
+        ]));
+    },
+
+    // reader_team.js: about how many notifications a day the trigger and "how often" shown would send each teammate
+    // (want_rule_estimate asks for it). While it is asked for, the line keeps its place: the last answer dimmed, or a
+    // line saying it is being counted. An answer that never came, as from a server without the estimate, shows
+    // nothing.
+    make_rule_estimate: function (place, rule) {
+        if (rule.trigger != 'every' && rule.trigger != 'focus') return null;
+        var estimate = this.notify_estimates[place.key];
+        var wanted = this.rule_estimate_key(rule);
+        if (estimate && !estimate.loading && estimate.key == wanted && !estimate.answer) return null;
+        var answer = estimate && estimate.answer;
+        var current = !!answer && estimate.key == wanted && !estimate.loading;
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var fmt = {
+            number: function (value, decimals) {
+                try {
+                    return new Intl.NumberFormat(language, { maximumFractionDigits: decimals }).format(value);
+                } catch (e) {
+                    return String(value);
+                }
+            },
+            list: _.bind(this.list_names, this)
+        };
+        var lines = answer ? NEWSBLUR.team_notifications.estimate_sentences(answer, estimate.trigger, fmt) : [];
+        return $.make('div', { className: 'NB-team-notify-volume' + (current ? '' : ' NB-team-notify-volume-waiting'), 'aria-live': 'polite' }, [
+            this.make_glyph('clock'),
+            $.make('span', { dir: 'auto' }).text(lines.length ? lines.join(' ') : gettext('Counting the stories of the last 30 days...'))
+        ]);
+    },
+
+    rule_estimate_key: function (rule) {
+        return rule.trigger + ':' + (rule.frequency || 'immediately');
+    },
+
+    // reader_team.js: Who gets them: everyone who gets the place, the teammates assigned to it, or chosen teammates,
+    // with a chip for each who gets the place. "Chosen teammates" is saved once someone is chosen.
+    make_rule_audience_row: function (place, rule) {
+        var site = place.kind == 'site';
+        var people = this.place_people(place);
+        var assignees = this.place_assignees(place);
+        var busy = !!this.busy['rule:' + place.key];
+        var count = interpolate(ngettext('%(count)s teammate', '%(count)s teammates', people.length), { count: people.length }, true);
+        var assigned_names = this.list_names(this.member_names(assignees));
+        var $cards = this.make_rule_cards([
+            {
+                value: 'everyone',
+                caption: [site ? gettext('Everyone who gets this site') : gettext('Everyone who gets this folder'), count],
+                art: 'team-gets-everyone',
+                tip: site ? gettext('Everyone who gets this site, and anyone who gets it later') : gettext('Everyone who gets this folder, and anyone who gets it later')
+            },
+            {
+                value: 'assigned',
+                caption: [gettext('Assigned teammates'), assigned_names || gettext('No one is assigned yet')],
+                art: 'who-assigned',
+                tip: gettext('Whoever is assigned, as the assignments change')
+            },
+            { value: 'chosen', caption: gettext('Chosen teammates'), art: 'team-gets-chosen', tip: gettext('Only the teammates picked here') }
+        ], 'data-rule-audience', rule.audience, 'NB-team-notify-audience-cards' + this.rule_busy_class(place));
+        var chosen = rule.audience == 'chosen';
+        var nobody = chosen && !(rule.user_ids || []).length;
+        return this.make_row('NB-team-notify-who-row', gettext('Who gets them'), site ?
+            this.make_sentence(gettext('Only teammates who get %(site)s can get its notifications.'), { site: place.title }) :
+            this.make_sentence(gettext('Only teammates who get %(folder)s can get its notifications.'), { folder: place.title }), _.compact([
+            $cards,
+            chosen && $.make('div', { className: 'NB-pref-chips NB-team-person-chips NB-team-appear' + (busy ? ' NB-busy' : '') }, _.map(people, function (member) {
+                return this.make_person_chip('notify', place.folder, member, _.contains(rule.user_ids || [], member.user_id), busy);
+            }, this)),
+            nobody && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, gettext('Nothing changes until you choose someone.')),
+            this.make_rule_error(place, 'audience')
+        ]));
+    },
+
+    // reader_team.js: How: phone, browser and email, each a chip. Each teammate gets them on their own.
+    make_rule_how_row: function (place, rule) {
+        var rules = NEWSBLUR.team_notifications;
+        var busy = !!this.busy['rule:' + place.key];
+        var any = _.any(rules.CHANNELS, function (channel) { return rule[channel]; });
+        return this.make_row('NB-team-notify-how-row', gettext('How'),
+            gettext('Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don\'t want.'), _.compact([
+            $.make('div', { className: 'NB-pref-chips NB-team-notify-channel-chips' + (busy ? ' NB-busy' : '') }, _.map(rules.CHANNELS, function (channel) {
+                var id = 'NB-team-notify-channel-' + place.key.replace(':', '-') + '-' + channel;
+                return $.make('div', { className: 'NB-pref-chip NB-team-notify-channel-chip' }, [
+                    $.make('input', {
+                        type: 'checkbox',
+                        id: id,
+                        className: 'NB-team-notify-channel-input',
+                        checked: !!rule[channel],
+                        disabled: busy,
+                        'data-channel': channel,
+                        'data-focus': 'notify-channel-chip:' + channel
+                    }),
+                    $.make('label', { 'for': id }, [this.make_glyph(channel), rules.channel_name(channel)])
+                ]);
+            }, this)),
+            !any && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, gettext('Nothing is sent until a way to send them is chosen.')),
+            rule.email && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, [
+                this.make_glyph('email'),
+                $.make('span', gettext('Email counts toward each teammate\'s 20 notification emails a day.'))
+            ]),
+            this.make_rule_error(place, 'channels')
+        ]));
+    },
+
+    // reader_team.js: whether teammates can turn the rule off for themselves. Anyone can make it required, and anyone
+    // can make a required rule optional again; everyone sees who did (make_rule_provenance, Activity).
+    make_rule_required_row: function (place, rule) {
+        var $cards = this.make_rule_cards([
+            { value: 'optional', caption: gettext('Yes, it\'s up to each of them'), art: 'rule-optional', tip: gettext('Each teammate can turn it off, or turn off Phone, Browser or Email') },
+            { value: 'required', caption: gettext('No, everyone gets them'), art: 'rule-required', tip: gettext('On for everyone it reaches') }
+        ], 'data-rule-required', rule.required ? 'required' : 'optional', 'NB-team-notify-required-cards' + this.rule_busy_class(place));
+        return this.make_row('NB-team-notify-required-row', gettext('Can teammates turn them off?'), null, _.compact([
+            $cards,
+            rule.required && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, [
+                this.make_glyph('lock'),
+                $.make('span', [
+                    gettext('Anyone on the team can make it optional again. Everyone sees who did.'),
+                    ' ',
+                    gettext('A teammate can still block NewsBlur in their phone\'s settings, and the checkup shows it if they do.')
+                ])
+            ]),
+            this.make_rule_error(place, 'required')
+        ]));
+    },
+
+    // reader_team.js: how often, the five choices and the sentence of a person's own notifications
+    // (views/feed_notification_view.js frequency_options and frequency_note), for each teammate.
+    make_rule_frequency_row: function (place, rule) {
+        var view = NEWSBLUR.Views.FeedNotificationView;
+        var frequency = rule.frequency || 'immediately';
+        var busy = !!this.busy['rule:' + place.key];
+        var note = view.frequency_note(frequency);
+        return this.make_row('NB-team-notify-frequency-row', gettext('How often'), gettext('For each teammate.'), _.compact([
+            $.make('div', { className: 'NB-team-segmented NB-team-notify-frequency', role: 'group', 'aria-label': gettext('How often') }, _.map(view.frequency_options(), function (option) {
+                return $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-notify-frequency-choice' + (option.value == frequency ? ' NB-active' : ''),
+                    'data-value': option.value,
+                    'data-focus': 'notify-frequency:' + option.value,
+                    'aria-pressed': option.value == frequency ? 'true' : 'false',
+                    disabled: busy
+                }, option.label);
+            })),
+            note && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, note),
+            this.make_rule_error(place, 'frequency')
+        ]));
+    },
+
+    // reader_team.js: who the rule reaches, from the checkup the dialog reads with the listing (load_notifications):
+    // "Reaching 5 of 6 teammates.", a line for each it can't reach and why, and in grey each teammate's own choice on
+    // it, which is never a problem. "Open the checkup" opens the Notifications tab with this rule's column lit.
+    make_rule_reach_row: function (place, rule) {
+        var rules = NEWSBLUR.team_notifications;
+        var reach = rules.rule_reach(this.notify.checkup, rule.rule_id, this.notify_formats());
+        if (!reach) return null;
+        var short = reach.failing.length > 0;
+        var viewer_id = NEWSBLUR.Globals.user_id;
+        var names = _.bind(this.list_names, this);
+        return this.make_row('NB-team-notify-reach-row', gettext('Reach'), null, [
+            $.make('div', { className: 'NB-team-notify-reach' + (short ? ' NB-team-notify-reach-short' : '') }, _.compact([
+                $.make('div', { className: 'NB-team-notify-reach-title' }, [
+                    this.make_glyph(short ? 'warning' : 'check'),
+                    $.make('span').text(rules.reach_sentence(reach)),
+                    this.make_link_button('NB-team-notify-open-checkup', gettext('Open the checkup')).attr({ 'data-rule-id': rule.rule_id, 'data-focus': 'notify-open-checkup' })
+                ]),
+                short && $.make('ul', { className: 'NB-team-notify-reach-list' }, _.map(reach.failing, function (failing) {
+                    var own = failing.person.user_id === viewer_id;
+                    return $.make('li', [
+                        this.make_face(this.notify_member(failing.person), true),
+                        $.make('span', [
+                            $.make('span', this.make_sentence(own ? gettext('You won\'t get them.') : gettext('%(username)s won\'t get them.'),
+                                { username: failing.person.username }, ['username'])),
+                            ' ',
+                            $.make('span').text(failing.reasons.join(' '))
+                        ])
+                    ]);
+                }, this)),
+                reach.choices.length && $.make('div', { className: 'NB-team-notify-reach-choices NB-team-notify-quiet' }, _.flatten(_.map(reach.choices, function (choice, i) {
+                    var sentence = rules.choice_sentence(choice, names);
+                    return (i ? [' '] : []).concat([$.make('span', this.make_sentence(sentence.message, sentence.values, ['username']))]);
+                }, this), true))
+            ]))
+        ]);
+    },
+
+    // reader_team.js: removing the rule, at the foot of the group, asked in place first.
+    make_rule_foot: function (place, rule, above) {
+        var confirming = this.confirming == 'rule_remove:' + place.key && this.rule_remove_from == 'foot';
+        return $.make('div', { className: 'NB-team-notify-foot' }, _.compact([
+            confirming ? this.make_rule_remove_confirm(place, rule, above) :
+                this.make_link_button('NB-team-notify-remove-link', [this.make_glyph('x'), gettext('Remove these team notifications')]).attr('data-focus', 'notify-remove'),
+            !confirming && this.make_rule_error(place, 'remove')
+        ]));
+    },
+
+    // reader_team.js: the question before a rule is removed: how many teammates stop getting it, as the checkup
+    // counts them, and that everyone's own notifications stay. An Off rule sends nothing, so removing it brings back
+    // the rule above it, or changes nothing.
+    make_rule_remove_confirm: function (place, rule, above) {
+        if (!rule) return null;
+        var rules = NEWSBLUR.team_notifications;
+        var above_name = above ? rules.place_name(above.place, this.notify_top_title()) : '';
+        var question = this.make_sentence(place.kind == 'site' ? gettext('Remove the team notifications for %(site)s for everyone?') :
+            gettext('Remove the team notifications for %(folder)s for everyone?'), { site: place.title, folder: place.title }, ['site', 'folder']);
+        var sentences = [];
+        if (rule.trigger == 'off') {
+            sentences.push(above ? interpolate(gettext('The rule of %(folder)s covers it again.'), { folder: above_name }, true) :
+                gettext('It sends nothing now, so nothing changes for anyone.'));
+        } else {
+            var reach = rules.rule_reach(this.notify.checkup, rule.rule_id, null);
+            sentences.push(reach ? interpolate(ngettext('%(count)s teammate stops getting them. Everyone\'s own notifications stay as they are.',
+                '%(count)s teammates stop getting them. Everyone\'s own notifications stay as they are.', reach.count), { count: reach.count }, true) :
+                gettext('Everyone it reaches stops getting them. Everyone\'s own notifications stay as they are.'));
+            if (above) sentences.push(interpolate(gettext('The rule of %(folder)s covers it again.'), { folder: above_name }, true));
+        }
+        return this.make_confirm([
+            $.make('div', question),
+            this.make_text('NB-team-confirm-detail', sentences.join(' '))
+        ], 'NB-team-notify-remove-confirm', gettext('Remove'), 'rule:' + place.key, { 'data-focus': 'notify-remove-confirm' });
+    },
+
+    // reader_team.js: the place whose rule the Folders tab shows now, or null.
+    open_rule_place: function () {
+        if (this.active_tab != 'folders' || !this.folder_view || !this.folders.listing) return null;
+        var folder = this.listed_folder(this.folder_view.folder_id);
+        if (!folder || folder.id === null) return null;
+        var site = this.folder_view.site_id && _.find(folder.sites, function (each) { return each.feed_id === this.folder_view.site_id; }, this);
+        return site ? this.site_place(folder, site) : this.folder_place(folder);
+    },
+
+    // reader_team.js: picking a Notify card (common/team_notifications.js trigger_pick): it saves the trigger, removes
+    // the rule, or asks first when removing would lose a teammate's choice, its chosen teammates or its being
+    // required.
+    pick_rule_trigger: function (place, value) {
+        var key = 'rule:' + place.key;
+        if (this.busy[key]) return;
+        var pick = NEWSBLUR.team_notifications.trigger_pick(this.place_rule(place), value, place.kind, !!this.place_rule_above(place), this.notify.checkup);
+        if (pick.action == 'save') {
+            this.save_place_rule(place, pick.fields, 'trigger');
+        } else if (pick.action == 'remove') {
+            this.remove_place_rule(place, 'trigger');
+        } else if (pick.action == 'confirm') {
+            this.confirming = 'rule_remove:' + place.key;
+            this.rule_remove_from = 'cards';
+            delete this.errors[key];
+            this.focus_after_render = 'notify-remove-confirm';
+            this.render();
+        }
+    },
+
+    // reader_team.js: everyone and assigned save at once. Chosen waits, chips showing, until someone is chosen.
+    pick_rule_audience: function (place, value) {
+        var rule = this.place_rule(place);
+        if (!rule || this.busy['rule:' + place.key]) return;
+        delete this.errors['rule:' + place.key];
+        if (value == 'chosen') {
+            if (rule.audience != 'chosen') this.rule_drafts[place.key] = 'chosen';
+            this.render();
+            return;
+        }
+        delete this.rule_drafts[place.key];
+        if (rule.audience == value) {
+            this.render();
+            return;
+        }
+        this.save_place_rule(place, { audience: value }, 'audience');
+    },
+
+    // reader_team.js: a chip of "Chosen teammates". The first one chosen saves the chosen audience with them; the last
+    // one cleared is refused here, since the server refuses chosen with nobody (rule_people).
+    toggle_rule_person: function (place, user_id) {
+        var key = 'rule:' + place.key;
+        var saved = this.place_rule(place);
+        var rule = this.shown_place_rule(place);
+        if (!saved || !rule || rule.audience != 'chosen' || this.busy[key]) return;
+        var current = rule.user_ids || [];
+        var user_ids = _.contains(current, user_id) ? _.without(current, user_id) : _.sortBy(current.concat([user_id]), _.identity);
+        if (!user_ids.length) {
+            if (saved.audience == 'chosen') {
+                this.errors[key] = gettext('Keep at least one teammate chosen, or pick who gets them another way.');
+                this.rule_error_row[place.key] = 'audience';
+                this.set_status('error');
+            }
+            this.render();
+            return;
+        }
+        this.save_place_rule(place, saved.audience == 'chosen' ? { user_ids: user_ids } : { audience: 'chosen', user_ids: user_ids }, 'audience');
+    },
+
+    toggle_rule_channel: function (place, channel) {
+        var rule = this.place_rule(place);
+        if (!rule) return;
+        var fields = {};
+        fields[channel] = !rule[channel];
+        this.save_place_rule(place, fields, 'channels');
+    },
+
+    pick_rule_required: function (place, value) {
+        var rule = this.place_rule(place);
+        var required = value == 'required';
+        if (!rule || rule.required == required) return;
+        this.save_place_rule(place, { required: required }, 'required');
+    },
+
+    pick_rule_frequency: function (place, value) {
+        var rule = this.place_rule(place);
+        if (!rule || (rule.frequency || 'immediately') == value) return;
+        this.save_place_rule(place, { frequency: value }, 'frequency');
+    },
+
+    // reader_team.js: one change to a place's rule (apps/team/views.py notification_rule), sending the place and only
+    // the fields changed (common/team_notifications.js rule_params). The control shows the change at once; a refusal
+    // puts back what was saved, with the server's words under the row that sent it. The answer is the Notifications
+    // tab's listing, which the group draws from, and the checkup is read again for who the rule reaches.
+    save_place_rule: function (place, fields, row) {
+        var key = 'rule:' + place.key;
+        if (this.busy[key]) return;
+        var rule = this.place_rule(place);
+        var params = NEWSBLUR.team_notifications.rule_params(this.team.id, place, rule, fields);
+        if (!params) return;
+        // reader_team.js: the answer to making a rule optional no longer says who had made it required, so what it
+        // said is kept for the provenance line of this page (make_rule_provenance).
+        var made_optional = rule && rule.required && fields.required === false ?
+            { required_by: rule.required_by, required_date: rule.required_date } : null;
+        if (this.confirming == 'rule_remove:' + place.key) this.confirming = null;
+        this.pending[key] = _.extend({}, fields);
+        this.rule_error_row[place.key] = row;
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.notify_saves_out = (this.notify_saves_out || 0) + 1;
+        this.act(key, 'notifications/rule', _.omit(params, 'team_id'), {
+            success: function (response) {
+                delete this.pending[key];
+                this.notify_saves_out -= 1;
+                var rule_id = response.rule_id || (rule && rule.rule_id);
+                if (made_optional) this.notify_made_optional[rule_id] = made_optional;
+                if (fields.required === true) delete this.notify_made_optional[rule_id];
+                if (fields.user_ids) delete this.rule_drafts[place.key];
+                this.rule_saved(response);
+            },
+            failure: function () {
+                delete this.pending[key];
+                this.notify_saves_out -= 1;
+            }
+        });
+    },
+
+    // reader_team.js: removes a place's rule (apps/team/views.py notification_rule_delete), with its chosen teammates
+    // and everyone's choices on it. Nobody's own notifications change.
+    remove_place_rule: function (place, row) {
+        var key = 'rule:' + place.key;
+        var rule = this.place_rule(place);
+        if (!rule || this.busy[key]) return;
+        this.pending[key] = { removing: true };
+        this.rule_error_row[place.key] = row;
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.notify_saves_out = (this.notify_saves_out || 0) + 1;
+        this.act(key, 'notifications/rule/delete', { rule_id: rule.rule_id }, {
+            saved_message: gettext('Removed'),
+            success: function (response) {
+                delete this.pending[key];
+                this.notify_saves_out -= 1;
+                this.confirming = null;
+                delete this.notify_made_optional[rule.rule_id];
+                delete this.rule_drafts[place.key];
+                this.rule_saved(response);
+            },
+            failure: function () {
+                delete this.pending[key];
+                this.notify_saves_out -= 1;
+            }
+        });
+    },
+
+    // reader_team.js: after a rule changed or went: the listing it answered with, then the checkup read again.
+    rule_saved: function (response) {
+        this.take_notify_listing(response);
+        this.load_notifications();
+    },
+
+    // reader_team.js: asks for the estimate of the trigger and "how often" the open place shows, saved or not, once
+    // after each drawing (after_render). One request at a time for a place, and none again for what it already
+    // asked; an answer for what no longer shows draws, then the next drawing asks for what does. Off and "Same as"
+    // send nothing, so they ask nothing.
+    want_rule_estimate: function () {
+        var place = this.open_rule_place();
+        if (!place || !this.notify.listing || !this.model.fetch_team_notification_estimate) return;
+        var rule = this.shown_place_rule(place);
+        if (!rule || (rule.trigger != 'every' && rule.trigger != 'focus')) return;
+        var wanted = this.rule_estimate_key(rule);
+        var estimate = this.notify_estimates[place.key] = this.notify_estimates[place.key] || {};
+        if (estimate.loading || estimate.asked == wanted) return;
+        estimate.loading = true;
+        estimate.asked = wanted;
+        var params = { team_id: this.team.id, trigger: rule.trigger, frequency: rule.frequency || 'immediately' };
+        if (place.kind == 'site') params.feed_id = place.feed_id;
+        else params.folder_id = place.folder_id;
+        var answered = _.bind(function (answer) {
+            estimate.loading = false;
+            estimate.key = wanted;
+            estimate.trigger = params.trigger;
+            estimate.answer = answer && answer.code == 1 && _.isNumber(answer.per_day) ? answer : null;
+            if (!this.closed) this.render();
+        }, this);
+        this.model.fetch_team_notification_estimate(params, answered, function () { answered(null); });
+    },
+
+    // reader_team.js: "Open the checkup" in a rule's Reach: the Notifications tab by folder, where each rule is a
+    // column, with this rule's lit. The person's own choice of layout stays theirs (set_notify_layout).
+    open_rule_checkup: function (rule_id) {
+        this.notify_view.layout = 'folders';
+        this.notify_view.detail = null;
+        this.notify_view.lit_rule = rule_id;
+        this.switch_to_tab('notifications');
+    },
+
+    // reader_team.js: a rule in the Notifications tab's rules list opens its place's editor in the Folders tab: the
+    // folder's settings at the Notifications group, or a site's in the first team folder holding it the viewer sees.
+    // Stepping back returns to the Notifications tab.
+    open_rule_editor: function (folder_id, feed_id, folder_ids) {
+        if (feed_id) {
+            var listed = _.find(folder_ids || [], function (id) { return !!(this.folders.listing && this.listed_folder(id)); }, this);
+            folder_id = _.isUndefined(listed) ? (folder_ids || [])[0] : listed;
+        }
+        if (!_.isNumber(folder_id)) return;
+        this.notify_view.scroll = $('.NB-tab.NB-active', this.$modal).scrollTop();
+        this.active_tab = 'folders';
+        this.folder_notice = null;
+        this.scroll_to_notify = true;
+        this.open_folder(folder_id, 'notifications', 0, feed_id || null);
+        if (this.folders.stale || !this.folders.listing) this.load_folders();
+    },
+
+    open_rule_row: function ($row) {
+        var feed_id = parseInt($row.attr('data-feed-id'), 10);
+        if (feed_id) {
+            var folder_ids = _.map(_.compact(String($row.attr('data-folder-ids') || '').split(',')), function (id) { return parseInt(id, 10); });
+            this.open_rule_editor(null, feed_id, folder_ids);
+        } else {
+            this.open_rule_editor(parseInt($row.attr('data-folder-id'), 10));
+        }
+    },
+
+    back_to_notifications: function () {
+        this.close_folder_panels();
+        this.folder_view = null;
+        this.scroll_to_notify = false;
+        this.active_tab = 'notifications';
+        this.scroll_to = this.notify_view.scroll || 0;
+        this.render();
+        this.load_notifications();
+    },
+
     // =====================
     // = Folders: actions  =
     // =====================
@@ -2641,6 +3456,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var folder = this.listed_folder(view.folder_id);
         if (folder) {
             view.title = folder.title;
+            // reader_team.js: a site whose own notifications are open and that left the folder goes back to the
+            // folder's settings.
+            if (view.site_id && !_.any(folder.sites, function (site) { return site.feed_id === view.site_id; })) delete view.site_id;
             return;
         }
         this.close_folder_panels();
@@ -2658,10 +3476,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: a question or panel open in a folder's settings closes with them. The Members tab's own
     // questions (leave, remove:<user_id>) are left as they are.
     close_folder_panels: function () {
-        if (/^(audience|read_mode|folder_delete|remove:site):/.test(this.confirming || '')) this.confirming = null;
+        if (/^(audience|read_mode|folder_delete|remove:site|rule_remove):/.test(this.confirming || '')) this.confirming = null;
         this.audience_change = null;
         this.read_mode_change = null;
         this.site_panel = null;
+        this.rule_drafts = {};
         this.set_icon_panel(null);
     },
 
@@ -2675,18 +3494,22 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: a folder's settings open in the Folders tab. from is where they were opened from, which
     // stepping back returns to: "list" for the tab's own list, "reader" for the feed list's menus, "coverage" for
-    // the Coverage tab.
-    open_folder: function (folder_id, from, list_scroll) {
+    // the Coverage tab, "notifications" for the Notifications tab's rules. site_id opens one of its sites' own
+    // notifications (make_site_rule_settings). The notification rules are read again each time, for the
+    // Notifications group.
+    open_folder: function (folder_id, from, list_scroll, site_id) {
         this.close_folder_panels();
         this.new_folder_open = false;
         this.folder_notice = null;
         this.folder_view = { folder_id: folder_id, from: from || 'list' };
+        if (site_id) this.folder_view.site_id = site_id;
         var folder = this.listed_folder(folder_id);
         if (folder) this.folder_view.title = folder.title;
         if (this.folder_view.from == 'list') this.folder_list_scroll = list_scroll || 0;
         this.scroll_to = 0;
-        this.focus_after_render = 'folders-back';
+        this.focus_after_render = site_id ? 'site-crumb-folder' : 'folders-back';
         this.render();
+        this.load_notifications();
     },
 
     // reader_team.js: back to the list from a folder's settings, where the list was left, with the folder's row
@@ -2721,12 +3544,21 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             return;
         }
         if (this.active_tab == 'folders' && this.folder_view) {
+            // reader_team.js: a site's own notifications step back to its folder's settings first.
+            if (this.folder_view.site_id) {
+                this.close_site_rule();
+                return;
+            }
             if (this.folder_view.from == 'reader') {
                 this.close();
                 return;
             }
             if (this.folder_view.from == 'coverage') {
                 this.back_to_coverage();
+                return;
+            }
+            if (this.folder_view.from == 'notifications') {
+                this.back_to_notifications();
                 return;
             }
             this.show_folder_list();
@@ -3102,7 +3934,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var key = 'site:' + this.folder_key(folder) + ':' + feed_id;
         this.folder_act(key, 'remove_site', _.extend(this.folder_params(folder, 'folder_id'), { feed_id: feed_id }), {
             saved_message: gettext('Site removed'),
-            success: function () { this.confirming = null; }
+            success: function () {
+                this.confirming = null;
+                this.forget_unplaced_site_rules();
+            }
         });
     },
 
@@ -3112,14 +3947,36 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var data = _.extend({ feed_id: feed_id }, this.folder_params(folder, 'from_folder_id'), this.folder_params(to, 'to_folder_id'));
         this.folder_act(key, 'move_site', data, {
             saved_message: gettext('Site moved'),
-            success: function () { this.site_panel = null; }
+            success: function () {
+                this.site_panel = null;
+                this.forget_unplaced_site_rules();
+            }
         });
+    },
+
+    // reader_team.js: a site's own notification rule goes with it when it leaves the last team folder holding it
+    // (contract section 8, "A rule whose folder or site changes"). After the dialog's own change takes a site out of
+    // every folder the viewer gets, its rule leaves the page at once, and the rules are read again.
+    forget_unplaced_site_rules: function () {
+        var listing = this.notify.listing;
+        if (!listing || !this.folders.listing) return;
+        var placed = {};
+        _.each(this.folders.listing.folders, function (each) {
+            _.each(each.sites, function (site) { placed[site.feed_id] = true; });
+        });
+        var kept = _.filter(listing.rules, function (rule) { return rule.place.kind != 'site' || placed[rule.place.feed_id]; });
+        if (kept.length == listing.rules.length) return;
+        this.notify.listing = _.extend({}, listing, { rules: kept });
+        // reader_team.js: a read of the rules already out may still list it.
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.load_notifications();
     },
 
     delete_folder: function (folder) {
         this.folder_act('folder_delete:' + folder.id, 'delete', { folder_id: folder.id }, {
             saved_message: gettext('Folder deleted'),
             success: function () {
+                this.forget_unplaced_site_rules();
                 this.confirming = null;
                 var view = this.folder_view;
                 this.folder_view = null;
@@ -3137,6 +3994,18 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (this.active_tab == 'coverage') this.setup_coverage_grid($tab);
         if (this.active_tab == 'notifications') this.show_notify_opened($tab);
         if (this.active_tab != 'folders') return;
+        this.want_rule_estimate();
+        if (this.scroll_to_notify && this.folder_view && this.notify.listing) {
+            // reader_team.js: opened with notify, from the Notifications tab's rules or from what a folder's
+            // notifications send in the list, the settings land on the Notifications group, under the breadcrumb
+            // that stays at the top.
+            var $notify = $('.NB-team-notify-group', $tab);
+            if ($notify.length) {
+                this.scroll_to_notify = false;
+                var top = $('.NB-team-crumbs', $tab).outerHeight() || 0;
+                $tab.scrollTop(Math.max(0, $notify.position().top + $tab.scrollTop() - top - 12));
+            }
+        }
         if (this.scroll_to_assigned) {
             // reader_team.js: the callout's links land on who is assigned, under the breadcrumb that stays at the top.
             this.scroll_to_assigned = false;
@@ -4330,9 +5199,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_notify_callout: function (listed, checkup, columns) {
         var rules = NEWSBLUR.team_notifications;
         if (!listed.length) {
+            // reader_team.js: the way to set them is a folder's settings, so the line leads to the Folders tab.
             return $.make('div', { className: 'NB-team-notify-none', role: 'status' }, [
                 this.make_glyph('bell'),
-                $.make('span', gettext('No team notifications are set up yet. Anyone on the team sets them up in a folder\'s settings, in the Folders tab.'))
+                $.make('span', [
+                    $.make('span', gettext('No team notifications are set up yet. Anyone on the team can set them for a folder in its settings.')),
+                    ' ',
+                    this.make_link_button('NB-team-notify-choose-folder', gettext('Choose a folder')).attr('data-focus', 'notify-choose-folder')
+                ])
             ]);
         }
         if (this.notify.paused) {
@@ -4428,8 +5302,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var rules = NEWSBLUR.team_notifications;
         var top = this.notify_top_title();
         var names = _.bind(this.notify_names, this);
+        var lit = this.notify_view.lit_rule;
         var head = $.make('tr', [$.make('th', { className: 'NB-team-matrix-who' })].concat(_.map(columns, function (rule) {
-            return $.make('th', { 'data-rule-id': rule.rule_id, scope: 'col' }, [
+            return $.make('th', { 'data-rule-id': rule.rule_id, scope: 'col', className: rule.rule_id === lit ? 'NB-team-notify-lit' : '' }, [
                 $.make('span', { className: 'NB-team-matrix-folder NB-team-notify-matrix-place', 'data-tip': rules.rule_sentences(rule, names).join(' ') }, [
                     this.make_glyph(rules.trigger_glyph(rule)),
                     this.make_text('NB-team-matrix-folder-title', rules.place_name(rule.place, top))
@@ -4707,9 +5582,22 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return this.make_group(gettext('Rules'), [
             $.make('div', { className: 'NB-team-notify-rules' }, _.map(listed, function (rule) {
                 var site = rule.place.kind == 'site';
-                var attributes = { className: 'NB-team-notify-rule-row', 'data-rule-id': rule.rule_id };
-                if (site) attributes['data-feed-id'] = rule.place.feed_id;
-                else attributes['data-folder-id'] = rule.place.folder_id;
+                // reader_team.js: a row opens its place's rule editor (open_rule_editor), as a folder row opens its
+                // settings.
+                var attributes = {
+                    className: 'NB-team-notify-rule-row',
+                    'data-rule-id': rule.rule_id,
+                    role: 'button',
+                    tabindex: '0',
+                    'data-focus': 'notify-rule-row:' + rule.rule_id,
+                    'aria-label': interpolate(gettext('Change the team notifications for %(place)s'), { place: rules.place_name(rule.place, top) }, true)
+                };
+                if (site) {
+                    attributes['data-feed-id'] = rule.place.feed_id;
+                    attributes['data-folder-ids'] = (rule.place.folder_ids || []).join(',');
+                } else {
+                    attributes['data-folder-id'] = rule.place.folder_id;
+                }
                 var provenance = _.map(rules.provenance(rule, now, fmt), function (line) {
                     return $.make('span', this.make_sentence(line.message, line.values, ['username']));
                 }, this);
@@ -5031,6 +5919,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: what was just opened in the tab comes into view.
     show_notify_opened: function ($tab) {
+        // reader_team.js: a rule's column, lit once when its Reach opened the checkup (open_rule_checkup), comes
+        // into view once the checkup draws it.
+        if (this.notify_view.lit_rule) {
+            var $lit = $('.NB-team-notify-matrix th.NB-team-notify-lit', $tab);
+            if ($lit.length) {
+                this.notify_view.lit_rule = null;
+                if ($lit[0].scrollIntoView) $lit[0].scrollIntoView({ block: 'nearest', inline: 'center' });
+            }
+        }
         if (!this.scroll_notify_to) return;
         var $opened = $(this.scroll_notify_to, $tab);
         this.scroll_notify_to = null;
@@ -5275,6 +6172,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-notify-test-send', function () { this.send_notify_test(); });
         on('.NB-team-notify-test-cancel, .NB-team-notify-test-done', function () { this.close_notify_test(); });
         on('.NB-team-notify-limits-defaults', function () { this.reset_notify_limits(); });
+        on('.NB-team-notify-choose-folder', function () { this.switch_to_tab('folders'); });
+        on('.NB-team-notify-rule-row', function ($row) { this.open_rule_row($row); });
+        // reader_team.js: a rule row is a button: Enter or Space opens its editor.
+        this.$modal.on('keydown', '.NB-team-notify-rule-row', function (e) {
+            if (e.which == 13 || e.which == 32) {
+                e.preventDefault();
+                self.open_rule_row($(this));
+            }
+        });
         this.$modal.on('change', '.NB-team-notify-test-chip', function () {
             var test = self.notify_test;
             if (!test) return;
@@ -6000,6 +6906,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.show_active_tab();
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
         if (name == 'folders' && this.folders.stale) this.load_folders();
+        // reader_team.js: the Folders list says what each folder's team notifications send, from their rules.
+        if (name == 'folders' && !this.notify.listing) this.load_notifications();
         // reader_team.js: Coverage is read again whenever it is shown, so what teammates read since it was last
         // drawn is in it.
         if (name == 'coverage') this.load_coverage();
@@ -6224,7 +7132,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             this.load_folders();
         });
-        on('.NB-team-folder-row', function ($row) { this.open_folder_row($row); });
+        on('.NB-team-folder-row', function ($row, e) { this.open_folder_row($row, $(e.target).closest('.NB-team-folder-notify').length > 0); });
         on('.NB-team-folders-back', function () { this.show_folder_list(); });
         on('.NB-team-new-folder', function () {
             this.new_folder_open = true;
@@ -6310,6 +7218,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-folder-delete-confirm', function () {
             if (folder()) this.delete_folder(folder());
         });
+        this.bind_rule_events(on);
 
         this.$modal.on('change', '.NB-team-folder-parent', function () {
             var value = $(this).val();
@@ -6380,8 +7289,52 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
-    open_folder_row: function ($row) {
+    // reader_team.js: the rule editor's controls (make_folder_notify_group), on the place whose settings are open.
+    bind_rule_events: function (on) {
+        var self = this;
+        var place = _.bind(this.open_rule_place, this);
+        on('.NB-team-notify-trigger-cards .NB-pref-field-card', function ($card) {
+            if (place()) this.pick_rule_trigger(place(), $card.attr('data-rule-trigger'));
+        });
+        on('.NB-team-notify-audience-cards .NB-pref-field-card', function ($card) {
+            if (place()) this.pick_rule_audience(place(), $card.attr('data-rule-audience'));
+        });
+        on('.NB-team-notify-required-cards .NB-pref-field-card', function ($card) {
+            if (place()) this.pick_rule_required(place(), $card.attr('data-rule-required'));
+        });
+        on('.NB-team-notify-frequency-choice', function ($button) {
+            if (place()) this.pick_rule_frequency(place(), $button.attr('data-value'));
+        });
+        on('.NB-team-notify-remove-link', function () {
+            if (!place()) return;
+            this.confirming = 'rule_remove:' + place().key;
+            this.rule_remove_from = 'foot';
+            this.focus_after_render = 'notify-remove-confirm';
+            this.render();
+        });
+        on('.NB-team-notify-remove-confirm', function () {
+            if (place()) this.remove_place_rule(place(), this.rule_remove_from == 'cards' ? 'trigger' : 'remove');
+        });
+        on('.NB-team-notify-activity', function () { this.switch_to_tab('activity'); });
+        on('.NB-team-notify-open-checkup', function ($button) {
+            this.open_rule_checkup(parseInt($button.attr('data-rule-id'), 10));
+        });
+        on('.NB-team-notify-site-bell', function ($button) { this.open_site_rule(parseInt($button.attr('data-feed-id'), 10)); });
+        on('.NB-team-site-crumb-folder', function () { this.close_site_rule(); });
+        on('.NB-team-notify-back', function () { this.back_to_notifications(); });
+        this.$modal.on('change', '.NB-team-notify-channel-input', function () {
+            if (place()) self.toggle_rule_channel(place(), $(this).attr('data-channel'));
+        });
+        this.$modal.on('change', '.NB-team-chip-notify', function () {
+            if (place()) self.toggle_rule_person(place(), parseInt($(this).attr('data-user-id'), 10));
+        });
+    },
+
+    // reader_team.js: a folder row opens its settings; pressed on what its notifications send, they open at the
+    // Notifications group.
+    open_folder_row: function ($row, to_notify) {
         var key = $row.attr('data-folder-key');
+        this.scroll_to_notify = !!to_notify;
         this.open_folder(key == 'root' ? null : parseInt(key, 10), 'list', $('.NB-tab.NB-active', this.$modal).scrollTop());
     },
 

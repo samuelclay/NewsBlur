@@ -133,6 +133,29 @@ NEWSBLUR.PreferencesArt = (function () {
             return (edits ? P('M' + x + ' 42L60 31', 'aline') : '') + head(x, 50, edits ? 'aa' : 'al', 1.05);
         }).join('');
     };
+    // A team notification rule's drawings, as media/prototypes/team-notifications/prototype-art.js drew them. A bell
+    // centered on x, its top at y: a dome flaring to a lip, and the clapper under it.
+    var bell = function (x, y, c, s) {
+        s = s || 1;
+        var p = function (dx, dy) { return (x + dx * s) + ' ' + (y + dy * s); };
+        return P('M' + p(-5, 9) + 'C' + p(-5, 3) + ' ' + p(-4.4, 0) + ' ' + p(0, 0) + 'C' + p(4.4, 0) + ' ' + p(5, 3) + ' ' + p(5, 9) +
+            'L' + p(6.6, 11) + 'L' + p(-6.6, 11) + 'Z', c) + C(x, y + 12.6 * s, 1.7 * s, c);
+    };
+    // A small lock: a body and a shackle.
+    var lock = function (x, y, c) {
+        return R(x - 5, y, 10, 8, c, 2) + '<path d="M' + (x - 3) + ' ' + y + 'v-2.4a3 3 0 0 1 6 0v2.4" class="astrokeonly"/>';
+    };
+    // One story row: a dot (Focus green, or plain), a title, and the bell it rings at the end of the row.
+    var notify_story = function (y, dot, title_w, rings) {
+        return C(12, y + 2, 2.4, dot) + B(19, y, title_w, rings ? 'ab' : 'al') + B(19, y + 7, title_w * 0.7, 'al', 3) +
+            (rings ? bell(106, y - 3.5, 'aa', 0.68) : C(106, y + 2.6, 1.6, 'al'));
+    };
+    // Three teammates, each over their own switch: on where on is true, and locked on for everyone when locked.
+    var rule_switches = function (on, locked) {
+        return page() + _.map([24, 60, 96], function (x, i) {
+            return head(x, 14, 'ak') + R(x - 11, 42, 22, 12, on[i] ? 'ag' : 'al', 6) + C(on[i] ? x + 5 : x - 5, 48, 4.4, 'aw');
+        }).join('') + (locked ? C(104, 62, 9, 'ap') + lock(104, 60, 'ab') : '');
+    };
 
     var art = {
 
@@ -282,7 +305,39 @@ NEWSBLUR.PreferencesArt = (function () {
 
         // Who edits the team's folders: everyone on the team, or the owner and managers.
         'team-folders-everyone': function () { return folder_editors(null); },
-        'team-folders-managers': function () { return folder_editors([0, 1]); }
+        'team-folders-managers': function () { return folder_editors([0, 1]); },
+
+        // A team notification rule (reader_team.js make_folder_notify_group). Off: the stories still come in, and
+        // nothing rings. Every new story: each one rings. Only Focus stories: the green ones ring, the rest come in
+        // quietly. Same as the folder it's in: the outer folder's rule, carried down.
+        'notify-off': function () {
+            return page() + notify_story(10, 'al', 56) + notify_story(28, 'al', 64) + notify_story(46, 'al', 50) +
+                C(96, 50, 14, 'ap') + bell(96, 39, 'ak', 1.2) + P('M85 38l22 24', 'astrokewide');
+        },
+        'notify-every': function () {
+            return page() + notify_story(8, 'ak', 56, true) + notify_story(24, 'ak', 66, true) + notify_story(40, 'ak', 48, true) + notify_story(56, 'ak', 60, true);
+        },
+        'notify-focus': function () {
+            return page() + notify_story(8, 'ag', 56, true) + notify_story(24, 'al', 66) + notify_story(40, 'ag', 48, true) + notify_story(56, 'al', 60);
+        },
+        'notify-same': function () {
+            return page() + R(8, 7, 26, 4, 'ak', 1) + R(8, 9, 40, 16, 'as', 3) + bell(28, 11, 'aa', 0.75) +
+                P('M18 27v14h10', 'aline') + R(30, 34, 82, 34, 'as', 4) + B(38, 42, 40, 'ab') + B(38, 52, 52, 'al', 3) + bell(100, 38, 'aa', 0.75);
+        },
+
+        // Who gets a rule's notifications: the assigned teammates, each with the check Coverage gives an assignment.
+        // The heads sit where team_row puts them, so the three cards line up.
+        'who-assigned': function () {
+            return page() + _.map([16, 38, 60, 82, 104], function (x, i) {
+                var on = i == 1 || i == 3;
+                return head(x, 25, on ? 'aa' : 'al', 1.15) +
+                    (on ? C(x + 8, 22, 4.6, 'ap') + C(x + 8, 22, 3.8, 'ag') + P('M' + (x + 6.2) + ' 22l1.3 1.4l2.4-2.7', 'astroke') : '');
+            }).join('');
+        },
+
+        // Whether teammates can turn a rule off: each with their own switch, or every switch locked on.
+        'rule-optional': function () { return rule_switches([true, false, true], false); },
+        'rule-required': function () { return rule_switches([true, true, true], true); }
 
     };
 

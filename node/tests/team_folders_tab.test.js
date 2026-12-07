@@ -67,6 +67,9 @@ function dialog_fixture(options) {
     const dialog = Object.assign(Object.create(context.NEWSBLUR.ReaderTeam.prototype), {
         team: Object.assign({ id: 1, name: 'Harbor Dispatch', status: 'active', role: options.role || 'owner' }, options.team),
         folders: { listing: listing(options.changes), loading: false, again: false, error: null, stale: false },
+        // team_folders_tab.test.js: a folder's settings read the team's notification rules for their Notifications
+        // group each time they open (reader_team.js open_folder), which these tests leave unanswered.
+        notify: { listing: null, checkup: null, loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null },
         folder_view: null,
         active_tab: 'folders',
         busy: {},
@@ -83,6 +86,8 @@ function dialog_fixture(options) {
             fetch_team_folders: (team_id, success, failure) => reads.push({ success, failure }),
             fetch_team: (success, failure) => team_reads.push({ success, failure }),
             team_action: (action, params, answered, refused) => team_sent.push({ action, params: plain(params), answered, refused }),
+            fetch_team_notifications: () => {},
+            fetch_team_notifications_checkup: () => {},
         },
     });
     return {

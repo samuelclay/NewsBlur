@@ -94,6 +94,9 @@ jobs:
       - name: Test the team dialog's Notifications tab
         run: node --test node/tests/team_notifications.test.js
 
+      - name: Test the team dialog's notification rule editor
+        run: node --test node/tests/team_rule_editor.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

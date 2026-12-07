@@ -3130,6 +3130,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // assetmodel.js: about how many notifications a day a rule would send each teammate, for the rule editor
+    // (apps/team/views.py notification_estimate), with the place, trigger and frequency the editor shows. Not retried:
+    // the editor asks again only when what it shows changes (reader_team.js want_rule_estimate).
+    fetch_team_notification_estimate: function (params, callback, error_callback) {
+        this.make_request('/team/notifications/estimate', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
     // assetmodel.js: what came of a test notification this person sent teammates (apps/team/views.py
     // notification_test), read again as its results come in (reader_team.js load_notify_test).
     fetch_team_notification_test: function (team_id, test_id, callback, error_callback) {

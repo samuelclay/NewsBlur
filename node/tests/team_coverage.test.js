@@ -420,6 +420,9 @@ function coverage_dialog(options) {
         folders: { listing: options.listing === undefined ? folder_listing() : options.listing, loading: false, again: false, error: null, stale: !!options.stale },
         coverage: { data: coverage_answer(answer => { if (options.role == 'member') answer.can_edit = false; }), loading: false, again: false, error: null, pending_days: null },
         coverage_view: { layout: 'grid', view: 'folder', picker: null, person_picker: null, grid_scroll: 0, scroll: 0, refused: null },
+        // team_coverage.test.js: a folder's settings opened from Coverage read the team's notification rules
+        // (reader_team.js open_folder), which these tests leave unanswered.
+        notify: { listing: null, checkup: null, loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null },
         folder_view: null,
         active_tab: 'coverage',
         busy: {}, errors: {}, drafts: {}, pending: {}, activity: {}, confirming: null,
@@ -431,6 +434,8 @@ function coverage_dialog(options) {
             team_action: (action, params, answered, refused) => sent.push({ action, params: plain(params), answered, refused }),
             fetch_team_coverage: (team_id, success, failure) => coverage_reads.push({ success, failure }),
             fetch_team_folders: (team_id, success, failure) => folder_reads.push({ success, failure }),
+            fetch_team_notifications: () => {},
+            fetch_team_notifications_checkup: () => {},
         },
     });
     return { context, dialog, sent, coverage_reads, folder_reads, renders: () => renders, rules: context.NEWSBLUR.team_coverage };

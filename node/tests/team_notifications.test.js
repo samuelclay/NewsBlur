@@ -495,3 +495,62 @@ test('"Not received" shows once a push has gone 2 minutes unanswered from when i
     assert.equal(line('phone', { outcome: 'pending' }, 121).words, 'Not received.');
     assert.equal(line('phone', {}, 121, false).words, 'Not received.');
 });
+
+test('a rule says who made it, who changed it last and who made it required, and never names an account deleted since', () => {
+    const rules = rules_only();
+    const fmt = { day: () => 'November 28', time: () => '9:14 AM' };
+    const now = new Date('2026-12-07T18:00:00Z');
+    const said = lines => plain(lines.map(line => [line.message, line.values.username || null]));
+    const rule = listing().rules[1];
+
+    assert.deepEqual(said(rules.provenance(Object.assign({}, rule, {
+        set_date: '2026-11-28T17:20:00Z', changed_by: { user_id: 25, username: 'priya' }, changed_date: '2026-12-07T17:14:00Z',
+        required_by: null, required_date: '2026-11-28T17:20:00Z',
+    }), now, fmt)), [
+        ['Set by %(username)s on %(date)s.', 'maya'],
+        ['Changed by %(username)s today at %(time)s.', 'priya'],
+        ['Required by %(username)s on %(date)s.', 'a former teammate'],
+    ]);
+});
+
+test('what a rule change sends: the place, only the fields changed, a new rule\'s trigger, and chosen teammates only with Chosen and never none', () => {
+    const rules = rules_only();
+    const courts = { kind: 'folder', folder_id: 3 };
+    const saved = listing().rules[0];
+
+    assert.deepEqual(plain(rules.rule_params(1, courts, saved, { email: true })), { team_id: 1, folder_id: 3, email: true });
+    // A place with no rule is made by what it sends, so nothing else can make it.
+    assert.equal(rules.rule_params(1, { kind: 'site', feed_id: 74 }, null, { frequency: 'hour_1' }), null);
+    assert.deepEqual(plain(rules.rule_params(1, { kind: 'site', feed_id: 74 }, null, { trigger: 'focus' })), { team_id: 1, feed_id: 74, trigger: 'focus' });
+    // Teammates go only with Chosen, and Chosen never goes with nobody.
+    assert.deepEqual(plain(rules.rule_params(1, courts, saved, { audience: 'everyone', user_ids: [25] })), { team_id: 1, folder_id: 3, audience: 'everyone' });
+    assert.equal(rules.rule_params(1, courts, saved, { audience: 'chosen', user_ids: [] }), null);
+});
+
+test('the estimate says a day\'s notifications in whole sentences: one, none, about so many, and what keeps it down without naming a ceiling', () => {
+    const rules = rules_only();
+    const fmt = { number: (value, decimals) => value.toFixed(decimals), list: names => names.join(' and ') };
+    const say = (answer, trigger) => plain(rules.estimate_sentences(Object.assign({ days: 30, site_count: 3, sites: [], liked_sites: [], limited_by: [] }, answer), trigger || 'every', fmt));
+
+    // 0.96 shows as 1.0, which reads as one.
+    assert.deepEqual(say({ per_day: 0.96 }), ['1.0 notification a day for each teammate, going by the stories of the last 30 days.']);
+    assert.deepEqual(say({ per_day: 0 }), ['None of the stories of the last 30 days would have sent a notification.']);
+    assert.deepEqual(say({ per_day: 14.4, approximate: true, limited_by: [{ limit: 'notify_hourly_limit', value: 10 }] }), [
+        'About 14 notifications a day for each teammate, going by the stories of the last 30 days.',
+        'The team\'s limit of 10 notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.',
+    ]);
+    assert.deepEqual(say({ per_day: 2, liked_sites: [{ feed_id: 69, feed_title: 'Balloon Juice' }], liked_site_count: 1 }, 'focus').slice(1),
+        ['Every story from Balloon Juice is in Focus, since the team likes the whole site.']);
+    assert.deepEqual(say({ site_count: 0, per_day: 0 }), ['No site here would send these notifications now.']);
+});
+
+test('who a rule reaches counts a teammate who turned it off as reached, notes a channel dropped, and fails only where nothing would arrive', () => {
+    const rules = rules_only();
+    const reach = rules.rule_reach(checkup(), 1, null);
+
+    // Courts: noor turned it off, priya dropped phone and her browser has nothing, the rest have nothing set up.
+    assert.deepEqual([reach.count, reach.reaching], [5, 1]);
+    assert.deepEqual(plain(reach.failing.map(failing => failing.person.username)), ['maya', 'devon', 'priya', 'jordan']);
+    assert.deepEqual(plain(reach.choices.map(choice => [choice.person.username, choice.off, choice.channels])), [['priya', false, ['phone']], ['noor', true, []]]);
+    assert.equal(rules.reach_sentence(reach), 'Reaching 1 of 5 teammates.');
+});

@@ -4,7 +4,9 @@
 // glyph and colour of each cell, the sentence for every reason a phone, browser or email isn't working, who the
 // callout names, each rule in sentences with who set it, which limits are drawn, and how a test's results read. Kept
 // free of the DOM so node/tests/team_notifications.test.js can check it. Only someone on a team ever opens the tab,
-// so an account on no team runs none of this.
+// so an account on no team runs none of this. The rule editor in a folder's settings takes its rules from here too
+// (the second half of this file): which cards a place has, what a save sends, the estimate's sentences and who a
+// rule reaches.
 (function (root, factory) {
     var api = factory();
 
@@ -32,6 +34,9 @@
     var PLATFORM_CHANNELS = { ios: 'phone', mac: 'phone', android: 'phone', web: 'browser' };
     // Refusals that say the device's token or subscription will never work again (contract section 5).
     var GONE_REFUSALS = ['unregistered', 'invalid_token', 'expired'];
+    // What a new rule takes for the fields its first save leaves out (contract section 8, POST
+    // /team/notifications/rule), for the rule editor to draw a rule whose first save is still out.
+    var RULE_DEFAULTS = { trigger: 'off', audience: 'everyone', user_ids: [], phone: false, browser: false, email: false, frequency: 'immediately', required: false };
 
     function contains(list, value) {
         return (list || []).indexOf(value) != -1;
@@ -401,15 +406,22 @@
     // Who made the rule, who last changed it and who made it required, each a sentence with the person's name in
     // %(username)s (design 2, 7.1): "Set by devon on November 28. Changed by priya today at 9:14 AM." fmt words a day
     // and a time in the reader's own zone and language.
-    function provenance(rule, now, fmt) {
+    //
+    // A rule made optional no longer says who had required it (contract section 8, making it optional clears them),
+    // so the page that made it optional passes what the rule said before as made_optional, {required_by,
+    // required_date}, and says it: "Made optional by you just now. devon had made it required on November 28."
+    // Everyone else reads it in Activity. An account deleted since is never named.
+    function provenance(rule, now, fmt, made_optional) {
         var lines = [];
-        var add = function (person, value, today_message, day_message) {
+        var add = function (person, value, today_message, day_message, nameless) {
             var date = parse_date(value);
             if (!date) return;
+            var named = !!(person && person.username);
+            var today = same_day(date, now);
             lines.push({
-                message: same_day(date, now) ? today_message : day_message,
+                message: !named && nameless ? nameless[today ? 0 : 1] : today ? today_message : day_message,
                 values: {
-                    username: person && person.username ? person.username : gettext('a former teammate'),
+                    username: named ? person.username : gettext('a former teammate'),
                     date: fmt.day(date),
                     time: fmt.time(date)
                 }
@@ -419,8 +431,227 @@
         add(rule.changed_by, rule.changed_date, gettext('Changed by %(username)s today at %(time)s.'), gettext('Changed by %(username)s on %(date)s.'));
         if (rule.required) {
             add(rule.required_by, rule.required_date, gettext('Required by %(username)s today at %(time)s.'), gettext('Required by %(username)s on %(date)s.'));
+        } else if (made_optional) {
+            lines.push({ message: gettext('Made optional by you just now.'), values: {} });
+            add(made_optional.required_by, made_optional.required_date,
+                gettext('%(username)s had made it required today at %(time)s.'), gettext('%(username)s had made it required on %(date)s.'),
+                [gettext('It had been made required today at %(time)s.'), gettext('It had been made required on %(date)s.')]);
         }
         return lines;
+    }
+
+    // ===================
+    // = The rule editor =
+    // ===================
+
+    // The rule a place has of its own: a folder's by its id, a site's by its feed id.
+    function rule_for_place(rules, kind, id) {
+        var found = null;
+        (rules || []).forEach(function (rule) {
+            if (found || !rule.place || rule.place.kind != kind) return;
+            if (kind == 'site' ? rule.place.feed_id === id : rule.place.folder_id === id) found = rule;
+        });
+        return found;
+    }
+
+    // The rule that covers a place with none of its own: the rule of the nearest folder holding it, an off one too,
+    // since the nearest rule wins (contract section 8). folder_ids are the folders holding it, nearest first.
+    function nearest_rule(rules, folder_ids) {
+        for (var i = 0; i < (folder_ids || []).length; i++) {
+            var rule = rule_for_place(rules, 'folder', folder_ids[i]);
+            if (rule) return rule;
+        }
+        return null;
+    }
+
+    // The Notify cards of a place (design 2, 7.1): a folder nothing above covers has Off, every new story and only
+    // Focus stories. A folder inside a covered one, and a site, start with "Same as", then their own Off.
+    function trigger_values(kind, above) {
+        return kind == 'site' || above ? ['same', 'off', 'every', 'focus'] : ['off', 'every', 'focus'];
+    }
+
+    // The card a place shows: its own rule's, else "Same as" where it has one, else Off.
+    function shown_trigger(rule, kind, above) {
+        if (rule) return rule.trigger;
+        return kind == 'site' || above ? 'same' : 'off';
+    }
+
+    // Whether removing a rule loses something its teammates would miss: it is required, it names chosen teammates,
+    // or someone made their own choice on it (the checkup shows a teammate who turned it off or dropped a channel,
+    // and the listing the reader's own choice).
+    function rule_has_choices(rule, checkup) {
+        if (rule.required || rule.choice) return true;
+        if (rule.audience == 'chosen' && (rule.user_ids || []).length) return true;
+        return ((checkup && checkup.people) || []).some(function (person) {
+            var cell = cell_of(person, rule);
+            return !!cell && (cell.cell == 'turned_off' || (cell.cell == 'reached' && (cell.dropped || []).length > 0));
+        });
+    }
+
+    // What picking a Notify card does. "Same as", and Off where nothing above covers a folder, mean the place keeps no
+    // rule of its own, so they remove the rule it has: at once, or after asking when the rule has something to lose.
+    // Any other card saves its trigger, which makes the rule when the place has none. The card already showing does
+    // nothing.
+    function trigger_pick(rule, value, kind, above, checkup) {
+        var removes = value == 'same' || (value == 'off' && kind != 'site' && !above);
+        if (removes) {
+            if (!rule) return { action: 'none' };
+            return { action: rule_has_choices(rule, checkup) ? 'confirm' : 'remove' };
+        }
+        if (rule && rule.trigger == value) return { action: 'none' };
+        return { action: 'save', fields: { trigger: value } };
+    }
+
+    // What a save sends (contract section 8, POST /team/notifications/rule): the place, and only the fields the person
+    // changed, so a teammate's change to another field made meanwhile stays. A place with no rule yet is made, which
+    // needs its trigger, so a change of anything else there sends nothing (null). Chosen teammates are sent only with
+    // the chosen audience, and never empty, which the server refuses.
+    function rule_params(team_id, place, rule, fields) {
+        var params = { team_id: team_id };
+        if (place.kind == 'site') params.feed_id = place.feed_id;
+        else params.folder_id = place.folder_id;
+        if (!rule && !fields.trigger) return null;
+        var audience = fields.audience || (rule ? rule.audience : 'everyone');
+        var sent = false;
+        Object.keys(fields).forEach(function (name) {
+            if (name == 'user_ids' && audience != 'chosen') return;
+            params[name] = fields[name];
+            sent = true;
+        });
+        if (audience == 'chosen' && (fields.audience == 'chosen' || fields.user_ids) && !(params.user_ids || []).length) return null;
+        return sent ? params : null;
+    }
+
+    // The teammates a rule is for, from the checkup: everyone it reaches or who turned it off. reaching counts them as
+    // W1's callout does (callout): only a reached cell whose every channel won't arrive is one it fails to reach, so a
+    // teammate who turned the rule or a channel off chose to and is never a failure. failing lists each it can't reach
+    // with the reasons, and choices each teammate's own choice on it, for the grey lines under the reach.
+    function rule_reach(checkup, rule_id, fmt) {
+        var column = null;
+        ((checkup && checkup.rules) || []).forEach(function (rule) {
+            if (rule.rule_id === rule_id) column = rule;
+        });
+        if (!column) return null;
+        var reach = { count: 0, reaching: 0, failing: [], choices: [] };
+        (checkup.people || []).forEach(function (person) {
+            var cell = cell_of(person, column);
+            if (!cell || (cell.cell != 'reached' && cell.cell != 'turned_off')) return;
+            reach.count += 1;
+            if (cell.cell == 'turned_off') {
+                reach.choices.push({ person: person, off: true, channels: [] });
+                reach.reaching += 1;
+                return;
+            }
+            if ((cell.dropped || []).length) reach.choices.push({ person: person, off: false, channels: cell.dropped.slice() });
+            if (cell.state != 'problem') {
+                reach.reaching += 1;
+                return;
+            }
+            var reasons = [];
+            CHANNELS.forEach(function (channel) {
+                var health = cell.channels && cell.channels[channel];
+                if (!health || health.state != 'problem') return;
+                var sentence = reason_sentence(channel, health, fmt);
+                if (!contains(reasons, sentence)) reasons.push(sentence);
+            });
+            reach.failing.push({ person: person, reasons: reasons });
+        });
+        return reach;
+    }
+
+    function reach_sentence(reach) {
+        if (!reach.count) return gettext('No teammate gets these notifications now.');
+        return interpolate(ngettext('Reaching %(reached)s of %(count)s teammate.', 'Reaching %(reached)s of %(count)s teammates.', reach.count),
+            { reached: reach.reaching, count: reach.count }, true);
+    }
+
+    // A teammate's own choice on a rule, grey and never a problem: "noor turned it off." or "priya turned off Phone."
+    function choice_sentence(choice, names) {
+        if (choice.off) return { message: gettext('%(username)s turned it off.'), values: { username: choice.person.username } };
+        return {
+            message: gettext('%(username)s turned off %(channels)s.'),
+            values: { username: choice.person.username, channels: names(choice.channels.map(channel_name)) }
+        };
+    }
+
+    // ================
+    // = The estimate =
+    // ================
+
+    // The estimate's sentences from the server's answer (contract section 8, GET /team/notifications/estimate), for a
+    // rule sending trigger: about how many a day for each teammate, where most come from, the sites liked as a whole
+    // that put every story of theirs in Focus, and each limit or "how often" that keeps the number down, in the order
+    // they act. Each is a whole sentence with its numbers in named placeholders and its own plural. fmt.number writes
+    // a number in the reader's language with at most the decimals given, and fmt.list joins names.
+    //
+    // Past an hour limit the rest of that hour come in a summary for each site (apps/team/notify_send.py), so the
+    // number can be more than the limit times 24, and the limit's sentence says so rather than naming a ceiling.
+    function estimate_sentences(answer, trigger, fmt) {
+        var days = answer.days || 30;
+        var per_day = answer.per_day || 0;
+        var lines = [];
+        if (!answer.site_count) {
+            lines.push(gettext('No site here would send these notifications now.'));
+            return lines;
+        }
+        if (per_day <= 0) {
+            lines.push(interpolate(ngettext('None of the stories of the last %(days)s day would have sent a notification.',
+                'None of the stories of the last %(days)s days would have sent a notification.', days), { days: days }, true));
+        } else {
+            var decimals = per_day < 10 ? 1 : 0;
+            var shown = Math.round(per_day * Math.pow(10, decimals)) / Math.pow(10, decimals);
+            var values = { count: fmt.number(shown, decimals), days: days };
+            lines.push(interpolate(answer.approximate ?
+                ngettext('About %(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
+                    'About %(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown) :
+                ngettext('%(count)s notification a day for each teammate, going by the stories of the last %(days)s days.',
+                    '%(count)s notifications a day for each teammate, going by the stories of the last %(days)s days.', shown), values, true));
+            var sources = (answer.sites || []).map(function (site) { return site.feed_title; });
+            if (sources.length) lines.push(interpolate(gettext('Most come from %(sites)s.'), { sites: fmt.list(sources) }, true));
+        }
+        var liked = (answer.liked_sites || []).slice(0, 3).map(function (site) { return site.feed_title; });
+        var liked_count = Math.max(answer.liked_site_count || 0, liked.length);
+        if (trigger == 'focus' && liked.length) {
+            var more = liked_count - liked.length;
+            if (more > 0) {
+                lines.push(interpolate(ngettext('Every story from %(sites)s and %(count)s more site is in Focus, since the team likes those whole sites.',
+                    'Every story from %(sites)s and %(count)s more sites is in Focus, since the team likes those whole sites.', more),
+                { sites: fmt.list(liked), count: more }, true));
+            } else if (liked.length == 1) {
+                lines.push(interpolate(gettext('Every story from %(site)s is in Focus, since the team likes the whole site.'), { site: liked[0] }, true));
+            } else {
+                lines.push(interpolate(gettext('Every story from %(sites)s is in Focus, since the team likes those whole sites.'), { sites: fmt.list(liked) }, true));
+            }
+        }
+        (answer.limited_by || []).forEach(function (limit) {
+            var sentence = limit_sentence(limit);
+            if (sentence) lines.push(sentence);
+        });
+        return lines;
+    }
+
+    function limit_sentence(limit) {
+        var value = limit.value;
+        switch (limit.limit) {
+            case 'notify_fetch_limit':
+                return interpolate(ngettext('The team\'s limit of %(count)s story from a site each time it\'s checked keeps it down.',
+                    'The team\'s limit of %(count)s stories from a site each time it\'s checked keeps it down.', value), { count: value }, true);
+            case 'frequency':
+                return {
+                    hour_1: gettext('Sending a summary every hour keeps it down.'),
+                    hour_6: gettext('Sending a summary every 6 hours keeps it down.'),
+                    hour_12: gettext('Sending a summary every 12 hours keeps it down.'),
+                    hour_24: gettext('Sending a summary once a day keeps it down.')
+                }[value] || null;
+            case 'source_hourly_limit':
+                return interpolate(ngettext('The team\'s limit of %(count)s story an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.',
+                    'The team\'s limit of %(count)s stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.', value), { count: value }, true);
+            case 'notify_hourly_limit':
+                return interpolate(ngettext('The team\'s limit of %(count)s notification an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.',
+                    'The team\'s limit of %(count)s notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.', value), { count: value }, true);
+            default:
+                return null;
+        }
     }
 
     // ===============
@@ -669,6 +900,7 @@
         TEST_WAIT_SECONDS: TEST_WAIT_SECONDS,
         TEST_POLL_SECONDS: TEST_POLL_SECONDS,
         GLYPHS: GLYPHS,
+        RULE_DEFAULTS: RULE_DEFAULTS,
         parse_date: parse_date,
         layout: layout,
         place_name: place_name,
@@ -691,6 +923,17 @@
         callout_title: callout_title,
         rule_sentences: rule_sentences,
         provenance: provenance,
+        rule_for_place: rule_for_place,
+        nearest_rule: nearest_rule,
+        trigger_values: trigger_values,
+        shown_trigger: shown_trigger,
+        rule_has_choices: rule_has_choices,
+        trigger_pick: trigger_pick,
+        rule_params: rule_params,
+        rule_reach: rule_reach,
+        reach_sentence: reach_sentence,
+        choice_sentence: choice_sentence,
+        estimate_sentences: estimate_sentences,
         limit_rows: limit_rows,
         limits_at_default: limits_at_default,
         limit_title: limit_title,

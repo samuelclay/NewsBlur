@@ -28826,6 +28826,15 @@ h5.NB-classifier-section-header {
     stroke-linejoin: round;
 }
 
+/* reader.css: a heavier stroke, for the crossed out bell of a team notification rule's Off card
+ * (reader_preferences_art.js notify-off). */
+.NB-pref-art-svg .astrokewide {
+    fill: none;
+    stroke: var(--nb-art-strong);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
 .NB-pref-art-svg .aarrow {
     fill: none;
     stroke: var(--nb-art-accent);
@@ -30196,7 +30205,7 @@ a.NB-team-link-button {
 .NB-team-folders-head,
 .NB-team-folder-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 150px 190px 64px 24px;
+    grid-template-columns: minmax(0, 1fr) 130px 170px 150px 64px 24px;
     column-gap: 16px;
     align-items: center;
     padding: 0 12px 0 18px;
@@ -31113,14 +31122,14 @@ a.NB-team-link-button {
 }
 
 /* reader.css: at phone width a folder row keeps its name and caret on one line and puts who gets it, who is
- * assigned and its sites on a line under them. */
+ * assigned and its sites on a line under them, and its notifications on a third. */
 .NB-mobile .NB-team-folders-head {
     display: none;
 }
 
 .NB-mobile .NB-team-folder-row {
     grid-template-columns: minmax(0, 1fr) auto auto 20px;
-    grid-template-areas: "name name name open" "gets assigned sites open";
+    grid-template-areas: "name name name open" "gets assigned sites open" "notify notify notify open";
     column-gap: 12px;
     padding: 4px 10px 10px 14px;
 }
@@ -31141,6 +31150,15 @@ a.NB-team-link-button {
 
 .NB-mobile .NB-team-folder-sites {
     grid-area: sites;
+}
+
+.NB-mobile .NB-team-folder-notify {
+    grid-area: notify;
+    padding-left: calc(var(--nb-team-depth, 0) * 26px + 28px);
+}
+
+.NB-mobile .NB-team-folder-notify:not(:empty) {
+    padding-top: 4px;
 }
 
 .NB-mobile .NB-team-folder-open {
@@ -33587,6 +33605,362 @@ button.NB-team-notify-matrix-cell:active {
 .NB-mobile .NB-team-notify-limits-foot,
 .NB-mobile .NB-team-notify-limits-note {
     padding: 12px 14px;
+}
+
+/* ===================================== */
+/* = Team notifications: a place's rule = */
+/* ===================================== */
+
+/* reader.css: a team folder's notifications, and one site's, in its settings (reader_team.js
+ * make_folder_notify_group): who made and changed the rule over the rows, its choices as the dialog's cards, chips
+ * and segmented buttons, and its removal at the foot. Colors come from the --nb-notify-* and --nb-team-* palettes
+ * above, which .NB-dark (Dark and Gray) and .NB-sepia (Warm) already set. */
+.NB-team-icon-warning { --nb-team-glyph: url('/media/img/icons/phosphor-fill/warning-circle-fill.svg'); }
+
+.NB-team-notify-group-loading {
+    display: flex;
+    justify-content: center;
+    padding: 28px 18px;
+}
+
+.NB-team-notify-group-loading .NB-modal-loading {
+    float: none;
+    margin: 0;
+}
+
+.NB-team-notify-provenance {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px 18px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.NB-dark .NB-team-notify-provenance {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.NB-team-notify-provenance > .NB-team-faces,
+.NB-team-notify-provenance > .NB-team-icon {
+    flex: none;
+    margin-top: 0;
+}
+
+.NB-team-notify-provenance-text {
+    min-width: 0;
+    opacity: 0.8;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-provenance .NB-team-link-button,
+.NB-team-notify-reach-title .NB-team-link-button {
+    font-size: 12px;
+}
+
+/* reader.css: the rule's cards, a little smaller than the Preferences cards. Notify has four with "Same as" first,
+ * three otherwise; who gets them has three; whether teammates can turn them off has two. A card's second line says
+ * what it covers. */
+.NB-modal-team .NB-pref-cards.NB-team-notify-trigger-cards {
+    grid-template-columns: repeat(3, 116px);
+    gap: 14px;
+}
+
+.NB-modal-team .NB-pref-cards.NB-team-notify-trigger-cards.NB-team-notify-cards-four {
+    grid-template-columns: repeat(4, 116px);
+}
+
+.NB-modal-team .NB-pref-cards.NB-team-notify-audience-cards {
+    grid-template-columns: repeat(3, 128px);
+    gap: 14px;
+}
+
+.NB-modal-team .NB-pref-cards.NB-team-notify-required-cards {
+    grid-template-columns: repeat(2, 128px);
+    gap: 14px;
+}
+
+.NB-team-notify-card-name,
+.NB-team-notify-card-sub {
+    display: block;
+}
+
+.NB-team-notify-card-sub {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: normal;
+    line-height: 14px;
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-notify-trigger-cards.NB-busy,
+.NB-team-notify-audience-cards.NB-busy,
+.NB-team-notify-required-cards.NB-busy,
+.NB-team-notify-channel-chips.NB-busy,
+.NB-team-notify-frequency:has(button:disabled) {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* reader.css: a line under a row's controls, its glyph hanging before the words. */
+.NB-team-notify-under,
+.NB-team-notify-volume {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    max-width: 560px;
+    margin-top: 10px;
+}
+
+.NB-team-notify-under .NB-team-icon,
+.NB-team-notify-volume .NB-team-icon {
+    margin-top: 1px;
+}
+
+/* reader.css: how many notifications a day, which keeps its place while it is counted again, so the rows under
+ * it never move. */
+.NB-team-notify-volume {
+    min-height: 18px;
+    font-size: 12px;
+    line-height: 18px;
+    text-wrap: pretty;
+    transition: opacity 0.14s ease-out;
+}
+
+.NB-team-notify-volume .NB-team-icon {
+    margin-top: 2px;
+    color: var(--nb-team-accent);
+}
+
+.NB-team-notify-volume-waiting {
+    opacity: 0.45;
+}
+
+.NB-team-notify-site-note .NB-team-icon {
+    color: var(--nb-team-accent);
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-notify-channel-chip label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-notify-channel-chip label .NB-team-icon {
+    width: 13px;
+    height: 13px;
+    vertical-align: 0;
+}
+
+.NB-team-notify-frequency {
+    flex-wrap: wrap;
+}
+
+.NB-team-segmented button:disabled {
+    cursor: default;
+}
+
+/* reader.css: who the rule reaches, with a check or a warning in the status colors, then those it misses and why,
+ * then each teammate's own choice in grey. */
+.NB-team-notify-reach-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-notify-reach-title .NB-team-icon {
+    color: var(--nb-notify-good);
+}
+
+.NB-team-notify-reach-short .NB-team-notify-reach-title .NB-team-icon {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-reach-list {
+    display: grid;
+    gap: 8px;
+    max-width: 600px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-team-notify-reach-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 18px;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-reach-list .NB-team-face {
+    margin-top: 0;
+}
+
+.NB-team-notify-reach-choices {
+    max-width: 600px;
+    margin-top: 10px;
+}
+
+/* reader.css: removing the rule, at the group's foot, in the quiet color until pointed at. */
+.NB-team-notify-foot {
+    padding: 10px 18px 12px;
+}
+
+.NB-team-notify-foot .NB-team-confirm {
+    margin-top: 2px;
+}
+
+.NB-team-notify-remove-link.NB-team-link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+}
+
+.NB-team-notify-remove-link.NB-team-link-button:hover,
+.NB-team-notify-remove-link.NB-team-link-button:focus-visible {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-trigger-row .NB-team-confirm {
+    margin-top: 12px;
+}
+
+/* reader.css: a site with a rule of its own says so in its row, and its bell, lit, opens it. */
+.NB-team-notify-site-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 9px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.NB-team-notify-site-mark .NB-team-icon {
+    width: 11px;
+    height: 11px;
+    vertical-align: 0;
+}
+
+.NB-team-notify-site-mark.NB-team-notify-site-mark-off {
+    background-color: var(--nb-notify-gray-tint);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-site-button.NB-team-notify-site-bell.NB-active {
+    color: var(--nb-team-accent);
+    opacity: 1;
+}
+
+.NB-team-notify-crumb-favicon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}
+
+.NB-team-site-crumbs .NB-team-site-crumb-folder {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 220px;
+}
+
+/* reader.css: the folder list's Notifications column, what each folder's rule sends in a few words, quieter when
+ * it is another folder's rule or Off. */
+.NB-team-folder-notify {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-team-folder-notify .NB-team-icon {
+    color: var(--nb-team-accent);
+}
+
+.NB-team-folder-notify.NB-team-folder-notify-same,
+.NB-team-folder-notify.NB-team-folder-notify-off {
+    opacity: 0.6;
+}
+
+.NB-team-folder-notify.NB-team-folder-notify-same .NB-team-icon,
+.NB-team-folder-notify.NB-team-folder-notify-off .NB-team-icon {
+    color: inherit;
+}
+
+/* reader.css: a rule in the Notifications tab's list opens its editor, and the rule column Reach opened lights
+ * once. */
+.NB-team-notify-rule-row[role=button] {
+    cursor: pointer;
+    transition: background-color 0.12s ease-out;
+}
+
+.NB-team-notify-rule-row[role=button]:hover {
+    background-color: rgba(0, 0, 0, 0.025);
+}
+
+.NB-dark .NB-team-notify-rule-row[role=button]:hover {
+    background-color: rgba(255, 255, 255, 0.035);
+}
+
+.NB-team-notify-rule-row[role=button]:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: -2px;
+}
+
+.NB-team-notify-matrix th.NB-team-notify-lit {
+    animation: NB-team-row-focus 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-team-notify-matrix th.NB-team-notify-lit {
+        animation: none;
+    }
+}
+
+/* reader.css: at phone width the cards share the row's width, four of them two to a line, and how often wraps. */
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-notify-trigger-cards,
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-notify-audience-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-notify-trigger-cards.NB-team-notify-cards-four,
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-notify-required-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.NB-mobile .NB-team-notify-frequency {
+    border-radius: 12px;
+}
+
+.NB-mobile .NB-team-notify-provenance,
+.NB-mobile .NB-team-notify-foot {
+    padding-right: 12px;
+    padding-left: 12px;
+}
+
+.NB-mobile .NB-team-site-crumbs .NB-team-site-crumb-folder {
+    max-width: 140px;
 }
 
 /* ==================== */
