@@ -11,6 +11,7 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct DiscoverFeedCardView: View {
     @EnvironmentObject var discovery: DiscoverSitesViewModel
+    @ObservedObject private var appearance = DiscoverStoryAppearanceObserver.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let feed: DiscoverPopularFeed
     var showStories: Bool = false
@@ -45,60 +46,86 @@ struct DiscoverFeedCardView: View {
     }
 
     private var cardContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                DiscoverFeedIconView(feed: feed)
-                    .frame(width: 32, height: 32)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(feed.feedTitle.isEmpty ? feed.feedAddress : feed.feedTitle)
-                        .font(.headline)
-                        .foregroundColor(DiscoverColors.textPrimary)
-                        .lineLimit(2)
-                    Text(URL(string: feed.feedLink.isEmpty ? feed.feedAddress : feed.feedLink)?.host ?? feed.feedAddress)
-                        .font(.caption)
-                        .foregroundColor(DiscoverColors.textSecondary)
-                        .lineLimit(1)
+        let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let revision = appearance.revision
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    DiscoverFeedIconView(feed: feed)
+                        .frame(width: 32, height: 32)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(feed.feedTitle.isEmpty ? feed.feedAddress : feed.feedTitle)
+                            .font(.headline)
+                            .foregroundColor(DiscoverColors.textPrimary)
+                            .lineLimit(2)
+                        Text(URL(string: feed.feedLink.isEmpty ? feed.feedAddress : feed.feedLink)?.host ?? feed.feedAddress)
+                            .font(.caption)
+                            .foregroundColor(DiscoverColors.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-            }
-            if let verdict {
-                verdictView(verdict)
-            }
-            if hasStatistics {
-                statisticsView
-            }
+                if let verdict {
+                    verdictView(verdict)
+                }
+                if hasStatistics {
+                    statisticsView
+                }
 
-            if let description = feed.rawFeedDict["description"] as? String, !description.isEmpty {
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundColor(DiscoverColors.textSecondary)
-                    .lineLimit(3)
+                if let description = feed.rawFeedDict["description"] as? String, !description.isEmpty {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundColor(DiscoverColors.textSecondary)
+                        .lineLimit(3)
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 12)
 
             if !headlines.isEmpty {
-                Divider()
-                ForEach(headlines.prefix(3)) { headline in
-                    headlineRow(headline)
-                }
-            }
-
-            if showStories && !feed.stories.isEmpty {
-                Divider()
-                ForEach(feed.stories.prefix(3)) { story in
-                    if let onOpenStory, selection == nil {
-                        Button { onOpenStory(feed, story) } label: { storyRow(story) }
-                            .buttonStyle(DiscoverStoryButtonStyle(isSelected: discovery.selectedPreviewStoryID == story.id))
-                            .disabled(discovery.isPreparingPreview)
-                            .accessibilityIdentifier("discover-story-\(story.id)")
-                            .accessibilityAddTraits(discovery.selectedPreviewStoryID == story.id ? .isSelected : [])
-                    } else {
-                        storyRow(story)
+                hairlineDivider
+                storyRowsSection {
+                    let visibleHeadlines = Array(headlines.prefix(3))
+                    ForEach(Array(visibleHeadlines.enumerated()), id: \.element.id) { index, headline in
+                        let isLast = index == visibleHeadlines.count - 1
+                        headlineRow(headline, index: index + 1, isLast: isLast, appearanceRevision: revision)
+                        if !isLast && StoryRowLayout.usesTableSeparator {
+                            hairlineDivider
+                        }
                     }
                 }
             }
 
-            Divider()
+            if showStories && !feed.stories.isEmpty {
+                hairlineDivider
+                storyRowsSection {
+                    let visibleStories = Array(feed.stories.prefix(3))
+                    ForEach(Array(visibleStories.enumerated()), id: \.element.id) { index, story in
+                        let isLast = index == visibleStories.count - 1
+                        if let onOpenStory, selection == nil {
+                            let isSelected = discovery.selectedPreviewStoryID == story.id
+                            Button { onOpenStory(feed, story) } label: {
+                                storyRow(story, index: index + 1, isSelected: isSelected, isLast: isLast,
+                                         appearanceRevision: revision)
+                            }
+                            .buttonStyle(DiscoverStoryButtonStyle(isSelected: isSelected))
+                            .disabled(discovery.isPreparingPreview)
+                            .accessibilityIdentifier("discover-story-\(story.id)")
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        } else {
+                            storyRow(story, index: index + 1, isSelected: false, isLast: isLast,
+                                     appearanceRevision: revision)
+                        }
+                        if !isLast && StoryRowLayout.usesTableSeparator {
+                            hairlineDivider
+                        }
+                    }
+                }
+            }
+
+            hairlineDivider
             HStack(spacing: 8) {
                 if let onTryFeed, selection == nil {
                     Button(action: { onTryFeed(feed) }) {
@@ -145,10 +172,31 @@ struct DiscoverFeedCardView: View {
             }
             .font(.subheadline.weight(.semibold))
             .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 16)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(cardShape)
         .windowLightCard(cornerRadius: 14)
+    }
+
+    private var hairlineDivider: some View {
+        Rectangle()
+            .fill(DiscoverColors.separator)
+            .frame(height: 0.75)
+    }
+
+    @ViewBuilder
+    private func storyRowsSection<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        let isCard = StoryRowLayout.name == "card"
+        let isBlock = StoryRowLayout.drawsBlock
+        VStack(alignment: .leading, spacing: 0) {
+            content()
+        }
+        .padding(.vertical, isBlock ? 4 : 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isCard ? Color(uiColor: StoryRowLayout.groundColor(for: WindowLightSheetPalette.uiSurface)) : Color.clear)
     }
 
     // MARK: - Statistics
@@ -253,103 +301,29 @@ struct DiscoverFeedCardView: View {
         }
     }
 
-    private func headlineRow(_ headline: DescribeResultStory) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Circle()
-                .fill(DiscoverColors.accent)
-                .frame(width: 5, height: 5)
-                .padding(.top, 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(headline.title)
-                    .font(.system(size: 13))
-                    .foregroundColor(DiscoverColors.textPrimary)
-                    .lineLimit(2)
-                if let date = headline.date {
-                    Text(relativeDate(date))
-                        .font(.system(size: 11))
-                        .foregroundColor(DiscoverColors.textSecondary)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("discover-describe-headline-\(feed.id)")
+    private func headlineRow(_ headline: DescribeResultStory, index: Int, isLast: Bool,
+                             appearanceRevision: Int) -> some View {
+        DiscoverStoryTitleRowView(
+            feed: feed,
+            headline: headline,
+            index: index,
+            isLast: isLast,
+            appearanceRevision: appearanceRevision
+        )
     }
 
     // MARK: - Story Row
 
-    private func storyRow(_ story: DiscoverStory) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Circle()
-                .fill(DiscoverColors.accent)
-                .frame(width: 5, height: 5)
-                .padding(.top, 6)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(story.title)
-                    .font(.system(size: 13))
-                    .foregroundColor(DiscoverColors.textPrimary)
-                    .lineLimit(2)
-                    .accessibilityIdentifier("discover-story-title-\(story.id)")
-
-                if !story.excerpt.isEmpty {
-                    Text(story.excerpt)
-                        .font(.system(size: 12))
-                        .foregroundColor(DiscoverColors.textSecondary)
-                        .lineLimit(2)
-                        .accessibilityIdentifier("discover-story-excerpt-\(story.id)")
-                }
-
-                HStack(spacing: 4) {
-                    if !story.authors.isEmpty {
-                        Text(story.authors)
-                            .font(.system(size: 11))
-                            .foregroundColor(DiscoverColors.textSecondary)
-                            .lineLimit(1)
-                    }
-
-                    if !story.authors.isEmpty && story.date != nil {
-                        Text("\u{00B7}")
-                            .font(.system(size: 11))
-                            .foregroundColor(DiscoverColors.textSecondary)
-                    }
-
-                    if let date = story.date {
-                        Text(relativeDate(date))
-                            .font(.system(size: 11))
-                            .foregroundColor(DiscoverColors.textSecondary)
-                    }
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if let imageUrl = story.imageUrls.first, let url = URL(string: imageUrl) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 48, height: 48)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
-                    default:
-                        Color.clear
-                            .frame(width: 48, height: 48)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
-        .contentShape(Rectangle())
-    }
-
-    private func relativeDate(_ date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: Date())
+    private func storyRow(_ story: DiscoverStory, index: Int, isSelected: Bool, isLast: Bool,
+                          appearanceRevision: Int) -> some View {
+        DiscoverStoryTitleRowView(
+            feed: feed,
+            story: story,
+            index: index,
+            isSelected: isSelected,
+            isLast: isLast,
+            appearanceRevision: appearanceRevision
+        )
     }
 
     private var isSubscribed: Bool {
@@ -421,11 +395,17 @@ private struct DiscoverStoryButtonStyle: ButtonStyle {
     let isSelected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
+        // DiscoverFeedCardView.swift lets block layouts draw their native site-color selection ring inside
+        // FeedDetailTableCell, while edge-to-edge list rows get a subtle tint overlay for selection and press.
+        let usesBlockRing = StoryRowLayout.drawsBlock
+        let overlayOpacity: Double = usesBlockRing ? 0 : (configuration.isPressed ? 0.14 : (isSelected ? 0.08 : 0))
         configuration.label
-            .background(DiscoverColors.accent.opacity(configuration.isPressed ? 0.24 : isSelected ? 0.14 : 0),
-                        in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8)
-                .stroke(DiscoverColors.accent.opacity(configuration.isPressed || isSelected ? 0.5 : 0), lineWidth: 1))
+            .overlay(
+                Rectangle()
+                    .fill(DiscoverColors.accent.opacity(overlayOpacity))
+                    .allowsHitTesting(false)
+            )
+            .opacity(usesBlockRing && configuration.isPressed ? 0.92 : 1)
     }
 }
 

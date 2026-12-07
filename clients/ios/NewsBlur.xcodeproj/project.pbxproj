@@ -1253,6 +1253,7 @@
 		B1CC4CA96C214E4BA724EBD5 /* icons8-prompt-100.png in Resources */ = {isa = PBXBuildFile; fileRef = DA5B929B2C1F40819E9A88CE /* icons8-prompt-100.png */; };
 		B1CC4CA96C214E4BA724EBD6 /* web-feed-100.png in Resources */ = {isa = PBXBuildFile; fileRef = DA5B929B2C1F40819E9A88CF /* web-feed-100.png */; };
 		B94F58A7AE5AA0B2100756F1 /* DiscoverFeedCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01039C41DB97CCE6BF8CAA21 /* DiscoverFeedCardView.swift */; };
+		D15C07E50000000000000002 /* DiscoverStoryTitleRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C07E50000000000000001 /* DiscoverStoryTitleRowView.swift */; };
 		BD59B22BD409064599E854E2 /* ReadTimeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE21BE0E29B19B59DCEB5BF /* ReadTimeTracker.swift */; };
 		C0A0C701A9B84F5681000002 /* CompactPhoneNavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A0C701A9B84F5681000001 /* CompactPhoneNavigationController.swift */; };
 		C0A0C701A9B84F5681000003 /* CompactPhoneNavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A0C701A9B84F5681000001 /* CompactPhoneNavigationController.swift */; };
@@ -1325,6 +1326,7 @@
 		FACBFD8CDD7E522253DE1C07 /* PopularTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A846FDD2AA6CED916AAA1E /* PopularTabView.swift */; };
 		FBFD83AA22CBAE24A0DA4E32 /* DiscoverCategoryPillsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DD76514798171EAB6A4C20D /* DiscoverCategoryPillsView.swift */; };
 		FDC609F18D82A1DE48D5BEB6 /* DiscoverFeedCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01039C41DB97CCE6BF8CAA21 /* DiscoverFeedCardView.swift */; };
+		D15C07E50000000000000003 /* DiscoverStoryTitleRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15C07E50000000000000001 /* DiscoverStoryTitleRowView.swift */; };
 		FE95F705A4438AE3BCF91760 /* DiscoverFeedsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED9DC149A632195E96A73EF /* DiscoverFeedsModels.swift */; };
 		FED20A379D2BC5FBF9BF711C /* CustomIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6133546989FF9DBBA772F71 /* CustomIconRenderer.swift */; };
 		FEEDSUB00000000000000001 /* FeedSubscriptionURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEEDSUB00000000000000003 /* FeedSubscriptionURL.swift */; };
@@ -1928,6 +1930,7 @@
 		3A04B8AEAB78CD563A19DF9A /* listen.svg */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = listen.svg; path = ../static/listen.svg; sourceTree = "<group>"; };
 		CFBD2DFE9CB96A808E171C49 /* listen-pause.svg */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = listen-pause.svg; path = ../static/listen-pause.svg; sourceTree = "<group>"; };
 		01039C41DB97CCE6BF8CAA21 /* DiscoverFeedCardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiscoverFeedCardView.swift; sourceTree = "<group>"; };
+		D15C07E50000000000000001 /* DiscoverStoryTitleRowView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiscoverStoryTitleRowView.swift; sourceTree = "<group>"; };
 		010EDEF81B2386B7003B79DE /* OnePasswordExtension.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = OnePasswordExtension.m; path = "Other Sources/OnePasswordExtension/OnePasswordExtension.m"; sourceTree = "<group>"; };
 		010EDEF91B2386B7003B79DE /* OnePasswordExtension.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = OnePasswordExtension.h; path = "Other Sources/OnePasswordExtension/OnePasswordExtension.h"; sourceTree = "<group>"; };
 		010EDEFB1B238722003B79DE /* 1Password.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = 1Password.xcassets; path = "Other Sources/OnePasswordExtension/1Password.xcassets"; sourceTree = "<group>"; };
@@ -4197,6 +4200,7 @@
 				6163A68EAB80BF81F0CAB50B /* DiscoverSearchBarView.swift */,
 				7DD76514798171EAB6A4C20D /* DiscoverCategoryPillsView.swift */,
 				01039C41DB97CCE6BF8CAA21 /* DiscoverFeedCardView.swift */,
+				D15C07E50000000000000001 /* DiscoverStoryTitleRowView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -6407,6 +6411,7 @@
 				6D2B9D69B8AACCDBAFA36756 /* DiscoverSearchBarView.swift in Sources */,
 				FBFD83AA22CBAE24A0DA4E32 /* DiscoverCategoryPillsView.swift in Sources */,
 				FDC609F18D82A1DE48D5BEB6 /* DiscoverFeedCardView.swift in Sources */,
+				D15C07E50000000000000003 /* DiscoverStoryTitleRowView.swift in Sources */,
 				31B469EB96FDFC0B2326E681 /* SearchTabView.swift in Sources */,
 				D5C01BE2A7F04E1B9C3D2A02 /* DescribeTabView.swift in Sources */,
 				E81439B3673AE42C5B01F247 /* WebFeedTabView.swift in Sources */,
@@ -6731,6 +6736,7 @@
 				3494D69E479E45D434522C7F /* DiscoverSearchBarView.swift in Sources */,
 				DB275059F80D9D46607B511B /* DiscoverCategoryPillsView.swift in Sources */,
 				B94F58A7AE5AA0B2100756F1 /* DiscoverFeedCardView.swift in Sources */,
+				D15C07E50000000000000002 /* DiscoverStoryTitleRowView.swift in Sources */,
 				8B019815443085DA6B12A587 /* SearchTabView.swift in Sources */,
 				D5C01BE2A7F04E1B9C3D2A03 /* DescribeTabView.swift in Sources */,
 				268BE1B0D603F3C6A4418FEA /* WebFeedTabView.swift in Sources */,

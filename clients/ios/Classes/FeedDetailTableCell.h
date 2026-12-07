@@ -90,6 +90,10 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 
 @property (nonatomic) FeedDetailTextSize textSize;
 @property (nonatomic, strong) StoryTextLayoutCache *storyTextLayoutCache;
+// FeedDetailTableCell.h: optional surface override and separator suppression when rendering inside
+// an embedded card (DiscoverStoryTitleRowView.swift) rather than the story titles table.
+@property (nonatomic, strong) UIColor *rowBackgroundColor;
+@property (nonatomic) BOOL hidesRowSeparator;
 
 - (void)setupGestures;
 

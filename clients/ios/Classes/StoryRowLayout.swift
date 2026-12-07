@@ -372,6 +372,22 @@ final class StoryRowLayout: NSObject {
         return ReaderAppearance.mix(listColor, UIColor(red: 40 / 255.0, green: 36 / 255.0, blue: 20 / 255.0, alpha: 1), amount: 0.07)
     }
 
+    /// StoryRowLayout.swift: ground shade for rows embedded on a custom card surface (DiscoverStoryTitleRowView.swift).
+    @objc(groundColorForSurface:)
+    static func groundColor(for surface: UIColor) -> UIColor {
+        guard name == "card" else { return surface }
+        if isDark {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+            if surface.getRed(&r, green: &g, blue: &b, alpha: nil), max(r, g, b) < 0.02 {
+                return ReaderAppearance.mix(surface, themed(0x000000, 0x000000, 0x000000, 0x1A1A1A), amount: 0.28)
+            }
+            let amount: CGFloat = theme?.effectiveTheme == ThemeStyleDark ? 0.5 : 0.4
+            return ReaderAppearance.mix(surface, .black, amount: amount)
+        }
+        if isSepia { return ReaderAppearance.mix(surface, UIColor(red: 90 / 255.0, green: 70 / 255.0, blue: 40 / 255.0, alpha: 1), amount: 0.1) }
+        return ReaderAppearance.mix(surface, UIColor(red: 40 / 255.0, green: 36 / 255.0, blue: 20 / 255.0, alpha: 1), amount: 0.07)
+    }
+
     /// The site's color pulled toward the theme's text, so it can be read as text.
     @objc(siteInkForColor:)
     static func siteInk(_ color: UIColor) -> UIColor {
@@ -385,13 +401,18 @@ final class StoryRowLayout: NSObject {
     /// the list's own color.
     @objc(blockColorForSiteColor:read:selected:)
     static func blockColor(siteColor: UIColor, read: Bool, selected: Bool) -> UIColor {
+        blockColor(siteColor: siteColor, read: read, selected: selected, surface: listColor)
+    }
+
+    @objc(blockColorForSiteColor:read:selected:surface:)
+    static func blockColor(siteColor: UIColor, read: Bool, selected: Bool, surface: UIColor) -> UIColor {
         switch name {
         case "tinted":
-            return ReaderAppearance.mix(listColor, siteColor, amount: selected ? 0.2 : (read ? 0.04 : 0.11))
+            return ReaderAppearance.mix(surface, siteColor, amount: selected ? 0.2 : (read ? 0.04 : 0.11))
         case "cover":
             return ReaderAppearance.mix(siteColor, .black, amount: 0.45)
         default:
-            return selected ? themed(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : listColor
+            return selected ? themed(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : surface
         }
     }
 
@@ -410,7 +431,12 @@ final class StoryRowLayout: NSObject {
     /// The tint behind Timeline's avatar.
     @objc(avatarColorForSiteColor:)
     static func avatarColor(siteColor: UIColor) -> UIColor {
-        ReaderAppearance.mix(listColor, siteColor, amount: 0.16)
+        avatarColor(siteColor: siteColor, surface: listColor)
+    }
+
+    @objc(avatarColorForSiteColor:surface:)
+    static func avatarColor(siteColor: UIColor, surface: UIColor) -> UIColor {
+        ReaderAppearance.mix(surface, siteColor, amount: 0.16)
     }
 
     /// Inbox's unread mark.

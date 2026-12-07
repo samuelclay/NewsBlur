@@ -50,6 +50,17 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     return prepared ?: source;
 }
 
+// FeedDetailTableCell.m prefers a directly assigned cell.storyImage (used by embedded previews like
+// DiscoverStoryTitleRowView.swift) before falling back to NewsBlurAppDelegate's story-hash cache.
+static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDelegate *appDelegate) {
+    id candidate = cell.storyImage ?: (cell.storyHash ? [appDelegate cachedImageForStoryHash:cell.storyHash] : nil);
+    if (!candidate || candidate == [NSNull null] || ![candidate isKindOfClass:[UIImage class]]) {
+        return nil;
+    }
+    UIImage *image = (UIImage *)candidate;
+    return (image.size.width > 0 && image.size.height > 0) ? image : nil;
+}
+
 @class FeedDetailViewController;
 
 @interface FeedDetailTableCell ()
@@ -139,7 +150,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
 
 - (void)drawRect:(CGRect)rect {
     // FeedDetailTableCell.m leaves the themed surface visible while contentView fades into place.
-    UIColor *surface = ThemeManager.shared.storyListBackgroundColor;
+    UIColor *surface = self.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
     if (![self.backgroundColor isEqual:surface]) self.backgroundColor = surface;
     ((FeedDetailTableCellView *)cellContent).cell = self;
     ((FeedDetailTableCellView *)cellContent).storyImage = nil;
@@ -434,9 +445,10 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     if (cell.isClusterStory) {
         BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
         CGFloat comfortMargin = isComfortable ? 4 : 0;
+        UIColor *clusterBaseSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
         UIColor *backgroundColor = isHighlighted ?
             UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) :
-            ThemeManager.shared.storyListBackgroundColor;
+            clusterBaseSurface;
         UIColor *clusterBackgroundColor = isHighlighted ?
             UIColorFromLightSepiaMediumDarkRGB(0xEEF5FD, 0xE7D8C6, 0x38424B, 0x1A1F23) :
             UIColorFromLightSepiaMediumDarkRGB(0xE8F0F8, 0xECDEC9, 0x363C43, 0x101418);
@@ -534,8 +546,8 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         CGRect imageFrame = CGRectZero;
         BOOL hasCachedImage = NO;
 
-        id cachedImage = [appDelegate cachedImageForStoryHash:cell.storyHash];
-        if (cachedImage && cachedImage != [NSNull null]) {
+        UIImage *cachedStoryImage = NBResolvedStoryImage(cell, appDelegate);
+        if (cachedStoryImage) {
             imageFrame = CGRectMake(dateX - 30.0, contentY + (contentHeight - 24.0) / 2.0, 24.0, 24.0);
             hasCachedImage = YES;
             titleRightEdge = CGRectGetMinX(imageFrame) - 8.0;
@@ -543,7 +555,6 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
             CGContextSaveGState(context);
             CGRect drawnImageFrame = [self nb_directionalRect:imageFrame within:r];
             [[UIBezierPath bezierPathWithRoundedRect:drawnImageFrame cornerRadius:4] addClip];
-            UIImage *cachedStoryImage = (UIImage *)cachedImage;
             CGFloat aspect = cachedStoryImage.size.width / cachedStoryImage.size.height;
             CGRect drawingFrame = imageFrame;
             if (imageFrame.size.width / aspect > imageFrame.size.height) {
@@ -674,12 +685,15 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     BOOL isLeft = [preview isEqualToString:@"small_left"] || [preview isEqualToString:@"large_left"];
     BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
     
+    UIColor *baseSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
     if (!rowStandard) {
         // FeedDetailTableCell.m: a layout draws its ground, then its block, then stands the standard row inside the
         // block's margins and beside its leading column. From here on `r` is that inner row, with its origin at
         // zero as the rest of this method expects, and `rowBounds` is the whole cell.
+        UIColor *defaultGround = cell.rowBackgroundColor ?
+            [StoryRowLayout groundColorForSurface:cell.rowBackgroundColor] : [StoryRowLayout groundColor];
         UIColor *ground = (isHighlighted && !cell.isDailyBriefingSummary) ?
-            UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : [StoryRowLayout groundColor];
+            UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : defaultGround;
         [ground set];
         CGContextFillRect(context, r);
         CGContextSaveGState(context);
@@ -688,11 +702,10 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         CGFloat topBand = 0;
         if (drawsBlock) {
             UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
-            [[StoryRowLayout blockColorForSiteColor:siteColor read:cell.isRead selected:isSelectedRow] setFill];
+            [[StoryRowLayout blockColorForSiteColor:siteColor read:cell.isRead selected:isSelectedRow surface:baseSurface] setFill];
             [blockPath fill];
             [blockPath addClip];
-            UIImage *blockImage = prefersImages && cell.storyHash ? [appDelegate cachedImageForStoryHash:cell.storyHash] : nil;
-            if ([blockImage isKindOfClass:[NSNull class]]) blockImage = nil;
+            UIImage *blockImage = prefersImages ? NBResolvedStoryImage(cell, appDelegate) : nil;
             if (isCover) {
                 // Cover: the story's picture fills the block under a dark fade that carries the title.
                 [self drawImage:blockImage covering:blockRect radius:0 alpha:1];
@@ -774,7 +787,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     } else {
         backgroundColor = isHighlighted ?
             UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) :
-            ThemeManager.shared.storyListBackgroundColor;
+            baseSurface;
     }
     if (rowStandard) {
         [backgroundColor set];
@@ -784,7 +797,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     // FeedDetailTableCell.m lays out story rows with left-to-right coordinates and mirrors each frame within the
     // row when the story list is right to left, so the feed bar, indicator and favicon lead and the thumbnail trails.
     BOOL hasCachedImageForLayout = NO;
-    if (cell.storyHash && isPreviewShown) {
+    if ((cell.storyImage || cell.storyHash) && isPreviewShown) {
         CGRect imageFrame = CGRectMake(r.size.width - imageWidth - previewHorizMargin, topMargin,
                                        imageWidth, imageHeight);
         
@@ -800,9 +813,9 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
             }
         }
         
-        UIImage *cachedImage = [appDelegate cachedImageForStoryHash:cell.storyHash];
+        UIImage *cachedImage = NBResolvedStoryImage(cell, appDelegate);
         
-        if (cachedImage && ![cachedImage isKindOfClass:[NSNull class]]) {
+        if (cachedImage) {
             hasCachedImageForLayout = YES;
 //            NSLog(@"Found cached image: %@", cell.storyTitle);
             CGContextRef context = UIGraphicsGetCurrentContext();
@@ -1000,8 +1013,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         // until it arrives.
         CGRect bandRect = [self nb_directionalRect:CGRectMake(leftMargin, textBottom + StoryRowLayout.bandGap,
                                                               bandSize.width, bandSize.height) within:r];
-        UIImage *bandImage = cell.storyHash ? [appDelegate cachedImageForStoryHash:cell.storyHash] : nil;
-        if ([bandImage isKindOfClass:[NSNull class]]) bandImage = nil;
+        UIImage *bandImage = NBResolvedStoryImage(cell, appDelegate);
         if (!bandImage) {
             [[StoryRowLayout fillColor] setFill];
             [[UIBezierPath bezierPathWithRoundedRect:bandRect cornerRadius:StoryRowLayout.bandRadius] fill];
@@ -1127,7 +1139,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
         if (isCover && cell.isRead) {
             // A read cover fades into the list, less so while it is open.
-            [[ThemeManager.shared.storyListBackgroundColor colorWithAlphaComponent:(isSelectedRow ? 0.15 : 0.38)] setFill];
+            [[baseSurface colorWithAlphaComponent:(isSelectedRow ? 0.15 : 0.38)] setFill];
             [blockPath fill];
         }
         if (isSelectedRow) {
@@ -1145,7 +1157,7 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         }
     }
     NSString *separator = layoutActive ? [StoryRowLayout separator] : @"rule";
-    if ([separator isEqualToString:@"dashed"] || [separator isEqualToString:@"double"]) {
+    if (!cell.hidesRowSeparator && ([separator isEqualToString:@"dashed"] || [separator isEqualToString:@"double"])) {
         // Terminal's dashed rule and Gazette's double rule close the row where the table's own rule would.
         CGContextSaveGState(context);
         CGContextSetStrokeColorWithColor(context, StoryRowLayout.strongRuleColor.CGColor);
@@ -1187,15 +1199,18 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         CGContextAddLineToPoint(context, cell.bounds.size.width, cell.bounds.size.height - .5f*lineWidth);
         CGContextStrokePath(context);
         
-        // Rounded frame
-        UIColor *borderColor = UIColorFromLightDarkRGB(0xeeeeee, 0x0);
-        CGContextSaveGState(context);
-        CGContextSetLineWidth(context, 7);
-        CGContextSetStrokeColorWithColor(context, borderColor.CGColor);
-        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:rowBounds cornerRadius:8];
-        CGContextAddPath(context, path.CGPath);
-        CGContextDrawPath(context, kCGPathStroke);
-        CGContextRestoreGState(context);
+        // Rounded frame (skipped on embedded custom surfaces such as Discover cards, where a gray/black corner
+        // stroke would clash with the card's own rounded background).
+        if (!cell.rowBackgroundColor) {
+            UIColor *borderColor = UIColorFromLightDarkRGB(0xeeeeee, 0x0);
+            CGContextSaveGState(context);
+            CGContextSetLineWidth(context, 7);
+            CGContextSetStrokeColorWithColor(context, borderColor.CGColor);
+            UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:rowBounds cornerRadius:8];
+            CGContextAddPath(context, path.CGPath);
+            CGContextDrawPath(context, kCGPathStroke);
+            CGContextRestoreGState(context);
+        }
     }
 }
 
@@ -1259,7 +1274,8 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         CGFloat side = 32;
         CGFloat top = MIN(MAX(titleY - 22, 8), MAX(height - side - 6, 4));
         CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
-        [[StoryRowLayout avatarColorForSiteColor:siteColor] setFill];
+        UIColor *avatarSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
+        [[StoryRowLayout avatarColorForSiteColor:siteColor surface:avatarSurface] setFill];
         CGRect circle = leadingRect(12, top, side, side);
         [[UIBezierPath bezierPathWithOvalInRect:circle] fill];
         [[cell roundedSiteFaviconImage] drawInRect:CGRectMake(CGRectGetMidX(circle) - 8, CGRectGetMidY(circle) - 8, 16, 16)];
@@ -1283,8 +1299,9 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
         [(cell.isRead ? readColor : siteColor) setFill];
         [[UIBezierPath bezierPathWithOvalInRect:leadingRect(railX - 4.5, titleMiddle - 4.5, 9, 9)] fill];
 
-        // FeedDetailTableCell.m: honor st_time for Dateline's clock while keeping the rail and bead visible.
-        if ([ReaderAppearance isOn:@"st_time"]) {
+        // FeedDetailTableCell.m: honor st_time for Dateline's clock while keeping the rail and bead visible,
+        // and omit the clock when an embedded row (such as an undated Describe headline) has no timestamp.
+        if ([ReaderAppearance isOn:@"st_time"] && cell.storyTimestamp > 0) {
             NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
             style.lineBreakMode = NSLineBreakByClipping;
             style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
@@ -1354,7 +1371,9 @@ static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitColl
     CGFloat lineHeight = MAX(15.0, ceil(regularFont.lineHeight));
     CGFloat lineY = origin.y - floor((lineHeight - 15.0) / 2);
     NSString *date = showTime ? (cell.storyDate ?: [Utilities formatShortDateFromTimestamp:cell.storyTimestamp]) : nil;
-    if (showTime && isTerminal) date = [StoryRowLayout stampForTimestamp:cell.storyTimestamp];
+    if (showTime && isTerminal) {
+        date = cell.storyTimestamp > 0 ? [StoryRowLayout stampForTimestamp:cell.storyTimestamp] : @"";
+    }
     NSString *author = isTerminal ? [cell.storyAuthor localizedLowercaseString] : cell.storyAuthor;
     if (capsThrough) {
         date = [date localizedUppercaseString];
