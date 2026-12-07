@@ -226,8 +226,79 @@ struct AICredits: Equatable {
         case running
     }
 
+    /// Per-feed X API usage for this month, returned by /profile/usage_billing_history (include_x_feeds=True).
+    struct XFeedUsage: Equatable {
+        var feedId: Int
+        var feedTitle: String
+        var feedAddress: String
+        var posts: Int
+        var credits: Double
+        var usd: Double
+
+        init(feedId: Int, feedTitle: String, feedAddress: String = "", posts: Int, credits: Double, usd: Double) {
+            self.feedId = feedId
+            self.feedTitle = feedTitle
+            self.feedAddress = feedAddress
+            self.posts = posts
+            self.credits = credits
+            self.usd = usd
+        }
+
+        init?(json: [AnyHashable: Any]) {
+            let id = AIClassifierValue.int(json["feed_id"])
+            guard id > 0 else { return nil }
+            feedId = id
+            feedTitle = (json["feed_title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "X feed #\(id)"
+            feedAddress = json["feed_address"] as? String ?? ""
+            posts = AIClassifierValue.int(json["posts"])
+            credits = AIClassifierValue.double(json["credits"]) ?? 0
+            usd = AIClassifierValue.double(json["usd"]) ?? 0
+        }
+    }
+
+    /// X feed usage & per-unit pricing (1.5x wholesale API cost), from apps/analyzer/ai_credits.py state().
+    struct XFeedsUsage: Equatable {
+        var enabled: Bool = false
+        var canUse: Bool = false
+        var pauseReason: String? = nil
+        var used: Double = 0
+        var usedUSD: Double = 0
+        var posts: Int = 0
+        var lookups: Int = 0
+        var postCredits: Double = 750
+        var postUSD: Double = 0.0075
+        var lookupCredits: Double = 1500
+        var lookupUSD: Double = 0.015
+        var markup: Double = 1.5
+        var feeds: [XFeedUsage] = []
+
+        init() {}
+
+        init(json: [AnyHashable: Any]?, fallbackUsed: Double = 0) {
+            guard let json else {
+                used = fallbackUsed
+                return
+            }
+            enabled = AIClassifierValue.bool(json["enabled"])
+            canUse = AIClassifierValue.bool(json["can_use"])
+            pauseReason = json["pause_reason"] as? String
+            used = AIClassifierValue.double(json["used"]) ?? fallbackUsed
+            usedUSD = AIClassifierValue.double(json["used_usd"]) ?? 0
+            posts = AIClassifierValue.int(json["posts"])
+            lookups = AIClassifierValue.int(json["lookups"])
+            postCredits = AIClassifierValue.double(json["post_credits"]) ?? 750
+            postUSD = AIClassifierValue.double(json["post_usd"]) ?? 0.0075
+            lookupCredits = AIClassifierValue.double(json["lookup_credits"]) ?? 1500
+            lookupUSD = AIClassifierValue.double(json["lookup_usd"]) ?? 0.015
+            markup = AIClassifierValue.double(json["markup"]) ?? 1.5
+            feeds = (json["feeds"] as? [[AnyHashable: Any]] ?? []).compactMap(XFeedUsage.init(json:))
+        }
+    }
+
     var included: Int
     var used: Double
+    var aiUsed: Double
+    var xUsed: Double
     var resetsOn: Date?
     var isUnlimited: Bool
     var isBillingAvailable: Bool
@@ -237,17 +308,23 @@ struct AICredits: Equatable {
     var unbilledUSD: Double
     var minimumChargeUSD: Double
     var immediateChargeUSD: Double
+    var firstImmediateChargeUSD: Double
+    var subsequentImmediateChargeUSD: Double
+    var hasCompletedCharge: Bool
     var pauseReason: PauseReason?
     var isWarning: Bool
     var forecast: Forecast?
     /// Premium Archive's monthly credits, offered as an upgrade to a reader whose plan is Premium alone
     /// (apps/analyzer/ai_credits.py upgrade_credits), or nil for every other plan.
     var upgradeCredits: Int?
+    var xFeeds: XFeedsUsage
 
     init?(json: Any?) {
         guard let json = json as? [AnyHashable: Any], json["included"] != nil || json["is_unlimited"] != nil else { return nil }
         included = AIClassifierValue.int(json["included"])
         used = AIClassifierValue.double(json["used"]) ?? 0
+        xUsed = AIClassifierValue.double(json["x_used"]) ?? 0
+        aiUsed = AIClassifierValue.double(json["ai_used"]) ?? max(0, used - xUsed)
         resetsOn = AICreditsFormat.parseDay(json["resets_on"])
         isUnlimited = AIClassifierValue.bool(json["is_unlimited"])
         isBillingAvailable = AIClassifierValue.bool(json["is_billing_available"])
@@ -255,8 +332,11 @@ struct AICredits: Equatable {
         monthlyLimit = AIClassifierValue.double(json["monthly_limit"]).flatMap { $0 > 0 ? $0 : nil }
         overageUSD = AIClassifierValue.double(json["overage_usd"]) ?? 0
         unbilledUSD = AIClassifierValue.double(json["unbilled_usd"]) ?? 0
-        minimumChargeUSD = AIClassifierValue.double(json["minimum_charge_usd"]) ?? 1
-        immediateChargeUSD = AIClassifierValue.double(json["immediate_charge_usd"]) ?? 10
+        minimumChargeUSD = AIClassifierValue.double(json["minimum_charge_usd"]) ?? 5
+        hasCompletedCharge = AIClassifierValue.bool(json["has_completed_charge"])
+        firstImmediateChargeUSD = AIClassifierValue.double(json["first_immediate_charge_usd"]) ?? 5
+        subsequentImmediateChargeUSD = AIClassifierValue.double(json["subsequent_immediate_charge_usd"]) ?? 10
+        immediateChargeUSD = AIClassifierValue.double(json["immediate_charge_usd"]) ?? (hasCompletedCharge ? subsequentImmediateChargeUSD : firstImmediateChargeUSD)
         pauseReason = (json["pause_reason"] as? String).flatMap(PauseReason.init(rawValue:))
         isWarning = AIClassifierValue.bool(json["is_warning"])
         if let forecast = json["forecast"] as? [AnyHashable: Any] {
@@ -267,6 +347,7 @@ struct AICredits: Equatable {
             forecast = nil
         }
         upgradeCredits = AIClassifierValue.double(json["upgrade_credits"]).flatMap { $0 > 0 ? Int($0) : nil }
+        xFeeds = XFeedsUsage(json: json["x_feeds"] as? [AnyHashable: Any], fallbackUsed: xUsed)
     }
 
     init?(profile: [AnyHashable: Any]?) {
@@ -312,9 +393,12 @@ struct AICredits: Equatable {
 
     // MARK: Wording
 
-    /// "12,340 of 10,000 AI credits used", or nil for usage billing without included credits.
+    /// "12,340 of 10,000 credits used", or "9,000 credits used" for usage billing on a plan without included credits.
     var usedText: String? {
-        guard included > 0 else { return nil }
+        guard included > 0 else {
+            guard isUsageBilling else { return nil }
+            return String(format: NBLocalization.text("%@ credits used"), AICreditsFormat.credits(used))
+        }
         // AIClassifiers.swift compares whole credits as shown, so 10,000.4 of 10,000 never reads "0 past your plan's".
         let shownUsed = AICreditsFormat.shownCredits(used)
         let plan = AICreditsFormat.credits(Double(included))
@@ -367,7 +451,7 @@ struct AICredits: Equatable {
     }
 
     var limitReachedText: String {
-        String(format: NBLocalization.text("Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@."),
+        String(format: NBLocalization.text("Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@."),
                AICreditsFormat.money(monthlyLimit ?? 0), resetDay)
     }
 
@@ -392,13 +476,22 @@ struct AICredits: Equatable {
     /// apps/analyzer/ai_credits.py charges usage billing at the start of the month once it comes to this much.
     var minimumChargeText: String { AICreditsFormat.money(minimumChargeUSD, dropsWholeCents: true) }
 
-    /// ...or right away once unbilled credits reach this much.
+    /// ...or right away once unbilled credits reach this much ($5 first, then $10).
     var immediateChargeText: String { AICreditsFormat.money(immediateChargeUSD, dropsWholeCents: true) }
+
+    var firstImmediateChargeText: String { AICreditsFormat.money(firstImmediateChargeUSD, dropsWholeCents: true) }
+
+    var subsequentImmediateChargeText: String { AICreditsFormat.money(subsequentImmediateChargeUSD, dropsWholeCents: true) }
 
     /// How usage billing charges, for a reader deciding whether to set it up.
     var chargeScheduleText: String {
-        String(format: NBLocalization.text("Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@."),
-               minimumChargeText, immediateChargeText)
+        String(format: NBLocalization.text("Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@."),
+               firstImmediateChargeText, subsequentImmediateChargeText, minimumChargeText)
+    }
+
+    var xBillingOfferText: String {
+        ([NBLocalization.text("Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000.")] + [forecastOverageText].compactMap { $0 })
+            .joined(separator: " ")
     }
 
     /// The forecast's cost past the plan's credits, when there is one.
@@ -443,12 +536,31 @@ enum AICreditsFormat {
         value.rounded()
     }
 
-    /// Dollars as the web shows them. The minimum charge reads "$1" rather than "$1.00".
+    /// Dollars as the web shows them. The minimum charge reads "$5" rather than "$5.00".
     static func money(_ amount: Double, dropsWholeCents: Bool = false) -> String {
         if dropsWholeCents, amount == amount.rounded() {
             return String(format: "$%.0f", locale: Locale(identifier: "en_US_POSIX"), amount)
         }
         return String(format: "$%.2f", locale: Locale(identifier: "en_US_POSIX"), amount)
+    }
+
+    /// Sub-cent per-unit prices without rounding away precision (e.g. "$0.0075", "$0.015", "$0.01").
+    static func unitMoney(_ amount: Double) -> String {
+        var text = String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), amount)
+        while text.hasSuffix("0") {
+            text.removeLast()
+        }
+        if text.hasSuffix(".") {
+            text.removeLast()
+        }
+        if let dot = text.firstIndex(of: ".") {
+            let fraction = text.distance(from: text.index(after: dot), to: text.endIndex)
+            if fraction < 2 {
+                return money(amount)
+            }
+            return "$\(text)"
+        }
+        return money(amount)
     }
 
     /// A short month and day, like "Dec 1".
