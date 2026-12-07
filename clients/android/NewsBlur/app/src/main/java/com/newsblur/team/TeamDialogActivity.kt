@@ -202,6 +202,9 @@ class TeamDialogActivity : NbActivity() {
         }
         // TeamDialogActivity.kt: a banner's Checkup opens the checkup by folder with that rule lit.
         if (savedInstanceState == null && intent.hasExtra(EXTRA_RULE_ID)) notify.showCheckup(intent.getLongExtra(EXTRA_RULE_ID, 0L))
+        // TeamDialogActivity.kt: "Send yourself a test" from the person's own Notifications screen opens the test sheet
+        // addressed to them alone, which the tab draws first, at its top, once it has read the team.
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_TEST_ME, false)) notify.openTest(null, viewerId())
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -402,21 +405,11 @@ class TeamDialogActivity : NbActivity() {
     internal fun chooseFolder() = selectTab(Tab.FOLDERS, read = true)
 
     /**
-     * Lays a rule change's notifications_by_feed on the app's feeds (TeamRuleEditor.laidNotifications): the asker's
-     * whole map, so a feed it leaves out has no notifications any more. Only the feeds whose fields change are written.
+     * Lays a rule change's notifications_by_feed on the app's feeds (TeamNotifyYours.layOnFeeds): the asker's whole
+     * map, so a feed it leaves out has no notifications any more, the rules reaching them and their own setting included.
      */
     private fun layFeedNotifications(map: JsonObject) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            for (feedId in dbHelper.getAllFeeds()) {
-                val feed = dbHelper.getFeed(feedId) ?: continue
-                val current = TeamRuleEditor.FeedNotify(feed.notificationTypes, feed.notificationFilter, feed.notificationFrequency)
-                val laid = TeamRuleEditor.laidNotifications(current, map.get(feedId)?.takeIf { it.isJsonObject }?.asJsonObject) ?: continue
-                feed.notificationTypes = laid.types?.toMutableList()
-                feed.notificationFilter = laid.filter
-                feed.notificationFrequency = laid.frequency
-                dbHelper.updateFeed(feed)
-            }
-        }
+        lifecycleScope.launch(Dispatchers.IO) { TeamNotifyYours.layOnFeeds(dbHelper, map) }
     }
 
     /** Brings a view of the tab drawn now into view near the top, by its tag. */
@@ -1509,6 +1502,7 @@ class TeamDialogActivity : NbActivity() {
         private const val EXTRA_SITE_ID = "team_site_id"
         private const val EXTRA_NOTIFY = "team_notify"
         private const val EXTRA_RULE_ID = "team_rule_id"
+        private const val EXTRA_TEST_ME = "team_test_me"
         private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
 
@@ -1556,6 +1550,16 @@ class TeamDialogActivity : NbActivity() {
                     .putExtra(EXTRA_FOLDER_ID, folderId)
                     .putExtra(EXTRA_SITE_ID, siteId ?: NO_FOLDER)
                     .putExtra(EXTRA_NOTIFY, true),
+            )
+        }
+
+        /** "Send yourself a test" from "Your checkup": the Notifications tab with the test sheet addressed to the reader alone. */
+        @JvmStatic
+        fun openTestToMe(context: Context) {
+            context.startActivity(
+                Intent(context, TeamDialogActivity::class.java)
+                    .putExtra(EXTRA_TAB, Tab.NOTIFICATIONS.name)
+                    .putExtra(EXTRA_TEST_ME, true),
             )
         }
 

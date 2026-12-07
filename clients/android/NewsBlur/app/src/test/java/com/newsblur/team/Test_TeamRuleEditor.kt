@@ -474,7 +474,8 @@ class Test_TeamRuleEditor {
             TeamRuleEditor.laidNotifications(current, null),
         )
         val entry = json("""{"notification_types": ["email"], "notification_filter": "unread", "team_notifications": []}""")
-        assertEquals(TeamRuleEditor.FeedNotify(listOf("email"), "unread", null), TeamRuleEditor.laidNotifications(current, entry))
+        // Test_TeamRuleEditor.kt: a team site's rules reaching the person are kept on the feed too (TeamNotifyYours.kt).
+        assertEquals(TeamRuleEditor.FeedNotify(listOf("email"), "unread", null, team = "[]"), TeamRuleEditor.laidNotifications(current, entry))
         // Test_TeamRuleEditor.kt: a site the map leaves as it was is not written again.
         val same = json("""{"notification_types": ["ios", "android"], "notification_filter": "focus", "notification_frequency": "hour_1"}""")
         assertNull(TeamRuleEditor.laidNotifications(current, same))

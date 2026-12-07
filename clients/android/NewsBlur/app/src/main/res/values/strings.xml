@@ -3959,4 +3959,68 @@ people together to talk about the world.</string>
     <string name="team_banner_for_everyone">For everyone who gets %1$s.</string>
     <string name="team_banner_rule_of">It is the rule of %1$s.</string>
     <string name="team_banner_set_up">Set them up</string>
+    <!-- A teammate's own Notifications screen (team/TeamNotifyYoursViews.kt): what the team's rules send them on a team site, their own choices, and their own checkup. -->
+    <string name="team_yours_set_by_team">Set by your team</string>
+    <string name="team_yours_also_notify">Also notify me</string>
+    <string name="team_yours_from_team">From your team</string>
+    <string name="team_yours_all_notifications">All notifications</string>
+    <string name="team_yours_required_by">Required by %1$s for %2$s.</string>
+    <string name="team_yours_required_for">Required for %1$s.</string>
+    <string name="team_yours_change_rule">You can change the rule in the settings of %1$s. Everyone sees who changed it.</string>
+    <string name="team_yours_open_rule">Open the rule</string>
+    <string name="team_yours_set_by">Set by %1$s.</string>
+    <string name="team_yours_turned_off">Turned off for you.</string>
+    <!-- TalkBack's name for the switch of a team rule's block; %1$s is a folder or a site. -->
+    <string name="team_yours_switch_label">Get the team\'s notifications for %1$s</string>
+    <string name="team_yours_not_saved">That change could not be saved</string>
+    <!-- A team rule in one sentence. "from" a site, "in" a folder; %1$s is the site or the folder. -->
+    <string name="team_yours_focus_site_now">Only Focus stories from %1$s, as they come.</string>
+    <string name="team_yours_focus_site_hour_1">Only Focus stories from %1$s, every hour.</string>
+    <string name="team_yours_focus_site_hour_6">Only Focus stories from %1$s, every 6 hours.</string>
+    <string name="team_yours_focus_site_hour_12">Only Focus stories from %1$s, every 12 hours.</string>
+    <string name="team_yours_focus_site_hour_24">Only Focus stories from %1$s, once a day.</string>
+    <string name="team_yours_focus_site">Only Focus stories from %1$s.</string>
+    <string name="team_yours_every_site_now">Every new story from %1$s, as it comes.</string>
+    <string name="team_yours_every_site_hour_1">Every new story from %1$s, every hour.</string>
+    <string name="team_yours_every_site_hour_6">Every new story from %1$s, every 6 hours.</string>
+    <string name="team_yours_every_site_hour_12">Every new story from %1$s, every 12 hours.</string>
+    <string name="team_yours_every_site_hour_24">Every new story from %1$s, once a day.</string>
+    <string name="team_yours_every_site">Every new story from %1$s.</string>
+    <string name="team_yours_focus_folder_now">Only Focus stories in %1$s, as they come.</string>
+    <string name="team_yours_focus_folder_hour_1">Only Focus stories in %1$s, every hour.</string>
+    <string name="team_yours_focus_folder_hour_6">Only Focus stories in %1$s, every 6 hours.</string>
+    <string name="team_yours_focus_folder_hour_12">Only Focus stories in %1$s, every 12 hours.</string>
+    <string name="team_yours_focus_folder_hour_24">Only Focus stories in %1$s, once a day.</string>
+    <string name="team_yours_focus_folder">Only Focus stories in %1$s.</string>
+    <string name="team_yours_every_folder_now">Every new story in %1$s, as it comes.</string>
+    <string name="team_yours_every_folder_hour_1">Every new story in %1$s, every hour.</string>
+    <string name="team_yours_every_folder_hour_6">Every new story in %1$s, every 6 hours.</string>
+    <string name="team_yours_every_folder_hour_12">Every new story in %1$s, every 12 hours.</string>
+    <string name="team_yours_every_folder_hour_24">Every new story in %1$s, once a day.</string>
+    <string name="team_yours_every_folder">Every new story in %1$s.</string>
+    <string name="team_yours_unknown_site">Team notifications from %1$s.</string>
+    <string name="team_yours_unknown_folder">Team notifications in %1$s.</string>
+    <!-- What reaches the person on a team site from every source; %1$s is the site. -->
+    <string name="team_yours_result_none">No notifications from %1$s reach you.</string>
+    <string name="team_yours_result_phone">You get %1$s on your phone.</string>
+    <string name="team_yours_result_browser">You get %1$s in your browser.</string>
+    <string name="team_yours_result_email">You get %1$s by email.</string>
+    <string name="team_yours_result_phone_browser">You get %1$s on your phone and in your browser.</string>
+    <string name="team_yours_result_phone_email">You get %1$s on your phone and by email.</string>
+    <string name="team_yours_result_browser_email">You get %1$s in your browser and by email.</string>
+    <string name="team_yours_result_all">You get %1$s on your phone, in your browser and by email.</string>
+    <string name="team_yours_checkup">Your checkup</string>
+    <string name="team_yours_checkup_intro">How the team\'s notifications reach you, as your team\'s checkup shows it.</string>
+    <string name="team_yours_turned_off_by_you">Turned off by you</string>
+    <!-- %1$s is one or more folders or sites, joined as a list. -->
+    <string name="team_yours_off_by_your_choice">Off for %1$s, by your choice.</string>
+    <string name="team_yours_this_phone">This phone</string>
+    <string name="team_yours_this_tablet">This tablet</string>
+    <string name="team_yours_device_allowed">Notifications from NewsBlur are allowed here.</string>
+    <string name="team_yours_device_not_asked">NewsBlur hasn\'t asked to send notifications here yet.</string>
+    <string name="team_yours_device_system_off">Notifications from NewsBlur are turned off in the system\'s settings.</string>
+    <string name="team_yours_device_app_off">Notifications from NewsBlur are turned off in the app\'s settings.</string>
+    <string name="team_yours_device_unknown">The system didn\'t say whether notifications from NewsBlur are allowed here.</string>
+    <string name="team_yours_allow">Allow notifications</string>
+    <string name="team_yours_open_settings">Open Settings</string>
 </resources>

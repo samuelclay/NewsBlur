@@ -180,6 +180,9 @@ public class APIConstants {
     public static final String PARAMETER_HIGHLIGHTS = "highlights";
 	public static final String PARAMETER_NOTIFICATION_FILTER = "notification_filter";
 	public static final String PARAMETER_NOTIFICATION_FREQUENCY = "notification_frequency";
+    // APIConstants.java: sent with every site's notification setting, saying it is the person's own exactly as they want
+    // it (apps/notifications/views.py set_notifications_for_feed).
+    public static final String PARAMETER_OWN = "own";
     public static final String PARAMETER_TOKEN = "token";
     public static final String PARAMETER_RESET_FETCH = "reset_fetch";
     public static final String PARAMETER_INFREQUENT = "infrequent";

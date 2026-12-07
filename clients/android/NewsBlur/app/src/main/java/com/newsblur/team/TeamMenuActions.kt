@@ -7,6 +7,7 @@ import android.text.style.RelativeSizeSpan
 import android.view.Menu
 import androidx.fragment.app.FragmentManager
 import com.newsblur.R
+import com.newsblur.activity.NotificationsActivity
 import com.newsblur.delegate.FeedMenuPopover
 import com.newsblur.domain.Feed
 import com.newsblur.domain.Folder
@@ -111,6 +112,13 @@ object TeamMenuActions {
     ) {
         val title = title(context, entry)
         val id = itemId(entry.key, entry)
+        // TeamMenuActions.kt: on a team site the team's rules reach the person on, "Your notifications" opens the
+        // Notifications screen on the site (activity/NotificationsActivity.kt), where the rules, their own setting and
+        // what reaches them show together; a menu has no room for them.
+        if (entry.key == TeamMenus.Key.NOTIFICATIONS && feed != null && TeamNotifyYours.entries(feed).isNotEmpty()) {
+            menu.add(entry.group, R.id.menu_your_notifications, order, title).setIcon(entry.icon)
+            return
+        }
         if (entry.key == TeamMenus.Key.NOTIFICATIONS && feed != null) {
             val submenu = menu.addSubMenu(entry.group, id, order, title)
             submenu.add(0, R.id.menu_notifications_disable, 0, R.string.menu_notifications_disable)
@@ -236,6 +244,7 @@ object TeamMenuActions {
                 }
             }
             R.id.menu_team_notifications -> openNotifications(context, team, TeamFeedList.teamFolder(team, folder), feed?.feedId)
+            R.id.menu_your_notifications -> feed?.feedId?.let { NotificationsActivity.openForSite(context, it) }
             R.id.menu_team_move_folder ->
                 teamPath?.let {
                     TeamActionDialogFragment.show(
@@ -324,6 +333,7 @@ object TeamMenuActions {
             R.id.menu_team_delete_folder,
             R.id.menu_team_managed,
             R.id.menu_team_notifications,
+            R.id.menu_your_notifications,
             R.id.menu_team_note,
             R.id.menu_team_mute,
             R.id.menu_team_unmute,

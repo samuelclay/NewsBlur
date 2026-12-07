@@ -152,6 +152,9 @@
     <item android:id="@id/menu_team_notifications"
           android:title="@string/team_menu_notifications_team"
           android:visible="false" />
+    <item android:id="@id/menu_your_notifications"
+          android:title="@string/team_menu_your_notifications"
+          android:visible="false" />
     <item android:id="@+id/menu_notifications"
           android:title="@string/menu_notifications_choose" >
         <menu>

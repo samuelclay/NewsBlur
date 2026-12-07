@@ -84,7 +84,7 @@ class NotificationsAdapter(
 
             binding.groupFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 updateFilter(feed, checkedId, isChecked)
-                listener.onFeedUpdated(feed)
+                listener.onFilterChosen(feed)
             }
             binding.groupPlatform.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 updatePlatform(feed, checkedId, isChecked)
@@ -158,6 +158,9 @@ class NotificationsAdapter(
 
     interface Listener {
         fun onFeedUpdated(feed: Feed)
+
+        /** Unread or Focus chosen: saved as a channel change is, unless the screen holds it (team/TeamNotifyYoursSource.kt ownChanged). */
+        fun onFilterChosen(feed: Feed) = onFeedUpdated(feed)
 
         /** The reader chose How often (NotificationFrequency.kt): the feed's setting is saved with that frequency. */
         fun onFrequencyChosen(

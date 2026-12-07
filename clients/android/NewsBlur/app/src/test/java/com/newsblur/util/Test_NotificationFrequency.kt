@@ -80,6 +80,9 @@ class Test_NotificationFrequency {
                     "notification_types" to "email",
                     "notification_types" to "android",
                     "notification_filter" to "unread",
+                    // Test_NotificationFrequency.kt: every save says the setting is the person's own, a site that is no
+                    // team's included, and sends nothing else new.
+                    "own" to "1",
                 )
             assertEquals(channels + ("notification_frequency" to "hour_24"), fields(posted[0]))
             assertEquals(channels, fields(posted[1]))

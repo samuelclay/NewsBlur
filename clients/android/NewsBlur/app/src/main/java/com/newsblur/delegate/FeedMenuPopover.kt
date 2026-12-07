@@ -22,6 +22,8 @@ object FeedMenuPopover {
         // FeedMenuPopover.kt: "Notifications for the team", on a team folder's or team site's stories (team/TeamMenus.kt).
         Action(R.id.menu_team_notifications, R.drawable.nb_menu_notifications, 2),
         Action(R.id.menu_notifications, R.drawable.nb_menu_notifications, 2),
+        // FeedMenuPopover.kt: in its place on a team site the team's rules reach, opening the Notifications screen on it.
+        Action(R.id.menu_your_notifications, R.drawable.nb_menu_notifications, 2),
         Action(R.id.menu_intel, R.drawable.ic_feed_train, 2),
         Action(R.id.menu_discover_related_sites, R.drawable.ic_discover, 2),
         // FeedMenuPopover.kt: Move to team, on an editor's own folders and sites only (TeamMenuActions.kt).

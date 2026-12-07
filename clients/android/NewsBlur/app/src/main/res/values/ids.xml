@@ -25,6 +25,8 @@
     <item name="menu_team_callout" type="id" />
     <!-- ids.xml: "Notifications for the team" in a team folder's and a team site's menus (team/TeamMenus.kt). -->
     <item name="menu_team_notifications" type="id" />
+    <!-- ids.xml: "Your notifications" on a team site the team's rules reach, which opens the Notifications screen on it (activity/NotificationsActivity.kt). -->
+    <item name="menu_your_notifications" type="id" />
     <!-- ids.xml: More like this, Less like this and "Why it's here" in a story's menus (relevance/RelevanceViews.kt). -->
     <item name="menu_relevance_more" type="id" />
     <item name="menu_relevance_less" type="id" />

@@ -7,10 +7,12 @@ import java.io.Serializable;
 import java.util.Comparator;
 import java.util.List;
 
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 import com.newsblur.database.DatabaseConstants;
 import com.newsblur.util.FeedListOrder;
 import com.newsblur.util.FeedUtils;
+import com.newsblur.util.RawJsonText;
 
 public class Feed implements Comparable<Feed>, Serializable {	
 
@@ -81,6 +83,17 @@ public class Feed implements Comparable<Feed>, Serializable {
     @SerializedName("notification_frequency")
     public String notificationFrequency;
 
+    // Feed.java: on a team site, one entry for each team rule reaching the person (a JSON list, possibly empty), and
+    // their own setting there (a JSON object), kept as the feed list sent them; null on every other site, for an
+    // account on no team and from an older server. team/TeamNotifyYours.kt reads them.
+    @SerializedName("team_notifications")
+    @JsonAdapter(RawJsonText.class)
+    public String teamNotifications;
+
+    @SerializedName("notification_own")
+    @JsonAdapter(RawJsonText.class)
+    public String notificationOwn;
+
     // not vended by API, but used locally for UI
     public boolean fetchPending;
 
@@ -107,6 +120,8 @@ public class Feed implements Comparable<Feed>, Serializable {
         values.put(DatabaseConstants.FEED_NOTIFICATION_TYPES, DatabaseConstants.flattenStringList(notificationTypes));
         values.put(DatabaseConstants.FEED_NOTIFICATION_FILTER, notificationFilter);
         values.put(DatabaseConstants.FEED_NOTIFICATION_FREQUENCY, notificationFrequency);
+        values.put(DatabaseConstants.FEED_TEAM_NOTIFICATIONS, teamNotifications);
+        values.put(DatabaseConstants.FEED_NOTIFICATION_OWN, notificationOwn);
         values.put(DatabaseConstants.FEED_FETCH_PENDING, fetchPending);
 		return values;
 	}
@@ -137,6 +152,8 @@ public class Feed implements Comparable<Feed>, Serializable {
         feed.notificationTypes = DatabaseConstants.unflattenStringList(cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_NOTIFICATION_TYPES)));
         feed.notificationFilter = cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_NOTIFICATION_FILTER));
         feed.notificationFrequency = cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_NOTIFICATION_FREQUENCY));
+        feed.teamNotifications = cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_TEAM_NOTIFICATIONS));
+        feed.notificationOwn = cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_NOTIFICATION_OWN));
         feed.fetchPending = cursor.getString(cursor.getColumnIndex(DatabaseConstants.FEED_FETCH_PENDING)).equals("1");
 		return feed;
 	}

@@ -109,7 +109,7 @@ object TeamNotifyRules {
         return place.folderPath?.lastOrNull() ?: words.topFolder
     }
 
-    private fun comparePaths(
+    internal fun comparePaths(
         a: List<String>,
         b: List<String>,
     ): Int {

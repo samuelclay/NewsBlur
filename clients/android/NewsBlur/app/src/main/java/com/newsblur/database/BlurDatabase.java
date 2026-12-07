@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 17;
+	static final int VERSION = 18;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -189,6 +189,15 @@ public class BlurDatabase extends SQLiteOpenHelper {
             // already made at the latest schema has the column.
             db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " +
                     DatabaseConstants.FEED_NOTIFICATION_FREQUENCY + " TEXT");
+        }
+        if (previousVersion < 18 && nextVersion >= 18 && existing.contains(DatabaseConstants.FEED_TABLE)) {
+            // BlurDatabase.java: on a team site, the team's rules reaching the person and their own setting (Feed.java).
+            // Cached feeds keep their rows, with none until the next feed list fills them in.
+            for (String column : new String[]{DatabaseConstants.FEED_TEAM_NOTIFICATIONS, DatabaseConstants.FEED_NOTIFICATION_OWN}) {
+                if (!hasColumn(db, DatabaseConstants.FEED_TABLE, column)) {
+                    db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " + column + " TEXT");
+                }
+            }
         }
     }
 

@@ -674,11 +674,16 @@ object TeamRuleEditor {
     // = The feed list =
     // =================
 
-    /** A site's notification fields as the app keeps them on its feed (domain/Feed.java). */
+    /**
+     * A site's notification fields as the app keeps them on its feed (domain/Feed.java): on a team site also the rules
+     * reaching the person (team) and their own setting (own), each as its JSON text (team/TeamNotifyYours.kt).
+     */
     data class FeedNotify(
         val types: List<String>?,
         val filter: String?,
         val frequency: String?,
+        val team: String? = null,
+        val own: String? = null,
     )
 
     /**
@@ -692,8 +697,17 @@ object TeamRuleEditor {
     ): FeedNotify? {
         fun text(key: String): String? = entry?.get(key)?.takeIf { it.isJsonPrimitive }?.asString
 
+        fun json(key: String): String? = entry?.get(key)?.takeIf { !it.isJsonNull }?.toString()
+
         val types = entry?.get("notification_types")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull { it.takeIf { v -> v.isJsonPrimitive }?.asString }
-        val laid = FeedNotify(types?.takeIf { it.isNotEmpty() }, text("notification_filter"), text("notification_frequency"))
+        val laid =
+            FeedNotify(
+                types?.takeIf { it.isNotEmpty() },
+                text("notification_filter"),
+                text("notification_frequency"),
+                json("team_notifications"),
+                json("notification_own"),
+            )
         val now = current.copy(types = current.types?.takeIf { it.isNotEmpty() })
         return if (laid == now) null else laid
     }

@@ -71,7 +71,7 @@ class TeamApi
                         request.retry -> networkClient.post(url, values)
                         else -> networkClient.postWithoutRetry(url, values, ONCE_TIMEOUT_SECONDS)
                     }
-                if (response.isError) return@withContext Answer(null, null, null, null)
+                if (response.isError) return@withContext Answer(null, null, null, null, status = response.statusCode)
                 val body =
                     try {
                         JsonParser.parseString(response.responseBody) as? JsonObject
@@ -99,12 +99,13 @@ class TeamApi
                 .addFormDataPart(upload.field, upload.fileName, upload.bytes.toRequestBody(upload.mimeType.toMediaType()))
                 .build()
 
-        /** A team endpoint's answer: code null when none came. */
+        /** A team endpoint's answer: code null when none came. status is the HTTP status of one refused before any body, else 0. */
         data class Answer(
             val code: Int?,
             val reason: String?,
             val message: String?,
             val body: JsonObject?,
+            val status: Int = 0,
         ) {
             val ok: Boolean get() = code != null && code >= 0
         }

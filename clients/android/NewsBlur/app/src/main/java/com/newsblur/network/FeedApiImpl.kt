@@ -358,6 +358,9 @@ class FeedApiImpl(
         if (notifyFilter != null) values.put(APIConstants.PARAMETER_NOTIFICATION_FILTER, notifyFilter)
         // FeedApiImpl.kt: sent only when the reader chose it; without it the server keeps the frequency it has.
         if (notifyFrequency != null) values.put(APIConstants.PARAMETER_NOTIFICATION_FREQUENCY, notifyFrequency)
+        // FeedApiImpl.kt: what is sent is the person's own setting, on any site of any account (team/TeamNotifyYours.kt
+        // shows a team site's own setting apart from what its rules send).
+        values.put(APIConstants.PARAMETER_OWN, "1")
         val urlString = APIConstants.buildUrl(APIConstants.PATH_SET_NOTIFICATIONS)
         val response: APIResponse = networkClient.post(urlString, values)
         return response.getResponse(gson, NewsBlurResponse::class.java)

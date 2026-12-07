@@ -93,6 +93,63 @@ class Test_NotificationFrequencyStorage {
         assertNull(saveAndRead(plain).notificationFrequency)
     }
 
+    @Test
+    fun test_version_seventeen_gains_the_team_rules_and_the_own_setting_and_keeps_cached_feeds() {
+        database.execSQL("ALTER TABLE feeds DROP COLUMN team_notifications")
+        database.execSQL("ALTER TABLE feeds DROP COLUMN notification_own")
+        database.execSQL("INSERT INTO feeds (_id, feed_name, notification_types) VALUES ('42', 'Bayport Ledger', '[\"android\"]')")
+
+        helper.onUpgrade(database, 17, BlurDatabase.VERSION)
+
+        assertEquals("Bayport Ledger", value("SELECT feed_name FROM feeds WHERE _id = '42'"))
+        assertNull("A cached feed has no team rules until the next feed list", value("SELECT team_notifications FROM feeds WHERE _id = '42'"))
+        database.execSQL("UPDATE feeds SET notification_own = '{\"notification_types\": [\"email\"]}' WHERE _id = '42'")
+        assertEquals("{\"notification_types\": [\"email\"]}", value("SELECT notification_own FROM feeds WHERE _id = '42'"))
+    }
+
+    // Test_NotificationFrequencyStorage.kt: the app notifies by itself (the F-Droid build's sync, and any build's
+    // notifications-only sync, BlurDatabaseHelper.java getNotifyFeeds and the NOTIFY_*_STORY_QUERY) from the feeds
+    // table's notification_types and notification_filter, which on a team site the server gives as everything reaching
+    // the person after their choices (contract section 3). So a rule they turned off, or dropped Phone from, sends
+    // nothing to this device by itself, and a rule still sending Phone does.
+    @Test
+    fun test_a_team_rule_turned_off_or_with_phone_dropped_makes_this_device_notify_nothing_there() {
+        fun entry(
+            dropped: String,
+            off: Boolean,
+        ) = """[{"rule_id": 12, "place": {"kind": "folder", "folder_id": 31, "folder_path": ["Courts"]}, "trigger": "focus",
+                 "frequency": "immediately", "channels": ["phone", "email"], "dropped": $dropped, "off": $off, "required": false,
+                 "set_by": {"user_id": 7, "username": "devon"}, "changed_by": null, "required_by": null}]"""
+
+        fun feed(json: String): Feed = Gson().fromJson(json, Feed::class.java)
+        val sending =
+            feed(
+                """{"id": 1, "feed_title": "Bayport", "active": true, "notification_types": ["email", "ios", "android"],
+                "notification_filter": "focus", "notification_frequency": "immediately", "team_notifications": ${entry("[]", false)}, "notification_own": null}""",
+            )
+        val phoneDropped =
+            feed(
+                """{"id": 2, "feed_title": "Harbor Court", "active": true, "notification_types": ["email"], "notification_filter": "focus",
+                "notification_frequency": "immediately", "team_notifications": ${entry("[\"phone\"]", false)}, "notification_own": null}""",
+            )
+        val turnedOff =
+            feed("""{"id": 3, "feed_title": "Appeals", "active": true, "team_notifications": ${entry("[]", true)}, "notification_own": null}""")
+
+        val stored = listOf(sending, phoneDropped, turnedOff).map(::saveAndRead)
+        assertEquals("The team's rules survive the feeds table", listOf(12L), com.newsblur.team.TeamNotifyYours.entries(stored[1]).map { it.ruleId })
+        assertNull(stored[2].notificationTypes?.takeIf { it.isNotEmpty() })
+
+        val notifying =
+            connection.createStatement().use { statement ->
+                statement
+                    .executeQuery(
+                        "SELECT _id FROM feeds WHERE (notification_filter = 'focus' OR notification_filter = 'unread') AND " +
+                            DatabaseConstants.FEED_NOTIFIES_ANDROID,
+                    ).use { result -> generateSequence { if (result.next()) result.getString(1) else null }.toList() }
+            }
+        assertEquals(listOf("1"), notifying)
+    }
+
     private fun saveAndRead(feed: Feed): Feed {
         val saved = linkedMapOf<String, Any?>()
         mockkConstructor(ContentValues::class)
