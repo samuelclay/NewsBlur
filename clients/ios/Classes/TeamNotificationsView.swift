@@ -64,6 +64,8 @@ import UIKit
     @Published var detail: Detail?
     /// The rule a folder's settings opened the checkup on, drawn lit.
     @Published private(set) var litRule: Int?
+    /// The lit rule until the checkup has drawn it and brought it into view once (reader_team.js show_notify_opened).
+    private(set) var litScrollPending: Int?
     /// A limit as the owner is typing it, by its name, until it is saved or put back.
     @Published var drafts: [String: String] = [:]
     @Published private(set) var limitErrors: [String: String] = [:]
@@ -140,6 +142,7 @@ import UIKit
         checkup = nil
         detail = nil
         litRule = nil
+        litScrollPending = nil
         drafts = [:]
         limitErrors = [:]
         stopTest()
@@ -194,6 +197,16 @@ import UIKit
         layout = .folders
         detail = nil
         litRule = ruleId
+        litScrollPending = ruleId
+    }
+
+    /// The lit rule to bring into view now: once, and only when the checkup by folder draws it, as its group on a phone
+    /// and its column in the wide grid. Until then it waits for the checkup to come in.
+    func takeLitScroll(columns: [TeamNotifyRule]) -> Int? {
+        guard let ruleId = litScrollPending, checkup != nil, layout == .folders,
+              columns.contains(where: { $0.ruleId == ruleId }) else { return nil }
+        litScrollPending = nil
+        return ruleId
     }
 
     // MARK: Rule changes
@@ -432,14 +445,24 @@ struct TeamNotificationsTab: View {
     private var fmt: TeamNotifyFormats { TeamNotifyFormats(now: model.clock()) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            if let listing = model.listing {
-                content(listing)
-            } else if let error = model.error {
-                TeamNotice(kind: .error, title: nil, text: error)
-                TeamButton(title: NBLocalization.text("Try again"), style: .primary) { model.load(teamId: team.id) }
-            } else {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: 20) {
+                if let listing = model.listing {
+                    content(listing)
+                } else if let error = model.error {
+                    TeamNotice(kind: .error, title: nil, text: error)
+                    TeamButton(title: NBLocalization.text("Try again"), style: .primary) { model.load(teamId: team.id) }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                }
+            }
+            // TeamNotificationsView.swift: "Open the checkup" in a rule's Reach lands here with the rule lit; once the
+            // checkup draws it, its group (or the wide grid's column) comes into view.
+            .task(id: "\(model.litScrollPending ?? 0) \(model.checkup != nil) \(model.listing != nil) \(wide)") {
+                let columns = TeamNotifyRules.columns(model.listing?.rules ?? [])
+                guard let ruleId = model.takeLitScroll(columns: columns) else { return }
+                let target = wide ? TeamNotifyGrid.columnAnchor(ruleId) : TeamNotifyByFolder.groupAnchor(ruleId)
+                DispatchQueue.main.async { proxy.scrollTo(target, anchor: wide ? .center : .top) }
             }
         }
     }
@@ -751,9 +774,11 @@ struct TeamNotifyByFolder: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(TeamSheetLook.rowBackground))
             // TeamNotificationsView.swift: the rule a folder's settings opened the checkup on is lit.
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(TeamSheetLook.accent, lineWidth: model.litRule == rule.ruleId ? 2 : 0))
-            .id("team-notify-rule-group-\(rule.ruleId)")
+            .id(Self.groupAnchor(rule.ruleId))
         }
     }
+
+    static func groupAnchor(_ ruleId: Int) -> String { "team-notify-rule-group-\(ruleId)" }
 }
 
 /// A rule's place with what starts it, as a column's or a group's title.
@@ -794,7 +819,14 @@ struct TeamNotifyGrid: View {
                     GridRow {
                         Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                         ForEach(columns) { rule in
-                            TeamNotifyPlaceTitle(rule: rule, team: team).frame(width: 110)
+                            // TeamNotificationsView.swift: the rule a folder's settings opened the checkup on is lit,
+                            // its column's title outlined as the web's lit column head is (reader_team.js, reader.css).
+                            TeamNotifyPlaceTitle(rule: rule, team: team)
+                                .frame(width: 110)
+                                .padding(.vertical, 4)
+                                .overlay(RoundedRectangle(cornerRadius: 8)
+                                    .stroke(TeamSheetLook.accent, lineWidth: model.litRule == rule.ruleId ? 2 : 0))
+                                .id(Self.columnAnchor(rule.ruleId))
                         }
                     }
                     ForEach(checkup.people) { person in
@@ -819,6 +851,8 @@ struct TeamNotifyGrid: View {
         }
         .background(RoundedRectangle(cornerRadius: 12).fill(TeamSheetLook.rowBackground))
     }
+
+    static func columnAnchor(_ ruleId: Int) -> String { "team-notify-rule-column-\(ruleId)" }
 }
 
 /// The checkup by channel: a card for each teammate with their phone, browser and email side by side, each that

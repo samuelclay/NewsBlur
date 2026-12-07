@@ -609,6 +609,13 @@ struct TeamFoldersTab: View {
                     proxy.scrollTo(Self.top, anchor: .top)
                 }
             }
+            // TeamFoldersView.swift: a rule's row in the Notifications tab opens its folder before this tab is drawn, so
+            // onChange never sees it: the folder's settings come up at their Notifications group here.
+            .onAppear {
+                if let opened = model.opened, opened.notify, opened.siteId == nil {
+                    DispatchQueue.main.async { proxy.scrollTo(TeamRuleGroup.anchor, anchor: .top) }
+                }
+            }
         }
         .teamFolderQuestion(model)
     }
@@ -1476,10 +1483,12 @@ struct TeamOptionCards: View {
                                     .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .caption))
                                     .foregroundColor(TeamSheetLook.text)
                             }
-                            Text(verbatim: option.tip)
-                                .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
-                                .foregroundColor(TeamSheetLook.detail)
-                                .fixedSize(horizontal: false, vertical: true)
+                            if !option.tip.isEmpty {
+                                Text(verbatim: option.tip)
+                                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                                    .foregroundColor(TeamSheetLook.detail)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             if working == option.value {
                                 HStack(spacing: 6) {
                                     ProgressView().controlSize(.mini)

@@ -19,6 +19,13 @@ private enum TeamRuleLook {
     static let regular = TeamSheetLook.font("WhitneySSm-Book", 14, .callout)
     static let bold = TeamSheetLook.font("WhitneySSm-Medium", 14, .callout)
 
+    /// Text joined onto a sentence's runs, in the same font, so it is not drawn at the larger body size.
+    static func plain(_ text: String) -> AttributedString {
+        var plain = AttributedString(text)
+        plain.font = regular
+        return plain
+    }
+
     static func quiet(_ text: String, symbol: String? = nil) -> some View {
         HStack(alignment: .top, spacing: 6) {
             if let symbol {
@@ -108,7 +115,7 @@ struct TeamRuleGroup: View {
         let lines = TeamNotifyRules.provenance(rule, fmt: fmt, note: rules.notes[rule.ruleId]) +
             [TeamSentence(format: NBLocalization.text("Anyone on the team can change it."), arguments: [])]
         let text = lines.dropFirst().reduce(lines[0].attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)) { text, line in
-            text + AttributedString(" ") + line.attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)
+            text + TeamRuleLook.plain(" ") + line.attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)
         }
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 8) {
@@ -128,11 +135,14 @@ struct TeamRuleGroup: View {
         let site = place.isSite
         let aboveTitle = aboveName(above) ?? ""
         let names: ([Int]) -> String = { self.names($0) }
+        // The web gives "Same as" the covering rule's sentences as a hover tip. Drawn here, they would repeat the note
+        // under the cards while "Same as" is chosen, and the card's second line says "No team notifications" when
+        // nothing covers the place, so the sentences show on the card only while the place has its own rule.
+        let sameTip = shown == nil ? "" : above.map { TeamNotifyRules.ruleSentences($0, names: names).joined(separator: " ") } ?? ""
         let cards: [String: TeamOptionCard] = [
             "same": TeamOptionCard(value: "same", title: site ? NBLocalization.text("Same as the folder") :
                                     String(format: NBLocalization.text("Same as %@"), aboveTitle),
-                                   tip: above.map { TeamNotifyRules.ruleSentences($0, names: names).joined(separator: " ") } ??
-                                    NBLocalization.text("No team notifications for this site"),
+                                   tip: sameTip,
                                    symbol: "arrow.turn.left.up",
                                    detail: above.map { TeamNotifyRules.triggerWord($0.trigger) } ?? NBLocalization.text("No team notifications")),
             "off": TeamOptionCard(value: "off", title: site ? NBLocalization.text("Off for this site") :
@@ -342,7 +352,7 @@ struct TeamRuleGroup: View {
                 HStack(alignment: .top, spacing: 8) {
                     TeamNotifyFace(team: team, userId: missed.person.userId, username: missed.person.username, size: 22)
                     Text(TeamNotifyRules.missedSentence(missed, own: own).attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold) +
-                         AttributedString(" " + missed.reasons.joined(separator: " ")))
+                         TeamRuleLook.plain(" " + missed.reasons.joined(separator: " ")))
                         .foregroundColor(TeamSheetLook.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -351,7 +361,7 @@ struct TeamRuleGroup: View {
             if !reach.choices.isEmpty {
                 let sentences = reach.choices.map { TeamNotifyRules.choiceSentence($0) }
                 Text(sentences.dropFirst().reduce(sentences[0].attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)) { text, line in
-                    text + AttributedString(" ") + line.attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)
+                    text + TeamRuleLook.plain(" ") + line.attributed(regular: TeamRuleLook.regular, bold: TeamRuleLook.bold)
                 })
                 .foregroundColor(TeamSheetLook.detail)
                 .fixedSize(horizontal: false, vertical: true)

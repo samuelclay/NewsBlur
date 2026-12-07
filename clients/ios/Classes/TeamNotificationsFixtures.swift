@@ -237,12 +237,17 @@ import Foundation
     /// with this fixture's changes laid on them; no change to a rule is ever sent. "editor" answers a rule change by
     /// laying it on the listing here; "editor-email" shows Courts with Email on; "editor-chosen" shows Courts for two
     /// chosen teammates; "editor-refused" refuses every change with the server's words; "editor-reach" shows a
-    /// checkup where Courts misses teammates, one turned it off and one dropped a channel.
+    /// checkup where Courts misses teammates, one turned it off and one dropped a channel; "editor-two-folders" puts
+    /// Courts' first site in City Hall too, so its own level says a rule there replaces both folders' rules for it;
+    /// "editor-read-only" reads the Folders listing as a member of a team whose members don't edit folders.
     private func editorGet(_ trimmed: String, _ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
         server.get(path, parameters) { [weak self] response in
             guard let self, var answer = response as? [String: Any] else { return done(response) }
             if trimmed == "/team" {
                 self.members = (answer["team"] as? [String: Any])?["members"] as? [[String: Any]] ?? []
+            } else if trimmed == "/team/folders" {
+                if self.state == "editor-two-folders" { answer = self.editorTwoFolders(answer) }
+                if self.state == "editor-read-only" { answer["can_edit"] = false }
             } else if trimmed == "/team/notifications" {
                 answer["rules"] = (answer["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
             } else if trimmed == "/team/notifications/checkup", self.state == "editor-reach" {
@@ -255,6 +260,22 @@ import Foundation
             }
             done(answer)
         }
+    }
+
+    /// The Folders listing with Courts' first site in City Hall as well, each folder's row naming the other in also_in.
+    private func editorTwoFolders(_ answer: [String: Any]) -> [String: Any] {
+        var answer = answer
+        var folders = answer["folders"] as? [[String: Any]] ?? []
+        guard let courts = folders.firstIndex(where: { ($0["path"] as? [String]) == ["Courts"] }),
+              let cityHall = folders.firstIndex(where: { ($0["path"] as? [String]) == ["City Hall"] }),
+              var courtsSites = folders[courts]["sites"] as? [[String: Any]], !courtsSites.isEmpty else { return answer }
+        courtsSites[0]["also_in"] = [folders[cityHall]["id"] ?? NSNull()]
+        var elsewhere = courtsSites[0]
+        elsewhere["also_in"] = [folders[courts]["id"] ?? NSNull()]
+        folders[courts]["sites"] = courtsSites
+        folders[cityHall]["sites"] = (folders[cityHall]["sites"] as? [[String: Any]] ?? []) + [elsewhere]
+        answer["folders"] = folders
+        return answer
     }
 
     /// Changes laid on the server's rules, by the place's key ("folder:3", "site:12").

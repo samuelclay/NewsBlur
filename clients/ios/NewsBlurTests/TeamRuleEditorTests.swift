@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 @testable import NewsBlur
@@ -453,5 +454,72 @@ import XCTest
             XCTAssertNil(left?[field] ?? nil, field)
         }
         XCTAssertNil(TeamNotifyRules.laidNotifications(["id": 41, "feed_title": "LessWrong"], entry: nil), "A site with nothing to change hears nothing")
+    }
+
+    // MARK: - Where a way in lands
+
+    /// The dialog's vertical scroll view, the tallest one drawn, once its content is taller than it.
+    private func dialogScrollView(in view: UIView) -> UIScrollView? {
+        var found: [UIScrollView] = []
+        func walk(_ view: UIView) {
+            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height + 1 { found.append(scroll) }
+            view.subviews.forEach(walk)
+        }
+        walk(view)
+        return found.max { $0.contentSize.height < $1.contentSize.height }
+    }
+
+    /// Runs the main loop until the dialog's scroll view has moved down from its top, or the deadline passes.
+    private func scrolledDown(_ window: UIWindow) -> Bool {
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            window.layoutIfNeeded()
+            if let scroll = dialogScrollView(in: window), scroll.contentOffset.y > -scroll.adjustedContentInset.top + 40 { return true }
+        }
+        return false
+    }
+
+    /// Rule: a rule's row in the Notifications tab opens its folder's settings at their Notifications group, and "Open
+    /// the checkup" in a rule's Reach opens the checkup with that rule's group lit and brought into view (reader_team.js
+    /// show_notify_opened). Each lands on a tab drawn fresh, which no change seen while a tab shows can reach, so the
+    /// dialog is drawn for real in a phone sized window and read by how far its scroll view moved.
+    func test_aRulesRowAndOpenTheCheckupLandOnTheRule_notOnTheTopOfTheTab() throws {
+        let rules = [rule(11, folder: 2, path: ["City Hall"]), rule(12, folder: 3, path: ["Courts"]), rule(13, folder: 6, path: ["Transit"])]
+        let cell: [String: Any] = ["cell": "reached", "state": "ok", "channels": ["phone": ok], "dropped": [String]()]
+        let people = members.map { member in
+            person(member["user_id"] as! Int, member["username"] as! String, cells: ["11": cell, "12": cell, "13": cell])
+        }
+        let (dialog, _) = editor("owner", rules: rules, people: people, listing: listingJSON(canEdit: true))
+        dialog.select(.notifications)
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 700)
+        window.rootViewController = UIHostingController(rootView: TeamDialogView(model: dialog, close: {}))
+        window.makeKeyAndVisible()
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+            previousWindow?.makeKeyAndVisible()
+        }
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while dialogScrollView(in: window) == nil && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertNotNil(dialogScrollView(in: window), "The Notifications tab is drawn taller than the window")
+
+        let transit = try XCTUnwrap(TeamNotifyRule(json: rules[2]))
+        dialog.openRule(transit)
+        XCTAssertEqual(dialog.tab, .folders)
+        XCTAssertTrue(scrolledDown(window), "Transit's settings come up at their Notifications group, below the folder's other groups")
+
+        dialog.openCheckup(ruleId: 13)
+        XCTAssertEqual(dialog.tab, .notifications)
+        XCTAssertEqual(dialog.notifications.litRule, 13)
+        XCTAssertTrue(scrolledDown(window), "The checkup comes up at Transit's group, the third, below the fold")
+        XCTAssertNil(dialog.notifications.takeLitScroll(columns: TeamNotifyRules.columns(dialog.notifications.listing?.rules ?? [])),
+                     "The lit rule is brought into view once")
     }
 }
