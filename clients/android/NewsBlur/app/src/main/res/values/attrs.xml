@@ -60,6 +60,7 @@
     <attr name="feedListSearchBackground" format="reference|color" />
     <attr name="feedListSearchTextColor" format="reference|color" />
     <attr name="feedListSearchHintColor" format="reference|color" />
+    <attr name="windowLightDialogBorder" format="reference|color" />
 
     <attr name="flow" format="string" />
     <attr name="imageViewSize" format="integer" />

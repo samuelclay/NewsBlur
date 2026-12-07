@@ -1909,6 +1909,11 @@ people together to talk about the world.</string>
     <string name="describe_matched_query">Matched “%1$s”</string>
     <string name="describe_waiting_verdict">Waiting for a verdict…</string>
     <string name="add_site_describe_row">Find feeds about “%1$s”</string>
+    <!-- AddSiteSheet.kt: hero, trending bar, and Describe autocomplete subtitles in the Window Light add-site sheet. -->
+    <string name="add_site_describe_subtitle">Describe topics, get matching feeds</string>
+    <string name="add_site_web_feed_subtitle">Turn any webpage into a feed</string>
+    <string name="add_site_trending_subtitle">Browse trending feeds &amp; search</string>
+    <string name="add_site_describe_row_subtitle">Describe what you want to read and NewsBlur finds matching feeds</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>

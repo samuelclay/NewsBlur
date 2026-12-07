@@ -1,19 +1,246 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <style name="dialogButton" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/black</item>
+    <!-- styles.xml: Window Light (Variation C) dialog button and alert dialog theme overlays. -->
+    <style name="dialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/window_light_text_primary_light</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="rippleColor">@color/window_light_ripple_light</item>
     </style>
 
-    <style name="dialogButton.sepia" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/text_sepia</item>
+    <style name="dialogButton.sepia" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/window_light_text_primary_sepia</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="rippleColor">@color/window_light_ripple_sepia</item>
     </style>
 
-    <style name="dialogButton.dark" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/white</item>
+    <style name="dialogButton.dark" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/window_light_text_primary_dark</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="rippleColor">@color/window_light_ripple_dark</item>
+    </style>
+
+    <style name="dialogButton.black" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/window_light_text_primary_black</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="rippleColor">@color/window_light_ripple_black</item>
+    </style>
+
+    <style name="dialogButton.positive" parent="dialogButton">
+        <item name="android:textColor">@color/window_light_primary_action_light</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="dialogButton.positive.sepia" parent="dialogButton.sepia">
+        <item name="android:textColor">@color/window_light_primary_action_sepia</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="dialogButton.positive.dark" parent="dialogButton.dark">
+        <item name="android:textColor">@color/window_light_primary_action_dark</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="dialogButton.positive.black" parent="dialogButton.black">
+        <item name="android:textColor">@color/window_light_primary_action_black</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.NewsBlur.WindowLight.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="MaterialAlertDialog.NewsBlur.WindowLight" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.NewsBlur.WindowLight.Dialog</item>
+    </style>
+
+    <style name="TextAppearance.NewsBlur.WindowLight.DialogTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="TextAppearance.NewsBlur.WindowLight.DialogBody" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textSize">14.5sp</item>
+        <item name="android:fontFamily">@font/whitney</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="MaterialAlertDialog.NewsBlur.WindowLight.Title.Text" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.NewsBlur.WindowLight.DialogTitle</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="MaterialAlertDialog.NewsBlur.WindowLight.Body.Text" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.NewsBlur.WindowLight.DialogBody</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.AlertDialog.Light" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="colorSurface">@color/window_light_sheet_bg_light</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_light</item>
+        <item name="windowLightDialogBorder">@color/window_light_border_light</item>
+        <item name="android:windowBackground">@drawable/bg_window_light_dialog</item>
+        <item name="android:colorBackground">@color/window_light_sheet_bg_light</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_light</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_light</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_light</item>
+        <item name="colorPrimary">@color/window_light_primary_action_light</item>
+        <item name="colorAccent">@color/window_light_primary_action_light</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_light</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_light</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.AlertDialog.Sepia" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="colorSurface">@color/window_light_sheet_bg_sepia</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_sepia</item>
+        <item name="windowLightDialogBorder">@color/window_light_border_sepia</item>
+        <item name="android:windowBackground">@drawable/bg_window_light_dialog</item>
+        <item name="android:colorBackground">@color/window_light_sheet_bg_sepia</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_sepia</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_sepia</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_sepia</item>
+        <item name="colorPrimary">@color/window_light_primary_action_sepia</item>
+        <item name="colorAccent">@color/window_light_primary_action_sepia</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_sepia</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_sepia</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.sepia</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.sepia</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.sepia</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.AlertDialog.Dark" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="colorSurface">@color/window_light_sheet_bg_dark</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_dark</item>
+        <item name="windowLightDialogBorder">@color/window_light_border_dark</item>
+        <item name="android:windowBackground">@drawable/bg_window_light_dialog</item>
+        <item name="android:colorBackground">@color/window_light_sheet_bg_dark</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_dark</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_dark</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_dark</item>
+        <item name="colorPrimary">@color/window_light_primary_action_dark</item>
+        <item name="colorAccent">@color/window_light_primary_action_dark</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_dark</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.dark</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.dark</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.dark</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.AlertDialog.Black" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="colorSurface">@color/window_light_sheet_bg_black</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_black</item>
+        <item name="windowLightDialogBorder">@color/window_light_border_black</item>
+        <item name="android:windowBackground">@drawable/bg_window_light_dialog</item>
+        <item name="android:colorBackground">@color/window_light_sheet_bg_black</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_black</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_black</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_black</item>
+        <item name="colorPrimary">@color/window_light_primary_action_black</item>
+        <item name="colorAccent">@color/window_light_primary_action_black</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_black</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_black</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.black</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.black</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.black</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.MaterialAlertDialog.Light" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurface">@color/window_light_sheet_bg_light</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_light</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_light</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_light</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_light</item>
+        <item name="colorPrimary">@color/window_light_primary_action_light</item>
+        <item name="colorSecondary">@color/window_light_primary_action_light</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_light</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_light</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.MaterialAlertDialog.Sepia" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurface">@color/window_light_sheet_bg_sepia</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_sepia</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_sepia</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_sepia</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_sepia</item>
+        <item name="colorPrimary">@color/window_light_primary_action_sepia</item>
+        <item name="colorSecondary">@color/window_light_primary_action_sepia</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_sepia</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_sepia</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.sepia</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.sepia</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.sepia</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.MaterialAlertDialog.Dark" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurface">@color/window_light_sheet_bg_dark</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_dark</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_dark</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_dark</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_dark</item>
+        <item name="colorPrimary">@color/window_light_primary_action_dark</item>
+        <item name="colorSecondary">@color/window_light_primary_action_dark</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_dark</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_dark</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.dark</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.dark</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.dark</item>
+        <item name="fontFamily">@font/whitney</item>
+    </style>
+
+    <style name="ThemeOverlay.NewsBlur.MaterialAlertDialog.Black" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorSurface">@color/window_light_sheet_bg_black</item>
+        <item name="colorOnSurface">@color/window_light_text_primary_black</item>
+        <item name="android:textColorPrimary">@color/window_light_text_primary_black</item>
+        <item name="android:textColorSecondary">@color/window_light_text_secondary_black</item>
+        <item name="textColorAlertDialogListItem">@color/window_light_text_primary_black</item>
+        <item name="colorPrimary">@color/window_light_primary_action_black</item>
+        <item name="colorSecondary">@color/window_light_primary_action_black</item>
+        <item name="colorControlActivated">@color/window_light_primary_action_black</item>
+        <item name="colorControlNormal">@color/window_light_text_secondary_black</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.NewsBlur.WindowLight.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.black</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.black</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.black</item>
+        <item name="fontFamily">@font/whitney</item>
     </style>
 
     <style name="splashScreen" parent="Theme.SplashScreen">
