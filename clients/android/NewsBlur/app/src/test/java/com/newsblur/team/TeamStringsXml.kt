@@ -83,6 +83,8 @@ object TeamStringsXml {
                     is TeamActivityText.Arg.Number -> arg.value.toString()
                     is TeamActivityText.Arg.Names -> names(arg.names)
                     is TeamActivityText.Arg.Units -> arg.counts.joinToString(", ") { plural(it.id, it.quantity, it.quantity) }
+                    // TeamStringsXml.kt: a month and its day as English writes them, in the zone the test runs in.
+                    is TeamActivityText.Arg.Day -> java.text.SimpleDateFormat("MMMM d", Locale.US).format(java.util.Date(arg.millis))
                 }
             }
         val said =

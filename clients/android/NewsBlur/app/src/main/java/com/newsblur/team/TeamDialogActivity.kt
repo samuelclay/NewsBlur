@@ -28,6 +28,7 @@ import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.ImageLoader
+import com.newsblur.util.PrefConstants
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,10 +37,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its five tabs. Members (the team,
+ * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its six tabs. Members (the team,
  * teammates and their roles, invites, the join link, the hand over and leaving) and Activity (the team's log, paged,
  * with Undo on a bulk mark) are built here; Folders (the team's folders, each folder's settings and who edits them)
- * and Coverage are TeamFoldersPane.kt's; Billing says it comes in a coming update. Everything is drawn from what the
+ * and Coverage are TeamFoldersPane.kt's; Notifications (the checkup, the rules, the limits and test notifications) is
+ * TeamNotifySource.kt's and TeamNotifyViews.kt's; Billing says it comes in a coming update. Everything is drawn from what the
  * server sends and what every change answers with, read again whenever the feed list loads (a change made elsewhere
  * reaches it through realtime reload:feeds), and each control shows only where the server would allow it
  * (TeamDialogRules.kt, TeamFolderRules.kt). Every question is asked in place, as the web asks it, and every refusal says
@@ -53,6 +55,7 @@ class TeamDialogActivity : NbActivity() {
         MEMBERS(R.string.team_tab_members),
         FOLDERS(R.string.team_tab_folders),
         COVERAGE(R.string.team_tab_coverage),
+        NOTIFICATIONS(R.string.team_tab_notifications),
         ACTIVITY(R.string.team_tab_activity),
         BILLING(R.string.team_tab_billing),
     }
@@ -100,6 +103,35 @@ class TeamDialogActivity : NbActivity() {
             if (chooser != null) chooser.photoPicked(uri) else pane.photoReturned(uri)
         }
 
+    // TeamDialogActivity.kt: the Notifications tab's listing, checkup, limits and test sheet (TeamNotifySource.kt), made
+    // on first use, once the dialog has its context; it sends nothing until the tab is shown for a team.
+    internal val notify by lazy {
+        TeamNotifySource(
+            lifecycleScope,
+            object : TeamNotifySource.Host {
+                override fun teamId(): Long? = team?.id
+
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = this@TeamDialogActivity.send(request)
+
+                override fun refusal(answer: TeamApi.Answer): String =
+                    answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
+
+                override fun changed() = render()
+
+                override fun testSent() = markActivityStale()
+
+                override fun now(): Long = System.currentTimeMillis()
+
+                override fun savedLayout(): String? =
+                    getSharedPreferences(PrefConstants.PREFERENCES, MODE_PRIVATE).getString(TeamNotifyRules.LAYOUT_KEY, null)
+
+                override fun saveLayout(value: String) {
+                    getSharedPreferences(PrefConstants.PREFERENCES, MODE_PRIVATE).edit().putString(TeamNotifyRules.LAYOUT_KEY, value).apply()
+                }
+            },
+        )
+    }
+
     // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
     private val bill = TeamBillingRules.OncePerPayload { team -> TeamBillingRules.bill(team, billingWords()) }
 
@@ -143,6 +175,7 @@ class TeamDialogActivity : NbActivity() {
             render()
             return
         }
+        if (tab == Tab.NOTIFICATIONS && notify.stepBack()) return
         if (!pane.stepBack(tab)) finish()
     }
 
@@ -200,7 +233,7 @@ class TeamDialogActivity : NbActivity() {
                 val first = team == null
                 loadFailed = false
                 val reader = adopt(loaded)
-                if ((first || showTab) && !reader) pane.tabShown(tab)
+                if ((first || showTab) && !reader) tabShown(tab)
                 render()
             }
     }
@@ -217,13 +250,30 @@ class TeamDialogActivity : NbActivity() {
         activity = activity.afterTeam(loaded)
         if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
         joinLink = joinLink.afterTeamRead()
-        val reader = pane.teamLoaded(loaded)
+        // TeamDialogActivity.kt: the Notifications tab drops what it read for the team or role before, and closes its
+        // test sheet, as the Folders and Coverage tabs do.
+        val notifyReset = notify.teamRead(loaded.id, loaded.role)
+        val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
             confirming = null
-            pane.tabShown(tab)
+            tabShown(tab)
         }
         return reader
     }
+
+    /** A tab shown: Folders and Coverage read what they need (TeamFoldersPane.kt), and Notifications reads its listing and checkup. */
+    private fun tabShown(shown: Tab) {
+        pane.tabShown(shown)
+        if (shown == Tab.NOTIFICATIONS) notify.load()
+    }
+
+    /**
+     * A team folder's title by its id, from the Folders tab's listing when the dialog has read it, or from a notification
+     * rule on that folder (reader_team.js notify_folder_title).
+     */
+    internal fun folderTitle(folderId: Long): String? =
+        pane.listing?.folders?.firstOrNull { it.id == folderId }?.title
+            ?: notify.listing?.rules?.firstOrNull { it.place?.isSite == false && it.place.folderId == folderId }?.place?.folderPath?.lastOrNull()
 
     // ===== What TeamFoldersPane.kt asks of the dialog =====
 
@@ -275,7 +325,7 @@ class TeamDialogActivity : NbActivity() {
         tab = chosen
         closeQuestions()
         if (read) {
-            pane.tabShown(chosen)
+            tabShown(chosen)
             render()
         }
     }
@@ -336,6 +386,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
+            Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
             Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }
     }
@@ -392,7 +443,7 @@ class TeamDialogActivity : NbActivity() {
                             activity = activity.shown()
                             loadActivity(1)
                         }
-                        pane.tabShown(tab)
+                        tabShown(tab)
                         render()
                         binding.container.scrollTo(0, 0)
                     }

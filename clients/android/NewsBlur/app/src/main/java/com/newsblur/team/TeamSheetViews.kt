@@ -559,6 +559,7 @@ class TeamSheetViews(
                     is TeamActivityText.Arg.Number -> NumberFormat.getIntegerInstance().format(arg.value) to arg.bold
                     is TeamActivityText.Arg.Names -> names(arg.names) to arg.bold
                     is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural)) to false
+                    is TeamActivityText.Arg.Day -> monthDay(arg.millis) to arg.bold
                 }
             }
         val markers = values.indices.map { "\u0001$it\u0002" }
@@ -605,6 +606,13 @@ class TeamSheetViews(
 
     /** Usernames joined the way the reader's language joins a list (TeamText.kt). */
     fun names(names: List<String>): String = TeamText(context).names(names)
+
+    /** A month and its day in the reader's zone and language, such as November 28 (reader_team.js notification_day). */
+    fun monthDay(millis: Long): String {
+        val locale = context.resources.configuration.locales[0]
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMd")
+        return java.text.SimpleDateFormat(pattern, locale).format(Date(millis))
+    }
 
     /** A day, such as December 11, 2026 (reader_team.js format_day). */
     fun day(millis: Long?): String = millis?.let { DateFormat.getDateInstance(DateFormat.LONG).format(Date(it)) }.orEmpty()

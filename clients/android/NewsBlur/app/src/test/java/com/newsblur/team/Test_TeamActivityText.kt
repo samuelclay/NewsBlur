@@ -119,6 +119,13 @@ class Test_TeamActivityText {
             "member_removed",
             "members_edit_folders_changed",
             "moved_to_team",
+            "notification_limits_changed",
+            "notification_rule_changed",
+            "notification_rule_created",
+            "notification_rule_deleted",
+            "notification_rule_optional",
+            "notification_rule_required",
+            "notification_test_sent",
             "ownership_transferred",
             "plan_changed",
             "relevance_reset",
@@ -197,6 +204,116 @@ class Test_TeamActivityText {
         )
         assertEquals("Someone left the team", said("member_left", actor = null))
         assertEquals("The team was changed", said("not_an_action", actor = null))
+    }
+
+    // Test_TeamActivityText.kt: the team's notification rules, limits and tests (contract section 8, Activity entries),
+    // and what the folder, site and reorganization entries add when rules went with them, each only when its key is
+    // there. The ways they can fail: an entry falls to the general line; a deleted account is named, or reads "null";
+    // a count of 1 is plural; a key the server didn't send is said; a day is read in the wrong zone.
+    @Test
+    fun test_each_notification_entry_reads_as_the_web_says_it_and_never_names_a_deleted_account() {
+        val courts = """"folder_id": 31, "folder_path": ["Courts"], "rule_id": 12"""
+        val wire = """"feed_id": 4512, "feed_title": "Courthouse Wire West", "rule_id": 15"""
+        assertEquals(
+            "maya turned on required notifications for every new story in Courts",
+            said("notification_rule_created", """{$courts, "trigger": "every", "required": true}"""),
+        )
+        assertEquals("maya turned on notifications for Focus stories in Courts", said("notification_rule_created", """{$courts, "trigger": "focus"}"""))
+        assertEquals("maya turned off the notifications for Courthouse Wire West", said("notification_rule_created", """{$wire, "trigger": "off"}"""))
+        assertEquals(
+            "maya changed the notifications for Courts to Focus stories",
+            said("notification_rule_changed", """{$courts, "changes": {"trigger": ["every", "focus"], "phone": [false, true]}}"""),
+        )
+        assertEquals(
+            "maya changed how the notifications for Courts are sent",
+            said("notification_rule_changed", """{$courts, "changes": {"phone": [false, true], "email": [true, false]}}"""),
+        )
+        assertEquals(
+            "maya changed who gets the notifications for Courts",
+            said("notification_rule_changed", """{$courts, "changes": {"audience": ["everyone", "chosen"], "user_ids": [[], [9]]}}"""),
+        )
+        assertEquals(
+            "maya changed how often the notifications for Courts are sent",
+            said("notification_rule_changed", """{$courts, "changes": {"frequency": ["immediately", "hour_6"]}}"""),
+        )
+        assertEquals(
+            "maya changed the notifications for Courts",
+            said("notification_rule_changed", """{$courts, "changes": {"frequency": ["immediately", "hour_6"], "phone": [false, true]}}"""),
+        )
+        assertEquals("maya made the notifications for the team's top level folder required", said("notification_rule_required", """{"folder_id": 1, "folder_path": []}"""))
+        // Test_TeamActivityText.kt: 03:00 UTC on November 29 is November 28 in Los Angeles.
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
+        try {
+            assertEquals(
+                "maya made the notifications for Courts optional. devon had made them required on November 28.",
+                said(
+                    "notification_rule_optional",
+                    """{$courts, "required_by": {"user_id": 24, "username": "devon"}, "required_date": "2026-11-29T03:00:00Z"}""",
+                ),
+            )
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+        assertEquals(
+            "maya removed the required notifications for Courts",
+            said("notification_rule_deleted", """{$courts, "trigger": "every", "required": true, "required_by": null, "required_date": null}"""),
+        )
+        assertEquals("maya removed the notifications for Courts", said("notification_rule_deleted", """{$courts, "trigger": "every", "required": false}"""))
+        assertEquals(
+            "maya raised the team's notification limit to 30 team notifications an hour for each teammate",
+            said("notification_limits_changed", """{"limits": {"notify_hourly_limit": {"old": 20, "new": 30, "default": false}}}"""),
+        )
+        assertEquals(
+            "maya lowered the team's notification limit to 1 story per site per check for each teammate",
+            said("notification_limits_changed", """{"limits": {"notify_fetch_limit": {"old": 3, "new": 1, "default": false}}}"""),
+        )
+        assertEquals(
+            "maya put the team's notification limit back to the default of 60 channel posts an hour",
+            said("notification_limits_changed", """{"limits": {"channel_hourly_limit": {"old": 90, "new": 60, "default": true}}}"""),
+        )
+        assertEquals(
+            "maya changed the team's notification limits to 1 story per site per check for each teammate, 24 stories an hour sent at once from each rule",
+            said(
+                "notification_limits_changed",
+                """{"limits": {"source_hourly_limit": {"old": 12, "new": 24, "default": false}, "notify_fetch_limit": {"old": 3, "new": 1, "default": false}}}""",
+            ),
+        )
+        assertEquals("maya sent a test notification to everyone on the team", said("notification_test_sent", """{"test_id": 42, "everyone": true}"""))
+        assertEquals(
+            "maya sent a test notification to devon and casey",
+            said("notification_test_sent", """{"test_id": 42, "everyone": false, "user_ids": [24, 5], "usernames": ["devon", "casey"]}"""),
+        )
+        assertEquals(
+            "maya sent a test notification to teammates",
+            said("notification_test_sent", """{"test_id": 42, "everyone": false, "user_ids": [], "usernames": []}"""),
+        )
+        assertEquals("Someone sent a test notification to everyone on the team", said("notification_test_sent", """{"everyone": true}""", actor = null))
+        // Test_TeamActivityText.kt: what a folder, site or reorganization entry adds for the rules that went with it.
+        assertEquals(
+            "maya deleted the folder Budget and everything in it, including 1 notification rule",
+            said("folder_deleted", """{"folder_path": ["City Hall", "Budget"], "rules": 1}"""),
+        )
+        assertEquals("maya deleted the folder Budget and everything in it", said("folder_deleted", """{"folder_path": ["City Hall", "Budget"]}"""))
+        assertEquals(
+            "maya removed Bayport Ledger from Budget. Its notification rule went with it, since no other team folder holds it.",
+            said("site_removed", """{"feed_title": "Bayport Ledger", "folder_path": ["Budget"], "rules": 1}"""),
+        )
+        assertEquals("maya removed Bayport Ledger from Budget", said("site_removed", """{"feed_title": "Bayport Ledger", "folder_path": ["Budget"]}"""))
+        assertEquals(
+            "maya reorganized the team's folders with AI: 3 sites moved, 1 notification rule moved with its folder, 2 notification rules removed",
+            said(TeamActivityText.REORGANIZED, """{"moved": 3, "rules_moved": 1, "rules_removed": 2}"""),
+        )
+        assertEquals(
+            "devon undid maya's AI reorganization of the team's folders. " +
+                "It removed 1 notification rule a teammate made since on a site it took out of the team's folders.",
+            said(
+                TeamActivityText.REORGANIZATION_UNDONE,
+                """{"applied_by": {"user_id": 23, "username": "maya"}, "rules_removed": 1}""",
+                actor = "devon",
+                actorId = 24,
+            ),
+        )
     }
 
     @Test

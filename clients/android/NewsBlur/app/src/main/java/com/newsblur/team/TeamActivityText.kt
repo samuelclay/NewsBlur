@@ -52,6 +52,15 @@ object TeamActivityText {
         data class Units(
             val counts: List<Plural>,
         ) : Arg
+
+        /**
+         * A day as the reader's language writes a month and its day, in the reader's own zone, such as November 28
+         * (reader_team.js notification_day), from a UTC moment in milliseconds.
+         */
+        data class Day(
+            val millis: Long,
+            val bold: Boolean = false,
+        ) : Arg
     }
 
     /**
@@ -98,6 +107,23 @@ object TeamActivityText {
             "site_limit" to R.plurals.team_activity_reorganize_left_site_limit,
             "kept_for_teammates" to R.plurals.team_activity_reorganize_left_kept_for_teammates,
             "would_cycle" to R.plurals.team_activity_reorganize_left_would_cycle,
+        )
+
+    private val REORGANIZE_RULE_CHANGES =
+        listOf(
+            "rules_moved" to R.plurals.team_activity_reorganize_rules_moved,
+            "rules_removed" to R.plurals.team_activity_reorganize_rules_removed,
+        )
+
+    // TeamActivityText.kt: the team's notification limits in the order the Notifications tab lists them
+    // (apps/team/notify_rules.py LIMITS), each with its phrase at a number.
+    private val NOTIFICATION_LIMITS =
+        listOf(
+            "notify_hourly_limit" to R.plurals.team_activity_notify_limit_notify_hourly,
+            "notify_fetch_limit" to R.plurals.team_activity_notify_limit_notify_fetch,
+            "source_hourly_limit" to R.plurals.team_activity_notify_limit_source_hourly,
+            "channel_hourly_limit" to R.plurals.team_activity_notify_limit_channel_hourly,
+            "channel_fetch_limit" to R.plurals.team_activity_notify_limit_channel_fetch,
         )
 
     /** The team's reorganization an entry's Undo would undo (details.reorganization_id), or null for any other entry. */
@@ -223,7 +249,12 @@ object TeamActivityText {
                 } else {
                     text(R.string.team_activity_folder_moved_top, actor, folder)
                 }
-            "folder_deleted" -> text(R.string.team_activity_folder_deleted, actor, folder)
+            // TeamActivityText.kt: rules counts the notification rules that went with the folder: its own, those of the
+            // folders inside it, and those of its sites no other team folder holds (apps/team/folder_edits.py).
+            "folder_deleted" ->
+                details.int("rules")?.takeIf { it > 0 }?.let { rules ->
+                    plural(R.plurals.team_activity_folder_deleted_rules, rules, actor, folder, Arg.Number(rules))
+                } ?: text(R.string.team_activity_folder_deleted, actor, folder)
             "folder_audience_changed" ->
                 if (details.string("audience") == "chosen") {
                     text(
@@ -256,7 +287,14 @@ object TeamActivityText {
                     else -> text(R.string.team_activity_folder_mode_shared, actor, folder)
                 }
             "site_added" -> text(R.string.team_activity_site_added, actor, site, folder)
-            "site_removed" -> text(R.string.team_activity_site_removed, actor, site, folder)
+            // TeamActivityText.kt: rules is set when the site's notification rule went with it, out of the last team
+            // folder that held it (apps/team/sites.py remove_site_rules).
+            "site_removed" ->
+                if ((details.int("rules") ?: 0) > 0) {
+                    text(R.string.team_activity_site_removed_rule, actor, site, folder)
+                } else {
+                    text(R.string.team_activity_site_removed, actor, site, folder)
+                }
             "site_moved" -> text(R.string.team_activity_site_moved, actor, site, folderArg(details.strings("from_path")), folder)
             "site_muted" -> {
                 val days = details.int("days")
@@ -413,6 +451,23 @@ object TeamActivityText {
                 )
             REORGANIZED -> reorganized(entry, details, actor)
             REORGANIZATION_UNDONE -> reorganizationUndone(entry, details, actor)
+            "notification_rule_created",
+            "notification_rule_changed",
+            "notification_rule_required",
+            "notification_rule_optional",
+            "notification_rule_deleted",
+            -> notificationRule(entry.action, details, actor)
+            "notification_limits_changed" -> notificationLimits(details, actor)
+            // TeamActivityText.kt: a test sent to teammates (apps/team/notify_test_send.py), with the usernames it went
+            // to, anyone skipped at their limit left out; an entry naming nobody says teammates.
+            "notification_test_sent" -> {
+                val usernames = details.strings("usernames")
+                when {
+                    details.bool("everyone") -> text(R.string.team_activity_notify_test_everyone, actor)
+                    usernames.isNotEmpty() -> text(R.string.team_activity_notify_test_people, actor, Arg.Names(usernames))
+                    else -> text(R.string.team_activity_notify_test_teammates, actor)
+                }
+            }
             else ->
                 if (entry.actor.isNullOrBlank()) {
                     text(
@@ -478,8 +533,10 @@ object TeamActivityText {
         details: JsonObject,
         actor: Arg,
     ): Sentence {
+        // TeamActivityText.kt: and, after the web's counts, the notification rules it moved to the folder a merged folder
+        // went into or removed with a folder or site that left (apps/team/reorganize.py), which only this entry counts.
         val changes =
-            REORGANIZE_CHANGES.mapNotNull { (key, id) ->
+            (REORGANIZE_CHANGES + REORGANIZE_RULE_CHANGES).mapNotNull { (key, id) ->
                 details.int(key)?.takeIf { it > 0 }?.let { Arg.Plural(id, it) }
             }
         val madeBy = details.obj("made_by")
@@ -513,6 +570,11 @@ object TeamActivityText {
                 details.int("left")?.takeIf { it > 0 }?.let {
                     Sentence(plural = R.plurals.team_activity_reorganization_left, quantity = it, args = listOf(Arg.Number(it)))
                 },
+                // TeamActivityText.kt: the notification rules teammates made since on sites the reorganization had
+                // added, which went with those sites out of the team's folders (apps/team/reorganize.py _end_added).
+                details.int("rules_removed")?.takeIf { it > 0 }?.let {
+                    Sentence(plural = R.plurals.team_activity_reorganization_rules_removed, quantity = it, args = listOf(Arg.Number(it)))
+                },
             )
         return when {
             own -> Sentence(text = R.string.team_activity_reorganization_undone_own, args = listOf(actor), following = following)
@@ -524,6 +586,120 @@ object TeamActivityText {
                 )
             else -> Sentence(text = R.string.team_activity_reorganization_undone_unnamed, args = listOf(actor), following = following)
         }
+    }
+
+    // TeamActivityText.kt: the place of a notification rule an entry names (apps/team/notify_edits.py _place_details): a
+    // team site by its title, or a team folder by its own title.
+    private fun notificationPlace(details: JsonObject): Arg =
+        if (details.long("feed_id") != null) {
+            details.string("feed_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_site)
+        } else {
+            folderArg(details.strings("folder_path"))
+        }
+
+    // TeamActivityText.kt: a change to the team's notification rules (apps/team/notify_edits.py), as the web's
+    // reader_team.js activity_message says it. Making a rule optional, or removing one that was required, keeps who had
+    // made it required and when, null for an account deleted since, which names nobody.
+    private fun notificationRule(
+        action: String,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence {
+        val place = notificationPlace(details)
+
+        fun text(
+            @StringRes id: Int,
+            vararg more: Arg,
+        ) = Sentence(text = id, args = listOf(actor, place) + more)
+        return when (action) {
+            "notification_rule_created" ->
+                when (details.string("trigger")) {
+                    "off" -> text(R.string.team_activity_notify_created_off)
+                    "every" ->
+                        text(
+                            if (details.bool("required")) {
+                                R.string.team_activity_notify_created_every_required
+                            } else {
+                                R.string.team_activity_notify_created_every
+                            },
+                        )
+                    "focus" ->
+                        text(
+                            if (details.bool("required")) {
+                                R.string.team_activity_notify_created_focus_required
+                            } else {
+                                R.string.team_activity_notify_created_focus
+                            },
+                        )
+                    else -> text(R.string.team_activity_notify_set)
+                }
+            // TeamActivityText.kt: changes holds [before, after] of each setting that changed, apart from required,
+            // which is an entry of its own.
+            "notification_rule_changed" -> {
+                val changes = details.obj("changes")
+                val changed = changes?.keySet().orEmpty()
+                val trigger = (changes?.get("trigger") as? JsonArray)?.takeIf { it.size() > 1 }?.get(1)?.takeIf { it.isJsonPrimitive }?.asString
+
+                fun only(fields: Set<String>) = changed.isNotEmpty() && fields.containsAll(changed)
+                when {
+                    trigger == "off" -> text(R.string.team_activity_notify_created_off)
+                    trigger == "every" -> text(R.string.team_activity_notify_changed_every)
+                    trigger == "focus" -> text(R.string.team_activity_notify_changed_focus)
+                    only(setOf("phone", "browser", "email")) -> text(R.string.team_activity_notify_changed_channels)
+                    only(setOf("audience", "user_ids")) -> text(R.string.team_activity_notify_changed_audience)
+                    only(setOf("frequency")) -> text(R.string.team_activity_notify_changed_frequency)
+                    else -> text(R.string.team_activity_notify_changed)
+                }
+            }
+            "notification_rule_required" -> text(R.string.team_activity_notify_required)
+            else -> {
+                val optional = action == "notification_rule_optional"
+                val requiredBy = details.obj("required_by")?.string("username")?.let { Arg.Text(it) }
+                val requiredOn = TeamDialogRules.parseDate(details.string("required_date"))?.let { Arg.Day(it) }
+                when {
+                    !optional && !details.bool("required") -> text(R.string.team_activity_notify_deleted)
+                    requiredBy != null && requiredOn != null ->
+                        text(
+                            if (optional) R.string.team_activity_notify_optional_by_on else R.string.team_activity_notify_deleted_required_by_on,
+                            requiredBy,
+                            requiredOn,
+                        )
+                    requiredBy != null ->
+                        text(
+                            if (optional) R.string.team_activity_notify_optional_by else R.string.team_activity_notify_deleted_required_by,
+                            requiredBy,
+                        )
+                    else -> text(if (optional) R.string.team_activity_notify_optional else R.string.team_activity_notify_deleted_required)
+                }
+            }
+        }
+    }
+
+    // TeamActivityText.kt: the owner's change of the team's notification limits (apps/team/notify_edits.py set_limits):
+    // each limit changed, with the number in force before and after and whether it went back to NewsBlur's default.
+    private fun notificationLimits(
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence {
+        val limits = details.obj("limits")
+        val changed =
+            NOTIFICATION_LIMITS.mapNotNull { (column, phrase) ->
+                val change = limits?.obj(column) ?: return@mapNotNull null
+                val new = change.int("new") ?: return@mapNotNull null
+                Triple(change, Arg.Plural(phrase, new), new)
+            }
+        if (changed.size > 1) {
+            return Sentence(text = R.string.team_activity_notify_limits_changed_to, args = listOf(actor, Arg.Units(changed.map { it.second })))
+        }
+        val (change, phrase, new) = changed.firstOrNull() ?: return Sentence(text = R.string.team_activity_notify_limits_changed, args = listOf(actor))
+        val old = change.int("old")
+        val id =
+            when {
+                change.bool("default") -> R.string.team_activity_notify_limit_default
+                old != null && new < old -> R.string.team_activity_notify_limit_lowered
+                else -> R.string.team_activity_notify_limit_raised
+            }
+        return Sentence(text = id, args = listOf(actor, phrase))
     }
 
     // TeamActivityText.kt: a team folder is logged by its titles below the team's top level folder
