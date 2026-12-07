@@ -1262,7 +1262,21 @@ Core:
   - [x] A4. Android: a new story placed in its group in an open list
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
+  - [x] S2 to S7. Server: a rule on a folder or a site, each teammate's own choices, the owner's limits, sending with summaries, the checkup and test notifications, rules through folder changes, and the estimate of how many a rule would send
+  - [x] W1. Web: the Notifications tab of the team dialog, with who won't get them, the checkup by folder or by channel, the rules, the limits and "Send a test"
+  - [x] W2. Web: the rule editor in a folder's and a site's settings, the Folders list line, "Notifications for the team" in the menus, and the line on a team folder's banner
+  - [x] W3. Web: "Set by your team" with a teammate's own choices, "Also notify me", "From your team", "Your checkup", and the card that asks for the browser's permission in a click
+  - [x] I1 to I3. iOS: the same three, looked at on the iPhone simulator
+  - [x] A1 to A3. Android: the same three, built and unit tested on both flavours
+  - [ ] A look at A1 to A3 on an Android device
+  - [ ] A look at I1 to I3 on the iPad and in the Mac app
 - [ ] 12. Slack and webhook channels (Microsoft Teams comes with its app in step 25)
+  - [x] C1 to C4. Server: a team's channels with webhooks signed, retried and paused when they keep failing, Slack through "Add to Slack" with the channel picker and what Slack's errors and events do, and rules posting their stories to channels as they come or in summaries, within the two channel limits
+  - [x] W4, W5. Web: the Channels group with webhooks and Slack, "Also post to" in the rule editor, "Which folders post here?", and the channel limits
+  - [x] I4, A4. iOS and Android: a team's channels shown with their state and a link to manage them on the web, "Also post to" in the rule editor, the channel limits, and the Activity sentences
+  - [ ] Connecting and managing channels in the apps, if the owner wants more than the link to the web there
+  - [ ] The owner registers the two Slack apps and sets `TEAM_CHANNEL_KEYS` and the four Slack values
+  - [ ] A look at every channel screen against a server with a channel key and the development Slack app (they are drawn from sample answers so far), and at A4 on an Android device
 - [ ] 13. Team training and notifications on team training (web, iOS, Android)
 - [ ] 14. Single sign-on: domains, SAML, OIDC, account linking, require SSO, sessions
 - [ ] 15. SCIM provisioning
