@@ -1,12 +1,13 @@
-"""Tests for X API v2 pay-per-use budgeting, fetching, and Archive/Pro gating.
+"""Tests for X API v2 pay-per-use budgeting, fetching, usage billing, and charging.
 
 All network calls are mocked at requests.get and all Redis state lives in FakeRedis.
-See utils/x_api.py and utils/twitter_fetcher.py.
+See utils/x_api.py, utils/twitter_fetcher.py, and apps/analyzer/ai_credits.py.
 """
 
 import datetime
 import threading
 import time
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import feedparser
@@ -16,6 +17,8 @@ from django.db import OperationalError, connection, connections, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 
+from apps.analyzer import ai_credits
+from apps.analyzer.test_ai_credits import isolate_ai_credits
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStory
@@ -31,6 +34,7 @@ from utils.twitter_fetcher import (
     MIN_FETCH_MINUTES,
     TwitterFetcher,
     _reserve_daily_posts,
+    charge_x_feed_commit,
     commit_x_feed_state,
     extract_x_username,
     is_x_host,
@@ -56,9 +60,16 @@ BASE_X_SETTINGS = dict(
     X_API_BACKGROUND_IN_DEBUG=False,
     X_API_FETCH_LEGACY_FEEDS=False,
     X_API_EXCLUDE_REPLIES_RETWEETS=True,
-    X_API_ARCHIVE_FEED_LIMIT=2,
-    X_API_PRO_FEED_LIMIT=4,
+    X_API_PRICE_MULTIPLIER=1.5,
 )
+
+
+def _enable_usage_billing(user, stripe_id=None, limit=None):
+    user.profile.is_usage_billing = True
+    user.profile.stripe_id = stripe_id or ("cus_test_%s" % user.pk)
+    user.profile.usage_billing_limit = limit
+    user.profile.save()
+    return user
 
 
 def _make_response(status_code=200, body=None, headers=None):
@@ -246,61 +257,76 @@ class Test_XUrlParsingAndDomainLimiter(TestCase):
 @override_settings(**BASE_X_SETTINGS)
 class Test_TwitterFetcherV2(TestCase):
     def setUp(self):
+        isolate_ai_credits(self)
         self.fake_redis = FakeRedis()
         self.now = datetime.datetime(2026, 12, 6, 12, 0, 0)
         self.budget = XApiBudget(r=self.fake_redis, now=self.now)
         self.api_client = XApiClient(budget=self.budget)
 
-        self.premium_user = User.objects.create_user(username="prem_x", password="pw")
-        self.premium_user.profile.is_premium = True
-        self.premium_user.profile.save()
+        self.free_billed_user = _enable_usage_billing(
+            User.objects.create_user(username="free_billed_x", password="pw")
+        )
 
-        self.archive_user = User.objects.create_user(username="arch_x", password="pw")
-        self.archive_user.profile.is_premium = True
-        self.archive_user.profile.is_archive = True
-        self.archive_user.profile.save()
+        self.archive_unbilled_user = User.objects.create_user(username="arch_unbilled_x", password="pw")
+        self.archive_unbilled_user.profile.is_premium = True
+        self.archive_unbilled_user.profile.is_archive = True
+        self.archive_unbilled_user.profile.save()
 
-        self.pro_user = User.objects.create_user(username="pro_x", password="pw")
-        self.pro_user.profile.is_premium = True
-        self.pro_user.profile.is_archive = True
-        self.pro_user.profile.is_pro = True
-        self.pro_user.profile.save()
+        self.archive_billed_user = User.objects.create_user(username="arch_billed_x", password="pw")
+        self.archive_billed_user.profile.is_premium = True
+        self.archive_billed_user.profile.is_archive = True
+        _enable_usage_billing(self.archive_billed_user)
+
+    def _subscribe_billed(self, feed, user=None):
+        return UserSubscription.objects.create(user=user or self.free_billed_user, feed=feed, active=True)
 
     def _make_fetcher(self, feed, options=None):
         return TwitterFetcher(feed, options=options, client=self.api_client, r=self.fake_redis)
 
-    def test_fetch_requires_bearer_token_and_archive_tier(self):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/samuelclay", archive_subscribers=1, fetched_once=False
-        )
+    def test_fetch_requires_bearer_token_and_usage_billing(self):
+        feed = Feed.objects.create(feed_address="https://x.com/samuelclay", fetched_once=False)
+        self._subscribe_billed(feed)
         with override_settings(X_API_BEARER_TOKEN=None), patch("utils.x_api.requests.get") as mock_get:
             f = self._make_fetcher(feed)
             self.assertIsNone(f.fetch())
             self.assertEqual(f.http_error_status, 503)
             mock_get.assert_not_called()
 
-        free_feed = Feed.objects.create(
-            feed_address="https://x.com/freeonly",
-            archive_subscribers=0,
-            pro_subscribers=0,
+        unbilled_feed = Feed.objects.create(
+            feed_address="https://x.com/unbilledonly",
+            archive_subscribers=1,
+            pro_subscribers=1,
             fetched_once=False,
         )
+        UserSubscription.objects.create(user=self.archive_unbilled_user, feed=unbilled_feed, active=True)
         with patch("utils.x_api.requests.get") as mock_get:
-            f_free = self._make_fetcher(free_feed)
-            self.assertIsNone(f_free.fetch())
-            self.assertEqual(f_free.http_error_status, 403)
+            f_unbilled = self._make_fetcher(unbilled_feed)
+            self.assertIsNone(f_unbilled.fetch())
+            self.assertEqual(f_unbilled.http_error_status, 403)
 
-            # Anonymous (0) and regular Premium callers cannot force-fetch even a shared Archive feed.
+            # Anonymous (0) and unbilled Archive callers cannot force-fetch even a shared billed feed.
             f_anon = self._make_fetcher(feed, {"force": True, "requesting_user_id": 0})
             self.assertIsNone(f_anon.fetch())
             self.assertEqual(f_anon.http_error_status, 403)
 
-            f_prem = self._make_fetcher(feed, {"force": True, "requesting_user_id": self.premium_user.pk})
-            self.assertIsNone(f_prem.fetch())
-            self.assertEqual(f_prem.http_error_status, 403)
+            f_arch = self._make_fetcher(
+                feed, {"force": True, "requesting_user_id": self.archive_unbilled_user.pk}
+            )
+            self.assertIsNone(f_arch.fetch())
+            self.assertEqual(f_arch.http_error_status, 403)
             mock_get.assert_not_called()
 
-    def test_dormant_legacy_feed_paused_until_refreshed_by_within_cap_archive_user(self):
+        # Once the sole billed subscriber hits their monthly limit, scheduled fetches pause too.
+        self.free_billed_user.profile.usage_billing_limit = Decimal("0.01")
+        self.free_billed_user.profile.save()
+        ai_credits.spend_x(self.free_billed_user.pk, feed.pk, posts=2, lookups=0, charge_id="cap-hit")
+        with patch("utils.x_api.requests.get") as mock_get:
+            f_capped = self._make_fetcher(feed)
+            self.assertIsNone(f_capped.fetch())
+            self.assertEqual(f_capped.http_error_status, 403)
+            mock_get.assert_not_called()
+
+    def test_dormant_legacy_feed_paused_until_refreshed_by_usage_billed_user(self):
         legacy = Feed.objects.create(
             feed_address="https://twitter.com/oldaccount", archive_subscribers=1, fetched_once=True
         )
@@ -316,24 +342,23 @@ class Test_TwitterFetcherV2(TestCase):
             self.assertEqual(fetcher.http_error_status, 403)
             mock_get.assert_not_called()
 
-        # Over-cap Archive user (3 active X feeds > limit 2) cannot manually wake up the legacy feed.
-        for handle in ("one", "two"):
-            extra = Feed.objects.create(feed_address="https://twitter.com/%s" % handle)
-            UserSubscription.objects.create(user=self.archive_user, feed=extra, active=True)
-        UserSubscription.objects.create(user=self.archive_user, feed=legacy, active=True)
-
+        # Unbilled Archive user cannot manually wake up the legacy feed.
+        UserSubscription.objects.create(user=self.archive_unbilled_user, feed=legacy, active=True)
         with patch("utils.x_api.requests.get") as mock_get:
-            over_cap = self._make_fetcher(
-                legacy, {"reader_requested": True, "requesting_user_id": self.archive_user.pk}
+            denied = self._make_fetcher(
+                legacy, {"reader_requested": True, "requesting_user_id": self.archive_unbilled_user.pk}
             )
-            self.assertIsNone(over_cap.fetch())
-            self.assertEqual(over_cap.http_error_status, 403)
+            self.assertIsNone(denied.fetch())
+            self.assertEqual(denied.http_error_status, 403)
             mock_get.assert_not_called()
 
-        # Drop back within limit (2) and manual refresh succeeds and unlocks scheduled polling.
-        UserSubscription.objects.filter(
-            user=self.archive_user, feed__feed_address="https://twitter.com/two"
-        ).delete()
+        # Free user with usage billing (even with 3+ active X feeds — no per-user cap) wakes it
+        # and unlocks scheduled polling.
+        for handle in ("one", "two", "three"):
+            extra = Feed.objects.create(feed_address="https://twitter.com/%s" % handle)
+            self._subscribe_billed(extra)
+        self._subscribe_billed(legacy)
+
         responses = [
             _make_response(200, _sample_user_body(username="oldaccount")),
             _make_response(200, {"data": [_sample_tweet("500")]}),
@@ -341,16 +366,15 @@ class Test_TwitterFetcherV2(TestCase):
         ]
         with patch("utils.x_api.requests.get", side_effect=responses):
             woke = self._make_fetcher(
-                legacy, {"reader_requested": True, "requesting_user_id": self.archive_user.pk}
+                legacy, {"reader_requested": True, "requesting_user_id": self.free_billed_user.pk}
             )
             self.assertIsNotNone(woke.fetch())
             scheduled = self._make_fetcher(legacy)
             self.assertIsNotNone(scheduled.fetch())
 
     def test_profile_cached_author_id_omitted_and_since_id_incremental(self):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/samuelclay", archive_subscribers=1, fetched_once=False
-        )
+        feed = Feed.objects.create(feed_address="https://x.com/samuelclay", fetched_once=False)
+        self._subscribe_billed(feed)
         responses = [
             _make_response(200, _sample_user_body()),
             _make_response(200, {"data": [_sample_tweet("200"), _sample_tweet("150")]}),
@@ -386,6 +410,7 @@ class Test_TwitterFetcherV2(TestCase):
             stories_last_month=10,
             fetched_once=False,
         )
+        self._subscribe_billed(feed)
         responses = [
             _make_response(200, _sample_user_body(username="quietuser")),
             _make_response(200, {"data": [_sample_tweet("300")]}),
@@ -411,6 +436,8 @@ class Test_TwitterFetcherV2(TestCase):
 
         self.assertEqual(status, FEED_SAME)
         self.assertIsNone(fpf)
+        # Empty since_id poll bills 0 credits.
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 0)
         with patch(
             "apps.rss_feeds.models.twitter_fetch_floor_minutes",
             side_effect=lambda addr, fid=None: twitter_fetch_floor_minutes(addr, fid, r=self.fake_redis),
@@ -420,9 +447,8 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertGreaterEqual(interval, MIN_FETCH_MINUTES * 2)
 
     def test_since_id_recovers_from_stale_400_and_mstory_fallback(self):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/mongo_fallback", archive_subscribers=1, fetched_once=False
-        )
+        feed = Feed.objects.create(feed_address="https://x.com/mongo_fallback", fetched_once=False)
+        self._subscribe_billed(feed)
         MStory.objects.create(
             story_feed_id=feed.pk,
             story_date=self.now,
@@ -449,9 +475,8 @@ class Test_TwitterFetcherV2(TestCase):
         MStory.objects(story_feed_id=feed.pk).delete()
 
     def test_200_with_errors_and_protected_user_avoid_timeline_call(self):
-        missing = Feed.objects.create(
-            feed_address="https://x.com/doesnotexist", archive_subscribers=1, fetched_once=False
-        )
+        missing = Feed.objects.create(feed_address="https://x.com/doesnotexist", fetched_once=False)
+        self._subscribe_billed(missing)
         not_found_body = {
             "errors": [
                 {
@@ -466,9 +491,8 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(f_missing.http_error_status, 404)
         self.assertEqual(self.budget.usage()["mills"], 0)
 
-        locked = Feed.objects.create(
-            feed_address="https://x.com/lockeduser", archive_subscribers=1, fetched_once=False
-        )
+        locked = Feed.objects.create(feed_address="https://x.com/lockeduser", fetched_once=False)
+        self._subscribe_billed(locked)
         with patch(
             "utils.x_api.requests.get",
             return_value=_make_response(200, _sample_user_body(username="lockeduser", protected=True)),
@@ -479,11 +503,11 @@ class Test_TwitterFetcherV2(TestCase):
             self.assertIsNone(self._make_fetcher(locked).fetch())
         self.assertEqual(f_locked.http_error_status, 403)
         self.assertEqual(mock_get.call_count, 1)
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 0)
 
     def test_daily_feed_post_cap_and_concurrent_lock_protect_feed(self):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/noisy", archive_subscribers=1, fetched_once=False
-        )
+        feed = Feed.objects.create(feed_address="https://x.com/noisy", fetched_once=False)
+        self._subscribe_billed(feed)
         today = self.now.strftime("%Y%m%d")
         self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true, "since_id": "10"}')
         # Overlapping fetch reservation near the cap cannot exceed FEED_MAX_POSTS_PER_DAY.
@@ -518,10 +542,9 @@ class Test_TwitterFetcherV2(TestCase):
         eval_redis.delete.assert_not_called()
 
     @patch("utils.feed_fetcher.validate_public_url")
-    def test_cursor_commits_only_after_process_feed_succeeds_and_is_monotonic(self, _mock_validate):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/deferred", archive_subscribers=1, fetched_once=False
-        )
+    def test_cursor_and_billing_commit_only_after_process_feed_succeeds(self, _mock_validate):
+        feed = Feed.objects.create(feed_address="https://x.com/deferred", fetched_once=False)
+        self._subscribe_billed(feed)
         self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true, "since_id": "100"}')
         responses = [
             _make_response(200, _sample_user_body(username="deferred")),
@@ -540,7 +563,7 @@ class Test_TwitterFetcherV2(TestCase):
             "utils.feed_fetcher.commit_x_feed_state",
             side_effect=lambda fid, p: commit_x_feed_state(fid, p, r=self.fake_redis),
         ):
-            # First run: ProcessFeed deferred by write lock (FEED_SAME) -> cursor stays at 100.
+            # First run: ProcessFeed deferred by write lock (FEED_SAME) -> cursor stays at 100, 0 charged.
             def _deferred_process(pfeed_self):
                 pfeed_self.feed = feed
                 pfeed_self.lease_lost = False
@@ -551,8 +574,9 @@ class Test_TwitterFetcherV2(TestCase):
                 disp.add_jobs([[feed.pk]])
                 disp.run_jobs()
             self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+            self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 0)
 
-            # Second run: partial Mongo write error (FEED_OK with error=1) -> cursor still stays at 100.
+            # Second run: partial Mongo write error (FEED_OK with error=1) -> cursor stays at 100, 0 charged.
             def _error_process(pfeed_self):
                 pfeed_self.feed = feed
                 pfeed_self.lease_lost = False
@@ -563,8 +587,10 @@ class Test_TwitterFetcherV2(TestCase):
                 disp_err.add_jobs([[feed.pk]])
                 disp_err.run_jobs()
             self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+            self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 0)
 
-            # Retry sends since_id=100 again; ProcessFeed returns clean FEED_OK -> cursor advances to 120.
+            # Retry sends since_id=100 again; profile is already cached from run 1, so only the
+            # 1 delivered post (750 credits) is billed once ProcessFeed returns clean FEED_OK.
             def _ok_process(pfeed_self):
                 pfeed_self.feed = feed
                 pfeed_self.lease_lost = False
@@ -578,6 +604,7 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(mock_get.call_args_list[2].kwargs["params"]["since_id"], "100")
         self.assertEqual(mock_get.call_args_list[3].kwargs["params"]["since_id"], "100")
         self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 750)
         # A slower worker with stale expected cursor/token cannot overwrite pagination progress.
         self.assertFalse(
             commit_x_feed_state(
@@ -608,10 +635,62 @@ class Test_TwitterFetcherV2(TestCase):
             self.assertTrue(stale_empty.not_modified)
         self.assertIn('"pending_next_token": "newer_tok"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
 
-    def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
+    def test_shared_feed_charges_full_markup_per_billed_subscriber_and_initial_zero_post_lookup(self):
         feed = Feed.objects.create(
-            feed_address="https://x.com/busyuser", archive_subscribers=1, fetched_once=True
+            feed_address="https://x.com/sharedx", feed_title="@sharedx on X", fetched_once=False
         )
+        self._subscribe_billed(feed, self.free_billed_user)
+        self._subscribe_billed(feed, self.archive_billed_user)
+        UserSubscription.objects.create(user=self.archive_unbilled_user, feed=feed, active=True)
+        caller_not_yet_sub = _enable_usage_billing(
+            User.objects.create_user(username="caller_x", password="pw")
+        )
+
+        tweets = [_sample_tweet(str(1000 + i)) for i in range(10)]
+        responses = [
+            _make_response(200, _sample_user_body(username="sharedx")),
+            _make_response(200, {"data": tweets}),
+        ]
+        with patch("utils.x_api.requests.get", side_effect=responses):
+            fetcher = self._make_fetcher(
+                feed, {"reader_requested": True, "requesting_user_id": caller_not_yet_sub.pk}
+            )
+            self.assertIsNotNone(fetcher.fetch())
+            pending = dict(fetcher.pending_state_commit)
+            self.assertTrue(commit_x_feed_state(feed.pk, pending, r=self.fake_redis))
+            charge_x_feed_commit(feed.pk, pending)
+            # Replaying the exact same commit must not double-charge.
+            charge_x_feed_commit(feed.pk, pending)
+
+        # 10 posts * 750 + 1 profile lookup * 1,500 = 9,000 credits ($0.09) per eligible user.
+        for user in (self.free_billed_user, self.archive_billed_user, caller_not_yet_sub):
+            st = ai_credits.state(user.profile, include_x_feeds=True)
+            self.assertEqual(st["x_used"], 9000)
+            self.assertEqual(st["x_feeds"]["posts"], 10)
+            self.assertEqual(st["x_feeds"]["lookups"], 1)
+            self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.09)
+            self.assertEqual(len(st["x_feeds"]["feeds"]), 1)
+            self.assertEqual(st["x_feeds"]["feeds"][0]["feed_id"], feed.pk)
+            self.assertEqual(st["x_feeds"]["feeds"][0]["credits"], 9000)
+        # Unbilled legacy Archive subscriber is charged nothing.
+        self.assertEqual(ai_credits.state(self.archive_unbilled_user.profile)["x_used"], 0)
+
+        # A brand-new account with 0 posts still bills the 1,500-credit profile lookup once.
+        empty_feed = Feed.objects.create(feed_address="https://x.com/noposts", fetched_once=False)
+        self._subscribe_billed(empty_feed, self.free_billed_user)
+        with patch(
+            "utils.x_api.requests.get",
+            side_effect=[
+                _make_response(200, _sample_user_body(user_id="99", username="noposts")),
+                _make_response(200, {"meta": {"result_count": 0}}),
+            ],
+        ):
+            self.assertIsNotNone(self._make_fetcher(empty_feed).fetch())
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 10500)
+
+    def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
+        feed = Feed.objects.create(feed_address="https://x.com/busyuser", fetched_once=True)
+        self._subscribe_billed(feed)
         # Seed since_id via MStory only so we also verify it stays pinned across mid-interval cap.
         MStory.objects.create(
             story_feed_id=feed.pk,
@@ -673,9 +752,8 @@ class Test_TwitterFetcherV2(TestCase):
         mock_get.assert_not_called()
 
     def test_atom_rendering_escapes_html_uses_note_tweet_media_and_legacy_guid(self):
-        feed = Feed.objects.create(
-            feed_address="https://x.com/samuelclay", archive_subscribers=1, fetched_once=False
-        )
+        feed = Feed.objects.create(feed_address="https://x.com/samuelclay", fetched_once=False)
+        self._subscribe_billed(feed)
         tweet = _sample_tweet(
             tweet_id="777888",
             text="truncated...",
@@ -752,119 +830,141 @@ class Test_TwitterFetcherV2(TestCase):
 @override_settings(**BASE_X_SETTINGS)
 class Test_XSubscriptionGating(TestCase):
     def setUp(self):
+        isolate_ai_credits(self)
         self.fake_redis = FakeRedis()
-        self.premium_user = User.objects.create_user(username="prem_sub", password="pw")
-        self.premium_user.profile.is_premium = True
-        self.premium_user.profile.save()
+        self.archive_unbilled_user = User.objects.create_user(username="arch_unbilled_sub", password="pw")
+        self.archive_unbilled_user.profile.is_premium = True
+        self.archive_unbilled_user.profile.is_archive = True
+        self.archive_unbilled_user.profile.save()
 
-        self.archive_user = User.objects.create_user(username="arch_sub", password="pw")
-        self.archive_user.profile.is_premium = True
-        self.archive_user.profile.is_archive = True
-        self.archive_user.profile.save()
+        self.free_billed_user = _enable_usage_billing(
+            User.objects.create_user(username="free_billed_sub", password="pw")
+        )
 
     @patch("apps.rss_feeds.models.validate_public_url")
-    def test_add_subscription_enforces_tier_token_url_kind_and_feed_cap(self, _mock_validate):
+    def test_add_subscription_enforces_usage_billing_token_url_kind_and_unlimited_count(self, _mock_validate):
+        # Even Premium Archive cannot add X feeds without usage billing enabled.
         code, msg, us = UserSubscription.add_subscription(
-            self.premium_user, "https://x.com/samuelclay", skip_fetch=True
+            self.archive_unbilled_user, "https://x.com/samuelclay", skip_fetch=True
         )
         self.assertEqual((code, us), (-1, None))
-        self.assertIn("Premium Archive", msg)
+        self.assertIn("usage billing", msg.lower())
+        self.assertIn("750", msg)
+        self.assertNotIn("twitter", msg.lower())
 
         with override_settings(X_API_BEARER_TOKEN=None):
             code, msg, us = UserSubscription.add_subscription(
-                self.archive_user, "https://x.com/samuelclay", skip_fetch=True
+                self.free_billed_user, "https://x.com/samuelclay", skip_fetch=True
             )
             self.assertEqual((code, us), (-1, None))
             self.assertIn("not currently available", msg)
 
         code, msg, us = UserSubscription.add_subscription(
-            self.archive_user, "https://x.com/i/lists/123", skip_fetch=True
+            self.free_billed_user, "https://x.com/i/lists/123", skip_fetch=True
         )
         self.assertEqual((code, us), (-1, None))
         self.assertIn("individual X user", msg)
 
-        # Archive limit is 2 in BASE_X_SETTINGS: allow 2, allow re-adding existing, reject 3rd.
+        # Free user with usage billing can add unlimited X feeds (plus re-adding existing via twitter.com).
         with patch(
             "apps.rss_feeds.models.Feed.update", autospec=True, side_effect=lambda self, **kw: self
         ), patch("apps.rss_feeds.models.Feed.setup_feed_for_premium_subscribers"), patch(
             "utils.twitter_fetcher.mark_x_feed_enabled"
         ) as mock_enable:
             c1, _, u1 = UserSubscription.add_subscription(
-                self.archive_user, "https://x.com/firstuser", folder="", skip_fetch=True
+                self.free_billed_user, "https://x.com/firstuser", folder="", skip_fetch=True
             )
             c2, _, u2 = UserSubscription.add_subscription(
-                self.archive_user, "https://x.com/seconduser", folder="", skip_fetch=True
+                self.free_billed_user, "https://x.com/seconduser", folder="", skip_fetch=True
             )
             c_dup, _, _ = UserSubscription.add_subscription(
-                self.archive_user, "https://twitter.com/FirstUser", folder="", skip_fetch=True
+                self.free_billed_user, "https://twitter.com/FirstUser", folder="", skip_fetch=True
             )
-            c3, msg3, u3 = UserSubscription.add_subscription(
-                self.archive_user, "https://x.com/thirduser", folder="", skip_fetch=True
+            c3, _, u3 = UserSubscription.add_subscription(
+                self.free_billed_user, "https://x.com/thirduser", folder="", skip_fetch=True
             )
 
-        self.assertEqual((c1, c2, c_dup), (1, 1, 1))
-        self.assertEqual(mock_enable.call_count, 2)
+        self.assertEqual((c1, c2, c_dup, c3), (1, 1, 1, 1))
+        self.assertEqual(mock_enable.call_count, 3)
         self.assertIsNotNone(u1)
         self.assertIsNotNone(u2)
-        self.assertEqual((c3, u3), (-1, None))
-        self.assertIn("2", msg3)
+        self.assertIsNotNone(u3)
 
-        # /reader/add_url rejects non-Archive before creating new_folder.
-        from apps.reader.models import UserSubscriptionFolders
-
-        self.client.force_login(self.premium_user)
+        # /reader/add_url rejects unbilled user before creating new_folder and includes pricing metadata.
+        self.client.force_login(self.archive_unbilled_user)
         with patch("apps.reader.views.validate_public_url"):
             resp = self.client.post(
                 "/reader/add_url",
                 {"url": "https://x.com/samuelclay", "new_folder": "ShouldNotExist"},
             )
-        self.assertEqual(resp.json()["code"], -1)
-        self.assertFalse(UserSubscriptionFolders.objects.filter(user=self.premium_user).exists())
+        payload = resp.json()
+        self.assertEqual(payload["code"], -1)
+        self.assertTrue(payload["requires_usage_billing"])
+        self.assertEqual(payload["x_billing_reason"], "billing_off")
+        self.assertEqual(payload["x_post_credits"], 750)
+        self.assertAlmostEqual(payload["x_post_usd"], 0.0075)
+        self.assertEqual(payload["x_lookup_credits"], 1500)
+        self.assertAlmostEqual(payload["x_lookup_usd"], 0.015)
+        self.assertFalse(UserSubscriptionFolders.objects.filter(user=self.archive_unbilled_user).exists())
+
+        # /reader/add_url reports x_billing_reason="limit" when monthly cap is reached.
+        limited_user = _enable_usage_billing(
+            User.objects.create_user(username="limited_sub", password="pw"),
+            limit=Decimal("0.01"),
+        )
+        ai_credits.spend_x(limited_user.pk, u1.feed_id, posts=2, lookups=0, charge_id="limit-add")
+        self.client.force_login(limited_user)
+        with patch("apps.reader.views.validate_public_url"):
+            limit_resp = self.client.post("/reader/add_url", {"url": "https://x.com/fourthuser"})
+        limit_payload = limit_resp.json()
+        self.assertEqual(limit_payload["code"], -1)
+        self.assertTrue(limit_payload["requires_usage_billing"])
+        self.assertEqual(limit_payload["x_billing_reason"], "limit")
 
     @patch("apps.rss_feeds.models.validate_public_url")
     def test_get_feed_from_url_canonicalizes_and_reuses_legacy_twitter_feed(self, _mock_validate):
         legacy = Feed.objects.create(feed_address="https://twitter.com/samuelclay")
         with patch("apps.rss_feeds.models.feedfinder_forman.find_feeds") as mock_finder:
-            found = Feed.get_feed_from_url("https://x.com/SamuelClay?s=21", user=self.archive_user)
+            found = Feed.get_feed_from_url("https://x.com/SamuelClay?s=21", user=self.free_billed_user)
             self.assertEqual(found.pk, legacy.pk)
             mock_finder.assert_not_called()
 
             with patch(
                 "apps.rss_feeds.models.Feed.update", autospec=True, side_effect=lambda self, **kw: self
             ) as mock_update:
-                created = Feed.get_feed_from_url("https://x.com/BrandNewUser/?s=21", user=self.archive_user)
+                created = Feed.get_feed_from_url(
+                    "https://x.com/BrandNewUser/?s=21", user=self.free_billed_user
+                )
             self.assertEqual(created.feed_address, "https://x.com/brandnewuser")
             self.assertEqual(created.feed_link, "https://x.com/brandnewuser")
             self.assertTrue(mock_update.call_args.kwargs["reader_requested"])
-            self.assertEqual(mock_update.call_args.kwargs["requesting_user_id"], self.archive_user.pk)
+            self.assertEqual(mock_update.call_args.kwargs["requesting_user_id"], self.free_billed_user.pk)
             mock_finder.assert_not_called()
 
     @patch("apps.rss_feeds.views.validate_public_url")
-    def test_exception_change_feed_address_blocks_non_archive_user(self, _mock_validate):
+    def test_exception_change_feed_address_blocks_unbilled_user(self, _mock_validate):
         feed = Feed.objects.create(feed_address="https://example.com/rss")
-        UserSubscription.objects.create(user=self.premium_user, feed=feed, active=True)
-        self.client.force_login(self.premium_user)
+        UserSubscription.objects.create(user=self.archive_unbilled_user, feed=feed, active=True)
+        self.client.force_login(self.archive_unbilled_user)
         response = self.client.post(
             "/rss_feeds/exception_change_feed_address",
             {"feed_id": feed.pk, "feed_address": "https://x.com/samuelclay"},
         )
         data = response.json()
         self.assertEqual(data["code"], -1)
-        self.assertIn("Premium Archive", data["message"])
+        self.assertIn("usage billing", data["message"].lower())
 
-    def test_anonymous_refresh_does_not_use_archive_homepage_user_or_harm_feed_health(self):
-        homepage, _ = User.objects.get_or_create(username="homepage_arch_test")
-        homepage.profile.is_premium = True
-        homepage.profile.is_archive = True
-        homepage.profile.save()
+    def test_anonymous_refresh_does_not_use_billed_homepage_user_or_harm_feed_health(self):
+        homepage, _ = User.objects.get_or_create(username="homepage_billed_test")
+        _enable_usage_billing(homepage)
 
         x_feed = Feed.objects.create(
             feed_address="https://x.com/healthy",
-            archive_subscribers=1,
             fetched_once=True,
             errors_since_good=0,
             has_feed_exception=False,
         )
+        UserSubscription.objects.create(user=self.free_billed_user, feed=x_feed, active=True)
         fb_feed = Feed.objects.create(feed_address="https://facebook.com/somepage", fetched_once=True)
         before_update = x_feed.last_update
 
@@ -877,8 +977,8 @@ class Test_XSubscriptionGating(TestCase):
             mock_get.assert_not_called()
             mock_fb_update.assert_not_called()
 
-            # Ineligible logged-in Premium user calling exception_retry must not reset feed flags.
-            self.client.force_login(self.premium_user)
+            # Ineligible logged-in Archive user without usage billing must not reset feed flags.
+            self.client.force_login(self.archive_unbilled_user)
             retry_resp = self.client.post(
                 "/rss_feeds/exception_retry",
                 {"feed_id": x_feed.pk, "reset_fetch": "true"},
@@ -898,47 +998,57 @@ class Test_XSubscriptionGating(TestCase):
         MFetchHistory.objects(feed_id=x_feed.pk).delete()
         with patch("utils.feed_fetcher.validate_public_url"):
             status, _ = FetchFeed(
-                x_feed.pk, {"force": True, "requesting_user_id": self.premium_user.pk}
+                x_feed.pk, {"force": True, "requesting_user_id": self.archive_unbilled_user.pk}
             ).fetch()
         self.assertEqual(status, FEED_SAME)
         self.assertEqual(MFetchHistory.objects(feed_id=x_feed.pk).count(), 0)
 
-    def test_mute_add_unmute_feed_chooser_and_timed_unmute_enforce_x_cap(self):
+    def test_mute_unmute_feed_chooser_timed_unmute_and_auto_activate_follow_usage_billing(self):
         feeds = [Feed.objects.create(feed_address="https://x.com/acct%s" % i) for i in range(3)]
-        sub0 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[0], active=True)
-        sub1 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[1], active=True)
-        self.client.force_login(self.archive_user)
+        sub0 = UserSubscription.objects.create(user=self.free_billed_user, feed=feeds[0], active=True)
+        sub1 = UserSubscription.objects.create(user=self.free_billed_user, feed=feeds[1], active=True)
+        sub2 = UserSubscription.objects.create(user=self.free_billed_user, feed=feeds[2], active=True)
+        self.client.force_login(self.free_billed_user)
 
-        # Mute acct0, add acct2 (now at cap 2/2: acct1 + acct2), then try to unmute acct0.
+        # With usage billing on, user can mute and unmute all 3 X feeds freely (no X count cap).
         r_mute = self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "true"})
         self.assertEqual(r_mute.json()["code"], 1)
-        sub2 = UserSubscription.objects.create(user=self.archive_user, feed=feeds[2], active=True)
-
         r_unmute = self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "false"})
-        self.assertEqual(r_unmute.json()["code"], -1)
+        self.assertEqual(r_unmute.json()["code"], 1)
+        sub0.refresh_from_db()
+        self.assertTrue(sub0.active)
+
+        # Turn off usage billing: muting still works, unmuting is rejected, and feed chooser drops X feeds.
+        self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "true"})
+        self.free_billed_user.profile.is_usage_billing = False
+        self.free_billed_user.profile.save()
+
+        r_denied = self.client.post("/reader/set_feed_mute", {"feed_id": feeds[0].pk, "mute": "false"})
+        self.assertEqual(r_denied.json()["code"], -1)
         sub0.refresh_from_db()
         self.assertFalse(sub0.active)
 
-        # Feed chooser approving all 3 keeps at most 2 active; swapping acct1 -> acct0 works.
+        # Approving all 3 refuses to re-activate muted sub0 while preserving existing active subs.
         self.client.post(
             "/reader/save_feed_chooser",
             {"approved_feeds": [feeds[0].pk, feeds[1].pk, feeds[2].pk]},
         )
-        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 2)
+        sub0.refresh_from_db()
+        self.assertFalse(sub0.active)
+        self.assertEqual(UserSubscription.objects.filter(user=self.free_billed_user, active=True).count(), 2)
+        UserSubscription.objects.filter(user=self.free_billed_user).update(active=False)
         self.client.post(
             "/reader/save_feed_chooser",
-            {"approved_feeds": [feeds[0].pk, feeds[2].pk]},
+            {"approved_feeds": [feeds[0].pk, feeds[1].pk, feeds[2].pk]},
         )
-        sub0.refresh_from_db()
-        sub1.refresh_from_db()
-        self.assertTrue(sub0.active)
-        self.assertFalse(sub1.active)
+        self.assertEqual(UserSubscription.objects.filter(user=self.free_billed_user, active=True).count(), 0)
 
-        # Expired timed mute on acct1 locks the user row and stays muted at the 2-feed cap.
+        # Expired timed mute locks the user row and stays muted while usage billing is off.
         folder_ids_initial = "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
         usf, _ = UserSubscriptionFolders.objects.get_or_create(
-            user=self.archive_user, defaults={"folders": folder_ids_initial}
+            user=self.free_billed_user, defaults={"folders": folder_ids_initial}
         )
+        sub1.active = False
         sub1.mute_expires_at = datetime.datetime.now() - datetime.timedelta(minutes=5)
         sub1.save()
         with patch.object(
@@ -952,19 +1062,31 @@ class Test_XSubscriptionGating(TestCase):
         sub1.refresh_from_db()
         self.assertFalse(sub1.active)
 
-        # Extending a mute before _auto_unmute_expired_subs acquires the lock prevents unmuting
-        # and does not consume the single freed X slot.
+        # auto_activate skips ineligible X feeds without consuming max_feed_limit.
+        rss_feed = Feed.objects.create(feed_address="https://example.com/after-x.xml")
+        rss_sub = UserSubscription.objects.create(user=self.free_billed_user, feed=rss_feed, active=False)
+        usf.folders = "[%s, %s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk, rss_feed.pk)
+        usf.save()
+        with patch.object(type(self.free_billed_user.profile), "max_feed_limit", property(lambda _s: 1)):
+            usf.auto_activate()
+        rss_sub.refresh_from_db()
+        self.assertTrue(rss_sub.active)
+        self.assertEqual(UserSubscription.objects.filter(user=self.free_billed_user, active=True).count(), 1)
+
+        # Re-enable usage billing: extending a mute before _auto_unmute_expired_subs acquires the lock
+        # keeps sub0 muted while activating sub1.
+        self.free_billed_user.profile.is_usage_billing = True
+        self.free_billed_user.profile.save()
         from apps.reader.views import _auto_unmute_expired_subs
 
         sub0.active = False
         sub0.mute_expires_at = datetime.datetime.now() - datetime.timedelta(minutes=5)
         sub0.save()
         stale_snapshot = [sub0, sub1]
-        # Simulate reader extending sub0's mute into the future before the lock runs.
         UserSubscription.objects.filter(pk=sub0.pk).update(
             mute_expires_at=datetime.datetime.now() + datetime.timedelta(days=7)
         )
-        activated_pks = _auto_unmute_expired_subs(self.archive_user, stale_snapshot)
+        activated_pks = _auto_unmute_expired_subs(self.free_billed_user, stale_snapshot)
         self.assertEqual(activated_pks, {sub1.pk})
         self.assertFalse(sub0.active)
         self.assertTrue(sub1.active)
@@ -974,30 +1096,19 @@ class Test_XSubscriptionGating(TestCase):
         # its in-memory active/mute_expires_at are refreshed while activated_pks stays empty.
         stale_sub1 = UserSubscription(
             pk=sub1.pk,
-            user=self.archive_user,
+            user=self.free_billed_user,
             feed=feeds[1],
             active=False,
             mute_expires_at=datetime.datetime.now() - datetime.timedelta(minutes=5),
         )
-        self.assertEqual(_auto_unmute_expired_subs(self.archive_user, [stale_sub1]), set())
+        self.assertEqual(_auto_unmute_expired_subs(self.free_billed_user, [stale_sub1]), set())
         self.assertTrue(stale_sub1.active)
         self.assertIsNone(stale_sub1.mute_expires_at)
 
-        # auto_activate respects the X cap, skips ineligible X feeds without eating max_feed_limit,
-        # handles max_feed_limit=None (grandfathered unlimited), and loads subs in one query.
-        rss_feed = Feed.objects.create(feed_address="https://example.com/after-x.xml")
-        rss_sub = UserSubscription.objects.create(user=self.archive_user, feed=rss_feed, active=False)
-        UserSubscription.objects.filter(user=self.archive_user).update(active=False)
-        usf.folders = "[%s, %s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk, rss_feed.pk)
-        usf.save()
-        with patch.object(type(self.archive_user.profile), "max_feed_limit", property(lambda _s: 3)):
-            usf.auto_activate()
-        rss_sub.refresh_from_db()
-        self.assertTrue(rss_sub.active)
-        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
-
-        UserSubscription.objects.filter(user=self.archive_user).update(active=False)
-        Feed.objects.filter(pk__in=[feeds[0].pk, feeds[1].pk, rss_feed.pk]).update(active_subscribers=0)
+        # With usage billing on and max_feed_limit=None, auto_activate activates all 3 X feeds + RSS
+        # in a single bulk UPDATE and isolates per-feed count_subscribers failures.
+        UserSubscription.objects.filter(user=self.free_billed_user).update(active=False)
+        Feed.objects.filter(pk__in=[f.pk for f in feeds] + [rss_feed.pk]).update(active_subscribers=0)
         recounted_ids = []
 
         def _count_with_first_failure(feed_obj, **_kw):
@@ -1006,15 +1117,15 @@ class Test_XSubscriptionGating(TestCase):
                 raise RuntimeError("transient recount failure")
 
         with CaptureQueriesContext(connection) as auto_queries, patch.object(
-            type(self.archive_user.profile), "max_feed_limit", property(lambda _s: None)
+            type(self.free_billed_user.profile), "max_feed_limit", property(lambda _s: None)
         ), patch.object(Feed, "count_subscribers", autospec=True, side_effect=_count_with_first_failure):
             usf.auto_activate()
-        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
+        self.assertEqual(UserSubscription.objects.filter(user=self.free_billed_user, active=True).count(), 4)
         sub_updates = [
             q["sql"] for q in auto_queries.captured_queries if 'UPDATE "reader_usersubscription"' in q["sql"]
         ]
         self.assertEqual(len(sub_updates), 1)
-        self.assertEqual(recounted_ids, [feeds[0].pk, feeds[1].pk, rss_feed.pk])
+        self.assertEqual(recounted_ids, [feeds[0].pk, feeds[1].pk, feeds[2].pk, rss_feed.pk])
         self.assertIsNotNone(sub2)
 
     @patch("apps.rss_feeds.models.validate_public_url")
@@ -1031,7 +1142,7 @@ class Test_XSubscriptionGating(TestCase):
             "utils.twitter_fetcher.mark_x_feed_enabled"
         ):
             code, _, _ = UserSubscription.add_subscription(
-                self.archive_user, "https://x.com/lockedadd", folder="", skip_fetch=True
+                self.free_billed_user, "https://x.com/lockedadd", folder="", skip_fetch=True
             )
 
         self.assertEqual(code, 1)
@@ -1041,13 +1152,13 @@ class Test_XSubscriptionGating(TestCase):
 
 @override_settings(**BASE_X_SETTINGS)
 class Test_XAutoActivateConcurrency(TransactionTestCase):
-    def test_overlapping_auto_activate_serializes_and_enforces_x_limit(self):
+    def setUp(self):
+        isolate_ai_credits(self)
+
+    def test_overlapping_auto_activate_serializes_under_user_row_lock(self):
         from utils.twitter_fetcher import is_x_user_address as real_is_x_user_address
 
-        user = User.objects.create_user(username="arch_race", password="pw")
-        user.profile.is_premium = True
-        user.profile.is_archive = True
-        user.profile.save()
+        user = _enable_usage_billing(User.objects.create_user(username="billed_race", password="pw"))
 
         feeds = [Feed.objects.create(feed_address="https://x.com/race%s" % i) for i in range(3)]
         for feed in feeds:
@@ -1099,7 +1210,9 @@ class Test_XAutoActivateConcurrency(TransactionTestCase):
                 worker2_ready.set()
                 connections.close_all()
 
-        with patch("utils.twitter_fetcher.is_x_user_address", side_effect=_coordinated_is_x):
+        with patch("utils.twitter_fetcher.is_x_user_address", side_effect=_coordinated_is_x), patch.object(
+            type(user.profile), "max_feed_limit", property(lambda _s: 2)
+        ):
             t1 = threading.Thread(target=_worker1)
             t2 = threading.Thread(target=_worker2)
             t1.start()

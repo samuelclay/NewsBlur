@@ -19,14 +19,7 @@ from apps.reader.tasks import MaintainFeedSubscriptions
 from apps.rss_feeds.models import Feed
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, resolve_folder_path
-from utils.twitter_fetcher import (
-    is_x_host,
-    is_x_user_address,
-    mark_x_feed_enabled,
-    user_active_x_subscriptions,
-    user_x_feed_limit,
-    x_limit_error_message,
-)
+from utils.twitter_fetcher import is_x_host, is_x_user_address, mark_x_feed_enabled, x_access_error
 
 # Domains whose publishers asked not to be read through NewsBlur. add_url in apps/reader/views.py
 # refuses them too.
@@ -77,12 +70,8 @@ def _destination(tree, folder_path, folder, new_folder):
     return parent
 
 
-def _twitter_access_error(user):
-    if user_x_feed_limit(user) <= 0:
-        return gettext("You must be a Premium Archive subscriber to add X feeds.")
-    if not getattr(settings, "X_API_BEARER_TOKEN", None):
-        return gettext("X feeds are not currently available.")
-    return None
+def _twitter_access_error(user, refresh_profile=False):
+    return x_access_error(user, refresh_profile=refresh_profile)
 
 
 def _access_error(user, feed, subscribed, public_catalog_ids, banned_urls, twitter_error):
@@ -188,9 +177,7 @@ def add_feed_ids(
         limit = user.profile.add_feed_limit
         active = auto_active or user.profile.is_premium
         has_x_feeds = any(is_x_user_address(feed.feed_address) for feed in feeds.values())
-        x_base_error = _twitter_access_error(user) if has_x_feeds else None
-        x_limit = user_x_feed_limit(user) if (has_x_feeds and not x_base_error) else 0
-        x_active_count = user_active_x_subscriptions(user)[0] if x_limit > 0 else 0
+        x_base_error = _twitter_access_error(user, refresh_profile=True) if has_x_feeds else None
         enabled_x_feed_ids = []
         seen = set()
         for value, feed_id in zip(feed_ids, numeric_ids):
@@ -204,11 +191,8 @@ def add_feed_ids(
                 message = _access_error(user, feed, sub is not None, public_ids, banned_urls, twitter_error)
             is_x_user = bool(feed and is_x_user_address(feed.feed_address))
             would_activate = active and (sub is None or not sub.active)
-            if not message and is_x_user and would_activate:
-                if x_base_error:
-                    message = x_base_error
-                elif x_active_count >= x_limit:
-                    message = x_limit_error_message(x_limit)
+            if not message and is_x_user and would_activate and x_base_error:
+                message = x_base_error
             if not message and at_site_limit(sub, active, active_count, limit):
                 message = (
                     "You've reached your limit of %s sites. Mute some sites or upgrade your account to add more."
@@ -223,7 +207,6 @@ def add_feed_ids(
             if activated:
                 active_count += 1
                 if is_x_user:
-                    x_active_count += 1
                     enabled_x_feed_ids.append(feed.pk)
             if feed_id not in destination:
                 destination.append(feed_id)

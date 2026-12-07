@@ -588,19 +588,19 @@ def dev_autologin(request, username=None):
 
 
 def _auto_unmute_expired_subs(user, expired_subs):
-    """Atomically unmute expired timed mutes while honoring free and X active-feed caps.
+    """Atomically unmute expired timed mutes while honoring free feed caps and X usage billing.
 
     Re-checks active=False and mute_expires_at<=now under row locks so a mute extended
     concurrently is never undone and never consumes a slot. Serializes X activations on
     User.objects.select_for_update() (the same lock used by add_subscription,
-    subscription_batch, set_feed_mute, and save_feed_chooser). Returns the exact set of
-    UserSubscription PKs activated. See apps/reader/views.py.
+    subscription_batch, set_feed_mute, save_feed_chooser, and auto_activate). Returns the
+    exact set of UserSubscription PKs activated. See apps/reader/views.py.
     """
     if not expired_subs:
         return set()
     from django.db import transaction
 
-    from utils.twitter_fetcher import is_x_user_address, user_active_x_subscriptions, user_x_feed_limit
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
 
     candidate_pks = [sub.pk for sub in expired_subs]
     order = {pk: idx for idx, pk in enumerate(candidate_pks)}
@@ -632,10 +632,11 @@ def _auto_unmute_expired_subs(user, expired_subs):
 
         allowed_ids = list(regular_ids)
         if x_ids:
-            x_limit = user_x_feed_limit(user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
-            if x_limit > 0:
-                x_active = user_active_x_subscriptions(user)[0]
-                allowed_ids.extend(x_ids[: max(0, x_limit - x_active)])
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                user, refresh_profile=True
+            )
+            if x_allowed:
+                allowed_ids.extend(x_ids)
         if not user.profile.is_premium:
             active_count = UserSubscription.objects.filter(user=user, active=True).count()
             allowed_ids = allowed_ids[: max(0, 64 - active_count)]
@@ -4209,12 +4210,22 @@ def add_url(request):
             message = BLOCKED_PRIVATE_URL_MESSAGE
 
     if code == 0:
-        from utils.twitter_fetcher import x_url_access_error
+        from apps.analyzer import ai_credits
+        from utils.twitter_fetcher import x_url_access_error, x_url_denial_reason
 
         x_error = x_url_access_error(request.user, url)
         if x_error:
-            code = -1
-            message = x_error
+            x_reason = x_url_denial_reason(request.user, url)
+            payload = dict(code=-1, message=x_error, x_billing_reason=x_reason)
+            if x_reason in ("billing_off", "limit"):
+                payload.update(
+                    requires_usage_billing=True,
+                    x_post_credits=ai_credits.x_post_credits(),
+                    x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                    x_lookup_credits=ai_credits.x_lookup_credits(),
+                    x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                )
+            return payload
 
     if code == -1:
         return dict(code=code, message=message)
@@ -4232,6 +4243,25 @@ def add_url(request):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "reload:%s" % feed.pk)
         MUserSearch.schedule_index_feeds_for_search(feed.pk, request.user.pk)
+
+    if code == -1:
+        from utils.twitter_fetcher import is_x_host, x_url_denial_reason
+
+        if is_x_host(url):
+            x_reason = x_url_denial_reason(request.user, url, refresh_profile=True)
+            if x_reason:
+                payload = dict(code=code, message=message, feed=feed, x_billing_reason=x_reason)
+                if x_reason in ("billing_off", "limit"):
+                    from apps.analyzer import ai_credits
+
+                    payload.update(
+                        requires_usage_billing=True,
+                        x_post_credits=ai_credits.x_post_credits(),
+                        x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                        x_lookup_credits=ai_credits.x_lookup_credits(),
+                        x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                    )
+                return payload
 
     return dict(code=code, message=message, feed=feed)
 
@@ -5350,14 +5380,12 @@ def save_feed_chooser(request):
 
     from django.db import transaction
 
-    from utils.twitter_fetcher import is_x_user_address, user_x_feed_limit
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.user.pk)
         locked_subs = list(UserSubscription.objects.select_related("feed").filter(user=request.user))
-        # Apply mutes first so swapping one muted X feed for another succeeds within the cap.
         to_activate = []
-        active_x_count = 0
         for sub in locked_subs:
             try:
                 is_x_user = is_x_user_address(sub.feed.feed_address)
@@ -5366,8 +5394,6 @@ def save_feed_chooser(request):
             if sub.feed_id in approved_set:
                 if sub.active:
                     activated += 1
-                    if is_x_user:
-                        active_x_count += 1
                 else:
                     to_activate.append((sub, is_x_user))
             elif sub.active:
@@ -5375,12 +5401,12 @@ def save_feed_chooser(request):
                 sub.save()
                 muted += 1
 
-        x_limit = user_x_feed_limit(request.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
+        x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+            request.user, refresh_profile=True
+        )
         for sub, is_x_user in to_activate:
-            if is_x_user:
-                if active_x_count >= x_limit:
-                    continue
-                active_x_count += 1
+            if is_x_user and not x_allowed:
+                continue
             sub.active = True
             sub.mute_expires_at = None
             sub.save()
@@ -5462,7 +5488,9 @@ def set_feed_mute(request):
                 sub = UserSubscription.objects.select_related("feed").get(pk=sub.pk)
                 if not sub.active:
                     if is_x_user_address(sub.feed.feed_address):
-                        x_error = x_url_access_error(request.user, sub.feed.feed_address)
+                        x_error = x_url_access_error(
+                            request.user, sub.feed.feed_address, refresh_profile=True
+                        )
                         if x_error:
                             return {"code": -1, "message": x_error}
                     sub.active = True

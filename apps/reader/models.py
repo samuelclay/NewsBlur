@@ -1058,7 +1058,7 @@ class UserSubscription(models.Model):
                 with transaction.atomic():
                     User.objects.select_for_update().get(pk=user.pk)
                     if will_activate:
-                        locked_error = x_url_access_error(user, feed.feed_address)
+                        locked_error = x_url_access_error(user, feed.feed_address, refresh_profile=True)
                         if locked_error:
                             return -1, locked_error, None
                     us, subscription_created = cls.objects.get_or_create(
@@ -3536,7 +3536,7 @@ class UserSubscriptionFolders(models.Model):
     def auto_activate(self):
         from django.db import transaction
 
-        from utils.twitter_fetcher import is_x_user_address, user_x_feed_limit
+        from utils.twitter_fetcher import is_x_user_address, user_can_use_x
 
         all_feeds = self.flat()
         if not all_feeds:
@@ -3553,8 +3553,9 @@ class UserSubscriptionFolders(models.Model):
                 return
 
             max_feed_limit = self.user.profile.max_feed_limit
-            x_limit = user_x_feed_limit(self.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
-            x_activated = 0
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                self.user, refresh_profile=True
+            )
             activated = 0
             subs_by_feed_id = {
                 sub.feed_id: sub
@@ -3576,11 +3577,9 @@ class UserSubscriptionFolders(models.Model):
                 if not sub:
                     continue
                 is_x_sub = is_x_user_address(sub.feed.feed_address)
-                if is_x_sub and x_activated >= x_limit:
+                if is_x_sub and not x_allowed:
                     continue
                 sub_ids_to_activate.append(sub.pk)
-                if is_x_sub:
-                    x_activated += 1
                 activated += 1
                 if sub.feed.active_subscribers <= 0:
                     feeds_to_recount.append(sub.feed)

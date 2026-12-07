@@ -1,18 +1,21 @@
-"""Fetch individual X (Twitter) user timelines via X API v2 pay-per-use.
+"""Fetch individual X user timelines via X API v2 pay-per-use usage billing.
 
-Replaces the legacy per-user Twitter API v1.1 (tweepy) fetcher with NewsBlur's shared
-app-only X API v2 Bearer token (utils/x_api.py), gated to Premium Archive and Pro
-subscribers:
+Replaces the legacy per-user API v1.1 (tweepy) fetcher with NewsBlur's shared app-only
+X API v2 Bearer token (utils/x_api.py), available on any plan (including Free) when
+usage billing is turned on (apps/analyzer/ai_credits.py):
 
-  * Only individual user profile feeds (x.com/<username> and twitter.com/<username>)
+  * Only individual X user profile feeds (x.com/<username> and legacy twitter.com/<username>)
     are supported. Lists and search feeds are refused without hitting ScrapingBee.
   * User profiles (id, name, username, avatar, bio, protected) are cached in Redis for
     30 days so routine polls skip the $0.010 User read and omit expansions=author_id.
   * Timeline polls pass since_id (stored in Redis with an MStory tweet:<id> fallback),
     so empty polls return 0 posts ($0) and record HTTP 304 (FEED_SAME).
+  * Each active usage-billed subscriber (plus any requesting caller on add/refresh) is
+    charged 1.5x wholesale cost (750 credits / $0.0075 per post, 1,500 credits / $0.015
+    per 30-day profile lookup) after stories are persisted and the cursor commits.
   * Replies and retweets are excluded by default (settings.X_API_EXCLUDE_REPLIES_RETWEETS),
     and each feed is capped at FEED_MAX_POSTS_PER_DAY posts per UTC day.
-  * Dormant legacy feeds stay paused in the background until an Archive/Pro reader
+  * Dormant legacy feeds stay paused in the background until a reader with usage billing
     subscribes to or manually refreshes them (or settings.X_API_FETCH_LEGACY_FEEDS is on).
 
 See utils/twitter_fetcher.py.
@@ -236,18 +239,29 @@ def legacy_x_user_urls(username):
     return list(dict.fromkeys(candidates))
 
 
-def user_x_feed_limit(user):
-    """Maximum active individual X user feeds allowed for this user's subscription tier."""
+def _format_post_usd(microdollars):
+    usd = microdollars / 1_000_000.0
+    text = ("%.4f" % usd).rstrip("0").rstrip(".")
+    if "." in text and len(text.split(".", 1)[1]) < 2:
+        text = "%.2f" % usd
+    return "$%s" % text
+
+
+def user_can_use_x(user, refresh_profile=False):
+    """Whether this user can subscribe to, activate, or fetch X feeds right now."""
     if not user or not getattr(user, "is_authenticated", False):
-        return 0
+        return False
     profile = getattr(user, "profile", None)
     if not profile:
-        return 0
-    if profile.is_pro:
-        return max(0, int(getattr(settings, "X_API_PRO_FEED_LIMIT", 40) or 0))
-    if profile.is_archive:
-        return max(0, int(getattr(settings, "X_API_ARCHIVE_FEED_LIMIT", 15) or 0))
-    return 0
+        return False
+    if refresh_profile:
+        try:
+            profile.refresh_from_db(fields=["is_usage_billing", "stripe_id", "usage_billing_limit"])
+        except Exception:
+            pass
+    from apps.analyzer import ai_credits
+
+    return ai_credits.can_run_x(profile)
 
 
 def user_active_x_subscriptions(user):
@@ -269,35 +283,171 @@ def user_active_x_subscriptions(user):
     return count, usernames
 
 
-def x_access_error(user, target_username=None, adding_count=1, require_within_limit_if_subscribed=False):
-    """Return a user-facing denial message when user cannot add/activate an X feed, else None."""
-    limit = user_x_feed_limit(user)
-    if limit <= 0:
-        return gettext("You must be a Premium Archive subscriber to add X feeds.")
+def x_access_denial_reason(user, refresh_profile=False):
+    """Machine-readable reason user cannot add/refresh X feeds, or None when allowed."""
     if not getattr(settings, "X_API_BEARER_TOKEN", None):
-        return gettext("X feeds are not currently available.")
-    current_count, usernames = user_active_x_subscriptions(user)
-    already = bool(target_username and target_username.lower() in usernames)
-    if already and not require_within_limit_if_subscribed:
+        return "unavailable"
+    if not user or not getattr(user, "is_authenticated", False):
+        return "billing_off"
+    profile = getattr(user, "profile", None)
+    if not profile:
+        return "billing_off"
+    if refresh_profile:
+        try:
+            profile.refresh_from_db(fields=["is_usage_billing", "stripe_id", "usage_billing_limit"])
+        except Exception:
+            pass
+    from apps.analyzer import ai_credits
+
+    return ai_credits.x_pause_reason(profile)
+
+
+def x_url_denial_reason(user, url, refresh_profile=False):
+    """Machine-readable X denial reason for url, or None for non-X URLs / allowed access."""
+    if not is_x_host(url):
         return None
-    projected = current_count if already else current_count + adding_count
-    if projected > limit:
-        return gettext("You can follow up to %(limit)s X accounts on your current plan.") % {"limit": limit}
-    return None
+    if not extract_x_username(url):
+        return "unsupported"
+    return x_access_denial_reason(user, refresh_profile=refresh_profile)
 
 
-def x_url_access_error(user, url):
+def x_access_error(user, target_username=None, refresh_profile=False, for_refresh=False):
+    """Return a user-facing denial message when user cannot add/refresh an X feed, else None."""
+    from apps.analyzer import ai_credits
+
+    reason = x_access_denial_reason(user, refresh_profile=refresh_profile)
+    if reason is None:
+        return None
+    if reason == "unavailable":
+        return gettext("X feeds are not currently available.")
+    if reason == "billing_unavailable":
+        return gettext("Usage billing isn't currently available for X feeds.")
+    if reason == "limit":
+        limit = getattr(getattr(user, "profile", None), "usage_billing_limit", None)
+        if limit:
+            return gettext(
+                "Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X feeds updating."
+            ) % {"limit": ("%.2f" % float(limit))}
+        return gettext("Your usage credits reached your monthly limit. Raise or remove it in Usage credits.")
+    params = {
+        "post_credits": "{:,}".format(ai_credits.x_post_credits()),
+        "post_usd": _format_post_usd(ai_credits.x_post_microdollars()),
+    }
+    if for_refresh:
+        return (
+            gettext(
+                "Turn on usage billing in Account > Usage credits to refresh X feeds (%(post_credits)s credits / %(post_usd)s per post)."
+            )
+            % params
+        )
+    return (
+        gettext(
+            "Turn on usage billing in Account > Usage credits to follow X accounts (%(post_credits)s credits / %(post_usd)s per post)."
+        )
+        % params
+    )
+
+
+def x_url_access_error(user, url, refresh_profile=False):
     """Validate an arbitrary URL against X subscription rules. Returns None for non-X URLs."""
     if not is_x_host(url):
         return None
     username = extract_x_username(url)
     if not username:
         return gettext("Only individual X user profiles (x.com/username) are supported.")
-    return x_access_error(user, target_username=username)
+    return x_access_error(user, target_username=username, refresh_profile=refresh_profile)
 
 
-def x_limit_error_message(limit):
-    return gettext("You can follow up to %(limit)s X accounts on your current plan.") % {"limit": limit}
+def eligible_x_subscriber_ids(feed_id):
+    """User IDs with an active subscription to feed_id that can currently run and pay for X feeds."""
+    if not feed_id:
+        return []
+    from apps.analyzer import ai_credits
+    from apps.reader.models import UserSubscription
+
+    if ai_credits.is_unlimited() or not ai_credits.is_billing_available():
+        return []
+    subs = (
+        UserSubscription.objects.select_related("user__profile")
+        .filter(feed_id=feed_id, active=True, user__profile__is_usage_billing=True)
+        .exclude(user__profile__stripe_id=None)
+        .exclude(user__profile__stripe_id="")
+    )
+    return [sub.user_id for sub in subs if ai_credits.can_run_x(sub.user.profile)]
+
+
+def charge_x_feed_subscribers(feed_id, posts=0, lookups=0, requesting_user_id=None, charge_id=None):
+    """Bill full 1.5x X read cost to each active eligible subscriber (and any requesting caller).
+
+    Called after stories persist and the cursor commits (or on a 0-post initial profile lookup).
+    Uses charge_id idempotency in ai_credits.spend_x so retries never double-charge.
+    See utils/twitter_fetcher.py.
+    """
+    posts = max(0, int(posts or 0))
+    lookups = max(0, int(lookups or 0))
+    if not (posts or lookups):
+        return {}
+    from apps.analyzer import ai_credits
+    from apps.profile.models import Profile
+
+    if ai_credits.is_unlimited() or not ai_credits.is_billing_available():
+        return {}
+
+    recipient_ids = set(eligible_x_subscriber_ids(feed_id))
+    if requesting_user_id and requesting_user_id not in recipient_ids:
+        try:
+            req_profile = Profile.objects.get(user_id=requesting_user_id)
+        except Profile.DoesNotExist:
+            req_profile = None
+        if req_profile and ai_credits.can_run_x(req_profile):
+            recipient_ids.add(int(requesting_user_id))
+
+    charged = {}
+    for uid in sorted(recipient_ids):
+        micro = ai_credits.spend_x(uid, feed_id, posts=posts, lookups=lookups, charge_id=charge_id)
+        if micro:
+            charged[uid] = micro
+    return charged
+
+
+def preload_x_fetch_options(feed, options):
+    """Preload X authorization state on the caller's thread before @timelimit spawns a worker thread.
+
+    Avoids opening a dangling Postgres connection inside FetchFeed.fetch()'s daemon thread
+    and keeps Django TestCase transactions visible. See utils/feed_fetcher.py.
+    """
+    from apps.analyzer import ai_credits
+
+    opts = dict(options or {})
+    opts["_x_defer_zero_post_billing"] = True
+    user_id = opts.get("requesting_user_id")
+    if user_id is not None:
+        if user_id:
+            try:
+                opts["_x_requesting_user"] = User.objects.select_related("profile").get(pk=user_id)
+            except User.DoesNotExist:
+                opts["_x_requesting_user"] = None
+        else:
+            opts["_x_requesting_user"] = None
+    elif not ai_credits.is_unlimited():
+        opts["_x_eligible_ids"] = eligible_x_subscriber_ids(getattr(feed, "pk", None))
+    return opts
+
+
+def charge_x_feed_commit(feed_id, pending_commit):
+    """Bill subscribers for a committed pending_state_commit produced by TwitterFetcher."""
+    if not pending_commit or not isinstance(pending_commit, dict):
+        return {}
+    billing = pending_commit.get("billing")
+    if not isinstance(billing, dict):
+        return {}
+    return charge_x_feed_subscribers(
+        feed_id,
+        posts=billing.get("posts", 0),
+        lookups=billing.get("lookups", 0),
+        requesting_user_id=billing.get("requesting_user_id"),
+        charge_id=billing.get("charge_id"),
+    )
 
 
 def authenticated_x_user(request):
@@ -328,25 +478,15 @@ def x_refresh_caller_check(request, feed, r=None):
     """
     user = authenticated_x_user(request)
     if not user:
-        return gettext("You must be a Premium Archive subscriber to refresh X feeds."), 0
-    if user_x_feed_limit(user) <= 0:
-        return gettext("You must be a Premium Archive subscriber to refresh X feeds."), user.pk
+        return x_access_error(None, for_refresh=True), 0
     if not getattr(settings, "X_API_BEARER_TOKEN", None):
         return gettext("X feeds are not currently available."), user.pk
     username = extract_x_username(feed.feed_address)
     if not username:
         return gettext("Only individual X user profiles (x.com/username) are supported."), user.pk
-    conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
-    state = _load_feed_state(conn, getattr(feed, "pk", None))
-    legacy_dormant = (
-        not state.get("enabled")
-        and bool(getattr(feed, "fetched_once", False))
-        and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
-    )
-    if legacy_dormant:
-        err = x_access_error(user, target_username=username, require_within_limit_if_subscribed=True)
-        if err:
-            return err, user.pk
+    err = x_access_error(user, target_username=username, for_refresh=True)
+    if err:
+        return err, user.pk
     return None, user.pk
 
 
@@ -488,7 +628,7 @@ def commit_x_feed_state(feed_id, pending_commit, r=None):
 
 
 def mark_x_feed_enabled(feed_id, r=None):
-    """Mark an X feed active for scheduled polling after an Archive/Pro reader subscribes."""
+    """Mark an X feed active for scheduled polling after a usage-billed reader subscribes."""
     if not feed_id:
         return
     conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
@@ -577,6 +717,7 @@ class TwitterFetcher:
         self.error_message = None
         self.retry_after = None
         self.pending_state_commit = None
+        self.pending_zero_post_billing = None
 
     def commit_state(self):
         """Commit pending_state_commit for this feed once stories are persisted."""
@@ -613,6 +754,8 @@ class TwitterFetcher:
             self.r.delete(key)
 
     def _resolve_requesting_user(self):
+        if "_x_requesting_user" in self.options:
+            return self.options["_x_requesting_user"], True
         user_id = self.options.get("requesting_user_id")
         if user_id is None:
             return None, False
@@ -625,37 +768,32 @@ class TwitterFetcher:
 
     def _authorize_fetch(self, username, state, reader_requested):
         """Return (error_message, is_caller_denial)."""
+        from apps.analyzer import ai_credits
+
         requesting_user, has_caller = self._resolve_requesting_user()
         if has_caller:
-            if user_x_feed_limit(requesting_user) <= 0:
-                return "X feeds require Premium Archive or Pro", True
-            legacy_dormant = (
-                reader_requested
-                and not state.get("enabled")
-                and bool(getattr(self.feed, "fetched_once", False))
-                and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
-            )
-            if legacy_dormant:
-                err = x_access_error(
-                    requesting_user,
-                    target_username=username,
-                    require_within_limit_if_subscribed=True,
-                )
-                return (err, True) if err else (None, False)
-            return None, False
+            err = x_access_error(requesting_user, target_username=username, for_refresh=True)
+            return (err, True) if err else (None, False)
 
-        has_eligible_sub = (getattr(self.feed, "archive_subscribers", 0) or 0) > 0 or (
-            getattr(self.feed, "pro_subscribers", 0) or 0
-        ) > 0
-        if not has_eligible_sub:
-            return "X feeds require Premium Archive or Pro", False
         if (
             not reader_requested
             and not state.get("enabled")
             and bool(getattr(self.feed, "fetched_once", False))
             and not getattr(settings, "X_API_FETCH_LEGACY_FEEDS", False)
         ):
-            return "Legacy X feed paused until refreshed by an Archive subscriber", False
+            return "Legacy X feed paused until refreshed with usage billing", False
+
+        if ai_credits.is_unlimited():
+            if (getattr(self.feed, "active_subscribers", 0) or 0) <= 0:
+                return "X feed has no active subscribers", False
+            return None, False
+
+        if "_x_eligible_ids" in self.options:
+            eligible_ids = self.options["_x_eligible_ids"]
+        else:
+            eligible_ids = eligible_x_subscriber_ids(getattr(self.feed, "pk", None))
+        if not eligible_ids:
+            return "X feeds require active usage billing", False
         return None, False
 
     def _get_cached_profile(self, username):
@@ -728,6 +866,7 @@ class TwitterFetcher:
         self.error_message = None
         self.retry_after = None
         self.pending_state_commit = None
+        self.pending_zero_post_billing = None
 
         if address:
             self.address = address
@@ -771,6 +910,7 @@ class TwitterFetcher:
             return self._fail(429, "X feed daily post cap reached", rate_limited=True)
 
         profile = self._get_cached_profile(username)
+        user_lookups_billed = 0
         if not profile:
             user_result = self.client.get_user_by_username(username, kind=kind)
             if user_result.throttled:
@@ -786,6 +926,7 @@ class TwitterFetcher:
                 status = _map_api_error_status(user_result)
                 return self._fail(status, user_result.error_message or "X user lookup failed")
             profile = self._save_cached_profile(username, user_result.payload["data"])
+            user_lookups_billed = 1
 
         if profile.get("protected"):
             _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
@@ -894,6 +1035,12 @@ class TwitterFetcher:
                     timeline_result.error_message or "X timeline fetch failed",
                 )
 
+        req_user_id = self.options.get("requesting_user_id")
+        try:
+            req_user_id = int(req_user_id) if req_user_id else None
+        except (TypeError, ValueError):
+            req_user_id = None
+
         if not all_tweets:
             commit_payload = {
                 "enabled": True,
@@ -904,18 +1051,36 @@ class TwitterFetcher:
             }
             if interval_high_water:
                 commit_payload["since_id"] = str(interval_high_water)
-            commit_x_feed_state(feed_id, commit_payload, r=self.r)
+            if commit_x_feed_state(feed_id, commit_payload, r=self.r) and user_lookups_billed:
+                zero_billing = {
+                    "billing": {
+                        "posts": 0,
+                        "lookups": user_lookups_billed,
+                        "requesting_user_id": req_user_id,
+                        "charge_id": uuid.uuid4().hex,
+                    }
+                }
+                if self.options.get("_x_defer_zero_post_billing"):
+                    self.pending_zero_post_billing = zero_billing
+                else:
+                    charge_x_feed_commit(feed_id, zero_billing)
             if since_id:
                 self.not_modified = True
                 return None
             return self._build_atom_feed(profile, [], {})
 
         # Mark enabled now since an authorized fetch completed, but defer advancing
-        # since_id / pending_next_token until ProcessFeed persists the returned stories.
+        # since_id / pending_next_token and charging subscribers until ProcessFeed stores them.
         if not state.get("enabled"):
             state["enabled"] = True
             _save_feed_state(self.r, feed_id, state)
 
+        billing_payload = {
+            "posts": len(all_tweets),
+            "lookups": user_lookups_billed,
+            "requesting_user_id": req_user_id,
+            "charge_id": uuid.uuid4().hex,
+        }
         if stopped_with_token:
             self.pending_state_commit = {
                 "enabled": True,
@@ -925,6 +1090,7 @@ class TwitterFetcher:
                 "pending_since_id": str(interval_high_water) if interval_high_water else None,
                 "expected_since_id": starting_state_since,
                 "expected_next_token": starting_state_token,
+                "billing": billing_payload,
             }
         else:
             self.pending_state_commit = {
@@ -934,6 +1100,7 @@ class TwitterFetcher:
                 "clear_pending": True,
                 "expected_since_id": starting_state_since,
                 "expected_next_token": starting_state_token,
+                "billing": billing_payload,
             }
 
         return self._build_atom_feed(profile, all_tweets, media_by_key)
