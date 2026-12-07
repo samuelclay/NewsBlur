@@ -10,11 +10,6 @@
         android:title="@string/menu_mute_sites"
         app:showAsAction="never" />
 
-    <item android:id="@+id/menu_widget"
-        android:title="@string/widget"
-        app:showAsAction="never"
-        android:visible="false"/>
-
     <item android:id="@+id/menu_premium_account"
         android:title="@string/menu_subscription"
         app:showAsAction="never" />

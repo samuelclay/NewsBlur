@@ -18,7 +18,6 @@ import com.newsblur.activity.NotificationsActivity
 import com.newsblur.activity.Profile
 import com.newsblur.activity.Settings
 import com.newsblur.activity.SubscriptionActivity
-import com.newsblur.activity.WidgetConfig
 import com.newsblur.databinding.PopupMainMenuBinding
 import com.newsblur.databinding.ViewMainMenuRowBinding
 import com.newsblur.fragment.FeedsShortcutFragment
@@ -34,7 +33,6 @@ import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
-import com.newsblur.widget.WidgetUtils
 import kotlin.math.min
 
 class MainFeedListMenuPopup(
@@ -124,17 +122,6 @@ class MainFeedListMenuPopup(
                         activity.startActivity(Intent(activity, MuteConfig::class.java))
                     },
                 )
-                if (WidgetUtils.hasActiveAppWidgets(activity)) {
-                    add(
-                        MainMenuRow(
-                            title = activity.getString(R.string.main_menu_widget_sites),
-                            iconRes = R.drawable.nb_menu_widget,
-                        ) {
-                            popupWindow.dismiss()
-                            activity.startActivity(Intent(activity, WidgetConfig::class.java))
-                        },
-                    )
-                }
                 add(
                     MainMenuRow(
                         title = activity.getString(R.string.main_menu_notifications),

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- xml-v31/newsblur_appwidget_info.xml keeps initial placement frictionless and exposes launcher reconfigure on API 31+. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="320dp"
+    android:minHeight="100dp"
+    android:minResizeWidth="100dp"
+    android:minResizeHeight="60dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/view_app_widget"
+    android:configure="com.newsblur.activity.WidgetConfig"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen">
+</appwidget-provider>
