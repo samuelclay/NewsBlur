@@ -32443,6 +32443,1152 @@ button.NB-team-matrix-cell:active:not(:disabled) {
     padding-top: 6px;
 }
 
+/* ============================ */
+/* = Team notifications tab   = */
+/* ============================ */
+
+/* reader.css: the team dialog's Notifications tab (reader_team.js make_notifications_tab): the callout, the checkup by
+ * folder or by channel, a cell's details, the rules, the limits and the test sheet. The state colors are the team
+ * notices' own green, amber and red, so a green cell and a green notice are the same green. Light colors are written
+ * out; .NB-dark covers Dark and Gray (graymode.css swaps the --nb-dark-* palette underneath), and .NB-sepia covers
+ * Warm. */
+body {
+    --nb-notify-good: #3C8A35;
+    --nb-notify-good-tint: rgba(52, 145, 46, 0.1);
+    --nb-notify-wait: #B87A12;
+    --nb-notify-wait-tint: rgba(224, 163, 60, 0.14);
+    --nb-notify-bad: #B3382C;
+    --nb-notify-bad-tint: rgba(179, 56, 44, 0.08);
+    --nb-notify-quiet: rgba(0, 0, 0, 0.5);
+    --nb-notify-gray-tint: rgba(0, 0, 0, 0.05);
+}
+
+body.NB-sepia {
+    --nb-notify-good: #3D7F33;
+    --nb-notify-wait: #A66C0E;
+    --nb-notify-bad: #A63A2E;
+    --nb-notify-quiet: rgba(70, 52, 38, 0.6);
+    --nb-notify-gray-tint: rgba(85, 68, 55, 0.07);
+}
+
+body.NB-dark {
+    --nb-notify-good: #7CC489;
+    --nb-notify-good-tint: rgba(109, 179, 122, 0.14);
+    --nb-notify-wait: #E3B661;
+    --nb-notify-wait-tint: rgba(217, 169, 78, 0.14);
+    --nb-notify-bad: #E08A8F;
+    --nb-notify-bad-tint: rgba(208, 116, 122, 0.14);
+    --nb-notify-quiet: rgba(255, 255, 255, 0.55);
+    --nb-notify-gray-tint: rgba(255, 255, 255, 0.07);
+}
+
+/* reader.css: the tab's glyphs, masked like the rest of the team dialog's (.NB-team-icon), so they take the text
+ * color. */
+.NB-team-icon-bell { --nb-team-glyph: url('/media/img/icons/phosphor-fill/bell-simple-fill.svg'); }
+.NB-team-icon-bell-slash { --nb-team-glyph: url('/media/img/icons/phosphor-fill/bell-simple-slash-fill.svg'); }
+.NB-team-icon-phone { --nb-team-glyph: url('/media/img/icons/phosphor-fill/device-mobile-fill.svg'); }
+.NB-team-icon-browser { --nb-team-glyph: url('/media/img/icons/phosphor-fill/browser-fill.svg'); }
+.NB-team-icon-email { --nb-team-glyph: url('/media/img/icons/phosphor-fill/envelope-simple-fill.svg'); }
+.NB-team-icon-prohibit { --nb-team-glyph: url('/media/img/icons/phosphor-fill/prohibit-fill.svg'); }
+.NB-team-icon-circle-dashed { --nb-team-glyph: url('/media/img/icons/phosphor-fill/circle-dashed-fill.svg'); }
+.NB-team-icon-paper-plane { --nb-team-glyph: url('/media/img/icons/phosphor-fill/paper-plane-tilt-fill.svg'); }
+.NB-team-icon-focus { --nb-team-glyph: url('/media/img/icons/nouns/indicator-focus.svg'); }
+
+.NB-team-notify-quiet {
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+/* reader.css: a state mark, one circle per state in the status colors, never color alone: each state has its own
+ * glyph too (a check, a clock, a cross, a slash, a dashed ring). */
+.NB-team-notify-state {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.NB-team-notify-state .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    vertical-align: 0;
+}
+
+.NB-team-notify-state-good {
+    background-color: var(--nb-notify-good);
+    color: #FFFFFF;
+}
+
+.NB-team-notify-state-good .NB-team-icon-check {
+    --nb-team-glyph: url('/media/img/icons/phosphor-fill/check-fat-fill.svg');
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-notify-state-wait {
+    box-shadow: inset 0 0 0 2px var(--nb-notify-wait);
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-notify-state-bad {
+    background-color: var(--nb-notify-bad);
+    color: #FFFFFF;
+}
+
+.NB-team-notify-state-bad .NB-team-icon-x {
+    --nb-team-glyph: url('/media/img/icons/remix-fill/close-fill.svg');
+    width: 14px;
+    height: 14px;
+}
+
+.NB-team-notify-state-off,
+.NB-team-notify-state-none {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-state-off .NB-team-icon,
+.NB-team-notify-state-none .NB-team-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.NB-dark .NB-team-notify-state-good,
+.NB-dark .NB-team-notify-state-bad {
+    color: #151A1F;
+}
+
+/* reader.css: the small spinner of a test still going out, in the reader's loading blue. */
+.NB-team-notify-spinner {
+    display: inline-block;
+    flex: none;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin: 2px;
+    border: 2px solid rgba(92, 137, 201, 0.25);
+    border-top-color: #5C89C9;
+    border-radius: 50%;
+    animation: NB-team-notify-spin 0.8s linear infinite;
+}
+
+@keyframes NB-team-notify-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-team-notify-spinner {
+        animation-duration: 2.4s;
+    }
+}
+
+/* reader.css: with no rules yet, one quiet line says where they are made. */
+.NB-team-notify-none {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background-color: var(--nb-notify-gray-tint);
+    color: var(--nb-notify-quiet);
+    font-size: 13px;
+    line-height: 18px;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-none .NB-team-icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+.NB-team-notify-callout .NB-team-coverage-needs-list li {
+    align-items: flex-start;
+    padding: 4px 0;
+}
+
+.NB-team-notify-callout .NB-team-face {
+    flex: none;
+    margin-top: 1px;
+}
+
+.NB-team-notify-callout .NB-team-coverage-need-text {
+    flex: 1 1 0;
+    min-width: 0;
+    text-wrap: pretty;
+}
+
+/* reader.css: the Checkup group's title with "Send a test" at its other end. */
+.NB-team-notify-group-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.NB-team-notify-group-heading .NB-modal-submit-button {
+    margin-bottom: 8px;
+}
+
+.NB-modal-team .NB-modal-submit-button .NB-team-icon {
+    margin-right: 6px;
+    vertical-align: -2px;
+}
+
+.NB-team-notify-who:focus-visible,
+.NB-team-notify-matrix-cell:focus-visible,
+.NB-team-notify-cell:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
+/* reader.css: a teammate at the start of their row, with a small glyph for each of phone, browser and email in its
+ * state's color. It opens their details. */
+.NB-team-notify-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 5px 6px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease-out;
+}
+
+.NB-team-notify-who:hover,
+.NB-team-notify-who.NB-active {
+    background-color: var(--nb-notify-gray-tint);
+}
+
+.NB-team-notify-who .NB-team-coverage-who-name {
+    min-width: 0;
+    font-size: 13px;
+}
+
+.NB-team-notify-who .NB-team-you {
+    flex: none;
+}
+
+.NB-team-notify-who-glyphs {
+    display: inline-flex;
+    flex: none;
+    gap: 3px;
+    margin-left: auto;
+}
+
+.NB-team-notify-who-glyphs .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-notify-glyph-good { color: var(--nb-notify-good); }
+.NB-team-notify-glyph-wait { color: var(--nb-notify-wait); }
+.NB-team-notify-glyph-bad { color: var(--nb-notify-bad); }
+.NB-team-notify-glyph-none,
+.NB-team-notify-glyph-off { color: var(--nb-notify-quiet); opacity: 0.6; }
+
+/* reader.css: the checkup by folder, in Coverage's grid. A cell is a state mark, with the first reason's words under
+ * a red one and "Turned off by them" under a grey one. */
+.NB-team-matrix.NB-team-notify-matrix {
+    --nb-team-matrix-who: 200px;
+    --nb-team-matrix-folder: 104px;
+}
+
+.NB-team-notify-matrix tbody th {
+    padding-left: 12px;
+}
+
+.NB-team-notify-matrix tbody td {
+    height: 56px;
+}
+
+.NB-team-matrix thead th .NB-team-notify-matrix-place {
+    cursor: default;
+}
+
+.NB-team-matrix thead th .NB-team-notify-matrix-place:hover .NB-team-matrix-folder-title {
+    text-decoration: none;
+}
+
+.NB-team-notify-matrix-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    max-width: 100%;
+    min-height: 26px;
+    margin: 0;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color 0.14s ease-out, transform 0.12s ease-out;
+}
+
+button.NB-team-notify-matrix-cell:hover,
+button.NB-team-notify-matrix-cell.NB-active {
+    background-color: var(--nb-notify-gray-tint);
+}
+
+button.NB-team-notify-matrix-cell.NB-active {
+    box-shadow: inset 0 0 0 1.5px var(--nb-team-accent);
+}
+
+button.NB-team-notify-matrix-cell:active {
+    transform: scale(0.96);
+}
+
+.NB-team-notify-matrix-word {
+    max-width: 100%;
+    color: var(--nb-notify-bad);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 12px;
+    text-wrap: balance;
+}
+
+.NB-team-notify-matrix-off .NB-team-notify-matrix-word {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-matrix-blank {
+    cursor: default;
+}
+
+.NB-team-notify-matrix-blank::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 1.5px;
+    border-radius: 1px;
+    background-color: var(--nb-notify-quiet);
+    opacity: 0.6;
+}
+
+/* reader.css: the checkup by channel. Teammates down the side, Phone, Browser and Email across, the rules that reach
+ * each teammate at the end. Each cell opens that channel's details. */
+.NB-team-notify-checkup-panel {
+    position: relative;
+    overflow-x: auto;
+}
+
+.NB-team-notify-checkup {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-notify-col-who {
+    width: 190px;
+}
+
+.NB-team-notify-col-channel {
+    width: 19%;
+}
+
+.NB-team-notify-checkup thead th {
+    padding: 12px 10px 8px;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.NB-team-notify-checkup thead th.NB-team-notify-who-head {
+    padding-left: 18px;
+}
+
+.NB-team-notify-checkup thead th .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    vertical-align: -1px;
+}
+
+.NB-team-notify-checkup tbody th,
+.NB-team-notify-checkup tbody td {
+    padding: 6px;
+    border-top: 1px solid var(--nb-team-line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.NB-team-notify-checkup tbody th {
+    padding-left: 12px;
+    font-weight: normal;
+}
+
+.NB-team-notify-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease-out, transform 0.12s ease-out;
+}
+
+.NB-team-notify-cell:hover,
+.NB-team-notify-cell.NB-active {
+    background-color: var(--nb-notify-gray-tint);
+}
+
+.NB-team-notify-cell.NB-active {
+    box-shadow: inset 0 0 0 1.5px var(--nb-team-accent);
+}
+
+.NB-team-notify-cell:active {
+    transform: scale(0.98);
+}
+
+.NB-team-notify-cell-bad {
+    background-color: var(--nb-notify-bad-tint);
+}
+
+.NB-team-notify-cell-bad:hover,
+.NB-team-notify-cell-bad.NB-active {
+    background-color: rgba(179, 56, 44, 0.13);
+}
+
+.NB-dark .NB-team-notify-cell-bad:hover,
+.NB-dark .NB-team-notify-cell-bad.NB-active {
+    background-color: rgba(208, 116, 122, 0.2);
+}
+
+.NB-team-notify-cell .NB-team-notify-state {
+    margin-top: -1px;
+}
+
+.NB-team-notify-cell-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.NB-team-notify-cell-short {
+    font-weight: 600;
+}
+
+.NB-team-notify-cell-bad .NB-team-notify-cell-short {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-cell-wait .NB-team-notify-cell-short {
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-notify-cell-off .NB-team-notify-cell-short,
+.NB-team-notify-cell-none .NB-team-notify-cell-short {
+    color: var(--nb-notify-quiet);
+}
+
+/* reader.css: the channel's name inside its cell, shown only where the column headings are not (a phone). */
+.NB-team-notify-cell-channel {
+    display: none;
+}
+
+.NB-team-notify-cell-device,
+.NB-team-notify-cell-dropped {
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    line-height: 15px;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-notify-cell-dropped {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 3px;
+}
+
+.NB-team-notify-cell-dropped .NB-team-icon {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    margin-top: 2px;
+}
+
+.NB-team-notify-cell.NB-team-notify-unused {
+    opacity: 0.55;
+}
+
+.NB-team-notify-checkup tbody td.NB-team-notify-rules-td {
+    padding-top: 12px;
+}
+
+.NB-team-notify-rule-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.NB-team-notify-rule-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 2px 9px 2px 3px;
+    border-radius: 12px;
+    background-color: var(--nb-notify-gray-tint);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.NB-team-notify-rule-chip > span[dir] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-team-notify-rule-chip .NB-team-notify-state {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-team-notify-rule-chip .NB-team-notify-state .NB-team-icon {
+    width: 9px;
+    height: 9px;
+}
+
+.NB-team-notify-rule-chip .NB-team-notify-state-off .NB-team-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.NB-team-notify-rule-chip-off {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-rule-chip-bad {
+    background-color: var(--nb-notify-bad-tint);
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-rule-chip .NB-team-icon-lock {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    opacity: 0.55;
+}
+
+/* reader.css: the details of a teammate, a cell or a channel, under the checkup where it was pressed. */
+.NB-team-notify-popover {
+    position: relative;
+    margin: 10px 0 4px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 0 0 1px var(--nb-team-line), 0 6px 18px rgba(0, 0, 0, 0.1);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-notify-popover-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.NB-team-notify-popover-device {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-notify-popover-device .NB-team-notify-state {
+    margin-top: -1px;
+}
+
+.NB-team-notify-popover-name {
+    font-weight: 600;
+}
+
+.NB-team-notify-popover-reason {
+    color: var(--nb-notify-quiet);
+    text-wrap: pretty;
+}
+
+.NB-team-notify-popover-note {
+    padding: 7px 0;
+    border-top: 1px solid var(--nb-team-line);
+    color: var(--nb-notify-quiet);
+    text-wrap: pretty;
+}
+
+/* reader.css: a device's platform and dates, for the owner and managers and for a teammate's own row. */
+.NB-team-notify-popover-meta {
+    margin-top: 2px;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.NB-team-notify-device-platform {
+    margin-left: 6px;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    font-weight: normal;
+}
+
+.NB-team-notify-devices-title {
+    margin-top: 10px;
+    padding-bottom: 4px;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.NB-team-notify-popover .NB-team-buttons {
+    align-items: center;
+    margin-top: 10px;
+}
+
+/* reader.css: the key under either checkup, each state's mark beside what it means. */
+.NB-team-coverage-legend.NB-team-notify-legend {
+    gap: 6px 16px;
+}
+
+.NB-team-notify-legend > span {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.NB-team-notify-legend > span > .NB-team-notify-state,
+.NB-team-notify-legend > span > .NB-team-notify-legend-dash {
+    flex: none;
+}
+
+.NB-team-notify-legend .NB-team-notify-state {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-team-coverage-legend.NB-team-notify-legend .NB-team-notify-state .NB-team-icon {
+    width: 9px;
+    height: 9px;
+    margin: 0;
+    color: inherit;
+}
+
+.NB-team-coverage-legend.NB-team-notify-legend .NB-team-notify-state-off .NB-team-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.NB-team-notify-legend-dash {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+}
+
+.NB-team-notify-legend-dash::before {
+    content: "";
+    width: 8px;
+    height: 1.5px;
+    border-radius: 1px;
+    background-color: currentColor;
+    opacity: 0.6;
+}
+
+/* reader.css: the test sheet opens in place at the top of the Checkup group, never as a second dialog. */
+.NB-team-notify-test {
+    margin: 0 0 14px;
+    padding: 14px 18px 16px;
+    border-radius: 10px;
+    background-color: var(--nb-team-tint);
+    box-shadow: inset 0 0 0 1.5px rgba(92, 137, 201, 0.45);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-notify-test-title {
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.NB-team-notify-test-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.NB-team-notify-test-label {
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+}
+
+.NB-team-notify-test .NB-team-person-chips {
+    margin-top: 10px;
+}
+
+.NB-team-notify-test .NB-pref-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-team-notify-test .NB-pref-chip label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 6px 14px 6px 7px;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    opacity: 0.65;
+}
+
+.NB-team-notify-test .NB-pref-chip input:checked + label {
+    opacity: 1;
+}
+
+.NB-team-notify-test .NB-pref-chip input:focus-visible + label {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
+.NB-team-notify-test-note {
+    margin-top: 10px;
+}
+
+.NB-team-notify-test .NB-team-error {
+    margin-top: 10px;
+}
+
+.NB-team-notify-test .NB-team-buttons {
+    margin-top: 12px;
+}
+
+.NB-team-notify-test-limits {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-notify-test-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-weight: 600;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-test-summary .NB-team-icon {
+    flex: none;
+}
+
+.NB-team-notify-test-summary-done .NB-team-icon {
+    color: var(--nb-notify-good);
+}
+
+.NB-team-notify-test-people {
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    box-shadow: inset 0 0 0 1px var(--nb-team-line);
+}
+
+.NB-team-notify-test-person {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-notify-test-person:first-child {
+    border-top: none;
+}
+
+.NB-team-notify-test-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: start;
+    min-width: 0;
+    font-weight: 600;
+}
+
+.NB-team-notify-test-who > span[dir] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-notify-test-device {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 2px 0;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.2s ease-out;
+}
+
+.NB-team-notify-test-device .NB-team-notify-state {
+    margin-top: -1px;
+}
+
+.NB-team-notify-test-sending,
+.NB-team-notify-test-none,
+.NB-team-notify-test-off {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-test-wait {
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-notify-test-bad {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-notify-test-devices {
+    margin: 2px 0 0 28px;
+}
+
+.NB-team-notify-test-device-line {
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-notify-test-device-line .NB-team-notify-state {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-team-notify-test-device-line .NB-team-notify-state .NB-team-icon {
+    width: 9px;
+    height: 9px;
+}
+
+.NB-team-notify-test-skipped {
+    margin-top: 10px;
+}
+
+.NB-team-notify-test-skip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-test-skip .NB-team-icon {
+    flex: none;
+    margin-top: 3px;
+    color: var(--nb-notify-wait);
+}
+
+/* reader.css: the rules the viewer sees, read only: where, what it sends, and who set it. */
+.NB-team-notify-rule-row {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 12px 14px 12px 18px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-notify-rule-row:last-child {
+    border-bottom: none;
+}
+
+.NB-team-notify-rule-place {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.NB-team-notify-rule-place > .NB-team-icon {
+    flex: none;
+    margin-top: 2px;
+    opacity: 0.6;
+}
+
+.NB-team-notify-rule-favicon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: 3px;
+}
+
+.NB-team-notify-rule-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-notify-rule-sub,
+.NB-team-notify-rule-by {
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+}
+
+.NB-team-notify-rule-by b {
+    font-weight: 600;
+}
+
+.NB-team-notify-rule-what {
+    text-wrap: pretty;
+}
+
+.NB-team-notify-rule-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+}
+
+.NB-team-notify-required-tag,
+.NB-team-notify-optional-tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: var(--nb-notify-gray-tint);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 17px;
+    white-space: nowrap;
+}
+
+.NB-team-notify-optional-tag {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-required-tag .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+/* reader.css: the Limits group. The owner's number fields are short; everyone else reads the numbers. */
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-input.NB-team-notify-limit-input {
+    width: 96px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-input.NB-team-notify-input-error {
+    border-color: var(--nb-notify-bad);
+    box-shadow: 0 0 0 1px var(--nb-notify-bad);
+}
+
+.NB-team-notify-limit-value {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-notify-limits-by,
+.NB-team-notify-limits-foot,
+.NB-team-notify-limits-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px 18px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-notify-limits-by {
+    border-bottom: 1px solid var(--nb-team-line);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-limits-line {
+    flex: 1 1 0;
+    min-width: 0;
+    text-wrap: pretty;
+}
+
+.NB-team-notify-limits-by b {
+    font-weight: 600;
+}
+
+.NB-team-notify-limits-foot {
+    justify-content: space-between;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-notify-limits-foot .NB-team-link-button {
+    padding: 0;
+}
+
+.NB-team-notify-limits-note {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    border-top: 1px solid var(--nb-team-line);
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-notify-limits-note > .NB-team-icon {
+    flex: none;
+    margin-top: 2px;
+}
+
+.NB-preference-group-rows > .NB-team-error {
+    margin: 0 18px 12px;
+}
+
+/* reader.css: at phone width the by channel checkup stacks each teammate's three cells under their name, the cells
+ * naming their channel since the headings are hidden; the rules list and the test results stack too. */
+.NB-mobile .NB-team-matrix.NB-team-notify-matrix {
+    --nb-team-matrix-who: 132px;
+    --nb-team-matrix-folder: 92px;
+}
+
+.NB-mobile .NB-team-notify-matrix .NB-team-notify-who-glyphs {
+    display: none;
+}
+
+.NB-mobile .NB-team-notify-group-heading {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.NB-mobile .NB-team-notify-checkup {
+    min-width: 0;
+}
+
+.NB-mobile .NB-team-notify-checkup thead,
+.NB-mobile .NB-team-notify-checkup colgroup {
+    display: none;
+}
+
+.NB-mobile .NB-team-notify-checkup,
+.NB-mobile .NB-team-notify-checkup tbody {
+    display: block;
+}
+
+.NB-mobile .NB-team-notify-checkup tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-mobile .NB-team-notify-checkup tbody tr:first-child {
+    border-top: none;
+}
+
+.NB-mobile .NB-team-notify-checkup tbody th,
+.NB-mobile .NB-team-notify-checkup tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: none;
+}
+
+.NB-mobile .NB-team-notify-checkup tbody th {
+    grid-column: 1 / -1;
+    padding: 0 0 2px;
+}
+
+.NB-mobile .NB-team-notify-cell {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+}
+
+.NB-mobile .NB-team-notify-cell-device,
+.NB-mobile .NB-team-notify-cell-dropped {
+    display: none;
+}
+
+.NB-mobile .NB-team-notify-cell-channel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.NB-mobile .NB-team-notify-cell-channel .NB-team-icon {
+    width: 10px;
+    height: 10px;
+}
+
+.NB-mobile .NB-team-notify-checkup tbody td.NB-team-notify-rules-td {
+    grid-column: 1 / -1;
+    padding: 6px 0 0;
+}
+
+.NB-mobile .NB-team-notify-rule-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px 14px;
+}
+
+.NB-mobile .NB-team-notify-test {
+    padding: 12px 14px 14px;
+}
+
+.NB-mobile .NB-team-notify-test-person {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+}
+
+.NB-mobile .NB-team-notify-limits-by,
+.NB-mobile .NB-team-notify-limits-foot,
+.NB-mobile .NB-team-notify-limits-note {
+    padding: 12px 14px;
+}
+
 /* ==================== */
 /* = Team feed list   = */
 /* ==================== */

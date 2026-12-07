@@ -91,6 +91,9 @@ jobs:
       - name: Test Web Push in the browser and its service worker
         run: node --test node/tests/web_push.test.js
 
+      - name: Test the team dialog's Notifications tab
+        run: node --test node/tests/team_notifications.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

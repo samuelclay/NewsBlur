@@ -4397,6 +4397,15 @@
             if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.coverage_heard) NEWSBLUR.team_dialog.coverage_heard();
         },
 
+        // reader.js: a phone, browser or mailbox answered a test notification this person sent (team:test:<test_id>,
+        // apps/notifications/checkups.py). The team dialog reads that test's results again when they are showing
+        // (reader_team.js heard_team_test); a closed dialog does nothing.
+        heard_team_test: function (message) {
+            var test_id = parseInt(message.slice('team:test:'.length), 10);
+            if (!test_id || !NEWSBLUR.team_dialog || !NEWSBLUR.team_dialog.heard_team_test) return;
+            NEWSBLUR.team_dialog.heard_team_test(test_id);
+        },
+
         // ==================================
         // = More like this, Less like this =
         // ==================================
@@ -9273,6 +9282,8 @@
                     this.apply_story_read_status(story_hash, read_status);
                 } else if (_.string.startsWith(message, 'team:read:')) {
                     this.heard_team_reader(message);
+                } else if (_.string.startsWith(message, 'team:test:')) {
+                    this.heard_team_test(message);
                 } else if (_.string.startsWith(message, 'relevance:vote:')) {
                     this.heard_relevance_vote(message);
                 } else if (_.string.startsWith(message, 'relevance:ranked:')) {

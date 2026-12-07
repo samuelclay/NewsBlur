@@ -45,6 +45,13 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.coverage_view = _.extend(NEWSBLUR.team_coverage.layout(NEWSBLUR.Preferences), {
         picker: null, person_picker: null, grid_scroll: 0, scroll: 0, refused: null
     });
+    // reader_team.js: the Notifications tab. listing and checkup are the server's two answers (apps/team/views.py
+    // notifications and notification_checkup), view what the tab shows: the checkup's layout, which the person keeps
+    // in their own preferences, and the teammate, cell or channel whose details are open. notify_test is the test
+    // notification being written or sent, and its results.
+    this.notify = { listing: null, checkup: null, loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null };
+    this.notify_view = { layout: NEWSBLUR.team_notifications.layout(NEWSBLUR.Preferences), detail: null };
+    this.notify_test = null;
     this.runner();
 };
 
@@ -1015,6 +1022,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
+            { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
             // reader_team.js: billing is the owner's alone, as the server sends it (apps/team/client_billing.py).
             { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab, roles: ['owner'] }
@@ -1053,6 +1061,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.focus_name_prompt();
             if (this.team && this.active_tab == 'folders') this.load_folders();
             if (this.team && this.active_tab == 'coverage') this.load_coverage();
+            if (this.team && this.active_tab == 'notifications') this.load_notifications();
             // reader_team.js: opened on the Activity tab, as the notice after a team mark as read opens it
             // (reader.js draw_team_mark_notice).
             if (this.team && this.active_tab == 'activity' && this.activity.stale) this.load_activity(1);
@@ -2728,6 +2737,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             return;
         }
+        // reader_team.js: in Notifications, a teammate's details close first, then the test sheet.
+        if (this.active_tab == 'notifications' && this.notify_view.detail) {
+            this.close_notify_detail();
+            return;
+        }
+        if (this.active_tab == 'notifications' && this.notify_test) {
+            this.close_notify_test();
+            return;
+        }
         this.close();
     },
 
@@ -3117,6 +3135,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.place_icon_editor();
         this.setup_site_search();
         if (this.active_tab == 'coverage') this.setup_coverage_grid($tab);
+        if (this.active_tab == 'notifications') this.show_notify_opened($tab);
         if (this.active_tab != 'folders') return;
         if (this.scroll_to_assigned) {
             // reader_team.js: the callout's links land on who is assigned, under the breadcrumb that stays at the top.
@@ -4201,6 +4220,1087 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    // ======================
+    // = Notifications tab  =
+    // ======================
+
+    // reader_team.js: the team's notifications, one tab for everyone on the team: who a rule can't reach right now,
+    // the checkup of every teammate against each rule the viewer sees, by folder or by channel, the rules themselves,
+    // the owner's limits, and test notifications to teammates (apps/team/views.py notifications, notification_checkup,
+    // notification_limits and notification_test). What each part says is decided in common/team_notifications.js.
+    // Making and changing a rule is the rule editor's, in a folder's settings.
+    make_notifications_tab: function () {
+        var notify = this.notify;
+        if (!notify.listing) {
+            if (notify.error) return [this.make_notify_error(notify.error)];
+            return [$.make('div', { className: 'NB-team-folders-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ])];
+        }
+        var rules = NEWSBLUR.team_notifications;
+        var listed = rules.columns(notify.listing.rules);
+        var checkup = notify.checkup;
+        var columns = checkup ? rules.columns(checkup.rules) : [];
+        return _.compact([
+            listed.length && columns.length && this.make_notify_top(),
+            notify.error && this.make_notify_error(notify.error),
+            this.make_notify_callout(listed, checkup, columns),
+            this.make_notify_checkup_group(checkup, columns),
+            listed.length && this.make_notify_rules_group(listed),
+            this.make_notify_limits_group()
+        ]);
+    },
+
+    make_notify_error: function (message) {
+        return this.make_notice('error', [
+            $.make('div', { className: 'NB-team-notice-text' }).text(message),
+            $.make('div', { className: 'NB-team-notice-buttons' }, [
+                this.make_button('NB-team-notify-retry', gettext('Try again'))
+            ])
+        ]);
+    },
+
+    // reader_team.js: days and times in the tab, in the reader's own zone and language, as notification_day words a
+    // day, with the year only when it isn't this year's.
+    notify_formats: function () {
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var this_year = new Date().getFullYear();
+        return {
+            day: function (date) {
+                var options = { month: 'long', day: 'numeric' };
+                if (date.getFullYear() != this_year) options.year = 'numeric';
+                return date.toLocaleDateString(language, options);
+            },
+            time: function (date) {
+                return date.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' });
+            }
+        };
+    },
+
+    // reader_team.js: the team's top level folder by the title the reader's feed list gives it.
+    notify_top_title: function () {
+        var assets = NEWSBLUR.assets;
+        return (assets && assets.team_root_title && assets.team_root_title()) || (this.team && this.team.name) || null;
+    },
+
+    // reader_team.js: teammates named by id, as a list in the reader's language, for a rule's chosen teammates.
+    notify_names: function (user_ids) {
+        var members = (this.team && this.team.members) || [];
+        var names = _.compact(_.map(user_ids, function (user_id) {
+            var member = _.find(members, function (person) { return person.user_id === user_id; });
+            return member && member.username;
+        }));
+        return names.length ? this.list_names(names) : '';
+    },
+
+    // reader_team.js: a checkup row or a test's recipient as the team's members list has them, with their photo. Someone
+    // no longer on the team is drawn from the row alone.
+    notify_member: function (row) {
+        var member = _.find((this.team && this.team.members) || [], function (person) { return person.user_id === row.user_id; });
+        return member || { username: row.username || '' };
+    },
+
+    make_notify_top: function () {
+        var current = this.notify_view.layout;
+        var choices = [
+            { value: 'folders', glyph: 'grid', title: gettext('By folder') },
+            { value: 'channels', glyph: 'phone', title: gettext('By channel') }
+        ];
+        return $.make('div', { className: 'NB-team-coverage-top NB-team-notify-top' }, [
+            $.make('div', { className: 'NB-team-coverage-switches' }, [
+                $.make('div', { className: 'NB-team-segmented NB-team-layout-switch', role: 'group', 'aria-label': gettext('Show the checkup') }, _.map(choices, function (choice) {
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-notify-layout' + (choice.value == current ? ' NB-active' : ''),
+                        'data-value': choice.value,
+                        'data-focus': 'notify-layout:' + choice.value,
+                        'aria-pressed': choice.value == current ? 'true' : 'false'
+                    }, [this.make_glyph(choice.glyph), choice.title]);
+                }, this))
+            ]),
+            $.make('div', { className: 'NB-team-coverage-asof' }, _.compact([
+                this.notify.as_of && $.make('span').text(interpolate(gettext('As of %(time)s'), { time: this.format_moment(this.notify.as_of) }, true))
+            ]))
+        ]);
+    },
+
+    // reader_team.js: the callout over the checkup, Coverage's calm amber (make_coverage_needs): each teammate a rule
+    // can't reach right now, which rules and why, with a test to send them (common/team_notifications.js callout). With
+    // no rules it is one quiet line saying where rules are made.
+    make_notify_callout: function (listed, checkup, columns) {
+        var rules = NEWSBLUR.team_notifications;
+        if (!listed.length) {
+            return $.make('div', { className: 'NB-team-notify-none', role: 'status' }, [
+                this.make_glyph('bell'),
+                $.make('span', gettext('No team notifications are set up yet. Anyone on the team sets them up in a folder\'s settings, in the Folders tab.'))
+            ]);
+        }
+        if (this.notify.paused) {
+            return this.make_notice('info', [$.make('div', { className: 'NB-team-notice-text' }).text(this.notify.paused)]);
+        }
+        if (this.notify.checkup_error) return this.make_notify_error(this.notify.checkup_error);
+        if (!checkup) return null;
+        var problems = rules.callout(checkup, columns, this.notify_formats());
+        if (!problems.length) {
+            return $.make('div', { className: 'NB-team-coverage-allclear', role: 'status' }, [
+                this.make_glyph('check'),
+                $.make('span').text(gettext('Every teammate who should get team notifications can get them.'))
+            ]);
+        }
+        var viewer_id = NEWSBLUR.Globals.user_id;
+        var top = this.notify_top_title();
+        return this.make_notice('warning NB-team-coverage-needs NB-team-notify-callout', [
+            $.make('div', { className: 'NB-team-notice-title' }).text(rules.callout_title(problems.length)),
+            $.make('ul', { className: 'NB-team-coverage-needs-list' }, _.map(problems, function (problem) {
+                var person = problem.person;
+                var own = person.user_id === viewer_id;
+                var places = this.list_names(_.map(problem.rules, function (rule) { return rules.place_name(rule.place, top); }));
+                return $.make('li', [
+                    this.make_face(this.notify_member(person), true),
+                    $.make('span', { className: 'NB-team-coverage-need-text' }, [
+                        $.make('span', this.make_sentence(own ? gettext('You won\'t get %(places)s.') : gettext('%(username)s won\'t get %(places)s.'),
+                            { username: person.username, places: places }, ['username'])),
+                        ' ',
+                        $.make('span').text(problem.reasons.join(' '))
+                    ]),
+                    this.make_link_button('NB-team-notify-test-person', own ? gettext('Send yourself a test') :
+                        interpolate(gettext('Send %(username)s a test'), { username: person.username }, true))
+                        .attr({ 'data-user-id': person.user_id, 'data-focus': 'notify-callout-test:' + person.user_id })
+                ]);
+            }, this))
+        ]);
+    },
+
+    // reader_team.js: the Checkup group: "Send a test" by its title, the test sheet when it is open, the checkup in the
+    // layout the person chose, the details they opened under it, and the key.
+    make_notify_checkup_group: function (checkup, columns) {
+        var by_folder = this.notify_view.layout == 'folders';
+        var grid = !!checkup && columns.length > 0;
+        return $.make('div', { className: 'NB-preference-group NB-team-notify-checkup-group' }, _.compact([
+            $.make('div', { className: 'NB-team-notify-group-heading' }, _.compact([
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Checkup')),
+                !this.notify_test && this.make_button('NB-team-notify-test-open', [this.make_glyph('paper-plane'), gettext('Send a test')])
+                    .attr('data-focus', 'notify-test-open')
+            ])),
+            this.notify_test && (this.notify_test.stage == 'compose' ? this.make_notify_test_compose() : this.make_notify_test_results()),
+            grid && (by_folder ? this.make_notify_by_folder(checkup, columns) : this.make_notify_by_channel(checkup, columns)),
+            grid && this.make_notify_detail(checkup, columns),
+            grid && this.make_notify_legend(by_folder)
+        ]));
+    },
+
+    // reader_team.js: a state's mark, one circle per state with a glyph of its own, so colour is never alone.
+    make_notify_state: function (tone) {
+        if (tone == 'sending') return $.make('span', { className: 'NB-team-notify-spinner', 'aria-hidden': 'true' });
+        var glyph = NEWSBLUR.team_notifications.GLYPHS[tone];
+        return $.make('span', { className: 'NB-team-notify-state NB-team-notify-state-' + tone, 'aria-hidden': 'true' },
+            glyph ? [this.make_glyph(glyph)] : []);
+    },
+
+    // reader_team.js: a teammate at the start of their row, with how each of phone, browser and email reaches them. It
+    // opens their details: their channels, and their devices where the server gives them.
+    make_notify_who: function (person) {
+        var rules = NEWSBLUR.team_notifications;
+        var detail = this.notify_view.detail;
+        var open = !!detail && detail.kind == 'person' && detail.user_id === person.user_id;
+        var label = interpolate(gettext('How notifications reach %(username)s'), { username: person.username }, true);
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-notify-who' + (open ? ' NB-active' : ''),
+            'data-user-id': person.user_id,
+            'data-focus': 'notify-who:' + person.user_id,
+            'aria-expanded': open ? 'true' : 'false',
+            'data-tip': label
+        }, _.compact([
+            this.make_face(this.notify_member(person)),
+            this.make_text('NB-team-coverage-who-name', person.username),
+            person.user_id === NEWSBLUR.Globals.user_id && $.make('span', { className: 'NB-team-you' }, gettext('You')),
+            $.make('span', { className: 'NB-team-notify-who-glyphs', 'aria-hidden': 'true' }, _.map(rules.CHANNELS, function (channel) {
+                var health = person.channels && person.channels[channel];
+                return $.make('span', { className: 'NB-team-notify-glyph-' + rules.state_tone(health && health.state) }, [this.make_glyph(channel)]);
+            }, this))
+        ]));
+    },
+
+    // reader_team.js: the checkup by folder, in Coverage's grid (reader.css .NB-team-matrix): a column for each rule
+    // the viewer sees, a row for each teammate, each cell the teammate's state for that rule.
+    make_notify_by_folder: function (checkup, columns) {
+        var rules = NEWSBLUR.team_notifications;
+        var top = this.notify_top_title();
+        var names = _.bind(this.notify_names, this);
+        var head = $.make('tr', [$.make('th', { className: 'NB-team-matrix-who' })].concat(_.map(columns, function (rule) {
+            return $.make('th', { 'data-rule-id': rule.rule_id, scope: 'col' }, [
+                $.make('span', { className: 'NB-team-matrix-folder NB-team-notify-matrix-place', 'data-tip': rules.rule_sentences(rule, names).join(' ') }, [
+                    this.make_glyph(rules.trigger_glyph(rule)),
+                    this.make_text('NB-team-matrix-folder-title', rules.place_name(rule.place, top))
+                ])
+            ]);
+        }, this)));
+        var body = _.map(checkup.people, function (person) {
+            return $.make('tr', [
+                $.make('th', { className: 'NB-team-matrix-who', scope: 'row' }, [this.make_notify_who(person)])
+            ].concat(_.map(columns, function (rule) {
+                return $.make('td', [this.make_notify_matrix_cell(person, rule)]);
+            }, this)));
+        }, this);
+        return $.make('div', { className: 'NB-preference-group-rows NB-team-matrix-panel NB-team-notify-matrix-panel' }, [
+            $.make('div', { className: 'NB-team-matrix-scroll' }, [
+                $.make('table', { className: 'NB-team-matrix NB-team-notify-matrix', style: '--nb-team-matrix-columns: ' + columns.length }, [
+                    $.make('colgroup', [$.make('col', { className: 'NB-team-matrix-col-who' })].concat(_.map(columns, function () {
+                        return $.make('col', { className: 'NB-team-matrix-col-folder' });
+                    }))),
+                    $.make('thead', [head]),
+                    $.make('tbody', body)
+                ])
+            ])
+        ]);
+    },
+
+    // reader_team.js: one teammate's cell for one rule (common/team_notifications.js cell_view). A red cell names its
+    // first reason; a rule they turned off is the grey "Turned off by them". A rule that isn't for them is a dash with
+    // its sentence as the tip; any other cell opens its details.
+    make_notify_matrix_cell: function (person, rule) {
+        var rules = NEWSBLUR.team_notifications;
+        var cell = rules.cell_of(person, rule);
+        var view = rules.cell_view(cell);
+        var sentence = rules.cell_sentence(cell, person.username, rules.place_name(rule.place, this.notify_top_title()));
+        var tip = interpolate(sentence.message, sentence.values, true);
+        if (view.tone == 'blank') {
+            return $.make('span', { className: 'NB-team-notify-matrix-cell NB-team-notify-matrix-blank', role: 'img', 'aria-label': tip, 'data-tip': tip });
+        }
+        var problem = view.tone == 'bad' && rules.first_problem(cell);
+        var word = view.tone == 'bad' ? (problem ? rules.short_reason(problem.channel, problem.health) : view.word) :
+            view.tone == 'off' ? view.word : null;
+        var detail = this.notify_view.detail;
+        var open = !!detail && detail.kind == 'cell' && detail.user_id === person.user_id && detail.rule_id === rule.rule_id;
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-notify-matrix-cell NB-team-notify-matrix-' + view.tone + (open ? ' NB-active' : ''),
+            'data-user-id': person.user_id,
+            'data-rule-id': rule.rule_id,
+            'data-focus': 'notify-cell:' + person.user_id + ':' + rule.rule_id,
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-label': tip,
+            'data-tip': tip
+        }, _.compact([
+            this.make_notify_state(view.tone),
+            word && $.make('span', { className: 'NB-team-notify-matrix-word' }).text(word)
+        ]));
+    },
+
+    // reader_team.js: the checkup by channel: teammates down the side, Phone, Browser and Email across, each cell
+    // that channel's state and its reason in a few words, and the rules reaching each teammate at the end of the row.
+    make_notify_by_channel: function (checkup, columns) {
+        var rules = NEWSBLUR.team_notifications;
+        var top = this.notify_top_title();
+        var head = $.make('tr', [$.make('th', { className: 'NB-team-notify-who-head', scope: 'col' }, gettext('Teammate'))].concat(_.map(rules.CHANNELS, function (channel) {
+            return $.make('th', { scope: 'col' }, [this.make_glyph(channel), rules.channel_name(channel)]);
+        }, this)).concat([$.make('th', { className: 'NB-team-notify-rules-head', scope: 'col' }, gettext('Rules that reach them'))]));
+        var body = _.map(checkup.people, function (person) {
+            var reaching = rules.reaching(person, columns);
+            var chips = _.map(reaching, function (rule) {
+                var view = rules.cell_view(rules.cell_of(person, rule));
+                var name = rules.place_name(rule.place, top);
+                return $.make('span', {
+                    className: 'NB-team-notify-rule-chip NB-team-notify-rule-chip-' + view.tone,
+                    'data-tip': interpolate(gettext('%(place)s: %(state)s'), { place: name, state: view.word }, true)
+                }, _.compact([
+                    this.make_notify_state(view.tone),
+                    this.make_text('', name),
+                    rule.required && this.make_glyph('lock')
+                ]));
+            }, this);
+            return $.make('tr', [
+                $.make('th', { scope: 'row' }, [this.make_notify_who(person)])
+            ].concat(_.map(rules.CHANNELS, function (channel) {
+                return $.make('td', [this.make_notify_channel_cell(person, channel, columns)]);
+            }, this)).concat([
+                $.make('td', { className: 'NB-team-notify-rules-td' }, [
+                    $.make('div', { className: 'NB-team-notify-rule-chips' }, chips.length ? chips :
+                        [$.make('span', { className: 'NB-team-notify-quiet' }, gettext('None'))])
+                ])
+            ]));
+        }, this);
+        return $.make('div', { className: 'NB-preference-group-rows NB-team-notify-checkup-panel' }, [
+            $.make('table', { className: 'NB-team-notify-checkup' }, [
+                $.make('colgroup', [
+                    $.make('col', { className: 'NB-team-notify-col-who' }),
+                    $.make('col', { className: 'NB-team-notify-col-channel' }),
+                    $.make('col', { className: 'NB-team-notify-col-channel' }),
+                    $.make('col', { className: 'NB-team-notify-col-channel' }),
+                    $.make('col', { className: 'NB-team-notify-col-rules' })
+                ]),
+                $.make('thead', [head]),
+                $.make('tbody', body)
+            ])
+        ]);
+    },
+
+    // reader_team.js: one teammate's cell for one channel (common/team_notifications.js channel_cell). A channel they
+    // dropped from every rule that would use it is the grey "Turned off by them"; one they dropped from some rules
+    // keeps its state and names those rules. A channel no rule sends them anything on is faded.
+    make_notify_channel_cell: function (person, channel, columns) {
+        var rules = NEWSBLUR.team_notifications;
+        var top = this.notify_top_title();
+        var view = rules.channel_cell(person, channel, columns);
+        var detail = this.notify_view.detail;
+        var open = !!detail && detail.kind == 'channel' && detail.user_id === person.user_id && detail.channel == channel;
+        var dropped_places = this.list_names(_.map(view.dropped, function (rule) { return rules.place_name(rule.place, top); }));
+        var reason = view.turned_off ? rules.dropped_sentence(channel, person.username, dropped_places) :
+            rules.reason_sentence(channel, view.health, this.notify_formats());
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-notify-cell NB-team-notify-cell-' + view.tone + (open ? ' NB-active' : '') + (view.used ? '' : ' NB-team-notify-unused'),
+            'data-user-id': person.user_id,
+            'data-channel': channel,
+            'data-focus': 'notify-channel:' + person.user_id + ':' + channel,
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-label': reason,
+            'data-tip': reason
+        }, [
+            this.make_notify_state(view.tone),
+            $.make('span', { className: 'NB-team-notify-cell-text' }, _.compact([
+                $.make('span', { className: 'NB-team-notify-cell-channel' }, [this.make_glyph(channel), rules.channel_name(channel)]),
+                $.make('span', { className: 'NB-team-notify-cell-short' }).text(view.word),
+                view.dropped.length && !view.turned_off && $.make('span', { className: 'NB-team-notify-cell-dropped' }, [
+                    this.make_glyph('prohibit'),
+                    $.make('span').text(interpolate(gettext('Off for %(places)s, by their choice.'), { places: dropped_places }, true))
+                ]),
+                !view.used && $.make('span', { className: 'NB-team-notify-cell-device' }, gettext('No rule sends here.'))
+            ]))
+        ]);
+    },
+
+    // reader_team.js: the details of what was opened, under the checkup: a teammate's channels and devices, a cell's
+    // channels for its rule, or one channel with the rules on it and its devices. Devices show only where the server
+    // gave them (contract section 8, devices): the owner and managers get every row's, and a member their own row's.
+    make_notify_detail: function (checkup, columns) {
+        var detail = this.notify_view.detail;
+        var person = detail && _.find(checkup.people, function (row) { return row.user_id === detail.user_id; });
+        if (!person) return null;
+        var rules = NEWSBLUR.team_notifications;
+        var fmt = this.notify_formats();
+        var top = this.notify_top_title();
+        var own = person.user_id === NEWSBLUR.Globals.user_id;
+        var title;
+        var lines = [];
+        var devices = null;
+        if (detail.kind == 'cell') {
+            var rule = _.find(columns, function (column) { return column.rule_id === detail.rule_id; });
+            if (!rule) return null;
+            var place = rules.place_name(rule.place, top);
+            var cell = rules.cell_of(person, rule);
+            var sentence = rules.cell_sentence(cell, person.username, place);
+            title = interpolate(sentence.message, sentence.values, true);
+            lines = _.map(rules.cell_channels(rule, cell), function (item) {
+                return item.dropped ? this.make_notify_detail_line('off', rules.channel_name(item.channel), rules.dropped_sentence(item.channel, person.username, place)) :
+                    this.make_notify_detail_line(item.health ? rules.state_tone(item.health.state) : 'bad', rules.channel_name(item.channel),
+                        rules.reason_sentence(item.channel, item.health, fmt));
+            }, this);
+        } else if (detail.kind == 'channel') {
+            var view = rules.channel_cell(person, detail.channel, columns);
+            var titles = own ? { phone: gettext('Your phone'), browser: gettext('Your browser'), email: gettext('Your email') } : {
+                phone: interpolate(gettext('%(username)s\'s phone'), { username: person.username }, true),
+                browser: interpolate(gettext('%(username)s\'s browser'), { username: person.username }, true),
+                email: interpolate(gettext('%(username)s\'s email'), { username: person.username }, true)
+            };
+            var place_names = _.bind(function (list) {
+                return this.list_names(_.map(list, function (item) { return rules.place_name(item.place, top); }));
+            }, this);
+            title = titles[detail.channel];
+            lines = _.compact([
+                this.make_notify_detail_line(view.health ? rules.state_tone(view.health.state) : 'bad', rules.channel_name(detail.channel),
+                    rules.reason_sentence(detail.channel, view.health, fmt)),
+                view.sending.length && this.make_notify_detail_note(interpolate(gettext('The notifications for %(places)s come here.'),
+                    { places: place_names(view.sending) }, true)),
+                view.dropped.length && this.make_notify_detail_note(rules.dropped_sentence(detail.channel, person.username, place_names(view.dropped)))
+            ]);
+            if (_.has(person, 'devices') && detail.channel != 'email') {
+                devices = _.filter(person.devices, function (device) { return rules.device_channel(device) == detail.channel; });
+            }
+        } else {
+            title = own ? gettext('How notifications reach you') :
+                interpolate(gettext('How notifications reach %(username)s'), { username: person.username }, true);
+            lines = _.map(rules.CHANNELS, function (channel) {
+                var health = person.channels && person.channels[channel];
+                return this.make_notify_detail_line(health ? rules.state_tone(health.state) : 'bad', rules.channel_name(channel),
+                    rules.reason_sentence(channel, health, fmt));
+            }, this);
+            if (_.has(person, 'devices')) devices = person.devices || [];
+        }
+        return $.make('div', { className: 'NB-team-notify-popover NB-team-appear', role: 'region', 'aria-label': title }, _.compact([
+            $.make('div', { className: 'NB-team-notify-popover-title' }, [this.make_face(this.notify_member(person), true), $.make('b', { dir: 'auto' }).text(title)]),
+            $.make('div', { className: 'NB-team-notify-popover-lines' }, lines),
+            devices && this.make_notify_devices(devices, fmt),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-notify-test-person', own ? gettext('Send yourself a test') :
+                    interpolate(gettext('Send %(username)s a test'), { username: person.username }, true))
+                    .attr({ 'data-user-id': person.user_id, 'data-focus': 'notify-detail-test' }),
+                this.make_link_button('NB-team-notify-detail-close', gettext('Close')).attr('data-focus', 'notify-detail-close')
+            ])
+        ]));
+    },
+
+    make_notify_detail_line: function (tone, label, sentence) {
+        return $.make('div', { className: 'NB-team-notify-popover-device' }, [
+            this.make_notify_state(tone),
+            $.make('div', [
+                $.make('div', { className: 'NB-team-notify-popover-name' }, label),
+                $.make('div', { className: 'NB-team-notify-popover-reason' }).text(sentence)
+            ])
+        ]);
+    },
+
+    make_notify_detail_note: function (sentence) {
+        return $.make('div', { className: 'NB-team-notify-popover-note' }).text(sentence);
+    },
+
+    // reader_team.js: a teammate's devices, each with its platform, state and reason, and when it last checked in and
+    // was last reached (common/team_notifications.js device_view). Never a token or an address: the server sends none.
+    make_notify_devices: function (devices, fmt) {
+        var rules = NEWSBLUR.team_notifications;
+        return $.make('div', { className: 'NB-team-notify-devices' }, [
+            $.make('div', { className: 'NB-team-notify-devices-title' }, gettext('Devices')),
+            devices.length ? $.make('div', _.map(devices, function (device) {
+                var view = rules.device_view(device, fmt);
+                return $.make('div', { className: 'NB-team-notify-popover-device NB-team-notify-device' }, [
+                    this.make_notify_state(view.tone),
+                    $.make('div', [
+                        $.make('div', { className: 'NB-team-notify-popover-name' }, [
+                            this.make_text('', view.name),
+                            $.make('span', { className: 'NB-team-notify-device-platform' }, view.platform)
+                        ]),
+                        $.make('div', { className: 'NB-team-notify-popover-reason' }).text(view.reason),
+                        $.make('div', { className: 'NB-team-notify-popover-meta' }).text(view.dates.join(' '))
+                    ])
+                ]);
+            }, this)) : $.make('div', { className: 'NB-team-notify-popover-note' }, gettext('No phone, tablet or browser has reported in.'))
+        ]);
+    },
+
+    // reader_team.js: the key under the checkup. A dash is drawn only by folder, where a rule may not be for someone.
+    make_notify_legend: function (by_folder) {
+        var items = [
+            ['good', gettext('Working:'), gettext('the last one went out, or a test was confirmed.')],
+            ['wait', gettext('Nothing sent lately:'), gettext('set up, but nothing sent or confirmed in 7 days.')],
+            ['bad', gettext('Won\'t arrive:'), gettext('open it to see why.')],
+            ['off', gettext('Turned off by them:'), gettext('their own choice, never a problem.')]
+        ];
+        if (by_folder) items.push(['blank', gettext('A dash:'), gettext('the rule isn\'t for them.')]);
+        return $.make('div', { className: 'NB-team-coverage-legend NB-team-notify-legend' }, _.map(items, function (item) {
+            return $.make('span', [
+                item[0] == 'blank' ? $.make('span', { className: 'NB-team-notify-legend-dash', 'aria-hidden': 'true' }) : this.make_notify_state(item[0]),
+                $.make('span', [$.make('b', item[1]), ' ', item[2]])
+            ]);
+        }, this));
+    },
+
+    // reader_team.js: the rules the viewer sees, read only here: each with its place, what it sends, whether it is
+    // required and who set it. Each row names its rule and its place (data-rule-id, and data-folder-id or
+    // data-feed-id), for the rule editor to open from it.
+    make_notify_rules_group: function (listed) {
+        var rules = NEWSBLUR.team_notifications;
+        var fmt = this.notify_formats();
+        var now = new Date();
+        var top = this.notify_top_title();
+        var names = _.bind(this.notify_names, this);
+        return this.make_group(gettext('Rules'), [
+            $.make('div', { className: 'NB-team-notify-rules' }, _.map(listed, function (rule) {
+                var site = rule.place.kind == 'site';
+                var attributes = { className: 'NB-team-notify-rule-row', 'data-rule-id': rule.rule_id };
+                if (site) attributes['data-feed-id'] = rule.place.feed_id;
+                else attributes['data-folder-id'] = rule.place.folder_id;
+                var provenance = _.map(rules.provenance(rule, now, fmt), function (line) {
+                    return $.make('span', this.make_sentence(line.message, line.values, ['username']));
+                }, this);
+                return $.make('div', attributes, [
+                    $.make('div', { className: 'NB-team-notify-rule-place' }, _.compact([
+                        site ? ($.favicon_el(rule.place.feed_id, { image_class: 'NB-team-notify-rule-favicon' }) || this.make_glyph('bell')) : this.make_glyph('folder'),
+                        $.make('div', _.compact([
+                            this.make_text('NB-team-notify-rule-name', rules.place_name(rule.place, top)),
+                            this.make_notify_rule_where(rule)
+                        ]))
+                    ])),
+                    $.make('div', { className: 'NB-team-notify-rule-what' }, [
+                        $.make('div').text(rules.rule_sentences(rule, names).join(' ')),
+                        $.make('div', { className: 'NB-team-notify-rule-tags' }, [
+                            rule.required ?
+                                $.make('span', { className: 'NB-team-notify-required-tag' }, [this.make_glyph('lock'), gettext('Required')]) :
+                                $.make('span', { className: 'NB-team-notify-optional-tag' }, gettext('Optional')),
+                            $.make('span', { className: 'NB-team-notify-rule-by' }, _.flatten(_.map(provenance, function ($line, i) {
+                                return i ? [' ', $line] : [$line];
+                            }), true))
+                        ])
+                    ])
+                ]);
+            }, this))
+        ]);
+    },
+
+    // reader_team.js: where a rule's place sits: the folder holding an inner folder, or the team folders holding a
+    // site, as far as the dialog knows their titles.
+    make_notify_rule_where: function (rule) {
+        var place = rule.place;
+        if (place.kind == 'folder') {
+            var path = place.folder_path || [];
+            if (path.length < 2) return null;
+            return $.make('div', { className: 'NB-team-notify-rule-sub', dir: 'auto' }).text(interpolate(gettext('In %(folder)s'), { folder: path[path.length - 2] }, true));
+        }
+        var titles = _.compact(_.map(place.folder_ids || [], this.notify_folder_title, this));
+        return $.make('div', { className: 'NB-team-notify-rule-sub', dir: 'auto' }).text(titles.length ?
+            interpolate(gettext('A site in %(folders)s'), { folders: this.list_names(titles) }, true) : gettext('A site'));
+    },
+
+    // reader_team.js: a team folder's title, from the Folders tab's listing when the dialog has read it, or from a rule
+    // on that folder.
+    notify_folder_title: function (folder_id) {
+        var listed = this.folders.listing && this.listed_folder(folder_id);
+        if (listed) return listed.title;
+        var rule = _.find((this.notify.listing && this.notify.listing.rules) || [], function (item) {
+            return item.place.kind == 'folder' && item.place.folder_id === folder_id;
+        });
+        return rule ? NEWSBLUR.team_notifications.place_name(rule.place, this.notify_top_title()) : null;
+    },
+
+    // reader_team.js: the Limits group (design 2, 7.2). The owner sets the three limits that act now, each saving as
+    // it changes; a value out of its range shows the server's refusal under its field and the field goes back to the
+    // saved value. Everyone else reads the numbers with who set them. The day's 20 emails are NewsBlur's, for every
+    // account, and not one of the team's limits.
+    make_notify_limits_group: function () {
+        var rules = NEWSBLUR.team_notifications;
+        var listing = this.notify.listing;
+        var rows = rules.limit_rows(listing);
+        var email = $.make('div', { className: 'NB-team-notify-limits-note' }, [
+            this.make_glyph('email'),
+            $.make('span', gettext('Notification emails stay at 20 a day for each teammate, counting their own. That limit is NewsBlur\'s, for every account.'))
+        ]);
+        var items;
+        if (listing.can_set_limits) {
+            items = _.map(rows, function (row) {
+                var key = 'limit:' + row.name;
+                return this.make_row('NB-team-notify-limit-row', rules.limit_title(row.name), rules.limit_hint(row), _.compact([
+                    $.make('input', {
+                        type: 'number',
+                        min: row.least,
+                        max: row.most,
+                        step: 1,
+                        inputmode: 'numeric',
+                        className: 'NB-team-input NB-team-notify-limit-input' + (this.errors[key] ? ' NB-team-notify-input-error' : ''),
+                        'data-limit': row.name,
+                        'data-draft': key,
+                        'data-saved': row.value,
+                        'data-focus': key,
+                        'aria-label': rules.limit_title(row.name),
+                        value: row.value
+                    }),
+                    this.make_error(key)
+                ]));
+            }, this);
+            items.push($.make('div', { className: 'NB-team-notify-limits-foot' }, [
+                rules.limits_at_default(rows) ?
+                    $.make('span', { className: 'NB-team-notify-quiet' }, gettext('These are NewsBlur\'s defaults.')) :
+                    this.make_link_button('NB-team-notify-limits-defaults', gettext('Back to NewsBlur\'s defaults'))
+                        .attr('data-focus', 'notify-limits-defaults').prop('disabled', !!this.busy.limits_defaults),
+                $.make('span', { className: 'NB-team-notify-quiet' }, gettext('Only you, the owner, can change these.'))
+            ]));
+            items.push(this.make_error('limits_defaults'));
+        } else {
+            var owner = NEWSBLUR.ReaderTeam.owner_of(this.team);
+            var line = rules.limits_line(listing, rows, owner && owner.username, new Date(), this.notify_formats());
+            items = [$.make('div', { className: 'NB-team-notify-limits-by' }, _.compact([
+                owner && this.make_face(owner, true),
+                $.make('span', { className: 'NB-team-notify-limits-line' }, this.make_sentence(line.message, line.values, ['username']))
+            ]))].concat(_.map(rows, function (row) {
+                return this.make_row('NB-team-notify-limit-row', rules.limit_title(row.name), null, [
+                    this.make_value($.make('span', { className: 'NB-team-notify-limit-value' }).text(String(row.value)), row.at_default ? null :
+                        interpolate(gettext('NewsBlur\'s default is %(default)s.'), { 'default': row.default_value }, true))
+                ]);
+            }, this));
+        }
+        items.push(email);
+        return this.make_group(gettext('Limits'), items);
+    },
+
+    // reader_team.js: the test sheet before it is sent: who it goes to, the server's refusal with when to try again,
+    // and the limits every test keeps to (apps/team/notify_test_send.py).
+    make_notify_test_compose: function () {
+        var test = this.notify_test;
+        var members = this.team.members || [];
+        var busy = !!this.busy.notify_test;
+        var choices = [
+            { value: 'me', title: gettext('Me') },
+            { value: 'choose', title: gettext('Choose teammates') },
+            { value: 'everyone', title: gettext('Everyone') }
+        ];
+        var sendable = !busy && (test.to != 'choose' || test.chosen.length > 0);
+        var refusal = test.refusal && NEWSBLUR.team_notifications.refusal_sentences(test.refusal, new Date(), this.notify_formats());
+        return $.make('div', { className: 'NB-team-notify-test NB-team-appear', role: 'group', 'aria-label': gettext('Send a test notification') }, _.compact([
+            $.make('div', { className: 'NB-team-notify-test-title' }, gettext('Send a test notification')),
+            $.make('div', { className: 'NB-team-notify-test-line' }, [
+                $.make('span', { className: 'NB-team-notify-test-label' }, gettext('To')),
+                $.make('div', { className: 'NB-team-segmented NB-team-notify-test-to', role: 'group', 'aria-label': gettext('Send it to') }, _.map(choices, function (choice) {
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-notify-test-to-choice' + (choice.value == test.to ? ' NB-active' : ''),
+                        'data-value': choice.value,
+                        'data-focus': 'notify-test-to:' + choice.value,
+                        'aria-pressed': choice.value == test.to ? 'true' : 'false'
+                    }, choice.title);
+                }))
+            ]),
+            test.to == 'choose' && $.make('div', { className: 'NB-pref-chips NB-team-person-chips' }, _.map(members, function (member) {
+                var id = 'NB-team-notify-test-' + member.user_id;
+                return $.make('div', { className: 'NB-pref-chip NB-team-person-chip' }, [
+                    $.make('input', {
+                        type: 'checkbox',
+                        id: id,
+                        className: 'NB-team-notify-test-chip',
+                        checked: _.contains(test.chosen, member.user_id),
+                        'data-user-id': member.user_id,
+                        'data-focus': 'notify-test-chip:' + member.user_id
+                    }),
+                    $.make('label', { 'for': id }, _.compact([
+                        this.make_face(member, true),
+                        this.make_text('NB-team-chip-name', member.username),
+                        member.user_id === NEWSBLUR.Globals.user_id && $.make('span', { className: 'NB-team-you' }, gettext('You'))
+                    ]))
+                ]);
+            }, this)),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-test-note' }, test.to == 'me'
+                ? gettext('It goes to every phone and browser you have and to your email, whatever the rules say.')
+                : gettext('It goes to every phone and browser they have and to their email, whatever the rules say.')),
+            refusal && $.make('div', { className: 'NB-preference-error NB-team-error', role: 'alert' }).text(refusal.join(' ')),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-notify-test-send', busy ? gettext('Sending...') : gettext('Send test'), { color: 'green', disabled: !sendable })
+                    .attr('data-focus', 'notify-test-send'),
+                this.make_button('NB-team-notify-test-cancel', gettext('Cancel')).attr('data-focus', 'notify-test-cancel')
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-test-limits' },
+                gettext('One test every 5 minutes from each of you, at most 5 an hour to any teammate, and 20 a day for the team.'))
+        ]));
+    },
+
+    // reader_team.js: the server's time now, by the reader's clock and how far it was from the server's when the test
+    // was made, so a test's two minutes are counted as the server counts them.
+    notify_test_now: function () {
+        var skew = (this.notify_test && this.notify_test.skew) || 0;
+        return new Date(Date.now() + skew);
+    },
+
+    // reader_team.js: a test's results as they come: a line for each recipient's phone, browser and email, their
+    // devices where the server gives them (to the owner and managers), anyone skipped at their limit with when to try
+    // again, and the sentence over them (common/team_notifications.js test_line, test_summary).
+    make_notify_test_results: function () {
+        var rules = NEWSBLUR.team_notifications;
+        var test = this.notify_test;
+        var fmt = this.notify_formats();
+        var now = this.notify_test_now();
+        var result = test.result;
+        var settled = rules.test_settled(result, now, fmt);
+        var recipients = result ? result.recipients || [] : _.map((test.answer && test.answer.sent) || [], function (person) {
+            return { user_id: person.user_id, username: person.username, started: false, channels: {} };
+        });
+        var created = result && result.created_date;
+        var skipped = (test.answer && test.answer.skipped) || [];
+        return $.make('div', { className: 'NB-team-notify-test NB-team-notify-test-results NB-team-appear', 'aria-live': 'polite' }, _.compact([
+            $.make('div', { className: 'NB-team-notify-test-summary' + (settled ? ' NB-team-notify-test-summary-done' : '') }, [
+                settled ? this.make_glyph('check') : this.make_notify_state('sending'),
+                $.make('span').text(rules.test_summary(result, now, NEWSBLUR.Globals.user_id, fmt))
+            ]),
+            recipients.length && $.make('div', { className: 'NB-team-notify-test-people' }, _.map(recipients, function (recipient) {
+                var name = recipient.username || gettext('A former teammate');
+                var lines = _.map(rules.recipient_lines(recipient, created, now, fmt), function (line) {
+                    return this.make_notify_test_line(rules.channel_name(line.channel), line.view);
+                }, this);
+                var devices = _.map(recipient.devices || [], function (device) {
+                    return this.make_notify_test_line(device.name || rules.platform_name(device.platform),
+                        rules.test_line(device.channel, device, recipient.started, created, now, fmt), true);
+                }, this);
+                return $.make('div', { className: 'NB-team-notify-test-person' }, [
+                    $.make('div', { className: 'NB-team-notify-test-who' }, _.compact([
+                        this.make_face(this.notify_member(recipient), true),
+                        this.make_text('', name),
+                        recipient.user_id === NEWSBLUR.Globals.user_id && $.make('span', { className: 'NB-team-you' }, gettext('You'))
+                    ])),
+                    $.make('div', { className: 'NB-team-notify-test-lines' }, lines.concat(devices.length ?
+                        [$.make('div', { className: 'NB-team-notify-test-devices' }, devices)] : []))
+                ]);
+            }, this)),
+            skipped.length && $.make('div', { className: 'NB-team-notify-test-skipped' }, _.map(skipped, function (person) {
+                return $.make('div', { className: 'NB-team-notify-test-skip' }, [
+                    this.make_glyph('clock'),
+                    $.make('span', { dir: 'auto' }).text(rules.refusal_sentences(person, now, fmt).join(' '))
+                ]);
+            }, this)),
+            test.error && $.make('div', { className: 'NB-preference-error NB-team-error', role: 'alert' }).text(test.error),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-notify-test-done', gettext('Done')).attr('data-focus', 'notify-test-done')
+            ])
+        ]));
+    },
+
+    make_notify_test_line: function (label, view, device) {
+        return $.make('div', { className: 'NB-team-notify-test-device NB-team-notify-test-' + view.tone + (device ? ' NB-team-notify-test-device-line' : '') }, [
+            this.make_notify_state(view.tone),
+            $.make('span', [$.make('b', { dir: 'auto' }).text(label), ' ', $.make('span').text(view.words)])
+        ]);
+    },
+
+    // reader_team.js: reads the rules and limits and the checkup, the two requests at once, and draws the tab once
+    // both are in. While one of the owner's limit changes is out, or one went out after the read did, the listing read
+    // may be from before that change, so the listing the change answers with is kept instead.
+    load_notifications: function () {
+        if (!this.team || this.closed) return;
+        if (this.notify.loading) {
+            this.notify.again = true;
+            return;
+        }
+        var notify = this.notify;
+        notify.loading = true;
+        notify.again = false;
+        var changes = this.notify_changes || 0;
+        var answers = {};
+        var done = _.after(2, _.bind(function () {
+            notify.loading = false;
+            if (this.closed) return;
+            if (notify.again) {
+                this.load_notifications();
+                return;
+            }
+            var listing = answers.listing;
+            var listing_current = changes == (this.notify_changes || 0) && !this.notify_saves_out;
+            if (listing && listing.code == 1 && _.isArray(listing.rules)) {
+                if (listing_current || !notify.listing) notify.listing = listing;
+                notify.error = null;
+            } else {
+                notify.error = this.failure_message(listing);
+            }
+            var checkup = answers.checkup;
+            notify.paused = null;
+            notify.checkup_error = null;
+            if (checkup && checkup.code == 1 && _.isArray(checkup.people)) {
+                notify.checkup = checkup;
+            } else if (checkup && checkup.reason == 'notifications_paused') {
+                notify.checkup = null;
+                notify.paused = this.failure_message(checkup);
+            } else {
+                notify.checkup_error = this.failure_message(checkup);
+            }
+            notify.as_of = new Date();
+            this.render();
+        }, this));
+        var team_id = this.team.id;
+        var take = function (name) {
+            return function (data) {
+                answers[name] = data;
+                done();
+            };
+        };
+        this.model.fetch_team_notifications(team_id, take('listing'), take('listing'));
+        this.model.fetch_team_notifications_checkup(team_id, take('checkup'), take('checkup'));
+    },
+
+    // reader_team.js: the checkup's layout is the person's own, kept in their preferences so it holds after a reload,
+    // and every teammate picks their own; it is not the team's.
+    set_notify_layout: function (layout) {
+        if (layout == this.notify_view.layout) return;
+        this.notify_view.layout = layout;
+        this.notify_view.detail = null;
+        NEWSBLUR.assets.preference('team_notify_checkup', layout);
+        this.render();
+    },
+
+    // reader_team.js: opens a teammate's, a cell's or a channel's details under the checkup, or closes them when they
+    // are already open. The keyboard goes to the details' Close, and back to what opened them when they close.
+    toggle_notify_detail: function (detail) {
+        var current = this.notify_view.detail;
+        var same = !!current && current.kind == detail.kind && current.user_id === detail.user_id &&
+            current.rule_id === detail.rule_id && current.channel === detail.channel;
+        this.notify_view.detail = same ? null : detail;
+        this.focus_after_render = same ? detail.focus : 'notify-detail-close';
+        this.scroll_notify_to = same ? null : '.NB-team-notify-popover';
+        this.render();
+    },
+
+    close_notify_detail: function () {
+        var detail = this.notify_view.detail;
+        this.notify_view.detail = null;
+        this.focus_after_render = detail && detail.focus;
+        this.render();
+    },
+
+    // reader_team.js: what was just opened in the tab comes into view.
+    show_notify_opened: function ($tab) {
+        if (!this.scroll_notify_to) return;
+        var $opened = $(this.scroll_notify_to, $tab);
+        this.scroll_notify_to = null;
+        if ($opened.length && $opened[0].scrollIntoView) $opened[0].scrollIntoView({ block: 'nearest' });
+    },
+
+    // reader_team.js: the owner's limit saves as it changes (apps/team/views.py notification_limits), which answers
+    // with the tab's listing as it is after. A value the server refuses shows its message under the field, and the
+    // field goes back to the saved value. A change made while one is out is sent once that one is in.
+    save_notify_limit: function (name) {
+        var listing = this.notify.listing;
+        var row = listing && _.find(NEWSBLUR.team_notifications.limit_rows(listing), function (item) { return item.name == name; });
+        if (!row || !listing.can_set_limits) return;
+        var key = 'limit:' + name;
+        var $field = $('[data-draft="' + key + '"]', this.$modal);
+        var typed = $.trim(String($field.length ? $field.val() : ''));
+        if (typed === String(row.value)) return;
+        if (this.busy[key]) {
+            this.notify_limit_again = _.union(this.notify_limit_again || [], [name]);
+            return;
+        }
+        var data = {};
+        data[name] = typed;
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.notify_saves_out = (this.notify_saves_out || 0) + 1;
+        var after = function () {
+            this.notify_saves_out -= 1;
+            this.forget_draft(key, typed);
+            if (!_.contains(this.notify_limit_again || [], name)) return;
+            this.notify_limit_again = _.without(this.notify_limit_again, name);
+            _.defer(_.bind(this.save_notify_limit, this, name));
+        };
+        this.act(key, 'notifications/limits', data, {
+            success: function (response) {
+                this.take_notify_listing(response);
+                after.call(this);
+            },
+            failure: function () {
+                after.call(this);
+            }
+        });
+    },
+
+    // reader_team.js: "Back to NewsBlur's defaults" sends the three limits drawn empty, which the server reads as
+    // NewsBlur's defaults.
+    reset_notify_limits: function () {
+        var listing = this.notify.listing;
+        if (!listing || !listing.can_set_limits) return;
+        var data = {};
+        _.each(NEWSBLUR.team_notifications.SHOWN_LIMITS, function (name) { data[name] = ''; });
+        if (this.busy.limits_defaults) return;
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.notify_saves_out = (this.notify_saves_out || 0) + 1;
+        this.focus_after_render = 'limit:' + NEWSBLUR.team_notifications.SHOWN_LIMITS[0];
+        this.act('limits_defaults', 'notifications/limits', data, {
+            success: function (response) {
+                this.notify_saves_out -= 1;
+                _.each(NEWSBLUR.team_notifications.SHOWN_LIMITS, function (name) {
+                    this.forget_draft('limit:' + name);
+                    delete this.errors['limit:' + name];
+                }, this);
+                this.take_notify_listing(response);
+            },
+            failure: function () {
+                this.notify_saves_out -= 1;
+            }
+        });
+    },
+
+    take_notify_listing: function (response) {
+        if (response && _.isArray(response.rules)) this.notify.listing = response;
+    },
+
+    // reader_team.js: the test sheet opens at the top of the Checkup group, to the reader alone, or to one teammate
+    // when it was opened from their line in the callout or their details.
+    open_notify_test: function (user_id) {
+        this.stop_notify_test();
+        var to_someone = _.isNumber(user_id) && user_id !== NEWSBLUR.Globals.user_id;
+        this.notify_test = { stage: 'compose', to: to_someone ? 'choose' : 'me', chosen: to_someone ? [user_id] : [], refusal: null };
+        this.focus_after_render = 'notify-test-send';
+        this.scroll_notify_to = '.NB-team-notify-test';
+        this.render();
+    },
+
+    close_notify_test: function () {
+        this.stop_notify_test();
+        this.notify_test = null;
+        this.focus_after_render = 'notify-test-open';
+        this.render();
+    },
+
+    stop_notify_test: function () {
+        if (this.notify_test_timer) clearTimeout(this.notify_test_timer);
+        if (this.notify_test_redraw) clearTimeout(this.notify_test_redraw);
+        this.notify_test_timer = null;
+        this.notify_test_redraw = null;
+    },
+
+    // reader_team.js: sends the test (apps/team/views.py notification_test), to the reader, the teammates chosen or
+    // everyone. A refusal stays on the sheet with when to try again; a test that went out shows its results and reads
+    // them as they come (load_notify_test).
+    send_notify_test: function () {
+        var test = this.notify_test;
+        if (!test || test.stage != 'compose' || this.busy.notify_test || !this.team) return;
+        var params = { team_id: this.team.id };
+        if (test.to == 'everyone') {
+            params.everyone = 1;
+        } else if (test.to == 'choose') {
+            if (!test.chosen.length) return;
+            params.user_ids = test.chosen.slice();
+        } else {
+            params.user_ids = [NEWSBLUR.Globals.user_id];
+        }
+        this.busy.notify_test = true;
+        test.refusal = null;
+        this.render();
+        var refused = _.bind(function (response) {
+            delete this.busy.notify_test;
+            if (this.closed || this.notify_test !== test) return;
+            test.refusal = { message: this.failure_message(response), retry_date: response && response.retry_date };
+            this.render();
+        }, this);
+        this.model.team_action('notifications/test', params, _.bind(function (response) {
+            if (!response || (_.isNumber(response.code) && response.code < 0)) {
+                refused(response);
+                return;
+            }
+            delete this.busy.notify_test;
+            if (this.closed || this.notify_test !== test) return;
+            test.stage = 'results';
+            test.answer = response;
+            test.test_id = response.test_id;
+            test.sent_at = Date.now();
+            test.result = null;
+            this.activity.stale = true;
+            this.focus_after_render = 'notify-test-done';
+            this.render();
+            this.load_notify_test();
+        }, this), refused);
+    },
+
+    // reader_team.js: reads a sent test's results (apps/team/views.py notification_test), then asks again in a moment
+    // while they can still change (schedule_notify_test). The first answer says how far the reader's clock is from the
+    // server's (notify_test_now).
+    load_notify_test: function () {
+        var test = this.notify_test;
+        if (this.closed || !this.team || !test || !test.test_id) return;
+        if (test.loading) {
+            test.again = true;
+            return;
+        }
+        test.loading = true;
+        test.again = false;
+        clearTimeout(this.notify_test_timer);
+        var settle = _.bind(function (data) {
+            test.loading = false;
+            if (this.closed || this.notify_test !== test) return;
+            if (data && data.code == 1 && data.test) {
+                test.result = data.test;
+                test.error = null;
+                var created = NEWSBLUR.team_notifications.parse_date(data.test.created_date);
+                if (created && !_.isNumber(test.skew)) test.skew = created.getTime() - test.sent_at;
+            } else {
+                test.error = this.failure_message(data);
+            }
+            if (test.again) {
+                this.load_notify_test();
+                return;
+            }
+            this.render();
+            this.schedule_notify_test();
+        }, this);
+        this.model.fetch_team_notification_test(this.team.id, test.test_id, settle, settle);
+    },
+
+    // reader_team.js: the results are asked for again every 5 seconds for 2 minutes from when the test went out,
+    // while anything in them can still change (common/team_notifications.js test_settled), as the fallback for the real
+    // time message each device's answer sends (heard_team_test). After that, the dialog is drawn once more when a line
+    // turns "not received" on its own.
+    schedule_notify_test: function () {
+        var rules = NEWSBLUR.team_notifications;
+        var test = this.notify_test;
+        this.stop_notify_test();
+        if (this.closed || !test || test.stage != 'results') return;
+        var now = this.notify_test_now();
+        if (rules.test_settled(test.result, now, this.notify_formats())) return;
+        if ((Date.now() - test.sent_at) / 1000 < rules.TEST_WAIT_SECONDS) {
+            this.notify_test_timer = setTimeout(_.bind(this.load_notify_test, this), rules.TEST_POLL_SECONDS * 1000);
+            return;
+        }
+        var left = rules.next_change_seconds(test.result, now);
+        if (left === null) return;
+        this.notify_test_redraw = setTimeout(_.bind(function () {
+            this.render();
+            this.schedule_notify_test();
+        }, this), Math.ceil(left * 1000) + 50);
+    },
+
+    // reader_team.js: a device answered a test this person sent: reader.js heard_team_test hears team:test:<test_id> on
+    // their own real time channel (contract section 6). The results showing for that test are read again at once; any
+    // other test, or a closed dialog, does nothing.
+    heard_team_test: function (test_id) {
+        var test = this.notify_test;
+        if (this.closed || !this.team || !test || test.stage != 'results' || test.test_id !== test_id) return;
+        this.load_notify_test();
+    },
+
+    bind_notify_events: function (on) {
+        var self = this;
+        on('.NB-team-notify-retry', function () {
+            this.notify.error = null;
+            this.notify.checkup_error = null;
+            this.render();
+            this.load_notifications();
+        });
+        on('.NB-team-notify-layout', function ($button) { this.set_notify_layout($button.attr('data-value')); });
+        on('.NB-team-notify-who', function ($button) {
+            var user_id = parseInt($button.attr('data-user-id'), 10);
+            this.toggle_notify_detail({ kind: 'person', user_id: user_id, focus: 'notify-who:' + user_id });
+        });
+        on('button.NB-team-notify-matrix-cell', function ($button) {
+            var user_id = parseInt($button.attr('data-user-id'), 10);
+            var rule_id = parseInt($button.attr('data-rule-id'), 10);
+            this.toggle_notify_detail({ kind: 'cell', user_id: user_id, rule_id: rule_id, focus: 'notify-cell:' + user_id + ':' + rule_id });
+        });
+        on('.NB-team-notify-cell', function ($button) {
+            var user_id = parseInt($button.attr('data-user-id'), 10);
+            var channel = $button.attr('data-channel');
+            this.toggle_notify_detail({ kind: 'channel', user_id: user_id, channel: channel, focus: 'notify-channel:' + user_id + ':' + channel });
+        });
+        on('.NB-team-notify-detail-close', function () { this.close_notify_detail(); });
+        on('.NB-team-notify-test-open', function () { this.open_notify_test(); });
+        on('.NB-team-notify-test-person', function ($button) {
+            this.notify_view.detail = null;
+            this.open_notify_test(parseInt($button.attr('data-user-id'), 10));
+        });
+        on('.NB-team-notify-test-to-choice', function ($button) {
+            this.notify_test.to = $button.attr('data-value');
+            this.notify_test.refusal = null;
+            this.render();
+        });
+        on('.NB-team-notify-test-send', function () { this.send_notify_test(); });
+        on('.NB-team-notify-test-cancel, .NB-team-notify-test-done', function () { this.close_notify_test(); });
+        on('.NB-team-notify-limits-defaults', function () { this.reset_notify_limits(); });
+        this.$modal.on('change', '.NB-team-notify-test-chip', function () {
+            var test = self.notify_test;
+            if (!test) return;
+            var user_id = parseInt($(this).attr('data-user-id'), 10);
+            test.chosen = this.checked ? _.union(test.chosen, [user_id]) : _.without(test.chosen, user_id);
+            test.refusal = null;
+            self.render();
+        });
+        this.$modal.on('change', '.NB-team-notify-limit-input', function () {
+            self.save_notify_limit($(this).attr('data-limit'));
+        });
+        // reader_team.js: Enter saves a limit at once, and Escape puts back the saved one.
+        this.$modal.on('keydown', '.NB-team-notify-limit-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.save_notify_limit($(this).attr('data-limit'));
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).val($(this).attr('data-saved'));
+                delete self.drafts[$(this).attr('data-draft')];
+                $(this).blur();
+            }
+        });
+    },
+
     // =================
     // = Activity tab  =
     // =================
@@ -4221,7 +5321,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             rows = [$.make('div', { className: 'NB-team-activity-empty' }, activity.loading || activity.stale ?
                 [$.make('div', { className: 'NB-modal-loading NB-active' })] :
                 full ? gettext('Nothing has happened on the team yet.') :
-                    gettext('Nobody has marked the team\'s sites read or unread all at once in the last 7 days.'))];
+                    gettext('Nobody has changed the notifications of the folders you get, and nobody has marked the team\'s sites read or unread all at once in the last 7 days.'))];
         } else {
             rows = _.map(activity.entries, this.make_activity_entry, this);
             if (activity.has_more || activity.error) {
@@ -4235,7 +5335,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (!full) {
             rows.unshift($.make('div', { className: 'NB-team-list-intro NB-team-activity-intro' }, [
                 $.make('div', { className: 'NB-team-list-intro-text', dir: 'auto' },
-                    gettext('When a teammate marks the team\'s sites read or unread all at once, or a group of the team\'s stories read, it shows here for 7 days, and anyone on the team can undo it.'))
+                    gettext('Changes to the notifications of the folders you get, and of their sites, show here. When a teammate marks the team\'s sites read or unread all at once, or a group of the team\'s stories read, it shows here for 7 days, and anyone on the team can undo it.'))
             ]));
         }
         return [this.make_group(gettext('Activity'), rows)];
@@ -4903,6 +6003,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         // reader_team.js: Coverage is read again whenever it is shown, so what teammates read since it was last
         // drawn is in it.
         if (name == 'coverage') this.load_coverage();
+        // reader_team.js: Notifications too, so the checkup shows each teammate's phones and browsers as they are now.
+        if (name == 'notifications') this.load_notifications();
         this.resize_modal();
     },
 
@@ -5024,6 +6126,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-activity-retry', function () { this.load_activity(1); });
         this.bind_folder_events(on);
         this.bind_coverage_events(on);
+        this.bind_notify_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);
@@ -5312,6 +6415,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             clearTimeout(this.coverage_redraw_timer);
             NEWSBLUR.assets.feeds.unbind('change:ps change:nt change:ng', this.counts_listener);
         }
+        // reader_team.js: a test's results stop being asked for (schedule_notify_test).
+        this.stop_notify_test();
         if (this.reload_on_close) {
             _.delay(function () { window.location.reload(); }, 250);
         }

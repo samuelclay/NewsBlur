@@ -3115,6 +3115,29 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { request_type: 'GET' });
     },
 
+    // assetmodel.js: the team dialog's Notifications tab (reader_team.js load_notifications): the rules of the folders
+    // this person gets and the owner's limits (apps/team/views.py notifications), and who the team's notifications
+    // reach (notification_checkup). Changes to them go through team_action.
+    fetch_team_notifications: function (team_id, callback, error_callback) {
+        this.make_request('/team/notifications', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    fetch_team_notifications_checkup: function (team_id, callback, error_callback) {
+        this.make_request('/team/notifications/checkup', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: what came of a test notification this person sent teammates (apps/team/views.py
+    // notification_test), read again as its results come in (reader_team.js load_notify_test).
+    fetch_team_notification_test: function (team_id, test_id, callback, error_callback) {
+        this.make_request('/team/notifications/test', { team_id: team_id, test_id: test_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
     // assetmodel.js: what an invite is for, open to anyone holding its token, signed in or not (apps/team/views.py
     // invite_preview), for the join screen (reader/reader_team_join.js).
     fetch_team_invite_preview: function (token, callback, error_callback) {

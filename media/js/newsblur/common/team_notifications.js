@@ -1,0 +1,711 @@
+// team_notifications.js: what the team dialog's Notifications tab (reader/reader_team.js) shows, from the server's
+// answers (apps/team/views.py notifications, notification_checkup and notification_test: GET /team/notifications,
+// GET /team/notifications/checkup and GET /team/notifications/test): the order of the checkup's columns, the words,
+// glyph and colour of each cell, the sentence for every reason a phone, browser or email isn't working, who the
+// callout names, each rule in sentences with who set it, which limits are drawn, and how a test's results read. Kept
+// free of the DOM so node/tests/team_notifications.test.js can check it. Only someone on a team ever opens the tab,
+// so an account on no team runs none of this.
+(function (root, factory) {
+    var api = factory();
+
+    root.NEWSBLUR = root.NEWSBLUR || {};
+    root.NEWSBLUR.team_notifications = api;
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    // team_notifications.js: a rule's channels, in the order the checkup draws them.
+    var CHANNELS = ['phone', 'browser', 'email'];
+    // The limits that act now (apps/team/notify_rules.py LIMITS). The two channel limits come with team channels and
+    // are not drawn until then.
+    var SHOWN_LIMITS = ['notify_hourly_limit', 'notify_fetch_limit', 'source_hourly_limit'];
+    // A push with no acknowledgement this long after it was sent is "not received", and so is a delivery still
+    // waiting to go this long after the test was made (contract section 4). The results are asked for again every
+    // TEST_POLL_SECONDS until then.
+    var TEST_WAIT_SECONDS = 120;
+    var TEST_POLL_SECONDS = 5;
+    var TONES = { ok: 'good', warning: 'wait', problem: 'bad' };
+    var GLYPHS = { good: 'check', wait: 'clock', bad: 'x', off: 'prohibit', none: 'circle-dashed' };
+    // The channel a device's notifications count toward: phone is the iOS, macOS and Android apps, browser the web
+    // (contract section 8, the checkup's channels).
+    var PLATFORM_CHANNELS = { ios: 'phone', mac: 'phone', android: 'phone', web: 'browser' };
+    // Refusals that say the device's token or subscription will never work again (contract section 5).
+    var GONE_REFUSALS = ['unregistered', 'invalid_token', 'expired'];
+
+    function contains(list, value) {
+        return (list || []).indexOf(value) != -1;
+    }
+
+    // The contract's dates are UTC, "2026-12-06T15:00:00Z".
+    function parse_date(value) {
+        if (!value) return null;
+        var match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        if (!match) return null;
+        return new Date(Date.UTC(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10),
+            parseInt(match[4], 10), parseInt(match[5], 10), parseInt(match[6], 10)));
+    }
+
+    function seconds_between(later, earlier) {
+        return (later.getTime() - earlier.getTime()) / 1000;
+    }
+
+    // Whether two dates fall on the same day where the reader is.
+    function same_day(a, b) {
+        return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate();
+    }
+
+    // The checkup's layout, kept in the person's own preferences: by folder unless they chose by channel.
+    function layout(preferences) {
+        preferences = preferences || {};
+        return preferences.team_notify_checkup == 'channels' ? 'channels' : 'folders';
+    }
+
+    // ==========
+    // = Places =
+    // ==========
+
+    // A rule's place in words: a site by its title, a folder by its own title, and the team's top level folder by the
+    // title the reader's feed list gives it.
+    function place_name(place, top_title) {
+        if (!place) return '';
+        if (place.kind == 'site') return place.feed_title || gettext('A site');
+        var path = place.folder_path || [];
+        return path.length ? path[path.length - 1] : (top_title || gettext('The team\'s folders'));
+    }
+
+    function compare_paths(a, b) {
+        for (var i = 0; i < Math.min(a.length, b.length); i++) {
+            var order = String(a[i]).localeCompare(String(b[i]));
+            if (order) return order;
+        }
+        return a.length - b.length;
+    }
+
+    // The checkup's columns and the rules list, in the order of the team's folders: the top level folder first, each
+    // folder before the folders inside it, and a site's own rule right after the rule of a folder holding it. A site
+    // whose folders have no rule comes after every folder.
+    function columns(rules) {
+        rules = rules || [];
+        var folders = rules.filter(function (rule) { return rule.place && rule.place.kind == 'folder'; }).sort(function (a, b) {
+            return compare_paths(a.place.folder_path || [], b.place.folder_path || []) || a.rule_id - b.rule_id;
+        });
+        var sites = rules.filter(function (rule) { return rule.place && rule.place.kind == 'site'; }).sort(function (a, b) {
+            return String(a.place.feed_title || '').localeCompare(String(b.place.feed_title || '')) || a.rule_id - b.rule_id;
+        });
+        var ordered = [];
+        folders.forEach(function (rule) {
+            ordered.push(rule);
+            sites.forEach(function (site) {
+                if (!contains(ordered, site) && contains(site.place.folder_ids, rule.place.folder_id)) ordered.push(site);
+            });
+        });
+        sites.forEach(function (site) {
+            if (!contains(ordered, site)) ordered.push(site);
+        });
+        return ordered;
+    }
+
+    function trigger_glyph(rule) {
+        return rule.trigger == 'off' ? 'bell-slash' : rule.trigger == 'focus' ? 'focus' : 'bell';
+    }
+
+    // =============
+    // = The cells =
+    // =============
+
+    // A person's cell for a rule, which the checkup keys by the rule's id written as a string.
+    function cell_of(person, rule) {
+        var cells = (person && person.cells) || {};
+        return cells[String(rule.rule_id)] || null;
+    }
+
+    // A state the contract doesn't name reads as not working.
+    function state_tone(state) {
+        return TONES[state] || 'bad';
+    }
+
+    function tone_word(tone) {
+        var words = {
+            good: gettext('Working'),
+            wait: gettext('Nothing sent lately'),
+            bad: gettext('Won\'t arrive'),
+            off: gettext('Turned off by them')
+        };
+        return words[tone] || null;
+    }
+
+    // What a cell of the checkup by folder shows: a reached cell its state's colour and words, and a person who turned
+    // the rule off, or dropped every channel it names, the grey "Turned off by them", never red. A rule that isn't for
+    // them is a quiet dash.
+    function cell_view(cell) {
+        var kind = cell ? cell.cell : null;
+        var tone = 'blank';
+        if (kind == 'reached') tone = cell.state ? state_tone(cell.state) : 'off';
+        if (kind == 'turned_off') tone = 'off';
+        return { kind: kind, tone: tone, glyph: GLYPHS[tone] || null, word: tone_word(tone) };
+    }
+
+    // The first channel of a reached cell that won't arrive, whose reason a red cell names.
+    function first_problem(cell) {
+        var channels = (cell && cell.channels) || {};
+        for (var i = 0; i < CHANNELS.length; i++) {
+            var health = channels[CHANNELS[i]];
+            if (health && health.state == 'problem') return { channel: CHANNELS[i], health: health };
+        }
+        return null;
+    }
+
+    // One sentence for a teammate's cell, naming them and the rule's place.
+    function cell_sentence(cell, username, place) {
+        var view = cell_view(cell);
+        var values = { username: username, place: place };
+        var messages = {
+            not_seeing: gettext('%(username)s doesn\'t get %(place)s.'),
+            not_included: gettext('The notifications for %(place)s aren\'t for %(username)s.'),
+            not_covered: gettext('The notifications for %(place)s send %(username)s nothing now: the rule is off, or a rule nearer each site takes over.'),
+            turned_off: gettext('%(username)s turned off the notifications for %(place)s. It\'s their choice.')
+        };
+        var message = messages[view.kind];
+        if (view.kind == 'reached') {
+            message = {
+                good: gettext('%(username)s gets the notifications for %(place)s.'),
+                wait: gettext('%(username)s is set up for the notifications for %(place)s, but nothing was sent or confirmed in the last 7 days.'),
+                bad: gettext('%(username)s won\'t get the notifications for %(place)s.'),
+                off: gettext('%(username)s turned off every way the notifications for %(place)s are sent. It\'s their choice.')
+            }[view.tone];
+        }
+        return { message: message || gettext('There is nothing to show for %(username)s and %(place)s.'), values: values };
+    }
+
+    // The channels a rule names, each with the person's state for it or that they dropped it (contract section 8, a
+    // reached cell's channels and dropped). A rule they turned off is off on every channel.
+    function cell_channels(rule, cell) {
+        return CHANNELS.filter(function (channel) { return rule[channel]; }).map(function (channel) {
+            var dropped = (cell && cell.cell == 'turned_off') || contains(cell && cell.dropped, channel);
+            return {
+                channel: channel,
+                dropped: dropped,
+                health: !dropped && cell && cell.channels ? cell.channels[channel] || null : null
+            };
+        });
+    }
+
+    // A channel a teammate dropped from some rules, as a sentence naming them and the places it is off for. It is their
+    // choice, never a problem (design 2, 4.3).
+    function dropped_sentence(channel, username, places) {
+        var messages = {
+            phone: gettext('Phone is off for %(places)s, at %(username)s\'s choice.'),
+            browser: gettext('Browser is off for %(places)s, at %(username)s\'s choice.'),
+            email: gettext('Email is off for %(places)s, at %(username)s\'s choice.')
+        };
+        return interpolate(messages[channel] || messages.phone, { places: places, username: username }, true);
+    }
+
+    // ===============
+    // = The reasons =
+    // ===============
+
+    function channel_name(channel) {
+        return { phone: gettext('Phone'), browser: gettext('Browser'), email: gettext('Email') }[channel] || channel;
+    }
+
+    // A sentence for each reason a channel or a device has its state (contract sections 5 and 8), worded for the
+    // channel where that matters. A reason the contract doesn't name reads as a plain "Not working."
+    function reason_sentence(channel, health, fmt) {
+        health = health || {};
+        var date = parse_date(health.as_of);
+        var day = date && fmt && fmt.day ? fmt.day(date) : null;
+        var browser = channel == 'browser';
+        switch (health.reason) {
+            case null:
+            case undefined:
+                if (health.state != 'ok') return gettext('Not working.');
+                if (channel == 'email') return gettext('Notification emails go out as usual.');
+                return day ? interpolate(gettext('The last notification went out, or a test was confirmed, on %(date)s.'), { date: day }, true) :
+                    gettext('Working.');
+            case 'no_device':
+                return browser ? gettext('No browser has notifications from NewsBlur turned on.') :
+                    gettext('No phone or tablet with the NewsBlur app is set up for notifications.');
+            case 'permission_denied':
+                return browser ? gettext('The browser blocks notifications from NewsBlur.') :
+                    gettext('Notifications for NewsBlur are turned off in the device\'s settings.');
+            case 'app_off':
+                return gettext('Notifications are turned off in the NewsBlur app\'s own settings.');
+            case 'push_unregistered':
+                return browser ? gettext('The browser ended its notification subscription. Turning notifications on again in that browser sets it up.') :
+                    gettext('The device stopped taking notifications. Opening the NewsBlur app on it sets them up again.');
+            case 'push_unavailable':
+                return browser ? gettext('Notifications aren\'t turned on in this browser.') :
+                    gettext('This copy of the NewsBlur app can\'t get notifications.');
+            case 'permission_not_asked':
+                return browser ? gettext('This browser hasn\'t been asked to allow notifications yet.') :
+                    gettext('The NewsBlur app hasn\'t asked for permission to send notifications yet.');
+            case 'nothing_delivered_yet':
+                return gettext('Set up, but nothing was sent or confirmed in the last 7 days.');
+            case 'not_reported_since':
+                return day ? interpolate(gettext('The device hasn\'t checked in since %(date)s.'), { date: day }, true) :
+                    gettext('The device hasn\'t checked in for more than 14 days.');
+            case 'not_seen_90_days':
+                return day ? interpolate(gettext('Not on NewsBlur since %(date)s, and NewsBlur stops notifying after 90 days away.'), { date: day }, true) :
+                    gettext('Not on NewsBlur in more than 90 days, and NewsBlur stops notifying after 90 days away.');
+            case 'no_email_address':
+                return gettext('The account has no email address.');
+            case 'email_limit_reached':
+                return gettext('Today\'s 20 notification emails are used up. More go out tomorrow.');
+            default:
+                return gettext('Not working.');
+        }
+    }
+
+    // The same reasons in a few words, for a cell.
+    function short_reason(channel, health) {
+        health = health || {};
+        var browser = channel == 'browser';
+        var words = {
+            no_device: browser ? gettext('No browser') : gettext('No phone'),
+            permission_denied: browser ? gettext('Blocked') : gettext('Off in settings'),
+            app_off: gettext('Off in the app'),
+            push_unregistered: gettext('Stopped working'),
+            push_unavailable: browser ? gettext('Not turned on') : gettext('Can\'t get them'),
+            permission_not_asked: gettext('Not asked yet'),
+            nothing_delivered_yet: gettext('Nothing sent lately'),
+            not_reported_since: gettext('Not checked in'),
+            not_seen_90_days: gettext('Away 90 days'),
+            no_email_address: gettext('No address'),
+            email_limit_reached: gettext('Today\'s 20 used')
+        };
+        if (!health.reason) return health.state == 'ok' ? gettext('Working') : gettext('Not working');
+        return words[health.reason] || gettext('Not working');
+    }
+
+    // ==================
+    // = By channel     =
+    // ==================
+
+    // One teammate's cell for one channel in the checkup by channel: their state on it, unless every rule that would
+    // send there has it dropped or turned off, which is the grey "Turned off by them", never red (decision 22). A
+    // channel no rule sends them anything on is faded.
+    function channel_cell(person, channel, rules) {
+        var health = (person && person.channels && person.channels[channel]) || null;
+        var sending = [];
+        var dropped = [];
+        (rules || []).forEach(function (rule) {
+            if (!rule[channel]) return;
+            var cell = cell_of(person, rule);
+            if (!cell) return;
+            if (cell.cell == 'turned_off' || (cell.cell == 'reached' && contains(cell.dropped, channel))) {
+                dropped.push(rule);
+            } else if (cell.cell == 'reached' && cell.channels && cell.channels[channel]) {
+                sending.push(rule);
+            }
+        });
+        var used = sending.length > 0 || dropped.length > 0;
+        var turned_off = used && !sending.length;
+        var tone = turned_off ? 'off' : health ? state_tone(health.state) : 'bad';
+        return {
+            channel: channel,
+            health: health,
+            tone: tone,
+            glyph: GLYPHS[tone],
+            word: turned_off ? tone_word('off') : short_reason(channel, health),
+            sending: sending,
+            dropped: dropped,
+            used: used,
+            turned_off: turned_off
+        };
+    }
+
+    // The rules that reach a teammate, or that they turned off, for the end of their row in the checkup by channel.
+    function reaching(person, rules) {
+        return (rules || []).filter(function (rule) {
+            var cell = cell_of(person, rule);
+            return cell && (cell.cell == 'reached' || cell.cell == 'turned_off');
+        });
+    }
+
+    // ===============
+    // = The callout =
+    // ===============
+
+    // The teammates a rule can't reach right now: anyone with a cell whose every channel won't arrive (a reached
+    // cell's state is its least severe channel's, so one working channel is enough). A channel they dropped is their
+    // choice and never counts. Each comes with those rules and the reasons, once each.
+    function callout(checkup, rules, fmt) {
+        var problems = [];
+        ((checkup && checkup.people) || []).forEach(function (person) {
+            var places = [];
+            var reasons = [];
+            (rules || []).forEach(function (rule) {
+                var cell = cell_of(person, rule);
+                if (!cell || cell.cell != 'reached' || cell.state != 'problem') return;
+                places.push(rule);
+                CHANNELS.forEach(function (channel) {
+                    var health = cell.channels && cell.channels[channel];
+                    if (!health || health.state != 'problem') return;
+                    var sentence = reason_sentence(channel, health, fmt);
+                    if (!contains(reasons, sentence)) reasons.push(sentence);
+                });
+            });
+            if (places.length) problems.push({ person: person, rules: places, reasons: reasons });
+        });
+        return problems;
+    }
+
+    function callout_title(count) {
+        return interpolate(ngettext('%(count)s teammate won\'t get some team notifications',
+            '%(count)s teammates won\'t get some team notifications', count), { count: count }, true);
+    }
+
+    // ==============
+    // = The rules  =
+    // ==============
+
+    // What a rule sends, as whole sentences: what starts it, where it goes, how often, and who it is for. An off rule
+    // sends nothing, so it is said in one sentence.
+    function rule_sentences(rule, names) {
+        var site = rule.place && rule.place.kind == 'site';
+        if (rule.trigger == 'off') {
+            return [site ? gettext('Off for this site, which quiets the rules of its folders here.') :
+                gettext('Off for this folder and the folders inside it, which quiets the rules of the folders above it here.')];
+        }
+        var sentences = [rule.trigger == 'focus' ? gettext('Only Focus stories.') : gettext('Every new story.')];
+        var key = CHANNELS.filter(function (channel) { return rule[channel]; }).join('+');
+        sentences.push({
+            'phone': gettext('Sent to phones.'),
+            'browser': gettext('Sent to browsers.'),
+            'email': gettext('Sent by email.'),
+            'phone+browser': gettext('Sent to phones and browsers.'),
+            'phone+email': gettext('Sent to phones and by email.'),
+            'browser+email': gettext('Sent to browsers and by email.'),
+            'phone+browser+email': gettext('Sent to phones and browsers, and by email.')
+        }[key] || gettext('Sent nowhere until a way to send it is chosen.'));
+        sentences.push({
+            hour_1: gettext('The first story arrives at once, then one summary an hour.'),
+            hour_6: gettext('The first story arrives at once, then one summary every 6 hours.'),
+            hour_12: gettext('The first story arrives at once, then one summary every 12 hours.'),
+            hour_24: gettext('The first story arrives at once, then one summary a day.')
+        }[rule.frequency] || gettext('Each story arrives as it comes.'));
+        if (rule.audience == 'chosen') {
+            var chosen = names ? names(rule.user_ids || []) : '';
+            sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
+                gettext('For chosen teammates, none of whom get it now.'));
+        } else if (rule.audience == 'assigned') {
+            sentences.push(site ? gettext('For the teammates assigned to its folders.') : gettext('For the teammates assigned to this folder.'));
+        } else {
+            sentences.push(site ? gettext('For everyone who gets this site.') : gettext('For everyone who gets this folder.'));
+        }
+        return sentences;
+    }
+
+    // Who made the rule, who last changed it and who made it required, each a sentence with the person's name in
+    // %(username)s (design 2, 7.1): "Set by devon on November 28. Changed by priya today at 9:14 AM." fmt words a day
+    // and a time in the reader's own zone and language.
+    function provenance(rule, now, fmt) {
+        var lines = [];
+        var add = function (person, value, today_message, day_message) {
+            var date = parse_date(value);
+            if (!date) return;
+            lines.push({
+                message: same_day(date, now) ? today_message : day_message,
+                values: {
+                    username: person && person.username ? person.username : gettext('a former teammate'),
+                    date: fmt.day(date),
+                    time: fmt.time(date)
+                }
+            });
+        };
+        add(rule.set_by, rule.set_date, gettext('Set by %(username)s today at %(time)s.'), gettext('Set by %(username)s on %(date)s.'));
+        add(rule.changed_by, rule.changed_date, gettext('Changed by %(username)s today at %(time)s.'), gettext('Changed by %(username)s on %(date)s.'));
+        if (rule.required) {
+            add(rule.required_by, rule.required_date, gettext('Required by %(username)s today at %(time)s.'), gettext('Required by %(username)s on %(date)s.'));
+        }
+        return lines;
+    }
+
+    // ===============
+    // = The limits  =
+    // ===============
+
+    // The limits drawn, each with its value, NewsBlur's default and its range (contract section 8, limits).
+    function limit_rows(listing) {
+        var limits = (listing && listing.limits) || {};
+        return SHOWN_LIMITS.filter(function (name) { return !!limits[name]; }).map(function (name) {
+            var limit = limits[name];
+            return {
+                name: name,
+                value: limit.value,
+                default_value: limit.default,
+                least: limit.least,
+                most: limit.most,
+                at_default: limit.value === limit.default
+            };
+        });
+    }
+
+    function limits_at_default(rows) {
+        return rows.every(function (row) { return row.at_default; });
+    }
+
+    function limit_title(name) {
+        return {
+            notify_hourly_limit: gettext('Team notifications for each teammate, an hour'),
+            notify_fetch_limit: gettext('Stories from one site each time it\'s checked, for each teammate'),
+            source_hourly_limit: gettext('Stories an hour from each rule, sent at once')
+        }[name] || name;
+    }
+
+    // A limit's hint: what it bounds where that needs saying, then its range and NewsBlur's default.
+    function limit_hint(row) {
+        var range = interpolate(gettext('From %(least)s to %(most)s. NewsBlur\'s default is %(default)s.'),
+            { least: row.least, most: row.most, 'default': row.default_value }, true);
+        var about = {
+            notify_hourly_limit: gettext('On phones and browsers.'),
+            source_hourly_limit: gettext('The rest of that hour come in a summary for each site.')
+        }[row.name];
+        return about ? about + ' ' + range : range;
+    }
+
+    // What the owner's limits look like to everyone else: NewsBlur's defaults, or who set them and when.
+    function limits_line(listing, rows, owner_name, now, fmt) {
+        if (limits_at_default(rows)) {
+            return owner_name ? { message: gettext('These are NewsBlur\'s defaults. Only %(username)s, the owner, can change them.'), values: { username: owner_name } } :
+                { message: gettext('These are NewsBlur\'s defaults. Only the team\'s owner can change them.'), values: {} };
+        }
+        var date = parse_date(listing && listing.limits_changed_date);
+        var by = listing && listing.limits_changed_by;
+        if (!date || !by) return { message: gettext('Set by the team\'s owner.'), values: {} };
+        return {
+            message: same_day(date, now) ? gettext('Set by %(username)s today at %(time)s.') : gettext('Set by %(username)s on %(date)s.'),
+            values: { username: by.username, date: fmt.day(date), time: fmt.time(date) }
+        };
+    }
+
+    // =========================
+    // = Test notifications    =
+    // =========================
+
+    // When a refused test, or a teammate it skipped, can be sent one again, in the reader's own time (contract
+    // section 8, retry_date).
+    function retry_sentence(retry_value, now, fmt) {
+        var date = parse_date(retry_value);
+        if (!date) return null;
+        var values = { date: fmt.day(date), time: fmt.time(date) };
+        return interpolate(same_day(date, now) ? gettext('Try again at %(time)s.') : gettext('Try again on %(date)s at %(time)s.'), values, true);
+    }
+
+    // A refusal's sentences: the server's message, then when to try again where it says.
+    function refusal_sentences(refusal, now, fmt) {
+        var sentences = [refusal.message];
+        var retry = retry_sentence(refusal.retry_date, now, fmt);
+        if (retry) sentences.push(retry);
+        return sentences;
+    }
+
+    // Whether a delivery reads "not received": a push with no acknowledgement two minutes after it was sent, or any
+    // delivery still waiting to go two minutes after the test was made. An email is never "not received" for having
+    // no acknowledgement, since its "I got it" may never be pressed (contract section 4).
+    function not_received(channel, line, started, created_value, now) {
+        var created = parse_date(created_value);
+        var waited = !!created && seconds_between(now, created) >= TEST_WAIT_SECONDS;
+        var outcome = line && line.outcome;
+        if (started === false || outcome == 'pending' || outcome == 'sending') return waited;
+        if (channel == 'email' || outcome != 'accepted' || line.acked_date) return false;
+        var sent = parse_date(line.sent_date);
+        return !!sent && seconds_between(now, sent) >= TEST_WAIT_SECONDS;
+    }
+
+    // One line of a test's results, for a channel or a device: its colour, whether it can still change on its own,
+    // and its words.
+    function test_line(channel, line, started, created_value, now, fmt) {
+        line = line || {};
+        var outcome = line.outcome;
+        var push = channel != 'email';
+        var view = function (tone, settled, words) { return { tone: tone, settled: settled, words: words }; };
+        if (not_received(channel, line, started, created_value, now)) return view('wait', true, gettext('Not received.'));
+        if (started === false || outcome == 'pending' || outcome == 'sending') return view('sending', false, gettext('Sending...'));
+        if (!outcome) {
+            return view('none', true, { phone: gettext('No phone to send to.'), browser: gettext('No browser to send to.') }[channel] ||
+                gettext('No email to send to.'));
+        }
+        if (outcome == 'accepted') {
+            var acked = parse_date(line.acked_date);
+            if (acked && line.shown === false) return view('bad', true, gettext('It arrived, but notifications are off there.'));
+            if (acked) {
+                return view('good', true, interpolate(push ? gettext('Shown at %(time)s.') : gettext('Confirmed from the email at %(time)s.'),
+                    { time: fmt.time(acked) }, true));
+            }
+            if (!push) return view('good', true, gettext('Email sent.'));
+            return view('sending', false, channel == 'browser' ? gettext('Sent. Waiting for the browser to confirm it.') :
+                gettext('Sent. Waiting for the phone to confirm it.'));
+        }
+        if (outcome.indexOf('refused:') === 0) {
+            if (!push) return view('bad', true, gettext('The email couldn\'t be sent.'));
+            return view('bad', true, contains(GONE_REFUSALS, outcome.slice('refused:'.length)) ?
+                gettext('This device no longer takes notifications.') : gettext('The push service refused it.'));
+        }
+        var skipped = {
+            'skipped:no_push': gettext('This app can\'t get notifications.'),
+            'skipped:push_unavailable': gettext('Notifications for Android aren\'t available right now.'),
+            'skipped:web_push_unavailable': gettext('Browser notifications aren\'t available right now.'),
+            'skipped:no_address': gettext('No email address.'),
+            'skipped:limit': gettext('A test email already went to them this hour.')
+        }[outcome];
+        if (skipped) return view('off', true, skipped);
+        return view('bad', true, gettext('Not working.'));
+    }
+
+    function recipient_lines(recipient, created_value, now, fmt) {
+        return CHANNELS.map(function (channel) {
+            var line = recipient.channels && recipient.channels[channel];
+            return { channel: channel, view: test_line(channel, line, recipient.started, created_value, now, fmt) };
+        });
+    }
+
+    // Whether nothing in a test's results can change any more without a device answering: every delivery tried, and
+    // every push confirmed or past its two minutes.
+    function test_settled(test, now, fmt) {
+        if (!test) return false;
+        return (test.recipients || []).every(function (recipient) {
+            var devices = (recipient.devices || []).every(function (device) {
+                return test_line(device.channel, device, recipient.started, test.created_date, now, fmt).settled;
+            });
+            return devices && recipient_lines(recipient, test.created_date, now, fmt).every(function (line) { return line.view.settled; });
+        });
+    }
+
+    // How long until a line of the results turns "not received" by itself, in seconds, or null when none will.
+    function next_change_seconds(test, now) {
+        if (!test) return null;
+        var created = parse_date(test.created_date);
+        var soonest = null;
+        var consider = function (from) {
+            if (!from) return;
+            var left = TEST_WAIT_SECONDS - seconds_between(now, from);
+            if (left > 0 && (soonest === null || left < soonest)) soonest = left;
+        };
+        (test.recipients || []).forEach(function (recipient) {
+            var lines = CHANNELS.map(function (channel) {
+                return { channel: channel, line: (recipient.channels && recipient.channels[channel]) || {} };
+            }).concat((recipient.devices || []).map(function (device) { return { channel: device.channel, line: device }; }));
+            lines.forEach(function (item) {
+                var outcome = item.line.outcome;
+                if (recipient.started === false || outcome == 'pending' || outcome == 'sending') consider(created);
+                else if (item.channel != 'email' && outcome == 'accepted' && !item.line.acked_date) consider(parse_date(item.line.sent_date));
+            });
+        });
+        return soonest;
+    }
+
+    function confirmed_on_device(recipient) {
+        return ['phone', 'browser'].some(function (channel) {
+            var line = recipient.channels && recipient.channels[channel];
+            return !!(line && line.acked_date && line.shown !== false);
+        });
+    }
+
+    // The sentence over a test's results.
+    function test_summary(test, now, viewer_id, fmt) {
+        if (!test) return gettext('Sending the test...');
+        var recipients = test.recipients || [];
+        var count = recipients.length;
+        var settled = test_settled(test, now, fmt);
+        var confirmed = recipients.filter(confirmed_on_device).length;
+        if (count == 1 && recipients[0].user_id === viewer_id) {
+            if (!settled) return gettext('Sent to you. Answers come in as each of your phones and browsers confirms it.');
+            return confirmed ? gettext('Confirmed on your phone or browser.') : gettext('Not confirmed on any of your phones or browsers.');
+        }
+        if (!settled) {
+            return interpolate(ngettext('Sent to %(count)s teammate. Answers come in as each phone and browser confirms it.',
+                'Sent to %(count)s teammates. Answers come in as each phone and browser confirms it.', count), { count: count }, true);
+        }
+        return interpolate(ngettext('Confirmed on a phone or browser by %(confirmed)s of %(count)s teammate.',
+            'Confirmed on a phone or browser by %(confirmed)s of %(count)s teammates.', count), { confirmed: confirmed, count: count }, true);
+    }
+
+    // ===========
+    // = Devices =
+    // ===========
+
+    function platform_name(platform) {
+        return {
+            ios: gettext('iPhone or iPad'),
+            mac: gettext('Mac'),
+            android: gettext('Android'),
+            web: gettext('Browser')
+        }[platform] || gettext('Device');
+    }
+
+    function device_channel(device) {
+        return PLATFORM_CHANNELS[device && device.platform] || 'phone';
+    }
+
+    // A device in a teammate's details, as the checkup gives it to the owner and managers, and to each person for
+    // their own row: its state and reason, and when it last checked in and was last reached. Its state rests on its
+    // last reach when it works and on its last report otherwise (contract section 5, as_of).
+    function device_view(device, fmt) {
+        var channel = device_channel(device);
+        var tone = state_tone(device.state);
+        var reported = parse_date(device.reported_date);
+        var reached = parse_date(device.reached_date);
+        var as_of = device.state == 'ok' ? device.reached_date : device.reported_date;
+        return {
+            channel: channel,
+            tone: tone,
+            glyph: GLYPHS[tone],
+            name: device.name || platform_name(device.platform),
+            platform: platform_name(device.platform),
+            reason: reason_sentence(channel, { state: device.state, reason: device.reason, as_of: as_of }, fmt),
+            dates: [
+                reported ? interpolate(gettext('Last checked in on %(date)s.'), { date: fmt.day(reported) }, true) : null,
+                reached ? interpolate(gettext('Last reached on %(date)s.'), { date: fmt.day(reached) }, true) : gettext('Nothing has reached it yet.')
+            ].filter(function (line) { return !!line; })
+        };
+    }
+
+    return {
+        CHANNELS: CHANNELS,
+        SHOWN_LIMITS: SHOWN_LIMITS,
+        TEST_WAIT_SECONDS: TEST_WAIT_SECONDS,
+        TEST_POLL_SECONDS: TEST_POLL_SECONDS,
+        GLYPHS: GLYPHS,
+        parse_date: parse_date,
+        layout: layout,
+        place_name: place_name,
+        columns: columns,
+        trigger_glyph: trigger_glyph,
+        cell_of: cell_of,
+        state_tone: state_tone,
+        tone_word: tone_word,
+        cell_view: cell_view,
+        first_problem: first_problem,
+        cell_sentence: cell_sentence,
+        cell_channels: cell_channels,
+        dropped_sentence: dropped_sentence,
+        channel_name: channel_name,
+        reason_sentence: reason_sentence,
+        short_reason: short_reason,
+        channel_cell: channel_cell,
+        reaching: reaching,
+        callout: callout,
+        callout_title: callout_title,
+        rule_sentences: rule_sentences,
+        provenance: provenance,
+        limit_rows: limit_rows,
+        limits_at_default: limits_at_default,
+        limit_title: limit_title,
+        limit_hint: limit_hint,
+        limits_line: limits_line,
+        retry_sentence: retry_sentence,
+        refusal_sentences: refusal_sentences,
+        not_received: not_received,
+        test_line: test_line,
+        recipient_lines: recipient_lines,
+        test_settled: test_settled,
+        next_change_seconds: next_change_seconds,
+        test_summary: test_summary,
+        platform_name: platform_name,
+        device_channel: device_channel,
+        device_view: device_view
+    };
+});
