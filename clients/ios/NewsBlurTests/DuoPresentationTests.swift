@@ -1273,7 +1273,7 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
     func test_feedSettingsAndManagementDialogsFitCurrentDuoPose() async throws {
         let app = try await prepareApp()
         let feeds = try XCTUnwrap(app.feedsViewController)
-        for title in ["Preferences", "Mute Sites", "Organize Sites", "Widget Sites",
+        for title in ["Preferences", "Mute Sites", "Organize Sites",
                       "Notifications", "Interactions", "Find Friends"] {
             feeds.showSettingsPopover(nil)
             let settings = try await waitForPresentation(app)

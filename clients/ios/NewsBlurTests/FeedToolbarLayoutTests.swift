@@ -1923,7 +1923,7 @@ import WebKit
 
     func test_livePadFeedSettingsDestinationsRemainPresented() async throws {
         let (app, feeds, window) = try await livePadDialogFixture()
-        var titles = ["Preferences", "Mute Sites", "Organize Sites", "Widget Sites", "Notifications",
+        var titles = ["Preferences", "Mute Sites", "Organize Sites", "Notifications",
                       "Interactions", "Find Friends", "Premium", "Logout"]
         if ["samuel", "Dejal"].contains(app.activeUsername ?? "") { titles.append("Login as") }
         for title in titles {

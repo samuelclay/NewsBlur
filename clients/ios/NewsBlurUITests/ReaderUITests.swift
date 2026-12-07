@@ -105,7 +105,6 @@ final class ReaderUITests: XCTestCase {
             ("Preferences", { self.app.staticTexts["Preferences"].firstMatch }),
             ("Mute Sites", { self.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Mute'")).firstMatch }),
             ("Organize Sites", { self.app.staticTexts["Organize Sites"].firstMatch }),
-            ("Widget Sites", { self.app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Widget'")).firstMatch }),
             ("Notifications", { self.app.staticTexts["ALL NOTIFICATIONS"].firstMatch }),
             ("Find Friends", { self.app.textFields["find-friends-search-field"].firstMatch })
         ]

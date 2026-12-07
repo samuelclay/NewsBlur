@@ -83,11 +83,6 @@ class AppMenuHelper: NSObject {
                              image: UIImage(systemName: "folder"),
                              action: #selector(BaseViewController.showOrganizeSites(_:)),
                              input: "o",
-                             modifierFlags: [.command, .shift]),
-                UIKeyCommand(title: NBLocalization.text("Widgets"),
-                             image: UIImage(systemName: "square.grid.2x2"),
-                             action: #selector(BaseViewController.showWidgetSites(_:)),
-                             input: "w",
                              modifierFlags: [.command, .shift])
             ]),
             

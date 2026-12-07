@@ -2197,10 +2197,6 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self.appDelegate showOrganizeSites];
     }];
     
-    [viewController addFeedListTitle:[NBLocalization text:@"Widgets"] iconName:@"feed-menu-widget" selectionShouldDismiss:YES handler:^{
-        [self.appDelegate showWidgetSites];
-    }];
-    
     [viewController addFeedListTitle:[NBLocalization text:@"Notifications"] iconName:@"feed-menu-notifications" selectionShouldDismiss:YES handler:^{
         [self.appDelegate openNotificationsWithFeed:nil];
     }];
