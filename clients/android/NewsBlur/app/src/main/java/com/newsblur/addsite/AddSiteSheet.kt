@@ -130,7 +130,7 @@ fun AddSiteSheet(
 ) {
     val colors = ReaderSheetPalette.colors(theme)
     val configuration = LocalConfiguration.current
-    val heightFraction = if (configuration.screenWidthDp > configuration.screenHeightDp) 0.88f else 0.62f
+    val heightFraction = if (configuration.screenWidthDp > configuration.screenHeightDp) 0.88f else 0.72f
     val maxHeight = configuration.screenHeightDp.dp * heightFraction
     var choosingFolder by remember { mutableStateOf(false) }
     val enabled = !state.submitting
@@ -220,7 +220,7 @@ fun AddSiteSheet(
                         Text(
                             text =
                                 if (state.parent == AppConstants.ROOT_FOLDER) {
-                                    stringResource(R.string.add_site_top_level)
+                                    stringResource(R.string.discover_folder_top_level)
                                 } else {
                                     state.parent
                                 },
@@ -266,7 +266,7 @@ fun AddSiteSheet(
                                         Text(
                                             text =
                                                 if (folder.name == AppConstants.ROOT_FOLDER) {
-                                                    stringResource(R.string.add_site_top_level)
+                                                    stringResource(R.string.discover_folder_top_level)
                                                 } else {
                                                     folder.name
                                                 },
