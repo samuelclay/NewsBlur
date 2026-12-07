@@ -437,14 +437,18 @@ import SwiftUI
 @objc final class AccountDeletionController: UIViewController {
     private(set) var model: AccountDeletionModel!
 
-    @objc(presentFromController:) static func present(from controller: UIViewController) {
-        let deletion = AccountDeletionController()
+    static func configurePresentation(for deletion: AccountDeletionController) {
         deletion.modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .phone ? .pageSheet : .formSheet
         deletion.preferredContentSize = CGSize(width: 520, height: 520)
         deletion.isModalInPresentation = true
         if UIDevice.current.userInterfaceIdiom == .phone {
             WindowLightSheetHelper.configureMediumSheet(deletion.sheetPresentationController)
         }
+    }
+
+    @objc(presentFromController:) static func present(from controller: UIViewController) {
+        let deletion = AccountDeletionController()
+        configurePresentation(for: deletion)
         controller.present(deletion, animated: true)
     }
 

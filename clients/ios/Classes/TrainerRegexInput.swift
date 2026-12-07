@@ -489,10 +489,14 @@ struct TrainerRegexInput: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(pattern)
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundColor(Color(red: 0.353, green: 0.312, blue: 0.812))
+                        .foregroundColor(
+                            WindowLightSheetPalette.isDark
+                                ? Color(red: 0.72, green: 0.67, blue: 1.0)
+                                : Color(red: 0.353, green: 0.312, blue: 0.812)
+                        )
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(purpleAccent.opacity(0.1))
+                        .background(purpleAccent.opacity(WindowLightSheetPalette.isDark ? 0.22 : 0.1))
                         .cornerRadius(4)
 
                     Text(description)
@@ -503,11 +507,13 @@ struct TrainerRegexInput: View {
             }
         }
         .padding(12)
-        .background(Color(.systemBackground))
-        .cornerRadius(10)
+        // TrainerRegexInput.swift fills both grid column width and row height so the 2x2 reference cards align cleanly.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(WindowLightSheetPalette.surface)
+        .cornerRadius(WindowLightSheetMetrics.cardCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(purpleAccent.opacity(0.15), lineWidth: 1)
+            RoundedRectangle(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
+                .stroke(purpleAccent.opacity(0.18), lineWidth: 0.75)
         )
     }
 

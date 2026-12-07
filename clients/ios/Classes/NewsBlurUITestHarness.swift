@@ -200,9 +200,7 @@ final class NewsBlurUITestHarness {
             }
             if requestedScreen == "account-deletion" || requestedScreen == "account-deletion-confirm" {
                 let controller = AccountDeletionController()
-                controller.modalPresentationStyle = .formSheet
-                controller.preferredContentSize = CGSize(width: 520, height: 560)
-                controller.isModalInPresentation = true
+                AccountDeletionController.configurePresentation(for: controller)
                 controller.loadViewIfNeeded()
                 // NewsBlurUITestHarness.swift previews confirmation without contacting a real identity provider or deleting an account.
                 if requestedScreen == "account-deletion-confirm" {

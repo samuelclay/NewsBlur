@@ -915,15 +915,11 @@ enum AICreditsPalette {
         return credits.included > 0 || credits.isUsageBilling
     }
 
-    /// A sheet ready to present, sized like the Premium screen in NewsBlurAppDelegate.m.
+    /// A sheet ready to present at half height on iPhone, expanding smoothly when scrolled or showing invoices.
     @objc static func makePresentable(startingSetup: Bool) -> UIViewController {
         let controller = AICreditsViewController(startingSetup: startingSetup)
         controller.modalPresentationStyle = .pageSheet
-        if let sheet = controller.sheetPresentationController {
-            sheet.detents = [.large()]
-            sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = nil
-        }
+        WindowLightSheetHelper.configureMediumSheet(controller.sheetPresentationController)
         return controller
     }
 

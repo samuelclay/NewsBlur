@@ -538,7 +538,12 @@ final class WindowLightSheetHelper: NSObject {
 
     static func makeCloseBarButtonItem(target: Any?, action: Selector) -> UIBarButtonItem {
         let button = makeCloseButton(target: target, action: action)
-        return UIBarButtonItem(customView: button)
+        let item = UIBarButtonItem(customView: button)
+        // WindowLightSheet.swift disables the outer iOS 26 shared glass capsule so circular close buttons do not render a double ring.
+        if #available(iOS 26.0, *) {
+            item.hidesSharedBackground = true
+        }
+        return item
     }
 
     /// Creates a continuous sheet header matching SwiftUI's WindowLightSheetHeader (no card band).
