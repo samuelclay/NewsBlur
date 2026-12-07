@@ -14,8 +14,9 @@ The rules, each kept here:
   site, the source of the setting). A setting is its holder's own and reaches only them, so its source is the
   recipient's own user id, on a team site too (apps/team/notifications.py). A team's notification rule is a source of
   its own for each person it reaches, r<rule id> (rule_source), with the rule's "how often" as its frequency and the
-  channels it sends that person after their choices as its channels (apps/team/notify_send.py). A pair whose source
-  is anything else reaches nobody, and is dropped with what it held when it is taken (_pair_parts, _delivery), so a
+  channels it sends that person after their choices as its channels (apps/team/notify_send.py). A team channel a rule
+  posts to has a pair of its own, c<channel id>:<site>:r<rule id> (channel_recipient), whose window's stories are
+  posted to the channel in one summary (_post_channel_summary). A pair whose source is anything else reaches nobody, and is dropped with what it held when it is taken (_pair_parts, _delivery), so a
   source this release does not know never stops the run.
 - The count is every story held, kept apart from the newest HELD_KEPT hashes the summary is made from.
 - When the window ends, a held story the recipient has read is left out, by the reader's own read check of their
@@ -99,6 +100,12 @@ FLUSH_BATCH = 500
 FLUSH_KEY = "notify_flush"
 # frequency.py: what a team rule's source starts with, before the rule's id (rule_source).
 RULE_SOURCE_PREFIX = "r"
+# frequency.py: what a team channel's place as a pair's recipient starts with, before the channel's id
+# (channel_recipient). A channel's pair is c<channel id>:<site>:r<rule id>, its stories held for the rule's window or
+# the clock hour and posted in one summary (apps/team/notify_send.py); its "channel" in a run's finished set is
+# CHANNEL_POST.
+CHANNEL_PREFIX = "c"
+CHANNEL_POST = "post"
 
 # frequency.py: a story either opens a quiet window, to be sent at once (0), or is held in the open one (1). A pair
 # waiting for its summary holds whatever arrives until its summary is sent, so nothing slips between a window's end
@@ -345,18 +352,31 @@ def rule_source(rule_id):
     return "%s%s" % (RULE_SOURCE_PREFIX, rule_id)
 
 
+def channel_recipient(channel_id):
+    """The recipient of a pair a team rule holds a team channel's stories in."""
+    return "%s%s" % (CHANNEL_PREFIX, channel_id)
+
+
 def _pair_parts(pair):
-    """(recipient id, site id, source) of a pair whose source is a user id, an int, or a rule's rule_source, kept as
-    it is, or None for any other pair."""
+    """(recipient, site id, source) of a pair whose source is a user id, an int, or a rule's rule_source, kept as it
+    is, the recipient a user id, or a channel_recipient, kept as it is, for a rule's source alone; None for any other
+    pair."""
     parts = pair.split(":")
-    if len(parts) != 3 or not all(part.isdigit() for part in parts[:2]):
+    if len(parts) != 3 or not parts[1].isdigit():
         return None
-    source = parts[2]
+    recipient, source = parts[0], parts[2]
+    is_rule = source.startswith(RULE_SOURCE_PREFIX) and source[len(RULE_SOURCE_PREFIX) :].isdigit()
+    if recipient.isdigit():
+        recipient = int(recipient)
+    elif not (
+        is_rule and recipient.startswith(CHANNEL_PREFIX) and recipient[len(CHANNEL_PREFIX) :].isdigit()
+    ):
+        return None
     if source.isdigit():
         source = int(source)
-    elif not (source.startswith(RULE_SOURCE_PREFIX) and source[len(RULE_SOURCE_PREFIX) :].isdigit()):
+    elif not is_rule:
         return None
-    return int(parts[0]), int(parts[1]), source
+    return recipient, int(parts[1]), source
 
 
 def window_key(pair):
@@ -420,6 +440,10 @@ def _flush_pair(r, pair):
         return False
     token, hashes, count, done = taken
     parts = _pair_parts(pair)
+    if parts and isinstance(parts[0], str):
+        sent, length = _post_channel_summary(r, pair, token, parts, hashes, count, done)
+        finish_pair(r, pair, token, sent, length)
+        return True
     # frequency.py: a pair of a source this release does not send for is dropped with what it held.
     delivery = _delivery(*parts) if parts else None
     sent = False
@@ -479,6 +503,36 @@ def _delivery(recipient_id, feed_id, source):
     if not holding:
         return None
     return setting, sending_subscription(holding, recipient), recipient, None
+
+
+def _post_channel_summary(r, pair, token, parts, hashes, count, done):
+    """A team channel's pair: one summary of the stories its window held, queued as a post to the channel
+    (apps/team/channel_posts.py queue_summary_post), which leaves out any of them already posted there. Nothing is
+    queued for a window that held nothing, or once the rule no longer posts the site's stories to the channel or the
+    team has lapsed (apps/team/notify_send.py channel_delivery): what was held is dropped. A run that took the pair
+    over from one that died after queueing it queues nothing again. Returns (whether a summary was queued, the rule's
+    window, for the next one)."""
+    recipient, feed_id, source = parts
+    channel_id = int(recipient[len(CHANNEL_PREFIX) :])
+    rule_id = int(source[len(RULE_SOURCE_PREFIX) :])
+    # frequency.py: apps/team/notify_send.py imports this module.
+    from apps.team.channel_posts import queue_summary_post
+    from apps.team.notify_send import channel_delivery
+
+    length = channel_delivery(channel_id, feed_id, rule_id)
+    if length is None or not hashes:
+        return False, 0
+    if CHANNEL_POST in done:
+        return True, length
+    queue_summary_post(channel_id, rule_id, feed_id, hashes, count)
+    r.register_script(RECORD_DONE_SCRIPT)(
+        keys=[lease_key(pair), done_key(pair)], args=[token, CHANNEL_POST, 2 * LEASE_SECONDS]
+    )
+    logging.info(
+        " ---> ~FCHeld team channel posts: ~SB%s~SN of site %s queued as a summary to channel %s"
+        % (count, feed_id, channel_id)
+    )
+    return True, length
 
 
 def _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team_source):

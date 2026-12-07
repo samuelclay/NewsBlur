@@ -1,8 +1,9 @@
 """What a team's Slack channel is posted, and how Slack's answer is read (apps/team/channel_posts.py deliver, task
 PostToTeamChannel, for a channel of kind slack).
 
-Three posts are made here: a story a rule sends (story_message), a test someone on the team asks for, and the line a
-channel gets once it is picked (EVENT_CONNECTED). Each goes out with chat.postMessage, as the NewsBlur bot, through
+Four posts are made here: a story a rule sends (story_message), a summary of what a rule's window held
+(summary_message), a test someone on the team asks for, and the line a channel gets once it is picked
+(EVENT_CONNECTED). Each goes out with chat.postMessage, as the NewsBlur bot, through
 apps/team/slack_api.py call, which opens the workspace's token. Every string from a story or a site is escaped for
 Slack's mrkdwn (&, < and >), so none of them can make a link or a mention; the story's own link and the "Open in
 NewsBlur" button are the post's only links.
@@ -20,7 +21,7 @@ import uuid
 import redis
 from django.conf import settings
 from django.utils.text import slugify
-from django.utils.translation import gettext
+from django.utils.translation import gettext, ngettext
 from sentry_sdk import capture_message
 
 from apps.profile.models import Profile
@@ -63,6 +64,8 @@ REASON_CHARACTERS = 300
 URL_CHARACTERS = 2000
 OPEN_ACTION_ID = "nb_open"
 STORY_BLOCK_ID = "nb:story:%s"
+# slack_posts.py: the most stories a summary lists, newest first, so it stays short in a channel.
+SUMMARY_STORIES = 10
 # slack_posts.py: releases a channel's turn only when this try still holds it.
 RELEASE_TURN = (
     "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end"
@@ -152,6 +155,51 @@ def story_message(team, rule_id, story, focus_reason=None, owner_profile=None):
     )
     text = "%s: %s" % (site, title) if site else title
     return {"text": mrkdwn(text), "blocks": blocks}
+
+
+def summary_message(team, rule_id, feed_id, stories, count):
+    """A summary of the stories a rule's window held, as Slack's blocks, in the team owner's language: how many in all,
+    the newest SUMMARY_STORIES of them each a link to the story, a line with the site and the rule's folder, and the
+    "Open in NewsBlur" button to the site in NewsBlur."""
+    rule = TeamNotificationRule.objects.filter(pk=rule_id, team_id=team.pk).first()
+    feed = Feed.objects.filter(pk=feed_id).first()
+    folder = None
+    if rule and rule.team_folder_id:
+        path = TeamFolderTree(team).path(rule.team_folder_id)
+        folder = path[-1] if path else None
+    site = (feed.feed_title if feed else "") or ""
+    owner_profile = Profile.objects.filter(user_id=team.owner_id).first()
+    with account_translation(owner_profile) if owner_profile else _nothing():
+        heading = ngettext(
+            "%(count)s new story from %(site)s", "%(count)s new stories from %(site)s", count
+        ) % {"count": count, "site": site[:NAME_CHARACTERS]}
+        untitled = gettext("Untitled story")
+        open_label = gettext("Open in NewsBlur")
+    lines = ["*%s*" % mrkdwn(heading)]
+    for story in stories[:SUMMARY_STORIES]:
+        title = (html.unescape(story.story_title or "").strip() or untitled)[:TITLE_CHARACTERS]
+        link = _link(story.story_permalink)
+        lines.append("• <%s|%s>" % (link, mrkdwn(title)) if link else "• %s" % mrkdwn(title))
+    blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}}]
+    parts = [part[:NAME_CHARACTERS] for part in (site, folder or "") if part]
+    if parts:
+        blocks.append(
+            {"type": "context", "elements": [{"type": "mrkdwn", "text": mrkdwn(" · ".join(parts))}]}
+        )
+    blocks.append(
+        {
+            "type": "actions",
+            "elements": [
+                {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": open_label},
+                    "url": "https://%s/site/%s/%s" % (_domain(), feed_id, slugify(site) or "site"),
+                    "action_id": OPEN_ACTION_ID,
+                }
+            ],
+        }
+    )
+    return {"text": mrkdwn(heading), "blocks": blocks}
 
 
 def post(channel, body):

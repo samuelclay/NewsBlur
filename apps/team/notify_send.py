@@ -37,8 +37,26 @@ Then each story, newest first:
   notifications make, so a channel either of them already sent the story on is not sent it again. The claimed
   channels are sent, then marked sent for everyone in one more round trip, so neither sends it there afterwards, and
   what the senders recorded on devices is written in one write.
-- A rule's slot that sent nobody anything at once, and a person's hour that sent them nothing on phone or browser,
-  are given back.
+- A rule's slot that sent nobody anything at once and posted to no channel at once, and a person's hour that sent
+  them nothing on phone or browser, are given back.
+
+A rule's team channels (RuleEntry.channel_ids) get what passes its trigger under the team's training, whoever the
+rule reaches: nobody's own training, choices, devices or limits change it. For each story, once a fetch, only when one
+of the site's rules posts to a channel (post_to_channels), with no query:
+- Each channel is decided once for the story, whichever and however many of its rules the story meets.
+- The rule's hour (source_hourly_limit), shared with what it sends people: a slot is taken for each rule the people's
+  step did not try, in one round trip. A channel whose rules are all past their hour has the story held until the
+  hour ends, in its pair c<channel id>:<site>:r<rule id> (frequency.py channel_recipient).
+- "How often": a rule sent Immediately posts the story at once; otherwise the rule with the shortest window holds it in
+  the channel's pair, or posts it at once when it opens a quiet window, as for a person (frequency.py hold_stories, one
+  round trip). When the window ends, the pair's stories are posted in one summary (frequency.py
+  _post_channel_summary).
+- The team's channel limits: a channel is posted at most channel_fetch_limit stories of the site at once a fetch, and
+  channel_hourly_limit stories at once in a clock hour (budget.py, the channel as its source, one round trip). A story
+  past either is held until the hour ends in the channel's pair and comes in its summary.
+- Each story posted at once is queued once for each channel (apps/team/channel_posts.py queue_story_post), with why
+  the team's training put it in Focus for a Focus rule (focus_why), worded in the team owner's language. The task
+  claims it and refuses a paused or removed channel, an unlinked rule or a lapsed team.
 
 So the queries are the same whatever the team's size; what grows with the people sent to is the sending itself: each
 push, a browser's message to its open pages, the per destination count of a team's pushes (budget.py
@@ -49,6 +67,7 @@ import datetime
 import html
 
 from django.contrib.auth.models import User
+from django.utils.translation import gettext
 from mongoengine.queryset.visitor import Q
 
 from apps.notifications import budget, frequency
@@ -64,6 +83,7 @@ from apps.team.notifications import sending_subscription
 from apps.team.notify_feedlist import entry_state, types_of
 from apps.team.notify_rules import rule_entries, team_limits
 from utils import log as logging
+from utils.languages import account_translation
 
 # notify_send.py: how recently someone must have been seen to be sent anything, as for every notification
 # (apps/notifications/models.py push_feed_notifications).
@@ -71,6 +91,9 @@ SEEN_WITHIN = datetime.timedelta(days=90)
 # notify_send.py: the notification types a teammate's hour counts (budget.py); email has its own daily limit.
 HOURLY_TYPES = ("ios", "android", "web")
 TYPE_FIELDS = {"email": "is_email", "web": "is_web", "ios": "is_ios", "android": "is_android"}
+# notify_send.py: a team channel's place in a rule's pair, standing where frequency.py takes a person's setting: the
+# channel as the pair's recipient (frequency.py channel_recipient), the site and the rule's "how often".
+ChannelHolder = collections.namedtuple("ChannelHolder", ["user_id", "feed_id", "frequency"])
 
 
 def send_team_rules(feed, stories, markers, force=False):
@@ -132,6 +155,10 @@ class TeamNotificationPlan:
         self.sources = {
             entry.rule_id: budget.team_source(team.pk, "rule", entry.rule_id) for entry in entries
         }
+        # notify_send.py: the rules posting to team channels, and how many stories of this site each channel was
+        # posted at once in this fetch, all its rules together.
+        self.channel_entries = [entry for entry in entries if entry.channel_ids]
+        self.channel_fetched = collections.Counter()
 
     def recipient_ids(self):
         return {user_id for entry in self.entries for user_id in entry.recipient_ids}
@@ -142,17 +169,28 @@ class TeamNotificationPlan:
 
     def send(self, usersub, people, batch, fetched, force):
         """Send each story as the module docstring says, scored first. Returns how many people were handed one."""
-        scores = team_scores(self.holder, self.feed, self.stories, trained=usersub.is_trained)
+        # notify_send.py: why each Focus story is in Focus, read from its score, only for a team with a Focus rule
+        # posting to a channel.
+        reasons = (
+            {}
+            if any(entry.trigger == TeamNotificationRule.TRIGGER_FOCUS for entry in self.channel_entries)
+            else None
+        )
+        scores = team_scores(
+            self.holder, self.feed, self.stories, trained=usersub.is_trained, reasons=reasons
+        )
         sent = 0
         for story in self.stories:
             score = scores[story["story_hash"]]
             story["story_content"] = html.unescape(story["story_content"])
-            sent += self.send_story(story, score, usersub, people, batch, fetched, force)
+            why = reasons.get(story["story_hash"]) if reasons else None
+            sent += self.send_story(story, score, usersub, people, batch, fetched, force, why)
         return sent
 
-    def send_story(self, story, score, usersub, people, batch, fetched, force):
+    def send_story(self, story, score, usersub, people, batch, fetched, force, why=None):
         reaching = self.reaching(score, people, fetched)
-        if not reaching:
+        posting = [entry for entry in self.channel_entries if meets(entry.trigger, score)]
+        if not reaching and not posting:
             return 0
         hour_end = budget.hour_start() + budget.HOUR_SECONDS
         # notify_send.py: {user_id: {notification type: {rule ids sending it now}}}.
@@ -163,24 +201,31 @@ class TeamNotificationPlan:
                 for user_id, types in sends.items():
                     for kind in types:
                         now[user_id][kind].add(entry.rule_id)
-        else:
+        elif reaching:
             rule_slots = self.hold_or_send(story, reaching, now, hour_end)
-        teammate_slots = {} if force else self.count_hours(story, now, hour_end)
+        teammate_slots = {} if force or not reaching else self.count_hours(story, now, hour_end)
 
-        channels = {user_id: sorted(by_kind) for user_id, by_kind in now.items() if by_kind}
-        claimed = MUserClassifierNotification.claim_story_for_people(
-            story["story_hash"], channels, force=force
-        )
         sent = 0
-        for user_id, kinds in claimed.items():
-            if kinds and self.send_now(story, usersub, people[user_id], kinds, now[user_id], batch):
-                sent += 1
-        MUserClassifierNotification.mark_story_sent_for_people(story["story_hash"], claimed)
-        batch.write_stamps()
+        claimed = {}
+        if reaching:
+            channels = {user_id: sorted(by_kind) for user_id, by_kind in now.items() if by_kind}
+            claimed = MUserClassifierNotification.claim_story_for_people(
+                story["story_hash"], channels, force=force
+            )
+            for user_id, kinds in claimed.items():
+                if kinds and self.send_now(story, usersub, people[user_id], kinds, now[user_id], batch):
+                    sent += 1
+            MUserClassifierNotification.mark_story_sent_for_people(story["story_hash"], claimed)
+            batch.write_stamps()
 
         sending_rules = {
             rule_id for user_id, kinds in claimed.items() for kind in kinds for rule_id in now[user_id][kind]
         }
+        if posting:
+            tried = {entry.rule_id for entry, _ in reaching}
+            sending_rules |= self.post_to_channels(
+                story, score, posting, rule_slots, tried, hour_end, force, why
+            )
         budget.give_back_story_slots(
             [
                 (self.sources[rule_id], hour)
@@ -274,6 +319,119 @@ class TeamNotificationPlan:
             frequency.hold_stories(hour_holds=hour_holds, until=hour_end)
         return teammate_slots
 
+    def post_to_channels(self, story, score, posting, rule_slots, tried, hour_end, force, why):
+        """Post the story once to each channel of the rules of `posting` whose trigger it meets, or hold it for the
+        channel, as the module docstring's channel steps say. rule_slots ({rule_id: hour}) holds the rule slots the
+        people's step took, of the rules in tried, and gets those taken here. Returns the ids of the rules that posted
+        it at once."""
+        # notify_send.py: {channel_id: the rules naming it that the story meets, by rule id}, so each channel is
+        # decided once for the story however many rules name it.
+        naming = collections.defaultdict(list)
+        for entry in posting:
+            for channel_id in entry.channel_ids:
+                naming[channel_id].append(entry)
+        if force:
+            at_once = {channel_id: entries[0] for channel_id, entries in naming.items()}
+        else:
+            untried = [entry for entry in posting if entry.rule_id not in tried]
+            taken = budget.take_story_slots(
+                [(self.sources[entry.rule_id], self.limits["source_hourly_limit"]) for entry in untried]
+            )
+            rule_slots.update(
+                {entry.rule_id: hour for entry, hour in zip(untried, taken) if hour is not None}
+            )
+            at_once = self.channel_limits(
+                story, self.channel_windows(story, naming, rule_slots, hour_end), hour_end
+            )
+        # notify_send.py: channel_posts.py imports the team's channel modules, so it loads when a story is posted.
+        from apps.team.channel_posts import queue_story_post
+
+        for channel_id, entry in sorted(at_once.items()):
+            focus_reason = (
+                self.focus_sentence(why)
+                if why and entry.trigger == TeamNotificationRule.TRIGGER_FOCUS
+                else None
+            )
+            queue_story_post(
+                channel_id, entry.rule_id, story["story_hash"], score=score, focus_reason=focus_reason
+            )
+        return {entry.rule_id for entry in at_once.values()}
+
+    def channel_windows(self, story, naming, rule_slots, hour_end):
+        """{channel_id: the rule entry it is posted at once by} of the channels the story goes to now by their rules'
+        "how often". A channel is decided by one of its rules with room in its hour: one sent Immediately, or else the
+        one with the shortest window, which holds the story in the channel's pair for it unless the story opens a quiet
+        window (frequency.py hold_stories). A channel all of whose rules are past their hour has the story held until
+        the hour ends, under its first rule."""
+        at_once = {}
+        window_holds, deciding, hour_holds = [], [], []
+        for channel_id, entries in sorted(naming.items()):
+            with_room = [entry for entry in entries if entry.rule_id in rule_slots]
+            if not with_room:
+                hour_holds.append(self.channel_hold(channel_id, entries[0], story))
+                continue
+            entry = min(with_room, key=lambda entry: (rule_window(entry), entry.rule_id))
+            if not rule_window(entry):
+                at_once[channel_id] = entry
+                continue
+            window_holds.append(self.channel_hold(channel_id, entry, story))
+            deciding.append((channel_id, entry))
+        held = frequency.hold_stories(window_holds, hour_holds, until=hour_end)
+        for (channel_id, entry), is_held in zip(deciding, held):
+            if not is_held:
+                at_once[channel_id] = entry
+        return at_once
+
+    def channel_limits(self, story, at_once, hour_end):
+        """Of the channels at_once posts the story to now, those within the team's channel limits: under
+        channel_fetch_limit stories of this site this fetch, and with room in the channel's clock hour
+        (channel_hourly_limit, budget.py, the channel as its source). One past either is held until the hour ends in its
+        pair under the rule that decided it, and comes in that pair's summary. Returns {channel_id: entry} of those
+        posted at once, each counted once."""
+        within = sorted(
+            channel_id
+            for channel_id in at_once
+            if self.channel_fetched[channel_id] < self.limits["channel_fetch_limit"]
+        )
+        taken = budget.take_story_slots(
+            [(self.channel_source(channel_id), self.limits["channel_hourly_limit"]) for channel_id in within]
+        )
+        posted = {
+            channel_id: at_once[channel_id] for channel_id, hour in zip(within, taken) if hour is not None
+        }
+        past = [
+            self.channel_hold(channel_id, entry, story)
+            for channel_id, entry in sorted(at_once.items())
+            if channel_id not in posted
+        ]
+        if past:
+            frequency.hold_stories(hour_holds=past, until=hour_end)
+        for channel_id in posted:
+            self.channel_fetched[channel_id] += 1
+        return posted
+
+    def channel_hold(self, channel_id, entry, story):
+        """(the channel's place in a rule's pair, the story, the rule's source) as frequency.py holds a story."""
+        holder = ChannelHolder(
+            frequency.channel_recipient(channel_id), self.feed.pk, NotificationFrequency[entry.frequency]
+        )
+        return holder, story, frequency.rule_source(entry.rule_id)
+
+    def channel_source(self, channel_id):
+        return budget.team_source(self.team.pk, "channel", channel_id)
+
+    def focus_sentence(self, why):
+        """Why the team's training put a story in Focus (focus_why), worded in the team owner's language."""
+        kind, what = why
+        with account_translation(self.team.owner.profile):
+            if kind == "title":
+                return gettext("“%(phrase)s” in the title") % {"phrase": what}
+            if kind == "author":
+                return gettext("the author %(author)s") % {"author": what}
+            if kind == "tag":
+                return gettext("the tag %(tag)s") % {"tag": what}
+            return gettext("the site %(site)s") % {"site": what}
+
     def send_now(self, story, usersub, user, kinds, by_kind, batch):
         """Send a story on the channels claimed for the person, on the team's subscription read as theirs. Returns
         whether any channel handed it over."""
@@ -316,20 +474,20 @@ def team_holder(team):
     return team.state_user if team.state_user_id else team.owner
 
 
-def team_scores(holder, feed, stories, trained=True):
+def team_scores(holder, feed, stories, trained=True, reasons=None):
     """{story_hash: score} of the stories under the team's training, as the team's story list scores the site
     (apps/reader/views.py load_single_feed with apps/team/accounts.py TeamAccounts.classifier_contexts): the holder's
     training on the site, read only when the team's subscription to it is trained, as the story list reads it, and on
     the team's folders, and the team's AI filters whose verdicts are cached, never the holder's own folders or global
-    training."""
+    training. reasons, a dict, is filled with focus_why of each story in Focus."""
     # notify_send.py: apps.analyzer.models imports apps.reader, so it is imported only here.
     from apps.analyzer.models import ClassifierContext
 
     context = ClassifierContext(holder, feed_id=feed.pk if trained else None, team_folder_paths=[])
-    return scores_under(holder, context, stories, [feed.pk], feed=feed)
+    return scores_under(holder, context, stories, [feed.pk], feed=feed, reasons=reasons)
 
 
-def scores_under(holder, context, stories, feed_ids, feed=None):
+def scores_under(holder, context, stories, feed_ids, feed=None, reasons=None):
     """{story_hash: score} of stories of the sites feed_ids under the team's training in context, a ClassifierContext
     of the holder's built with team_folder_paths: its classifiers, and the team's AI filters' verdicts the fetch
     already cached, never a new AI call. feed is the one site the stories are all of, as the story list scores one
@@ -347,12 +505,78 @@ def scores_under(holder, context, stories, feed_ids, feed=None):
         include_global=False,
         sent_folder_paths=context.sent_folder_paths,
     )
-    return {
-        story["story_hash"]: UserSubscription.score_story(
-            context.intelligence(story, prompt_score=prompts["scores"].get(story["story_hash"], 0), feed=feed)
+    scores = {}
+    for story in stories:
+        intelligence = context.intelligence(
+            story, prompt_score=prompts["scores"].get(story["story_hash"], 0), feed=feed
         )
-        for story in stories
-    }
+        scores[story["story_hash"]] = UserSubscription.score_story(intelligence)
+        if reasons is not None and scores[story["story_hash"]] > 0:
+            reasons[story["story_hash"]] = focus_why(context, story, intelligence, feed)
+    return scores
+
+
+def focus_why(context, story, intelligence, feed):
+    """(kind, what) of why the team's training put a story in Focus, read from the classifier scores its score was
+    made of (intelligence): a liked phrase in its title ("title"), its author ("author"), a liked tag of its ("tag"),
+    or, with no classifier liking or disliking it, its liked site ("site"). The phrase and the tag are the liked ones,
+    among the classifiers the score was made with (context), that the score's own match finds in the story; no query
+    is made. None when the score was made only by a kind no phrase can name: a pattern, its text, its link or an AI
+    classifier."""
+    # notify_send.py: apps.analyzer.models imports apps.reader, so it is imported only here.
+    from apps.analyzer.models import (
+        classifier_matches_story_feed,
+        classifier_title_matches,
+    )
+
+    def liked(classifiers):
+        return [
+            classifier
+            for classifier in classifiers
+            if classifier.score > 0
+            and classifier_matches_story_feed(classifier, story["story_feed_id"], context.folder_feed_ids)
+        ]
+
+    if intelligence.get("title", 0) > 0:
+        for classifier in liked(context.titles):
+            if not getattr(classifier, "is_regex", False) and classifier_title_matches(
+                story.get("story_title", ""), classifier.title
+            ):
+                return "title", classifier.title
+    if (intelligence.get("author", 0) > 0 or intelligence.get("author_regex", 0) > 0) and story.get(
+        "story_authors"
+    ):
+        return "author", story["story_authors"]
+    if intelligence.get("tags", 0) > 0:
+        for classifier in liked(context.tags):
+            if classifier.tag in (story.get("story_tags") or []):
+                return "tag", classifier.tag
+    classified = [score for kind, score in intelligence.items() if kind != "feed" and score]
+    if not classified and intelligence.get("feed", 0) > 0 and feed is not None:
+        return "site", feed.feed_title
+    return None
+
+
+def rule_window(entry):
+    """How long a window of the rule's "how often" lasts: 0 for Immediately."""
+    return frequency.WINDOW_SECONDS.get(NotificationFrequency[entry.frequency], 0)
+
+
+def channel_delivery(channel_id, feed_id, rule_id):
+    """The window of the rule a team channel's held stories of a site are posted for when it ends (frequency.py
+    _post_channel_summary), the rule read as it is now: 0 for Immediately, or None when the rule is gone, its team has
+    lapsed, or it no longer covers the site or posts to the channel. Then frequency.py drops what was held. A paused
+    channel is left to the post task, which refuses it (apps/team/channel_posts.py)."""
+    rule = TeamNotificationRule.objects.select_related("team").filter(pk=rule_id).first()
+    if not rule or rule.team.status != Team.STATUS_ACTIVE or not rule.team.owner_id:
+        return None
+    entry = next(
+        (entry for entry in rule_entries(rule.team, [feed_id]).get(feed_id, []) if entry.rule_id == rule_id),
+        None,
+    )
+    if not entry or channel_id not in entry.channel_ids:
+        return None
+    return rule_window(entry)
 
 
 def rule_setting(feed_id, entry, user_id, types=()):

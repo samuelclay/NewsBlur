@@ -8,7 +8,8 @@ The rule map, {feed_id: [RuleEntry, ...]}, holds every site a rule covers now, w
   above it with one; Off as the nearest rule quiets its chain, and a site in two folders keeps the rule of each chain;
 - a rule reaches only teammates holding a seat who see the folder it reached the site through (for a site's rule, any
   team folder that holds the site), and of them its audience: everyone, the folder's assignees, or its chosen people.
-An Off rule gives no entry, nor does a rule that reaches nobody. Choices are given for optional rules alone.
+An Off rule gives no entry, nor does a rule that reaches nobody and posts to no team channel: a rule's channels are
+posted whoever it reaches (apps/team/notify_send.py). Choices are given for optional rules alone.
 
 Redis (REDIS_STORY_HASH_POOL), each with a time to live:
 - team:nmap:v1:<team>:<folders_version>:<notifications_version>, a hash of each covered site's entries as JSON and
@@ -42,6 +43,7 @@ from apps.team.models import (
     Team,
     TeamNotificationChoice,
     TeamNotificationRule,
+    TeamNotificationRuleChannel,
     TeamNotificationRulePerson,
 )
 from utils import log as logging
@@ -60,8 +62,9 @@ DUPLICATE_KEY = 11000
 # notify_rules.py: one rule on one site, in the order design 2 gives (section 2): the rule, the place it sits on,
 # ["folder", folder_id] or ["site", feed_id], its trigger, channels, whether it is required, its NotificationFrequency
 # name, the teammates it reaches for the site, the team channels it posts to, and {user_id: [off, phone_off,
-# browser_off, email_off]} of those teammates' choices on an optional rule. Team channels have no table yet, so
-# channel_ids is always empty.
+# browser_off, email_off]} of those teammates' choices on an optional rule. channel_ids are the channels it is linked
+# to (TeamNotificationRuleChannel), of any status, by id: a paused one is refused by the post task
+# (apps/team/channel_posts.py), since pausing changes no version of the map.
 RuleEntry = collections.namedtuple(
     "RuleEntry",
     [
@@ -139,8 +142,8 @@ def rule_entries(team, feed_ids):
 
 def build_rule_map(team):
     """The team's rule map read from the database, in the same queries whatever the team's size: its rules, and for a
-    team with any, its folders and their people (two, TeamFolderTree), their sites, its seats, the rules' chosen people
-    and the choices on its optional rules."""
+    team with any, its folders and their people (two, TeamFolderTree), their sites, its seats, the rules' chosen people,
+    the choices on its optional rules and the rules' channels."""
     rules = list(
         TeamNotificationRule.objects.filter(team_id=team.pk).values(
             "id",
@@ -170,6 +173,13 @@ def build_rule_map(team):
         rule__team_id=team.pk, rule__required=False
     ).values_list("rule_id", "user_id", "off", "phone_off", "browser_off", "email_off"):
         choices[rule_id][user_id] = [off, phone_off, browser_off, email_off]
+    channels_of = collections.defaultdict(list)
+    for rule_id, channel_id in (
+        TeamNotificationRuleChannel.objects.filter(rule__team_id=team.pk)
+        .order_by("channel_id")
+        .values_list("rule_id", "channel_id")
+    ):
+        channels_of[rule_id].append(channel_id)
 
     folder_rules = {rule["team_folder_id"]: rule for rule in rules if rule["team_folder_id"]}
     site_rules = {rule["feed_id"]: rule for rule in rules if rule["feed_id"]}
@@ -227,7 +237,7 @@ def build_rule_map(team):
             if rule["trigger"] == TeamNotificationRule.TRIGGER_OFF:
                 continue
             recipient_ids = sorted(reached(rule, through))
-            if not recipient_ids:
+            if not recipient_ids and not channels_of[rule_id]:
                 continue
             place = (
                 ["folder", rule["team_folder_id"]] if rule["team_folder_id"] else ["site", rule["feed_id"]]
@@ -243,7 +253,7 @@ def build_rule_map(team):
                     rule["required"],
                     rule["frequency"],
                     recipient_ids,
-                    [],
+                    channels_of[rule_id],
                     {
                         user_id: choice
                         for user_id, choice in choices[rule_id].items()

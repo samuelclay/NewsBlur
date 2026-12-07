@@ -15,8 +15,10 @@ from django.contrib.auth.models import User
 from django.db.models import Case, DateTimeField, Value, When
 
 from apps.team.models import (
+    TeamChannel,
     TeamNotificationChoice,
     TeamNotificationRule,
+    TeamNotificationRuleChannel,
     TeamNotificationRulePerson,
 )
 
@@ -54,12 +56,20 @@ def has_had_rules(team):
 
 def rule_records(rules):
     """The rules of `rules` (a TeamNotificationRule queryset), oldest first, each as a record a JSONField keeps: its
-    columns, dates as ISO text, with "people", its chosen teammates, and "choices", every teammate's choice on it.
-    Three queries however many rules, one when there are none."""
+    columns, dates as ISO text, with "people", its chosen teammates, "choices", every teammate's choice on it, and
+    "channels", the ids of the team channels it posts to. Four queries however many rules, one when there are none.
+    A record kept before channels has no "channels", which reads as none."""
     rows = list(rules.order_by("pk").values(*RULE_FIELDS))
     if not rows:
         return []
     rule_ids = [row["id"] for row in rows]
+    channels = defaultdict(list)
+    for rule_id, channel_id in (
+        TeamNotificationRuleChannel.objects.filter(rule_id__in=rule_ids)
+        .order_by("channel_id")
+        .values_list("rule_id", "channel_id")
+    ):
+        channels[rule_id].append(channel_id)
     people = defaultdict(list)
     for row in (
         TeamNotificationRulePerson.objects.filter(rule_id__in=rule_ids)
@@ -74,13 +84,19 @@ def rule_records(rules):
         .values("rule_id", *CHOICE_FIELDS, *CHOICE_DATES)
     ):
         choices[row.pop("rule_id")].append(_jsonable(row))
-    return [dict(_jsonable(row), people=people[row["id"]], choices=choices[row["id"]]) for row in rows]
+    return [
+        dict(
+            _jsonable(row), people=people[row["id"]], choices=choices[row["id"]], channels=channels[row["id"]]
+        )
+        for row in rows
+    ]
 
 
 def remake_rule(team_id, record, existing_user_ids):
     """The rule `record` keeps (rule_records) made again on its place with its id, its columns and dates, its chosen
-    teammates and every teammate's choice on it. A column naming an account not in existing_user_ids is left empty,
-    and that account's people row and choice are left out. The caller calls rules_changed."""
+    teammates, every teammate's choice on it and its links to the team's channels. A column naming an account not in
+    existing_user_ids is left empty, and that account's people row and choice are left out, as is the link to a
+    channel removed since. The caller calls rules_changed."""
     rule = TeamNotificationRule.objects.create(
         pk=record["id"],
         team_id=team_id,
@@ -132,6 +148,16 @@ def remake_rule(team_id, record, existing_user_ids):
                 output_field=DateTimeField(),
             )
         )
+    if record.get("channels"):
+        standing = TeamChannel.objects.filter(team_id=team_id, pk__in=record["channels"]).values_list(
+            "pk", flat=True
+        )
+        TeamNotificationRuleChannel.objects.bulk_create(
+            [
+                TeamNotificationRuleChannel(rule_id=rule.pk, channel_id=channel_id)
+                for channel_id in sorted(standing)
+            ]
+        )
     return rule
 
 
@@ -151,9 +177,15 @@ def same_but_place(record, other):
     """Whether two records of a rule (rule_records) differ in nothing but the folder it sits on: its columns, its
     chosen teammates and every choice on it. A save, a change of its teammates or a teammate's choice since makes them
     differ, and a merge's move of the rule does not, since the move changes no column but its folder."""
-    return {key: value for key, value in record.items() if key != "team_folder_id"} == {
-        key: value for key, value in other.items() if key != "team_folder_id"
-    }
+
+    def compared(kept):
+        # notify_places.py: a record kept before channels has no "channels", the same as none.
+        return dict(
+            {key: value for key, value in kept.items() if key != "team_folder_id"},
+            channels=kept.get("channels", []),
+        )
+
+    return compared(record) == compared(other)
 
 
 def _jsonable(row):

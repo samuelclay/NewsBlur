@@ -1,10 +1,13 @@
 """Posting to a team's channels (apps/team/models.py TeamChannel): a story a rule sends, or a test someone on the team
 asks for, as one try of task PostToTeamChannel (apps/notifications/tasks.py), which queues its own next try.
 
-The send path calls queue_story_post(channel_id, rule_id, story_hash) once for each story, rule and channel. When the
-task runs it reads the channel, its team and the rule's link to it again, so a post queued for a channel since removed,
-paused or unlinked, or for a team whose plan has since ended, sends nothing. A story takes the claim
-team_channel_post:<channel>:<story> first, so two rules naming the story, or a task run twice, post it once; an accepted
+The send path (apps/team/notify_send.py) calls queue_story_post(channel_id, rule_id, story_hash) once for each story and
+channel, and the summaries' task (apps/notifications/frequency.py) queue_summary_post once for each window a rule held
+stories of a site for a channel. When the task runs it reads the channel, its team and the rule's link to it again, so
+a post queued for a channel since removed, paused or unlinked, or for a team whose plan has since ended, sends nothing.
+A story takes the claim team_channel_post:<channel>:<story> first, and a summary team_channel_post:<channel>:summary:
+<its window's digest>, so two rules naming the story, or a task run twice, post it once; a summary leaves out a story
+whose own post holds its claim or mark, and lists only the stories its window held; an accepted
 post turns the claim into a mark kept as long as step 10's (apps/notifications/frequency.py SENT_MARK_SECONDS), and a
 post given up drops it.
 
@@ -75,6 +78,13 @@ from utils.url_safety import public_session
 
 EVENT_STORY = "story"
 EVENT_TEST = "test"
+# channel_posts.py: the stories a rule's window held for the channel, posted as one (queue_summary_post). Like a story,
+# it is claimed, counts a failure, may pause the channel and is tried again.
+EVENT_SUMMARY = "summary"
+POSTED_STORIES = (EVENT_STORY, EVENT_SUMMARY)
+# channel_posts.py: the most stories a summary lists, newest first: a webhook's are its held ones
+# (apps/notifications/frequency.py HELD_KEPT), a Slack channel's fewer (apps/team/slack_posts.py).
+SUMMARY_STORIES = 20
 # channel_posts.py: the line a Slack channel gets once it is picked (apps/team/slack_edits.py pick_channel), which,
 # like a test, is never tried again and never counts as a failure.
 EVENT_CONNECTED = "connected"
@@ -141,14 +151,37 @@ CHANNEL_BROKEN = "channel_broken"
 CHANNEL_TEST_SENT = "channel_test_sent"
 
 
-def queue_story_post(channel_id, rule_id, story_hash, score=None):
+def queue_story_post(channel_id, rule_id, story_hash, score=None, focus_reason=None):
     """Post a story a rule sends to one of the rule's channels, from a task of its own, so a slow address never holds
-    the rule's people. score is the story's score for the rule, carried in the post."""
+    the rule's people. score is the story's score for the rule, carried in the post, and focus_reason why the team's
+    training put it in Focus for a Focus rule, worded in the team owner's language (apps/team/notify_send.py).
+    """
     # channel_posts.py: apps/notifications/tasks.py loads this module when its task runs.
     from apps.notifications.tasks import PostToTeamChannel
 
-    PostToTeamChannel.delay(
+    kwargs = dict(
         channel_id=channel_id, event=EVENT_STORY, rule_id=rule_id, story_hash=story_hash, score=score
+    )
+    if focus_reason:
+        kwargs["focus_reason"] = focus_reason
+    PostToTeamChannel.delay(**kwargs)
+
+
+def queue_summary_post(channel_id, rule_id, feed_id, story_hashes, count):
+    """Post one summary of the stories of a site a rule's window held for one of its channels, newest first, count of
+    them in all (apps/notifications/frequency.py _post_channel_summary). Its claim is named by the window's stories, so
+    a run that sends the same window again posts nothing more."""
+    from apps.notifications.tasks import PostToTeamChannel
+
+    batch = "%s:%s:%s" % (rule_id, feed_id, ",".join(story_hashes))
+    PostToTeamChannel.delay(
+        channel_id=channel_id,
+        event=EVENT_SUMMARY,
+        rule_id=rule_id,
+        feed_id=feed_id,
+        story_hashes=list(story_hashes),
+        count=count,
+        summary_id=hashlib.sha1(batch.encode("utf-8")).hexdigest()[:20],
     )
 
 
@@ -184,28 +217,42 @@ def deliver(
     delivery_id=None,
     sent_at=None,
     attempt=0,
+    focus_reason=None,
+    feed_id=None,
+    story_hashes=None,
+    count=None,
+    summary_id=None,
 ):
     """One try of one post to a channel, as the module says. Returns its outcome, or NOT_POSTED with why when nothing
-    was posted: channels_unavailable, no_channel, team_inactive, paused, unlinked, claimed or no_story."""
+    was posted: channels_unavailable, no_channel, team_inactive, paused, unlinked, claimed, no_story, or for a summary
+    nothing_left, when every story it held is gone or was posted to the channel already."""
     if not channel_secrets.available():
         return NOT_POSTED % "channels_unavailable"
     channel = TeamChannel.objects.select_related("team", "workspace").filter(pk=channel_id).first()
     skipped = _skip_reason(channel, event, rule_id)
     story = None
+    stories = None
+    # channel_posts.py: what a story's or a summary's claim is named by.
+    claim = story_hash if event == EVENT_STORY else "summary:%s" % summary_id
     # channel_posts.py: a try again holds the claim its first try took, and so does a try put off while another post
     # to its Slack channel went out, which carries its first try's delivery id.
-    claim_held = event == EVENT_STORY and (attempt > 0 or delivery_id is not None)
-    if not skipped and event == EVENT_STORY:
+    claim_held = event in POSTED_STORIES and (attempt > 0 or delivery_id is not None)
+    if not skipped and event in POSTED_STORIES:
         if not claim_held:
-            if not _claim(channel_id, story_hash):
+            if not _claim(channel_id, claim):
                 return NOT_POSTED % "claimed"
             claim_held = True
-        story = MStory.objects(story_hash=story_hash).first()
-        if story is None:
-            skipped = NOT_POSTED % "no_story"
+        if event == EVENT_STORY:
+            story = MStory.objects(story_hash=story_hash).first()
+            if story is None:
+                skipped = NOT_POSTED % "no_story"
+        else:
+            stories = _summary_stories(channel_id, story_hashes or [])
+            if not stories:
+                skipped = NOT_POSTED % "nothing_left"
     if skipped:
         if claim_held:
-            _redis().delete(_claim_key(channel_id, story_hash))
+            _redis().delete(_claim_key(channel_id, claim))
         logging.info(" ---> ~FBTeam channel ~SB%s~SN %s: %s" % (channel_id, event, skipped))
         return skipped
 
@@ -223,23 +270,36 @@ def deliver(
     )
     if sender_id is not None:
         retry["sender_id"] = sender_id
+    if focus_reason:
+        retry["focus_reason"] = focus_reason
+    if event == EVENT_SUMMARY:
+        retry.update(feed_id=feed_id, story_hashes=story_hashes, count=count, summary_id=summary_id)
+        # channel_posts.py: the window's stories in all, those already posted to the channel left out.
+        total = len(stories) + max(0, (count or 0) - len(story_hashes))
     ts, wait = None, None
     if channel.kind == TeamChannel.KIND_SLACK:
         # channel_posts.py: slack_posts.py imports this module for its outcomes, so it loads when a post needs it.
         from apps.team import slack_posts
 
-        message = slack_posts.message(channel, event, rule_id, story, sender_id, delivery_id, sent_at)
+        if event == EVENT_SUMMARY:
+            message = slack_posts.summary_message(channel.team, rule_id, feed_id, stories, total)
+        else:
+            message = slack_posts.message(
+                channel, event, rule_id, story, sender_id, delivery_id, sent_at, focus_reason=focus_reason
+            )
         outcome, ts, wait = slack_posts.post(channel, message)
         if outcome == slack_posts.BUSY:
             # channel_posts.py: another post to the channel is going out, or Slack asked it to wait: this try waits
             # its turn, counting nothing and keeping a story's claim.
-            if event == EVENT_STORY:
-                _redis().expire(_claim_key(channel_id, story_hash), CLAIM_SECONDS)
+            if event in POSTED_STORIES:
+                _redis().expire(_claim_key(channel_id, claim), CLAIM_SECONDS)
             _queue_retry(retry, wait)
             return NOT_POSTED % "waiting"
     else:
         if event == EVENT_STORY:
-            payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score)
+            payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score, focus_reason)
+        elif event == EVENT_SUMMARY:
+            payload = summary_payload(channel.team, rule_id, feed_id, stories, total, delivery_id, sent_at)
         else:
             payload = test_payload(channel.team, sender_id, delivery_id, sent_at)
         body = fit(payload)
@@ -250,55 +310,95 @@ def deliver(
     )
     paused = _record(channel, event, outcome)
 
-    if event == EVENT_STORY:
+    if event in POSTED_STORIES:
         r = _redis()
         if outcome == ACCEPTED:
             from apps.notifications.frequency import SENT_MARK_SECONDS
 
             # channel_posts.py: a Slack post's ts is kept as the mark, the seam for updating the post later.
-            r.set(_claim_key(channel_id, story_hash), ts or "sent", ex=SENT_MARK_SECONDS)
+            r.set(_claim_key(channel_id, claim), ts or "sent", ex=SENT_MARK_SECONDS)
         elif outcome in TRIED_AGAIN and not paused and attempt < len(RETRY_MINUTES):
-            r.expire(_claim_key(channel_id, story_hash), CLAIM_SECONDS)
+            r.expire(_claim_key(channel_id, claim), CLAIM_SECONDS)
             countdown = wait if outcome == RATE_LIMITED else RETRY_MINUTES[attempt] * 60
             _queue_retry(dict(retry, attempt=attempt + 1), countdown)
         else:
-            r.delete(_claim_key(channel_id, story_hash))
+            r.delete(_claim_key(channel_id, claim))
     return outcome
 
 
-def story_payload(team, rule_id, story, delivery_id, sent_at, score=None):
+def story_payload(team, rule_id, story, delivery_id, sent_at, score=None, focus_reason=None):
     """What a webhook is sent for one story a rule posts: the story's title, its site, the first EXCERPT_CHARACTERS of
-    its text, its first image, and links to it and to it in NewsBlur, with the team and the rule's place."""
-    rule = TeamNotificationRule.objects.filter(pk=rule_id, team_id=team.pk).first()
+    its text, its first image, and links to it and to it in NewsBlur, with the team and the rule's place, and for a
+    Focus rule why the team's training put it in Focus (focus_reason)."""
     feed = Feed.objects.filter(pk=story.story_feed_id).first()
-    folder = None
-    if rule and rule.team_folder_id:
-        folder = {"id": rule.team_folder_id, "path": TeamFolderTree(team).path(rule.team_folder_id)}
-    feed_title = feed.feed_title if feed else ""
     return {
         "type": EVENT_STORY,
         "delivery_id": delivery_id,
         "sent_at": sent_at,
         "team": {"id": team.pk, "name": team.name},
-        "rule": {"id": rule_id, "folder": folder, "feed_id": rule.feed_id if rule else None},
-        "story": {
-            "hash": story.story_hash,
-            "title": html.unescape(story.story_title or "").strip(),
-            "url": story.story_permalink,
-            "newsblur_url": "https://%s/site/%s/%s?story=%s"
-            % (_domain(), story.story_feed_id, slugify(feed_title), story.story_hash),
-            "site": {
-                "id": story.story_feed_id,
-                "title": feed_title,
-                "url": feed.feed_link if feed else None,
-            },
-            "authors": story.story_author_name,
-            "date": story.story_date.strftime(DATE_FORMAT) if story.story_date else None,
-            "excerpt": _excerpt(story),
-            "image_url": (story.image_urls or [None])[0],
-            "score": score,
-        },
+        "rule": _rule_place(team, rule_id),
+        "story": _story_fields(story, feed, score, focus_reason),
     }
+
+
+def summary_payload(team, rule_id, feed_id, stories, count, delivery_id, sent_at):
+    """What a webhook is sent for a summary of the stories a rule's window held: how many in all (count), the newest
+    SUMMARY_STORIES of them in the story's shape, and a link to the site in NewsBlur."""
+    feed = Feed.objects.filter(pk=feed_id).first()
+    feed_title = feed.feed_title if feed else ""
+    return {
+        "type": EVENT_SUMMARY,
+        "delivery_id": delivery_id,
+        "sent_at": sent_at,
+        "team": {"id": team.pk, "name": team.name},
+        "rule": _rule_place(team, rule_id),
+        "count": count,
+        "site": {"id": feed_id, "title": feed_title, "url": feed.feed_link if feed else None},
+        "newsblur_url": "https://%s/site/%s/%s" % (_domain(), feed_id, slugify(feed_title) or "site"),
+        "stories": [_story_fields(story, feed) for story in stories[:SUMMARY_STORIES]],
+    }
+
+
+def _rule_place(team, rule_id):
+    rule = TeamNotificationRule.objects.filter(pk=rule_id, team_id=team.pk).first()
+    folder = None
+    if rule and rule.team_folder_id:
+        folder = {"id": rule.team_folder_id, "path": TeamFolderTree(team).path(rule.team_folder_id)}
+    return {"id": rule_id, "folder": folder, "feed_id": rule.feed_id if rule else None}
+
+
+def _story_fields(story, feed, score=None, focus_reason=None):
+    """A story as a webhook's story and summary carry it."""
+    feed_title = feed.feed_title if feed else ""
+    return {
+        "hash": story.story_hash,
+        "title": html.unescape(story.story_title or "").strip(),
+        "url": story.story_permalink,
+        "newsblur_url": "https://%s/site/%s/%s?story=%s"
+        % (_domain(), story.story_feed_id, slugify(feed_title), story.story_hash),
+        "site": {
+            "id": story.story_feed_id,
+            "title": feed_title,
+            "url": feed.feed_link if feed else None,
+        },
+        "authors": story.story_author_name,
+        "date": story.story_date.strftime(DATE_FORMAT) if story.story_date else None,
+        "excerpt": _excerpt(story),
+        "image_url": (story.image_urls or [None])[0],
+        "score": score,
+        "focus_reason": focus_reason,
+    }
+
+
+def _summary_stories(channel_id, story_hashes):
+    """The stories of a summary that still exist and were not posted to the channel already, as story_hashes orders
+    them, newest first: the claims of their own posts are read in one round trip."""
+    if not story_hashes:
+        return []
+    taken = _redis().mget([_claim_key(channel_id, story_hash) for story_hash in story_hashes])
+    left = [story_hash for story_hash, held in zip(story_hashes, taken) if held is None]
+    found = {story.story_hash: story for story in MStory.objects(story_hash__in=left)}
+    return [found[story_hash] for story_hash in left if story_hash in found]
 
 
 def test_payload(team, sender_id, delivery_id, sent_at):
@@ -323,8 +423,16 @@ def test_payload(team, sender_id, delivery_id, sent_at):
 
 def fit(payload):
     """payload as compact JSON in UTF-8 of at most MAX_BODY_BYTES: a longer story has its excerpt cut, then its title,
-    then its authors, until it fits. None when it cannot fit."""
+    then its authors, until it fits; a longer summary has its stories' excerpts emptied, oldest first, then its oldest
+    stories left out, its count kept. None when it cannot fit."""
     payload = json.loads(json.dumps(payload))
+    listed = payload.get("stories")
+    for listed_story in reversed(listed or []):
+        if len(_encoded(payload)) <= MAX_BODY_BYTES:
+            break
+        listed_story["excerpt"] = ""
+    while listed and len(_encoded(payload)) > MAX_BODY_BYTES:
+        listed.pop()
     story = payload.get("story")
     for field in ("excerpt", "title", "authors"):
         while story:
@@ -394,7 +502,7 @@ def _skip_reason(channel, event, rule_id):
         channel.workspace is None or channel.workspace.status != TeamSlackWorkspace.STATUS_WORKING
     ):
         return NOT_POSTED % "slack_revoked"
-    if event == EVENT_STORY:
+    if event in POSTED_STORIES:
         if channel.status != TeamChannel.STATUS_ACTIVE:
             return NOT_POSTED % "paused"
         if not TeamNotificationRuleChannel.objects.filter(rule_id=rule_id, channel_id=channel.pk).exists():
@@ -468,7 +576,7 @@ def _record(channel, event, outcome):
     now = datetime.datetime.now()
     post = {"event": event, "outcome": outcome, "date": datetime.datetime.utcnow().strftime(DATE_FORMAT)}
     rows = TeamChannel.objects.filter(pk=channel.pk)
-    if event != EVENT_STORY or outcome in COUNTS_FOR_NOTHING:
+    if event not in POSTED_STORIES or outcome in COUNTS_FOR_NOTHING:
         fields = {"last_post": post}
         if outcome == ACCEPTED:
             fields["last_accepted_date"] = now

@@ -563,6 +563,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s set the notifications for %(place)s');
                 }
                 values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                // reader_team.js: the names of the team channels the new rule posts to (apps/team/notify_edits.py).
+                if (details.channels_added && details.channels_added.length) {
+                    message += ' ' + gettext('They also post to %(channels_added)s.');
+                    values.channels_added = NEWSBLUR.team_reorganize.list_changes(details.channels_added, document.documentElement.lang);
+                }
                 break;
             case 'notification_rule_changed':
                 // reader_team.js: changes holds [before, after] of each setting that changed, apart from required,
@@ -578,7 +583,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s changed the notifications for %(place)s to every new story');
                 } else if (trigger == 'focus') {
                     message = gettext('%(actor)s changed the notifications for %(place)s to Focus stories');
-                } else if (only(['phone', 'browser', 'email'])) {
+                } else if (only(['phone', 'browser', 'email', 'channel_ids'])) {
                     message = gettext('%(actor)s changed how the notifications for %(place)s are sent');
                 } else if (only(['audience', 'user_ids'])) {
                     message = gettext('%(actor)s changed who gets the notifications for %(place)s');
@@ -588,6 +593,15 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s changed the notifications for %(place)s');
                 }
                 values = { actor: actor, place: NEWSBLUR.ReaderTeam.notification_place(details) };
+                // reader_team.js: the names of the team channels the change added and took away, never an address.
+                if (details.channels_added && details.channels_added.length) {
+                    message += ' ' + gettext('They now also post to %(channels_added)s.');
+                    values.channels_added = NEWSBLUR.team_reorganize.list_changes(details.channels_added, document.documentElement.lang);
+                }
+                if (details.channels_removed && details.channels_removed.length) {
+                    message += ' ' + gettext('They no longer post to %(channels_removed)s.');
+                    values.channels_removed = NEWSBLUR.team_reorganize.list_changes(details.channels_removed, document.documentElement.lang);
+                }
                 break;
             case 'notification_rule_required':
                 message = gettext('%(actor)s made the notifications for %(place)s required');

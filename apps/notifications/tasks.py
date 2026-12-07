@@ -40,6 +40,11 @@ def PostToTeamChannel(
     delivery_id=None,
     sent_at=None,
     attempt=0,
+    focus_reason=None,
+    feed_id=None,
+    story_hashes=None,
+    count=None,
+    summary_id=None,
 ):
     # tasks.py: channel_posts.py imports the team's modules, so it loads when the task runs, as frequency.py does.
     from apps.team import channel_posts
@@ -54,6 +59,11 @@ def PostToTeamChannel(
         delivery_id=delivery_id,
         sent_at=sent_at,
         attempt=attempt,
+        focus_reason=focus_reason,
+        feed_id=feed_id,
+        story_hashes=story_hashes,
+        count=count,
+        summary_id=summary_id,
     )
 
 

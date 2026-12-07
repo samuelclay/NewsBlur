@@ -26,9 +26,11 @@ from apps.team.folders import TeamFolderTree, sees, team_seats
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamChannel,
     TeamMember,
     TeamNotificationChoice,
     TeamNotificationRule,
+    TeamNotificationRuleChannel,
     TeamNotificationRulePerson,
 )
 from apps.team.notify_feedlist import person
@@ -94,6 +96,15 @@ def parse_rule(post):
         if not all(str(value).isdigit() for value in values):
             return None, "invalid_rule"
         sent["user_ids"] = sorted({int(value) for value in values})
+    # notify_edits.py: a rule's channels come as a whole list, sent only when the person changed them; an empty value
+    # alone means none.
+    if "channel_ids" in post or "channel_ids[]" in post:
+        values = [
+            value for value in post.getlist("channel_ids") + post.getlist("channel_ids[]") if value != ""
+        ]
+        if not all(str(value).isdigit() for value in values):
+            return None, "invalid_rule"
+        sent["channel_ids"] = sorted({int(value) for value in values})
     return sent, None
 
 
@@ -143,6 +154,7 @@ def notifications_listing(team, seat):
             for entry in entries
             if seat.user_id in entry.recipient_ids
         }
+        channels = rule_channels(team)
         for rule, place, viewers in rules_seen_by(tree, seat_ids, seat.user_id, rules):
             listed.append(
                 {
@@ -166,8 +178,8 @@ def notifications_listing(team, seat):
                     "set_date": _date(rule["created_date"]),
                     "changed_by": person(rule["updated_by_id"], rule["updated_by__username"]),
                     "changed_date": _date(rule["updated_date"]) if rule["updated_by_id"] else None,
-                    # notify_edits.py: the team channels it also posts to, which have no table yet.
-                    "channel_ids": [],
+                    "channel_ids": [channel["channel_id"] for channel in channels.get(rule["id"], [])],
+                    "channels": channels.get(rule["id"], []),
                     "reaches_you": rule["id"] in reaching,
                     "choice": choices.get(rule["id"]),
                 }
@@ -230,6 +242,21 @@ def team_rules(team):
     )
 
 
+def rule_channels(team):
+    """{rule_id: [{channel_id, name, kind, status}]} of the team channels each of its rules posts to, of any status, in
+    the order the channel list gives them (apps/team/channel_edits.py channels_listing): one query."""
+    channels = {}
+    for rule_id, channel_id, name, kind, status in (
+        TeamNotificationRuleChannel.objects.filter(rule__team_id=team.pk)
+        .order_by("channel_id")
+        .values_list("rule_id", "channel_id", "channel__name", "channel__kind", "channel__status")
+    ):
+        channels.setdefault(rule_id, []).append(
+            {"channel_id": channel_id, "name": name, "kind": kind, "status": status}
+        )
+    return channels
+
+
 def rules_seen_by(tree, seat_ids, user_id, rules):
     """[(rule, its place, the seat holders of seat_ids who get the place)] of the rules, of `rules` (team_rules), on the
     folders user_id gets and on the sites in them: the rules the Notifications tab lists for them
@@ -266,7 +293,8 @@ def save_rule(member, folder_id, feed_id, sent):
 
     Making a rule required records who did it and when; making it optional clears them, and its Activity entry keeps
     who had made it required. The rule's chosen teammates are kept to its chosen audience: another audience drops
-    them."""
+    them. Its channels (channel_ids) are the whole list the save sent, each one of this team's channels of any status,
+    or else what it had; the Activity entry names the channels added and taken away."""
     with transaction.atomic():
         team, seat, reason = _locked_seat(member)
         if reason:
@@ -300,6 +328,13 @@ def save_rule(member, folder_id, feed_id, sent):
             after["user_ids"] = before.get("user_ids", [])
             if not after["user_ids"]:
                 return None, "rule_people"
+        after["channel_ids"] = sent.get("channel_ids", before.get("channel_ids", []))
+        if "channel_ids" in sent and sent["channel_ids"]:
+            # notify_edits.py: each must be one of this team's channels, of any status; a rule never posts to another
+            # team's.
+            owned = TeamChannel.objects.filter(team_id=team.pk, pk__in=sent["channel_ids"]).count()
+            if owned != len(sent["channel_ids"]):
+                return None, "channel_not_found"
         if rule is not None and after == before:
             return rule.pk, None
 
@@ -326,21 +361,29 @@ def save_rule(member, folder_id, feed_id, sent):
             TeamNotificationRulePerson.objects.bulk_create(
                 [TeamNotificationRulePerson(rule=rule, user_id=user_id) for user_id in after["user_ids"]]
             )
+        channels_named = _change_channels(rule, before.get("channel_ids", []), after["channel_ids"])
         rules_changed(team.pk)
 
         details = dict(_place_details(tree, folder_id, feed_id), rule_id=rule.pk)
         if not before:
             created = dict(details, **{field: after[field] for field in RULE_DEFAULTS})
             created["user_ids"] = after["user_ids"]
+            created["channel_ids"] = after["channel_ids"]
+            created.update(channels_named)
             TeamActivity.log(team, seat.user, "notification_rule_created", **created)
             return rule.pk, None
         changes = {
             field: [before[field], after[field]]
-            for field in list(RULE_DEFAULTS) + ["user_ids"]
+            for field in list(RULE_DEFAULTS) + ["user_ids", "channel_ids"]
             if field != "required" and before[field] != after[field]
         }
         if changes:
-            TeamActivity.log(team, seat.user, "notification_rule_changed", **dict(details, changes=changes))
+            TeamActivity.log(
+                team,
+                seat.user,
+                "notification_rule_changed",
+                **dict(details, changes=changes, **channels_named)
+            )
         if after["required"] and not before["required"]:
             TeamActivity.log(team, seat.user, "notification_rule_required", **details)
         elif before["required"] and not after["required"]:
@@ -510,7 +553,33 @@ def _rule_state(rule):
     state["user_ids"] = sorted(
         TeamNotificationRulePerson.objects.filter(rule=rule).values_list("user_id", flat=True)
     )
+    state["channel_ids"] = sorted(
+        TeamNotificationRuleChannel.objects.filter(rule=rule).values_list("channel_id", flat=True)
+    )
     return state
+
+
+def _change_channels(rule, before, after):
+    """Link the rule to the channels after names and unlink those it no longer names. Returns what its Activity entry
+    says of that: channels_added and channels_removed, the names of each, only those that changed, and never an
+    address."""
+    added = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    if not added and not removed:
+        return {}
+    if removed:
+        TeamNotificationRuleChannel.objects.filter(rule=rule, channel_id__in=removed).delete()
+    if added:
+        TeamNotificationRuleChannel.objects.bulk_create(
+            [TeamNotificationRuleChannel(rule=rule, channel_id=channel_id) for channel_id in added]
+        )
+    names = dict(TeamChannel.objects.filter(pk__in=added + removed).values_list("pk", "name"))
+    named = {}
+    if added:
+        named["channels_added"] = [names[channel_id] for channel_id in added]
+    if removed:
+        named["channels_removed"] = [names[channel_id] for channel_id in removed]
+    return named
 
 
 def _place_details(tree, folder_id, feed_id):
