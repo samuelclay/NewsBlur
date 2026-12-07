@@ -220,6 +220,12 @@ Decided on 2026-12-06:
 - [x] Every team site's menu has "Notifications for the team" above the person's own, which reads "Your notifications"
 - [x] A team folder's banner has a line saying what its rule sends, how often and to whom, with a link to the checkup
 
+Decided on 2026-12-08:
+
+- [x] The iOS and Android apps manage a team's channels in full, as the web does: connecting a webhook with its secret shown once, "Add to Slack", picking a channel, renaming, test posts, trying a paused one again, and removing
+- [x] The NewsBlur Slack app launches on public distribution without a listing, and is submitted to the Slack Marketplace alongside
+- [x] Past Immediately, a channel gets what a teammate gets: the first story of a quiet window at once, then one summary when the window ends
+
 Still open. Each has a recommendation further down under "Open decisions":
 
 None.
@@ -1274,7 +1280,7 @@ Core:
   - [x] C1 to C4. Server: a team's channels with webhooks signed, retried and paused when they keep failing, Slack through "Add to Slack" with the channel picker and what Slack's errors and events do, and rules posting their stories to channels as they come or in summaries, within the two channel limits
   - [x] W4, W5. Web: the Channels group with webhooks and Slack, "Also post to" in the rule editor, "Which folders post here?", and the channel limits
   - [x] I4, A4. iOS and Android: a team's channels shown with their state and a link to manage them on the web, "Also post to" in the rule editor, the channel limits, and the Activity sentences
-  - [ ] Connecting and managing channels in the apps, if the owner wants more than the link to the web there
+  - [ ] I5, A5. iOS and Android: connecting and managing channels in the apps, as the web does (decided 2026-12-08)
   - [ ] The owner registers the two Slack apps and sets `TEAM_CHANNEL_KEYS` and the four Slack values
   - [ ] A look at every channel screen against a server with a channel key and the development Slack app (they are drawn from sample answers so far), and at A4 on an Android device
 - [ ] 13. Team training and notifications on team training (web, iOS, Android)
