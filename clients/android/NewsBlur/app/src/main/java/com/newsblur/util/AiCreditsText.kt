@@ -47,6 +47,29 @@ class AiCreditsText(
 
     fun dollars(amount: Double): String = UsageBilling.formatDollars(amount, locale)
 
+    fun unitDollars(amount: Double): String = UsageBilling.formatUnitDollars(amount, locale)
+
+    /** "9,000 credits used", for usage billing on a Free plan without included monthly credits. */
+    fun usedOnly(credits: AiCredits): String {
+        val rounded = Math.round(credits.used).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        return resources.getQuantityString(R.plurals.ai_credits_used_only, rounded, credits(credits.used))
+    }
+
+    fun creditsCount(value: Double): String {
+        val rounded = Math.round(value).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        return resources.getQuantityString(R.plurals.ai_credits_value_credits, rounded, credits(value))
+    }
+
+    fun xBillingOffer(credits: AiCredits): String = context.getString(R.string.usage_billing_x_offer, creditsPerCent(credits))
+
+    fun chargeTerms(credits: AiCredits): String =
+        context.getString(
+            R.string.usage_billing_terms,
+            dollars(credits.firstImmediateChargeUsd),
+            dollars(credits.subsequentImmediateChargeUsd),
+            dollars(credits.minimumChargeUsd),
+        )
+
     /** A YYYY-MM-DD date as a short month and day, such as Dec 1. */
     fun shortDate(iso: String?): String = formatDate(iso, "MMMd")
 

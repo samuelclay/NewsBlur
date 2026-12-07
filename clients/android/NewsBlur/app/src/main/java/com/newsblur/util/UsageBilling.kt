@@ -108,6 +108,21 @@ object UsageBilling {
         return format.format(amount)
     }
 
+    /** Sub-cent per-unit USD price keeping precision up to 4 decimals (e.g. $0.0075, $0.015, $0.01). */
+    @JvmStatic
+    fun formatUnitDollars(
+        amount: Double,
+        locale: Locale,
+    ): String {
+        val scaled = BigDecimal.valueOf(amount).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros()
+        val decimals = scaled.scale().coerceIn(2, 4)
+        val format = NumberFormat.getCurrencyInstance(locale)
+        format.currency = Currency.getInstance("USD")
+        format.minimumFractionDigits = decimals
+        format.maximumFractionDigits = decimals
+        return format.format(scaled.toDouble())
+    }
+
     private val LIMIT_PATTERN = Regex("""(\d*)(?:[.,](\d{0,2}))?""")
 
     /**

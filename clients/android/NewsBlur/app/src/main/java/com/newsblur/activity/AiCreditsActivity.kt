@@ -28,6 +28,7 @@ import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.UsageBillingHistoryResponse
 import com.newsblur.network.domain.UsageBillingSessionResponse
 import com.newsblur.network.domain.UsageInvoice
+import com.newsblur.network.domain.XFeedsUsage
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.util.AiCreditsAction
 import com.newsblur.util.AiCreditsMeterLevel
@@ -279,7 +280,7 @@ class AiCreditsActivity : NbActivity() {
 
     private fun confirmCancel() {
         if (!UsageBillingFeature.cancels(credits)) return
-        val minimum = text.dollars(credits?.minimumChargeUsd ?: 1.0)
+        val minimum = text.dollars(credits?.minimumChargeUsd ?: 5.0)
         MaterialAlertDialogBuilder(this)
             .setMessage(getString(R.string.usage_billing_cancel_confirm, minimum))
             .setPositiveButton(R.string.usage_billing_cancel) { _, _ -> cancelBilling() }
@@ -338,12 +339,15 @@ class AiCreditsActivity : NbActivity() {
         if (credits == null || credits.isUnlimited) {
             listOf(
                 binding.creditsMeter,
+                binding.creditsTotalOnly,
+                binding.creditsBreakdown,
                 binding.creditsForecast,
                 binding.creditsNotice,
                 binding.creditsUpgrade,
                 binding.creditsPlan,
                 binding.creditsUpgradeLine,
             ).forEach { it.isVisible = false }
+            binding.ratesCard.isVisible = false
             binding.billingCard.isVisible = false
             binding.historyCard.isVisible = false
             binding.creditsMessage.isVisible = true
@@ -358,6 +362,7 @@ class AiCreditsActivity : NbActivity() {
         }
         binding.creditsMessage.isVisible = false
         renderCredits(credits)
+        renderRates(credits)
         renderBilling(credits)
         renderHistory(credits)
     }
@@ -371,6 +376,13 @@ class AiCreditsActivity : NbActivity() {
             binding.creditsResets.text = text.resets(credits)
             binding.creditsBar.bind(credits, colors)
         }
+        val showsTotalOnly = !showsMeter && credits.isUsageBilling
+        binding.creditsTotalOnly.isVisible = showsTotalOnly
+        if (showsTotalOnly) {
+            binding.creditsTotalUsed.text = text.usedOnly(credits)
+            binding.creditsTotalResets.text = text.resets(credits)
+        }
+        renderBreakdown(credits)
 
         val forecast = text.forecastMonth(credits)
         binding.creditsForecast.text = forecast
@@ -408,6 +420,128 @@ class AiCreditsActivity : NbActivity() {
         binding.creditsUpgradeLine.isVisible = upgrade != null
     }
 
+    private fun renderBreakdown(credits: AiCredits) {
+        val x = credits.xFeeds ?: XFeedsUsage(used = credits.xUsed)
+        val show = credits.used > 0 || credits.isUsageBilling || x.enabled
+        binding.creditsBreakdown.removeAllViews()
+        binding.creditsBreakdown.isVisible = show
+        if (!show) return
+
+        addDivider(binding.creditsBreakdown, topMarginDp = 0)
+        addKeyValueRow(
+            binding.creditsBreakdown,
+            label = getString(R.string.ai_credits_breakdown_ai),
+            value = text.creditsCount(credits.resolvedAiUsed()),
+            topMarginDp = 8,
+        )
+        val xMeta =
+            buildList {
+                if (x.posts > 0) {
+                    add(resources.getQuantityString(R.plurals.ai_credits_x_posts, x.posts, text.planCredits(x.posts)))
+                }
+                if (x.lookups > 0) {
+                    add(resources.getQuantityString(R.plurals.ai_credits_x_lookups, x.lookups, text.planCredits(x.lookups)))
+                }
+            }.joinToString(", ")
+        val xValue =
+            if (x.used > 0) {
+                getString(R.string.ai_credits_value_credits_usd, text.credits(x.used), text.unitDollars(x.usedUsd))
+            } else {
+                text.creditsCount(0.0)
+            }
+        addKeyValueRow(
+            binding.creditsBreakdown,
+            label = getString(R.string.ai_credits_breakdown_x),
+            meta = xMeta.ifEmpty { null },
+            value = xValue,
+            topMarginDp = 6,
+        )
+        val feeds = x.feeds.orEmpty()
+        for (feed in feeds) {
+            val row =
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = rowParams(topMarginDp = 4).apply { marginStart = dp(12) }
+                }
+            row.addView(
+                textView(feed.feedTitle ?: "X feed #${feed.feedId}", colors.textSecondary, 12f).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                },
+                fillParams(),
+            )
+            row.addView(
+                textView(
+                    getString(R.string.ai_credits_feed_value, text.credits(feed.credits), text.unitDollars(feed.usd)),
+                    colors.textSecondary,
+                    12f,
+                    tabular = true,
+                ),
+                trailingParams(),
+            )
+            binding.creditsBreakdown.addView(row)
+        }
+    }
+
+    private fun renderRates(credits: AiCredits) {
+        val x = credits.xFeeds ?: XFeedsUsage()
+        binding.ratesCard.isVisible = true
+        binding.ratesList.removeAllViews()
+        val rows =
+            listOf(
+                getString(R.string.ai_credits_rate_credit_label) to getString(R.string.ai_credits_rate_credit_value),
+                getString(R.string.ai_credits_rate_text_label) to getString(R.string.ai_credits_rate_text_value),
+                getString(R.string.ai_credits_rate_image_label) to getString(R.string.ai_credits_rate_image_value),
+                getString(R.string.ai_credits_rate_x_post_label) to
+                    getString(R.string.ai_credits_rate_x_post_value, text.credits(x.postCredits), text.unitDollars(x.postUsd)),
+                getString(R.string.ai_credits_rate_x_lookup_label) to
+                    getString(R.string.ai_credits_rate_x_lookup_value, text.credits(x.lookupCredits), text.unitDollars(x.lookupUsd)),
+                getString(R.string.ai_credits_rate_x_empty_label) to getString(R.string.ai_credits_rate_x_empty_value),
+            )
+        rows.forEachIndexed { index, (label, value) ->
+            if (index > 0) addDivider(binding.ratesList, topMarginDp = 6)
+            addKeyValueRow(binding.ratesList, label = label, value = value, topMarginDp = if (index == 0) 2 else 6)
+        }
+    }
+
+    private fun addDivider(
+        parent: LinearLayout,
+        topMarginDp: Int,
+    ) {
+        parent.addView(
+            View(this).apply {
+                setBackgroundColor(colors.cardBorder)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(topMarginDp) }
+            },
+        )
+    }
+
+    private fun addKeyValueRow(
+        parent: LinearLayout,
+        label: String,
+        value: String,
+        topMarginDp: Int,
+        meta: String? = null,
+    ) {
+        val row =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = rowParams(topMarginDp = topMarginDp)
+            }
+        val left =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+        left.addView(textView(label, colors.textPrimary, 13f))
+        if (meta != null) {
+            left.addView(textView(meta, colors.textSecondary, 11f, tabular = true))
+        }
+        row.addView(left, fillParams())
+        row.addView(textView(value, colors.textPrimary, 13f, bold = true, tabular = true), trailingParams())
+        parent.addView(row)
+    }
+
     private fun renderBilling(credits: AiCredits) {
         binding.billingCard.isVisible = UsageBillingFeature.showsBillingSection(credits)
         if (!binding.billingCard.isVisible) return
@@ -419,7 +553,7 @@ class AiCreditsActivity : NbActivity() {
                 activation == Activation.ACTIVATING -> getString(R.string.usage_billing_activating)
                 activation == Activation.DELAYED -> getString(R.string.usage_billing_activating_slow)
                 on -> text.billingOn(credits)
-                else -> text.billingExplainer(credits)
+                else -> text.xBillingOffer(credits)
             }
 
         // What the month comes to at this pace, the number a reader decides on.
@@ -429,12 +563,12 @@ class AiCreditsActivity : NbActivity() {
 
         val detail =
             if (on) {
-                text.unbilled(credits)
+                listOfNotNull(text.unbilled(credits), text.chargeTerms(credits)).joinToString("\n")
             } else {
-                getString(R.string.usage_billing_terms, text.dollars(credits.minimumChargeUsd), text.dollars(credits.immediateChargeUsd))
+                text.chargeTerms(credits)
             }
         binding.billingDetail.text = detail
-        binding.billingDetail.isVisible = detail != null
+        binding.billingDetail.isVisible = detail.isNotEmpty()
 
         when (action) {
             UsageBillingAction.MANAGE -> binding.billingButton.setText(R.string.usage_billing_manage)
@@ -553,22 +687,26 @@ class AiCreditsActivity : NbActivity() {
         color: Int,
         sizeSp: Float,
         bold: Boolean = false,
+        tabular: Boolean = false,
     ) = TextView(this).apply {
         text = value
         setTextColor(color)
         textSize = sizeSp
         if (bold) setTypeface(typeface, Typeface.BOLD)
+        if (tabular) fontFeatureSettings = "tnum"
     }
 
     private fun styleViews() {
         binding.container.setBackgroundColor(colors.screenBackground)
         binding.refresh.setBackgroundColor(colors.screenBackground)
-        listOf(binding.creditsCard, binding.billingCard, binding.historyCard).forEach {
+        listOf(binding.creditsCard, binding.ratesCard, binding.billingCard, binding.historyCard).forEach {
             it.background = rounded(colors.cardBackground, colors.cardBorder, radiusDp = 10)
         }
         listOf(
             binding.creditsUsed,
+            binding.creditsTotalUsed,
             binding.creditsMessage,
+            binding.ratesTitle,
             binding.billingTitle,
             binding.billingStatus,
             binding.historyTitle,
@@ -578,7 +716,9 @@ class AiCreditsActivity : NbActivity() {
         ).forEach { it.setTextColor(colors.textPrimary) }
         listOf(
             binding.creditsResets,
+            binding.creditsTotalResets,
             binding.creditsPlan,
+            binding.ratesNote,
             binding.billingDetail,
             binding.limitHelp,
             binding.historyMessage,

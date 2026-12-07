@@ -1555,7 +1555,12 @@ people together to talk about the world.</string>
          (apps/analyzer/ai_credits.py). A credit is about one story through a text filter, and a cent buys 1,000 of them.
          Credit amounts are whole numbers such as 12,340, dates a short month and day such as Dec 1, and dollar amounts
          such as $0.62. -->
-    <string name="ai_credits_title">Credits</string>
+    <string name="ai_credits_title">Usage credits</string>
+    <!-- AiCreditsText.kt: usage billing total on a Free plan with no included credits. %1$s is credits used, such as 9,000. -->
+    <plurals name="ai_credits_used_only">
+        <item quantity="one">%1$s credit used</item>
+        <item quantity="other">%1$s credits used</item>
+    </plurals>
     <!-- AiCreditsText.kt: the credit meter. %1$s is the credits used this month, such as 7,340, and %2$s the credits the plan includes, such as 10,000. The plural follows %2$s. -->
     <plurals name="ai_credits_meter">
         <item quantity="one">%1$s of %2$s credit used</item>
@@ -1596,7 +1601,7 @@ people together to talk about the world.</string>
         <item quantity="other">Your natural language classifiers are paused until %1$s. This month’s %2$s credits are used.</item>
     </plurals>
     <!-- AiCreditsText.kt: %1$s is the reader's monthly limit, such as $5.00, and %2$s the 1st of next month, such as Dec 1. -->
-    <string name="ai_credits_paused_limit">Your natural language classifiers reached your %1$s monthly limit and are paused until %2$s.</string>
+    <string name="ai_credits_paused_limit">Your usage credits reached your %1$s monthly limit. Natural language classifiers and X feeds are paused until %2$s.</string>
     <!-- AiCreditsText.kt: %1$s is the credits the plan includes, such as 10,000, %2$s how many credits a cent buys, 1,000, and %3$s what credits past the plan's cost so far this month, such as $0.37. The plural follows %1$s. -->
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="one">Usage billing is on. Credits past your %1$s cost 1¢ per %2$s: %3$s so far this month.</item>
@@ -1632,24 +1637,60 @@ people together to talk about the world.</string>
         <item quantity="one">At this pace you’ll use about %1$s of your %2$s credit this month.</item>
         <item quantity="other">At this pace you’ll use about %1$s of your %2$s credits this month.</item>
     </plurals>
-    <string name="ai_credits_unlimited">This server doesn’t count credits, so natural language classifiers always run.</string>
+    <string name="ai_credits_unlimited">This server doesn’t count credits, so natural language classifiers and X feeds always run.</string>
     <string name="ai_credits_load_failed">Couldn’t load your credits. Pull down to try again.</string>
-    <!-- AiCreditsActivity.kt: usage billing keeps AI filters running past the plan's credits, billed by Stripe. -->
+    <!-- AiCreditsActivity.kt: breakdown of this month's shared credit pool between classifiers and X feeds. -->
+    <string name="ai_credits_breakdown_ai">Natural language classifiers</string>
+    <string name="ai_credits_breakdown_x">X feeds</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s credit</item>
+        <item quantity="other">%1$s credits</item>
+    </plurals>
+    <!-- AiCreditsActivity.kt: %1$s is credits used (such as 9,000), %2$s is USD cost (such as $0.09). -->
+    <string name="ai_credits_value_credits_usd">%1$s credits (%2$s)</string>
+    <!-- AiCreditsActivity.kt: per-feed X cost. %1$s is credits (9,000), %2$s is USD ($0.09). -->
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s posts</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="one">%1$s profile lookup</item>
+        <item quantity="other">%1$s profile lookups</item>
+    </plurals>
+    <!-- AiCreditsActivity.kt: transparent rate card showing what credits cost for classifiers and X feeds. -->
+    <string name="ai_credits_rates_title">What credits cost</string>
+    <string name="ai_credits_rate_credit_label">Credit rate</string>
+    <string name="ai_credits_rate_credit_value">1,000 credits = $0.01</string>
+    <string name="ai_credits_rate_text_label">Text classifier</string>
+    <string name="ai_credits_rate_text_value">~1.4 credits / story</string>
+    <string name="ai_credits_rate_image_label">Image classifier</string>
+    <string name="ai_credits_rate_image_value">~10 credits / story</string>
+    <string name="ai_credits_rate_x_post_label">X post read</string>
+    <string name="ai_credits_rate_x_post_value">%1$s credits (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">X profile lookup</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s credits (%2$s) / 30 days</string>
+    <string name="ai_credits_rate_x_empty_label">Empty X check</string>
+    <string name="ai_credits_rate_x_empty_value">0 credits ($0.00)</string>
+    <string name="ai_credits_rates_note">X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first.</string>
+    <!-- AiCreditsActivity.kt: usage billing keeps classifiers running past the plan's credits and enables X feeds. -->
     <string name="usage_billing_title">Usage billing</string>
-    <!-- AiCreditsActivity.kt: %1$s is the smallest charge, $1.00, and %2$s the amount charged right away, $10.00. -->
-    <string name="usage_billing_terms">Your card is charged at the start of each month once it comes to at least %1$s, or right away once it reaches %2$s. Smaller amounts wait for later months.</string>
+    <!-- AiCreditsText.kt: %1$s is how many credits a cent buys, 1,000. -->
+    <string name="usage_billing_x_offer">Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan’s credits at 1¢ per %1$s.</string>
+    <!-- AiCreditsActivity.kt: %1$s is the first immediate charge ($5.00), %2$s is subsequent immediate charge ($10.00), %3$s is the month-end minimum ($5.00). -->
+    <string name="usage_billing_terms">Your first charge runs right away at %1$s; subsequent charges run right away at %2$s. Any remaining balance of at least %3$s is charged at the start of next month; smaller amounts wait.</string>
     <string name="usage_billing_set_up">Set up usage billing</string>
     <!-- AiCreditsActivity.kt: opens Stripe's billing portal, where the card can be changed and invoices seen. -->
     <string name="usage_billing_manage">Update card on Stripe</string>
     <string name="usage_billing_cancel">Turn off usage billing</string>
-    <!-- AiCreditsActivity.kt: %1$s is the smallest charge, $1.00. -->
-    <string name="usage_billing_cancel_confirm">Turn off usage billing? Credits already past your plan’s are charged now if they come to %1$s, and natural language classifiers pause once this month’s credits are used.</string>
+    <!-- AiCreditsActivity.kt: %1$s is the smallest charge, $5.00. -->
+    <string name="usage_billing_cancel_confirm">Turn off usage billing? X feed updates stop, natural language classifiers pause once this month’s credits are used, and credits past your plan’s are charged now if they come to at least %1$s.</string>
     <string name="usage_billing_cancel_keep">Keep it on</string>
     <string name="usage_billing_cancelled">Usage billing is off.</string>
     <string name="usage_billing_cancel_failed">Couldn’t turn off usage billing. Please try again.</string>
     <string name="usage_billing_limit_label">Monthly limit</string>
     <string name="usage_billing_limit_hint">No limit</string>
-    <string name="usage_billing_limit_help">Classifiers pause when usage billing reaches it. Leave empty for no limit.</string>
+    <string name="usage_billing_limit_help">Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.</string>
     <string name="usage_billing_limit_save">Save limit</string>
     <string name="usage_billing_limit_saved">Monthly limit saved</string>
     <string name="usage_billing_limit_cleared">Monthly limit removed</string>
@@ -1673,7 +1714,7 @@ people together to talk about the world.</string>
     <string name="usage_billing_already_active">Usage billing is already set up.</string>
     <string name="usage_billing_activating">Turning on usage billing. This takes a few seconds once Stripe confirms your payment details.</string>
     <string name="usage_billing_activating_slow">Stripe is still confirming your billing. Pull down to check again in a moment.</string>
-    <string name="usage_billing_setup_complete">Usage billing is on. Your natural language classifiers keep running past your credits.</string>
+    <string name="usage_billing_setup_complete">Usage billing is on. You can follow X feeds and keep natural language classifiers running past your credits.</string>
     <string name="usage_billing_no_browser">Install a web browser to set up usage billing.</string>
 
     <!-- strings.xml: Listen, the read-aloud player (ListenManager.kt and the listen package). -->

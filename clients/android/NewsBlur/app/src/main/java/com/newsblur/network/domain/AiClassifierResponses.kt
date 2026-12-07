@@ -42,10 +42,56 @@ data class AiCreditsForecast(
     val overageUsd: Double = 0.0,
 )
 
+/** Per-feed X API usage for the current month from /profile/usage_billing_history. */
+data class XFeedUsage(
+    @SerializedName("feed_id")
+    val feedId: Int = 0,
+    @SerializedName("feed_title")
+    val feedTitle: String? = null,
+    @SerializedName("feed_address")
+    val feedAddress: String? = null,
+    @SerializedName("posts")
+    val posts: Int = 0,
+    @SerializedName("credits")
+    val credits: Double = 0.0,
+    @SerializedName("usd")
+    val usd: Double = 0.0,
+)
+
+/** X feed monthly totals and 1.5x per-unit pricing from apps/analyzer/ai_credits.py state(). */
+data class XFeedsUsage(
+    @SerializedName("enabled")
+    val enabled: Boolean = false,
+    @SerializedName("can_use")
+    val canUse: Boolean = false,
+    @SerializedName("pause_reason")
+    val pauseReason: String? = null,
+    @SerializedName("used")
+    val used: Double = 0.0,
+    @SerializedName("used_usd")
+    val usedUsd: Double = 0.0,
+    @SerializedName("posts")
+    val posts: Int = 0,
+    @SerializedName("lookups")
+    val lookups: Int = 0,
+    @SerializedName("post_credits")
+    val postCredits: Double = 750.0,
+    @SerializedName("post_usd")
+    val postUsd: Double = 0.0075,
+    @SerializedName("lookup_credits")
+    val lookupCredits: Double = 1500.0,
+    @SerializedName("lookup_usd")
+    val lookupUsd: Double = 0.015,
+    @SerializedName("markup")
+    val markup: Double = 1.5,
+    @SerializedName("feeds")
+    val feeds: List<XFeedUsage>? = null,
+)
+
 /**
- * This month's AI credits, from apps/analyzer/ai_credits.py state(). It comes with user_profile in
- * /reader/feeds and with every AI credit endpoint below. A credit is about one story through a
- * text filter; an image story is about 10.
+ * This month's usage credits for natural language classifiers and X feeds, from
+ * apps/analyzer/ai_credits.py state(). It comes with user_profile in /reader/feeds and with every
+ * credit endpoint below. 1 cent buys 1,000 credits ($0.00001/credit).
  */
 data class AiCredits(
     // Credits the plan includes each month: 0 free, 100 Premium, 10,000 Archive, 100,000 Pro.
@@ -75,11 +121,11 @@ data class AiCredits(
     @SerializedName("overage_usd")
     val overageUsd: Double = 0.0,
     // Overage not charged yet. NewsBlur charges it at the start of a month once it's at least
-    // minimum_charge_usd, or right away once it reaches immediate_charge_usd.
+    // minimum_charge_usd ($5), or right away once it reaches immediate_charge_usd ($5 first, $10 after).
     @SerializedName("unbilled_usd")
     val unbilledUsd: Double = 0.0,
     @SerializedName("minimum_charge_usd")
-    val minimumChargeUsd: Double = 1.0,
+    val minimumChargeUsd: Double = 5.0,
     @SerializedName("immediate_charge_usd")
     val immediateChargeUsd: Double = 10.0,
     @SerializedName("is_paused")
@@ -99,7 +145,21 @@ data class AiCredits(
     // offers the upgrade. null on a free, Archive or Pro account, and from a server that predates it.
     @SerializedName("upgrade_credits")
     val upgradeCredits: Int? = null,
-)
+    @SerializedName("ai_used")
+    val aiUsed: Double? = null,
+    @SerializedName("x_used")
+    val xUsed: Double = 0.0,
+    @SerializedName("first_immediate_charge_usd")
+    val firstImmediateChargeUsd: Double = 5.0,
+    @SerializedName("subsequent_immediate_charge_usd")
+    val subsequentImmediateChargeUsd: Double = 10.0,
+    @SerializedName("has_completed_charge")
+    val hasCompletedCharge: Boolean = false,
+    @SerializedName("x_feeds")
+    val xFeeds: XFeedsUsage? = null,
+) {
+    fun resolvedAiUsed(): Double = aiUsed ?: (used - xUsed).coerceAtLeast(0.0)
+}
 
 /**
  * GET /analyzer/ai_classifier_usage?feed_id=N. The two estimates are what a text or an image filter

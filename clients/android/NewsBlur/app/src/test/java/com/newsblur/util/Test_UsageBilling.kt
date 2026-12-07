@@ -66,6 +66,9 @@ class Test_UsageBilling {
     @Test
     fun test_usage_billing_amounts_are_dollars_in_every_language() {
         assertEquals("$0.62", UsageBilling.formatDollars(0.62, Locale.US))
+        assertEquals("$0.0075", UsageBilling.formatUnitDollars(0.0075, Locale.US))
+        assertEquals("$0.015", UsageBilling.formatUnitDollars(0.015, Locale.US))
+        assertEquals("$0.01", UsageBilling.formatUnitDollars(0.01, Locale.US))
         val german = UsageBilling.formatDollars(0.62, Locale.GERMANY)
         assertTrue("A German reader is charged dollars, not euros: $german", "$" in german && "€" !in german)
         assertTrue("with a German decimal comma: $german", "0,62" in german)
