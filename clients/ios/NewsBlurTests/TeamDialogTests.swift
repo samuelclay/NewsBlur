@@ -259,7 +259,7 @@ import XCTest
     /// Rule: Billing is the owner's alone. A manager or member gets no Billing tab, even from an answer that carried
     /// billing, and is shown Members if Billing was asked for; they read who pays in Members instead.
     func test_onlyTheOwnerGetsTheBillingTab() throws {
-        XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")), [.members, .folders, .coverage, .activity, .billing])
+        XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")), [.members, .folders, .coverage, .notifications, .activity, .billing])
         for role in ["manager", "member"] {
             var json = teamJSON("owner", provider: "stripe")
             json["role"] = role
@@ -525,7 +525,9 @@ import XCTest
         "folder_audience_changed", "folder_read_mode_changed", "folder_assignees_changed", "folder_icon_changed",
         "site_added", "site_removed", "site_moved", "site_muted", "site_unmuted", "site_renamed", "moved_to_team",
         "sites_marked_read", "sites_marked_unread", "stories_marked_read", "sites_read_undone", "relevance_reset",
-        "folders_reorganized", "folders_reorganization_undone",
+        "folders_reorganized", "folders_reorganization_undone", "notification_rule_created", "notification_rule_changed",
+        "notification_rule_required", "notification_rule_optional", "notification_rule_deleted", "notification_limits_changed",
+        "notification_test_sent",
     ]
 
     private func entry(_ action: String, actor: String? = "maya", actorId: Int? = 23, details: [String: Any]) -> TeamActivityEntry {
@@ -573,6 +575,64 @@ import XCTest
         XCTAssertEqual(size("maya", 23, 5), "maya lowered the team's maximum size to 5")
         XCTAssertEqual(size("staffer", 99, 25), "The team's maximum size was raised to 25", "Staff aren't named")
         XCTAssertEqual(size(nil, nil, 5), "The team's maximum size was lowered to 5")
+    }
+
+    /// The team's notification rules, limits and tests (apps/team/notify_edits.py, notify_test_send.py), and what a rule
+    /// that went with its folder or site adds to the older entries, each only when its key is there (contract section 8,
+    /// "A rule whose folder or site changes"), in the web's words (reader_team.js activity_message).
+    func test_eachNotificationEntryReadsAsItsOwnSentence_andADeletedAccountIsNeverNamed() {
+        func say(_ action: String, _ details: [String: Any], role: String = "owner") -> String {
+            TeamActivityLog.sentence(entry(action, actor: "priya", actorId: 25, details: details), members: [], viewerRole: role).text
+        }
+        let courts: [String: Any] = ["rule_id": 12, "folder_id": 31, "folder_path": ["Courts"]]
+        func at(_ extra: [String: Any]) -> [String: Any] { courts.merging(extra) { $1 } }
+        XCTAssertEqual(say("notification_rule_created", at(["trigger": "every", "required": true])),
+                       "priya turned on required notifications for every new story in Courts")
+        XCTAssertEqual(say("notification_rule_created", ["rule_id": 15, "feed_id": 4512, "feed_title": "Courthouse Wire West", "trigger": "off"]),
+                       "priya turned off the notifications for Courthouse Wire West")
+        XCTAssertEqual(say("notification_rule_changed", at(["changes": ["phone": [true, false], "email": [false, true]]])),
+                       "priya changed how the notifications for Courts are sent")
+        XCTAssertEqual(say("notification_rule_changed", at(["changes": ["frequency": ["immediately", "hour_1"], "audience": ["everyone", "chosen"]]])),
+                       "priya changed the notifications for Courts")
+        XCTAssertEqual(say("notification_rule_optional", at(["required_by": ["user_id": 24, "username": "devon"],
+                                                             "required_date": "2026-11-28T15:00:00Z"])),
+                       "priya made the notifications for Courts optional. devon had made them required on November 28.")
+        XCTAssertEqual(say("notification_rule_deleted", at(["trigger": "every", "required": true, "required_by": NSNull(),
+                                                            "required_date": "2026-11-28T15:00:00Z"]), role: "member"),
+                       "priya removed the required notifications for Courts", "An account deleted since is not named")
+        XCTAssertEqual(say("notification_limits_changed", ["limits": ["notify_fetch_limit": ["old": 3, "new": 1, "default": false]]]),
+                       "priya lowered the team's notification limit to 1 story per site per check for each teammate")
+        XCTAssertEqual(say("notification_limits_changed", ["limits": ["channel_hourly_limit": ["old": 90, "new": 60, "default": true]]]),
+                       "priya put the team's notification limit back to the default of 60 channel posts an hour")
+        XCTAssertEqual(say("notification_test_sent", ["test_id": 41, "everyone": false, "user_ids": [24, 26], "usernames": ["devon", "jordan"]]),
+                       "priya sent a test notification to devon and jordan")
+        XCTAssertEqual(say("folder_deleted", ["folder_path": ["Budget"], "rules": 1]),
+                       "priya deleted the folder Budget and everything in it, including 1 notification rule")
+        XCTAssertEqual(say("site_removed", ["feed_title": "Bayport Ledger", "folder_path": ["Budget"], "rules": 1]),
+                       "priya removed Bayport Ledger from Budget. Its notification rule went with it, since no other team folder holds it.")
+        XCTAssertEqual(say("site_removed", ["feed_title": "Bayport Ledger", "folder_path": ["Budget"]]), "priya removed Bayport Ledger from Budget")
+        XCTAssertEqual(say("folders_reorganized", ["reorganization_id": 3, "rules_moved": 2]),
+                       "priya reorganized the team's folders with AI: 2 notification rules moved with their folders")
+        XCTAssertEqual(say("folders_reorganization_undone", ["reorganization_id": 3, "applied_by": ["user_id": 25, "username": "priya"],
+                                                             "rules_removed": 1]),
+                       "priya undid the AI reorganization of the team's folders they had applied. It removed 1 notification rule a teammate made since on a site it took out of the team's folders.")
+    }
+
+    /// The Notifications tab reads the team's rules and checkup only when it is shown for a team; an account on no team
+    /// asks for nothing new.
+    func test_theNotificationsTabReadsOnlyWhenShownForATeam_andAnAccountOnNoTeamAsksNothing() {
+        let requests = Requests()
+        let model = loadedModel("member", viewerId: 25, requests: requests)
+        XCTAssertFalse(requests.sent.contains { $0.path.hasPrefix("/team/notifications") }, "Another tab reads nothing of it")
+        model.select(.notifications)
+        XCTAssertEqual(requests.sent.filter { $0.path.hasPrefix("/team/notifications") }.map(\.path),
+                       ["/team/notifications", "/team/notifications/checkup"])
+        let none = Requests()
+        let noTeam = TeamDialogModel(tab: .notifications, viewer: viewer(31), requests: none)
+        noTeam.reload()
+        none.sent.last?.done(["code": 1, "team": NSNull()])
+        noTeam.select(.notifications)
+        XCTAssertEqual(none.sent.map(\.path), ["/team/"])
     }
 
     func test_aMembersLogSaysAnUndoThatPutBackOnlySitesTheyDontSeeChangedNoneOfTheirs() {

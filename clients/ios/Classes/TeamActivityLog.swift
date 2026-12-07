@@ -137,14 +137,48 @@ enum TeamActivityLog {
             NBLocalization.text("Undo this? Those stories are unread again for everyone, except any read since.")
     }
 
-    /// The line over a member's log, which lists only the bulk marks of sites they see, for 7 days.
+    /// The line over a member's log, which lists the changes to the notifications of the folders they get and of
+    /// their sites, and the bulk marks of sites they see, for 7 days (apps/team/views.py activity).
     static var memberIntro: String {
-        NBLocalization.text("When a teammate marks the team's sites read or unread all at once, or a group of the team's stories read, it shows here for 7 days, and anyone on the team can undo it.")
+        NBLocalization.text("Changes to the notifications of the folders you get, and of their sites, show here. When a teammate marks the team's sites read or unread all at once, or a group of the team's stories read, it shows here for 7 days, and anyone on the team can undo it.")
     }
 
     static func emptyText(fullLog: Bool) -> String {
         fullLog ? NBLocalization.text("Nothing has happened on the team yet.") :
-            NBLocalization.text("Nobody has marked the team's sites read or unread all at once in the last 7 days.")
+            NBLocalization.text("Nobody has changed the notifications of the folders you get, and nobody has marked the team's sites read or unread all at once in the last 7 days.")
+    }
+
+    /// The place of a notification rule an entry names (apps/team/notify_edits.py _place_details): a team site by its
+    /// title, or a team folder by its own title.
+    static func notificationPlace(_ details: NSDictionary) -> String {
+        if TeamReadStatus.intValue(details["feed_id"]) != nil {
+            return (details["feed_title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? NBLocalization.text("a site")
+        }
+        let path = (details["folder_path"] as? [Any] ?? []).compactMap { $0 as? String }
+        return path.last ?? NBLocalization.text("the team's top level folder")
+    }
+
+    /// One of the team's notification limits at a number, as a phrase (reader_team.js notification_limit_phrase).
+    static func limitPhrase(_ name: String, _ count: Int) -> String {
+        let source: String
+        switch name {
+        case "notify_hourly_limit": source = NBLocalization.text("%@ team notifications an hour for each teammate")
+        case "notify_fetch_limit": source = NBLocalization.text("%@ stories per site per check for each teammate")
+        case "source_hourly_limit": source = NBLocalization.text("%@ stories an hour sent at once from each rule")
+        case "channel_hourly_limit": source = NBLocalization.text("%@ channel posts an hour")
+        default: source = NBLocalization.text("%@ channel posts per site per check")
+        }
+        return TeamReadStatus.plural(source, [NSNumber(value: count)])
+    }
+
+    /// The day a rule was made required, in the reader's zone and language, without its year (reader_team.js
+    /// notification_day).
+    static func notificationDay(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: TeamReadStatus.language + "@numbers=latn")
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("MMMMd")
+        return formatter.string(from: date)
     }
 
     /// One entry as a sentence. Changes staff make are said to be NewsBlur staff's, whoever on staff made them.
@@ -196,7 +230,13 @@ enum TeamActivityLog {
             return parentPath.isEmpty ?
                 say("%1$@ moved the folder %2$@ to the team's top level folder", actor, folder(folderPath)) :
                 say("%1$@ moved the folder %2$@ into %3$@", actor, folder(folderPath), folder(parentPath))
+        // TeamActivityLog.swift: rules counts the notification rules that went with the folder: its own, those of the
+        // folders inside it, and those of its sites no other team folder holds (apps/team/folder_edits.py).
         case "folder_deleted":
+            if let rules = number("rules"), rules > 0 {
+                return say("%2$@ deleted the folder %3$@ and everything in it, including %1$@ notification rules",
+                           .count(rules), actor, folder(folderPath))
+            }
             return say("%1$@ deleted the folder %2$@ and everything in it", actor, folder(folderPath))
         case "folder_audience_changed":
             return string("audience") == "chosen" ?
@@ -220,7 +260,13 @@ enum TeamActivityLog {
             }
         case "site_added":
             return say("%1$@ added %2$@ to %3$@", actor, site, folder(folderPath))
+        // TeamActivityLog.swift: rules is set when the site's notification rule went with it, out of the last team
+        // folder that held it (apps/team/sites.py remove_site_rules).
         case "site_removed":
+            if let rules = number("rules"), rules > 0 {
+                return say("%1$@ removed %2$@ from %3$@. Its notification rule went with it, since no other team folder holds it.",
+                           actor, site, folder(folderPath))
+            }
             return say("%1$@ removed %2$@ from %3$@", actor, site, folder(folderPath))
         case "site_moved":
             return say("%1$@ moved %2$@ from %3$@ to %4$@", actor, site, folder(path("from_path")), folder(folderPath))
@@ -383,7 +429,16 @@ enum TeamActivityLog {
         // lists them (TeamReorganize.changePhrases), and whose proposal it was when someone other than the applier made
         // it. made_by is null for an account deleted since.
         case TeamReorganize.appliedAction:
-            let changes = TeamReorganize.changePhrases(details)
+            // TeamActivityLog.swift: and the notification rules it moved to the folder a merged folder went into, or
+            // removed with a folder or site that left (apps/team/reorganize.py), which only this entry counts.
+            var changes = TeamReorganize.changePhrases(details)
+            if let moved = number("rules_moved"), moved > 0 {
+                changes.append(TeamReadStatus.plural(NBLocalization.text("%@ notification rules moved with their folders"),
+                                                     [NSNumber(value: moved)]))
+            }
+            if let removed = number("rules_removed"), removed > 0 {
+                changes.append(TeamReadStatus.plural(NBLocalization.text("%@ notification rules removed"), [NSNumber(value: removed)]))
+            }
             let maker = person("made_by")
             let byOther = maker != nil && maker?.userId != entry.actorId
             if changes.isEmpty {
@@ -415,7 +470,96 @@ enum TeamActivityLog {
                 sentence.following.append(TeamReadStatus.plural(
                     NBLocalization.text("%@ changes couldn't be put back."), [NSNumber(value: left)]))
             }
+            // TeamActivityLog.swift: the notification rules teammates made since on sites the reorganization had added,
+            // which went with those sites out of the team's folders (apps/team/reorganize.py _end_added).
+            if let removed = number("rules_removed"), removed > 0 {
+                sentence.following.append(TeamReadStatus.plural(
+                    NBLocalization.text("It removed %@ notification rules teammates made since on sites it took out of the team's folders."),
+                    [NSNumber(value: removed)]))
+            }
             return sentence
+        // TeamActivityLog.swift: a change to the team's notification rules (apps/team/notify_edits.py), whose place is a
+        // team folder, logged by its titles below the team's top level folder, or a team site.
+        case "notification_rule_created":
+            let place = TeamSentence.Argument.name(notificationPlace(details))
+            switch string("trigger") {
+            case "off": return say("%1$@ turned off the notifications for %2$@", actor, place)
+            case "every":
+                return flag("required") ? say("%1$@ turned on required notifications for every new story in %2$@", actor, place) :
+                    say("%1$@ turned on notifications for every new story in %2$@", actor, place)
+            case "focus":
+                return flag("required") ? say("%1$@ turned on required notifications for Focus stories in %2$@", actor, place) :
+                    say("%1$@ turned on notifications for Focus stories in %2$@", actor, place)
+            default: return say("%1$@ set the notifications for %2$@", actor, place)
+            }
+        case "notification_rule_changed":
+            // TeamActivityLog.swift: changes holds [before, after] of each setting that changed, apart from required,
+            // which is an entry of its own.
+            let place = TeamSentence.Argument.name(notificationPlace(details))
+            let changes = details["changes"] as? [String: Any] ?? [:]
+            let changed = Set(changes.keys)
+            func only(_ fields: Set<String>) -> Bool { !changed.isEmpty && changed.isSubset(of: fields) }
+            switch ((changes["trigger"] as? [Any])?.last as? String) {
+            case "off": return say("%1$@ turned off the notifications for %2$@", actor, place)
+            case "every": return say("%1$@ changed the notifications for %2$@ to every new story", actor, place)
+            case "focus": return say("%1$@ changed the notifications for %2$@ to Focus stories", actor, place)
+            default:
+                if only(["phone", "browser", "email"]) { return say("%1$@ changed how the notifications for %2$@ are sent", actor, place) }
+                if only(["audience", "user_ids"]) { return say("%1$@ changed who gets the notifications for %2$@", actor, place) }
+                if only(["frequency"]) { return say("%1$@ changed how often the notifications for %2$@ are sent", actor, place) }
+                return say("%1$@ changed the notifications for %2$@", actor, place)
+            }
+        case "notification_rule_required":
+            return say("%1$@ made the notifications for %2$@ required", actor, .name(notificationPlace(details)))
+        // TeamActivityLog.swift: making a rule optional, or removing one that was required, keeps who had made it
+        // required and when, null for an account deleted since.
+        case "notification_rule_optional", "notification_rule_deleted":
+            let place = TeamSentence.Argument.name(notificationPlace(details))
+            let optional = entry.action == "notification_rule_optional"
+            let requiredBy = person("required_by")?.username
+            let requiredOn = TeamDialogDates.parse(details["required_date"]).map { notificationDay($0) }
+            if !optional, !flag("required") { return say("%1$@ removed the notifications for %2$@", actor, place) }
+            if let requiredBy, let requiredOn {
+                return optional ?
+                    say("%1$@ made the notifications for %2$@ optional. %3$@ had made them required on %4$@.", actor, place,
+                        .name(requiredBy), .text(requiredOn)) :
+                    say("%1$@ removed the required notifications for %2$@. %3$@ had made them required on %4$@.", actor, place,
+                        .name(requiredBy), .text(requiredOn))
+            }
+            if let requiredBy {
+                return optional ?
+                    say("%1$@ made the notifications for %2$@ optional. %3$@ had made them required.", actor, place, .name(requiredBy)) :
+                    say("%1$@ removed the required notifications for %2$@. %3$@ had made them required.", actor, place, .name(requiredBy))
+            }
+            return optional ? say("%1$@ made the notifications for %2$@ optional", actor, place) :
+                say("%1$@ removed the required notifications for %2$@", actor, place)
+        // TeamActivityLog.swift: the owner's change of the team's notification limits (apps/team/notify_edits.py
+        // set_limits): each limit changed, with the number in force before and after and whether it went back to
+        // NewsBlur's default.
+        case "notification_limits_changed":
+            let all = details["limits"] as? [String: Any] ?? [:]
+            let limits: [(name: String, old: Int?, new: Int, toDefault: Bool)] = TeamNotifyRules.allLimits.compactMap { name in
+                guard let change = all[name] as? [String: Any], let value = TeamReadStatus.intValue(change["new"]) else { return nil }
+                return (name, TeamReadStatus.intValue(change["old"]), value, (change["default"] as? NSNumber)?.boolValue == true)
+            }
+            if limits.count == 1, let limit = limits.first {
+                let phrase = TeamSentence.Argument.text(limitPhrase(limit.name, limit.new))
+                if limit.toDefault { return say("%1$@ put the team's notification limit back to the default of %2$@", actor, phrase) }
+                if let old = limit.old, limit.new < old { return say("%1$@ lowered the team's notification limit to %2$@", actor, phrase) }
+                return say("%1$@ raised the team's notification limit to %2$@", actor, phrase)
+            }
+            if !limits.isEmpty {
+                return say("%1$@ changed the team's notification limits to %2$@", actor,
+                           .text(TeamReorganize.listChanges(limits.map { limitPhrase($0.name, $0.new) })))
+            }
+            return say("%@ changed the team's notification limits", actor)
+        // TeamActivityLog.swift: a test notification sent to teammates (apps/team/notify_test_send.py), with the
+        // usernames it went to, which leave out anyone skipped at their limit.
+        case "notification_test_sent":
+            let usernames = (details["usernames"] as? [Any] ?? []).compactMap { ($0 as? String).flatMap { $0.isEmpty ? nil : $0 } }
+            if flag("everyone") { return say("%@ sent a test notification to everyone on the team", actor) }
+            if usernames.isEmpty { return say("%@ sent a test notification to teammates", actor) }
+            return say("%1$@ sent a test notification to %2$@", actor, .name(TeamReadStatus.listNames(usernames)))
         default:
             return entry.actor == nil ? say("The team was changed") : say("%@ changed the team", actor)
         }

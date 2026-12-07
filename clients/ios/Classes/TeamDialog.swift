@@ -177,7 +177,7 @@ struct TeamSeatControls: Equatable {
 
 /// The tabs of the dialog, in the web's order (reader_team.js tabs).
 enum TeamDialogTab: String, CaseIterable, Identifiable {
-    case members, folders, coverage, activity, billing
+    case members, folders, coverage, notifications, activity, billing
 
     var id: String { rawValue }
 
@@ -186,6 +186,7 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
         case .members: return NBLocalization.text("Members")
         case .folders: return NBLocalization.text("Folders")
         case .coverage: return NBLocalization.text("Coverage")
+        case .notifications: return NBLocalization.text("Notifications")
         case .activity: return NBLocalization.text("Activity")
         case .billing: return NBLocalization.text("Billing")
         }

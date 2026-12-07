@@ -92,6 +92,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
 
     /// The Folders and Coverage tabs (TeamFoldersView.swift, TeamCoverageView.swift).
     let folders: TeamFoldersModel
+    /// The Notifications tab (TeamNotificationsView.swift), which reads nothing until it is shown for a team.
+    let notifications: TeamNotifyModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -116,7 +118,17 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.viewer = viewer
         self.requests = requests
         self.folders = TeamFoldersModel(requests: requests, viewer: viewer, opening: tab == .folders ? folderId : nil)
+        self.notifications = TeamNotifyModel(requests: requests, viewerId: viewer.userId)
         folders.dialog = self
+        // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
+        notifications.testSent = { [weak self] in self?.activityStale = true }
+    }
+
+    /// The Notifications tab reads the team's rules, limits and checkup whenever it is shown for a team, and again each
+    /// time the team is read while it shows. An account on no team asks nothing.
+    private func showNotifications() {
+        guard tab == .notifications, let team else { return }
+        notifications.load(teamId: team.id)
     }
 
     deinit {
@@ -162,6 +174,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             self.take(TeamDialogTeam(json: answer["team"]))
             if self.tab == .activity, self.activityStale { self.loadActivity(page: 1) }
             if self.team != nil { self.folders.show(self.tab) }
+            self.showNotifications()
         }
     }
 
@@ -189,6 +202,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.tab = tab
         if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
         if team != nil { folders.show(tab) }
+        showNotifications()
     }
 
     /// A folder's settings, from a menu or the banner while the dialog is open, or from Coverage.
@@ -513,6 +527,7 @@ struct TeamDialogView: View {
             .scrollDismissesKeyboard(.immediately)
             // TeamDialogView.swift: each tab opens at its top, not where the last one was scrolled to.
             .id(model.tab)
+            .modifier(TeamNotifyRefresh(model: model))
         }
         .background(TeamSheetLook.background.ignoresSafeArea())
         .alert(Text(verbatim: model.question?.title ?? ""), isPresented: Binding(
@@ -622,6 +637,7 @@ struct TeamDialogView: View {
                 case .activity: TeamActivityTab(model: model, team: team)
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
+                case .notifications: TeamNotificationsTab(dialog: model, model: model.notifications, team: team)
                 case .billing:
                     if let billing = model.billingTab() {
                         TeamBillingTabView(team: team, tab: billing, webPlans: model.webPlans)
@@ -648,6 +664,19 @@ struct TeamDialogView: View {
             TeamRowDivider()
             TeamRow(title: NBLocalization.text("Joining a team?"),
                     text: NBLocalization.text("Open the invite email or the join link a teammate sent you."))
+        }
+    }
+}
+
+/// Pull to refresh on the Notifications tab alone, which reads its rules, limits and checkup again.
+private struct TeamNotifyRefresh: ViewModifier {
+    @ObservedObject var model: TeamDialogModel
+
+    func body(content: Content) -> some View {
+        if model.tab == .notifications, model.team != nil {
+            content.refreshable { await model.notifications.refresh() }
+        } else {
+            content
         }
     }
 }
