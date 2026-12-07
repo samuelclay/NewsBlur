@@ -122,14 +122,16 @@ def emails_sent_key():
     return f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
 
 
-def record_device_sends(user_id, kind, outcomes, dropped=()):
+def record_device_sends(user_id, kind, outcomes, dropped=(), stamps=None):
     """notifications/models.py: what a send (MUserFeedNotification.send_apns, send_fcm) did to each token, recorded on
     the reported devices of this account that hold them (MNotificationDevice): `last_sent_date` (UTC) where the push
     service accepted it, and `last_failure` {date, reason} where it refused it, with the reason "unregistered" for a
     token the sender dropped. A token no device of this account holds changes nothing. An Apple token is compared in
     lower case, as devices.py stores it. One write for all of a send's devices, with one update for those accepted and
-    one for each reason of refusal. The record is a note beside the send, never part of it: a database failure while
-    writing it is logged and reported, and the sender goes on as the push service answered."""
+    one for each reason of refusal, or none here when stamps is a list: the updates are added to it, for a sender of
+    one story to many accounts to write together (SendBatch.write_stamps). The record is a note beside the send, never
+    part of it: a database failure while writing it is logged and reported, and the sender goes on as the push service
+    answered."""
     same_token = (lambda token: token.lower()) if kind == "apns" else (lambda token: token)
     dropped = set(dropped)
     accepted = sorted({same_token(token) for token, outcome in outcomes.items() if outcome == PUSH_ACCEPTED})
@@ -152,14 +154,21 @@ def record_device_sends(user_id, kind, outcomes, dropped=()):
                 {"$set": {"last_failure": {"date": now, "reason": reason}}},
             )
         )
+    if stamps is not None:
+        stamps.extend(updates)
+        return
+    write_device_stamps(updates, "%s for user %s" % (kind, user_id))
+
+
+def write_device_stamps(updates, whose):
+    """notifications/models.py: record_device_sends' updates written in one write, a failure logged, naming `whose`
+    send it was, and reported."""
     if not updates:
         return
     try:
         MNotificationDevice._get_collection().bulk_write(updates, ordered=False)
     except PyMongoError as e:
-        logging.error(
-            " ***> ~FRSend records of %s for user %s not written: %s" % (kind, user_id, type(e).__name__)
-        )
+        logging.error(" ***> ~FRSend records of %s not written: %s" % (whose, type(e).__name__))
         capture_exception(e)
 
 
@@ -377,6 +386,50 @@ class MNotificationTest(mongo.Document):
     }
 
 
+class SendBatch:
+    """notifications/models.py: what a sender of one story to many accounts (apps/team/notify_send.py) reads for all of
+    them at once, through the senders' `batch` argument: their iOS tokens, Android tokens and Web Push browsers, each
+    kind read in one query and only when asked for, and what the senders record on devices (record_device_sends),
+    kept for write_stamps to write in one write. An account with no document of a kind has no tokens here, and nothing
+    is made for it."""
+
+    def __init__(self, user_ids, ios=False, android=False, web=False):
+        user_ids = sorted(user_ids)
+        self.stamps = []
+        self._ios = {}
+        self._android = {}
+        self._web = defaultdict(list)
+        if ios and user_ids:
+            self._ios = {
+                tokens.user_id: tokens for tokens in MUserNotificationTokens.objects(user_id__in=user_ids)
+            }
+        # models.py: send_fcm reads no tokens while Android pushes are off, so neither does the batch.
+        if android and user_ids and settings.FCM_SERVICE_ACCOUNT_INFO:
+            self._android = {
+                tokens.user_id: tokens for tokens in MUserAndroidTokens.objects(user_id__in=user_ids)
+            }
+        if web and user_ids:
+            # models.py: web_push.py imports this module.
+            from apps.notifications import web_push
+
+            for device in web_push.subscribed_devices_of(user_ids):
+                self._web[device["user_id"]].append(device)
+
+    def ios_tokens(self, user_id):
+        return self._ios.get(user_id) or MUserNotificationTokens(user_id=user_id)
+
+    def android_tokens(self, user_id):
+        return self._android.get(user_id)
+
+    def web_devices(self, user_id):
+        return self._web.get(user_id, [])
+
+    def write_stamps(self):
+        """Write what the senders recorded on devices since the last call, in one write."""
+        stamps, self.stamps = self.stamps, []
+        write_device_stamps(stamps, "a team's notifications")
+
+
 class MUserFeedNotification(mongo.Document):
     """A user's notifications of a single feed."""
 
@@ -523,7 +576,17 @@ class MUserFeedNotification(mongo.Document):
         stories = Feed.format_stories(mstories)
         total_sent_count = 0
 
+        # models.py: a negative user id is a team's marker, the sign its rules cover the site
+        # (apps/team/notify_rules.py), and no account. Every person's own setting is sent here as it always has been,
+        # and then the markers go to the team's own sender, which sends each teammate what the rules reaching them
+        # send, on copies of the stories taken before anything here changed them. The claims both make keep a story
+        # from going twice on one channel.
+        markers = [row for row in notifications if (row.user_id or 0) < 0]
+        team_stories = [dict(story) for story in stories] if markers else []
+
         for user_feed_notification in notifications:
+            if (user_feed_notification.user_id or 0) < 0:
+                continue
             sent_count = 0
             try:
                 user = User.objects.get(pk=user_feed_notification.user_id)
@@ -573,6 +636,11 @@ class MUserFeedNotification(mongo.Document):
                 if sent:
                     sent_count += 1
                     total_sent_count += 1
+
+        if markers:
+            from apps.team.notify_send import send_team_rules
+
+            total_sent_count += send_team_rules(feed, team_stories, markers, force=force)
         return total_sent_count, len(notifications)
 
     def classifiers(self, usersub):
@@ -714,11 +782,12 @@ class MUserFeedNotification(mongo.Document):
 
         return any(delivered)
 
-    def send_web(self, story, user, usersub, team_source=None):
+    def send_web(self, story, user, usersub, team_source=None, batch=None):
         """Publish a story to the account's open NewsBlur tabs, then push it to each of the account's browsers with a
         Web Push subscription (apps/notifications/web_push.py): {type: "story", story_hash, story_feed_id, user_id,
         title, body, icon}, with the title and body the iOS alert has and the site's icon. A team source's push skips
-        a browser past its day's budget. Returns whether either handed it over."""
+        a browser past its day's budget. A SendBatch gives the browsers and keeps what is recorded on them. Returns
+        whether either handed it over."""
         if not self.is_web:
             return False
 
@@ -727,7 +796,7 @@ class MUserFeedNotification(mongo.Document):
         # models.py: web_push.py imports this module.
         from apps.notifications import web_push
 
-        devices = web_push.subscribed_devices(user)
+        devices = batch.web_devices(user.pk) if batch else web_push.subscribed_devices(user)
         if devices:
             title, _, body = self.title_and_body(story, usersub)
             web_push.send_to_devices(
@@ -745,11 +814,13 @@ class MUserFeedNotification(mongo.Document):
                 "~BMStory notification by Web Push: ~FY~SB%s~SN~BM~FY/~SB%s"
                 % (story["story_title"][:50], usersub.feed.feed_title[:50]),
                 team_source=team_source,
+                stamps=batch.stamps if batch else None,
             )
         return True
 
-    def send_ios(self, story, user, usersub, team_source=None):
-        """Push a story to the account's iPhones, iPads and Macs. Returns whether APNs took it for any of them."""
+    def send_ios(self, story, user, usersub, team_source=None, batch=None):
+        """Push a story to the account's iPhones, iPads and Macs, their tokens from a SendBatch when given. Returns
+        whether APNs took it for any of them."""
         if not self.is_ios:
             return False
 
@@ -781,14 +852,19 @@ class MUserFeedNotification(mongo.Document):
             "~BMStory notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s"
             % (story["story_title"][:50], usersub.feed.feed_title[:50]),
             team_source=team_source,
+            batch=batch,
         )
 
-    def send_apns(self, user, payload, log_line, team_source=None):
+    def send_apns(self, user, payload, log_line, team_source=None, batch=None):
         """Push an iOS payload to each of this setting's account's devices, logging log_line for each, and drop the
         tokens APNs says will never work again (APNS_DEAD_TOKEN_OUTCOMES); a failure of APNs or on the way keeps the
         token, and its device records that failure's own reason. A team source's push skips a device past its day's
-        budget (apps/notifications/budget.py). Returns whether APNs took it for any device."""
-        tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
+        budget (apps/notifications/budget.py). A SendBatch gives the tokens and keeps what is recorded on the devices.
+        Returns whether APNs took it for any device."""
+        if batch:
+            tokens = batch.ios_tokens(self.user_id)
+        else:
+            tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
         pushes = []
         for token in tokens.ios_tokens:
             if team_source and not budget.take_destination_push(token, user, apple=True):
@@ -804,7 +880,9 @@ class MUserFeedNotification(mongo.Document):
             # models.py: pull only the dead tokens, so a token the app registered while this push was in flight
             # (set_apns_token in views.py) is not overwritten.
             MUserNotificationTokens.objects(user_id=self.user_id).update(pull_all__ios_tokens=dead_tokens)
-        record_device_sends(self.user_id, "apns", outcomes, dropped=dead_tokens)
+        record_device_sends(
+            self.user_id, "apns", outcomes, dropped=dead_tokens, stamps=batch.stamps if batch else None
+        )
         return PUSH_ACCEPTED in outcomes.values()
 
     @staticmethod
@@ -891,8 +969,9 @@ class MUserFeedNotification(mongo.Document):
                 apns.close()
         return outcomes
 
-    def send_android(self, story, user, team_source=None):
-        """Send a story to the account's Android devices. Returns whether FCM took it for any of them."""
+    def send_android(self, story, user, team_source=None, batch=None):
+        """Send a story to the account's Android devices, their tokens from a SendBatch when given. Returns whether FCM
+        took it for any of them."""
         if not self.is_android:
             return False
 
@@ -908,18 +987,23 @@ class MUserFeedNotification(mongo.Document):
             "~BMStory notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s"
             % (story["story_title"][:50], story["story_hash"]),
             team_source=team_source,
+            batch=batch,
         )
 
-    def send_fcm(self, user, data, log_line, team_source=None):
+    def send_fcm(self, user, data, log_line, team_source=None, batch=None):
         """Send an FCM data message to each of this setting's account's Android devices, logging log_line for each,
         and drop the tokens FCM says can never work again. A team source's message skips a device past its day's
-        budget (apps/notifications/budget.py). Returns whether FCM took it for any device."""
+        budget (apps/notifications/budget.py). A SendBatch gives the tokens and keeps what is recorded on the devices.
+        Returns whether FCM took it for any device."""
         # models.py: Android pushes stay off until the Firebase service account key is in settings.
         if not settings.FCM_SERVICE_ACCOUNT_INFO:
             return False
 
         # models.py: most users never register an Android device, so a missing document is not created here.
-        tokens = MUserAndroidTokens.objects(user_id=self.user_id).first()
+        if batch:
+            tokens = batch.android_tokens(self.user_id)
+        else:
+            tokens = MUserAndroidTokens.objects(user_id=self.user_id).first()
         if not tokens or not tokens.android_tokens:
             return False
 
@@ -932,7 +1016,9 @@ class MUserFeedNotification(mongo.Document):
             if not (team_source and not budget.take_destination_push(token, user))
         ]
         outcomes, dead_tokens = self.push_fcm(user, pushes, log_line, connection=connection)
-        record_device_sends(self.user_id, "fcm", outcomes, dropped=dead_tokens)
+        record_device_sends(
+            self.user_id, "fcm", outcomes, dropped=dead_tokens, stamps=batch.stamps if batch else None
+        )
 
         if dead_tokens:
             # models.py: pull only the dead tokens, so a token the app registered while this push was in
@@ -1412,6 +1498,43 @@ class MUserClassifierNotification(mongo.Document):
                 cls.story_sent_key(user_id, story_hash, channel), "sending", nx=True, ex=cls.story_claim_ttl()
             )
         return [story_hash for story_hash, claimed in zip(story_hashes, pipe.execute()) if claimed]
+
+    @classmethod
+    def claim_story_for_people(cls, story_hash, channels_by_user, force=False):
+        """claim_story_channels of one story for many accounts, {user_id: [channel]}, in one round trip to Redis:
+        {user_id: [the channels claimed]}, in their order. With force every channel is claimed, as claim_story_channels
+        claims them."""
+        wanted = [
+            (user_id, channel) for user_id, channels in channels_by_user.items() for channel in channels
+        ]
+        if force:
+            claimed = [True] * len(wanted)
+        else:
+            pipe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
+            for user_id, channel in wanted:
+                pipe.set(
+                    cls.story_sent_key(user_id, story_hash, channel),
+                    "sending",
+                    nx=True,
+                    ex=cls.story_claim_ttl(),
+                )
+            claimed = pipe.execute() if wanted else []
+        claims = {user_id: [] for user_id in channels_by_user}
+        for (user_id, channel), is_claimed in zip(wanted, claimed):
+            if is_claimed:
+                claims[user_id].append(channel)
+        return claims
+
+    @classmethod
+    def mark_story_sent_for_people(cls, story_hash, channels_by_user):
+        """mark_story_sent of one story for many accounts, {user_id: [channel]}, in one round trip to Redis."""
+        marks = [(user_id, channel) for user_id, channels in channels_by_user.items() for channel in channels]
+        if not marks:
+            return
+        pipe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
+        for user_id, channel in marks:
+            pipe.setex(cls.story_sent_key(user_id, story_hash, channel), cls.story_sent_ttl(), 1)
+        pipe.execute()
 
     @classmethod
     def active_channels(cls, is_email=False, is_web=False, is_ios=False, is_android=False):

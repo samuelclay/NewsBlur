@@ -1,11 +1,15 @@
-"""A budget for what a team sends from one source to everyone it reaches, a team's notification rule (team_source).
-Every MUserFeedNotification is one person's own setting, on a team site too (apps/team/notifications.py), so no
-setting is a source, and nothing here counts, holds or cuts one.
+"""A budget for what a team sends from one source to everyone it reaches, a team's notification rule (team_source),
+and for what a team sends one teammate from all its rules (apps/team/notify_send.py). Every MUserFeedNotification is
+one person's own setting, on a team site too (apps/team/notifications.py), so no setting is a source, and nothing here
+counts, holds or cuts one.
 
-- A team source sends at most STORIES_PER_HOUR stories at once in a clock hour (UTC). A story counts once when it is
-  sent at once to anyone, however many it reaches. Past that, every story of the source is held for each recipient
-  until the clock hour ends (apps/notifications/frequency.py hold_until), then summarized, a recipient's own longer
-  window kept.
+- A team source sends at most STORIES_PER_HOUR stories at once in a clock hour (UTC), or the limit its team's owner
+  set (apps/team/notify_rules.py team_limits, source_hourly_limit). A story counts once when it is sent at once to
+  anyone, however many it reaches. Past that, every story of the source is held for each recipient until the clock
+  hour ends (apps/notifications/frequency.py hold_until), then summarized, a recipient's own longer window kept.
+- A teammate is sent at most their team's notify_hourly_limit stories at once on phone or browser by the team's rules
+  together in a clock hour, counted the same way under team_source(team, "teammate", user id); the team's sender
+  holds the rest until the hour ends.
 - A push destination (an APNs or FCM token, or a Web Push endpoint) is sent at most PUSHES_PER_DESTINATION_PER_DAY
   pushes a day from team sources. Pushes past that are not sent; anything else about the send goes on.
 - Nothing here bounds email: a person's notification emails, from a team or not, are bounded only by their own daily
@@ -57,7 +61,8 @@ def now():
 
 
 def team_source(team_id, kind, key):
-    """The one place a team source is named: a team's notification rule is team_source(team_id, "rule", rule_id)."""
+    """The one place a team source is named: a team's notification rule is team_source(team_id, "rule", rule_id), and
+    a teammate's hour of the team's rules team_source(team_id, "teammate", user_id)."""
     return TeamSource(team_id, "team:%s:%s:%s" % (team_id, kind, key))
 
 
@@ -67,21 +72,47 @@ def hour_start(at=None):
     return int(at // HOUR_SECONDS * HOUR_SECONDS)
 
 
-def take_story_slot(source):
-    """Count one more story sent at once this hour for the source, if the hour has room. Returns the hour it was
-    counted in, to give it back with (give_back_story_slot), or None when the hour's budget is spent."""
+def take_story_slot(source, limit=STORIES_PER_HOUR):
+    """Count one more story sent at once this hour for the source, if the hour has room under limit. Returns the hour
+    it was counted in, to give it back with (give_back_story_slot), or None when the hour's budget is spent.
+    """
+    return take_story_slots([(source, limit)])[0]
+
+
+def take_story_slots(slots):
+    """take_story_slot for each (source, limit) of slots, all in one round trip to Redis: the hour each was counted
+    in, or None for each whose hour's budget is spent."""
+    if not slots:
+        return []
     hour = hour_start()
-    taken = _redis().register_script(TAKE_SLOT_SCRIPT)(
-        keys=[_story_key(source, hour)], args=[STORIES_PER_HOUR, 2 * HOUR_SECONDS]
-    )
-    return hour if int(taken) else None
+    r = _redis()
+    take = r.register_script(TAKE_SLOT_SCRIPT)
+    pipe = r.pipeline(transaction=False)
+    for source, limit in slots:
+        take(keys=[_story_key(source, hour)], args=[limit, 2 * HOUR_SECONDS], client=pipe)
+    return [hour if int(taken) else None for taken in pipe.execute()]
 
 
 def give_back_story_slot(source, hour):
     """Give back a slot that a story took but did not use: it was sent at once to nobody."""
+    give_back_story_slots([(source, hour)])
+
+
+def give_back_story_slots(slots):
+    """give_back_story_slot for each (source, hour) of slots, in one round trip to Redis, and one more for any that
+    went below nothing."""
+    if not slots:
+        return
     r = _redis()
-    if int(r.decr(_story_key(source, hour))) < 0:
-        r.set(_story_key(source, hour), 0, ex=2 * HOUR_SECONDS)
+    pipe = r.pipeline(transaction=False)
+    for source, hour in slots:
+        pipe.decr(_story_key(source, hour))
+    below = [slot for slot, left in zip(slots, pipe.execute()) if int(left) < 0]
+    if below:
+        pipe = r.pipeline(transaction=False)
+        for source, hour in below:
+            pipe.set(_story_key(source, hour), 0, ex=2 * HOUR_SECONDS)
+        pipe.execute()
 
 
 def take_destination_push(destination, user, apple=False):

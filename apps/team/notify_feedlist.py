@@ -71,9 +71,9 @@ def rule_sends(user, feed_id):
     for entry in rule_entries(seat.team, [feed_id]).get(feed_id, []):
         if user.pk not in entry.recipient_ids:
             continue
-        _, _, _, sending = _entry_state(entry, user.pk)
+        _, _, _, sending = entry_state(entry, user.pk)
         if sending:
-            types.update(_types_of(sending))
+            types.update(types_of(sending))
             every = every or entry.trigger == TeamNotificationRule.TRIGGER_EVERY
     return (types, every) if types else None
 
@@ -147,10 +147,11 @@ def _rule_names(rule_ids):
     }
 
 
-def _entry_state(entry, user_id):
+def entry_state(entry, user_id):
     """(channels the rule names, those the person dropped, whether they turned it off, those it sends them). A
     required rule's entry carries no choices (apps/team/notify_rules.py build_rule_map), so it sends every channel it
-    names."""
+    names. The team's sender sends what this gives (apps/team/notify_send.py), so what the feed list shows a person is
+    what arrives."""
     named = [channel for channel in RULE_CHANNELS if getattr(entry, channel)]
     choice = entry.choices.get(user_id)
     off = bool(choice and choice[0])
@@ -163,7 +164,8 @@ def _entry_state(entry, user_id):
     return named, dropped, off, sending
 
 
-def _types_of(channels):
+def types_of(channels):
+    """The notification types a rule's channels send as (CHANNEL_TYPES)."""
     return {name for channel in channels for name in CHANNEL_TYPES[channel]}
 
 
@@ -174,9 +176,9 @@ def _team_site_setting(user_id, own, entries, names, folder_paths):
     frequencies = []
     rules = []
     for entry in entries:
-        named, dropped, off, sending = _entry_state(entry, user_id)
+        named, dropped, off, sending = entry_state(entry, user_id)
         if sending:
-            types.update(_types_of(sending))
+            types.update(types_of(sending))
             every = every or entry.trigger == TeamNotificationRule.TRIGGER_EVERY
             frequencies.append(entry.frequency)
         kind, place_id = entry.place

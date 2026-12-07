@@ -12,9 +12,11 @@ once.
 The rules, each kept here:
 - Each person has their own window and held stories for each setting that reaches them, so a pair is (recipient,
   site, the source of the setting). A setting is its holder's own and reaches only them, so its source is the
-  recipient's own user id, on a team site too (apps/team/notifications.py). A pair whose source is anything else
-  reaches nobody, and is dropped with what it held when it is taken (_pair_parts, _delivery), so a source this release
-  does not know never stops the run.
+  recipient's own user id, on a team site too (apps/team/notifications.py). A team's notification rule is a source of
+  its own for each person it reaches, r<rule id> (rule_source), with the rule's "how often" as its frequency and the
+  channels it sends that person after their choices as its channels (apps/team/notify_send.py). A pair whose source
+  is anything else reaches nobody, and is dropped with what it held when it is taken (_pair_parts, _delivery), so a
+  source this release does not know never stops the run.
 - The count is every story held, kept apart from the newest HELD_KEPT hashes the summary is made from.
 - When the window ends, a held story the recipient has read is left out, by the reader's own read check of their
   read state of the site (apps/reader/models.py UserSubscription.unread_story_hashes_for_story_hashes, which serves
@@ -27,7 +29,8 @@ The rules, each kept here:
   no notification of one goes on that channel again, and a summary that handed nothing over releases its claims.
 - When the window ends, what changed since a story was held is honored: a channel turned off, the setting removed,
   or nothing holding the site for the recipient any more, their own subscription gone or a team site no longer one they
-  see. Then nothing is sent and what was held is dropped.
+  see. For a rule's pair: the rule removed or no longer reaching them, their choices, or their team lapsed
+  (apps/team/notify_send.py rule_delivery). Then nothing is sent and what was held is dropped.
 - A due pair is taken by one run of the task only (TAKE_SCRIPT leases it under a token, for LEASE_SECONDS from when
   that pair is taken), however many runs overlap, and only the run that still holds the lease finishes it. Its batch
   is frozen when it is first leased, so stories that arrive afterwards wait for the next batch. A run that dies
@@ -94,6 +97,8 @@ SENT_MARK_SECONDS = max(WINDOW_SECONDS.values()) + HELD_GRACE_SECONDS + LEASE_SE
 # frequency.py: the most pairs one run takes; the rest wait for the next run, 5 minutes later.
 FLUSH_BATCH = 500
 FLUSH_KEY = "notify_flush"
+# frequency.py: what a team rule's source starts with, before the rule's id (rule_source).
+RULE_SOURCE_PREFIX = "r"
 
 # frequency.py: a story either opens a quiet window, to be sent at once (0), or is held in the open one (1). A pair
 # waiting for its summary holds whatever arrives until its summary is sent, so nothing slips between a window's end
@@ -243,11 +248,41 @@ def holds_story(setting, story, source):
     length = window_seconds(setting)
     if not length:
         return False
-    pair = pair_name(setting.user_id, setting.feed_id, source)
+    held = _redis().register_script(HOLD_SCRIPT)(**_window_hold(setting, story, source, length))
+    return bool(int(held))
+
+
+def hold_until(setting, story, source, until):
+    """Hold a story that passed the setting's test for its recipient until `until`, the end of the clock hour a team's
+    budget is spent for (apps/notifications/budget.py), however the setting's frequency would send it. setting and
+    source are as holds_story takes them."""
+    _redis().register_script(BUDGET_HOLD_SCRIPT)(**_hour_hold(setting, story, source, until))
+
+
+def hold_stories(window_holds=(), hour_holds=(), until=None):
+    """holds_story for each (setting, story, source) of window_holds and hold_until `until` for each of hour_holds, all
+    in one round trip to Redis, for a sender of a story to many people (apps/team/notify_send.py). Returns whether each
+    of window_holds is held, in their order."""
     r = _redis()
-    held = r.register_script(HOLD_SCRIPT)(
-        keys=[window_key(pair), held_key(pair), count_key(pair), FLUSH_KEY],
-        args=[
+    pipe = r.pipeline(transaction=False)
+    hold = r.register_script(HOLD_SCRIPT)
+    hold_for_hour = r.register_script(BUDGET_HOLD_SCRIPT)
+    lengths = [window_seconds(setting) for setting, _, _ in window_holds]
+    for (setting, story, source), length in zip(window_holds, lengths):
+        if length:
+            hold(**_window_hold(setting, story, source, length), client=pipe)
+    for setting, story, source in hour_holds:
+        hold_for_hour(**_hour_hold(setting, story, source, until), client=pipe)
+    results = iter(pipe.execute() if any(lengths) or hour_holds else [])
+    return [bool(int(next(results))) if length else False for length in lengths]
+
+
+def _window_hold(setting, story, source, length):
+    """HOLD_SCRIPT's keys and args for a story of a setting whose window lasts length."""
+    pair = pair_name(setting.user_id, setting.feed_id, source)
+    return {
+        "keys": [window_key(pair), held_key(pair), count_key(pair), FLUSH_KEY],
+        "args": [
             pair,
             story["story_hash"],
             int(time.mktime(story["story_date"].timetuple())),
@@ -256,18 +291,15 @@ def holds_story(setting, story, source):
             HELD_KEPT,
             length + HELD_GRACE_SECONDS,
         ],
-    )
-    return bool(int(held))
+    }
 
 
-def hold_until(setting, story, source, until):
-    """Hold a story that passed the setting's test for its recipient until `until`, the end of the clock hour a team's
-    budget is spent for (apps/notifications/budget.py), however the setting's frequency would send it. setting and
-    source are as holds_story takes them."""
+def _hour_hold(setting, story, source, until):
+    """BUDGET_HOLD_SCRIPT's keys and args for a story of a setting held until `until`."""
     pair = pair_name(setting.user_id, setting.feed_id, source)
-    _redis().register_script(BUDGET_HOLD_SCRIPT)(
-        keys=[held_key(pair), count_key(pair), FLUSH_KEY, held_until_key(pair), window_key(pair)],
-        args=[
+    return {
+        "keys": [held_key(pair), count_key(pair), FLUSH_KEY, held_until_key(pair), window_key(pair)],
+        "args": [
             pair,
             story["story_hash"],
             int(time.mktime(story["story_date"].timetuple())),
@@ -275,7 +307,7 @@ def hold_until(setting, story, source, until):
             HELD_KEPT,
             window_seconds(setting) + HELD_GRACE_SECONDS,
         ],
-    )
+    }
 
 
 def flush_held():
@@ -304,16 +336,27 @@ def flush_held():
 
 def pair_name(recipient_id, feed_id, source):
     """The pair of a recipient, a site and the source of the setting reaching them: the user id of the account
-    holding the setting, the recipient's own."""
+    holding the setting, the recipient's own, or a team rule's rule_source."""
     return "%s:%s:%s" % (recipient_id, feed_id, source)
 
 
+def rule_source(rule_id):
+    """The source of a pair a team's notification rule holds stories in for one person."""
+    return "%s%s" % (RULE_SOURCE_PREFIX, rule_id)
+
+
 def _pair_parts(pair):
-    """(recipient id, site id, source) of a pair whose source is a user id, or None for any other pair."""
+    """(recipient id, site id, source) of a pair whose source is a user id, an int, or a rule's rule_source, kept as
+    it is, or None for any other pair."""
     parts = pair.split(":")
-    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+    if len(parts) != 3 or not all(part.isdigit() for part in parts[:2]):
         return None
-    return tuple(int(part) for part in parts)
+    source = parts[2]
+    if source.isdigit():
+        source = int(source)
+    elif not (source.startswith(RULE_SOURCE_PREFIX) and source[len(RULE_SOURCE_PREFIX) :].isdigit()):
+        return None
+    return int(parts[0]), int(parts[1]), source
 
 
 def window_key(pair):
@@ -417,7 +460,13 @@ def _delivery(recipient_id, feed_id, source):
     """(the recipient's setting as it is now, the subscription to send it on, the recipient, the team source it sends
     as, None for a person's own setting), or None when the setting or the recipient is gone, nothing holds the site
     for the recipient now (apps/team/notifications.py holding_subscription), or the pair's source is not the
-    recipient's own setting, which reaches nobody else."""
+    recipient's own setting, which reaches nobody else. A team rule's pair is resolved by the rule as it is now
+    (apps/team/notify_send.py rule_delivery)."""
+    if isinstance(source, str):
+        # frequency.py: apps/team/notify_send.py imports this module.
+        from apps.team.notify_send import rule_delivery
+
+        return rule_delivery(recipient_id, feed_id, int(source[len(RULE_SOURCE_PREFIX) :]))
     if source != recipient_id:
         return None
     recipient = User.objects.select_related("profile").filter(pk=recipient_id).first()

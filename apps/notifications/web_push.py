@@ -95,11 +95,28 @@ def subscribed_devices(user):
     )
 
 
-def send_to_devices(user, devices, payload, log_line, team_source=None):
+def subscribed_devices_of(user_ids):
+    """subscribed_devices of each of these accounts, in one query, each with its user_id, in device_id order: for a
+    sender of one story to many accounts (models.py SendBatch). None at all while Web Push is not available.
+    """
+    if not available() or not user_ids:
+        return []
+    return list(
+        MNotificationDevice._get_collection()
+        .find(
+            {"user_id": {"$in": sorted(user_ids)}, "push_kind": "web", "push_token": {"$exists": True}},
+            {"user_id": 1, "push_token": 1, "web_keys": 1},
+        )
+        .sort("device_id", 1)
+    )
+
+
+def send_to_devices(user, devices, payload, log_line, team_source=None, stamps=None):
     """Push payload to each of `devices` (subscribed_devices) over one session, logging log_line for each. A team
     source's push skips a browser past its day's budget (apps/notifications/budget.py), as a phone's token is skipped.
-    Then what each push service did is recorded on the devices in one write (models.py record_device_sends); an
-    expired subscription was already marked as it was pruned (send). Returns whether any push service took it.
+    Then what each push service did is recorded on the devices in one write (models.py record_device_sends), or added
+    to stamps when given, for the sender to write with others; an expired subscription was already marked as it was
+    pruned (send). Returns whether any push service took it.
     """
     outcomes = {}
     session = _session()
@@ -120,6 +137,7 @@ def send_to_devices(user, devices, payload, log_line, team_source=None):
             for endpoint, outcome in outcomes.items()
             if outcome not in (EXPIRED, WEB_PUSH_UNAVAILABLE)
         },
+        stamps=stamps,
     )
     return PUSH_ACCEPTED in outcomes.values()
 
