@@ -19,9 +19,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // team_notifications.js: a rule's channels, in the order the checkup draws them.
     var CHANNELS = ['phone', 'browser', 'email'];
-    // The limits that act now (apps/team/notify_rules.py LIMITS). The two channel limits come with team channels and
-    // are not drawn until then.
-    var SHOWN_LIMITS = ['notify_hourly_limit', 'notify_fetch_limit', 'source_hourly_limit'];
+    // The limits the tab draws, in the order of apps/team/notify_rules.py LIMITS: the three of notifications to
+    // teammates, then the two of posts to team channels (contract section 10, "The team's channel limits").
+    var SHOWN_LIMITS = ['notify_hourly_limit', 'notify_fetch_limit', 'source_hourly_limit', 'channel_hourly_limit', 'channel_fetch_limit'];
     // A push with no acknowledgement this long after it was sent is "not received", and so is a delivery still
     // waiting to go this long after the test was made (contract section 4). The results are asked for again every
     // TEST_POLL_SECONDS until then.
@@ -376,21 +376,32 @@
         }
         var sentences = [rule.trigger == 'focus' ? gettext('Only Focus stories.') : gettext('Every new story.')];
         var key = CHANNELS.filter(function (channel) { return rule[channel]; }).join('+');
-        sentences.push({
-            'phone': gettext('Sent to phones.'),
-            'browser': gettext('Sent to browsers.'),
-            'email': gettext('Sent by email.'),
-            'phone+browser': gettext('Sent to phones and browsers.'),
-            'phone+email': gettext('Sent to phones and by email.'),
-            'browser+email': gettext('Sent to browsers and by email.'),
-            'phone+browser+email': gettext('Sent to phones and browsers, and by email.')
-        }[key] || gettext('Sent nowhere until a way to send it is chosen.'));
+        // team_notifications.js: the team channels it also posts to (contract section 8, the listing's channels). A
+        // rule that sends to no teammate and posts to a channel is a rule for channels alone, never one sent nowhere.
+        var posts = posted_to(rule);
+        if (!key && posts.length) {
+            sentences.push(interpolate(ngettext('Posted only to the channel %(channels)s, and sent to no teammate.',
+                'Posted only to the channels %(channels)s, and sent to no teammate.', posts.length), { channels: join_names(posts) }, true));
+        } else {
+            sentences.push({
+                'phone': gettext('Sent to phones.'),
+                'browser': gettext('Sent to browsers.'),
+                'email': gettext('Sent by email.'),
+                'phone+browser': gettext('Sent to phones and browsers.'),
+                'phone+email': gettext('Sent to phones and by email.'),
+                'browser+email': gettext('Sent to browsers and by email.'),
+                'phone+browser+email': gettext('Sent to phones and browsers, and by email.')
+            }[key] || gettext('Sent nowhere until a way to send it is chosen.'));
+            if (posts.length) sentences.push(channels_sentence(posts));
+        }
         sentences.push({
             hour_1: gettext('The first story arrives at once, then one summary an hour.'),
             hour_6: gettext('The first story arrives at once, then one summary every 6 hours.'),
             hour_12: gettext('The first story arrives at once, then one summary every 12 hours.'),
             hour_24: gettext('The first story arrives at once, then one summary a day.')
         }[rule.frequency] || gettext('Each story arrives as it comes.'));
+        // team_notifications.js: who it is for says nothing of a rule no teammate gets.
+        if (!key && posts.length) return sentences;
         if (rule.audience == 'chosen') {
             var chosen = names ? names(rule.user_ids || []) : '';
             sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
@@ -401,6 +412,27 @@
             sentences.push(site ? gettext('For everyone who gets this site.') : gettext('For everyone who gets this folder.'));
         }
         return sentences;
+    }
+
+    // The names of the team channels a rule posts to, from the listing's channels, in its order.
+    function posted_to(rule) {
+        return ((rule && rule.channels) || []).map(function (channel) { return channel.name; });
+    }
+
+    // Names joined as a list in the reader's language.
+    function join_names(names) {
+        var language = (typeof document != 'undefined' && document.documentElement && document.documentElement.lang) || 'en';
+        try {
+            return new Intl.ListFormat(language, { style: 'long', type: 'conjunction' }).format(names);
+        } catch (e) {
+            return names.join(', ');
+        }
+    }
+
+    // "Also posted to the channels Newsroom wall and #courts-alerts." for a rule that sends to teammates too.
+    function channels_sentence(posts) {
+        return interpolate(ngettext('Also posted to the channel %(channels)s.', 'Also posted to the channels %(channels)s.', posts.length),
+            { channels: join_names(posts) }, true);
     }
 
     // Who made the rule, who last changed it and who made it required, each a sentence with the person's name in
@@ -530,7 +562,9 @@
         var sent = false;
         Object.keys(fields).forEach(function (name) {
             if (name == 'user_ids' && audience != 'chosen') return;
-            params[name] = fields[name];
+            // team_notifications.js: the rule's team channels go as a whole list, and none as one empty value, since
+            // a request leaves an empty list out and the rule would keep its channels (contract section 8).
+            params[name] = name == 'channel_ids' && !(fields[name] || []).length ? '' : fields[name];
             sent = true;
         });
         if (audience == 'chosen' && (fields.audience == 'chosen' || fields.user_ids) && !(params.user_ids || []).length) return null;
@@ -636,7 +670,12 @@
             }
         }[rule.trigger == 'focus' ? 'focus' : 'every'];
         var sentences = [said[rule.frequency] || said.immediately];
-        if (rule.audience == 'chosen') {
+        var posts = posted_to(rule);
+        var teammates = CHANNELS.some(function (channel) { return rule[channel]; });
+        if (!teammates && posts.length) {
+            sentences.push(interpolate(ngettext('Posted only to the channel %(channels)s, and sent to no teammate.',
+                'Posted only to the channels %(channels)s, and sent to no teammate.', posts.length), { channels: join_names(posts) }, true));
+        } else if (rule.audience == 'chosen') {
             var chosen = names(rule.user_ids || []);
             sentences.push(chosen ? interpolate(gettext('For %(names)s.'), { names: chosen }, true) :
                 gettext('For chosen teammates, none of whom get it now.'));
@@ -645,6 +684,7 @@
         } else {
             sentences.push(interpolate(gettext('For everyone who gets %(folder)s.'), { folder: title }, true));
         }
+        if (teammates && posts.length) sentences.push(channels_sentence(posts));
         if (from_above) sentences.push(interpolate(gettext('It is the rule of %(folder)s.'), { folder: place }, true));
         return { rule: rule, from_above: from_above, reach: rule_reach(checkup, rule.rule_id, null), sentences: sentences };
     }
@@ -757,7 +797,9 @@
         return {
             notify_hourly_limit: gettext('Team notifications for each teammate, an hour'),
             notify_fetch_limit: gettext('Stories from one site each time it\'s checked, for each teammate'),
-            source_hourly_limit: gettext('Stories an hour from each rule, sent at once')
+            source_hourly_limit: gettext('Stories an hour from each rule, sent at once'),
+            channel_hourly_limit: gettext('Posts to each channel, an hour'),
+            channel_fetch_limit: gettext('Posts to each channel each time a site is checked')
         }[name] || name;
     }
 
@@ -767,7 +809,9 @@
             { least: row.least, most: row.most, 'default': row.default_value }, true);
         var about = {
             notify_hourly_limit: gettext('On phones and browsers.'),
-            source_hourly_limit: gettext('The rest of that hour come in a summary for each site.')
+            source_hourly_limit: gettext('The rest of that hour come in a summary for each site.'),
+            channel_hourly_limit: gettext('The rest of that hour come in the channel\'s summary when the hour ends.'),
+            channel_fetch_limit: gettext('The rest come in the channel\'s summary when the hour ends.')
         }[row.name];
         return about ? about + ' ' + range : range;
     }

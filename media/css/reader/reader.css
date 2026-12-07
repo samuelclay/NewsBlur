@@ -33607,6 +33607,701 @@ button.NB-team-notify-matrix-cell:active {
     padding: 12px 14px;
 }
 
+/* ================================ */
+/* = Team notifications: channels = */
+/* ================================ */
+
+/* reader.css: the Channels group of the Notifications tab (reader_team.js make_channels_group): the Slack workspaces,
+ * a row for each channel with its state in the tab's green, amber and red, the sheet open in the group (adding a
+ * channel, a webhook's form, its secret, the Slack picker, "Which folders post here?" and how a post looks in Slack),
+ * and "Also post to" in the rule editor. Colors come from the --nb-team-* and --nb-notify-* palettes, which cover
+ * Light, Warm, Dark and Gray. */
+.NB-team-icon-slack { --nb-team-glyph: url('/media/img/icons/phosphor-fill/slack-logo-fill.svg'); }
+.NB-team-icon-webhook { --nb-team-glyph: url('/media/img/icons/phosphor-fill/webhooks-logo-fill.svg'); }
+.NB-team-icon-hash { --nb-team-glyph: url('/media/img/icons/phosphor-fill/hash-fill.svg'); }
+.NB-team-icon-copy { --nb-team-glyph: url('/media/img/icons/phosphor-fill/copy-fill.svg'); }
+.NB-team-icon-search { --nb-team-glyph: url('/media/img/icons/phosphor-fill/magnifying-glass-fill.svg'); }
+
+.NB-team-channels .NB-team-notice {
+    margin: 12px 18px 0;
+}
+
+.NB-team-channel {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-channels-list .NB-team-channel:last-child {
+    border-bottom: none;
+}
+
+.NB-team-channel-kind {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-channel-text {
+    min-width: 0;
+}
+
+.NB-team-channel-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+}
+
+.NB-team-channel-name .NB-team-icon-lock {
+    align-self: center;
+    opacity: 0.6;
+}
+
+.NB-team-channel-title,
+.NB-team-channel-name b {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-channel-where {
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-channel-state,
+.NB-team-channel-test-line {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-top: 3px;
+    text-wrap: pretty;
+}
+
+.NB-team-channel-state .NB-team-notify-state,
+.NB-team-channel-test-line .NB-team-notify-state,
+.NB-team-channel-test-line .NB-team-notify-spinner {
+    flex: none;
+    margin-top: 1px;
+}
+
+.NB-team-channel-good .NB-team-channel-state {
+    color: var(--nb-notify-good);
+}
+
+.NB-team-channel-wait .NB-team-channel-state {
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-channel-bad .NB-team-channel-state,
+.NB-team-channel-revoked {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-channel-none .NB-team-channel-state {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-team-channel-bad {
+    background-color: var(--nb-notify-bad-tint);
+}
+
+.NB-team-channel-about {
+    margin-top: 3px;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-channel-about b,
+.NB-team-channel-revoked b {
+    font-weight: 600;
+}
+
+.NB-team-channel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin-top: 2px;
+}
+
+.NB-team-channel-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.NB-team-channel-buttons .NB-modal-submit-button {
+    white-space: nowrap;
+}
+
+.NB-team-channel .NB-team-confirm {
+    margin-top: 8px;
+}
+
+.NB-team-channel-workspace {
+    border-bottom: 1px solid var(--nb-team-line);
+}
+
+.NB-team-channel-workspace .NB-team-channel-kind {
+    background-color: transparent;
+    border: 1px solid var(--nb-team-line);
+}
+
+.NB-team-channel-edit {
+    padding: 2px 0 4px;
+}
+
+.NB-team-channel-edit-line,
+.NB-team-channel-secret {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.NB-team-channels .NB-team-input {
+    box-sizing: border-box;
+    flex: 1 1 220px;
+    width: 100%;
+    max-width: 480px;
+    height: 34px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    border-radius: 6px;
+    background-color: var(--nb-team-surface);
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.NB-team-channels .NB-team-input:focus {
+    outline: none;
+    border-color: #5C89C9;
+    box-shadow: 0 0 0 3px rgba(92, 137, 201, 0.25);
+}
+
+.NB-dark .NB-team-channels .NB-team-input {
+    border-color: var(--nb-dark-border);
+    background-color: var(--nb-dark-canvas);
+}
+
+.NB-team-channels .NB-team-input.NB-team-notify-input-error {
+    border-color: var(--nb-notify-bad);
+}
+
+.NB-team-channels .NB-team-field-label {
+    display: block;
+    margin: 10px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-team-channels .NB-team-channel-edit .NB-team-field-label {
+    margin-top: 0;
+}
+
+.NB-team-channels .NB-team-error {
+    margin-top: 4px;
+}
+
+.NB-team-channels-empty {
+    padding: 14px 18px 0;
+    font-size: 13px;
+}
+
+.NB-team-channels-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 14px 18px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-channels-foot .NB-modal-submit-button,
+.NB-team-channel-kind-choice .NB-modal-submit-button,
+.NB-team-channel-copy {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+/* reader.css: the sheet open in the group, inset like the test sheet. */
+.NB-team-channel-sheet {
+    position: relative;
+    margin: 14px 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 10px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-channel-sheet > .NB-team-buttons {
+    margin-top: 14px;
+}
+
+.NB-team-channel-sheet-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px;
+    border: none;
+    background: none;
+    color: var(--nb-notify-quiet);
+    cursor: pointer;
+}
+
+[dir=rtl] .NB-team-channel-sheet-close {
+    right: auto;
+    left: 10px;
+}
+
+.NB-team-channel-sheet-title {
+    margin: 0 28px 8px 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.NB-team-channel-kinds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.NB-team-channel-kind-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 14px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 8px;
+}
+
+.NB-team-channel-kind-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+}
+
+.NB-team-slack-button {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    background-color: #FFFFFF;
+    color: #1D1C1D;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.NB-team-slack-button:hover {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.NB-team-slack-button .NB-team-icon {
+    color: #4A154B;
+}
+
+.NB-team-channel-secret {
+    margin-top: 10px;
+}
+
+.NB-team-channels .NB-team-channel-secret-input {
+    font-family: Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+}
+
+.NB-team-channel-folders {
+    margin-top: 14px;
+}
+
+.NB-team-channel-sheet-folders .NB-team-channel-folders {
+    margin-top: 0;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-channel-post-chip label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-channel-post-chip label .NB-team-icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* reader.css: "Which folders post here?" sits outside a preference row, so its chips are drawn here: a pill that
+ * takes the team's blue when its folder posts to the channel. */
+.NB-team-channel-folder-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.NB-team-channel-folder-chip {
+    position: relative;
+}
+
+.NB-team-channel-folder-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-team-channel-folder-chip label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.NB-dark .NB-team-channel-folder-chip label {
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.NB-team-channel-folder-chip label .NB-team-icon {
+    opacity: 0.45;
+}
+
+.NB-team-channel-folder-chip input:checked + label {
+    border-color: var(--nb-team-accent);
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-weight: 600;
+}
+
+.NB-team-channel-folder-chip input:checked + label .NB-team-icon {
+    opacity: 1;
+}
+
+.NB-team-channel-folder-chip input:focus-visible + label {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
+.NB-team-channel-folder-chip input:disabled + label {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.NB-team-channel-chip-refused label {
+    border-color: var(--nb-notify-bad);
+}
+
+.NB-team-channel-chip-error {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+/* reader.css: the Slack picker. */
+.NB-team-slack-search-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.NB-team-slack-search-line .NB-team-icon {
+    position: absolute;
+    left: 10px;
+    opacity: 0.5;
+}
+
+[dir=rtl] .NB-team-slack-search-line .NB-team-icon {
+    left: auto;
+    right: 10px;
+}
+
+.NB-team-channels .NB-team-slack-search {
+    max-width: none;
+    padding-left: 32px;
+}
+
+[dir=rtl] .NB-team-channels .NB-team-slack-search {
+    padding-right: 32px;
+    padding-left: 10px;
+}
+
+.NB-team-slack-more {
+    margin-top: 8px;
+}
+
+.NB-team-slack-list {
+    max-height: 260px;
+    margin-top: 10px;
+    overflow-y: auto;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 8px;
+}
+
+.NB-team-slack-pick {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-bottom: 1px solid var(--nb-team-line);
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.NB-team-slack-pick:last-child {
+    border-bottom: none;
+}
+
+.NB-team-slack-pick:hover:not(:disabled),
+.NB-team-slack-pick:focus-visible {
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-slack-pick:disabled {
+    cursor: default;
+}
+
+.NB-team-slack-pick .NB-team-icon {
+    flex: none;
+    opacity: 0.6;
+}
+
+.NB-team-slack-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-slack-picked .NB-team-slack-name {
+    opacity: 0.55;
+}
+
+.NB-team-slack-members {
+    flex: none;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+}
+
+.NB-team-slack-tag {
+    display: inline-flex;
+    flex: none;
+    gap: 4px;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: var(--nb-notify-gray-tint);
+    color: var(--nb-notify-quiet);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-slack-picked .NB-team-slack-tag {
+    background-color: var(--nb-notify-good-tint);
+    color: var(--nb-notify-good);
+}
+
+.NB-team-slack-none {
+    padding: 12px;
+}
+
+.NB-team-slack-private {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+    margin-top: 12px;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-slack-private > span:not(.NB-team-icon) {
+    flex: 1 1 260px;
+}
+
+.NB-team-slack-private > .NB-team-icon {
+    flex: none;
+}
+
+/* reader.css: how a story's post looks in Slack, drawn in the dialog's own colors. */
+.NB-team-slack-post {
+    margin-top: 14px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.NB-team-slack-post-channel {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-weight: 600;
+}
+
+.NB-team-slack-post-message {
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+}
+
+.NB-team-slack-post-avatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+}
+
+.NB-team-slack-post-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-slack-post-section {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-top: 2px;
+}
+
+.NB-team-slack-post-words {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-slack-post-title {
+    display: block;
+    color: #1264A3;
+    font-weight: 700;
+}
+
+.NB-dark .NB-team-slack-post-title {
+    color: #6CB4EE;
+}
+
+.NB-team-slack-post-text {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-slack-post-image {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.NB-team-slack-post-context {
+    margin-top: 6px;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+}
+
+.NB-team-slack-post-focus::before {
+    content: ' · ';
+}
+
+.NB-team-slack-post-actions {
+    margin-top: 8px;
+}
+
+.NB-team-slack-post-button {
+    display: inline-block;
+    padding: 3px 12px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.NB-dark .NB-team-slack-post-button {
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.NB-team-slack-post > .NB-team-notify-under {
+    padding: 0 12px 10px;
+}
+
+/* reader.css: "Also post to" in the rule editor. */
+.NB-team-channel-post-none {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+}
+
+.NB-team-channel-post-tag {
+    padding: 0 6px;
+    border-radius: 8px;
+    background-color: var(--nb-notify-bad-tint);
+    color: var(--nb-notify-bad);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-team-channel-post-row .NB-team-channel-post-add {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.NB-mobile .NB-team-channel {
+    grid-template-columns: 28px minmax(0, 1fr);
+    padding: 12px 14px;
+}
+
+.NB-mobile .NB-team-channel-buttons {
+    grid-column: 2;
+}
+
+.NB-mobile .NB-team-channel-sheet {
+    margin: 12px 10px;
+    padding: 14px;
+}
+
+.NB-mobile .NB-team-channels-foot,
+.NB-mobile .NB-team-channels-empty {
+    padding-right: 14px;
+    padding-left: 14px;
+}
+
 /* ===================================== */
 /* = Team notifications: a place's rule = */
 /* ===================================== */

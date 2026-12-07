@@ -453,6 +453,14 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             // the team dialog (reader_team.js tabs), and team_folder one team folder's settings in its Folders tab.
             var team_folder = parseInt($.getQueryString('team_folder'), 10);
             var team_purchase = $.getQueryString('team_purchase');
+            var team_tab = $.getQueryString('team_tab');
+            // feed_list_view.js: back from "Add to Slack" (apps/team/views.py _slack_landing), slack says what came of
+            // it, which the dialog acts on (reader_team.js take_slack_landing). The address loses it, so a reload
+            // doesn't act on it again.
+            var slack_landing = NEWSBLUR.team_channels.slack_landing(function (name) { return $.getQueryString(name); });
+            if (slack_landing && window.history.replaceState) {
+                window.history.replaceState({}, null, NEWSBLUR.team_channels.tidied_address(window.location.pathname, window.location.search, window.location.hash));
+            }
             if (NEWSBLUR.team_plans.refusal_dialog(team_purchase) == 'upgrade') {
                 // feed_list_view.js: a switch between the team plans sent back because the team's rates changed goes
                 // back to the team row of the upgrade dialog, which reads the rates again and asks again
@@ -461,8 +469,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             } else {
                 NEWSBLUR.reader.open_team_modal({
                     team_purchase: team_purchase,
-                    tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
-                    folder_id: team_folder || undefined
+                    tab: team_folder ? 'folders' : team_tab || undefined,
+                    folder_id: team_folder || undefined,
+                    slack_landing: slack_landing || undefined
                 });
             }
         } else if (next == 'relevance') {

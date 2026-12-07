@@ -116,6 +116,8 @@ function editor(options) {
         notify: { listing: rules_listing(options.rules), checkup: checkup(), loading: false, again: false, error: null, checkup_error: null, paused: null, as_of: null },
         notify_view: { layout: 'folders', detail: null },
         notify_estimates: {}, notify_made_optional: {}, rule_drafts: {}, rule_error_row: {},
+        team_channels: { listing: null, loading: false, again: false, unavailable: false, error: null },
+        channel_view: { sheet: null, editing: null, tests: {}, folder_pending: {}, landing_sentence: null },
         folder_view: { folder_id: options.folder_id || 3, from: 'list' },
         active_tab: 'folders',
         busy: {}, errors: {}, drafts: {}, pending: {}, activity: {}, confirming: null,

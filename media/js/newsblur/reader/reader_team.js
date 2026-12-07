@@ -74,6 +74,16 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.notify_made_optional = {};
     this.rule_drafts = {};
     this.rule_error_row = {};
+    // reader_team.js: the team's channels (contract section 10, apps/team/views.py channels). team_channels.listing is
+    // the server's last list, and unavailable says the server has no channel key, so no Channels group draws.
+    // channel_view is what the Channels group shows: the sheet open in it (adding a channel, a webhook's form, a
+    // signing secret shown once, the Slack picker, "Which folders post here?" or how a post looks in Slack), the row
+    // being renamed or given a new address, the test posts on their way, and what coming back from Slack said.
+    this.team_channels = { listing: null, loading: false, again: false, unavailable: false, error: null };
+    this.channel_view = { sheet: null, editing: null, tests: {}, folder_pending: {}, landing_sentence: null };
+    // reader_team.js: opened coming back from "Add to Slack" (views/feed_list_view.js), what Slack's answer was,
+    // acted on once the list is read (take_slack_landing).
+    this.slack_landing = this.options.slack_landing || null;
     // reader_team.js: opened with notify, a folder's or site's settings start at the Notifications group.
     this.scroll_to_notify = !!this.options.notify;
     this.runner();
@@ -668,6 +678,9 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 values = { actor: actor };
                 if (details.everyone) {
                     message = gettext('%(actor)s sent a test notification to everyone on the team');
+                } else if (!(details.usernames || []).length) {
+                    // reader_team.js: an entry that names nobody it went to still reads as a whole sentence.
+                    message = gettext('%(actor)s sent a test notification to teammates');
                 } else {
                     message = gettext('%(actor)s sent a test notification to %(people)s');
                     values.people = NEWSBLUR.team_reorganize.list_changes(details.usernames || [], document.documentElement.lang);
@@ -2975,6 +2988,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 rows = rows.concat([
                     this.make_rule_audience_row(place, rule),
                     this.make_rule_how_row(place, rule),
+                    this.make_rule_post_row(place, rule),
                     this.make_rule_required_row(place, rule),
                     this.make_rule_frequency_row(place, rule),
                     saved && this.make_rule_reach_row(place, saved)
@@ -3171,6 +3185,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var rules = NEWSBLUR.team_notifications;
         var busy = !!this.busy['rule:' + place.key];
         var any = _.any(rules.CHANNELS, function (channel) { return rule[channel]; });
+        // reader_team.js: a rule that posts to a team channel sends something with no way chosen here (Also post to).
+        var posts = !!(rule.channel_ids || []).length;
         return this.make_row('NB-team-notify-how-row', gettext('How'),
             gettext('Each teammate gets them on their own phone, browser and email. On optional rules each teammate can turn off the ones they don\'t want.'), _.compact([
             $.make('div', { className: 'NB-pref-chips NB-team-notify-channel-chips' + (busy ? ' NB-busy' : '') }, _.map(rules.CHANNELS, function (channel) {
@@ -3188,7 +3204,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     $.make('label', { 'for': id }, [this.make_glyph(channel), rules.channel_name(channel)])
                 ]);
             }, this)),
-            !any && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, gettext('Nothing is sent until a way to send them is chosen.')),
+            !any && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, posts ?
+                gettext('No teammate gets them. They only post to the channels chosen below.') :
+                gettext('Nothing is sent until a way to send them is chosen.')),
             rule.email && $.make('div', { className: 'NB-team-notify-under NB-team-notify-quiet' }, [
                 this.make_glyph('email'),
                 $.make('span', gettext('Email counts toward each teammate\'s 20 notification emails a day.'))
@@ -3740,7 +3758,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             return;
         }
-        // reader_team.js: in Notifications, a teammate's details close first, then the test sheet.
+        // reader_team.js: in Notifications, a channel's sheet or the row being changed closes first, then a
+        // teammate's details, then the test sheet.
+        if (this.active_tab == 'notifications' && this.channel_view && (this.channel_view.sheet || this.channel_view.editing)) {
+            this.close_channel_sheet();
+            return;
+        }
         if (this.active_tab == 'notifications' && this.notify_view.detail) {
             this.close_notify_detail();
             return;
@@ -5288,6 +5311,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_notify_callout(listed, checkup, columns),
             this.make_notify_checkup_group(checkup, columns),
             listed.length && this.make_notify_rules_group(listed),
+            this.make_channels_group(),
             this.make_notify_limits_group()
         ]);
     },
@@ -5822,8 +5846,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return rule ? NEWSBLUR.team_notifications.place_name(rule.place, this.notify_top_title()) : null;
     },
 
-    // reader_team.js: the Limits group (design 2, 7.2). The owner sets the three limits that act now, each saving as
-    // it changes; a value out of its range shows the server's refusal under its field and the field goes back to the
+    // reader_team.js: the Limits group (design 2, 7.2). The owner sets the five limits, the three of notifications to
+    // teammates and the two of posts to team channels, each saving as it changes; a value out of its range shows the server's refusal under its field and the field goes back to the
     // saved value. Everyone else reads the numbers with who set them. The day's 20 emails are NewsBlur's, for every
     // account, and not one of the team's limits.
     make_notify_limits_group: function () {
@@ -6059,6 +6083,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         };
         this.model.fetch_team_notifications(team_id, take('listing'), take('listing'));
         this.model.fetch_team_notifications_checkup(team_id, take('checkup'), take('checkup'));
+        // reader_team.js: the channels are read with the tab, since a rule's change changes which places post to
+        // each channel, and "Also post to" draws from them (load_channels).
+        this.load_channels();
     },
 
     // reader_team.js: the checkup's layout is the person's own, kept in their preferences so it holds after a reload,
@@ -6144,7 +6171,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
-    // reader_team.js: "Back to NewsBlur's defaults" sends the three limits drawn empty, which the server reads as
+    // reader_team.js: "Back to NewsBlur's defaults" sends every limit drawn empty, which the server reads as
     // NewsBlur's defaults.
     reset_notify_limits: function () {
         var listing = this.notify.listing;
@@ -6384,6 +6411,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.$modal.on('change', '.NB-team-notify-limit-input', function () {
             self.save_notify_limit($(this).attr('data-limit'));
         });
+        this.bind_channel_events(on);
         // reader_team.js: Enter saves a limit at once, and Escape puts back the saved one.
         this.$modal.on('keydown', '.NB-team-notify-limit-input', function (e) {
             if (e.which == 13) {
@@ -6395,6 +6423,1163 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 $(this).val($(this).attr('data-saved'));
                 delete self.drafts[$(this).attr('data-draft')];
                 $(this).blur();
+            }
+        });
+    },
+
+    // =============================
+    // = Notifications: channels   =
+    // =============================
+
+    // reader_team.js: reads the team's channels (apps/team/views.py channels) with the Notifications tab and the rule
+    // editor. A server with no channel key answers channels_unavailable, and then no Channels group and no "Also post
+    // to" draws. A read sent before one of this page's own channel changes never replaces the list that change
+    // answered with. An account on no team reads nothing.
+    load_channels: function () {
+        if (!this.team || this.closed || !this.model.fetch_team_channels) return;
+        var state = this.team_channels;
+        if (state.loading) {
+            state.again = true;
+            return;
+        }
+        state.loading = true;
+        state.again = false;
+        var changes = this.channel_changes || 0;
+        var answered = _.bind(function (answer) {
+            state.loading = false;
+            if (this.closed) return;
+            if (state.again) {
+                this.load_channels();
+                return;
+            }
+            if (answer && answer.code == 1 && _.isArray(answer.channels)) {
+                if (!state.listing || (changes == (this.channel_changes || 0) && !this.channel_saves_out)) this.take_channels(answer);
+                state.unavailable = false;
+                state.error = null;
+            } else if (answer && answer.reason == 'channels_unavailable') {
+                state.listing = null;
+                state.unavailable = true;
+                this.slack_landing = null;
+            } else {
+                state.error = this.failure_message(answer);
+            }
+            this.take_slack_landing();
+            this.render();
+        }, this);
+        this.model.fetch_team_channels(this.team.id, answered, answered);
+    },
+
+    // reader_team.js: the list as an answer gives it. A signing secret rides only on the answer to connecting a
+    // webhook or rolling its secret and is shown from that answer alone (show_secret), never kept with the list.
+    take_channels: function (answer) {
+        this.team_channels.listing = _.omit(answer, 'secret');
+        this.check_channel_tests();
+    },
+
+    // reader_team.js: what coming back from Slack said, once the list is read (contract section 10, "Add to Slack"):
+    // a workspace of this team's opens its picker, and a cancel or a failure says so at the top of the Channels group.
+    // A workspace that isn't this team's opens nothing.
+    take_slack_landing: function () {
+        var landing = this.slack_landing;
+        var listing = this.team_channels.listing;
+        if (!landing || !listing) return;
+        this.slack_landing = null;
+        var channels = NEWSBLUR.team_channels;
+        var workspace = channels.landing_workspace(landing, listing);
+        if (workspace) {
+            this.open_slack_picker(workspace.workspace_id);
+            return;
+        }
+        this.channel_view.landing_sentence = channels.landing_sentence(landing);
+        if (this.channel_view.landing_sentence) this.scroll_notify_to = '.NB-team-channels';
+    },
+
+    // reader_team.js: a rule's place by name, for the sentences about the places posting to a channel.
+    channel_place_namer: function () {
+        var top = this.notify_top_title();
+        return function (place) { return NEWSBLUR.team_notifications.place_name(place, top); };
+    },
+
+    channel_line: function (line) {
+        return interpolate(line.message, line.values, true);
+    },
+
+    // reader_team.js: the Channels group (design 2, 6.0 and 7.6), between the rules and the limits and the same for
+    // everyone holding a seat (decision 32): a notice while a channel is paused, the team's Slack workspaces, a row
+    // for each channel, the sheet open in the group and "Add a channel". While the team's plan has ended the
+    // channels show with Remove and Disconnect only (can_change).
+    make_channels_group: function () {
+        var state = this.team_channels;
+        if (state.unavailable) return null;
+        var rows;
+        if (!state.listing) {
+            rows = [state.error ? this.make_notify_error(state.error) :
+                $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })])];
+        } else {
+            var listing = state.listing;
+            var view = this.channel_view;
+            var paused = NEWSBLUR.team_channels.paused_notice(listing, _.bind(this.list_names, this));
+            rows = _.compact([
+                view.landing_sentence && this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' }).text(view.landing_sentence)]),
+                paused && this.make_notice('error', [$.make('div', { className: 'NB-team-notice-text' }).text(paused)])
+            ]);
+            rows = rows.concat(_.map(listing.workspaces || [], this.make_workspace_line, this));
+            if (listing.channels.length) {
+                rows.push($.make('div', { className: 'NB-team-channels-list' }, _.map(listing.channels, this.make_channel_row, this)));
+            } else if (!view.sheet) {
+                rows.push($.make('div', { className: 'NB-team-channels-empty NB-team-notify-quiet' }, listing.can_change ?
+                    gettext('No channels yet. Connect a webhook or a Slack channel, and a folder\'s team notifications can post their stories there.') :
+                    gettext('No channels.')));
+            }
+            rows.push(this.make_channel_sheet());
+            if (!view.sheet) rows.push(this.make_channels_foot(listing));
+        }
+        return $.make('div', { className: 'NB-preference-group NB-team-channels' }, [
+            $.make('div', { className: 'NB-preference-group-title' }, gettext('Channels')),
+            $.make('div', { className: 'NB-preference-group-rows' }, _.compact(rows))
+        ]);
+    },
+
+    make_channels_foot: function (listing) {
+        if (!listing.can_change) {
+            return $.make('div', { className: 'NB-team-channels-foot NB-team-notify-quiet' },
+                gettext('The team\'s plan has ended, so channels can only be removed until it is renewed.'));
+        }
+        return $.make('div', { className: 'NB-team-channels-foot' }, [
+            this.make_button('NB-team-channel-add', [this.make_glyph('plus'), gettext('Add a channel')]).attr('data-focus', 'channel-add'),
+            $.make('span', { className: 'NB-team-notify-quiet' }, gettext('Anyone on the team can connect, test, rename and remove channels, and disconnect Slack. Each change shows who made it.'))
+        ]);
+    },
+
+    // reader_team.js: one channel (design 7.6): its kind, its name and where it posts, its state in words and colour,
+    // a test post on its way or landed, the places that post there and who added it, its actions, and the confirm in
+    // place before it goes or its secret is rolled.
+    make_channel_row: function (channel) {
+        var channels = NEWSBLUR.team_channels;
+        var listing = this.team_channels.listing;
+        var workspace = channels.workspace_of(listing, channel);
+        var actions = channels.channel_actions(listing, channel);
+        var fmt = this.notify_formats();
+        var now = new Date();
+        var id = channel.channel_id;
+        var key = 'channel:' + id;
+        var busy = !!this.busy[key];
+        var editing = this.channel_view.editing && this.channel_view.editing.channel_id === id ? this.channel_view.editing.kind : null;
+        var state = channels.channel_state(channel, workspace, now, fmt);
+        var added = channels.added_sentence(channel.connected_by, channel.connected_date, this.team.members, now, fmt);
+        var link = function (class_name, label, focus) {
+            return this.make_link_button(class_name, label).attr({ 'data-channel-id': id, 'data-focus': focus + ':' + id });
+        };
+        var links = editing ? [] : _.compact([
+            actions.rename && link.call(this, 'NB-team-channel-rename', gettext('Rename'), 'channel-rename'),
+            actions.reconnect && link.call(this, 'NB-team-channel-reconnect', gettext('Reconnect'), 'channel-reconnect'),
+            actions.roll && link.call(this, 'NB-team-channel-roll', gettext('Roll the secret'), 'channel-roll'),
+            actions.rename && link.call(this, 'NB-team-channel-choose-folders', gettext('Choose folders'), 'channel-folders'),
+            channel.kind == 'slack' && link.call(this, 'NB-team-channel-preview', gettext('See how a post looks'), 'channel-preview'),
+            link.call(this, 'NB-team-channel-remove NB-team-notify-remove-link', gettext('Remove'), 'channel-remove')
+        ]);
+        var primary = null;
+        // reader_team.js: a Slack channel paused for a permission NewsBlur lacks is mended by connecting Slack again
+        // (common/team_channels.js mends_with), not by Try again.
+        if (actions.try_again && listing.slack_available && channels.mends_with(channel, workspace) == 'reconnect_slack' && !actions.blocked) {
+            primary = this.make_button('NB-team-slack-reconnect', gettext('Reconnect Slack'), { color: 'green' });
+        } else if (actions.try_again) {
+            primary = this.make_button('NB-team-channel-try', busy ? gettext('Working...') : gettext('Try again'), { disabled: busy });
+        } else if (actions.test) {
+            primary = this.make_button('NB-team-channel-test', busy ? gettext('Sending...') : gettext('Send a test post'), { disabled: busy || this.channel_testing(id) });
+        }
+        if (primary) primary.attr({ 'data-channel-id': id, 'data-focus': 'channel-primary:' + id });
+        var confirm = null;
+        if (this.confirming == 'channel_remove:' + id) {
+            var question = channels.remove_question(listing, channel, this.notify_rules(), this.channel_place_namer(), _.bind(this.list_names, this));
+            confirm = this.make_confirm([
+                $.make('div', question.question),
+                this.make_text('NB-team-confirm-detail', question.detail)
+            ], 'NB-team-channel-remove-yes', question.button, key, { 'data-channel-id': id, 'data-focus': 'channel-remove-yes' });
+        } else if (this.confirming == 'channel_roll:' + id) {
+            confirm = this.make_confirm([
+                $.make('div', interpolate(gettext('Make a new signing secret for %(name)s?'), { name: channel.name }, true)),
+                this.make_text('NB-team-confirm-detail', gettext('The old secret stops working at once, so give your server the new one.'))
+            ], 'NB-team-channel-roll-yes', gettext('Make a new secret'), key, { 'data-channel-id': id, 'data-focus': 'channel-roll-yes' });
+        }
+        var where = channel.kind == 'slack' ? (workspace ? interpolate(gettext('in the %(name)s Slack'), { name: workspace.name }, true) : '') : channel.address_hint;
+        return $.make('div', { className: 'NB-team-channel NB-team-channel-' + state.tone, 'data-channel-id': id }, _.compact([
+            $.make('span', { className: 'NB-team-channel-kind NB-team-channel-kind-' + channel.kind }, [this.make_glyph(channel.kind == 'slack' ? 'slack' : 'webhook')]),
+            $.make('div', { className: 'NB-team-channel-text' }, _.compact([
+                editing ? this.make_channel_edit(channel, editing) : $.make('div', { className: 'NB-team-channel-name' }, _.compact([
+                    channel.is_private && this.make_glyph('lock'),
+                    this.make_text('NB-team-channel-title', channel.name),
+                    where && this.make_text('NB-team-channel-where', where)
+                ])),
+                $.make('div', { className: 'NB-team-channel-state' }, [
+                    this.make_notify_state(state.tone),
+                    $.make('span', _.map(state.lines, this.channel_line, this).join(' '))
+                ]),
+                this.make_channel_test_line(channel, workspace),
+                $.make('div', { className: 'NB-team-channel-about' }, _.compact([
+                    $.make('span', channels.places_sentence(channel, this.channel_place_namer(), _.bind(this.list_names, this))),
+                    added && ' ',
+                    added && $.make('span', this.make_sentence(added.message, added.values, ['username']))
+                ])),
+                links.length && $.make('div', { className: 'NB-team-channel-actions' }, links),
+                this.make_error(key),
+                confirm
+            ])),
+            primary && $.make('div', { className: 'NB-team-channel-buttons' }, [primary])
+        ]));
+    },
+
+    channel_testing: function (channel_id) {
+        var test = this.channel_view.tests[channel_id];
+        return !!test && test.state == 'sending';
+    },
+
+    // reader_team.js: a test post on its way, then what came of it once it shows in the list, or that it hasn't shown
+    // within the 30 seconds the list is read again for.
+    make_channel_test_line: function (channel, workspace) {
+        var test = this.channel_view.tests[channel.channel_id];
+        if (!test) return null;
+        if (test.state == 'sending') {
+            return $.make('div', { className: 'NB-team-channel-test-line', role: 'status' }, [
+                this.make_notify_state('sending'),
+                $.make('span', gettext('Sending a test post...'))
+            ]);
+        }
+        if (test.state == 'waited') {
+            return $.make('div', { className: 'NB-team-channel-test-line', role: 'status' }, [
+                this.make_notify_state('wait'),
+                $.make('span', gettext('The test post hasn\'t shown up yet. What came of it shows here the next time the list is read.'))
+            ]);
+        }
+        var accepted = channel.last_post && channel.last_post.outcome == 'accepted';
+        var lines = NEWSBLUR.team_channels.test_sentences(channel, workspace, new Date(), this.notify_formats());
+        return $.make('div', { className: 'NB-team-channel-test-line', role: 'status' }, [
+            this.make_notify_state(accepted ? 'good' : 'bad'),
+            $.make('span', _.map(lines, this.channel_line, this).join(' '))
+        ]);
+    },
+
+    // reader_team.js: a channel's name, or a webhook's new address, typed in its row.
+    make_channel_edit: function (channel, kind) {
+        var id = channel.channel_id;
+        var rename = kind == 'rename';
+        var key = (rename ? 'channel_rename:' : 'channel_reconnect:') + id;
+        var busy = !!this.busy[key];
+        var field = 'NB-team-channel-edit-' + id;
+        return $.make('div', { className: 'NB-team-channel-edit' }, _.compact([
+            $.make('label', { className: 'NB-team-field-label', 'for': field }, rename ? gettext('Name') : gettext('New address (https)')),
+            $.make('div', { className: 'NB-team-channel-edit-line' }, [
+                $.make('input', {
+                    type: 'text',
+                    id: field,
+                    className: 'NB-team-input NB-team-channel-edit-input' + (this.errors[key] ? ' NB-team-notify-input-error' : ''),
+                    dir: rename ? 'auto' : 'ltr',
+                    maxlength: rename ? 80 : 2000,
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    placeholder: rename ? '' : 'https://',
+                    value: rename ? channel.name : '',
+                    disabled: busy,
+                    'data-draft': key,
+                    'data-focus': key,
+                    'data-channel-id': id,
+                    'data-edit': kind
+                }),
+                this.make_button('NB-team-channel-edit-save', busy ? gettext('Saving...') : gettext('Save'), { color: 'green', disabled: busy })
+                    .attr({ 'data-channel-id': id, 'data-edit': kind }),
+                this.make_button('NB-team-channel-edit-cancel', gettext('Cancel'), { disabled: busy })
+            ]),
+            !rename && $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('Posts go to the new address from now on, and its failures are cleared. Its signing secret stays.')),
+            this.make_error(key)
+        ]));
+    },
+
+    // reader_team.js: a Slack workspace's line (design 2, 6.0): its name, who connected it and when, or that Slack
+    // removed NewsBlur from it, with "Add a Slack channel", "Reconnect Slack" and "Disconnect" and the confirm in place
+    // before it goes. No Slack control shows while the server can't reach Slack (slack_available).
+    make_workspace_line: function (workspace) {
+        var channels = NEWSBLUR.team_channels;
+        var listing = this.team_channels.listing;
+        var id = workspace.workspace_id;
+        var key = 'slack:' + id;
+        var revoked = workspace.status == 'revoked';
+        var slack = !!listing.slack_available;
+        var lines = channels.workspace_sentences(workspace, this.team.members, new Date(), this.notify_formats());
+        var link = function (class_name, label, focus) {
+            return this.make_link_button(class_name, label).attr({ 'data-workspace-id': id, 'data-focus': focus + ':' + id });
+        };
+        var links = _.compact([
+            slack && listing.can_change && !revoked && link.call(this, 'NB-team-slack-add-channel', gettext('Add a Slack channel'), 'slack-add-channel'),
+            slack && listing.can_change && !revoked && link.call(this, 'NB-team-slack-reconnect', gettext('Reconnect Slack'), 'slack-reconnect'),
+            slack && link.call(this, 'NB-team-slack-disconnect NB-team-notify-remove-link', gettext('Disconnect'), 'slack-disconnect')
+        ]);
+        var confirm = null;
+        if (this.confirming == 'slack_disconnect:' + id) {
+            var question = channels.disconnect_question(listing, workspace, this.notify_rules(), this.channel_place_namer(), _.bind(this.list_names, this));
+            confirm = this.make_confirm([
+                $.make('div', question.question),
+                this.make_text('NB-team-confirm-detail', question.detail)
+            ], 'NB-team-slack-disconnect-yes', gettext('Disconnect'), key, { 'data-workspace-id': id, 'data-focus': 'slack-disconnect-yes' });
+        }
+        return $.make('div', { className: 'NB-team-channel NB-team-channel-workspace' + (revoked ? ' NB-team-channel-bad' : '') }, _.compact([
+            $.make('span', { className: 'NB-team-channel-kind NB-team-channel-kind-slack' }, [this.make_glyph('slack')]),
+            $.make('div', { className: 'NB-team-channel-text' }, _.compact([
+                $.make('div', { className: 'NB-team-channel-name' }, [$.make('span', this.make_sentence(gettext('%(name)s Slack'), { name: workspace.name }, ['name']))]),
+                $.make('div', { className: revoked ? 'NB-team-channel-state NB-team-channel-revoked' : 'NB-team-channel-about' },
+                    _.flatten(_.map(lines, function (line, i) {
+                        var $line = $.make('span', this.make_sentence(line.message, line.values, ['username']));
+                        return i ? [' ', $line] : [$line];
+                    }, this), true)),
+                links.length && $.make('div', { className: 'NB-team-channel-actions' }, links),
+                this.make_error(key),
+                confirm
+            ])),
+            revoked && slack && listing.can_change && $.make('div', { className: 'NB-team-channel-buttons' }, [
+                this.make_button('NB-team-slack-reconnect', gettext('Reconnect Slack'), { color: 'green' }).attr({ 'data-workspace-id': id, 'data-focus': 'slack-reconnect-primary:' + id })
+            ])
+        ]));
+    },
+
+    // reader_team.js: the sheet open in the Channels group, with its close button.
+    make_channel_sheet: function () {
+        var sheet = this.channel_view.sheet;
+        if (!sheet) return null;
+        var body = {
+            add: this.make_channel_add_sheet,
+            webhook: this.make_webhook_sheet,
+            secret: this.make_secret_sheet,
+            picker: this.make_picker_sheet,
+            folders: this.make_folders_sheet,
+            preview: this.make_preview_sheet
+        }[sheet.kind].call(this, sheet);
+        return $.make('div', { className: 'NB-team-channel-sheet NB-team-channel-sheet-' + sheet.kind }, [
+            $.make('button', { type: 'button', className: 'NB-team-channel-sheet-close', 'aria-label': gettext('Close'), 'data-focus': 'channel-sheet-close' }, [this.make_glyph('x')])
+        ].concat(_.compact(body)));
+    },
+
+    make_channel_sheet_title: function (text) {
+        return $.make('div', { className: 'NB-team-channel-sheet-title', dir: 'auto' }, text);
+    },
+
+    // reader_team.js: "Add a channel": "Add to Slack" while the server offers Slack (decision 30), and a webhook.
+    make_channel_add_sheet: function () {
+        var listing = this.team_channels.listing;
+        return [
+            this.make_channel_sheet_title(gettext('Add a channel')),
+            $.make('div', { className: 'NB-team-channel-kinds' }, _.compact([
+                listing.slack_available && $.make('div', { className: 'NB-team-channel-kind-choice' }, [
+                    $.make('div', { className: 'NB-team-channel-kind-head' }, [this.make_glyph('slack'), $.make('b', 'Slack')]),
+                    $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here.')),
+                    $.make('button', { type: 'button', className: 'NB-team-slack-button NB-team-slack-add', 'data-focus': 'slack-add' }, [
+                        this.make_glyph('slack'), $.make('span', gettext('Add to Slack'))
+                    ]),
+                    $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Your Slack admin may need to approve NewsBlur first.'))
+                ]),
+                $.make('div', { className: 'NB-team-channel-kind-choice' }, [
+                    $.make('div', { className: 'NB-team-channel-kind-head' }, [this.make_glyph('webhook'), $.make('b', gettext('Webhook'))]),
+                    $.make('div', { className: 'NB-team-notify-quiet' }, gettext('Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur.')),
+                    this.make_button('NB-team-channel-kind-webhook', gettext('Add a webhook')).attr('data-focus', 'channel-kind-webhook')
+                ])
+            ]))
+        ];
+    },
+
+    // reader_team.js: a webhook's name and https address, each refusal under its own field (contract section 10,
+    // POST /team/channels/webhook). What was typed stays in its field, since nothing was saved.
+    make_webhook_sheet: function () {
+        var key = 'channel_webhook';
+        var busy = !!this.busy[key];
+        var field = function (draft, label, attributes) {
+            var error_key = key + ':' + draft;
+            return [
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-webhook-' + draft }, label),
+                $.make('input', _.extend({
+                    type: 'text',
+                    id: 'NB-team-webhook-' + draft,
+                    className: 'NB-team-input NB-team-webhook-input' + (this.errors[error_key] ? ' NB-team-notify-input-error' : ''),
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    disabled: busy,
+                    'data-draft': 'webhook_' + draft,
+                    'data-focus': 'webhook_' + draft
+                }, attributes)),
+                this.make_error(error_key)
+            ];
+        };
+        return _.flatten([
+            this.make_channel_sheet_title(gettext('Add a webhook')),
+            field.call(this, 'name', gettext('Name'), { maxlength: 80, dir: 'auto' }),
+            field.call(this, 'address', gettext('Address (https)'), { maxlength: 2000, dir: 'ltr', placeholder: 'https://' }),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('NewsBlur posts JSON for each story to it, signed so your server can check it came from NewsBlur. It never follows a redirect.')),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-webhook-create', busy ? gettext('Creating...') : gettext('Create'), { color: 'green', disabled: busy }).attr('data-focus', 'webhook-create'),
+                this.make_button('NB-team-channel-cancel', gettext('Cancel'), { disabled: busy })
+            ]),
+            this.make_error(key)
+        ], true);
+    },
+
+    // reader_team.js: a webhook's signing secret, shown once to whoever connected it or rolled it (decision: the
+    // secret is shown once). It is drawn here alone, from the answer that carried it, and goes when the sheet closes.
+    // A webhook just connected goes on to "Which folders post here?".
+    make_secret_sheet: function (sheet) {
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, sheet.channel_id);
+        var name = channel ? channel.name : '';
+        return [
+            this.make_channel_sheet_title(sheet.rolled ? interpolate(gettext('%(name)s has a new signing secret'), { name: name }, true) :
+                interpolate(gettext('%(name)s is ready'), { name: name }, true)),
+            $.make('div', { className: 'NB-team-text' }, sheet.rolled ?
+                gettext('Your new signing secret. Copy it now: NewsBlur won\'t show it again. The old secret stopped working.') :
+                gettext('Your signing secret. Copy it now: NewsBlur won\'t show it again.')),
+            $.make('div', { className: 'NB-team-channel-secret' }, [
+                $.make('input', { type: 'text', readonly: true, className: 'NB-team-input NB-team-channel-secret-input', dir: 'ltr', spellcheck: 'false', 'aria-label': gettext('Signing secret'), value: sheet.secret }),
+                this.make_button('NB-team-channel-copy', [this.make_glyph('copy'), gettext('Copy')]).attr('data-focus', 'channel-copy')
+            ]),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('Your server checks the webhook-signature header of each post with it, as any Standard Webhooks library does.')),
+            !sheet.rolled && channel && this.make_channel_folders(channel),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-channel-done', gettext('Done'), { color: 'green' }).attr('data-focus', 'channel-done')
+            ])
+        ];
+    },
+
+    // reader_team.js: "Which folders post here?" for a channel, after it is connected or picked, or from its row.
+    // A Slack channel shows how a post looks there too.
+    make_folders_sheet: function (sheet) {
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, sheet.channel_id);
+        if (!channel) return [$.make('div', { className: 'NB-team-notify-quiet' }, gettext('That channel wasn\'t found.'))];
+        return [
+            this.make_channel_folders(channel),
+            channel.kind == 'slack' && this.make_slack_post(channel),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button('NB-team-channel-done', gettext('Done'), { color: 'green' }).attr('data-focus', 'channel-done')
+            ])
+        ];
+    },
+
+    // reader_team.js: a chip for each team folder the reader gets, on where its own rule posts to the channel. Each
+    // choice saves at once (toggle_folder_post), and a refusal shows at its chip. A folder whose notifications are Off
+    // posts nothing, so its chip can't be chosen.
+    make_channel_folders: function (channel) {
+        var title = this.make_channel_sheet_title(interpolate(gettext('Which folders post to %(name)s?'), { name: channel.name }, true));
+        if (!this.folders.listing) {
+            return $.make('div', { className: 'NB-team-channel-folders' }, [title,
+                $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })])]);
+        }
+        var rules = this.notify_rules();
+        var top = this.notify_top_title();
+        var pending = this.channel_view.folder_pending;
+        var chips = NEWSBLUR.team_channels.folder_chips(this.folders.listing.folders, function (folder_id) {
+            return NEWSBLUR.team_notifications.rule_for_place(rules, 'folder', folder_id);
+        }, channel.channel_id, function (folder) { return folder.parent_id === null ? (top || folder.title) : folder.title; });
+        return $.make('div', { className: 'NB-team-channel-folders' }, [
+            title,
+            $.make('div', { className: 'NB-pref-chips NB-team-channel-folder-chips' }, _.flatten(_.map(chips, function (chip) {
+                var key = 'post_folder:' + channel.channel_id + ':' + chip.folder_id;
+                var waiting = channel.channel_id + ':' + chip.folder_id;
+                var id = 'NB-team-channel-folder-' + channel.channel_id + '-' + chip.folder_id;
+                var label_attributes = { 'for': id };
+                if (chip.off_rule) label_attributes['data-tip'] = gettext('Team notifications are off for this folder, so it posts nowhere.');
+                return _.compact([
+                    $.make('div', { className: 'NB-pref-chip NB-team-channel-folder-chip' + (this.errors[key] ? ' NB-team-channel-chip-refused' : '') }, [
+                        $.make('input', {
+                            type: 'checkbox',
+                            id: id,
+                            className: 'NB-team-channel-folder-input',
+                            checked: _.has(pending, waiting) ? pending[waiting] : chip.on,
+                            disabled: !!this.busy[key] || chip.off_rule,
+                            'data-folder-id': chip.folder_id,
+                            'data-channel-id': channel.channel_id,
+                            'data-focus': key
+                        }),
+                        $.make('label', label_attributes, [this.make_glyph('folder'), this.make_text('', chip.title)])
+                    ]),
+                    this.errors[key] && $.make('div', { className: 'NB-preference-error NB-team-error NB-team-channel-chip-error', role: 'alert' })
+                        .text(interpolate(gettext('%(folder)s: %(message)s'), { folder: chip.title, message: this.errors[key] }, true))
+                ]);
+            }, this), true)),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('Each choice saves at once. A folder with no team notifications gets a rule that only posts here: every new story, sent to no teammate.'))
+        ]);
+    },
+
+    // reader_team.js: the Slack picker (design 2, 6.3): "Pick a channel in Harbor Dispatch Slack", a search field
+    // filtering what Slack listed, public channels and the private ones NewsBlur was invited to, the line about
+    // inviting it to a private one, and "Refresh the list".
+    make_picker_sheet: function (sheet) {
+        var workspace = _.find(this.team_channels.listing.workspaces || [], function (each) { return each.workspace_id === sheet.workspace_id; });
+        var list;
+        if (sheet.error) {
+            list = $.make('div', { className: 'NB-preference-error NB-team-error', role: 'alert' }).text(sheet.error);
+        } else if (!sheet.answer) {
+            list = $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })]);
+        } else {
+            list = this.make_slack_list(sheet);
+        }
+        return [
+            this.make_channel_sheet_title(interpolate(gettext('Pick a channel in %(name)s Slack'), { name: workspace ? workspace.name : '' }, true)),
+            $.make('div', { className: 'NB-team-slack-search-line' }, [
+                this.make_glyph('search'),
+                $.make('input', {
+                    type: 'search',
+                    className: 'NB-team-input NB-team-slack-search',
+                    placeholder: gettext('Search channels'),
+                    'aria-label': gettext('Search channels'),
+                    autocomplete: 'off',
+                    spellcheck: 'false',
+                    value: sheet.query,
+                    'data-focus': 'slack-search'
+                })
+            ]),
+            sheet.answer && sheet.answer.more && $.make('div', { className: 'NB-team-notify-quiet NB-team-slack-more' },
+                gettext('Slack has more channels than NewsBlur reads at once, so some aren\'t listed. Search the list by name.')),
+            list,
+            this.make_error('slack_pick'),
+            $.make('div', { className: 'NB-team-slack-private' }, [
+                this.make_glyph('lock'),
+                $.make('span', gettext('Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list.')),
+                this.make_button('NB-team-slack-refresh', sheet.loading ? gettext('Reading the list...') : gettext('Refresh the list'), { disabled: sheet.loading }).attr('data-focus', 'slack-refresh')
+            ])
+        ];
+    },
+
+    // reader_team.js: the picker's rows, exactly the channels Slack listed that the search holds
+    // (common/team_channels.js picker_rows). One the team has already is marked and can't be picked again.
+    make_slack_list: function (sheet) {
+        var rows = NEWSBLUR.team_channels.picker_rows(sheet.answer, sheet.query);
+        var busy = !!this.busy.slack_pick;
+        return $.make('div', { className: 'NB-team-slack-list' }, rows.length ? _.map(rows, function (row) {
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-team-slack-pick' + (row.picked ? ' NB-team-slack-picked' : ''),
+                disabled: row.picked || busy,
+                'data-slack-channel-id': row.slack_channel_id,
+                'data-focus': 'slack-pick:' + row.slack_channel_id
+            }, _.compact([
+                this.make_glyph(row.is_private ? 'lock' : 'hash'),
+                this.make_text('NB-team-slack-name', row.name.replace(/^#/, '')),
+                row.members !== null && $.make('span', { className: 'NB-team-slack-members' },
+                    interpolate(ngettext('%(count)s member', '%(count)s members', row.members), { count: row.members }, true)),
+                row.picked ? $.make('span', { className: 'NB-team-slack-tag' }, [this.make_glyph('check'), gettext('Added')]) :
+                    row.is_private && $.make('span', { className: 'NB-team-slack-tag' }, gettext('Private'))
+            ]));
+        }, this) : [$.make('div', { className: 'NB-team-notify-quiet NB-team-slack-none' }, sheet.query ?
+            gettext('No channel matches that.') : gettext('Slack lists no channel NewsBlur can post to yet.'))]);
+    },
+
+    make_preview_sheet: function (sheet) {
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, sheet.channel_id);
+        if (!channel) return [$.make('div', { className: 'NB-team-notify-quiet' }, gettext('That channel wasn\'t found.'))];
+        return [
+            this.make_channel_sheet_title(gettext('How a post looks in Slack')),
+            this.make_slack_post(channel),
+            $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('One post for each story when its rule sends them as they come, otherwise one summary post a window. The title opens the story on its site, and the button opens it in NewsBlur.'))
+        ];
+    },
+
+    // reader_team.js: how a story's post looks in Slack (contract section 10, "What a Slack channel is posted"), drawn
+    // in the page from a story the reader has open, or from example words when none is: its title, the start of its
+    // text beside its picture, the site, author and folder, why it is in Focus for a Focus rule, and the button.
+    make_slack_post: function (channel) {
+        var example = this.channel_preview_story(channel);
+        var post = NEWSBLUR.team_channels.slack_post(example.story, example.folder, example.focus_reason);
+        return $.make('div', { className: 'NB-team-slack-post', role: 'img', 'aria-label': gettext('How a post looks in Slack') }, _.compact([
+            $.make('div', { className: 'NB-team-slack-post-channel' }, [this.make_glyph(channel.is_private ? 'lock' : 'hash'), this.make_text('', channel.name.replace(/^#/, ''))]),
+            $.make('div', { className: 'NB-team-slack-post-message' }, [
+                $.make('img', { className: 'NB-team-slack-post-avatar', src: '/media/img/favicon_32.png', alt: '' }),
+                $.make('div', { className: 'NB-team-slack-post-body' }, [
+                    $.make('div', { className: 'NB-team-slack-post-who' }, [$.make('b', 'NewsBlur')]),
+                    $.make('div', { className: 'NB-team-slack-post-section' }, _.compact([
+                        $.make('div', { className: 'NB-team-slack-post-words' }, [
+                            this.make_text('NB-team-slack-post-title', post.title),
+                            this.make_text('NB-team-slack-post-text', post.excerpt)
+                        ]),
+                        post.image && $.make('img', { className: 'NB-team-slack-post-image', src: post.image, alt: '' })
+                    ])),
+                    $.make('div', { className: 'NB-team-slack-post-context', dir: 'auto' }, _.compact([
+                        $.make('span').text(post.context.join(' · ')),
+                        post.focus && $.make('span', { className: 'NB-team-slack-post-focus' }).text(post.focus)
+                    ])),
+                    $.make('div', { className: 'NB-team-slack-post-actions' }, [$.make('span', { className: 'NB-team-slack-post-button' }, post.button)])
+                ])
+            ]),
+            post.focus && $.make('div', { className: 'NB-team-notify-quiet NB-team-notify-under' },
+                gettext('A story in Focus says why the team\'s training put it there: a liked title phrase, author, tag or site.'))
+        ]));
+    },
+
+    // reader_team.js: the story the preview draws: the first story the reader has open, with its site, or example
+    // words; the first place posting to the channel the reader gets, and its rule's trigger. A Focus rule's line names
+    // the story's site, the reason the team's training gives for a liked site.
+    channel_preview_story: function (channel) {
+        var entry = _.find(channel.rules || [], function (each) { return !!each.place; });
+        var rule = entry && _.find(this.notify_rules(), function (each) { return each.rule_id === entry.rule_id; });
+        var assets = NEWSBLUR.assets;
+        var model = assets && assets.stories && assets.stories.find && assets.stories.find(function (story) { return !!story.get('story_title'); });
+        var story;
+        if (model) {
+            var feed = assets.get_feed && assets.get_feed(model.get('story_feed_id'));
+            var text = new DOMParser().parseFromString(model.get('story_content') || '', 'text/html').body.textContent || '';
+            story = {
+                title: model.get('story_title'),
+                text: text,
+                image: (model.get('image_urls') || [])[0] || null,
+                site: feed ? feed.get('feed_title') : '',
+                author: model.get('story_authors') || ''
+            };
+        } else {
+            story = {
+                title: gettext('A story\'s title'),
+                text: gettext('The first 200 characters of the story\'s text show here, beside its picture.'),
+                image: null,
+                site: gettext('Its site'),
+                author: '',
+                example: true
+            };
+        }
+        var focus = rule && rule.trigger == 'focus';
+        return {
+            story: story,
+            folder: entry ? this.channel_place_namer()(entry.place) : null,
+            focus_reason: !focus ? null : story.example ? gettext('a phrase the team liked in its title') :
+                interpolate(gettext('the site %(site)s'), { site: story.site }, true)
+        };
+    },
+
+    // ======================================
+    // = Notifications: channels' actions   =
+    // ======================================
+
+    // reader_team.js: one change to the team's channels (the endpoints under /team/channels), answered with the list,
+    // which the group draws from. A read of the list sent before it is never drawn over it (load_channels).
+    channel_act: function (key, action, data, options) {
+        options = options || {};
+        if (this.busy[key]) return;
+        this.channel_changes = (this.channel_changes || 0) + 1;
+        this.channel_saves_out = (this.channel_saves_out || 0) + 1;
+        this.act(key, action, data, _.extend({}, options, {
+            success: function (response) {
+                this.channel_saves_out -= 1;
+                if (response && _.isArray(response.channels)) this.take_channels(response);
+                if (options.success) options.success.call(this, response);
+            },
+            failure: function (response) {
+                this.channel_saves_out -= 1;
+                if (options.failure) options.failure.call(this, response);
+            }
+        }));
+    },
+
+    open_channel_sheet: function (sheet, focus) {
+        this.channel_view.sheet = sheet;
+        this.channel_view.editing = null;
+        this.channel_view.landing_sentence = null;
+        this.confirming = null;
+        this.focus_after_render = focus || 'channel-sheet-close';
+        this.scroll_notify_to = '.NB-team-channel-sheet';
+        this.render();
+    },
+
+    // reader_team.js: the sheet closes, and a signing secret it showed goes with it, kept nowhere in the page.
+    close_channel_sheet: function () {
+        this.channel_view.sheet = null;
+        this.channel_view.editing = null;
+        _.each(['channel_webhook', 'channel_webhook:name', 'channel_webhook:address', 'slack_pick'], function (key) { delete this.errors[key]; }, this);
+        this.focus_after_render = 'channel-add';
+        this.render();
+    },
+
+    // reader_team.js: "Add a channel" offers Slack and a webhook, or goes straight to the webhook's form while the
+    // server doesn't offer Slack.
+    open_add_channel: function () {
+        var listing = this.team_channels.listing;
+        if (!listing || !listing.can_change) return;
+        if (listing.slack_available) {
+            this.open_channel_sheet({ kind: 'add' }, 'slack-add');
+        } else {
+            this.open_channel_sheet({ kind: 'webhook' }, 'webhook_name');
+        }
+    },
+
+    // reader_team.js: "Add a channel" under a rule's "Also post to" opens the Channels group's "Add a channel".
+    open_channels_from_editor: function () {
+        this.notify_view.detail = null;
+        this.switch_to_tab('notifications');
+        this.open_add_channel();
+    },
+
+    // reader_team.js: the Folders tab's listing names the team folders "Which folders post here?" offers.
+    want_team_folders: function () {
+        if (!this.folders.listing && !this.folders.loading) this.load_folders();
+    },
+
+    create_webhook: function () {
+        var name = $.trim(String($('[data-draft="webhook_name"]', this.$modal).val() || ''));
+        var address = $.trim(String($('[data-draft="webhook_address"]', this.$modal).val() || ''));
+        delete this.errors['channel_webhook:name'];
+        delete this.errors['channel_webhook:address'];
+        this.channel_act('channel_webhook', 'channels/webhook', { name: name, address: address }, {
+            saving_message: gettext('Connecting...'),
+            saved_message: gettext('Connected'),
+            success: function (response) {
+                this.forget_draft('webhook_name');
+                this.forget_draft('webhook_address');
+                this.show_secret(response.channel_id, response.secret, false);
+            },
+            failure: function (response) {
+                var field = NEWSBLUR.team_channels.refusal_field(response && response.reason);
+                if (!field) return;
+                this.errors['channel_webhook:' + field] = this.errors.channel_webhook;
+                delete this.errors.channel_webhook;
+            }
+        });
+    },
+
+    // reader_team.js: the secret an answer carried, shown in the sheet until it closes.
+    show_secret: function (channel_id, secret, rolled) {
+        this.channel_view.sheet = { kind: 'secret', channel_id: channel_id, secret: secret, rolled: rolled };
+        this.confirming = null;
+        this.focus_after_render = 'channel-copy';
+        this.scroll_notify_to = '.NB-team-channel-sheet';
+        if (!rolled) this.want_team_folders();
+    },
+
+    copy_channel_secret: function () {
+        var sheet = this.channel_view.sheet;
+        if (!sheet || sheet.kind != 'secret') return;
+        var copied = _.bind(function () { this.set_status('saved', gettext('Secret copied')); }, this);
+        var select_and_copy = _.bind(function () {
+            $('.NB-team-channel-secret-input', this.$modal).focus().select();
+            var worked = false;
+            try {
+                worked = document.execCommand('copy');
+            } catch (e) {
+                worked = false;
+            }
+            if (worked) {
+                copied();
+            } else {
+                this.set_status('error', gettext('Select the secret and copy it'));
+            }
+        }, this);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(sheet.secret).then(copied, select_and_copy);
+        } else {
+            select_and_copy();
+        }
+    },
+
+    // reader_team.js: a confirm in a channel's row: before it goes, or before its secret is rolled. Nothing is sent
+    // until its button is pressed; Cancel and Esc close it (step_back).
+    ask_channel: function (channel_id, kind, focus) {
+        this.confirming = kind + ':' + channel_id;
+        this.channel_view.editing = null;
+        delete this.errors['channel:' + channel_id];
+        this.focus_after_render = focus;
+        this.render();
+    },
+
+    edit_channel: function (channel_id, kind) {
+        var key = (kind == 'rename' ? 'channel_rename:' : 'channel_reconnect:') + channel_id;
+        this.channel_view.editing = { channel_id: channel_id, kind: kind };
+        this.confirming = null;
+        delete this.errors[key];
+        this.focus_after_render = key;
+        this.render();
+    },
+
+    // reader_team.js: a new name (POST /team/channels/rename) or a webhook's new address (reconnect). A refused name
+    // puts the saved one back in its field with the server's words under it; a refused address stays to be fixed,
+    // since no address is ever shown back.
+    save_channel_edit: function (channel_id, kind) {
+        var rename = kind == 'rename';
+        var key = (rename ? 'channel_rename:' : 'channel_reconnect:') + channel_id;
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, channel_id);
+        if (!channel || this.busy[key]) return;
+        var typed = $.trim(String($('[data-draft="' + key + '"]', this.$modal).val() || ''));
+        if (rename && typed === channel.name) {
+            this.forget_draft(key);
+            this.channel_view.editing = null;
+            this.render();
+            return;
+        }
+        var data = { channel_id: channel_id };
+        data[rename ? 'name' : 'address'] = typed;
+        this.channel_act(key, rename ? 'channels/rename' : 'channels/reconnect', data, {
+            success: function () {
+                this.forget_draft(key);
+                this.channel_view.editing = null;
+                this.focus_after_render = (rename ? 'channel-rename:' : 'channel-reconnect:') + channel_id;
+            },
+            failure: function () {
+                if (rename) this.forget_draft(key);
+            }
+        });
+    },
+
+    roll_channel_secret: function (channel_id) {
+        this.channel_act('channel:' + channel_id, 'channels/roll_secret', { channel_id: channel_id }, {
+            saved_message: gettext('New secret made'),
+            success: function (response) {
+                this.show_secret(channel_id, response.secret, true);
+            }
+        });
+    },
+
+    // reader_team.js: Send a test post and Try again on a channel of a Slack workspace NewsBlur was removed from say
+    // why they can't, as the server would (slack_revoked), and send nothing.
+    channel_blocked: function (channel) {
+        var listing = this.team_channels.listing;
+        var channels = NEWSBLUR.team_channels;
+        if (!channels.channel_actions(listing, channel).blocked) return false;
+        this.errors['channel:' + channel.channel_id] = channels.paused_sentence('revoked', channel, channels.workspace_of(listing, channel));
+        this.render();
+        return true;
+    },
+
+    // reader_team.js: a test post (POST /team/channels/test), at most one a minute for each channel. It is sent a
+    // moment after the answer, so the list is read again until it shows (schedule_channel_tests). Too soon says when
+    // to try again.
+    send_channel_test: function (channel_id) {
+        var key = 'channel:' + channel_id;
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, channel_id);
+        if (!channel || this.busy[key] || this.channel_testing(channel_id) || this.channel_blocked(channel)) return;
+        var baseline = channel.last_post;
+        this.channel_act(key, 'channels/test', { channel_id: channel_id }, {
+            saving_message: gettext('Sending...'),
+            saved_message: gettext('Test post sent'),
+            success: function () {
+                this.channel_view.tests[channel_id] = { state: 'sending', baseline: baseline, reads: 0 };
+                this.check_channel_tests();
+                this.schedule_channel_tests();
+            },
+            failure: function (response) {
+                if (response && response.retry_date) {
+                    this.errors[key] = NEWSBLUR.team_notifications.refusal_sentences(response, new Date(), this.notify_formats()).join(' ');
+                }
+            }
+        });
+    },
+
+    try_channel_again: function (channel_id) {
+        var key = 'channel:' + channel_id;
+        var channel = NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, channel_id);
+        if (!channel || this.channel_blocked(channel)) return;
+        this.channel_act(key, 'channels/try_again', { channel_id: channel_id }, { saved_message: gettext('Posts are back on') });
+    },
+
+    // reader_team.js: while a test post is on its way the list is read every 2 seconds, for at most 30 (contract
+    // section 10, POST /team/channels/test). One read serves every test out.
+    schedule_channel_tests: function () {
+        if (this.channel_test_timer || this.closed) return;
+        if (!_.any(this.channel_view.tests, function (test) { return test.state == 'sending'; })) return;
+        this.channel_test_timer = setTimeout(_.bind(function () {
+            this.channel_test_timer = null;
+            this.read_channel_tests();
+        }, this), NEWSBLUR.team_channels.TEST_POLL_SECONDS * 1000);
+    },
+
+    read_channel_tests: function () {
+        if (this.closed || !this.team) return;
+        var changes = this.channel_changes || 0;
+        var answered = _.bind(function (answer) {
+            if (this.closed) return;
+            _.each(this.channel_view.tests, function (test) { if (test.state == 'sending') test.reads = (test.reads || 0) + 1; });
+            if (answer && answer.code == 1 && _.isArray(answer.channels) && changes == (this.channel_changes || 0) && !this.channel_saves_out) {
+                this.take_channels(answer);
+            } else {
+                this.check_channel_tests();
+            }
+            this.render();
+            this.schedule_channel_tests();
+        }, this);
+        this.model.fetch_team_channels(this.team.id, answered, answered);
+    },
+
+    // reader_team.js: each test on its way shows once its channel's last post is the test, or stops being read once
+    // the list was read for 30 seconds. A test of a channel removed since is let go.
+    check_channel_tests: function () {
+        var channels = NEWSBLUR.team_channels;
+        var listing = this.team_channels.listing;
+        var tests = this.channel_view.tests;
+        _.each(_.keys(tests), function (channel_id) {
+            var test = tests[channel_id];
+            if (test.state != 'sending') return;
+            var channel = channels.channel_by_id(listing, parseInt(channel_id, 10));
+            if (!channel) {
+                delete tests[channel_id];
+            } else if (channels.test_landed(channel, test.baseline)) {
+                test.state = 'landed';
+            } else if (!channels.test_reads_again(test.reads || 0)) {
+                test.state = 'waited';
+            }
+        });
+    },
+
+    // reader_team.js: removes a channel (POST /team/channels/remove) once Remove is pressed in its confirm.
+    remove_team_channel: function (channel_id) {
+        this.channel_act('channel:' + channel_id, 'channels/remove', { channel_id: channel_id }, {
+            saving_message: gettext('Removing...'),
+            saved_message: gettext('Removed'),
+            success: function () {
+                this.confirming = null;
+                delete this.channel_view.tests[channel_id];
+                var sheet = this.channel_view.sheet;
+                if (sheet && sheet.channel_id === channel_id) this.channel_view.sheet = null;
+                this.focus_after_render = 'channel-add';
+                this.channels_removed();
+            }
+        });
+    },
+
+    // reader_team.js: disconnects a Slack workspace and every channel of it (POST /team/channels/slack/disconnect)
+    // once Disconnect is pressed in its confirm.
+    disconnect_slack: function (workspace_id) {
+        this.channel_act('slack:' + workspace_id, 'channels/slack/disconnect', { workspace_id: workspace_id }, {
+            saving_message: gettext('Disconnecting...'),
+            saved_message: gettext('Disconnected'),
+            success: function () {
+                this.confirming = null;
+                var sheet = this.channel_view.sheet;
+                if (sheet && (sheet.workspace_id === workspace_id || (sheet.channel_id && !NEWSBLUR.team_channels.channel_by_id(this.team_channels.listing, sheet.channel_id)))) {
+                    this.channel_view.sheet = null;
+                }
+                this.focus_after_render = 'channel-add';
+                this.channels_removed();
+            }
+        });
+    },
+
+    // reader_team.js: after a channel or a Slack workspace went, the rules that posted there changed, and a rule that
+    // only posted there went with it (contract section 10, remove): the tab's rules are read again, a team folder's
+    // banner asks again, and the feed list's notification settings are read again, since the answer doesn't carry
+    // them (common/assetmodel.js refresh_feed_notifications).
+    channels_removed: function () {
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        if (this.model.forget_team_notify_summary) this.model.forget_team_notify_summary();
+        if (this.model.refresh_feed_notifications) this.model.refresh_feed_notifications();
+        this.load_notifications();
+    },
+
+    // reader_team.js: "Add to Slack" and "Reconnect Slack" leave the page for the server's start address, in this tab
+    // (contract section 10). Slack sends the browser back to the team dialog (take_slack_landing).
+    start_slack: function () {
+        if (!this.team) return;
+        this.leave_for(NEWSBLUR.team_channels.slack_start_address(this.team.id));
+    },
+
+    leave_for: function (address) {
+        window.location.href = address;
+    },
+
+    // reader_team.js: the picker of a workspace's Slack channels (GET /team/channels/slack/channels), read again past
+    // the minute the server keeps it with refresh.
+    open_slack_picker: function (workspace_id, refresh) {
+        if (!this.team) return;
+        var sheet = this.channel_view.sheet;
+        var same = !!sheet && sheet.kind == 'picker' && sheet.workspace_id === workspace_id;
+        if (!same) sheet = { kind: 'picker', workspace_id: workspace_id, answer: null, error: null, query: '', loading: false };
+        sheet.loading = true;
+        sheet.error = null;
+        delete this.errors.slack_pick;
+        if (same) {
+            this.render();
+        } else {
+            this.open_channel_sheet(sheet, 'slack-search');
+        }
+        var answered = _.bind(function (answer) {
+            if (this.channel_view.sheet !== sheet) return;
+            sheet.loading = false;
+            if (answer && answer.code == 1 && _.isArray(answer.channels)) {
+                sheet.answer = answer;
+            } else {
+                sheet.error = this.failure_message(answer);
+            }
+            if (!this.closed) this.render();
+        }, this);
+        this.model.fetch_team_slack_channels(this.team.id, workspace_id, !!refresh, answered, answered);
+    },
+
+    // reader_team.js: picking a Slack channel (POST /team/channels/slack/pick) makes it one of the team's channels and
+    // goes on to "Which folders post here?".
+    pick_slack_channel: function (slack_channel_id) {
+        var sheet = this.channel_view.sheet;
+        if (!sheet || sheet.kind != 'picker') return;
+        this.channel_act('slack_pick', 'channels/slack/pick', { workspace_id: sheet.workspace_id, slack_channel_id: slack_channel_id }, {
+            saving_message: gettext('Adding...'),
+            saved_message: gettext('Added'),
+            success: function (response) {
+                this.channel_view.sheet = { kind: 'folders', channel_id: response.channel_id };
+                this.focus_after_render = 'channel-done';
+                this.want_team_folders();
+            }
+        });
+    },
+
+    open_channel_folders: function (channel_id) {
+        this.want_team_folders();
+        this.open_channel_sheet({ kind: 'folders', channel_id: channel_id }, 'channel-done');
+    },
+
+    // reader_team.js: choosing or clearing a folder in "Which folders post here?" saves at once
+    // (common/team_channels.js folder_post_change): its rule gains or loses the channel, a folder with no rule gets one
+    // that only posts there, and a rule left posting nowhere and sending to no teammate is removed. The answer is the
+    // tab's listing, as any rule change's (rule_saved).
+    toggle_folder_post: function (channel_id, folder_id, on) {
+        var key = 'post_folder:' + channel_id + ':' + folder_id;
+        if (this.busy[key] || !this.team) return;
+        var rules = NEWSBLUR.team_notifications;
+        var rule = rules.rule_for_place(this.notify_rules(), 'folder', folder_id);
+        var change = NEWSBLUR.team_channels.folder_post_change(rule, channel_id, on, this.team_channels.listing);
+        if (change.action == 'none') {
+            this.render();
+            return;
+        }
+        var waiting = channel_id + ':' + folder_id;
+        this.channel_view.folder_pending[waiting] = on;
+        this.notify_changes = (this.notify_changes || 0) + 1;
+        this.notify_saves_out = (this.notify_saves_out || 0) + 1;
+        var done = function () {
+            delete this.channel_view.folder_pending[waiting];
+            this.notify_saves_out -= 1;
+        };
+        var options = {
+            success: function (response) {
+                done.call(this);
+                this.rule_saved(response);
+            },
+            failure: function () {
+                done.call(this);
+            }
+        };
+        if (change.action == 'remove') {
+            this.act(key, 'notifications/rule/delete', { rule_id: rule.rule_id }, options);
+        } else {
+            this.act(key, 'notifications/rule', _.omit(rules.rule_params(this.team.id, { kind: 'folder', folder_id: folder_id }, rule, change.fields), 'team_id'), options);
+        }
+    },
+
+    // reader_team.js: Also post to (design 2, 7.1), after How in the rule editor: a chip for each of the team's
+    // channels, on where the rule posts. A change saves the rule's whole channel list as the editor's other rows save
+    // theirs (save_place_rule). A paused channel's chip says so. Anyone can add a channel from here, and with no
+    // channel it is one line with that way. On a server with no channel key it shows only the channels the rule
+    // already names, so they can be taken off.
+    make_rule_post_row: function (place, rule) {
+        var listing = this.team_channels && this.team_channels.listing;
+        var chips = NEWSBLUR.team_channels.post_chips(rule, listing);
+        if (!listing && !chips.length) return null;
+        var busy = !!this.busy['rule:' + place.key];
+        var add = listing && listing.can_change &&
+            this.make_link_button('NB-team-channel-post-add', [this.make_glyph('plus'), gettext('Add a channel')]).attr('data-focus', 'channel-post-add');
+        if (!chips.length) {
+            return this.make_row('NB-team-channel-post-row', gettext('Also post to'), null, [
+                $.make('div', { className: 'NB-team-channel-post-none' }, _.compact([
+                    $.make('span', { className: 'NB-team-notify-quiet' }, gettext('No channel is connected yet.')),
+                    add
+                ]))
+            ]);
+        }
+        return this.make_row('NB-team-channel-post-row', gettext('Also post to'),
+            gettext('A story is posted once to each channel, however many teammates get it. Posts follow How often.'), _.compact([
+                $.make('div', { className: 'NB-pref-chips NB-team-channel-post-chips' + (busy ? ' NB-busy' : '') }, _.map(chips, function (chip) {
+                    var id = 'NB-team-channel-post-' + place.key.replace(':', '-') + '-' + chip.channel_id;
+                    return $.make('div', { className: 'NB-pref-chip NB-team-channel-post-chip' }, [
+                        $.make('input', {
+                            type: 'checkbox',
+                            id: id,
+                            className: 'NB-team-channel-post-input',
+                            checked: chip.on,
+                            disabled: busy,
+                            'data-channel-id': chip.channel_id,
+                            'data-focus': 'channel-post:' + chip.channel_id
+                        }),
+                        $.make('label', { 'for': id }, _.compact([
+                            this.make_glyph(chip.kind == 'slack' ? 'slack' : 'webhook'),
+                            this.make_text('', chip.name),
+                            chip.paused && $.make('span', { className: 'NB-team-channel-post-tag' }, gettext('Paused'))
+                        ]))
+                    ]);
+                }, this)),
+                add,
+                this.make_rule_error(place, 'post')
+            ]));
+    },
+
+    toggle_rule_post: function (place, channel_id) {
+        var rule = this.place_rule(place);
+        if (!rule || this.busy['rule:' + place.key]) return;
+        var ids = NEWSBLUR.team_channels.toggled_channel_ids(rule, this.team_channels.listing, channel_id);
+        this.save_place_rule(place, { channel_ids: ids }, 'post');
+    },
+
+    bind_channel_events: function (on) {
+        var self = this;
+        var channel_id = function ($element) { return parseInt($element.attr('data-channel-id'), 10); };
+        var workspace_id = function ($element) { return parseInt($element.attr('data-workspace-id'), 10); };
+        on('.NB-team-channel-add', function () { this.open_add_channel(); });
+        on('.NB-team-channel-kind-webhook', function () { this.open_channel_sheet({ kind: 'webhook' }, 'webhook_name'); });
+        on('.NB-team-slack-add, .NB-team-slack-reconnect', function () { this.start_slack(); });
+        on('.NB-team-channel-sheet-close, .NB-team-channel-done, .NB-team-channel-cancel', function () { this.close_channel_sheet(); });
+        on('.NB-team-webhook-create', function () { this.create_webhook(); });
+        on('.NB-team-channel-copy', function () { this.copy_channel_secret(); });
+        on('.NB-team-channel-test', function ($button) { this.send_channel_test(channel_id($button)); });
+        on('.NB-team-channel-try', function ($button) { this.try_channel_again(channel_id($button)); });
+        on('.NB-team-channel-rename', function ($button) { this.edit_channel(channel_id($button), 'rename'); });
+        on('.NB-team-channel-reconnect', function ($button) { this.edit_channel(channel_id($button), 'reconnect'); });
+        on('.NB-team-channel-edit-save', function ($button) { this.save_channel_edit(channel_id($button), $button.attr('data-edit')); });
+        on('.NB-team-channel-edit-cancel', function () {
+            this.channel_view.editing = null;
+            this.render();
+        });
+        on('.NB-team-channel-roll', function ($button) { this.ask_channel(channel_id($button), 'channel_roll', 'channel-roll-yes'); });
+        on('.NB-team-channel-roll-yes', function ($button) { this.roll_channel_secret(channel_id($button)); });
+        on('.NB-team-channel-remove', function ($button) { this.ask_channel(channel_id($button), 'channel_remove', 'channel-remove-yes'); });
+        on('.NB-team-channel-remove-yes', function ($button) { this.remove_team_channel(channel_id($button)); });
+        on('.NB-team-channel-choose-folders', function ($button) { this.open_channel_folders(channel_id($button)); });
+        on('.NB-team-channel-preview', function ($button) { this.open_channel_sheet({ kind: 'preview', channel_id: channel_id($button) }); });
+        on('.NB-team-slack-add-channel', function ($button) { this.open_slack_picker(workspace_id($button)); });
+        on('.NB-team-slack-disconnect', function ($button) {
+            this.confirming = 'slack_disconnect:' + workspace_id($button);
+            this.focus_after_render = 'slack-disconnect-yes';
+            this.render();
+        });
+        on('.NB-team-slack-disconnect-yes', function ($button) { this.disconnect_slack(workspace_id($button)); });
+        on('.NB-team-slack-refresh', function () {
+            var sheet = this.channel_view.sheet;
+            if (sheet && sheet.kind == 'picker') this.open_slack_picker(sheet.workspace_id, true);
+        });
+        on('.NB-team-slack-pick', function ($button) { this.pick_slack_channel($button.attr('data-slack-channel-id')); });
+        on('.NB-team-channel-post-add', function () { this.open_channels_from_editor(); });
+        this.$modal.on('change', '.NB-team-channel-folder-input', function () {
+            self.toggle_folder_post(parseInt($(this).attr('data-channel-id'), 10), parseInt($(this).attr('data-folder-id'), 10), this.checked);
+        });
+        this.$modal.on('change', '.NB-team-channel-post-input', function () {
+            var place = self.open_rule_place();
+            if (place) self.toggle_rule_post(place, parseInt($(this).attr('data-channel-id'), 10));
+        });
+        // reader_team.js: the search filters the picker's list as it is typed, drawing the list alone so the field
+        // keeps the keyboard.
+        this.$modal.on('input', '.NB-team-slack-search', function () {
+            var sheet = self.channel_view.sheet;
+            if (!sheet || sheet.kind != 'picker' || !sheet.answer) return;
+            sheet.query = $(this).val();
+            $('.NB-team-slack-list', self.$modal).replaceWith(self.make_slack_list(sheet));
+        });
+        // reader_team.js: in a channel's fields Enter saves, and Esc closes the sheet or the row's field, as Esc does
+        // anywhere else in the group (step_back).
+        this.$modal.on('keydown', '.NB-team-channel-edit-input, .NB-team-webhook-input, .NB-team-slack-search', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                if ($(this).hasClass('NB-team-channel-edit-input')) self.save_channel_edit(parseInt($(this).attr('data-channel-id'), 10), $(this).attr('data-edit'));
+                if ($(this).hasClass('NB-team-webhook-input')) self.create_webhook();
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                self.close_channel_sheet();
             }
         });
     },
@@ -7091,6 +8276,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             return;
         }
         if (this.active_tab == 'coverage' && name != 'coverage') this.coverage_view.scroll = $('.NB-tab.NB-active', this.$modal).scrollTop();
+        // reader_team.js: a signing secret is shown once, so leaving the tab it shows in closes it for good.
+        if (name != 'notifications' && this.channel_view.sheet && this.channel_view.sheet.kind == 'secret') this.channel_view.sheet = null;
         this.active_tab = name;
         this.folder_notice = null;
         NEWSBLUR.utils.hide_tip();
@@ -7542,6 +8729,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // new team name typed a moment before closing is saved too.
     handle_modal_closed: function () {
         this.closed = true;
+        if (this.channel_test_timer) clearTimeout(this.channel_test_timer);
+        this.channel_test_timer = null;
+        if (this.channel_view) this.channel_view.sheet = null;
         if (this.escape_listener) document.removeEventListener('keydown', this.escape_listener, true);
         if (this.pointer_listener) {
             _.each(this.pointer_events, function (type) {

@@ -318,17 +318,19 @@ test('a teammate\'s devices show only where the server gave them: a member sees 
     assert.doesNotMatch(other.text(), /reported in/);
 });
 
-test('only the owner gets limit fields, for the three limits that act now and never the two channel limits the server also lists; a manager and a member read the numbers and who can change them', () => {
+test('only the owner gets limit fields, for the three limits of teammates\' notifications and the two of channel posts; a manager and a member read the numbers and who can change them', () => {
     const owner = notify_dialog();
     const fields = owner.dialog.make_notify_limits_group().find('NB-team-notify-limit-input');
     assert.deepEqual(fields.map(field => [field.attrs['data-limit'], field.attrs.min, field.attrs.max, field.attrs.value]),
-        [['notify_hourly_limit', 5, 40, 20], ['notify_fetch_limit', 1, 6, 3], ['source_hourly_limit', 3, 24, 12]]);
+        [['notify_hourly_limit', 5, 40, 20], ['notify_fetch_limit', 1, 6, 3], ['source_hourly_limit', 3, 24, 12],
+            ['channel_hourly_limit', 10, 120, 60], ['channel_fetch_limit', 1, 20, 10]]);
 
     for (const user_id of [24, 25]) {
         // apps/team/views.py notifications says can_set_limits for the owner alone.
         const { dialog } = notify_dialog({ user_id: user_id, listing: listing(answer => { answer.can_set_limits = false; }) });
         const group = dialog.make_notify_limits_group();
         assert.equal(group.find('NB-team-notify-limit-input').length, 0);
+        assert.equal(group.find('NB-team-notify-limit-value').length, 5);
         assert.match(group.text(), /These are NewsBlur's defaults\. Only maya, the owner, can change them\./);
         assert.match(group.text(), /Notification emails stay at 20 a day for each teammate/);
     }

@@ -3163,6 +3163,35 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // assetmodel.js: the team's channels, its Slack workspaces and whether Slack is offered (apps/team/views.py
+    // channels), for the Channels group of the team dialog's Notifications tab and "Also post to" in its rule editor
+    // (reader_team.js load_channels). Also read again while a test post is on its way. Changes go through team_action.
+    fetch_team_channels: function (team_id, callback, error_callback) {
+        this.make_request('/team/channels', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: the Slack channels a team's workspace lists, for the picker (apps/team/views.py
+    // channel_slack_channels). refresh reads them from Slack again rather than from the minute the server keeps them.
+    fetch_team_slack_channels: function (team_id, workspace_id, refresh, callback, error_callback) {
+        var data = { team_id: team_id, workspace_id: workspace_id };
+        if (refresh) data.refresh = 'true';
+        this.make_request('/team/channels/slack/channels', data, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: the person's notification settings read again (GET /notifications/, apps/notifications/views.py
+    // notifications_by_feed) and laid on the feed list's sites (take_feed_notifications), after the team dialog removed
+    // a channel or a Slack workspace whose answer doesn't carry them, since a rule that only posted there went with it
+    // (reader_team.js channels_removed).
+    refresh_feed_notifications: function () {
+        this.make_request('/notifications/', {}, _.bind(function (notifications_by_feed) {
+            if (notifications_by_feed && !_.isNumber(notifications_by_feed.code)) this.take_feed_notifications(notifications_by_feed);
+        }, this), function () {}, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
     // assetmodel.js: the person's notification settings as the answer to a change of a team rule, or of their choice
     // on one, gives them (apps/team/views.py, notifications_by_feed from apps/team/notify_feedlist.py
     // feed_notifications), laid on the feed list's sites in place of what the feed list gave them. The map is the
