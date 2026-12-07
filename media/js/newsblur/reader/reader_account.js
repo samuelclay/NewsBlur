@@ -56,7 +56,7 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
                 $.make('div', { className: 'NB-modal-loading' }),
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-account' }, gettext('Account')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-premium' }, gettext('Payments')),
-                $.make('div', { className: 'NB-modal-tab NB-modal-tab-aicredits' }, gettext('Credits')),
+                $.make('div', { className: 'NB-modal-tab NB-modal-tab-aicredits' }, gettext('Usage credits')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-emails' }, gettext('Emails')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-custom' }, gettext('Custom CSS/JavaScript')),
                 $.make('button', { type: 'button', className: 'NB-modal-tab NB-modal-tab-oauth' }, gettext('OAuth applications'))
