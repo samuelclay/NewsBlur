@@ -55,6 +55,8 @@ import UIKit
 
     @Published private(set) var listing: TeamNotifyListing?
     @Published private(set) var checkup: TeamNotifyCheckup?
+    /// GET /team/channels, or nil while the server has none to give (TeamChannels.swift).
+    @Published private(set) var channels: TeamChannelList?
     @Published private(set) var error: String?
     @Published private(set) var checkupError: String?
     @Published private(set) var paused: String?
@@ -130,6 +132,14 @@ import UIKit
         let checkup = TeamNotifyRules.checkupRequest(teamId: teamId)
         requests.get(listing.path, listing.parameters, done: take("listing"))
         requests.get(checkup.path, checkup.parameters, done: take("checkup"))
+        // TeamNotificationsView.swift: the team's channels are read with the tab, on their own, so the tab never
+        // waits on them: channels_unavailable, a 404 or no answer leaves them nil, and the tab draws no Channels group
+        // and no error of its own for it (contract section 10).
+        let channelList = TeamChannelRules.listRequest(teamId: teamId)
+        requests.get(channelList.path, channelList.parameters) { [weak self] response in
+            guard let self, teamId == self.teamId else { return }
+            self.channels = TeamChannelList(json: response)
+        }
     }
 
     /// Pull to refresh: reads the tab again and returns once it is drawn.
@@ -143,6 +153,7 @@ import UIKit
         self.teamId = teamId
         listing = nil
         checkup = nil
+        channels = nil
         detail = nil
         litRule = nil
         litScrollPending = nil
@@ -290,7 +301,7 @@ import UIKit
         }
     }
 
-    /// "Back to NewsBlur's defaults" sends the three limits drawn empty, which the server reads as NewsBlur's defaults.
+    /// "Back to NewsBlur's defaults" sends the five limits drawn empty, which the server reads as NewsBlur's defaults.
     func resetLimits() {
         guard let teamId, listing?.canSetLimits == true, !limitsBusy.contains("defaults") else { return }
         changes += 1
@@ -508,6 +519,9 @@ struct TeamNotificationsTab: View {
         TeamNotifyCheckupGroup(dialog: dialog, model: model, team: team, columns: columns, wide: wide)
         if !columns.isEmpty {
             TeamNotifyRulesGroup(model: model, team: team, columns: columns) { rule in dialog.openRule(rule) }
+        }
+        if let channels = model.channels {
+            TeamChannelsGroup(list: channels, team: team, fmt: fmt)
         }
         TeamNotifyLimitsGroup(model: model, team: team, listing: listing)
     }
@@ -1226,7 +1240,8 @@ struct TeamNotifyRulesGroup: View {
 
 // MARK: - Limits
 
-/// The Limits group (design 2, 7.2). The owner sets the three limits that act now, each saving as it changes; a value
+/// The Limits group (design 2, 7.2). The owner sets the five limits, the three of notifications to teammates and the
+/// two of posts to team channels, each saving as it changes; a value
 /// out of its range shows the server's refusal under its field and the field goes back to the saved value. Everyone
 /// else reads the numbers with who set them. The day's 20 emails are NewsBlur's, for every account.
 struct TeamNotifyLimitsGroup: View {

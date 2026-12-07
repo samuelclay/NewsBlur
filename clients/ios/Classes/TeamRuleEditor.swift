@@ -39,6 +39,8 @@ struct TeamRuleFields: Equatable {
     var email: Bool?
     var required: Bool?
     var frequency: String?
+    /// The team channels it posts to, as a whole list (contract section 8, channel_ids).
+    var channelIds: [Int]?
 }
 
 /// A rule as the editor shows it: the saved rule with a change that is out laid over it, or a new rule's defaults.
@@ -51,6 +53,7 @@ struct TeamRuleShown: Equatable {
     var email = false
     var required = false
     var frequency = "immediately"
+    var channelIds: [Int] = []
 
     init(_ rule: TeamNotifyRule?) {
         guard let rule else { return }
@@ -62,6 +65,7 @@ struct TeamRuleShown: Equatable {
         email = rule.email
         required = rule.required
         frequency = rule.frequency ?? "immediately"
+        channelIds = rule.channelIds
     }
 
     func applying(_ fields: TeamRuleFields) -> TeamRuleShown {
@@ -74,6 +78,7 @@ struct TeamRuleShown: Equatable {
         if let value = fields.email { shown.email = value }
         if let value = fields.required { shown.required = value }
         if let value = fields.frequency { shown.frequency = value }
+        if let value = fields.channelIds { shown.channelIds = value }
         return shown
     }
 
@@ -285,6 +290,16 @@ extension TeamNotifyRules {
         put("required", fields.required.map(flag))
         put("frequency", fields.frequency)
         var lists: [String: [String]] = [:]
+        // TeamRuleEditor.swift: the rule's team channels go as a whole list, sent only when "Also post to" changed;
+        // none goes as one empty value, since an empty list would be left out and the rule would keep its channels.
+        if let channelIds = fields.channelIds {
+            if channelIds.isEmpty {
+                parameters["channel_ids"] = ""
+            } else {
+                lists["channel_ids"] = channelIds.map(String.init)
+            }
+            sent = true
+        }
         if let userIds = fields.userIds, audience == "chosen" {
             lists["user_ids"] = userIds.map(String.init)
             sent = true
@@ -518,16 +533,19 @@ extension TeamNotifyRules {
             return TeamNotifyBannerLine(ruleId: rule.ruleId, sends: false, sentences: [sentence], reach: nil, failing: false)
         }
         var sentences = [bannerWhat(trigger: rule.trigger, frequency: rule.frequency)]
-        switch rule.audience {
-        case "chosen":
+        // TeamRuleEditor.swift: a rule for channels alone says where it posts in place of who it is for.
+        if !rule.sendsToTeammates && !rule.channels.isEmpty {
+            sentences.append(postedOnlySentence(rule))
+        } else if rule.audience == "chosen" {
             let chosen = names(rule.userIds)
             sentences.append(chosen.isEmpty ? NBLocalization.text("For chosen teammates, none of whom get it now.") :
                 String(format: NBLocalization.text("For %@."), chosen))
-        case "assigned":
+        } else if rule.audience == "assigned" {
             sentences.append(String(format: NBLocalization.text("For the teammates assigned to %@."), place))
-        default:
+        } else {
             sentences.append(String(format: NBLocalization.text("For everyone who gets %@."), title))
         }
+        if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         if fromAbove { sentences.append(String(format: NBLocalization.text("It is the rule of %@."), place)) }
         let reach = ruleReach(checkup, rule: rule, fmt: fmt)
         return TeamNotifyBannerLine(ruleId: rule.ruleId, sends: true, sentences: sentences, reach: reach.map(reachSentence),
@@ -727,6 +745,21 @@ extension TeamNotifyRules {
         default: return
         }
         save(place, fields, row: "channels")
+    }
+
+    /// The chips of the place's "Also post to", each on as the rule shows it, a change that is out included. Empty
+    /// while the team has no channel list and the rule names none, when the row isn't drawn.
+    func postChips(_ place: TeamRulePlace) -> [TeamChannelChip] {
+        guard let shown = shown(place) else { return [] }
+        return TeamChannelRules.postChips(channelIds: shown.channelIds, ruleChannels: savedRule(place)?.channels ?? [], list: notify.channels)
+    }
+
+    /// A chip of "Also post to" saves the rule's whole channel list with that channel added or taken off, in the order
+    /// the chips show (team_channels.js toggled_channel_ids).
+    func toggleChannelPost(_ place: TeamRulePlace, _ channelId: Int) {
+        guard let rule = savedRule(place), !busy.contains(place.key) else { return }
+        let channelIds = TeamChannelRules.toggledChannelIds(rule, list: notify.channels, channelId: channelId)
+        save(place, TeamRuleFields(channelIds: channelIds), row: "post")
     }
 
     func pickRequired(_ place: TeamRulePlace, _ required: Bool) {

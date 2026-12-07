@@ -80,6 +80,9 @@ struct TeamSentence: Equatable {
     let format: String
     let arguments: [Argument]
     var following: [String] = []
+    /// Whether the sentence ends with a full stop in the reader's language, as an entry's own sentence must once
+    /// sentences follow it (a rule's team channels after a rule entry, which reads without one alone).
+    var ends = false
 
     private static let start = "\u{E000}"
     private static let end = "\u{E001}"
@@ -121,7 +124,8 @@ struct TeamSentence: Equatable {
             case let .count(count): return NSNumber(value: count)
             }
         }
-        return TeamReadStatus.plural(format, values)
+        let sentence = TeamReadStatus.plural(format, values)
+        return ends ? String(format: NBLocalization.text("%@."), sentence) : sentence
     }
 }
 
@@ -218,6 +222,28 @@ enum TeamActivityLog {
         func say(_ source: String, _ arguments: TeamSentence.Argument...) -> TeamSentence {
             TeamSentence(format: NBLocalization.text(source), arguments: arguments)
         }
+        // TeamActivityLog.swift: the names a detail lists, such as a rule's team channels, joined as a list, or nil for
+        // none.
+        func names(_ key: String) -> String? {
+            let list = (details[key] as? [Any] ?? []).compactMap { ($0 as? String).flatMap { $0.isEmpty ? nil : $0 } }
+            return list.isEmpty ? nil : TeamReadStatus.listNames(list)
+        }
+        // TeamActivityLog.swift: a removed channel's places (apps/team/channel_edits.py), each folder or site whose rule
+        // posted there, and those whose rule went with it, since it sent to nobody and posted nowhere else.
+        func places(_ key: String) -> (all: [String], gone: [String]) {
+            var all: [String] = []
+            var gone: [String] = []
+            for case let place as [String: Any] in details[key] as? [Any] ?? [] {
+                let name = notificationPlace(place as NSDictionary)
+                all.append(name)
+                if (place["rule_deleted"] as? NSNumber)?.boolValue == true { gone.append(name) }
+            }
+            return (all, gone)
+        }
+        // TeamActivityLog.swift: a channel by its name and a Slack workspace by its name in Slack ("the Harbor Dispatch
+        // Slack"), never an address. Every such entry carries its name; one that doesn't still reads as a sentence.
+        let channel = TeamSentence.Argument.name(string("name") ?? NBLocalization.text("a channel"))
+        let workspace = TeamSentence.Argument.name(string("name") ?? NBLocalization.text("team's"))
 
         switch entry.action {
         case "folder_created":
@@ -482,33 +508,55 @@ enum TeamActivityLog {
         // team folder, logged by its titles below the team's top level folder, or a team site.
         case "notification_rule_created":
             let place = TeamSentence.Argument.name(notificationPlace(details))
+            var sentence: TeamSentence
             switch string("trigger") {
-            case "off": return say("%1$@ turned off the notifications for %2$@", actor, place)
+            case "off": sentence = say("%1$@ turned off the notifications for %2$@", actor, place)
             case "every":
-                return flag("required") ? say("%1$@ turned on required notifications for every new story in %2$@", actor, place) :
+                sentence = flag("required") ? say("%1$@ turned on required notifications for every new story in %2$@", actor, place) :
                     say("%1$@ turned on notifications for every new story in %2$@", actor, place)
             case "focus":
-                return flag("required") ? say("%1$@ turned on required notifications for Focus stories in %2$@", actor, place) :
+                sentence = flag("required") ? say("%1$@ turned on required notifications for Focus stories in %2$@", actor, place) :
                     say("%1$@ turned on notifications for Focus stories in %2$@", actor, place)
-            default: return say("%1$@ set the notifications for %2$@", actor, place)
+            default: sentence = say("%1$@ set the notifications for %2$@", actor, place)
             }
+            // TeamActivityLog.swift: the names of the team channels the new rule posts to (apps/team/notify_edits.py).
+            if let added = names("channels_added") {
+                sentence.following.append(String(format: NBLocalization.text("They also post to %@."), added))
+            }
+            sentence.ends = !sentence.following.isEmpty
+            return sentence
         case "notification_rule_changed":
             // TeamActivityLog.swift: changes holds [before, after] of each setting that changed, apart from required,
-            // which is an entry of its own.
+            // which is an entry of its own; channel_ids is among them when its team channels changed.
             let place = TeamSentence.Argument.name(notificationPlace(details))
             let changes = details["changes"] as? [String: Any] ?? [:]
             let changed = Set(changes.keys)
             func only(_ fields: Set<String>) -> Bool { !changed.isEmpty && changed.isSubset(of: fields) }
+            var sentence: TeamSentence
             switch ((changes["trigger"] as? [Any])?.last as? String) {
-            case "off": return say("%1$@ turned off the notifications for %2$@", actor, place)
-            case "every": return say("%1$@ changed the notifications for %2$@ to every new story", actor, place)
-            case "focus": return say("%1$@ changed the notifications for %2$@ to Focus stories", actor, place)
+            case "off": sentence = say("%1$@ turned off the notifications for %2$@", actor, place)
+            case "every": sentence = say("%1$@ changed the notifications for %2$@ to every new story", actor, place)
+            case "focus": sentence = say("%1$@ changed the notifications for %2$@ to Focus stories", actor, place)
             default:
-                if only(["phone", "browser", "email"]) { return say("%1$@ changed how the notifications for %2$@ are sent", actor, place) }
-                if only(["audience", "user_ids"]) { return say("%1$@ changed who gets the notifications for %2$@", actor, place) }
-                if only(["frequency"]) { return say("%1$@ changed how often the notifications for %2$@ are sent", actor, place) }
-                return say("%1$@ changed the notifications for %2$@", actor, place)
+                if only(["phone", "browser", "email", "channel_ids"]) {
+                    sentence = say("%1$@ changed how the notifications for %2$@ are sent", actor, place)
+                } else if only(["audience", "user_ids"]) {
+                    sentence = say("%1$@ changed who gets the notifications for %2$@", actor, place)
+                } else if only(["frequency"]) {
+                    sentence = say("%1$@ changed how often the notifications for %2$@ are sent", actor, place)
+                } else {
+                    sentence = say("%1$@ changed the notifications for %2$@", actor, place)
+                }
             }
+            // TeamActivityLog.swift: the names of the team channels the change added and took away, never an address.
+            if let added = names("channels_added") {
+                sentence.following.append(String(format: NBLocalization.text("They now also post to %@."), added))
+            }
+            if let removed = names("channels_removed") {
+                sentence.following.append(String(format: NBLocalization.text("They no longer post to %@."), removed))
+            }
+            sentence.ends = !sentence.following.isEmpty
+            return sentence
         case "notification_rule_required":
             return say("%1$@ made the notifications for %2$@ required", actor, .name(notificationPlace(details)))
         // TeamActivityLog.swift: making a rule optional, or removing one that was required, keeps who had made it
@@ -560,6 +608,75 @@ enum TeamActivityLog {
             if flag("everyone") { return say("%@ sent a test notification to everyone on the team", actor) }
             if usernames.isEmpty { return say("%@ sent a test notification to teammates", actor) }
             return say("%1$@ sent a test notification to %2$@", actor, .name(TeamReadStatus.listNames(usernames)))
+        // TeamActivityLog.swift: the team's channels (contract section 10, "Activity entries"; apps/team/channel_edits.py,
+        // channel_posts.py), each named by its name and kind.
+        case "channel_added":
+            return string("kind") == "slack" ? say("%1$@ added %2$@ in Slack", actor, channel) : say("%1$@ added the webhook %2$@", actor, channel)
+        case "channel_renamed":
+            guard let old = string("old_name") else { return say("%1$@ renamed the channel %2$@", actor, channel) }
+            return say("%1$@ renamed the channel %2$@ to %3$@", actor, .name(old), channel)
+        case "channel_reconnected":
+            return say("%1$@ gave %2$@ a new address", actor, channel)
+        case "channel_secret_rolled":
+            return say("%1$@ made a new signing secret for %2$@", actor, channel)
+        case "channel_test_sent":
+            return say("%1$@ sent a test post to %2$@", actor, channel)
+        case "channel_resumed":
+            return say("%1$@ turned posts to %2$@ back on", actor, channel)
+        case "channel_removed":
+            let slack = string("kind") == "slack"
+            let (stopped, went) = places("places")
+            if !went.isEmpty {
+                return slack ?
+                    say("%1$@ removed %2$@ in Slack. %3$@ stopped posting there, and the notifications for %4$@ went with it.", actor, channel,
+                        .name(TeamReadStatus.listNames(stopped)), .name(TeamReadStatus.listNames(went))) :
+                    say("%1$@ removed the webhook %2$@. %3$@ stopped posting there, and the notifications for %4$@ went with it.", actor, channel,
+                        .name(TeamReadStatus.listNames(stopped)), .name(TeamReadStatus.listNames(went)))
+            }
+            if !stopped.isEmpty {
+                return slack ?
+                    say("%1$@ removed %2$@ in Slack. %3$@ stopped posting there.", actor, channel, .name(TeamReadStatus.listNames(stopped))) :
+                    say("%1$@ removed the webhook %2$@. %3$@ stopped posting there.", actor, channel, .name(TeamReadStatus.listNames(stopped)))
+            }
+            return slack ? say("%1$@ removed %2$@ in Slack", actor, channel) : say("%1$@ removed the webhook %2$@", actor, channel)
+        // TeamActivityLog.swift: a channel NewsBlur paused, with no actor: its address answered that it is gone, every
+        // post to it failed for days, or Slack refused its posts.
+        case "channel_broken":
+            switch string("reason") {
+            case "gone": return say("Posts to %@ were paused because its address answered that it is gone", channel)
+            case "not_in_channel": return say("Posts to %@ were paused because NewsBlur was removed from the private channel in Slack", channel)
+            case "missing": return say("Posts to %@ were paused because Slack can't find the channel any more", channel)
+            case "archived": return say("Posts to %@ were paused because the channel was archived in Slack", channel)
+            case "restricted": return say("Posts to %@ were paused because Slack doesn't let apps post there", channel)
+            case "missing_scope": return say("Posts to %@ were paused until someone reconnects Slack", channel)
+            default:
+                return say("Posts to %2$@ were paused after every post to it failed for %1$@ days", .count(max(1, number("days") ?? 3)), channel)
+            }
+        // TeamActivityLog.swift: a team's Slack workspaces (apps/team/slack_edits.py), each named by its name in Slack.
+        case "slack_connected":
+            return say("%1$@ connected the %2$@ Slack", actor, workspace)
+        case "slack_reconnected":
+            return say("%1$@ reconnected the %2$@ Slack", actor, workspace)
+        case "slack_disconnected":
+            let channels = (details["channels"] as? [Any] ?? []).compactMap { ($0 as? String).flatMap { $0.isEmpty ? nil : $0 } }
+            let (stopped, went) = places("places")
+            guard !channels.isEmpty else { return say("%1$@ disconnected the %2$@ Slack", actor, workspace) }
+            let count = TeamSentence.Argument.count(channels.count)
+            let named = TeamSentence.Argument.name(TeamReadStatus.listNames(channels))
+            if !went.isEmpty {
+                return say("%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there, and the notifications for %6$@ went with it.",
+                           count, actor, workspace, named, .name(TeamReadStatus.listNames(stopped)), .name(TeamReadStatus.listNames(went)))
+            }
+            if !stopped.isEmpty {
+                return say("%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there.",
+                           count, actor, workspace, named, .name(TeamReadStatus.listNames(stopped)))
+            }
+            return say("%2$@ disconnected the %3$@ Slack and its channels %4$@", count, actor, workspace, named)
+        // TeamActivityLog.swift: Slack said NewsBlur was uninstalled or its token revoked, with no actor; channels are
+        // the workspace's channels it paused until someone reconnects Slack.
+        case "slack_removed":
+            guard let channels = names("channels") else { return say("NewsBlur was removed from the %@ Slack", workspace) }
+            return say("NewsBlur was removed from the %1$@ Slack, so posts to %2$@ were paused", workspace, .name(channels))
         default:
             return entry.actor == nil ? say("The team was changed") : say("%@ changed the team", actor)
         }

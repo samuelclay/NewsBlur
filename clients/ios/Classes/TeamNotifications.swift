@@ -101,6 +101,11 @@ struct TeamNotifyRule: Equatable, Identifiable {
     /// Whether the viewer turned the rule, or one of its channels, off for themselves (the listing's choice, null once
     /// nothing is off).
     let hasOwnChoice: Bool
+    /// The team channels it also posts to (contract section 8, channel_ids), in the order of GET /team/channels, and
+    /// each one's name, kind and status (channels), so a rule says where it posts without the channel list. Both are
+    /// empty for a rule that posts to none, and on a server older than team channels.
+    let channelIds: [Int]
+    let channels: [TeamRuleChannel]
 
     var id: Int { ruleId }
 
@@ -127,7 +132,12 @@ struct TeamNotifyRule: Equatable, Identifiable {
         hasOwnChoice = (rule["choice"] as? [String: Any]).map { choice in
             choice.values.contains { ($0 as? NSNumber)?.boolValue == true }
         } ?? false
+        channelIds = (rule["channel_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
+        channels = (rule["channels"] as? [Any] ?? []).compactMap(TeamRuleChannel.init(json:))
     }
+
+    /// Whether it sends to any teammate: phone, browser or email.
+    var sendsToTeammates: Bool { phone || browser || email }
 
     func sends(_ channel: String) -> Bool {
         switch channel {
@@ -471,11 +481,13 @@ enum TeamNotifyLayout: String {
 enum TeamNotifyRules {
     /// A rule's channels, in the order the checkup draws them.
     static let channels = ["phone", "browser", "email"]
-    /// The limits that act now (apps/team/notify_rules.py LIMITS). The two channel limits come with team channels and
-    /// are not drawn until then.
-    static let shownLimits = ["notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit"]
+    /// The limits the Limits group draws, in the order of apps/team/notify_rules.py LIMITS: the three of notifications
+    /// to teammates, then the two of posts to team channels (contract section 10, "The team's channel limits").
+    static let shownLimits = ["notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit", "channel_hourly_limit",
+                              "channel_fetch_limit"]
     /// Every limit, in the order Activity lists them (reader_team.js NOTIFICATION_LIMITS).
-    static let allLimits = shownLimits + ["channel_hourly_limit", "channel_fetch_limit"]
+    static let allLimits = ["notify_hourly_limit", "notify_fetch_limit", "source_hourly_limit", "channel_hourly_limit",
+                            "channel_fetch_limit"]
     /// A push with no acknowledgement this long after it was sent is "not received", and so is a delivery still waiting
     /// to go this long after the test was made (contract section 4). The results are asked for again every pollSeconds
     /// until then.
@@ -892,6 +904,9 @@ enum TeamNotifyRules {
                 NBLocalization.text("Off for this folder and the folders inside it, which quiets the rules of the folders above it here.")]
         }
         var sentences = [rule.trigger == "focus" ? NBLocalization.text("Only Focus stories.") : NBLocalization.text("Every new story.")]
+        // TeamNotifications.swift: a rule that sends to no teammate and posts to a team channel is a rule for channels
+        // alone (contract section 8), never one sent nowhere, and who it is for says nothing of it.
+        let channelsOnly = !rule.sendsToTeammates && !rule.channels.isEmpty
         switch (rule.phone, rule.browser, rule.email) {
         case (true, false, false): sentences.append(NBLocalization.text("Sent to phones."))
         case (false, true, false): sentences.append(NBLocalization.text("Sent to browsers."))
@@ -900,8 +915,10 @@ enum TeamNotifyRules {
         case (true, false, true): sentences.append(NBLocalization.text("Sent to phones and by email."))
         case (false, true, true): sentences.append(NBLocalization.text("Sent to browsers and by email."))
         case (true, true, true): sentences.append(NBLocalization.text("Sent to phones and browsers, and by email."))
-        case (false, false, false): sentences.append(NBLocalization.text("Sent nowhere until a way to send it is chosen."))
+        case (false, false, false):
+            sentences.append(channelsOnly ? postedOnlySentence(rule) : NBLocalization.text("Sent nowhere until a way to send it is chosen."))
         }
+        if rule.sendsToTeammates, let also = alsoPostedSentence(rule) { sentences.append(also) }
         switch rule.frequency {
         case "hour_1": sentences.append(NBLocalization.text("The first story arrives at once, then one summary an hour."))
         case "hour_6": sentences.append(NBLocalization.text("The first story arrives at once, then one summary every 6 hours."))
@@ -909,6 +926,7 @@ enum TeamNotifyRules {
         case "hour_24": sentences.append(NBLocalization.text("The first story arrives at once, then one summary a day."))
         default: sentences.append(NBLocalization.text("Each story arrives as it comes."))
         }
+        if channelsOnly { return sentences }
         switch rule.audience {
         case "chosen":
             let chosen = names(rule.userIds)
@@ -921,6 +939,23 @@ enum TeamNotifyRules {
             sentences.append(site ? NBLocalization.text("For everyone who gets this site.") : NBLocalization.text("For everyone who gets this folder."))
         }
         return sentences
+    }
+
+    /// "Posted only to the channel Newsroom wall, and sent to no teammate." for a rule for channels alone, by the
+    /// names the listing gives its channels (team_notifications.js rule_sentences).
+    static func postedOnlySentence(_ rule: TeamNotifyRule) -> String {
+        let names = rule.channels.map(\.name)
+        return TeamReadStatus.plural(NBLocalization.text("Posted only to the channels %2$@, and sent to no teammate."),
+                                     [NSNumber(value: names.count), TeamReadStatus.listNames(names)])
+    }
+
+    /// "Also posted to the channels Newsroom wall and #courts-alerts." for a rule that sends to teammates too, or nil
+    /// for one that posts to no channel (team_notifications.js channels_sentence).
+    static func alsoPostedSentence(_ rule: TeamNotifyRule) -> String? {
+        let names = rule.channels.map(\.name)
+        guard !names.isEmpty else { return nil }
+        return TeamReadStatus.plural(NBLocalization.text("Also posted to the channels %2$@."),
+                                     [NSNumber(value: names.count), TeamReadStatus.listNames(names)])
     }
 
     /// Where a rule's place sits: the folder holding an inner folder, or the team folders holding a site, by the titles
@@ -987,7 +1022,8 @@ enum TeamNotifyRules {
 
     // MARK: Limits
 
-    /// The limits drawn, the three that act now, each with its value, NewsBlur's default and its range.
+    /// The limits drawn, each with its value, NewsBlur's default and its range. A listing from a server that gives a
+    /// limit no values leaves that limit out.
     static func limitRows(_ listing: TeamNotifyListing?) -> [TeamNotifyLimit] {
         shownLimits.compactMap { listing?.limits[$0] }
     }
@@ -998,6 +1034,8 @@ enum TeamNotifyRules {
         switch name {
         case "notify_hourly_limit": return NBLocalization.text("Team notifications for each teammate, an hour")
         case "notify_fetch_limit": return NBLocalization.text("Stories from one site each time it's checked, for each teammate")
+        case "channel_hourly_limit": return NBLocalization.text("Posts to each channel, an hour")
+        case "channel_fetch_limit": return NBLocalization.text("Posts to each channel each time a site is checked")
         default: return NBLocalization.text("Stories an hour from each rule, sent at once")
         }
     }
@@ -1009,6 +1047,9 @@ enum TeamNotifyRules {
         switch row.name {
         case "notify_hourly_limit": return NBLocalization.text("On phones and browsers.") + " " + range
         case "source_hourly_limit": return NBLocalization.text("The rest of that hour come in a summary for each site.") + " " + range
+        case "channel_hourly_limit":
+            return NBLocalization.text("The rest of that hour come in the channel's summary when the hour ends.") + " " + range
+        case "channel_fetch_limit": return NBLocalization.text("The rest come in the channel's summary when the hour ends.") + " " + range
         default: return range
         }
     }

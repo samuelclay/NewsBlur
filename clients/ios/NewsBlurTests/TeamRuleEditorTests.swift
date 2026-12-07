@@ -522,4 +522,120 @@ import XCTest
         XCTAssertNil(dialog.notifications.takeLitScroll(columns: TeamNotifyRules.columns(dialog.notifications.listing?.rules ?? [])),
                      "The lit rule is brought into view once")
     }
+
+    // MARK: - Also post to (contract section 8, channel_ids; section 10)
+
+    private let channelNames = [31: "Newsroom wall", 32: "#courts-alerts", 33: "Lobby screen"]
+
+    /// A rule posting to these channels, as the listing gives it.
+    private func posting(_ rule: [String: Any], _ ids: [Int]) -> [String: Any] {
+        var rule = rule
+        rule["channel_ids"] = ids
+        rule["channels"] = ids.map { ["channel_id": $0, "name": channelNames[$0] ?? "", "kind": $0 == 32 ? "slack" : "webhook",
+                                      "status": $0 == 33 ? "paused" : "active"] }
+        return rule
+    }
+
+    /// GET /team/channels with the three channels, oldest first.
+    private var channelsJSON: [String: Any] {
+        func channel(_ id: Int) -> [String: Any] {
+            var json: [String: Any] = ["channel_id": id, "name": channelNames[id] ?? "", "failures": 0, "last_post": NSNull(),
+                                       "connected_by": NSNull(), "rules": [Any]()]
+            json["kind"] = id == 32 ? "slack" : "webhook"
+            json["status"] = id == 33 ? "paused" : "active"
+            json["paused_reason"] = id == 33 ? "gone" as Any : NSNull()
+            json["workspace_id"] = id == 32 ? 4 as Any : NSNull()
+            json["is_private"] = id == 32 ? false as Any : NSNull()
+            return json
+        }
+        return ["code": 1, "channels_limit": 20, "can_change": true, "slack_available": true, "workspaces": [Any](),
+                "channels": [channel(31), channel(32), channel(33)]]
+    }
+
+    /// "Also post to" sends the rule's whole channel list in the chips' order, none as one empty value (an empty list
+    /// would be left out and the rule would keep its channels), and a save of another field sends no channels.
+    func test_alsoPostToSendsTheRulesWholeChannelList_noneAsOneEmptyValue_andAnotherFieldsSaveSendsNoChannels() throws {
+        let (dialog, requests) = editor(rules: [posting(rule(1, folder: 3, path: ["Courts"]), [33])])
+        requests.last("/team/channels")?.done(channelsJSON)
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.channelId), [31, 32, 33])
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.on), [false, false, true])
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.paused), [false, false, true], "A paused channel says so")
+
+        dialog.rules.toggleChannelPost(courts, 31)
+        let added = try XCTUnwrap(requests.last("/team/notifications/rule"))
+        XCTAssertEqual(added.parameters, ["team_id": "1", "folder_id": "3"])
+        XCTAssertEqual(added.lists, ["channel_ids": ["31", "33"]], "The whole list, in the list's order")
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.on), [true, false, true], "The chip shows the change while it is out")
+        added.done(answer([posting(rule(1, folder: 3, path: ["Courts"]), [31, 33])]))
+
+        dialog.rules.toggleChannelPost(courts, 33)
+        XCTAssertEqual(requests.last("/team/notifications/rule")?.lists, ["channel_ids": ["31"]])
+        requests.last("/team/notifications/rule")?.done(answer([posting(rule(1, folder: 3, path: ["Courts"]), [31])]))
+
+        dialog.rules.toggleChannelPost(courts, 31)
+        let none = try XCTUnwrap(requests.last("/team/notifications/rule"))
+        XCTAssertEqual(none.parameters, ["team_id": "1", "folder_id": "3", "channel_ids": ""], "No channel goes as one empty value")
+        XCTAssertEqual(none.lists, [:])
+        none.done(answer([rule(1, folder: 3, path: ["Courts"])]))
+
+        dialog.rules.pickFrequency(courts, "hour_6")
+        let other = try XCTUnwrap(requests.last("/team/notifications/rule"))
+        XCTAssertNil(other.parameters["channel_ids"], "Another field's save keeps the rule's channels")
+        XCTAssertNil(other.lists["channel_ids"])
+    }
+
+    /// A refused channel change puts every chip back as the rule was saved, with the server's words under "Also post
+    /// to" and nowhere else.
+    func test_aRefusedChannelChangePutsTheChipsBack_withTheServersWordsUnderAlsoPostTo() {
+        let (dialog, requests) = editor(rules: [posting(rule(1, folder: 3, path: ["Courts"]), [31])])
+        requests.last("/team/channels")?.done(channelsJSON)
+        dialog.rules.toggleChannelPost(courts, 32)
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.on), [true, true, false])
+        requests.last("/team/notifications/rule")?.done(["code": -1, "reason": "channel_not_found", "message": "That channel wasn't found."])
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.on), [true, false, false])
+        XCTAssertEqual(dialog.rules.refusal(courts, row: "post"), "That channel wasn't found.")
+        XCTAssertNil(dialog.rules.refusal(courts, row: "channels"))
+    }
+
+    /// On a server that can't list channels now, "Also post to" shows only the channels the rule already names, so
+    /// they can be taken off, and isn't drawn for a rule that names none.
+    func test_withNoChannelListAlsoPostToShowsOnlyTheRulesOwnChannels_soTheyCanBeTakenOff() {
+        let (dialog, requests) = editor(rules: [posting(rule(1, folder: 3, path: ["Courts"]), [31]), rule(2, folder: 2, path: ["City Hall"])])
+        requests.last("/team/channels")?.done(["code": -1, "reason": "channels_unavailable", "message": "Team channels aren't available right now."])
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.name), ["Newsroom wall"])
+        XCTAssertEqual(dialog.rules.postChips(courts).map(\.on), [true])
+        XCTAssertTrue(dialog.rules.postChips(place(2, "City Hall")).isEmpty)
+        dialog.rules.toggleChannelPost(courts, 31)
+        XCTAssertEqual(requests.last("/team/notifications/rule")?.parameters["channel_ids"], "", "The rule's channel comes off")
+    }
+
+    /// A rule that sends to no teammate and posts to a channel is a rule for channels alone (contract section 8): its
+    /// sentences say where it posts, never "Sent nowhere", and name nobody it is for; one that sends to teammates too
+    /// adds where it also posts. A listing from before team channels reads as it did.
+    func test_aRuleForChannelsAloneSaysWhereItPosts_neverSentNowhere_andOneThatAlsoPostsSaysSo() {
+        let names: ([Int]) -> String = { _ in "" }
+        let only = TeamNotifyRule(json: posting(rule(1, folder: 3, path: ["Courts"], phone: false), [31]))!
+        XCTAssertEqual(TeamNotifyRules.ruleSentences(only, names: names),
+                       ["Every new story.", "Posted only to the channel Newsroom wall, and sent to no teammate.", "Each story arrives as it comes."])
+        let both = TeamNotifyRule(json: posting(rule(1, folder: 3, path: ["Courts"], frequency: "hour_1"), [31, 32]))!
+        XCTAssertEqual(TeamNotifyRules.ruleSentences(both, names: names),
+                       ["Every new story.", "Sent to phones.", "Also posted to the channels Newsroom wall and #courts-alerts.",
+                        "The first story arrives at once, then one summary an hour.", "For everyone who gets this folder."])
+
+        func banner(_ rules: [[String: Any]]) -> [String] {
+            TeamNotifyRules.bannerLine(TeamNotifyListing(json: answer(rules))!, checkup: nil, folderIds: [3, 1], title: "Courts",
+                                       top: "Harbor Dispatch", names: names, fmt: fmt).sentences
+        }
+        XCTAssertEqual(banner([posting(rule(1, folder: 3, path: ["Courts"], phone: false), [31, 32])]),
+                       ["Team notifications: every new story, as it comes.",
+                        "Posted only to the channels Newsroom wall and #courts-alerts, and sent to no teammate."])
+        XCTAssertEqual(banner([posting(rule(1, folder: 3, path: ["Courts"]), [31])]),
+                       ["Team notifications: every new story, as it comes.", "For everyone who gets Courts.", "Also posted to the channel Newsroom wall."])
+
+        var older = rule(1, folder: 3, path: ["Courts"], phone: false)
+        older["channel_ids"] = nil
+        XCTAssertEqual(TeamNotifyRules.ruleSentences(TeamNotifyRule(json: older)!, names: names),
+                       ["Every new story.", "Sent nowhere until a way to send it is chosen.", "Each story arrives as it comes.",
+                        "For everyone who gets this folder."])
+    }
 }

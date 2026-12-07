@@ -527,7 +527,8 @@ import XCTest
         "sites_marked_read", "sites_marked_unread", "stories_marked_read", "sites_read_undone", "relevance_reset",
         "folders_reorganized", "folders_reorganization_undone", "notification_rule_created", "notification_rule_changed",
         "notification_rule_required", "notification_rule_optional", "notification_rule_deleted", "notification_limits_changed",
-        "notification_test_sent",
+        "notification_test_sent", "channel_added", "channel_renamed", "channel_reconnected", "channel_secret_rolled", "channel_test_sent",
+        "channel_resumed", "channel_removed", "channel_broken", "slack_connected", "slack_reconnected", "slack_disconnected", "slack_removed",
     ]
 
     private func entry(_ action: String, actor: String? = "maya", actorId: Int? = 23, details: [String: Any]) -> TeamActivityEntry {
@@ -618,6 +619,56 @@ import XCTest
                        "priya undid the AI reorganization of the team's folders they had applied. It removed 1 notification rule a teammate made since on a site it took out of the team's folders.")
     }
 
+    /// The team's channels (contract section 10, "Activity entries") and a rule whose channels changed, each in the
+    /// web's words (reader_team.js activity_message) from only the keys the entry carries, never an address.
+    func test_eachChannelEntryReadsAsTheWebsSentence_fromOnlyTheKeysItCarries_neverAnAddress() {
+        func say(_ action: String, _ details: [String: Any], actor: String? = "priya") -> String {
+            TeamActivityLog.sentence(entry(action, actor: actor, actorId: actor == nil ? nil : 25, details: details), members: [],
+                                     viewerRole: "owner").text
+        }
+        let wall: [String: Any] = ["channel_id": 31, "name": "Newsroom wall", "kind": "webhook", "address": "https://hooks.example.com/abc"]
+        func at(_ extra: [String: Any]) -> [String: Any] { wall.merging(extra) { $1 } }
+        let courts: [String: Any] = ["rule_id": 12, "folder_id": 31, "folder_path": ["Courts"]]
+        let transit: [String: Any] = ["rule_id": 13, "folder_id": 36, "folder_path": ["Transit"], "rule_deleted": true]
+        XCTAssertEqual(say("channel_added", wall), "priya added the webhook Newsroom wall")
+        XCTAssertEqual(say("channel_added", ["channel_id": 32, "name": "#courts-alerts", "kind": "slack", "workspace_id": 4]),
+                       "priya added #courts-alerts in Slack")
+        XCTAssertEqual(say("channel_renamed", at(["name": "Wall", "old_name": "Newsroom wall"])), "priya renamed the channel Newsroom wall to Wall")
+        XCTAssertEqual(say("channel_reconnected", wall), "priya gave Newsroom wall a new address")
+        XCTAssertEqual(say("channel_resumed", wall, actor: "devon"), "devon turned posts to Newsroom wall back on")
+        XCTAssertEqual(say("channel_removed", at(["places": [courts, transit]]), actor: "jordan"),
+                       "jordan removed the webhook Newsroom wall. Courts and Transit stopped posting there, and the notifications for Transit went with it.")
+        XCTAssertEqual(say("channel_removed", at(["places": [courts]])), "priya removed the webhook Newsroom wall. Courts stopped posting there.")
+        XCTAssertEqual(say("channel_removed", ["channel_id": 32, "name": "#courts-alerts", "kind": "slack", "places": [Any]()]),
+                       "priya removed #courts-alerts in Slack")
+        XCTAssertEqual(say("channel_broken", at(["reason": "gone"]), actor: nil),
+                       "Posts to Newsroom wall were paused because its address answered that it is gone")
+        XCTAssertEqual(say("channel_broken", at(["reason": "failing", "days": 3]), actor: nil),
+                       "Posts to Newsroom wall were paused after every post to it failed for 3 days")
+        XCTAssertEqual(say("channel_broken", at(["reason": "failing", "days": 1]), actor: nil),
+                       "Posts to Newsroom wall were paused after every post to it failed for 1 day")
+        XCTAssertEqual(say("channel_broken", ["channel_id": 36, "name": "#legal-desk", "kind": "slack", "reason": "missing_scope"], actor: nil),
+                       "Posts to #legal-desk were paused until someone reconnects Slack")
+        XCTAssertEqual(say("slack_connected", ["workspace_id": 4, "name": "Harbor Dispatch"]), "priya connected the Harbor Dispatch Slack")
+        XCTAssertEqual(say("slack_disconnected", ["workspace_id": 4, "name": "Harbor Dispatch", "channels": ["#courts-alerts", "#transit-desk"],
+                                                  "places": [courts, transit]], actor: "jordan"),
+                       "jordan disconnected the Harbor Dispatch Slack and its channels #courts-alerts and #transit-desk. Courts and Transit stopped posting there, and the notifications for Transit went with it.")
+        XCTAssertEqual(say("slack_disconnected", ["workspace_id": 4, "name": "Harbor Dispatch", "channels": ["#courts-alerts"]]),
+                       "priya disconnected the Harbor Dispatch Slack and its channel #courts-alerts")
+        XCTAssertEqual(say("slack_removed", ["workspace_id": 4, "name": "Harbor Dispatch", "channels": ["#courts-alerts"]], actor: nil),
+                       "NewsBlur was removed from the Harbor Dispatch Slack, so posts to #courts-alerts were paused")
+        XCTAssertEqual(say("notification_rule_created", courts.merging(["trigger": "every", "channels_added": ["Newsroom wall", "#courts-alerts"]]) { $1 }),
+                       "priya turned on notifications for every new story in Courts. They also post to Newsroom wall and #courts-alerts.")
+        XCTAssertEqual(say("notification_rule_changed", courts.merging(["changes": ["channel_ids": [[31], [32]]], "channels_added": ["#courts-alerts"],
+                                                                         "channels_removed": ["Newsroom wall"]]) { $1 }),
+                       "priya changed how the notifications for Courts are sent. They now also post to #courts-alerts. They no longer post to Newsroom wall.")
+        XCTAssertEqual(say("notification_rule_changed", courts.merging(["changes": ["frequency": ["immediately", "hour_1"]]]) { $1 }),
+                       "priya changed how often the notifications for Courts are sent", "A change of no channel reads as before")
+        for action in ["channel_added", "channel_renamed", "channel_removed", "channel_broken", "channel_test_sent"] {
+            XCTAssertFalse(say(action, at(["old_name": "Wall", "places": [courts]])).contains("hooks.example.com"), action)
+        }
+    }
+
     /// The Notifications tab reads the team's rules and checkup only when it is shown for a team; an account on no team
     /// asks for nothing new.
     func test_theNotificationsTabReadsOnlyWhenShownForATeam_andAnAccountOnNoTeamAsksNothing() {
@@ -627,6 +678,7 @@ import XCTest
         model.select(.notifications)
         XCTAssertEqual(requests.sent.filter { $0.path.hasPrefix("/team/notifications") }.map(\.path),
                        ["/team/notifications", "/team/notifications/checkup"])
+        XCTAssertEqual(requests.sent.filter { $0.path == "/team/channels" }.count, 1, "The team's channels are read with the tab")
         let none = Requests()
         let noTeam = TeamDialogModel(tab: .notifications, viewer: viewer(31), requests: none)
         noTeam.reload()

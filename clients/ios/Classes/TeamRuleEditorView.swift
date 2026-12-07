@@ -86,6 +86,13 @@ struct TeamRuleGroup: View {
             audienceRow(shown)
             TeamRowDivider()
             howRow(shown)
+            // TeamRuleEditorView.swift: "Also post to" shows while the team's channel list was read, or while the rule
+            // names channels, so they can be taken off on a server that can't list them now.
+            let chips = rules.postChips(place)
+            if notify.channels != nil || !chips.isEmpty {
+                TeamRowDivider()
+                postRow(chips)
+            }
             TeamRowDivider()
             requiredRow(shown)
             TeamRowDivider()
@@ -278,12 +285,34 @@ struct TeamRuleGroup: View {
             }
             .accessibilityIdentifier("team-rule-channels")
             if !shown.phone && !shown.browser && !shown.email {
-                TeamRuleLook.quiet(NBLocalization.text("Nothing is sent until a way to send them is chosen."))
+                TeamRuleLook.quiet(shown.channelIds.isEmpty ? NBLocalization.text("Nothing is sent until a way to send them is chosen.") :
+                    NBLocalization.text("No teammate gets them. They only post to the channels chosen below."))
             }
             if shown.email {
                 TeamRuleLook.quiet(NBLocalization.text("Email counts toward each teammate's 20 notification emails a day."), symbol: "envelope")
             }
             TeamErrorText(text: rules.refusal(place, row: "channels"))
+        }
+    }
+
+    /// "Also post to" (reader_team.js make_rule_post_row): a chip for each of the team's channels, on when the rule
+    /// posts there, each change saving the rule's whole list; with no channel connected, one line saying where they
+    /// are added. Channels are connected on the web, so the app offers no way to add one here.
+    private func postRow(_ chips: [TeamChannelChip]) -> some View {
+        TeamRow(title: NBLocalization.text("Also post to"),
+                text: chips.isEmpty ? nil : NBLocalization.text("A story is posted once to each channel, however many teammates get it. Posts follow How often.")) {
+            if chips.isEmpty {
+                TeamRuleLook.quiet(NBLocalization.text("No channel is connected yet. Channels are added on the web, in the team's Notifications tab."))
+                    .accessibilityIdentifier("team-rule-post-none")
+            } else {
+                TeamFlowLayout {
+                    ForEach(chips) { chip in
+                        TeamRulePostChip(chip: chip, disabled: busy) { rules.toggleChannelPost(place, chip.channelId) }
+                    }
+                }
+                .accessibilityIdentifier("team-rule-post")
+            }
+            TeamErrorText(text: rules.refusal(place, row: "post"))
         }
     }
 
@@ -440,6 +469,46 @@ struct TeamRuleChannelChip: View {
         .disabled(disabled)
         .opacity(disabled ? 0.6 : 1)
         .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// A team channel in a rule's "Also post to", on or off, with "Paused" on a paused one.
+struct TeamRulePostChip: View {
+    let chip: TeamChannelChip
+    let disabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: chip.kind == "slack" ? "number" : "link")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(chip.on ? TeamSheetLook.accent : TeamSheetLook.detail)
+                Text(verbatim: chip.name)
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 14, .subheadline))
+                    .foregroundColor(TeamSheetLook.text)
+                if chip.paused {
+                    Text(NBLocalization.text("Paused"))
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                        .foregroundColor(TeamSheetLook.refusal)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(TeamSheetLook.refusal.opacity(0.12)))
+                }
+                Image(systemName: chip.on ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 13))
+                    .foregroundColor(chip.on ? TeamSheetLook.accent : TeamSheetLook.separator)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(chip.on ? TeamSheetLook.accent.opacity(0.12) : TeamSheetLook.background))
+            .overlay(Capsule().stroke(chip.on ? TeamSheetLook.accent : TeamSheetLook.separator, lineWidth: chip.on ? 1.5 : 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.6 : 1)
+        .accessibilityAddTraits(chip.on ? [.isSelected, .isButton] : .isButton)
+        .accessibilityIdentifier("team-rule-post-\(chip.channelId)")
     }
 }
 

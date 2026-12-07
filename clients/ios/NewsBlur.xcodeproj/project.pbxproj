@@ -1771,6 +1771,10 @@
 		8625A5984280149A71C4F5DD /* TeamNotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F497CE8E8F26CB1E35B4ED43 /* TeamNotificationsView.swift */; };
 		7E1A2B3C4D5E6F7081920A04 /* TeamRuleEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */; };
 		7E1A2B3C4D5E6F7081920A05 /* TeamRuleEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */; };
+		7E1A2B3C4D5E6F70819C4003 /* TeamChannels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */; };
+		7E1A2B3C4D5E6F70819C4004 /* TeamChannels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */; };
+		7E1A2B3C4D5E6F70819C4005 /* TeamChannelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */; };
+		7E1A2B3C4D5E6F70819C4006 /* TeamChannelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */; };
 		7E1A2B3C4D5E6F7081920A06 /* TeamRuleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */; };
 		7E1A2B3C4D5E6F7081920A07 /* TeamRuleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */; };
 		B8FFC81BEFC79962C1C13763 /* TeamNotificationsFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */; };
@@ -3066,6 +3070,8 @@
 		7ABE4425A08E8D248D6C6631 /* TeamNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotifications.swift; sourceTree = "<group>"; };
 		F497CE8E8F26CB1E35B4ED43 /* TeamNotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotificationsView.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamRuleEditor.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannels.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelsView.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamRuleEditorView.swift; sourceTree = "<group>"; };
 		0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotificationsFixtures.swift; sourceTree = "<group>"; };
 		D978F9E9EC87D24DCCA6D4C3 /* TeamNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotificationsTests.swift; sourceTree = "<group>"; };
@@ -3774,6 +3780,8 @@
 				7ABE4425A08E8D248D6C6631 /* TeamNotifications.swift */,
 				F497CE8E8F26CB1E35B4ED43 /* TeamNotificationsView.swift */,
 				7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */,
+				7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */,
+				7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */,
 				7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */,
 				0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */,
 				7E1A2B3C4D5E6F7081930B01 /* TeamNotifyYours.swift */,
@@ -6313,6 +6321,8 @@
 				3A04C7B1E9DD1DB7ABC6396B /* TeamNotifications.swift in Sources */,
 				DDABC6D9E37830099BEC3EC7 /* TeamNotificationsView.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A04 /* TeamRuleEditor.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4003 /* TeamChannels.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4005 /* TeamChannelsView.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A06 /* TeamRuleEditorView.swift in Sources */,
 				B8FFC81BEFC79962C1C13763 /* TeamNotificationsFixtures.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B11 /* TeamNotifyYours.swift in Sources */,
@@ -6662,6 +6672,8 @@
 				3ABE644FE602AE48F6D60B03 /* TeamNotifications.swift in Sources */,
 				8625A5984280149A71C4F5DD /* TeamNotificationsView.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A05 /* TeamRuleEditor.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4004 /* TeamChannels.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4006 /* TeamChannelsView.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A07 /* TeamRuleEditorView.swift in Sources */,
 				677C4C3B2DF23208DAA75CE4 /* TeamNotificationsFixtures.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B12 /* TeamNotifyYours.swift in Sources */,
