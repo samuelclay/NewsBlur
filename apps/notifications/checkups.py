@@ -11,15 +11,23 @@ their email:
 - Each delivery is tried on its own (deliver_test): a failure while trying one is recorded on it as "refused:error" and
   the others are still tried, and a task that runs again tries only the deliveries never claimed.
 - The email goes at most once an hour to a person (EMAIL_SECONDS) and is not counted against the day's notification
-  emails. It cannot be acknowledged: it reads "accepted" once handed to the mailer, "skipped:no_address" or
-  "skipped:limit".
+  emails. It reads "accepted" once handed to the mailer, "skipped:no_address" or "skipped:limit". It carries a link
+  to a page whose "I got it" button records on its delivery that it arrived (confirm_email), only when pressed, so a
+  mail scanner that follows the link confirms nothing. That changes nobody's health: the email channel reads as it
+  did.
 - An `ack` is Django's signing of the test and the device with a salt of its own (ACK_SALT), good for the TEST_SECONDS
   the test lives. It is the only proof an acknowledgement needs, since the iOS extension that sends it has no login.
-  An ack of one device or test acknowledges no other, and a second acknowledgement changes nothing.
-- A person starts at most one test a minute (START_SECONDS).
+  An ack of one device or test acknowledges no other, and a second acknowledgement changes nothing. The email's link
+  is signed the same way with a salt of its own (EMAIL_ACK_SALT).
+- A person starts at most one test every 5 minutes (START_SECONDS), their own test or a team's test to teammates
+  (apps/team/notify_test_send.py) alike: one clock for both.
+- A team's test names its TeamNotificationTest row on each recipient's test (team_test_id), so the sender's results
+  read every recipient's test in one query (team_test_tests), and an acknowledgement of it tells the sender's open
+  pages to read them again (team:test:<row id> on the sender's own channel, which node/unread_counts.js gives their
+  pages as user:update).
 
-Health (notification_health) reads the devices' reports, what the senders recorded on them (models.py
-record_device_sends), their test acknowledgements and the email counters.
+Health (notification_health, notification_health_many) reads the devices' reports, what the senders recorded on them
+(models.py record_device_sends), their test acknowledgements and the email counters.
 
 Every date is UTC and answered as a device's reported_date is (DATE_FORMAT).
 
@@ -27,6 +35,7 @@ Redis (REDIS_STORY_HASH_POOL, beside the other notification keys): notify_test_s
 notify_test_email:<user id> for EMAIL_SECONDS."""
 
 import datetime
+from collections import defaultdict
 
 import redis
 from bson import ObjectId
@@ -55,11 +64,12 @@ from utils.languages import account_translation
 
 # checkups.py: how long a test and the acks of its pushes last, as the TTL index on MNotificationTest does.
 TEST_SECONDS = 7 * 24 * 60 * 60
-# checkups.py: one test a minute for each person who starts them.
-START_SECONDS = 60
+# checkups.py: one test every 5 minutes for each person who starts them, of their own or to teammates.
+START_SECONDS = 5 * 60
 # checkups.py: one test email an hour for each person, outside the day's notification email limit.
 EMAIL_SECONDS = 60 * 60
 ACK_SALT = "apps.notifications.checkups.test_ack"
+EMAIL_ACK_SALT = "apps.notifications.checkups.test_email_ack"
 DATE_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 # checkups.py: the Redis keys of a person's last test started and last test email, by user id.
 START_KEY = "notify_test_started:%s"
@@ -98,9 +108,16 @@ def take_test_start(user):
     return bool(_redis().set(START_KEY % user.pk, 1, nx=True, ex=START_SECONDS))
 
 
-def send_test(recipient, sent_by, team=None):
-    """Make a test notification from sent_by to recipient, for team when one sends it (step 11), and queue its sending
-    (tasks.py SendTestNotification). Returns its test_id."""
+def test_start_wait(user):
+    """How many seconds are left before `user` may start another test, 0 when they may now."""
+    return max(_redis().ttl(START_KEY % user.pk), 0)
+
+
+def send_test(recipient, sent_by, team=None, team_test_id=None):
+    """Make a test notification from sent_by to recipient, for team when one sends it, and queue its sending
+    (tasks.py SendTestNotification). Returns its test_id. A team's test (apps/team/notify_test_send.py) gives its
+    TeamNotificationTest row's id, kept on the test with the sender's username, the channel an acknowledgement tells
+    (acknowledge); a person's own test keeps neither."""
     # checkups.py: tasks.py imports this module when its task runs.
     from apps.notifications.tasks import SendTestNotification
 
@@ -111,6 +128,9 @@ def send_test(recipient, sent_by, team=None):
         created_date=datetime.datetime.utcnow(),
         deliveries=[],
     )
+    if team_test_id:
+        test.team_test_id = team_test_id
+        test.sender_username = sent_by.username
     test.save()
     SendTestNotification.delay(str(test.id))
     return str(test.id)
@@ -169,7 +189,7 @@ def deliver_test(test_id):
             continue
         try:
             if delivery["channel"] == "email":
-                outcome = _email(recipient, email_line)
+                outcome = _email(recipient, email_line, test_id)
             elif delivery["device_id"] in devices and _has_push(devices[delivery["device_id"]]):
                 outcome = _push(test_id, devices[delivery["device_id"]], recipient, title, body)
             else:
@@ -279,7 +299,11 @@ def acknowledge(test_id, device_id, ack, shown):
         return BAD_ACK
     test_oid = _object_id(test_id)
     collection = MNotificationTest._get_collection()
-    test = collection.find_one({"_id": test_oid}, {"recipient": 1}) if test_oid else None
+    test = (
+        collection.find_one({"_id": test_oid}, {"recipient": 1, "team_test_id": 1, "sender_username": 1})
+        if test_oid
+        else None
+    )
     if not test:
         return UNKNOWN_TEST
     acked_date = datetime.datetime.utcnow()
@@ -294,15 +318,77 @@ def acknowledge(test_id, device_id, ack, shown):
         MNotificationDevice._get_collection().update_one(
             {"device_id": device_id, "user_id": test["recipient"]}, {"$set": {"last_ack_date": acked_date}}
         )
+    if acked.modified_count:
+        _tell_sender(test)
     return None
+
+
+def confirm_email(token, record):
+    """The email's "I got it" link (email_confirm_url): whether its token is good, and, when `record` (the button was
+    pressed), acked_date on the test's email delivery, the first time only, telling a team test's sender. Nothing
+    else changes: the email channel's health reads as it did. Returns a refusal, or None."""
+    try:
+        test_id = signing.loads(token or "", salt=EMAIL_ACK_SALT, max_age=TEST_SECONDS)
+    except signing.SignatureExpired:
+        return EXPIRED
+    except signing.BadSignature:
+        return BAD_ACK
+    test_oid = _object_id(test_id)
+    collection = MNotificationTest._get_collection()
+    test = (
+        collection.find_one({"_id": test_oid}, {"team_test_id": 1, "sender_username": 1})
+        if test_oid
+        else None
+    )
+    if not test:
+        return UNKNOWN_TEST
+    if not record:
+        return None
+    confirmed = collection.update_one(
+        {"_id": test_oid, "deliveries": {"$elemMatch": {"channel": "email", "acked_date": None}}},
+        {"$set": {"deliveries.$.acked_date": datetime.datetime.utcnow(), "deliveries.$.shown": True}},
+    )
+    if confirmed.modified_count:
+        _tell_sender(test)
+    return None
+
+
+def email_confirm_url(test_id):
+    """The absolute address of the page a test email's "I got it" link opens (views.py test_email_received), built
+    from the site's own domain as ack_url is."""
+    token = signing.dumps(str(test_id), salt=EMAIL_ACK_SALT)
+    return "https://%s/notifications/test_email/%s" % (Site.objects.get_current().domain, token)
+
+
+def _tell_sender(test):
+    """Tell a team test's sender that one of its deliveries was acknowledged, so their open pages read its results
+    again (GET /team/notifications/test). A person's own test carries no sender_username and tells nobody."""
+    if test.get("team_test_id") and test.get("sender_username"):
+        redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
+            test["sender_username"], "team:test:%s" % test["team_test_id"]
+        )
+
+
+def team_test_tests(team_test_id, recipient_ids):
+    """Every recipient's test of one team test (apps/team/notify_test_send.py), by recipient id, in one query."""
+    if not recipient_ids:
+        return {}
+    tests = MNotificationTest._get_collection().find(
+        {"recipient": {"$in": list(recipient_ids)}, "team_test_id": team_test_id}
+    )
+    return {test["recipient"]: test for test in tests}
 
 
 def test_status(user, test_id):
     """The test as its sender or its recipient may read it, or None for anyone else and for a test that does not
-    exist, alike."""
+    exist, alike. A test a teammate sent through the team is answered to its recipient alone."""
     test_oid = _object_id(test_id)
     test = MNotificationTest._get_collection().find_one({"_id": test_oid}) if test_oid else None
     if not test or user.pk not in (test.get("sent_by"), test.get("recipient")):
+        return None
+    # checkups.py: a test a teammate sent is read here by its recipient alone. Its sender reads it with the team's
+    # (apps/team/notify_test_send.py team_test_results), which names devices only to the team's owner and managers.
+    if test.get("team_test_id") and user.pk != test.get("recipient"):
         return None
     return {
         "test_id": str(test["_id"]),
@@ -339,21 +425,60 @@ def notification_health(user):
     day's limit, the one bound on their notification emails, and ok otherwise. An account not seen in NOT_SEEN_DAYS is
     the problem not_seen_90_days on every channel. `as_of` is the date the state rests on, in UTC. No token or key is
     ever in it."""
+    return notification_health_many([user])[user.pk]
+
+
+def notification_health_many(users):
+    """notification_health of each of these people, by user id, at the cost of one: one read of all their devices
+    and one of all their email counts, however many they are. Each person's profile is read from their user, so a
+    caller asking for many selects it with them (apps/team/notify_checkup.py)."""
     now = datetime.datetime.utcnow()
-    rows = [
-        _device_health(device, now)
-        for device in MNotificationDevice._get_collection().find({"user_id": user.pk}).sort("device_id", 1)
-    ]
-    channels = {
-        channel: _channel_health([row for row in rows if row["platform"] in platforms])
-        for channel, platforms in CHANNEL_PLATFORMS
-    }
-    channels["email"] = _email_health(user)
-    last_seen = user.profile.last_seen_on
-    if not last_seen or last_seen < datetime.datetime.now() - datetime.timedelta(days=NOT_SEEN_DAYS):
-        for channel in channels:
-            channels[channel] = {"state": PROBLEM, "reason": "not_seen_90_days", "as_of": _date(last_seen)}
-    return {"channels": channels, "devices": [_shown(row) for row in rows]}
+    rows_of = defaultdict(list)
+    if users:
+        devices = (
+            MNotificationDevice._get_collection()
+            .find({"user_id": {"$in": [user.pk for user in users]}})
+            .sort("device_id", 1)
+        )
+        for device in devices:
+            rows_of[device["user_id"]].append(_device_health(device, now))
+    emails = _email_health_many(users)
+    healths = {}
+    for user in users:
+        rows = rows_of[user.pk]
+        channels = {
+            channel: _channel_health([row for row in rows if row["platform"] in platforms])
+            for channel, platforms in CHANNEL_PLATFORMS
+        }
+        channels["email"] = emails[user.pk]
+        last_seen = user.profile.last_seen_on
+        if not last_seen or last_seen < datetime.datetime.now() - datetime.timedelta(days=NOT_SEEN_DAYS):
+            for channel in channels:
+                channels[channel] = {
+                    "state": PROBLEM,
+                    "reason": "not_seen_90_days",
+                    "as_of": _date(last_seen),
+                }
+        healths[user.pk] = {"channels": channels, "devices": [_shown(row) for row in rows]}
+    return healths
+
+
+def best_channel(*channels):
+    """The better of several channels' health as notification_health answers them (the iOS and Android channels make
+    a person's phone): the least severe, then one not read as unknown, then the newest."""
+    return min(
+        channels,
+        key=lambda channel: (
+            SEVERITY[channel["state"]],
+            channel["reason"] == "not_reported_since",
+            # checkups.py: a channel's as_of is written in DATE_FORMAT; one without a date sorts last.
+            -(
+                datetime.datetime.strptime(channel["as_of"], DATE_FORMAT).timestamp()
+                if channel["as_of"]
+                else float("-inf")
+            ),
+        ),
+    )
 
 
 def _device_health(device, now):
@@ -425,15 +550,24 @@ def _channel_health(rows):
     return {"state": best["state"], "reason": best["reason"], "as_of": _date(best["as_of"])}
 
 
-def _email_health(user):
-    """The email channel's state: a problem with no address or at the person's own day's limit, or ok."""
-    if not user.email:
-        return {"state": PROBLEM, "reason": "no_email_address", "as_of": None}
-    statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-    emails_sent = int(statistics.hget(notification_models.emails_sent_key(), user.pk) or 0)
-    if emails_sent >= settings.MAX_EMAILS_SENT_PER_DAY_PER_USER:
-        return {"state": PROBLEM, "reason": "email_limit_reached", "as_of": None}
-    return {"state": OK, "reason": None, "as_of": None}
+def _email_health_many(users):
+    """Each person's email channel, by user id: a problem with no address or at the person's own day's limit, or ok.
+    The counts of everyone with an address are read in one round trip."""
+    with_address = [user for user in users if user.email]
+    counts = {}
+    if with_address:
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        sent = statistics.hmget(notification_models.emails_sent_key(), [user.pk for user in with_address])
+        counts = {user.pk: int(count or 0) for user, count in zip(with_address, sent)}
+    healths = {}
+    for user in users:
+        if not user.email:
+            healths[user.pk] = {"state": PROBLEM, "reason": "no_email_address", "as_of": None}
+        elif counts[user.pk] >= settings.MAX_EMAILS_SENT_PER_DAY_PER_USER:
+            healths[user.pk] = {"state": PROBLEM, "reason": "email_limit_reached", "as_of": None}
+        else:
+            healths[user.pk] = {"state": OK, "reason": None, "as_of": None}
+    return healths
 
 
 def _shown(row):
@@ -481,15 +615,24 @@ def _push(test_id, device, recipient, title, body):
     return web_push.send(device, dict(fields, title=title, body=body))
 
 
-def _email(recipient, line):
-    """The test email, at most once an hour and outside the day's notification email limit. Returns the outcome."""
+def _email(recipient, line, test_id):
+    """The test email, at most once an hour and outside the day's notification email limit, with its "I got it"
+    link. Returns the outcome."""
     if not recipient.email:
         return NO_ADDRESS
     if not _redis().set(EMAIL_KEY % recipient.pk, 1, nx=True, ex=EMAIL_SECONDS):
         return EMAIL_LIMIT
     with account_translation(recipient.profile):
         subject = pgettext("notification test email", "Test notification from NewsBlur")
-        params = {"line": line}
+        params = {
+            "line": line,
+            "confirm_url": email_confirm_url(test_id),
+            "confirm_line": pgettext(
+                "notification test email",
+                "To show that this email arrived, open this link and press I got it.",
+            ),
+            "confirm_button": pgettext("notification test email", "I got it"),
+        }
         text = render_to_string("mail/email_notification_test.txt", params)
         html = render_to_string("mail/email_notification_test.xhtml", params)
     message = EmailMultiAlternatives(

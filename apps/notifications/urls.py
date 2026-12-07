@@ -15,6 +15,7 @@ urlpatterns = [
     url(r"^test/?$", views.send_test_notification, name="notification-test"),
     url(r"^test_ack/?$", views.test_ack, name="notification-test-ack"),
     url(r"^test/(?P<test_id>[^/]+)/?$", views.test_status, name="notification-test-status"),
+    url(r"^test_email/(?P<token>[^/]+)/?$", views.test_email_received, name="notification-test-email"),
     url(r"^health/?$", views.health, name="notification-health"),
     url(r"^web_push/?$", views.web_push_key, name="notification-web-push"),
     url(r"^force_push/?$", views.force_push, name="force-push-notification"),

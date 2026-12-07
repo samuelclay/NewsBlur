@@ -8,12 +8,14 @@ Ways this can fail, listed before the code:
 - an expired ack is taken;
 - a second acknowledgement changes the first's date or what it said;
 - a stranger reads a test, or learns that it exists;
-- a person starts tests faster than one a minute, or one is started by another site's page;
+- a person starts tests faster than one every 5 minutes, or one is started by another site's page;
 - a test reaches a device of another account;
 - a device without a push destination (an F-Droid build) reads as not received instead of skipped;
 - a push the push service refused is recorded accepted;
 - the test email is counted against the day's notification emails, or sent twice in an hour, or not sent to an
   account with no device;
+- the test email's "I got it" is recorded by opening its link, as a mail scanner does, or by a link not its own, or
+  changes the person's health;
 - a push does not name its device, or its ack does not acknowledge it, or does not say where to post it;
 - one delivery's failure stops the others, or a task run again after one that died repeats a delivery or skips one;
 - a test's counters are the dev server's own keys, or a test email changes a counter already there;
@@ -32,6 +34,7 @@ Ways this can fail, listed before the code:
 
 import datetime
 import json as std_json
+import re
 import smtplib
 import time
 import uuid
@@ -276,14 +279,47 @@ class Test_NotificationCheckups(TestCase):
         self.assertEqual(strangers["reason"], "unknown_test")
         self.assertEqual(self.status(self.ana, test_id)["code"], 1)
 
-    def test_a_person_starts_at_most_one_test_a_minute(self):
+    def test_a_person_starts_at_most_one_test_every_5_minutes(self):
         self.two_phones(self.ana, "ana")
 
         answers = [self.start(self.ana), self.start(self.ana)]
+        self.two_minutes_later(self.ana)
+        answers.append(self.start(self.ana))
 
-        self.assertEqual([answer["code"] for answer in answers], [1, -1])
-        self.assertEqual(answers[1]["reason"], "too_soon")
+        self.assertEqual([answer["code"] for answer in answers], [1, -1, -1])
+        self.assertEqual([answer.get("reason") for answer in answers[1:]], ["too_soon", "too_soon"])
         self.assertEqual(MNotificationTest.objects(recipient=self.ana.pk).count(), 1)
+
+    def two_minutes_later(self, user):
+        """The person's clock of tests as it stands two minutes on (checkups.py START_KEY)."""
+        key = checkups.START_KEY % user.pk
+        left = self.r.ttl(key) - 120
+        if left > 0:
+            self.r.expire(key, left)
+        else:
+            self.r.delete(key)
+
+    def test_a_test_emails_link_records_that_it_arrived_only_when_its_button_is_pressed(self):
+        self.two_phones(self.ana, "ana")
+        test_id = self.start(self.ana)["test_id"]
+        path = re.search(r"https://[^/]+(/notifications/test_email/\S+)", mail.outbox[0].body).group(1)
+        health = self.client_for(self.ana).get("/notifications/health").content
+
+        opened = self.client_for(None).get(path)
+        email_after_opening = self.email_delivery(test_id)
+        pressed = self.client_for(None).post(path)
+        tampered = self.client_for(None).post(path[:-2] + "xx")
+
+        self.assertEqual((opened.status_code, pressed.status_code, tampered.status_code), (200, 200, 200))
+        self.assertIn(b"I got it", opened.content)
+        self.assertIsNone(email_after_opening["acked_date"])
+        self.assertIsNotNone(self.email_delivery(test_id)["acked_date"])
+        self.assertIn(b"Send a new test notification to try again.", tampered.content)
+        self.assertEqual(self.client_for(self.ana).get("/notifications/health").content, health)
+
+    def email_delivery(self, test_id):
+        deliveries = self.status(self.ana, test_id)["test"]["deliveries"]
+        return next(delivery for delivery in deliveries if delivery["channel"] == "email")
 
     def test_a_test_started_from_another_sites_page_is_refused(self):
         self.two_phones(self.ana, "ana")

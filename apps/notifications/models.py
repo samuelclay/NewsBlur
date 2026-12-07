@@ -364,7 +364,11 @@ class MNotificationTest(mongo.Document):
     whom, for which team (None for a test sent to oneself; step 11 sends to teammates), when (UTC), and each delivery as
     it went: [{device_id, name, platform, channel ("push" or "email"), outcome, sent_date, acked_date, shown}]. An
     outcome is "sending", "accepted", "refused:<reason>" or "skipped:<reason>"; acked_date and shown are a device's
-    acknowledgement. Nothing secret is kept on it.
+    acknowledgement, or on the email the recipient's "I got it". Nothing secret is kept on it.
+
+    A test a teammate sent through the team (apps/team/notify_test_send.py) also keeps its TeamNotificationTest row's
+    id (team_test_id) and its sender's username (sender_username), the pubsub channel its acknowledgements tell. A
+    person's own test has neither.
 
     notifications/models.py loads it without strict checking, as MNotificationDevice, and a TTL index removes it 7 days
     after it was made."""
@@ -372,6 +376,8 @@ class MNotificationTest(mongo.Document):
     sent_by = mongo.IntField()
     recipient = mongo.IntField()
     team_id = mongo.IntField(null=True)
+    team_test_id = mongo.IntField()
+    sender_username = mongo.StringField()
     created_date = mongo.DateTimeField()
     deliveries = mongo.ListField(mongo.DictField())
 

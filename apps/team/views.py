@@ -9,10 +9,11 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy, ngettext
 
+from apps.notifications.origins import from_this_site
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
@@ -50,6 +51,7 @@ from apps.team.models import (
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
+from apps.team.notify_checkup import team_checkup
 from apps.team.notify_edits import (
     CHOICE_FIELDS,
     delete_rule,
@@ -61,6 +63,11 @@ from apps.team.notify_edits import (
     set_limits,
 )
 from apps.team.notify_feedlist import feed_notifications
+from apps.team.notify_test_send import (
+    parse_recipients,
+    send_team_test,
+    team_test_results,
+)
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -157,6 +164,17 @@ FAILURE_MESSAGES = {
     "rule_not_reaching": gettext_lazy("These notifications don't reach you, so there's nothing to turn off."),
     # views.py: the owner's limit outside its range, told with the range (notification_limits).
     "invalid_limit": gettext_lazy("Choose a number from %(least)s to %(most)s."),
+    # views.py: what someone reading the notification checkup or sending a test notification is told
+    # (apps/team/notify_checkup.py, apps/team/notify_test_send.py). A refusal that ends at a time carries it as
+    # retry_date, which each client words in its own language.
+    "notifications_paused": gettext_lazy(
+        "This team's plan has ended, so its notifications aren't sent right now."
+    ),
+    "invalid_test": gettext_lazy("Choose who to send the test notification to."),
+    "test_too_soon": gettext_lazy("You sent a test notification less than 5 minutes ago."),
+    "test_recipient_limit": gettext_lazy("They've had 5 test notifications in the last hour."),
+    "test_limit": gettext_lazy("Your team has sent 20 test notifications in the last 24 hours."),
+    "test_not_found": gettext_lazy("That test notification wasn't found."),
 }
 
 
@@ -888,6 +906,73 @@ def notification_limits(request):
     if reason:
         return _failure(reason)
     return _notifications_response(user, membership, with_feeds=False)
+
+
+def _notifications_paused(team):
+    return team.status != Team.STATUS_ACTIVE or not team.owner_id
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def notification_checkup(request):
+    """views.py: for anyone holding a seat on an active team, who the team's notifications reach and why not
+    (notify_checkup.team_checkup): every teammate's row, or with own=1 the asker's alone. An account on no team is
+    answered after its seat lookup alone."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if _notifications_paused(membership.team):
+        return _failure("notifications_paused")
+    response = {"code": 1}
+    response.update(team_checkup(membership.team, membership, own=is_true(request.GET.get("own"))))
+    return response
+
+
+@ajax_login_required
+def notification_test(request):
+    """views.py: POST sends a test notification to teammates, GET reads what came of one."""
+    if request.method == "POST":
+        return _send_notification_test(request)
+    return _notification_test_results(request)
+
+
+@required_params(team_id=int)
+@json.json_view
+def _send_notification_test(request):
+    """views.py: anyone holding a seat on an active team sends a test notification to the teammates user_ids or, with
+    everyone=1, to everyone on the team (notify_test_send.send_team_test). Answers {code: 1, test_id, everyone, sent,
+    skipped}, a refusal, with retry_date when it ends at a time, and 403 to another site's page
+    (apps/notifications/origins.py), as a person's own test does."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
+    membership = _membership(get_user(request), request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    everyone, user_ids, reason = parse_recipients(request.POST)
+    if reason:
+        return _failure(reason)
+    answer, refusal = send_team_test(membership, everyone, user_ids)
+    if refusal:
+        reason, extra = refusal
+        return _failure(reason, **extra)
+    response = {"code": 1}
+    response.update(answer)
+    return response
+
+
+@required_params(team_id=int, test_id=int, method="GET")
+@json.json_view
+def _notification_test_results(request):
+    """views.py: a test notification sent through the team, for its sender, the owner and managers
+    (notify_test_send.team_test_results). Anyone else is answered as for a test that does not exist."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    results = team_test_results(membership, int(request.GET["test_id"]))
+    if not results:
+        return _failure("test_not_found")
+    return {"code": 1, "test": results}
 
 
 # ================

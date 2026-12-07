@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% comment %}
+templates/notifications/test_email_received.xhtml: the page a test notification email's "I got it" link opens
+(apps/notifications/views.py test_email_received). Opening it records nothing; only its button does.
+{% endcomment %}
+
+{% block content %}
+
+    <style>
+        body {
+            font-size: 16px;
+            font-weight: bold;
+            color: #A0A0A0;
+        }
+        .NB-test-email {
+            position: absolute;
+            top: 200px;
+            margin: 0 auto;
+            width: 100%;
+            text-align: center;
+        }
+        .NB-test-email div {
+            margin: 0 0 12px 0;
+        }
+        .NB-test-email-button {
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background-color: #2B6E19;
+            border: 1px solid #1F5012;
+            border-radius: 4px;
+            padding: 8px 24px;
+            margin: 12px 0 24px;
+            cursor: pointer;
+        }
+        .NB-test-email-button:hover {
+            background-color: #35861F;
+        }
+    </style>
+
+    <div style="text-align: center;position: relative;">
+        <div class="NB-test-email" dir="auto">
+            {% if confirmed %}
+                <div style="color: #175700;font-size: 28px">{% trans "Thanks, that's recorded" %}</div>
+                <div>{% trans "The test notification now shows that this email arrived." %}</div>
+            {% elif valid %}
+                <div style="color: #404040;font-size: 28px">{% trans "Did the test email arrive?" %}</div>
+                <div>{% trans "Press I got it so the test notification shows that this email arrived." %}</div>
+                <form method="post">
+                    <button type="submit" class="NB-test-email-button">{% trans "I got it" %}</button>
+                </form>
+            {% elif expired %}
+                <div style="color: #404040;font-size: 28px">{% trans "This test notification has ended" %}</div>
+                <div>{% trans "Test notifications last 7 days. Send a new one to try again." %}</div>
+            {% else %}
+                <div style="color: #404040;font-size: 28px">{% trans "This test notification wasn't found" %}</div>
+                <div>{% trans "Send a new test notification to try again." %}</div>
+            {% endif %}
+            <div><a href="{% url "index" %}">{% trans "Continue to NewsBlur" %} &raquo;</a></div>
+        </div>
+    </div>
+
+{% endblock %}

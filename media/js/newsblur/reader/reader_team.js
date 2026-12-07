@@ -588,6 +588,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s changed the team\'s notification limits');
                 }
                 break;
+            // reader_team.js: a test notification sent to teammates (apps/team/notify_test_send.py), with the
+            // usernames it went to, which leave out anyone skipped at their limit.
+            case 'notification_test_sent':
+                values = { actor: actor };
+                if (details.everyone) {
+                    message = gettext('%(actor)s sent a test notification to everyone on the team');
+                } else {
+                    message = gettext('%(actor)s sent a test notification to %(people)s');
+                    values.people = NEWSBLUR.team_reorganize.list_changes(details.usernames || [], document.documentElement.lang);
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

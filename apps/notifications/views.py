@@ -29,7 +29,7 @@ from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
-from utils.view_functions import is_true, required_params
+from utils.view_functions import is_true, render_to, required_params
 
 
 @ajax_login_required
@@ -263,8 +263,9 @@ def forget_device(request):
 @require_http_methods(["POST"])
 @json.json_view
 def send_test_notification(request):
-    """Send a test notification to the asker's own devices and email (apps/notifications/checkups.py), at most once a
-    minute. Answers {code: 1, test_id}, {code: -1, reason: "too_soon"}, and 403 to another site's page
+    """Send a test notification to the asker's own devices and email (apps/notifications/checkups.py), at most one
+    every 5 minutes, a clock shared with the tests they send teammates (apps/team/notify_test_send.py). Answers
+    {code: 1, test_id}, {code: -1, reason: "too_soon"}, and 403 to another site's page
     (apps/notifications/origins.py)."""
     if not from_this_site(request):
         return HttpResponseForbidden()
@@ -305,6 +306,22 @@ def test_status(request, test_id):
     if not found:
         return {"code": -1, "reason": checkups.UNKNOWN_TEST}
     return {"code": 1, "test": found}
+
+
+# views.py: the page a test email's "I got it" link opens needs no login, since the signed token in its address is the
+# proof (checkups.py email_confirm_url). Opening it records nothing, so a mail scanner that follows the link confirms
+# nothing; only pressing its button, a POST, does.
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+@render_to("notifications/test_email_received.xhtml")
+def test_email_received(request, token):
+    pressed = request.method == "POST"
+    refusal = checkups.confirm_email(token, record=pressed)
+    return {
+        "valid": refusal is None,
+        "expired": refusal == checkups.EXPIRED,
+        "confirmed": pressed and refusal is None,
+    }
 
 
 @ajax_login_required

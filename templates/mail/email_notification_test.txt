@@ -1,1 +1,4 @@
-{% autoescape off %}{{ line }}{% endautoescape %}
+{% autoescape off %}{{ line }}
+
+{{ confirm_line }}
+{{ confirm_url }}{% endautoescape %}

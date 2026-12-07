@@ -111,32 +111,7 @@ def notifications_listing(team, seat):
     and their own choice on it; and the team's limits, who last changed them, and whether this seat may. Rules are read
     in a fixed number of queries whatever the team's size, and whether each reaches the asker from the team's cached
     rule map (team_rule_map), so never call this inside a transaction that changes a rule or a choice."""
-    rules = list(
-        TeamNotificationRule.objects.filter(team_id=team.pk)
-        .order_by("pk")
-        .values(
-            "id",
-            "team_folder_id",
-            "feed_id",
-            "feed__feed_title",
-            "trigger",
-            "audience",
-            "phone",
-            "browser",
-            "email",
-            "required",
-            "required_by_id",
-            "required_by__username",
-            "required_date",
-            "frequency",
-            "created_by_id",
-            "created_by__username",
-            "created_date",
-            "updated_by_id",
-            "updated_by__username",
-            "updated_date",
-        )
-    )
+    rules = team_rules(team)
     listed = []
     if rules:
         tree = TeamFolderTree(team)
@@ -158,25 +133,7 @@ def notifications_listing(team, seat):
             for entry in entries
             if seat.user_id in entry.recipient_ids
         }
-        for rule in rules:
-            folder_id, feed_id = rule["team_folder_id"], rule["feed_id"]
-            viewers = place_viewers(tree, seat_ids, folder_id, feed_id)
-            if seat.user_id not in viewers:
-                continue
-            if folder_id:
-                place = {"kind": "folder", "folder_id": folder_id, "folder_path": tree.path(folder_id)}
-            else:
-                place = {
-                    "kind": "site",
-                    "feed_id": feed_id,
-                    "feed_title": rule["feed__feed_title"],
-                    "folder_ids": [
-                        holder_id
-                        for holder_id in tree.walk()
-                        if feed_id in tree.feeds_of()[holder_id]
-                        and sees(tree.effective_audience(holder_id), seat.user_id)
-                    ],
-                }
+        for rule, place, viewers in rules_seen_by(tree, seat_ids, seat.user_id, rules):
             listed.append(
                 {
                     "rule_id": rule["id"],
@@ -231,6 +188,65 @@ def notifications_listing(team, seat):
         "limits_changed_date": _date(last_change.created_date) if last_change else None,
         "can_set_limits": seat.role == TeamMember.ROLE_OWNER and team.status == Team.STATUS_ACTIVE,
     }
+
+
+def team_rules(team):
+    """Every rule of the team, oldest first, with what the Notifications tab shows of it: one query."""
+    return list(
+        TeamNotificationRule.objects.filter(team_id=team.pk)
+        .order_by("pk")
+        .values(
+            "id",
+            "team_folder_id",
+            "feed_id",
+            "feed__feed_title",
+            "trigger",
+            "audience",
+            "phone",
+            "browser",
+            "email",
+            "required",
+            "required_by_id",
+            "required_by__username",
+            "required_date",
+            "frequency",
+            "created_by_id",
+            "created_by__username",
+            "created_date",
+            "updated_by_id",
+            "updated_by__username",
+            "updated_date",
+        )
+    )
+
+
+def rules_seen_by(tree, seat_ids, user_id, rules):
+    """[(rule, its place, the seat holders of seat_ids who get the place)] of the rules, of `rules` (team_rules), on the
+    folders user_id gets and on the sites in them: the rules the Notifications tab lists for them
+    (notifications_listing), and so the columns of their checkup (apps/team/notify_checkup.py). A site's place names
+    the folders holding it that user_id sees."""
+    seen = []
+    for rule in rules:
+        folder_id, feed_id = rule["team_folder_id"], rule["feed_id"]
+        viewers = place_viewers(tree, seat_ids, folder_id, feed_id)
+        if user_id not in viewers:
+            continue
+        if folder_id:
+            place = {"kind": "folder", "folder_id": folder_id, "folder_path": tree.path(folder_id)}
+        else:
+            place = {
+                "kind": "site",
+                "feed_id": feed_id,
+                "feed_title": rule["feed__feed_title"],
+                "folder_ids": [
+                    holder_id
+                    for holder_id in tree.walk()
+                    if feed_id in tree.feeds_of()[holder_id]
+                    and sees(tree.effective_audience(holder_id), user_id)
+                ],
+            }
+        seen.append((rule, place, viewers))
+    return seen
 
 
 def save_rule(member, folder_id, feed_id, sent):
