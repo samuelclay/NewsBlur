@@ -830,7 +830,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     private func openDailyBriefingSettings(sourceView: UIView?, barButtonItem: UIBarButtonItem?) {
-        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore))
+        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore, onDismiss: {}))
+        host.rootView = DailyBriefingSettingsPopoverView(store: dailyBriefingStore) { [weak host] in
+            host?.dismiss(animated: true)
+        }
+        host.view.backgroundColor = WindowLightSheetPalette.uiBackground
         host.modalPresentationStyle = .popover
         host.preferredContentSize = CGSize(width: 520, height: 760)
 
@@ -843,6 +847,13 @@ class FeedDetailViewController: FeedDetailObjCViewController {
                 popover.sourceRect = sourceView.bounds
                 popover.permittedArrowDirections = .any
             }
+            // FeedDetailViewController.swift configures the adapted compact iPhone sheet with half-height detent and grabber.
+            WindowLightSheetHelper.configureSheet(
+                popover.adaptiveSheetPresentationController,
+                halfHeight: true,
+                undimmedMedium: false,
+                scrollsExpand: true
+            )
         }
 
         present(host, animated: true)
@@ -2378,37 +2389,44 @@ private struct DailyBriefingSetupView: View {
 
 private struct DailyBriefingSettingsPopoverView: View {
     @ObservedObject var store: DailyBriefingStore
+    var onDismiss: () -> Void
 
     @State private var draft = DailyBriefingStore.Preferences()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(NBLocalization.text("Daily Briefing Settings"))
-                    .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 24))
-                    .foregroundColor(Color.themed([0x333333, 0x3C3226, 0xF2F2F7, 0xF2F2F7]))
-                    .padding(.bottom, 4)
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Daily Briefing Settings"),
+                closeAccessibilityId: "briefing-settings-close-button",
+                onClose: onDismiss
+            )
 
-                if let errorMessage = store.errorMessage {
-                    DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
-                }
-
-                if store.preferences == nil || !store.hasLoadedPreferenceDetails {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text(NBLocalization.text("Loading settings…"))
-                            .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 14))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let errorMessage = store.errorMessage {
+                        DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
                     }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(DailyBriefingCardBackground())
-                } else {
-                    DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+
+                    if store.preferences == nil || !store.hasLoadedPreferenceDetails {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(NBLocalization.text("Loading settings…"))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
+                    } else {
+                        DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+                    }
                 }
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 4)
+                .padding(.bottom, 20)
             }
-            .padding(16)
         }
-        .background(Color.themed([0xF0F2ED, 0xF3E2CB, 0x2C2C2E, 0x161618]))
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .onAppear {
             if let preferences = store.preferences {
                 draft = preferences

@@ -15,14 +15,14 @@ import UIKit
 
 @available(iOS 16.0, *)
 private enum AppearanceColors {
-    static var background: Color { themed(0xFFFFFF, 0xFAF5ED, 0x333333, 0x1C1C1E) }
-    static var chip: Color { themed(0xF0F1EE, 0xEFE5D6, 0x444446, 0x2E2E30) }
-    static var selected: Color { themed(0x3B6FB8, 0x3B6FB8, 0x4A7FD0, 0x4A7FD0) }
-    static var text: Color { themed(0x33322E, 0x3C3226, 0xF2F2F7, 0xECEAE3) }
-    static var secondaryText: Color { themed(0x8A8880, 0x8B7B6B, 0xAEAEB2, 0x98989D) }
-    static var rule: Color { themed(0xE6E7E2, 0xE2D6C4, 0x4A4A4C, 0x343436) }
-    static var tabTrack: Color { themed(0xECEDE9, 0xEBDFCD, 0x444446, 0x2E2E30) }
-    static var tabActive: Color { themed(0xFFFFFF, 0xFDFAF4, 0x636366, 0x505054) }
+    static var background: Color { WindowLightSheetPalette.background }
+    static var chip: Color { WindowLightSheetPalette.surface }
+    static var selected: Color { WindowLightSheetPalette.selectionAccent }
+    static var text: Color { WindowLightSheetPalette.textPrimary }
+    static var secondaryText: Color { WindowLightSheetPalette.textSecondary }
+    static var rule: Color { WindowLightSheetPalette.separator }
+    static var tabTrack: Color { WindowLightSheetPalette.recessed }
+    static var tabActive: Color { WindowLightSheetPalette.surface }
 
     private static func themed(_ light: Int, _ sepia: Int, _ medium: Int, _ dark: Int) -> Color {
         let theme = ThemeManager.shared?.effectiveTheme
@@ -410,7 +410,8 @@ struct ReaderAppearanceView: View {
                             .accessibilityHidden(area != model.area)
                     }
                 }
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 18, weight: .bold))
+                .tracking(-0.3)
                 .foregroundColor(AppearanceColors.text)
                 .lineLimit(1)
                 .fixedSize()
@@ -424,18 +425,16 @@ struct ReaderAppearanceView: View {
             }
         }
         .padding(.horizontal, AppearanceMetrics.margin)
-        .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.top, WindowLightSheetMetrics.headerTopPadding)
+        .padding(.bottom, WindowLightSheetMetrics.headerBottomPadding)
     }
 
     private var done: some View {
-        Button(action: dismiss) {
-            Text(NBLocalization.text("Done"))
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(AppearanceColors.selected)
-                .fixedSize()
-        }
-        .accessibilityIdentifier("appearance-done")
+        WindowLightCloseButton(
+            action: dismiss,
+            accessibilityId: "appearance-done"
+        )
+        .padding(.trailing, -7)
     }
 
     /// The three screens as tabs on one track, the open one raised, as media/css/reader/appearance_popover.css

@@ -49,7 +49,14 @@ struct ListenMediaNowPlayingView: View {
 
     var body: some View {
         let _ = theme.version
-        ScrollView {
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Now Playing"),
+                closeAccessibilityId: "listen-media-close-button",
+                onClose: { ListenPresenter.dismissNowPlaying() }
+            )
+
+            ScrollView {
             VStack(spacing: 20) {
                 header
                 if let message = media.errorMessage {
@@ -66,21 +73,10 @@ struct ListenMediaNowPlayingView: View {
             .padding(.vertical, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-        }
-        .background(ListenColors.sheetBackground.ignoresSafeArea())
-        .navigationTitle(NBLocalization.text("Now Playing"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button {
-                    ListenPresenter.dismissNowPlaying()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .accessibilityLabel(NBLocalization.text("Close"))
             }
         }
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .tint(ListenColors.accent)
         .onAppear {
             // ListenMediaNowPlayingView.swift picks up anything queued on another device.
