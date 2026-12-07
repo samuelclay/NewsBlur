@@ -1,20 +1,22 @@
 package com.newsblur.askai
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,12 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.StopCircle
@@ -57,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,11 +70,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -81,11 +90,18 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsblur.R
 import com.newsblur.design.ReaderSheetPalette
+import com.newsblur.design.WindowLightSectionLabel
+import com.newsblur.design.WindowLightSheetHandle
+import com.newsblur.design.WindowLightSheetHeader
+import com.newsblur.design.WindowLightSheetMetrics
+import com.newsblur.design.windowLightCard
+import com.newsblur.design.windowLightPressScale
 import com.newsblur.util.PrefConstants.ThemeValue
 
 @Composable
@@ -100,17 +116,33 @@ fun AskAiSheet(
     onModelSelected: (AskAiProvider) -> Unit,
     onUpgrade: () -> Unit,
     onVoiceClick: () -> Unit,
+    onDismiss: () -> Unit = {},
 ) {
-    val palette = remember(theme) { askAiPalette(theme) }
-    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.88f
+    val sheetColors = remember(theme) { ReaderSheetPalette.colors(theme) }
+    val palette = remember(sheetColors) { askAiPalette(sheetColors) }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    // AskAiSheet.kt starts fitted around half-height for the selector and expands once a question is asked.
+    val heightFraction =
+        when {
+            state.hasAskedQuestion || isLandscape -> 0.88f
+            else -> 0.66f
+        }
+    val maxHeight = configuration.screenHeightDp.dp * heightFraction
+    val sheetShape =
+        RoundedCornerShape(
+            topStart = WindowLightSheetMetrics.topCornerRadius,
+            topEnd = WindowLightSheetMetrics.topCornerRadius,
+        )
 
     Surface(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxHeight),
-        shape = RoundedCornerShape(0.dp),
-        color = palette.background,
+                .heightIn(max = maxHeight)
+                .animateContentSize(),
+        shape = sheetShape,
+        color = sheetColors.background,
     ) {
         // AskAiSheet.kt uses NewsBlurBottomSheet's resized window; adding IME padding again collapses the composer.
         Column(
@@ -119,21 +151,18 @@ fun AskAiSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .padding(top = 10.dp, bottom = 8.dp)
-                        .width(42.dp)
-                        .height(4.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .clip(CircleShape)
-                        .background(palette.border),
+            WindowLightSheetHandle(sheetColors)
+            WindowLightSheetHeader(
+                title = stringResource(R.string.ask_ai),
+                colors = sheetColors,
+                onClose = onDismiss,
             )
 
             if (state.hasAskedQuestion) {
                 AskAiResponseContent(
                     state = state,
                     palette = palette,
+                    sheetColors = sheetColors,
                     onCustomQuestionChanged = onCustomQuestionChanged,
                     onSendFollowUp = onSendFollowUp,
                     onReask = onReask,
@@ -144,7 +173,7 @@ fun AskAiSheet(
             } else {
                 AskAiQuestionContent(
                     state = state,
-                    palette = palette,
+                    sheetColors = sheetColors,
                     onQuestionSelected = onQuestionSelected,
                     onCustomQuestionChanged = onCustomQuestionChanged,
                     onAskCustomQuestion = onAskCustomQuestion,
@@ -159,32 +188,35 @@ fun AskAiSheet(
 @Composable
 private fun AskAiQuestionContent(
     state: AskAiUiState,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     onQuestionSelected: (AskAiQuestionType) -> Unit,
     onCustomQuestionChanged: (String) -> Unit,
     onAskCustomQuestion: () -> Unit,
     onModelSelected: (AskAiProvider) -> Unit,
     onVoiceClick: () -> Unit,
 ) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-    ) {
-        AskAiCard(palette = palette) {
-            AskAiSectionHeader(
-                title = "Summarize",
-                icon = Icons.AutoMirrored.Rounded.ShortText,
-                palette = palette,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .nestedScroll(rememberNestedScrollInteropConnection())
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = WindowLightSheetMetrics.horizontalPadding)
+                    .padding(bottom = 14.dp),
+        ) {
+            WindowLightSectionLabel(
+                text = stringResource(R.string.ask_ai_section_summarize),
+                colors = sheetColors,
+                modifier = Modifier.padding(top = 2.dp, bottom = WindowLightSheetMetrics.sectionHeaderBottom),
             )
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(WindowLightSheetMetrics.gridSpacing),
             ) {
                 listOf(
                     AskAiQuestionType.SENTENCE,
@@ -197,45 +229,57 @@ private fun AskAiQuestionContent(
                                 .weight(1f)
                                 .fillMaxHeight(),
                         type = type,
-                        palette = palette,
+                        sheetColors = sheetColors,
+                        onClick = { onQuestionSelected(type) },
+                    )
+                }
+            }
+
+            WindowLightSectionLabel(
+                text = stringResource(R.string.ask_ai_section_understand),
+                colors = sheetColors,
+                modifier =
+                    Modifier.padding(
+                        top = WindowLightSheetMetrics.sectionHeaderTop,
+                        bottom = WindowLightSheetMetrics.sectionHeaderBottom,
+                    ),
+            )
+            // AskAiSheet.kt groups Understand prompts inside one raised card with semantic icon chips, matching iOS AskAIView.swift.
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .windowLightCard(
+                            cornerRadius = WindowLightSheetMetrics.heroCornerRadius,
+                            backgroundColor = sheetColors.cardBackground,
+                            borderColor = sheetColors.border,
+                            shadowColor = sheetColors.shadow,
+                        ),
+            ) {
+                val understandTypes =
+                    listOf(
+                        AskAiQuestionType.CONTEXT,
+                        AskAiQuestionType.PEOPLE,
+                        AskAiQuestionType.ARGUMENTS,
+                        AskAiQuestionType.FACTCHECK,
+                    )
+                understandTypes.forEachIndexed { index, type ->
+                    AskAiListButton(
+                        type = type,
+                        sheetColors = sheetColors,
+                        showDivider = index < understandTypes.lastIndex,
                         onClick = { onQuestionSelected(type) },
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        AskAiCard(palette = palette) {
-            AskAiSectionHeader(
-                title = "Understand",
-                icon = Icons.Rounded.Lightbulb,
-                palette = palette,
-            )
-            listOf(
-                AskAiQuestionType.CONTEXT,
-                AskAiQuestionType.PEOPLE,
-                AskAiQuestionType.ARGUMENTS,
-                AskAiQuestionType.FACTCHECK,
-            ).forEachIndexed { index, type ->
-                AskAiListButton(
-                    type = type,
-                    palette = palette,
-                    onClick = { onQuestionSelected(type) },
-                )
-                if (index < 3) {
-                    HorizontalDivider(color = palette.border.copy(alpha = 0.65f))
-                }
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
+        HorizontalDivider(thickness = WindowLightSheetMetrics.hairlineBorder, color = sheetColors.separator)
         AskAiComposer(
             value = state.customQuestion,
             placeholder = stringResource(R.string.ask_ai_ask_question),
             selectedModel = state.selectedModel,
-            palette = palette,
+            sheetColors = sheetColors,
             isRecording = state.isRecording,
             isTranscribing = state.isTranscribing,
             onValueChange = onCustomQuestionChanged,
@@ -250,6 +294,7 @@ private fun AskAiQuestionContent(
 private fun AskAiResponseContent(
     state: AskAiUiState,
     palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     onCustomQuestionChanged: (String) -> Unit,
     onSendFollowUp: () -> Unit,
     onReask: () -> Unit,
@@ -273,8 +318,8 @@ private fun AskAiResponseContent(
     Column(modifier = Modifier.fillMaxWidth()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f, fill = false),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.weight(1f, fill = false).nestedScroll(rememberNestedScrollInteropConnection()),
+            contentPadding = PaddingValues(horizontal = WindowLightSheetMetrics.horizontalPadding, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             itemsIndexed(state.completedBlocks) { index, block ->
@@ -296,7 +341,7 @@ private fun AskAiResponseContent(
                 item {
                     AskAiBanner(
                         message = error,
-                        palette = palette,
+                        sheetColors = sheetColors,
                         isError = true,
                         showUpgrade = isUpgradeMessage(error) && !state.isArchiveTier,
                         onUpgrade = onUpgrade,
@@ -308,7 +353,7 @@ private fun AskAiResponseContent(
                 item {
                     AskAiBanner(
                         message = usage,
-                        palette = palette,
+                        sheetColors = sheetColors,
                         isError = false,
                         showUpgrade = isUpgradeMessage(usage) && !state.isArchiveTier,
                         onUpgrade = onUpgrade,
@@ -318,12 +363,12 @@ private fun AskAiResponseContent(
         }
 
         if (state.isComplete || state.errorMessage != null || (!state.isStreaming && state.currentResponseText.isNotBlank())) {
-            HorizontalDivider(color = palette.border)
+            HorizontalDivider(thickness = WindowLightSheetMetrics.hairlineBorder, color = sheetColors.separator)
             AskAiComposer(
                 value = state.customQuestion,
                 placeholder = stringResource(R.string.ask_ai_follow_up),
                 selectedModel = state.selectedModel,
-                palette = palette,
+                sheetColors = sheetColors,
                 isRecording = state.isRecording,
                 isTranscribing = state.isTranscribing,
                 showReaskWhenBlank = true,
@@ -392,7 +437,7 @@ private fun AskAiComposer(
     value: String,
     placeholder: String,
     selectedModel: AskAiProvider,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     isRecording: Boolean,
     isTranscribing: Boolean,
     onValueChange: (String) -> Unit,
@@ -414,8 +459,8 @@ private fun AskAiComposer(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(palette.inputBackground)
-                .padding(12.dp),
+                .background(sheetColors.background)
+                .padding(horizontal = WindowLightSheetMetrics.horizontalPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
@@ -426,7 +471,7 @@ private fun AskAiComposer(
             AskAiVoiceButton(
                 isRecording = isRecording,
                 isEnabled = !isTranscribing,
-                palette = palette,
+                sheetColors = sheetColors,
                 onClick = onVoiceClick,
             )
 
@@ -434,7 +479,7 @@ private fun AskAiComposer(
                 modifier = Modifier.weight(1f),
                 value = value,
                 placeholder = placeholder,
-                palette = palette,
+                sheetColors = sheetColors,
                 enabled = !isRecording && !isTranscribing,
                 onValueChange = onValueChange,
                 onSubmit = {
@@ -448,14 +493,14 @@ private fun AskAiComposer(
 
             ModelSelector(
                 selectedModel = selectedModel,
-                palette = palette,
+                sheetColors = sheetColors,
                 enabled = !isTranscribing,
                 onSelected = onModelSelected,
             )
 
             AskAiActionButton(
                 text = actionLabel,
-                palette = palette,
+                sheetColors = sheetColors,
                 isEnabled = actionEnabled,
                 emphasized = !showReaskWhenBlank || value.isNotBlank(),
                 onClick = {
@@ -475,7 +520,7 @@ private fun AskAiComposer(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(14.dp),
-                    color = palette.accent,
+                    color = sheetColors.primaryAction,
                     strokeWidth = 2.dp,
                 )
                 Text(
@@ -485,7 +530,7 @@ private fun AskAiComposer(
                         } else {
                             stringResource(R.string.ask_ai_transcribing)
                         },
-                    color = palette.textSecondary,
+                    color = sheetColors.textSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -497,72 +542,103 @@ private fun AskAiComposer(
 private fun AskAiPromptButton(
     modifier: Modifier = Modifier,
     type: AskAiQuestionType,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
-        color = palette.cardBackground,
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.border),
+    val tint = sheetColors.tints.describe
+    val shape = RoundedCornerShape(WindowLightSheetMetrics.cardCornerRadius)
+    val interactionSource = remember { MutableInteractionSource() }
+    val gradient =
+        remember(tint.background) {
+            Brush.linearGradient(
+                0.45f to Color.Transparent,
+                1.0f to tint.background.copy(alpha = tint.background.alpha * 0.65f),
+            )
+        }
+    Column(
+        modifier =
+            modifier
+                .windowLightPressScale(interactionSource)
+                .shadow(
+                    elevation = 1.dp,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = sheetColors.shadow,
+                    spotColor = sheetColors.shadow,
+                ).clip(shape)
+                .background(sheetColors.cardBackground, shape)
+                .background(gradient, shape)
+                .border(WindowLightSheetMetrics.hairlineBorder, sheetColors.border, shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClick = onClick,
+                ).padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Column(
+        Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .size(WindowLightSheetMetrics.iconChipSize)
+                    .clip(RoundedCornerShape(WindowLightSheetMetrics.iconChipCornerRadius))
+                    .background(tint.background),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.height(20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (type) {
-                    AskAiQuestionType.SENTENCE -> {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .width(18.dp)
-                                    .height(2.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.textSecondary),
-                        )
-                    }
+            when (type) {
+                AskAiQuestionType.SENTENCE -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(14.dp)
+                                .height(2.5.dp)
+                                .clip(CircleShape)
+                                .background(tint.foreground),
+                    )
+                }
 
-                    AskAiQuestionType.BULLETS -> {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                            contentDescription = null,
-                            tint = palette.textSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                AskAiQuestionType.BULLETS -> {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                        contentDescription = null,
+                        tint = tint.foreground,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
 
-                    else -> {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ShortText,
-                            contentDescription = null,
-                            tint = palette.textSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                else -> {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ShortText,
+                        contentDescription = null,
+                        tint = tint.foreground,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
+        }
 
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
                 text = type.displayTitle,
-                color = palette.textPrimary,
+                color = sheetColors.textPrimary,
                 fontSize = 13.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = type.subtitle,
-                color = palette.textSecondary,
+                color = sheetColors.textSecondary,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,
                 lineHeight = 13.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -571,76 +647,60 @@ private fun AskAiPromptButton(
 @Composable
 private fun AskAiListButton(
     type: AskAiQuestionType,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
+    showDivider: Boolean,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            imageVector = askAiListIcon(type),
-            contentDescription = null,
-            tint = palette.textSecondary,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = type.displayTitle,
-            color = palette.textPrimary,
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-}
-
-@Composable
-private fun AskAiSectionHeader(
-    title: String,
-    icon: ImageVector,
-    palette: AskAiPalette,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.textSecondary,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = title,
-            color = palette.textPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
-private fun AskAiCard(
-    palette: AskAiPalette,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = palette.cardBackground,
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.border.copy(alpha = 0.75f)),
-    ) {
-        Column(content = content)
+    val tint = askAiUnderstandTint(type, sheetColors)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 13.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(WindowLightSheetMetrics.iconChipSize)
+                        .clip(RoundedCornerShape(WindowLightSheetMetrics.iconChipCornerRadius))
+                        .background(tint.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = askAiListIcon(type),
+                    contentDescription = null,
+                    tint = tint.foreground,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = type.displayTitle,
+                modifier = Modifier.weight(1f),
+                color = sheetColors.textPrimary,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = sheetColors.textTertiary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 52.dp),
+                thickness = WindowLightSheetMetrics.hairlineBorder,
+                color = sheetColors.separator,
+            )
+        }
     }
 }
 
@@ -648,20 +708,31 @@ private fun AskAiCard(
 private fun AskAiVoiceButton(
     isRecording: Boolean,
     isEnabled: Boolean,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     onClick: () -> Unit,
 ) {
-    val tint = if (isRecording) Color(0xFFD14C4C) else palette.textSecondary
-    val background = if (isRecording) Color(0x1AD14C4C) else palette.cardBackground
+    val tint = if (isRecording) sheetColors.errorForeground else sheetColors.textSecondary
+    val background = if (isRecording) sheetColors.errorBackground else sheetColors.cardBackground
+    val borderColor = if (isRecording) sheetColors.errorForeground.copy(alpha = 0.45f) else sheetColors.border
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier =
             Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(background)
-                .border(1.dp, palette.border, CircleShape)
-                .clickable(enabled = isEnabled, onClick = onClick),
+                .size(38.dp)
+                .windowLightPressScale(interactionSource)
+                .windowLightCard(
+                    cornerRadius = WindowLightSheetMetrics.controlCornerRadius,
+                    backgroundColor = background,
+                    borderColor = borderColor,
+                    shadowColor = sheetColors.shadow,
+                ).clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    enabled = isEnabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -678,19 +749,20 @@ private fun AskAiTextField(
     modifier: Modifier = Modifier,
     value: String,
     placeholder: String,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     enabled: Boolean,
     onValueChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
         enabled = enabled,
         singleLine = true,
-        textStyle = TextStyle(color = palette.textPrimary, fontSize = 13.sp),
-        cursorBrush = SolidColor(palette.accent),
+        textStyle = TextStyle(color = sheetColors.textPrimary, fontSize = 14.sp, lineHeight = 18.sp),
+        cursorBrush = SolidColor(sheetColors.primaryAction),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { onSubmit() }),
         decorationBox = { innerTextField ->
@@ -698,16 +770,24 @@ private fun AskAiTextField(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(palette.cardBackground)
-                        .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                        .heightIn(min = 38.dp)
+                        .windowLightCard(
+                            cornerRadius = WindowLightSheetMetrics.controlCornerRadius,
+                            backgroundColor = sheetColors.cardBackground,
+                            borderColor = if (isFocused) sheetColors.primaryAction else sheetColors.border,
+                            borderWidth = if (isFocused) 1.5.dp else WindowLightSheetMetrics.hairlineBorder,
+                            shadowColor = sheetColors.shadow,
+                        ).padding(horizontal = 12.dp, vertical = 9.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isBlank()) {
                     Text(
                         text = placeholder,
-                        color = palette.textSecondary,
-                        fontSize = 13.sp,
+                        color = sheetColors.textTertiary,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 innerTextField()
@@ -719,7 +799,7 @@ private fun AskAiTextField(
 @Composable
 private fun ModelSelector(
     selectedModel: AskAiProvider,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     enabled: Boolean,
     onSelected: (AskAiProvider) -> Unit,
 ) {
@@ -729,18 +809,20 @@ private fun ModelSelector(
         Row(
             modifier =
                 Modifier
-                    .clip(CircleShape)
+                    .heightIn(min = 38.dp)
+                    .clip(RoundedCornerShape(WindowLightSheetMetrics.controlCornerRadius))
                     .background(Color(selectedModel.colorHex))
-                    .clickable(enabled = enabled) { expanded = true }
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .clickable(enabled = enabled, role = Role.Button) { expanded = true }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(
                 text = selectedModel.shortName,
                 color = Color.White,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
             )
             Icon(
                 imageVector = Icons.Rounded.UnfoldMore,
@@ -753,14 +835,16 @@ private fun ModelSelector(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = palette.cardBackground,
+            containerColor = sheetColors.cardBackground,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(WindowLightSheetMetrics.hairlineBorder, sheetColors.border),
         ) {
             AskAiProvider.entries.forEach { model ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = model.displayName,
-                            color = palette.textPrimary,
+                            color = sheetColors.textPrimary,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     },
@@ -773,7 +857,7 @@ private fun ModelSelector(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = palette.accent,
+                                tint = sheetColors.primaryAction,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -787,32 +871,75 @@ private fun ModelSelector(
 @Composable
 private fun AskAiActionButton(
     text: String,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     isEnabled: Boolean,
     emphasized: Boolean,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(WindowLightSheetMetrics.controlCornerRadius)
+    val interactionSource = remember { MutableInteractionSource() }
+    val primaryActive = emphasized && isEnabled
     val background =
         when {
-            !isEnabled -> palette.textSecondary
-            emphasized -> palette.accent
-            else -> palette.cardBackground
+            !isEnabled -> sheetColors.disabledActionBackground
+            emphasized -> sheetColors.primaryAction
+            else -> sheetColors.cardBackground
         }
-    val contentColor = if (emphasized && isEnabled) Color.White else palette.textPrimary
-    val borderColor = if (emphasized && isEnabled) background else palette.border
+    val contentColor =
+        when {
+            !isEnabled -> sheetColors.disabledActionForeground
+            emphasized -> Color.White
+            else -> sheetColors.textPrimary
+        }
+    val borderColor =
+        when {
+            primaryActive -> Color.Transparent
+            !isEnabled -> Color.Transparent
+            else -> sheetColors.border
+        }
+    val buttonShadow =
+        if (primaryActive) {
+            Modifier.shadow(
+                elevation = 2.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = sheetColors.primaryAction,
+                spotColor = sheetColors.primaryAction,
+            )
+        } else {
+            Modifier
+        }
 
-    Surface(
-        modifier = Modifier.clickable(enabled = isEnabled, onClick = onClick),
-        shape = RoundedCornerShape(6.dp),
-        color = background,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+    Box(
+        modifier =
+            Modifier
+                .heightIn(min = 38.dp)
+                .windowLightPressScale(interactionSource)
+                .then(buttonShadow)
+                .clip(shape)
+                .background(background, shape)
+                .then(
+                    if (borderColor != Color.Transparent) {
+                        Modifier.border(WindowLightSheetMetrics.hairlineBorder, borderColor, shape)
+                    } else {
+                        Modifier
+                    },
+                ).clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(color = if (primaryActive) Color.White else Color.Unspecified),
+                    enabled = isEnabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).padding(horizontal = 13.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             color = contentColor,
             fontSize = 13.sp,
-            fontWeight = if (emphasized) FontWeight.Medium else FontWeight.Normal,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }
@@ -824,9 +951,9 @@ private fun QuestionHeader(
     palette: AskAiPalette,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(WindowLightSheetMetrics.cardCornerRadius),
         color = palette.cardBackground,
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.border),
+        border = BorderStroke(WindowLightSheetMetrics.hairlineBorder, palette.border),
     ) {
         Column(
             modifier =
@@ -860,9 +987,9 @@ private fun FollowUpQuestionHeader(
     palette: AskAiPalette,
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = palette.cardBackground.copy(alpha = 0.75f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.border.copy(alpha = 0.6f)),
+        shape = RoundedCornerShape(WindowLightSheetMetrics.controlCornerRadius),
+        color = palette.cardBackground,
+        border = BorderStroke(WindowLightSheetMetrics.hairlineBorder, palette.border),
     ) {
         Row(
             modifier =
@@ -925,7 +1052,7 @@ private fun ModelPill(
 @Composable
 private fun AskAiBanner(
     message: String,
-    palette: AskAiPalette,
+    sheetColors: ReaderSheetPalette.Colors,
     isError: Boolean,
     showUpgrade: Boolean,
     onUpgrade: () -> Unit,
@@ -933,9 +1060,9 @@ private fun AskAiBanner(
     val isUpgradeMessage = isUpgradeMessage(message)
     val bannerColor =
         when {
-            isUpgradeMessage -> Color(0x1AF0A130)
-            isError -> Color(0x1AE05555)
-            else -> palette.accent.copy(alpha = 0.12f)
+            isUpgradeMessage -> sheetColors.tints.trending.background
+            isError -> sheetColors.errorBackground
+            else -> sheetColors.primaryAction.copy(alpha = 0.12f)
         }
     val icon =
         when {
@@ -945,15 +1072,15 @@ private fun AskAiBanner(
         }
     val iconColor =
         when {
-            isUpgradeMessage -> Color(0xFFF0A130)
-            isError -> Color(0xFFD44B4B)
-            else -> palette.accent
+            isUpgradeMessage -> sheetColors.tints.trending.foreground
+            isError -> sheetColors.errorForeground
+            else -> sheetColors.primaryAction
         }
 
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(WindowLightSheetMetrics.controlCornerRadius),
         color = bannerColor,
-        border = androidx.compose.foundation.BorderStroke(1.dp, palette.border.copy(alpha = 0.45f)),
+        border = BorderStroke(WindowLightSheetMetrics.hairlineBorder, sheetColors.border),
     ) {
         Column(
             modifier =
@@ -974,7 +1101,7 @@ private fun AskAiBanner(
                 )
                 Text(
                     text = message,
-                    color = if (isError && !isUpgradeMessage) Color(0xFFD44B4B) else palette.textPrimary,
+                    color = if (isError && !isUpgradeMessage) sheetColors.errorForeground else sheetColors.textPrimary,
                     fontSize = if (isError) 13.sp else 12.sp,
                     lineHeight = 18.sp,
                 )
@@ -983,7 +1110,7 @@ private fun AskAiBanner(
             if (showUpgrade) {
                 AskAiActionButton(
                     text = stringResource(R.string.ask_ai_upgrade_archive),
-                    palette = palette,
+                    sheetColors = sheetColors,
                     isEnabled = true,
                     emphasized = true,
                     onClick = onUpgrade,
@@ -1198,18 +1325,30 @@ private fun askAiListIcon(type: AskAiQuestionType): ImageVector =
         else -> Icons.Rounded.AutoAwesome
     }
 
-private fun askAiPalette(theme: ThemeValue): AskAiPalette {
-    val palette = ReaderSheetPalette.colors(theme)
-    return AskAiPalette(
+private fun askAiUnderstandTint(
+    type: AskAiQuestionType,
+    sheetColors: ReaderSheetPalette.Colors,
+): ReaderSheetPalette.SemanticTint =
+    when (type) {
+        AskAiQuestionType.CONTEXT -> sheetColors.tints.newsletters
+        AskAiQuestionType.PEOPLE -> sheetColors.tints.podcasts
+        AskAiQuestionType.ARGUMENTS -> sheetColors.tints.popular
+        AskAiQuestionType.FACTCHECK -> sheetColors.tints.webFeed
+        else -> sheetColors.tints.describe
+    }
+
+private fun askAiPalette(theme: ThemeValue): AskAiPalette = askAiPalette(ReaderSheetPalette.colors(theme))
+
+private fun askAiPalette(palette: ReaderSheetPalette.Colors): AskAiPalette =
+    AskAiPalette(
         background = palette.background,
         cardBackground = palette.cardBackground,
         border = palette.border,
         textPrimary = palette.textPrimary,
         textSecondary = palette.textSecondary,
         inputBackground = palette.inputBackground,
-        accent = palette.accent,
+        accent = palette.primaryAction,
     )
-}
 
 internal fun askAiSheetBackgroundColor(theme: ThemeValue): Color = askAiPalette(theme).background
 

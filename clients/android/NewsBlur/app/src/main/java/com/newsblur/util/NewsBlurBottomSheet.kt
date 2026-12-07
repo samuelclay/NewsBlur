@@ -126,7 +126,7 @@ object NewsBlurBottomSheet {
                 InsetDrawable(circle, circleInsetPx),
                 InsetDrawable(mask, circleInsetPx),
             )
-        button.setImageResource(R.drawable.ic_clear)
+        button.setImageResource(R.drawable.ic_window_light_close)
         button.imageTintList = ColorStateList.valueOf(ReaderSheetPalette.textSecondaryArgb(theme))
         button.scaleType = ImageView.ScaleType.FIT_CENTER
         button.minimumWidth = minTapPx

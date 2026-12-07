@@ -118,6 +118,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsblur.R
 import com.newsblur.design.ReaderSheetPalette
+import com.newsblur.design.WindowLightSheetHeader
+import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.design.withContentDirection
 import com.newsblur.discover.DiscoveryFeed
 import com.newsblur.discover.DiscoveryStory
@@ -295,6 +297,8 @@ fun SetupScreen(
     if (state.category !=
         null
     ) {
+        val sheetColors = remember(theme) { ReaderSheetPalette.colors(theme) }
+        val bundleShape = RoundedCornerShape(WindowLightSheetMetrics.topCornerRadius)
         Dialog(
             onDismissRequest = {
             },
@@ -306,29 +310,27 @@ fun SetupScreen(
                 ),
         ) {
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+                // SetupScreen.kt presents the bundle feed picker on a 24dp Window Light surface with circular close button.
                 Column(
                     Modifier
                         .widthIn(
                             max = 640.dp,
                         ).fillMaxHeight(if (tablet) .92f else 1f)
-                        .background(colors.background, RoundedCornerShape(20.dp)),
+                        .clip(bundleShape)
+                        .background(sheetColors.background, bundleShape),
                 ) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            if (state.category!!.isEmpty()) stringResource(R.string.setup_a_little_of_everything) else OnboardingCatalog.title(state.category!!),
-                            Modifier.fillMaxWidth().padding(horizontal = 56.dp),
-                            color = colors.textPrimary,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        TextButton(
-                            onClick = model::closeBundle,
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                        ) { Text(stringResource(R.string.alert_dialog_done), color = colors.siteLink) }
-                    }
+                    WindowLightSheetHeader(
+                        title =
+                            if (state.category!!.isEmpty()) {
+                                stringResource(R.string.setup_a_little_of_everything)
+                            } else {
+                                OnboardingCatalog.title(state.category!!)
+                            },
+                        colors = sheetColors,
+                        topPadding = 12.dp,
+                        bottomPadding = 4.dp,
+                        onClose = model::closeBundle,
+                    )
                     Column(
                         Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),

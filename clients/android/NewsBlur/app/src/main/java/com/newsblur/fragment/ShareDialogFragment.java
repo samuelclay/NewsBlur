@@ -123,6 +123,7 @@ public class ShareDialogFragment extends BottomSheetDialogFragment {
         binding.secondaryButton.setText(hasBeenShared ? R.string.unshare : R.string.alert_dialog_cancel);
         updatePrimaryButtonText();
 
+        binding.sheetCloseButton.setOnClickListener(v0 -> dismiss());
         binding.primaryButton.setOnClickListener(v1 -> {
             String shareComment = binding.commentField.getText().toString();
             viewModel.shareStory(requireContext(), story, shareComment, sourceUserId);
@@ -158,22 +159,35 @@ public class ShareDialogFragment extends BottomSheetDialogFragment {
 
     private void bindTheme() {
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(requireContext());
+        int sheetBackgroundColor = ReaderSheetPalette.backgroundArgb(theme);
         int borderColor = ReaderSheetPalette.borderArgb(theme);
-        int inputBackgroundColor = ReaderSheetPalette.inputBackgroundArgb(theme);
+        int cardBackgroundColor = ReaderSheetPalette.cardBackgroundArgb(theme);
         int textPrimaryColor = ReaderSheetPalette.textPrimaryArgb(theme);
         int textSecondaryColor = ReaderSheetPalette.textSecondaryArgb(theme);
-        int accentColor = ReaderSheetPalette.accentArgb(theme);
+        int textTertiaryColor = ReaderSheetPalette.textTertiaryArgb(theme);
+        int grabberColor = ReaderSheetPalette.grabberArgb(theme);
+        int primaryActionColor = ReaderSheetPalette.primaryActionArgb(theme);
+        int rippleColor = ReaderSheetPalette.menuRowHighlightArgb(theme);
 
-        binding.sheetDragHandle.setBackground(makeRoundedRect(borderColor, 2f));
+        // ShareDialogFragment.java applies continuous Window Light surface tokens with a 13dp raised comment field.
+        binding.getRoot().setBackgroundColor(sheetBackgroundColor);
+        binding.sheetDragHandle.setBackground(makeRoundedRect(grabberColor, 2f));
         binding.sheetTitle.setTextColor(textPrimaryColor);
+        NewsBlurBottomSheet.styleCloseButton(binding.sheetCloseButton, theme);
         binding.storyTitle.setTextColor(textSecondaryColor);
         binding.commentField.setTextColor(textPrimaryColor);
-        binding.commentField.setHintTextColor(textSecondaryColor);
-        binding.commentField.setBackground(makeStrokedRoundedRect(inputBackgroundColor, borderColor, 1));
-        binding.primaryButton.setBackgroundTintList(ColorStateList.valueOf(accentColor));
+        binding.commentField.setHintTextColor(textTertiaryColor);
+        binding.commentField.setBackground(makeStrokedRoundedRect(cardBackgroundColor, borderColor, 13f, 0.75f));
+        binding.commentField.setOnFocusChangeListener((v, hasFocus) -> {
+            if (binding == null) return;
+            int strokeColor = hasFocus ? primaryActionColor : borderColor;
+            float strokeWidthDp = hasFocus ? 1.5f : 0.75f;
+            binding.commentField.setBackground(makeStrokedRoundedRect(cardBackgroundColor, strokeColor, 13f, strokeWidthDp));
+        });
+        binding.primaryButton.setBackgroundTintList(ColorStateList.valueOf(primaryActionColor));
         binding.primaryButton.setTextColor(ContextCompat.getColor(requireContext(), R.color.white));
-        binding.secondaryButton.setTextColor(textSecondaryColor);
-        binding.secondaryButton.setRippleColor(ColorStateList.valueOf(borderColor));
+        binding.secondaryButton.setTextColor(hasBeenShared ? ReaderSheetPalette.destructiveArgb(theme) : textSecondaryColor);
+        binding.secondaryButton.setRippleColor(ColorStateList.valueOf(rippleColor));
     }
 
     private void updatePrimaryButtonText() {
@@ -193,9 +207,10 @@ public class ShareDialogFragment extends BottomSheetDialogFragment {
         return drawable;
     }
 
-    private GradientDrawable makeStrokedRoundedRect(int fillColor, int strokeColor, int strokeWidthDp) {
-        GradientDrawable drawable = makeRoundedRect(fillColor, 8f);
-        drawable.setStroke((int) (strokeWidthDp * getResources().getDisplayMetrics().density), strokeColor);
+    private GradientDrawable makeStrokedRoundedRect(int fillColor, int strokeColor, float cornerRadiusDp, float strokeWidthDp) {
+        GradientDrawable drawable = makeRoundedRect(fillColor, cornerRadiusDp);
+        int strokePx = Math.max(1, Math.round(strokeWidthDp * getResources().getDisplayMetrics().density));
+        drawable.setStroke(strokePx, strokeColor);
         return drawable;
     }
 

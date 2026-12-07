@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,6 +68,10 @@ import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.database.StoryViewAdapter
 import com.newsblur.design.LocalNbColors
+import com.newsblur.design.ReaderSheetPalette
+import com.newsblur.design.WindowLightSheetHandle
+import com.newsblur.design.WindowLightSheetHeader
+import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.domain.Story
 import com.newsblur.network.domain.DailyBriefingModelOption
 import com.newsblur.preference.PrefsRepo
@@ -272,9 +277,22 @@ fun DailyBriefingScreen(
         }
 
         if (state.showSettingsSheet && state.preferences != null) {
-            ModalBottomSheet(onDismissRequest = onHideSettings) {
+            val resolvedTheme = storyTableConfig.prefsRepo.getResolvedTheme(storyTableConfig.activity)
+            val sheetColors = remember(resolvedTheme) { ReaderSheetPalette.colors(resolvedTheme) }
+            // DailyBriefingScreen.kt presents briefing settings on the shared Window Light sheet surface.
+            ModalBottomSheet(
+                onDismissRequest = onHideSettings,
+                containerColor = sheetColors.background,
+                shape =
+                    RoundedCornerShape(
+                        topStart = WindowLightSheetMetrics.topCornerRadius,
+                        topEnd = WindowLightSheetMetrics.topCornerRadius,
+                    ),
+                dragHandle = { WindowLightSheetHandle(sheetColors) },
+            ) {
                 DailyBriefingSettingsSheet(
                     state = state,
+                    sheetColors = sheetColors,
                     onDismiss = onHideSettings,
                     onSavePreferences = onSavePreferences,
                 )
@@ -446,51 +464,47 @@ private fun DailyBriefingSetupView(
 @Composable
 private fun DailyBriefingSettingsSheet(
     state: DailyBriefingUiState,
+    sheetColors: ReaderSheetPalette.Colors,
     onDismiss: () -> Unit,
     onSavePreferences: (DailyBriefingDraft, Boolean) -> Unit,
 ) {
     var draft by remember(state.preferences) {
         mutableStateOf(state.preferences ?: DailyBriefingDraft())
     }
-    val palette = rememberDailyBriefingPalette()
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = stringResource(com.newsblur.R.string.ui_a9dc7e4dcba7),
-            style = MaterialTheme.typography.headlineSmall,
-            color = palette.title,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        WindowLightSheetHeader(
+            title = stringResource(com.newsblur.R.string.ui_a9dc7e4dcba7),
+            colors = sheetColors,
+            onClose = onDismiss,
         )
-        if (state.errorMessage != null) {
-            DailyBriefingMessageCard(
-                title = stringResource(com.newsblur.R.string.ui_0a4444676244),
-                message = state.errorMessage,
-                isError = true,
-            )
-        }
-        DailyBriefingSettingsForm(
-            draft = draft,
-            isSaving = state.isSaving,
-            isGenerating = state.isGenerating,
-            progressMessage = state.progressMessage,
-            showsSaveButton = true,
-            onDraftChange = { draft = it },
-            onSavePreferences = onSavePreferences,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onDismiss,
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = WindowLightSheetMetrics.horizontalPadding, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(com.newsblur.R.string.ui_bbfa773e5a63))
+            if (state.errorMessage != null) {
+                DailyBriefingMessageCard(
+                    title = stringResource(com.newsblur.R.string.ui_0a4444676244),
+                    message = state.errorMessage,
+                    isError = true,
+                )
+            }
+            DailyBriefingSettingsForm(
+                draft = draft,
+                isSaving = state.isSaving,
+                isGenerating = state.isGenerating,
+                progressMessage = state.progressMessage,
+                showsSaveButton = true,
+                primaryActionColor = sheetColors.primaryAction,
+                onDraftChange = { draft = it },
+                onSavePreferences = onSavePreferences,
+            )
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -501,6 +515,7 @@ private fun DailyBriefingSettingsForm(
     isGenerating: Boolean,
     progressMessage: String?,
     showsSaveButton: Boolean,
+    primaryActionColor: Color? = null,
     onDraftChange: (DailyBriefingDraft) -> Unit,
     onSavePreferences: (DailyBriefingDraft, Boolean) -> Unit,
 ) {
@@ -745,6 +760,7 @@ private fun DailyBriefingSettingsForm(
             }
         }
 
+        val actionShape = RoundedCornerShape(WindowLightSheetMetrics.controlCornerRadius)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -753,6 +769,7 @@ private fun DailyBriefingSettingsForm(
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     enabled = !isSaving && !isGenerating,
+                    shape = actionShape,
                     onClick = { onSavePreferences(draft, false) },
                 ) {
                     Text(stringResource(com.newsblur.R.string.ui_efc007a393f6))
@@ -761,6 +778,16 @@ private fun DailyBriefingSettingsForm(
             Button(
                 modifier = Modifier.weight(1f),
                 enabled = !isSaving && !isGenerating,
+                shape = actionShape,
+                colors =
+                    if (primaryActionColor != null) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = primaryActionColor,
+                            contentColor = Color.White,
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
                 onClick = { onSavePreferences(draft, true) },
             ) {
                 Text(stringResource(if (showsSaveButton) R.string.briefing_generate_now else com.newsblur.R.string.ui_d521ea8640b5))

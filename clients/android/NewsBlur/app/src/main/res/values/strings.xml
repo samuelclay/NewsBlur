@@ -1914,6 +1914,13 @@ people together to talk about the world.</string>
     <string name="add_site_web_feed_subtitle">Turn any webpage into a feed</string>
     <string name="add_site_trending_subtitle">Browse trending feeds &amp; search</string>
     <string name="add_site_describe_row_subtitle">Describe what you want to read and NewsBlur finds matching feeds</string>
+    <!-- Window Light (Variation C) sheet header and section titles: AskAiSheet.kt, IntelTrainerSections.kt, ListenNowPlayingSheet.kt, ShareDialogFragment.java. -->
+    <string name="ask_ai_section_summarize">Summarize</string>
+    <string name="ask_ai_section_understand">Understand</string>
+    <string name="trainer_title_story">Train Story</string>
+    <string name="trainer_title_site">Train Site</string>
+    <string name="listen_now_playing_title">Now Playing</string>
+    <string name="share_sheet_title">Share on NewsBlur</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>

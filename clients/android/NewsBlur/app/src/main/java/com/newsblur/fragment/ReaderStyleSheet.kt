@@ -68,6 +68,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.ReaderSheetPalette
+import com.newsblur.design.WindowLightCloseButton
+import com.newsblur.design.WindowLightSheetHandle
+import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.design.toVariant
 import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
@@ -245,25 +248,39 @@ private fun ReaderStyleScreen(
         onDispose { ReaderAppearance.removeListener(listener) }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().background(colors.background).navigationBarsPadding()) {
+    val sheetShape =
+        RoundedCornerShape(
+            topStart = WindowLightSheetMetrics.topCornerRadius,
+            topEnd = WindowLightSheetMetrics.topCornerRadius,
+        )
+    val closeOverhang = (WindowLightSheetMetrics.minTapSize - WindowLightSheetMetrics.closeCircleSize) / 2
+    val headerEndPadding = (SIDE_PADDING - closeOverhang).coerceAtLeast(0.dp)
+
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(sheetShape)
+                .background(colors.background)
+                .navigationBarsPadding(),
+    ) {
         // ReaderStyleSheet.kt: a phone has no room for the area's name beside its tabs, and the selected tab
         // already says it. Its label column is narrower too, so five choices still fit on one line.
         val isWide = maxWidth >= 480.dp
         val labelWidth = if (isWide) 116.dp else 100.dp
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.border))
-            }
+            WindowLightSheetHandle(colors)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = SIDE_PADDING, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = SIDE_PADDING, end = headerEndPadding, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isWide) {
                     Text(
                         text = stringResource(area.title),
                         color = colors.textPrimary,
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
                         maxLines = 1,
                         modifier = Modifier.weight(1f),
                     )
@@ -273,17 +290,10 @@ private fun ReaderStyleScreen(
                 } else {
                     Box(Modifier.weight(1f)) { AreaTabs(area, colors) { area = it } }
                 }
-                Text(
-                    text = stringResource(R.string.reader_style_done),
-                    color = colors.action,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier =
-                        Modifier
-                            .padding(start = 4.dp)
-                            .clip(PILL_SHAPE)
-                            .clickable(role = Role.Button, onClick = onDone)
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                Spacer(Modifier.width(4.dp))
+                WindowLightCloseButton(
+                    colors = colors,
+                    onClick = onDone,
                 )
             }
 

@@ -73,6 +73,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsblur.R
 import com.newsblur.design.ListenPalette
+import com.newsblur.design.WindowLightSheetHandle
+import com.newsblur.design.WindowLightSheetHeader
+import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.preference.ListenDelivery
 import com.newsblur.preference.ListenVoiceSettings
 import kotlin.math.roundToInt
@@ -111,55 +114,63 @@ fun ListenVoiceSettingsSheet(
     playback: ListenUiState,
     colors: ListenPalette.Colors,
     actions: ListenVoiceSettingsActions,
+    onDismiss: () -> Unit = {},
 ) {
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.92f
+    val sheetShape =
+        RoundedCornerShape(
+            topStart = WindowLightSheetMetrics.topCornerRadius,
+            topEnd = WindowLightSheetMetrics.topCornerRadius,
+        )
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight),
+        shape = sheetShape,
         color = colors.sheetBackground,
     ) {
         // ListenVoiceSettingsSheet.kt already receives the keyboard-safe bounds from NewsBlurBottomSheet's window.
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp),
-        ) {
-            Box(
+        Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+            WindowLightSheetHandle(colors.sheetColors)
+            WindowLightSheetHeader(
+                title = stringResource(R.string.listen_voice_title),
+                subtitle = stringResource(R.string.listen_reads_language, state.languageName),
+                colors = colors.sheetColors,
+                onClose = onDismiss,
+                trailing = {
+                    VoiceLanguagePill(state = state, colors = colors, onLanguage = actions.onLanguage)
+                },
+            )
+            Column(
                 modifier =
                     Modifier
-                        .padding(top = 10.dp, bottom = 12.dp)
-                        .width(42.dp)
-                        .height(4.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .clip(CircleShape)
-                        .background(colors.border),
-            )
-            VoiceHeader(state = state, colors = colors, onLanguage = actions.onLanguage)
-            Spacer(Modifier.height(12.dp))
-            SelectedVoices(state, colors, actions)
-            Spacer(Modifier.height(12.dp))
-            SearchField(value = state.search, colors = colors, onChange = actions.onSearch)
-            Spacer(Modifier.height(10.dp))
-            FilterRow(state = state, colors = colors, onFilter = actions.onFilter)
-            fallbackMessage(state, playback)?.let {
-                Text(it, color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = WindowLightSheetMetrics.horizontalPadding),
+            ) {
+                Spacer(Modifier.height(8.dp))
+                SelectedVoices(state, colors, actions)
+                Spacer(Modifier.height(12.dp))
+                SearchField(value = state.search, colors = colors, onChange = actions.onSearch)
+                Spacer(Modifier.height(10.dp))
+                FilterRow(state = state, colors = colors, onFilter = actions.onFilter)
+                fallbackMessage(state, playback)?.let {
+                    Text(it, color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                }
+                Spacer(Modifier.height(10.dp))
+                VoiceList(state = state, colors = colors, actions = actions)
+                state.previewError?.let {
+                    Text(listenErrorMessage(it), color = colors.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+                Spacer(Modifier.height(16.dp))
+                SettingsCard(state = state, playbackSpeed = playback.speed, colors = colors, actions = actions)
+                ListenUsageFooter(
+                    usage = state.usage ?: playback.usage,
+                    colors = colors,
+                    onUpgrade = actions.onUpgrade,
+                    modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+                )
+                Spacer(Modifier.height(24.dp))
             }
-            Spacer(Modifier.height(10.dp))
-            VoiceList(state = state, colors = colors, actions = actions)
-            state.previewError?.let {
-                Text(listenErrorMessage(it), color = colors.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            SettingsCard(state = state, playbackSpeed = playback.speed, colors = colors, actions = actions)
-            ListenUsageFooter(
-                usage = state.usage ?: playback.usage,
-                colors = colors,
-                onUpgrade = actions.onUpgrade,
-                modifier = Modifier.padding(top = 10.dp, start = 4.dp),
-            )
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -283,60 +294,46 @@ private fun fallbackMessage(
 }
 
 @Composable
-private fun VoiceHeader(
+private fun VoiceLanguagePill(
     state: ListenVoiceSettingsUiState,
     colors: ListenPalette.Colors,
     onLanguage: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.listen_voice_title),
-                color = colors.textPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.listen_reads_language, state.languageName),
-                color = colors.textSecondary,
-                fontSize = 13.sp,
-            )
+    Box(modifier = Modifier.padding(end = 2.dp)) {
+        Row(
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.cardBackground)
+                    .border(WindowLightSheetMetrics.hairlineBorder, colors.border, RoundedCornerShape(50))
+                    .clickable(role = Role.DropdownList, onClickLabel = stringResource(R.string.listen_language)) {
+                        expanded = true
+                    }.padding(start = 11.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(state.languageName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Icon(Icons.Rounded.ExpandMore, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
         }
-        Box {
-            Row(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .border(1.dp, colors.border, RoundedCornerShape(50))
-                        .clickable(role = Role.DropdownList, onClickLabel = stringResource(R.string.listen_language)) {
-                            expanded = true
-                        }.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(state.languageName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Icon(Icons.Rounded.ExpandMore, null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.background(colors.cardBackground),
-            ) {
-                state.languages.forEach { language ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = language.name,
-                                color = colors.textPrimary,
-                                fontWeight = if (language.code == state.language) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onLanguage(language.code)
-                        },
-                    )
-                }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.cardBackground,
+        ) {
+            state.languages.forEach { language ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = language.name,
+                            color = colors.textPrimary,
+                            fontWeight = if (language.code == state.language) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onLanguage(language.code)
+                    },
+                )
             }
         }
     }
