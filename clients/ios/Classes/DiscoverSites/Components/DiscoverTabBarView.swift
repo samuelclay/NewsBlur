@@ -8,55 +8,73 @@
 
 import SwiftUI
 
+// DiscoverTabBarView.swift lays horizontal source pills directly on the continuous Window Light
+// canvas with no stark white header seam, while preserving a 44pt accessible tap height.
 @available(iOS 15.0, *)
 struct DiscoverTabBarView: View {
     @Binding var activeTab: DiscoverTab
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(DiscoverTab.allCases) { tab in
-                        tabCapsule(tab)
-                            .id(tab)
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        ForEach(DiscoverTab.allCases) { tab in
+                            tabCapsule(tab)
+                                .id(tab)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 3)
+                }
+                .onAppear {
+                    // DiscoverTabBarView.swift restores the selected source after shortcuts and theme rebuilds.
+                    proxy.scrollTo(activeTab, anchor: .center)
+                }
+                .onChange(of: activeTab) { newTab in
+                    withAnimation {
+                        proxy.scrollTo(newTab, anchor: .center)
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
             }
-            .background(DiscoverColors.cardBackground)
-            .onAppear {
-                // DiscoverTabBarView.swift restores the selected source after shortcuts and theme rebuilds.
-                proxy.scrollTo(activeTab, anchor: .center)
-            }
-            .onChange(of: activeTab) { newTab in
-                withAnimation {
-                    proxy.scrollTo(newTab, anchor: .center)
-                }
-            }
+            Rectangle()
+                .fill(DiscoverColors.separator)
+                .frame(height: 0.75)
         }
+        .background(DiscoverColors.background)
     }
 
     private func tabCapsule(_ tab: DiscoverTab) -> some View {
-        Button(action: { activeTab = tab }) {
-            HStack(spacing: 5) {
+        let isSelected = tab == activeTab
+        return Button(action: { activeTab = tab }) {
+            HStack(spacing: 5.5) {
                 Image(systemName: tab.sfSymbol)
-                    .font(.system(size: 12))
+                    .font(.system(size: 12, weight: .semibold))
                 Text(tab.label)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 13, weight: .semibold))
             }
             .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(tab == activeTab ? DiscoverColors.accent : DiscoverColors.cardBackground)
-            .foregroundColor(tab == activeTab ? .white : DiscoverColors.textSecondary)
-            .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(tab == activeTab ? Color.clear : DiscoverColors.border, lineWidth: 1)
+            .frame(height: 34)
+            .background(
+                Capsule()
+                    .fill(isSelected ? DiscoverColors.accent : DiscoverColors.cardBackground)
+                    .shadow(
+                        color: isSelected ? DiscoverColors.primaryActionShadow : DiscoverColors.shadow,
+                        radius: isSelected ? 4 : 2,
+                        x: 0,
+                        y: isSelected ? 2 : 1
+                    )
             )
+            .foregroundColor(isSelected ? .white : DiscoverColors.textSecondary)
+            .overlay(
+                Capsule()
+                    .stroke(isSelected ? Color.clear : DiscoverColors.border, lineWidth: 0.75)
+            )
+            .frame(minHeight: WindowLightSheetMetrics.minTapSize)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(WindowLightPressButtonStyle(pressedScale: 0.96))
         .accessibilityIdentifier("discover-tab-\(tab.rawValue)")
-        .accessibilityAddTraits(tab == activeTab ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

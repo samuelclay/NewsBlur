@@ -572,6 +572,19 @@ struct DescribeTabState {
     var canStartSearch: Bool { !isStarting && search?.isRunning != true }
 }
 
+// DiscoverSitesModels.swift: rich topic metadata for the Variation C starter card grid in DescribeTabView.swift.
+struct DescribeExamplePrompt: Identifiable {
+    enum Tint {
+        case blue, indigo, purple, green, teal, amber, slate, red, orange
+    }
+
+    let id: Int
+    let eyebrow: String
+    let prompt: String
+    let sfSymbol: String
+    let tint: Tint
+}
+
 // DiscoverSitesModels.swift: the pipeline phases in order, as the progress stepper labels them (describe_feeds_view.js PHASES).
 enum DescribePhase: String, CaseIterable {
     case expanding
@@ -591,20 +604,90 @@ enum DescribePhase: String, CaseIterable {
     }
 
     // DiscoverSitesModels.swift: the same eleven examples as describe_feeds_view.js EXAMPLES, in the same order.
-    static var examplePrompts: [String] {
+    static var exampleCards: [DescribeExamplePrompt] {
         [
-            NBLocalization.text("Reviews of new iOS apps with lots of screenshots"),
-            NBLocalization.text("Long essays about cities, housing and public transit"),
-            NBLocalization.text("Indie game developers writing about their work in progress"),
-            NBLocalization.text("Weeknight vegetarian recipes with step-by-step photos"),
-            NBLocalization.text("Scientists explaining new research in plain language"),
-            NBLocalization.text("Personal blogs about restoring old houses"),
-            NBLocalization.text("Film photography with notes on cameras and film stocks"),
-            NBLocalization.text("Local news and events in Portland, Oregon"),
-            NBLocalization.text("Book reviews of new science fiction and fantasy"),
-            NBLocalization.text("Engineers writing about how large systems fail"),
-            NBLocalization.text("Bike touring and long-distance cycling trip reports"),
+            DescribeExamplePrompt(
+                id: 0,
+                eyebrow: NBLocalization.text("iOS Apps"),
+                prompt: NBLocalization.text("Reviews of new iOS apps with lots of screenshots"),
+                sfSymbol: "iphone",
+                tint: .blue
+            ),
+            DescribeExamplePrompt(
+                id: 1,
+                eyebrow: NBLocalization.text("Cities & Transit"),
+                prompt: NBLocalization.text("Long essays about cities, housing and public transit"),
+                sfSymbol: "building.2",
+                tint: .indigo
+            ),
+            DescribeExamplePrompt(
+                id: 2,
+                eyebrow: NBLocalization.text("Indie Games"),
+                prompt: NBLocalization.text("Indie game developers writing about their work in progress"),
+                sfSymbol: "gamecontroller",
+                tint: .purple
+            ),
+            DescribeExamplePrompt(
+                id: 3,
+                eyebrow: NBLocalization.text("Cooking"),
+                prompt: NBLocalization.text("Weeknight vegetarian recipes with step-by-step photos"),
+                sfSymbol: "leaf",
+                tint: .green
+            ),
+            DescribeExamplePrompt(
+                id: 4,
+                eyebrow: NBLocalization.text("Science"),
+                prompt: NBLocalization.text("Scientists explaining new research in plain language"),
+                sfSymbol: "flask",
+                tint: .teal
+            ),
+            DescribeExamplePrompt(
+                id: 5,
+                eyebrow: NBLocalization.text("Old Houses"),
+                prompt: NBLocalization.text("Personal blogs about restoring old houses"),
+                sfSymbol: "house",
+                tint: .amber
+            ),
+            DescribeExamplePrompt(
+                id: 6,
+                eyebrow: NBLocalization.text("Film Photo"),
+                prompt: NBLocalization.text("Film photography with notes on cameras and film stocks"),
+                sfSymbol: "camera",
+                tint: .slate
+            ),
+            DescribeExamplePrompt(
+                id: 7,
+                eyebrow: NBLocalization.text("Local News"),
+                prompt: NBLocalization.text("Local news and events in Portland, Oregon"),
+                sfSymbol: "mappin.and.ellipse",
+                tint: .red
+            ),
+            DescribeExamplePrompt(
+                id: 8,
+                eyebrow: NBLocalization.text("Sci-Fi & Books"),
+                prompt: NBLocalization.text("Book reviews of new science fiction and fantasy"),
+                sfSymbol: "book.closed",
+                tint: .orange
+            ),
+            DescribeExamplePrompt(
+                id: 9,
+                eyebrow: NBLocalization.text("Systems"),
+                prompt: NBLocalization.text("Engineers writing about how large systems fail"),
+                sfSymbol: "server.rack",
+                tint: .blue
+            ),
+            DescribeExamplePrompt(
+                id: 10,
+                eyebrow: NBLocalization.text("Cycling"),
+                prompt: NBLocalization.text("Bike touring and long-distance cycling trip reports"),
+                sfSymbol: "bicycle",
+                tint: .green
+            ),
         ]
+    }
+
+    static var examplePrompts: [String] {
+        exampleCards.map(\.prompt)
     }
 }
 

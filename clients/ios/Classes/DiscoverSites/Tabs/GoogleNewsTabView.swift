@@ -95,12 +95,7 @@ struct GoogleNewsTabView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
-            .background(DiscoverColors.cardBackground)
-            .cornerRadius(10)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(DiscoverColors.border.opacity(0.6), lineWidth: 1)
-            )
+            .windowLightCard(cornerRadius: 12)
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -203,8 +198,8 @@ struct GoogleNewsTabView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(
-                        isSelected ? DiscoverColors.accent.opacity(0.4) : DiscoverColors.border.opacity(0.6),
-                        lineWidth: 1)
+                        isSelected ? DiscoverColors.accent.opacity(0.55) : DiscoverColors.border,
+                        lineWidth: isSelected ? 1 : 0.75)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -232,8 +227,8 @@ struct GoogleNewsTabView: View {
     private var searchSubscribeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Rectangle()
-                .fill(DiscoverColors.border.opacity(0.5))
-                .frame(height: 1)
+                .fill(DiscoverColors.separator)
+                .frame(height: 0.75)
 
             // Custom query
             VStack(alignment: .leading, spacing: 4) {

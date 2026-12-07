@@ -148,8 +148,7 @@ struct DiscoverFeedCardView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DiscoverColors.cardBackground, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(DiscoverColors.border.opacity(0.6), lineWidth: 1))
+        .windowLightCard(cornerRadius: 14)
     }
 
     // MARK: - Statistics
