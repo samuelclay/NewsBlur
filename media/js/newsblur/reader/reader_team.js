@@ -659,6 +659,71 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     values.people = NEWSBLUR.team_reorganize.list_changes(details.usernames || [], document.documentElement.lang);
                 }
                 break;
+            // reader_team.js: the team's channels (apps/team/channel_edits.py, apps/team/channel_posts.py), each
+            // named by its name and kind, never its address.
+            case 'channel_added':
+                message = details.kind == 'slack' ?
+                    gettext('%(actor)s added %(name)s in Slack') :
+                    gettext('%(actor)s added the webhook %(name)s');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'channel_renamed':
+                message = gettext('%(actor)s renamed the channel %(old_name)s to %(name)s');
+                values = { actor: actor, name: details.name, old_name: details.old_name };
+                break;
+            case 'channel_reconnected':
+                message = gettext('%(actor)s gave %(name)s a new address');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'channel_secret_rolled':
+                message = gettext('%(actor)s made a new signing secret for %(name)s');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'channel_test_sent':
+                message = gettext('%(actor)s sent a test post to %(name)s');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'channel_resumed':
+                message = gettext('%(actor)s turned posts to %(name)s back on');
+                values = { actor: actor, name: details.name };
+                break;
+            // reader_team.js: places are the folders and sites whose rules posted there, each with whether its rule
+            // went with the channel, since it sent to nobody and posted nowhere else.
+            case 'channel_removed':
+                var stopped = _.map(details.places || [], NEWSBLUR.ReaderTeam.notification_place);
+                var went = _.map(_.filter(details.places || [], function (place) { return place.rule_deleted; }),
+                    NEWSBLUR.ReaderTeam.notification_place);
+                var slack = details.kind == 'slack';
+                values = { actor: actor, name: details.name };
+                if (went.length) {
+                    message = slack ?
+                        gettext('%(actor)s removed %(name)s in Slack. %(places)s stopped posting there, and the notifications for %(gone)s went with it.') :
+                        gettext('%(actor)s removed the webhook %(name)s. %(places)s stopped posting there, and the notifications for %(gone)s went with it.');
+                    values.gone = NEWSBLUR.team_reorganize.list_changes(went, document.documentElement.lang);
+                } else if (stopped.length) {
+                    message = slack ?
+                        gettext('%(actor)s removed %(name)s in Slack. %(places)s stopped posting there.') :
+                        gettext('%(actor)s removed the webhook %(name)s. %(places)s stopped posting there.');
+                } else {
+                    message = slack ?
+                        gettext('%(actor)s removed %(name)s in Slack') :
+                        gettext('%(actor)s removed the webhook %(name)s');
+                }
+                if (stopped.length) values.places = NEWSBLUR.team_reorganize.list_changes(stopped, document.documentElement.lang);
+                break;
+            // reader_team.js: a channel NewsBlur paused, with no actor (apps/team/channel_posts.py): its address
+            // answered that it is gone, or every post to it failed for days.
+            case 'channel_broken':
+                if (details.reason == 'gone') {
+                    message = gettext('Posts to %(name)s were paused because its address answered that it is gone');
+                    values = { name: details.name };
+                } else {
+                    var days = details.days || 3;
+                    message = ngettext('Posts to %(name)s were paused after every post to it failed for %(days)s day',
+                        'Posts to %(name)s were paused after every post to it failed for %(days)s days', days);
+                    values = { name: details.name, days: days };
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

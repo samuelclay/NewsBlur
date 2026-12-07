@@ -1,0 +1,8 @@
+{% load i18n utils_tags %}{% autoescape off %}{% current_domain as domain %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
+
+{% if gone %}{% blocktrans with channel=channel_name team=team_name %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because its address answered that it is gone.{% endblocktrans %}{% else %}{% blocktrans count days=days with channel=channel_name team=team_name %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because every post to it failed for {{ days }} day.{% plural %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because every post to it failed for {{ days }} days.{% endblocktrans %}{% endif %}
+
+{% trans "Anyone on the team can try it again or give it a new address in your team's notifications:" %} https://{{ domain }}/?next=team
+
+Sam
+{% endautoescape %}

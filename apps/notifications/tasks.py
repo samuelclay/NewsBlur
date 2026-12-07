@@ -26,6 +26,37 @@ def SendTestNotification(test_id):
     checkups.deliver_test(test_id)
 
 
+# tasks.py: one try of one post to a team channel (apps/team/channel_posts.py deliver), which queues its own next try
+# of a post that failed for a passing reason. A post waits on the address for about 10 seconds; the soft limit ends a
+# try an address answers more slowly than that, as a timeout.
+@app.task(name="team-channel-post", soft_time_limit=30)
+def PostToTeamChannel(
+    channel_id,
+    event,
+    rule_id=None,
+    story_hash=None,
+    score=None,
+    sender_id=None,
+    delivery_id=None,
+    sent_at=None,
+    attempt=0,
+):
+    # tasks.py: channel_posts.py imports the team's modules, so it loads when the task runs, as frequency.py does.
+    from apps.team import channel_posts
+
+    channel_posts.deliver(
+        channel_id,
+        event,
+        rule_id=rule_id,
+        story_hash=story_hash,
+        score=score,
+        sender_id=sender_id,
+        delivery_id=delivery_id,
+        sent_at=sent_at,
+        attempt=attempt,
+    )
+
+
 # tasks.py: every 5 minutes, the summaries of the windows that ended (apps/notifications/frequency.py).
 @app.task(name="notifications-flush-held")
 def FlushHeldNotifications():

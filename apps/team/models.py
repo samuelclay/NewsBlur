@@ -1569,6 +1569,67 @@ class TeamNotificationTest(models.Model):
         return "Test by %s on team %s" % (self.sender_id, self.team_id)
 
 
+class TeamChannel(models.Model):
+    """A place outside NewsBlur a team's rules post stories to: a webhook, an https address the team gave, or a Slack
+    channel (apps/team/channel_edits.py). Anyone holding a seat on the team connects, changes, tests and removes one;
+    who did it is kept here and in the team's Activity. The address and a webhook's signing secret are sealed with
+    TEAM_CHANNEL_KEYS (apps/team/channel_secrets.py), never stored, logged or answered in the clear; address_hint is
+    all of the address anyone is shown.
+
+    A channel is active or paused. Posting pauses it (apps/team/channel_posts.py) when the address answers that it is
+    gone, or when every post to it has failed for PAUSE_AFTER, and "Try again" makes it active again. failures and
+    failing_since count the failed story posts since the last accepted one; last_post is the outcome of the last post
+    of any kind, a test included."""
+
+    KIND_SLACK = "slack"
+    KIND_WEBHOOK = "webhook"
+    KIND_CHOICES = ((KIND_SLACK, "Slack"), (KIND_WEBHOOK, "Webhook"))
+
+    STATUS_ACTIVE = "active"
+    STATUS_PAUSED = "paused"
+    STATUS_CHOICES = ((STATUS_ACTIVE, "Active"), (STATUS_PAUSED, "Paused"))
+
+    PAUSED_GONE = "gone"
+    PAUSED_FAILING = "failing"
+
+    team = models.ForeignKey(Team, related_name="channels", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    name = models.CharField(max_length=80)
+    # models.py: Fernet tokens (apps/team/channel_secrets.py seal), empty where the kind has none.
+    address = models.TextField(blank=True, default="")
+    address_hint = models.CharField(max_length=300, blank=True, default="")
+    secret = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    paused_reason = models.CharField(max_length=16, blank=True, default="")
+    paused_date = models.DateTimeField(null=True, blank=True)
+    failures = models.PositiveIntegerField(default=0)
+    failing_since = models.DateTimeField(null=True, blank=True)
+    last_post = models.JSONField(null=True, blank=True)
+    last_accepted_date = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "%s channel %s of team %s" % (self.kind, self.pk, self.team_id)
+
+
+class TeamNotificationRuleChannel(models.Model):
+    """A team channel a rule posts its stories to. It goes with the rule or the channel. Removing a channel deletes a
+    rule that sent to nobody and posted only there (apps/team/channel_edits.py remove_channel)."""
+
+    rule = models.ForeignKey(TeamNotificationRule, related_name="channel_links", on_delete=models.CASCADE)
+    channel = models.ForeignKey(TeamChannel, related_name="rule_links", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("rule", "channel")
+
+    def __str__(self):
+        return "Rule %s posts to channel %s" % (self.rule_id, self.channel_id)
+
+
 class TeamMove(models.Model):
     """What a Move to team (apps/team/move_to_team.py) leaves to move once its tables have changed: what Redis and Mongo
     keep for its sites and folders, which goes from the mover's account to the owner's. It is written in the

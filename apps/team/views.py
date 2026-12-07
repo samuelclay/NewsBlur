@@ -19,6 +19,7 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
+from apps.team import channel_secrets
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -26,6 +27,18 @@ from apps.team.billing import (
     end_comp,
     start_comp_team,
 )
+from apps.team.channel_edits import (
+    channels_listing,
+    check_webhook_address,
+    clean_channel_name,
+    connect_webhook,
+    reconnect_webhook,
+    remove_channel,
+    rename_channel,
+    roll_webhook_secret,
+    try_channel_again,
+)
+from apps.team.channel_posts import send_channel_test
 from apps.team.coverage import set_stale_days, team_coverage
 from apps.team.folder_edits import (
     create_team_folder,
@@ -184,6 +197,19 @@ FAILURE_MESSAGES = {
     "test_recipient_limit": gettext_lazy("They've had 5 test notifications in the last hour."),
     "test_limit": gettext_lazy("Your team has sent 20 test notifications in the last 24 hours."),
     "test_not_found": gettext_lazy("That test notification wasn't found."),
+    # views.py: what someone listing or changing the team's channels is told (apps/team/channel_edits.py,
+    # apps/team/channel_posts.py), besides not_found and notifications_inactive.
+    "channels_unavailable": gettext_lazy("Posting to channels isn't available right now."),
+    "channel_not_found": gettext_lazy("That channel wasn't found."),
+    "invalid_channel_name": gettext_lazy("Give the channel a name of up to 80 characters."),
+    "invalid_address": gettext_lazy(
+        "Paste the webhook's full https address, with no username, password or port of its own."
+    ),
+    "address_not_public": gettext_lazy("NewsBlur can't reach that address on the public internet."),
+    "address_newsblur": gettext_lazy("A webhook can't post to NewsBlur itself."),
+    "invalid_kind": gettext_lazy("That can't be changed on this kind of channel."),
+    "too_many_channels": gettext_lazy("A team can connect up to 20 channels. Remove one to connect another."),
+    "channel_test_too_soon": gettext_lazy("A test post went to this channel less than a minute ago."),
 }
 
 
@@ -1029,6 +1055,160 @@ def _notification_test_results(request):
     if not results:
         return _failure("test_not_found")
     return {"code": 1, "test": results}
+
+
+# =================
+# = Team channels =
+# =================
+
+# views.py: the places outside NewsBlur the team's rules post stories to (apps/team/channel_edits.py), for anyone
+# holding a seat, whatever their role. Every change answers with the list as it is after it. The refusals come in the
+# order the checks run: not_found (no seat on the team), channels_unavailable (no TEAM_CHANNEL_KEYS), then what was sent
+# (invalid_channel_name, invalid_address, address_newsblur, address_not_public), then under the team row lock not_found
+# (the seat ended meanwhile), notifications_inactive (the plan has ended; removing is still allowed),
+# channel_not_found, invalid_kind and too_many_channels.
+
+
+def _channel_membership(request, params):
+    """(seat, None) of a request about the team team_id, or (None, the refusal): not_found, then
+    channels_unavailable."""
+    membership = _membership(get_user(request), params["team_id"])
+    if not membership:
+        return None, _failure("not_found")
+    if not channel_secrets.available():
+        return None, _failure("channels_unavailable")
+    return membership, None
+
+
+def _channels_response(membership, **extra):
+    response = {"code": 1}
+    response.update(channels_listing(Team.objects.get(pk=membership.team_id), membership))
+    response.update(extra)
+    return response
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def channels(request):
+    """views.py: the team's channels (channel_edits.channels_listing). An account on no team is answered after its
+    seat lookup alone."""
+    membership, refusal = _channel_membership(request, request.GET)
+    if refusal:
+        return refusal
+    return _channels_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def channel_webhook(request):
+    """views.py: connect a webhook, name and address. The answer carries its signing secret, which no later answer
+    does, as secret, and its channel_id."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    name = clean_channel_name(request.POST.get("name"))
+    if not name:
+        return _failure("invalid_channel_name")
+    address, hint, reason = check_webhook_address(request.POST.get("address"))
+    if reason:
+        return _failure(reason)
+    channel_id, secret, reason = connect_webhook(membership, name, address, hint)
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership, channel_id=channel_id, secret=secret)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_rename(request):
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    name = clean_channel_name(request.POST.get("name"))
+    if not name:
+        return _failure("invalid_channel_name")
+    reason = rename_channel(membership, int(request.POST["channel_id"]), name)
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_reconnect(request):
+    """views.py: a new address for a webhook, checked as connecting checks it. The webhook is active again."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    address, hint, reason = check_webhook_address(request.POST.get("address"))
+    if reason:
+        return _failure(reason)
+    reason = reconnect_webhook(membership, int(request.POST["channel_id"]), address, hint)
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_roll_secret(request):
+    """views.py: a new signing secret for a webhook, answered as secret this once."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    secret, reason = roll_webhook_secret(membership, int(request.POST["channel_id"]))
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership, secret=secret)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_try_again(request):
+    """views.py: a paused channel is active again; an active one is left as it is."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    reason = try_channel_again(membership, int(request.POST["channel_id"]))
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_remove(request):
+    """views.py: remove a channel, with what that does to the rules posting there (channel_edits.remove_channel)."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    reason = remove_channel(membership, int(request.POST["channel_id"]))
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership)
+
+
+@required_params(team_id=int, channel_id=int)
+@ajax_login_required
+@json.json_view
+def channel_test(request):
+    """views.py: a test post to a channel, at most one a minute for each channel, queued after the request
+    (channel_posts.send_channel_test). Its outcome shows in the list's last_post once it lands. A refusal for a test
+    too soon carries retry_date."""
+    membership, refusal = _channel_membership(request, request.POST)
+    if refusal:
+        return refusal
+    reason, extra = send_channel_test(membership, int(request.POST["channel_id"]))
+    if reason:
+        return _failure(reason, **extra)
+    return _channels_response(membership)
 
 
 # ================

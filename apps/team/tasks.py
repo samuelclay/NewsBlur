@@ -141,6 +141,21 @@ def EmailTeamPlanEnded(user_id, team_id, plan):
     send_team_plan_ended_email(user, team, plan)
 
 
+# tasks.py: one task for each of the team's owner and managers, queued once the pause of a team channel has committed
+# (apps/team/channel_posts.py), so a failed send retries only its own recipient.
+@app.task(
+    name="email-team-channel-paused",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def EmailTeamChannelPaused(channel_id, user_id):
+    # tasks.py: channel_posts.py queues this task, so it loads when the task runs rather than with this module.
+    from apps.team.channel_posts import send_channel_paused_email
+
+    send_channel_paused_email(channel_id, user_id)
+
+
 # tasks.py: queued once the first payment for a team has committed (apps/team/billing.py).
 @app.task(
     name="email-team-welcome", autoretry_for=(Exception,), retry_backoff=60, retry_kwargs={"max_retries": 3}

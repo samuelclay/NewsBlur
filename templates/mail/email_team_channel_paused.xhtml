@@ -1,0 +1,17 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n utils_tags %}
+
+{% block body %}
+    {% current_domain as domain %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    {% if gone %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with channel=channel_name team=team_name %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because its address answered that it is gone.{% endblocktrans %}</p>
+    {% else %}
+    <p style="line-height: 20px;">{% blocktrans trimmed count days=days with channel=channel_name team=team_name %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because every post to it failed for {{ days }} day.{% plural %}NewsBlur stopped posting stories from {{ team }} to {{ channel }}, because every post to it failed for {{ days }} days.{% endblocktrans %}</p>
+    {% endif %}
+    <p style="line-height: 20px;">{% trans "Anyone on the team can try it again or give it a new address in your team's notifications:" %} <a href="https://{{ domain }}/?next=team">{% trans "Open your team" %}</a></p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

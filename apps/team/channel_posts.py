@@ -1,0 +1,516 @@
+"""Posting to a team's channels (apps/team/models.py TeamChannel): a story a rule sends, or a test someone on the team
+asks for, as one try of task PostToTeamChannel (apps/notifications/tasks.py), which queues its own next try.
+
+The send path calls queue_story_post(channel_id, rule_id, story_hash) once for each story, rule and channel. When the
+task runs it reads the channel, its team and the rule's link to it again, so a post queued for a channel since removed,
+paused or unlinked, or for a team whose plan has since ended, sends nothing. A story takes the claim
+team_channel_post:<channel>:<story> first, so two rules naming the story, or a task run twice, post it once; an accepted
+post turns the claim into a mark kept as long as step 10's (apps/notifications/frequency.py SENT_MARK_SECONDS), and a
+post given up drops it.
+
+A webhook gets JSON (story_payload, test_payload) of at most MAX_BODY_BYTES, signed as Standard Webhooks sign
+(webhook-id, webhook-timestamp, webhook-signature), through utils/url_safety.py public_session, which follows no
+redirect, ignores the environment's proxies and connects only to an address that is public when it connects. The
+answer is the post's outcome:
+- 2xx: accepted;
+- 410: gone, and the channel is paused at once;
+- 429, 5xx, a timeout, or an address unreachable or not public: unreachable, tried again after each of RETRY_MINUTES
+  with the same webhook-id and a new timestamp and signature, then given up;
+- 3xx: redirect, never followed; any other status: http_<status>; anything else that fails: error.
+Every failed try of a story counts in failures and failing_since, and a channel whose every story post has failed for
+PAUSE_AFTER is paused at its next failed try. A body that can't fit (too_large) or an address no key opens
+(unreadable) is NewsBlur's own failure and counts for nothing. A test's outcome is kept as last_post alone: it is never
+tried again, and neither counts as a failure nor pauses or resumes the channel.
+
+The outcome is written to the row in one UPDATE; a pause is the UPDATE that also moves the row from active to paused,
+and only that one logs channel_broken in Activity, with no actor, and queues one email to each of the team's owner and
+managers, in its transaction. Nothing logged or reported names more of the address than its host, or the secret: the
+address and the secret are opened in _post alone, which reports a failure by its class and host with capture_message,
+never with a traceback whose frames would hold them."""
+
+import base64
+import contextlib
+import datetime
+import hashlib
+import hmac
+import html
+import json
+import time
+import uuid
+import zlib
+
+import redis
+import requests
+from bs4 import BeautifulSoup
+from celery.exceptions import SoftTimeLimitExceeded
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.contrib.sites.models import Site
+from django.db import models, transaction
+from django.db.models import F, Value
+from django.db.models.functions import Coalesce
+from django.template.loader import render_to_string
+from django.utils.text import slugify
+from django.utils.translation import gettext
+from sentry_sdk import capture_message
+
+from apps.notifications.checkups import DATE_FORMAT
+from apps.profile.models import Profile
+from apps.rss_feeds.models import Feed, MStory
+from apps.team import channel_secrets, grants
+from apps.team.channel_edits import locked_channel
+from apps.team.folders import TeamFolderTree
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamChannel,
+    TeamMember,
+    TeamNotificationRule,
+    TeamNotificationRuleChannel,
+)
+from utils import log as logging
+from utils.languages import account_translation
+from utils.url_safety import public_session
+
+EVENT_STORY = "story"
+EVENT_TEST = "test"
+
+# channel_posts.py: a channel post's outcomes, the vocabulary of a channel's last_post, which the channel list words.
+# They are named apart from a person's delivery outcomes (apps/notifications/models.py PUSH_ACCEPTED and the
+# skipped: and refused: ones), which a test notification's results word. Any other status is http_<status>.
+ACCEPTED = "accepted"
+GONE = "gone"
+UNREACHABLE = "unreachable"
+REDIRECT = "redirect"
+FAILED = "error"
+# channel_posts.py: outcomes of NewsBlur's own making, kept as last_post but never counted against the address.
+TOO_LARGE = "too_large"
+UNREADABLE = "unreadable"
+# channel_posts.py: how deliver answers a try that posted nothing, with why, kept in no row.
+NOT_POSTED = "not_posted:%s"
+
+# channel_posts.py: the minutes before each try again of a post that failed for a passing reason, then given up.
+RETRY_MINUTES = (1, 5, 15, 30)
+PAUSE_AFTER = datetime.timedelta(days=3)
+CONNECT_SECONDS = 3
+TOTAL_SECONDS = 10
+MAX_BODY_BYTES = 64 * 1024
+EXCERPT_CHARACTERS = 200
+TEST_EVERY_SECONDS = 60
+# channel_posts.py: how long a story's claim holds while its post is tried and tried again, longer than RETRY_MINUTES.
+CLAIM_SECONDS = 2 * 60 * 60
+USER_AGENT = "NewsBlur-Team-Channels/1.0"
+
+CHANNEL_BROKEN = "channel_broken"
+CHANNEL_TEST_SENT = "channel_test_sent"
+
+
+def queue_story_post(channel_id, rule_id, story_hash, score=None):
+    """Post a story a rule sends to one of the rule's channels, from a task of its own, so a slow address never holds
+    the rule's people. score is the story's score for the rule, carried in the post."""
+    # channel_posts.py: apps/notifications/tasks.py loads this module when its task runs.
+    from apps.notifications.tasks import PostToTeamChannel
+
+    PostToTeamChannel.delay(
+        channel_id=channel_id, event=EVENT_STORY, rule_id=rule_id, story_hash=story_hash, score=score
+    )
+
+
+def send_channel_test(member, channel_id):
+    """A test post to one of the team's channels, a paused one too, for anyone holding a seat on an active team: at
+    most one a minute for each channel, taken last so a refused test uses up nothing. It is logged in Activity and
+    queued once the request commits. Returns (None, None) or (reason, {field: value} the refusal carries)."""
+    with transaction.atomic():
+        team, seat, channel, reason = locked_channel(member, channel_id)
+        if reason:
+            return reason, {}
+        r = _redis()
+        key = "team_channel_test:%s" % channel.pk
+        if not r.set(key, seat.user_id, nx=True, ex=TEST_EVERY_SECONDS):
+            wait = max(r.ttl(key), 1)
+            retry_date = datetime.datetime.utcnow() + datetime.timedelta(seconds=wait)
+            return "channel_test_too_soon", {"retry_date": retry_date.strftime(DATE_FORMAT)}
+        TeamActivity.log(
+            team, seat.user, CHANNEL_TEST_SENT, channel_id=channel.pk, name=channel.name, kind=channel.kind
+        )
+        transaction.on_commit(lambda: _queue_test(channel.pk, seat.user_id))
+    return None, None
+
+
+def deliver(
+    channel_id,
+    event,
+    rule_id=None,
+    story_hash=None,
+    score=None,
+    sender_id=None,
+    delivery_id=None,
+    sent_at=None,
+    attempt=0,
+):
+    """One try of one post to a channel, as the module says. Returns its outcome, or NOT_POSTED with why when nothing
+    was posted: channels_unavailable, no_channel, team_inactive, paused, unlinked, claimed or no_story."""
+    if not channel_secrets.available():
+        return NOT_POSTED % "channels_unavailable"
+    channel = TeamChannel.objects.select_related("team").filter(pk=channel_id).first()
+    skipped = _skip_reason(channel, event, rule_id)
+    story = None
+    # channel_posts.py: a try again holds the claim its first try took.
+    claim_held = event == EVENT_STORY and attempt > 0
+    if not skipped and event == EVENT_STORY:
+        if not claim_held:
+            if not _claim(channel_id, story_hash):
+                return NOT_POSTED % "claimed"
+            claim_held = True
+        story = MStory.objects(story_hash=story_hash).first()
+        if story is None:
+            skipped = NOT_POSTED % "no_story"
+    if skipped:
+        if claim_held:
+            _redis().delete(_claim_key(channel_id, story_hash))
+        logging.info(" ---> ~FBTeam channel ~SB%s~SN %s: %s" % (channel_id, event, skipped))
+        return skipped
+
+    delivery_id = delivery_id or "msg_%s" % uuid.uuid4().hex
+    sent_at = sent_at or datetime.datetime.utcnow().strftime(DATE_FORMAT)
+    if event == EVENT_STORY:
+        payload = story_payload(channel.team, rule_id, story, delivery_id, sent_at, score)
+    else:
+        payload = test_payload(channel.team, sender_id, delivery_id, sent_at)
+    body = fit(payload)
+    outcome = TOO_LARGE if body is None else _post(channel, event, delivery_id, body)
+    logging.info(
+        " ---> ~FBTeam channel ~SB%s~SN (%s, %s) %s, try %s: %s"
+        % (channel.pk, channel.kind, _host(channel), event, attempt + 1, outcome)
+    )
+    paused = _record(channel, event, outcome)
+
+    if event == EVENT_STORY:
+        r = _redis()
+        if outcome == ACCEPTED:
+            from apps.notifications.frequency import SENT_MARK_SECONDS
+
+            r.set(_claim_key(channel_id, story_hash), "sent", ex=SENT_MARK_SECONDS)
+        elif outcome == UNREACHABLE and not paused and attempt < len(RETRY_MINUTES):
+            r.expire(_claim_key(channel_id, story_hash), CLAIM_SECONDS)
+            _queue_retry(
+                dict(
+                    channel_id=channel_id,
+                    event=event,
+                    rule_id=rule_id,
+                    story_hash=story_hash,
+                    score=score,
+                    delivery_id=delivery_id,
+                    sent_at=sent_at,
+                    attempt=attempt + 1,
+                ),
+                RETRY_MINUTES[attempt] * 60,
+            )
+        else:
+            r.delete(_claim_key(channel_id, story_hash))
+    return outcome
+
+
+def story_payload(team, rule_id, story, delivery_id, sent_at, score=None):
+    """What a webhook is sent for one story a rule posts: the story's title, its site, the first EXCERPT_CHARACTERS of
+    its text, its first image, and links to it and to it in NewsBlur, with the team and the rule's place."""
+    rule = TeamNotificationRule.objects.filter(pk=rule_id, team_id=team.pk).first()
+    feed = Feed.objects.filter(pk=story.story_feed_id).first()
+    folder = None
+    if rule and rule.team_folder_id:
+        folder = {"id": rule.team_folder_id, "path": TeamFolderTree(team).path(rule.team_folder_id)}
+    feed_title = feed.feed_title if feed else ""
+    return {
+        "type": EVENT_STORY,
+        "delivery_id": delivery_id,
+        "sent_at": sent_at,
+        "team": {"id": team.pk, "name": team.name},
+        "rule": {"id": rule_id, "folder": folder, "feed_id": rule.feed_id if rule else None},
+        "story": {
+            "hash": story.story_hash,
+            "title": html.unescape(story.story_title or "").strip(),
+            "url": story.story_permalink,
+            "newsblur_url": "https://%s/site/%s/%s?story=%s"
+            % (_domain(), story.story_feed_id, slugify(feed_title), story.story_hash),
+            "site": {
+                "id": story.story_feed_id,
+                "title": feed_title,
+                "url": feed.feed_link if feed else None,
+            },
+            "authors": story.story_author_name,
+            "date": story.story_date.strftime(DATE_FORMAT) if story.story_date else None,
+            "excerpt": _excerpt(story),
+            "image_url": (story.image_urls or [None])[0],
+            "score": score,
+        },
+    }
+
+
+def test_payload(team, sender_id, delivery_id, sent_at):
+    """What a webhook is sent for a test post: who sent it, and a sentence in the team owner's language."""
+    sender = User.objects.filter(pk=sender_id).only("username").first() if sender_id else None
+    owner_profile = Profile.objects.filter(user_id=team.owner_id).first()
+    with account_translation(owner_profile) if owner_profile else contextlib.nullcontext():
+        text = gettext("This is a test from NewsBlur, sent by %(name)s for %(team)s.") % {
+            "name": sender.username if sender else gettext("a former teammate"),
+            "team": team.name,
+        }
+    return {
+        "type": EVENT_TEST,
+        "delivery_id": delivery_id,
+        "sent_at": sent_at,
+        "team": {"id": team.pk, "name": team.name},
+        "sent_by": {"user_id": sender.pk, "username": sender.username} if sender else None,
+        "text": text,
+        "newsblur_url": "https://%s/" % _domain(),
+    }
+
+
+def fit(payload):
+    """payload as compact JSON in UTF-8 of at most MAX_BODY_BYTES: a longer story has its excerpt cut, then its title,
+    then its authors, until it fits. None when it cannot fit."""
+    payload = json.loads(json.dumps(payload))
+    story = payload.get("story")
+    for field in ("excerpt", "title", "authors"):
+        while story:
+            data = _encoded(payload)
+            over = len(data) - MAX_BODY_BYTES
+            text = story.get(field)
+            if over <= 0 or not isinstance(text, str) or not text:
+                break
+            story[field] = text[: max(0, len(text) - over)]
+    data = _encoded(payload)
+    return data if len(data) <= MAX_BODY_BYTES else None
+
+
+def signature(secret, delivery_id, timestamp, body):
+    """The webhook-signature header of a post as the Standard Webhooks scheme makes it: v1, and the base64 of the
+    HMAC SHA256 of "<webhook-id>.<webhook-timestamp>.<raw body>", keyed with the secret's decoded bytes."""
+    signed = ("%s.%s." % (delivery_id, timestamp)).encode("utf-8") + body
+    digest = hmac.new(channel_secrets.webhook_secret_key(secret), signed, hashlib.sha256).digest()
+    return "v1,%s" % base64.b64encode(digest).decode("ascii")
+
+
+def send_channel_paused_email(channel_id, user_id):
+    """The email to one of the team's owner and managers that NewsBlur stopped posting to a channel, in their language,
+    naming the channel and the team and linking to the team dialog, never the address. Nothing is sent once the
+    channel is active again or gone, or to someone who no longer manages the team."""
+    channel = TeamChannel.objects.select_related("team").filter(pk=channel_id).first()
+    if channel is None or channel.status != TeamChannel.STATUS_PAUSED:
+        return
+    seat = (
+        TeamMember.objects.select_related("user")
+        .filter(team_id=channel.team_id, user_id=user_id, status=TeamMember.STATUS_ACTIVE)
+        .first()
+    )
+    if seat is None or not seat.is_manager:
+        return
+    user = seat.user
+    if not user.email:
+        logging.user(user, "~FMNot sending team channel paused email, no email address")
+        return
+    profile = Profile.objects.get(user=user)
+    data = {
+        "user": user,
+        "team_name": channel.team.name,
+        "channel_name": channel.name,
+        "gone": channel.paused_reason == TeamChannel.PAUSED_GONE,
+        "days": PAUSE_AFTER.days,
+    }
+    with account_translation(profile):
+        text = render_to_string("mail/email_team_channel_paused.txt", data)
+        html_body = render_to_string("mail/email_team_channel_paused.xhtml", data)
+        subject = gettext("NewsBlur stopped posting to %(channel)s") % {"channel": channel.name}
+    grants._send(profile, subject, text, html_body, "team_channel_paused")
+
+
+def _skip_reason(channel, event, rule_id):
+    if channel is None:
+        return NOT_POSTED % "no_channel"
+    team = channel.team
+    if team.status != Team.STATUS_ACTIVE or not team.owner_id:
+        return NOT_POSTED % "team_inactive"
+    if event == EVENT_STORY:
+        if channel.status != TeamChannel.STATUS_ACTIVE:
+            return NOT_POSTED % "paused"
+        if not TeamNotificationRuleChannel.objects.filter(rule_id=rule_id, channel_id=channel.pk).exists():
+            return NOT_POSTED % "unlinked"
+    return None
+
+
+def _post(channel, event, delivery_id, body):
+    """Post body to the channel's address, signed with its secret, and answer the outcome. It never raises, and the
+    opened address and secret live in this frame alone."""
+    host = _host(channel)
+    session = public_session(_adapter())
+    try:
+        address = channel_secrets.open_sealed(channel.address)
+        secret = channel_secrets.open_sealed(channel.secret)
+        if not address or not secret:
+            logging.error(
+                " ***> ~FRTeam channel ~SB%s~SN could not be opened with TEAM_CHANNEL_KEYS" % channel.pk
+            )
+            capture_message("Team channel %s could not be opened with TEAM_CHANNEL_KEYS" % channel.pk)
+            return UNREADABLE
+        timestamp = str(int(time.time()))
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+            "X-NewsBlur-Event": event,
+            "webhook-id": delivery_id,
+            "webhook-timestamp": timestamp,
+            "webhook-signature": signature(secret, delivery_id, timestamp, body),
+        }
+        response = session.post(
+            address,
+            data=body,
+            headers=headers,
+            timeout=(CONNECT_SECONDS, TOTAL_SECONDS - CONNECT_SECONDS),
+            stream=True,
+        )
+        status = response.status_code
+        response.close()
+    except (requests.RequestException, SoftTimeLimitExceeded) as e:
+        logging.info(
+            " ---> ~FRTeam channel ~SB%s~SN at %s unreachable: %s" % (channel.pk, host, type(e).__name__)
+        )
+        return UNREACHABLE
+    except Exception as e:
+        logging.error(
+            " ***> ~FRTeam channel ~SB%s~SN at %s failed: %s" % (channel.pk, host, type(e).__name__)
+        )
+        capture_message("Team channel post to %s failed: %s" % (host, type(e).__name__))
+        return FAILED
+    finally:
+        session.close()
+    return _outcome(status)
+
+
+def _outcome(status):
+    if 200 <= status < 300:
+        return ACCEPTED
+    if status == 410:
+        return GONE
+    if 300 <= status < 400:
+        return REDIRECT
+    if status == 429 or status >= 500:
+        return UNREACHABLE
+    return "http_%s" % status
+
+
+def _record(channel, event, outcome):
+    """Write the outcome to the channel's row in one UPDATE, as the module says. Returns whether this UPDATE paused
+    the channel."""
+    now = datetime.datetime.now()
+    post = {"event": event, "outcome": outcome, "date": datetime.datetime.utcnow().strftime(DATE_FORMAT)}
+    rows = TeamChannel.objects.filter(pk=channel.pk)
+    if event == EVENT_TEST or outcome in (TOO_LARGE, UNREADABLE):
+        fields = {"last_post": post}
+        if outcome == ACCEPTED:
+            fields["last_accepted_date"] = now
+        rows.update(**fields)
+        return False
+    if outcome == ACCEPTED:
+        rows.update(last_post=post, last_accepted_date=now, failures=0, failing_since=None)
+        return False
+    failed = {
+        "last_post": post,
+        "failures": F("failures") + 1,
+        "failing_since": Coalesce(F("failing_since"), Value(now, output_field=models.DateTimeField())),
+    }
+    with transaction.atomic():
+        pausing = rows.filter(status=TeamChannel.STATUS_ACTIVE)
+        if outcome != GONE:
+            pausing = pausing.filter(failing_since__lte=now - PAUSE_AFTER)
+        reason = TeamChannel.PAUSED_GONE if outcome == GONE else TeamChannel.PAUSED_FAILING
+        if pausing.update(status=TeamChannel.STATUS_PAUSED, paused_reason=reason, paused_date=now, **failed):
+            _paused(channel, reason)
+            return True
+        rows.update(**failed)
+    return False
+
+
+def _paused(channel, reason):
+    """In the transaction of the UPDATE that paused the channel: its Activity entry, with no actor, and once that
+    commits one email to each of the team's owner and managers."""
+    team = channel.team
+    TeamActivity.log(
+        team,
+        None,
+        CHANNEL_BROKEN,
+        channel_id=channel.pk,
+        name=channel.name,
+        kind=channel.kind,
+        reason=reason,
+        days=PAUSE_AFTER.days,
+    )
+    user_ids = list(
+        TeamMember.objects.filter(
+            team_id=team.pk,
+            status=TeamMember.STATUS_ACTIVE,
+            role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER),
+        )
+        .order_by("joined_date")
+        .values_list("user_id", flat=True)
+    )
+    transaction.on_commit(lambda: _queue_paused_emails(channel.pk, user_ids))
+
+
+def _queue_paused_emails(channel_id, user_ids):
+    # channel_posts.py: apps/team/tasks.py imports most of the team's modules, so it is loaded only when needed.
+    from apps.team.tasks import EmailTeamChannelPaused
+
+    for user_id in user_ids:
+        EmailTeamChannelPaused.delay(channel_id=channel_id, user_id=user_id)
+
+
+def _queue_test(channel_id, sender_id):
+    from apps.notifications.tasks import PostToTeamChannel
+
+    PostToTeamChannel.delay(channel_id=channel_id, event=EVENT_TEST, sender_id=sender_id)
+
+
+def _queue_retry(kwargs, countdown):
+    from apps.notifications.tasks import PostToTeamChannel
+
+    PostToTeamChannel.apply_async(kwargs=kwargs, countdown=countdown)
+
+
+def _claim(channel_id, story_hash):
+    return bool(_redis().set(_claim_key(channel_id, story_hash), "posting", nx=True, ex=CLAIM_SECONDS))
+
+
+def _claim_key(channel_id, story_hash):
+    return "team_channel_post:%s:%s" % (channel_id, story_hash)
+
+
+def _excerpt(story):
+    if story.story_content_z:
+        content = zlib.decompress(story.story_content_z).decode("utf-8", "replace")
+    else:
+        content = story.story_content or ""
+    text = " ".join(BeautifulSoup(content, features="lxml").get_text(" ").split()) if content.strip() else ""
+    return html.unescape(text)[:EXCERPT_CHARACTERS]
+
+
+def _host(channel):
+    """All that a log line names of a channel's address: the host of its hint."""
+    return (channel.address_hint or "?").split(" ")[0]
+
+
+def _domain():
+    return Site.objects.get_current().domain
+
+
+def _adapter():
+    """The transport public_session mounts: None for its own PublicAddressAdapter. A test stands in for the address
+    here."""
+    return None
+
+
+def _encoded(payload):
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def _redis():
+    return redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
