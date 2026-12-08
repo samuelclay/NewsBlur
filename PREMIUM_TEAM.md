@@ -225,6 +225,12 @@ Decided on 2026-12-08:
 - [x] The iOS and Android apps manage a team's channels in full, as the web does: connecting a webhook with its secret shown once, "Add to Slack", picking a channel, renaming, test posts, trying a paused one again, and removing
 - [x] The NewsBlur Slack app launches on public distribution without a listing, and is submitted to the Slack Marketplace alongside
 - [x] Past Immediately, a channel gets what a teammate gets: the first story of a quiet window at once, then one summary when the window ends
+- [x] Who last set each rule of a team's training is recorded and shown: in the web's Manage Training list, and in the iOS and Android trainers when a rule is pressed and held. Rules set before this show no name
+- [x] The trainer says nothing about a teammate's own older rules on a site that became the team's. They rest, and come back if the site leaves the team
+- [x] In the trainer on a team site "All sites" stays, with the caption "Your own sites, not the team's"
+- [x] Where a team rule notifies about Focus stories, the trainer on a team site says so in one line at the top, and marks each liked rule
+- [x] Under the "Only Focus stories" card the rule editor names up to 5 liked rules of the team's training and "and N more", with a link to change the team's training
+- [x] A person's own bell on an "All sites" rule fires for stories on team sites too, for everyone
 
 Still open. Each has a recommendation further down under "Open decisions":
 
@@ -1280,10 +1286,18 @@ Core:
   - [x] C1 to C4. Server: a team's channels with webhooks signed, retried and paused when they keep failing, Slack through "Add to Slack" with the channel picker and what Slack's errors and events do, and rules posting their stories to channels as they come or in summaries, within the two channel limits
   - [x] W4, W5. Web: the Channels group with webhooks and Slack, "Also post to" in the rule editor, "Which folders post here?", and the channel limits
   - [x] I4, A4. iOS and Android: a team's channels shown with their state and a link to manage them on the web, "Also post to" in the rule editor, the channel limits, and the Activity sentences
+  - [x] C5. Server: "Add to Slack" started from an app's browser sheet and finished by the app that started it
   - [ ] I5, A5. iOS and Android: connecting and managing channels in the apps, as the web does (decided 2026-12-08)
   - [ ] The owner registers the two Slack apps and sets `TEAM_CHANNEL_KEYS` and the four Slack values
   - [ ] A look at every channel screen against a server with a channel key and the development Slack app (they are drawn from sample answers so far), and at A4 on an Android device
 - [ ] 13. Team training and notifications on team training (web, iOS, Android)
+  - [ ] S1. Server: a teammate's own bells on team sites
+  - [ ] S2. Server: who last set each rule of the team's training
+  - [ ] S3. Server: what the team's training likes where a Focus rule is made, and which training a Focus rule uses
+  - [ ] W1. Web: the trainer says the training is the team's, who set each rule, and which liked rules send the team's notifications
+  - [ ] W2. Web: under the "Only Focus stories" card, what the team's training likes there, with a link to change it
+  - [ ] I1. iOS and macOS: the same in the trainer and the rule editor
+  - [ ] A1. Android: the same in the trainer and the rule editor
 - [ ] 14. Single sign-on: domains, SAML, OIDC, account linking, require SSO, sessions
 - [ ] 15. SCIM provisioning
 - [ ] 16. The Security tab and the SSO login flow (web, iOS, Android)
