@@ -1,6 +1,6 @@
 from django.conf.urls import url
 
-from apps.team import views
+from apps.team import sso_views, views
 
 urlpatterns = [
     url(r"^$", views.load_team, name="team-load"),
@@ -64,6 +64,10 @@ urlpatterns = [
     ),
     url(r"^channels/slack/events/?$", views.channel_slack_events, name="team-channels-slack-events"),
     url(r"^channels/slack/interact/?$", views.channel_slack_interact, name="team-channels-slack-interact"),
+    url(r"^sso/?$", sso_views.sso, name="team-sso"),
+    url(r"^sso/domains/add/?$", sso_views.domain_add, name="team-sso-domains-add"),
+    url(r"^sso/domains/verify/?$", sso_views.domain_verify, name="team-sso-domains-verify"),
+    url(r"^sso/domains/remove/?$", sso_views.domain_remove, name="team-sso-domains-remove"),
     url(r"^folders/?$", views.folders, name="team-folders"),
     url(r"^folders/create/?$", views.create_folder, name="team-folders-create"),
     url(r"^folders/rename/?$", views.rename_folder, name="team-folders-rename"),

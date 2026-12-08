@@ -1676,6 +1676,54 @@ class TeamNotificationRuleChannel(models.Model):
         return "Rule %s posts to channel %s" % (self.rule_id, self.channel_id)
 
 
+class TeamDomain(models.Model):
+    """A domain a Premium Team Enterprise team added for single sign-on (apps/team/sso_domains.py), verified by a TXT
+    record at _newsblur.<domain> whose value is newsblur-verification=<token>. Only the team's owner adds, verifies and
+    removes one; its managers read it.
+
+    Several teams may add one domain, and the first to verify it holds it: team_domain_one_verified lets a domain be
+    verified on one team at most, which settles two teams verifying at the same moment. A daily check
+    (apps/team/tasks.py RecheckTeamDomains) looks for the record again: the first miss sets failing_since, and a
+    domain still missing it LOSE_AFTER later loses verified_date but keeps failing_since, which is how a domain that
+    lost its verification is told from one never verified."""
+
+    # models.py: the most domains one team may add, verified or not.
+    DOMAINS_PER_TEAM = 20
+    LOSE_AFTER = datetime.timedelta(days=7)
+    RECORD_PREFIX = "_newsblur."
+    VALUE_PREFIX = "newsblur-verification="
+
+    team = models.ForeignKey(Team, related_name="domains", on_delete=models.CASCADE)
+    # models.py: lowercase and IDNA encoded, without a trailing dot (apps/team/sso_domains.py clean_domain).
+    domain = models.CharField(max_length=253, db_index=True)
+    # models.py: 32 url safe characters, shown to the owner alone inside the record's value.
+    token = models.CharField(max_length=64)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    verified_date = models.DateTimeField(null=True, blank=True)
+    last_checked_date = models.DateTimeField(null=True, blank=True)
+    failing_since = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("team", "domain")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["domain"], condition=Q(verified_date__isnull=False), name="team_domain_one_verified"
+            ),
+        ]
+
+    def __str__(self):
+        return "Domain %s of team %s" % (self.domain, self.team_id)
+
+    @property
+    def record_name(self):
+        return self.RECORD_PREFIX + self.domain
+
+    @property
+    def record_value(self):
+        return self.VALUE_PREFIX + self.token
+
+
 class TeamMove(models.Model):
     """What a Move to team (apps/team/move_to_team.py) leaves to move once its tables have changed: what Redis and Mongo
     keep for its sites and folders, which goes from the mover's account to the owner's. It is written in the

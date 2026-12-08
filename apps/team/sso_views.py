@@ -1,0 +1,166 @@
+"""Single sign-on for a team as its Security tab reads and changes it, /team/sso (apps/team/sso_domains.py for its
+domains; the client contract lists every answer). Every endpoint asks apps/team/sso_policy.py enterprise_refusal
+first: a change on a team that is not an active Premium Team Enterprise team is refused with enterprise_only, and the
+read answers that refusal as enterprise_refusal, so the tab can show why it is off. The owner changes, the owner and
+managers read, and a member and anyone off the team do neither.
+
+The refusals come in the order the checks run: not_found (no seat on the team), enterprise_only, not_allowed, then what
+was sent (invalid_domain, domain_has_at, domain_has_path, public_domain, newsblur_domain), then under the team row
+lock not_found, enterprise_only and not_allowed again, then domain_not_found, domain_listed, too_many_domains,
+verify_too_soon, record_not_found, record_mismatch and domain_taken."""
+
+from django.utils.translation import gettext_lazy
+
+from apps.notifications.checkups import DATE_FORMAT
+from apps.team import sso_domains
+from apps.team.models import Team, TeamDomain, TeamMember
+from apps.team.sso_policy import (
+    ENTERPRISE_ONLY,
+    NOT_ENTERPRISE_MESSAGE,
+    enterprise_refusal,
+)
+from apps.team.views import FAILURE_MESSAGES
+from utils import json_functions as json
+from utils.user_functions import ajax_login_required, get_user
+from utils.view_functions import required_params
+
+# sso_views.py: what the owner changing the team's domains is told, besides not_found and not_allowed
+# (apps/team/views.py FAILURE_MESSAGES) and enterprise_only (apps/team/sso_policy.py). %(domain)s is the name as a
+# person reads it.
+SSO_FAILURE_MESSAGES = {
+    "invalid_domain": gettext_lazy("That isn't a domain name."),
+    "domain_has_at": gettext_lazy("That's an email address. Type just its domain, %(domain)s."),
+    "domain_has_path": gettext_lazy("That's a web address. Type just its domain, %(domain)s."),
+    "public_domain": gettext_lazy("%(domain)s is a public email provider, so it can't belong to a team."),
+    "newsblur_domain": gettext_lazy("%(domain)s belongs to NewsBlur, so it can't belong to a team."),
+    "domain_listed": gettext_lazy("%(domain)s is already on your list."),
+    "too_many_domains": gettext_lazy("A team can add up to %(limit)s domains. Remove one to add another."),
+    "domain_not_found": gettext_lazy("That domain wasn't found."),
+    "verify_too_soon": gettext_lazy("Wait a few seconds before checking again."),
+    "record_not_found": gettext_lazy(
+        "We didn't find the record yet. Check its name and value, then try again in a few minutes."
+    ),
+    "record_mismatch": gettext_lazy("The record's value doesn't match. Copy it again from here."),
+    "domain_taken": gettext_lazy("Another team has verified %(domain)s."),
+}
+# sso_views.py: the sentences for an address pasted in that names no domain a team could add.
+NO_DOMAIN_MESSAGES = {
+    "domain_has_at": gettext_lazy("That's an email address. Type just the part after the @, like acme.com."),
+    "domain_has_path": gettext_lazy("That's a web address. Type just its domain, like acme.com."),
+}
+
+
+def _failure(reason, team_id=None, domain=None, **extra):
+    """The answer to a refusal: enterprise_only as apps/team/sso_policy.py words it for the team, the others with the
+    domain they name, as a person reads it."""
+    if reason == ENTERPRISE_ONLY:
+        team = Team.objects.filter(pk=team_id).first()
+        refusal = team and enterprise_refusal(team)
+        return refusal or {"code": -1, "reason": reason, "message": str(NOT_ENTERPRISE_MESSAGE)}
+    if reason in NO_DOMAIN_MESSAGES and not domain:
+        message = NO_DOMAIN_MESSAGES[reason]
+    else:
+        message = SSO_FAILURE_MESSAGES.get(reason) or FAILURE_MESSAGES[reason]
+    values = {"domain": sso_domains.display_name(domain or ""), "limit": TeamDomain.DOMAINS_PER_TEAM}
+    response = {"code": -1, "reason": reason, "message": str(message) % values}
+    response.update(extra)
+    return response
+
+
+def _seat(request, params, change):
+    """(seat, None) of a request about the team team_id, or (None, the refusal): not_found for no seat on it; for a
+    change enterprise_only, then not_allowed for anyone but the owner; for a read not_allowed for a member."""
+    seat = (
+        TeamMember.objects.select_related("team")
+        .filter(team_id=params["team_id"], user=get_user(request), status=TeamMember.STATUS_ACTIVE)
+        .first()
+    )
+    if not seat:
+        return None, _failure("not_found")
+    if change:
+        refusal = enterprise_refusal(seat.team)
+        if refusal:
+            return None, refusal
+        if seat.role != TeamMember.ROLE_OWNER:
+            return None, _failure("not_allowed")
+    elif not seat.is_manager:
+        return None, _failure("not_allowed")
+    return seat, None
+
+
+def _sso_response(seat, **extra):
+    """The Security tab as the seat reads it: the team's plan gate, whether the reader may change anything, and the
+    team's domains. Later single sign-on pieces add their groups beside domains."""
+    team = Team.objects.get(pk=seat.team_id)
+    refusal = enterprise_refusal(team)
+    response = {
+        "code": 1,
+        "team_id": team.pk,
+        "plan": team.plan,
+        "enterprise_refusal": (
+            {"reason": refusal["reason"], "message": refusal["message"]} if refusal else None
+        ),
+        "can_change": refusal is None and seat.role == TeamMember.ROLE_OWNER,
+    }
+    response.update(sso_domains.domains_listing(team, seat))
+    response.update(extra)
+    return response
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def sso(request):
+    """sso_views.py: the team's single sign-on as its owner or a manager reads it, on any plan."""
+    seat, refusal = _seat(request, request.GET, change=False)
+    if refusal:
+        return refusal
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def domain_add(request):
+    """sso_views.py: add a domain, waiting for its record. The answer carries its domain_id."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    domain, reason = sso_domains.clean_domain(request.POST.get("domain"))
+    if reason:
+        return _failure(reason, domain=domain)
+    domain_id, reason = sso_domains.add_domain(seat, domain)
+    if reason:
+        return _failure(reason, team_id=seat.team_id, domain=domain)
+    return _sso_response(seat, domain_id=domain_id)
+
+
+@required_params(team_id=int, domain_id=int)
+@ajax_login_required
+@json.json_view
+def domain_verify(request):
+    """sso_views.py: look for a domain's record now and verify the domain when it matches. verify_too_soon carries
+    retry_date, when the next look may be made."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason, row = sso_domains.verify_domain(seat, int(request.POST["domain_id"]))
+    if reason == "verify_too_soon":
+        retry = row.last_checked_date + sso_domains.VERIFY_EVERY
+        return _failure(reason, retry_date=retry.strftime(DATE_FORMAT))
+    if reason:
+        return _failure(reason, team_id=seat.team_id, domain=row and row.domain)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int, domain_id=int)
+@ajax_login_required
+@json.json_view
+def domain_remove(request):
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason = sso_domains.remove_domain(seat, int(request.POST["domain_id"]))
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)

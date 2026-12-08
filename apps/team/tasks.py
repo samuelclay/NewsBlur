@@ -37,6 +37,7 @@ from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
 from apps.team.search_indexing import index_team_sites
 from apps.team.sites import set_up_team_sites
+from apps.team.sso_domains import recheck_team_domains, send_domain_email
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -544,3 +545,23 @@ def SyncTeamNotificationMarkers(team_id):
 @app.task(name="team-resync-notification-markers")
 def ResyncTeamNotificationMarkers():
     resync_notification_markers()
+
+
+# tasks.py: daily. Looks again for the DNS record of every verified domain of an active Premium Team Enterprise team,
+# one lookup each (apps/team/sso_domains.py recheck_team_domains): a domain whose record went missing emails its
+# owner once, and loses its verification once the record has been missing for 7 days.
+@app.task(name="team-recheck-domains")
+def RecheckTeamDomains():
+    recheck_team_domains()
+
+
+# tasks.py: one task for each email about a team's domain, queued once the daily check's change to the domain has
+# committed (apps/team/sso_domains.py), so a failed send retries only itself. event is "failing" or "lost".
+@app.task(
+    name="email-team-domain-problem",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def EmailTeamDomainProblem(domain_id, event):
+    send_domain_email(domain_id, event)
