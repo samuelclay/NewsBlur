@@ -632,36 +632,110 @@ def _unmute_expired_mutes(request, user, user_subs, now):
         if not held.active and held.mute_expires_at and held.mute_expires_at <= now:
             expired_subs[held.pk] = held
             listed.setdefault(held.pk, []).append(sub)
+    unmuted_pks = _auto_unmute_expired_subs(user, list(expired_subs.values()), listed)
+    if unmuted_pks:
+        logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(unmuted_pks))
+
+
+def _auto_unmute_expired_subs(user, expired_subs, listed=None):
+    """Atomically unmute expired timed mutes while honoring free feed caps and X usage billing.
+
+    Re-checks active=False and mute_expires_at<=now under row locks so a mute extended
+    concurrently is never undone and never consumes a slot. Serializes X activations on
+    User.objects.select_for_update() (the same lock used by add_subscription,
+    subscription_batch, set_feed_mute, save_feed_chooser, and auto_activate). Returns the
+    exact set of UserSubscription PKs activated. See apps/reader/views.py.
+
+    views.py: for someone on a team the team's shared site limit applies too (apps/team/sites.py), with the team row
+    locked before the user row. A site the team has no room for stays muted for good, and a team site that comes back
+    is no longer muted for the team (TeamSiteMute). listed is {pk: the subscriptions the feed list shows for that row}
+    (_unmute_expired_mutes), which are left as the row was saved too.
+    """
     if not expired_subs:
-        return
-    expired_mute_ids = list(expired_subs)
-    if not user.profile.is_premium:
-        active_count = UserSubscription.objects.filter(user=user, active=True).count()
-        remaining = max(0, 64 - active_count)
-        expired_mute_ids = expired_mute_ids[:remaining]
+        return set()
+    from django.db import transaction
+
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    candidate_pks = [sub.pk for sub in expired_subs]
+    order = {pk: idx for idx, pk in enumerate(candidate_pks)}
+    has_x = any(is_x_user_address(sub.feed.feed_address) for sub in expired_subs)
+
     with transaction.atomic():
-        team_sites = expired_mute_ids and TeamSites.lock_for(user)
-        if team_sites:
-            expired = {expired_subs[pk].feed_id: pk for pk in expired_mute_ids}
+        team_sites = TeamSites.lock_for(user)
+        if has_x:
+            User.objects.select_for_update().get(pk=user.pk)
+        now = datetime.datetime.now()
+        # views.py: a teammate's team sites are rows the team holds, not the teammate's own (apps/team/accounts.py).
+        holder_ids = {user.pk} | ({sub.user_id for sub in expired_subs} if team_sites else set())
+        still_expired = list(
+            UserSubscription.objects.select_for_update(of=("self",))
+            .filter(
+                pk__in=candidate_pks,
+                user_id__in=holder_ids,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            )
+            .select_related("feed")
+        )
+        still_expired.sort(key=lambda sub: order.get(sub.pk, len(order)))
+        regular_ids = []
+        x_ids = []
+        for sub in still_expired:
+            if is_x_user_address(sub.feed.feed_address):
+                x_ids.append(sub.pk)
+            else:
+                regular_ids.append(sub.pk)
+
+        allowed_ids = list(regular_ids)
+        if x_ids:
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                user, refresh_profile=True
+            )
+            if x_allowed:
+                allowed_ids.extend(x_ids)
+        if not user.profile.is_premium:
+            active_count = UserSubscription.objects.filter(user=user, active=True).count()
+            allowed_ids = allowed_ids[: max(0, 64 - active_count)]
+        if team_sites and allowed_ids:
+            feed_ids = {sub.pk: sub.feed_id for sub in still_expired}
+            expired = {feed_ids[pk]: pk for pk in allowed_ids}
             fitting = [expired[feed_id] for feed_id in team_sites.fitting(list(expired))]
-            muted_for_good = set(expired_mute_ids) - set(fitting)
+            muted_for_good = set(allowed_ids) - set(fitting)
             UserSubscription.objects.filter(pk__in=muted_for_good).update(mute_expires_at=None)
-            for pk in muted_for_good:
-                for sub in listed[pk] + [expired_subs[pk]]:
-                    sub.mute_expires_at = None
-            expired_mute_ids = fitting
+            allowed_ids = fitting
             if fitting:
                 # views.py: a team site whose timed mute ran out is back for the team, so nobody muted it now.
                 TeamSiteMute.objects.filter(
-                    team_id=team_sites.team_id, feed_id__in=[expired_subs[pk].feed_id for pk in fitting]
+                    team_id=team_sites.team_id, feed_id__in=[feed_ids[pk] for pk in fitting]
                 ).delete()
-        if expired_mute_ids:
-            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
-            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
-    for pk in expired_mute_ids:
-        for sub in listed[pk] + [expired_subs[pk]]:
-            sub.active = True
-            sub.mute_expires_at = None
+        if allowed_ids:
+            UserSubscription.objects.filter(
+                pk__in=allowed_ids,
+                user_id__in=holder_ids,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            ).update(active=True, mute_expires_at=None)
+        refreshed = {
+            row["pk"]: row
+            for row in UserSubscription.objects.filter(pk__in=candidate_pks, user_id__in=holder_ids).values(
+                "pk", "active", "mute_expires_at"
+            )
+        }
+        for sub in expired_subs:
+            row = refreshed.get(sub.pk)
+            if row is not None:
+                sub.active = row["active"]
+                sub.mute_expires_at = row["mute_expires_at"]
+        for pk, subs in (listed or {}).items():
+            row = refreshed.get(pk)
+            if row is not None:
+                for sub in subs:
+                    sub.active = row["active"]
+                    sub.mute_expires_at = row["mute_expires_at"]
+        return set(allowed_ids)
 
 
 @ratelimit(minutes=1, requests=60)
@@ -1171,7 +1245,14 @@ def refresh_feed(request, feed_id):
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
 
-    feed = feed.update(force=True, compute_scores=False)
+    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+    if is_x_host(feed.feed_address):
+        x_error, x_caller_id = x_refresh_caller_check(request, feed)
+        if not x_error:
+            feed = feed.update(force=True, compute_scores=False, requesting_user_id=x_caller_id)
+    else:
+        feed = feed.update(force=True, compute_scores=False)
     # An unsubscribed user can still refresh a feed, there are just no scores to
     # recalculate. load_single_feed below already handles a missing subscription.
     # views.py: a team site's subscription is the team owner's (apps/team/accounts.py), counted as the owner, or the
@@ -1425,7 +1506,19 @@ def load_single_feed(request, feed_id):
         )
     ):
         original_title = feed.feed_title
-        feed = feed.update(force=True, compute_scores=False, verbose=True)
+        from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+        if is_x_host(feed.feed_address):
+            x_error, x_caller_id = x_refresh_caller_check(request, feed)
+            if not x_error:
+                feed = feed.update(
+                    force=True,
+                    compute_scores=False,
+                    verbose=True,
+                    requesting_user_id=x_caller_id,
+                )
+        else:
+            feed = feed.update(force=True, compute_scores=False, verbose=True)
         feed = Feed.get_by_id(feed.pk if feed else feed_id)
         # RSS fetch may overwrite a good title (from PopularFeed) with a generic
         # one like "search results". Restore from PopularFeed if available.
@@ -4356,20 +4449,23 @@ def add_url(request):
             code = -1
             message = BLOCKED_PRIVATE_URL_MESSAGE
 
-    if code == 0 and re.match(r"(https?://)?twitter.com/\w+/?$", url):
-        if not request.user.profile.is_premium:
-            message = "You must be a premium subscriber to add Twitter feeds."
-            code = -1
-        else:
-            # Check if Twitter API is active for user
-            ss = MSocialServices.get_user(request.user.pk)
-            try:
-                if not ss.twitter_uid:
-                    raise tweepy.TweepError("No API token")
-                ss.twitter_api().me()
-            except tweepy.TweepError:
-                code = -1
-                message = "Your Twitter connection isn't setup. Go to Manage - Friends/Followers and reconnect Twitter."
+    if code == 0:
+        from apps.analyzer import ai_credits
+        from utils.twitter_fetcher import x_url_access_error, x_url_denial_reason
+
+        x_error = x_url_access_error(request.user, url)
+        if x_error:
+            x_reason = x_url_denial_reason(request.user, url)
+            payload = dict(code=-1, message=x_error, x_billing_reason=x_reason)
+            if x_reason in ("billing_off", "limit"):
+                payload.update(
+                    requires_usage_billing=True,
+                    x_post_credits=ai_credits.x_post_credits(),
+                    x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                    x_lookup_credits=ai_credits.x_lookup_credits(),
+                    x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                )
+            return payload
 
     if code == -1:
         return dict(code=code, message=message)
@@ -4391,6 +4487,25 @@ def add_url(request):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "reload:%s" % feed.pk)
         MUserSearch.schedule_index_feeds_for_search(feed.pk, request.user.pk)
+
+    if code == -1:
+        from utils.twitter_fetcher import is_x_host, x_url_denial_reason
+
+        if is_x_host(url):
+            x_reason = x_url_denial_reason(request.user, url, refresh_profile=True)
+            if x_reason:
+                payload = dict(code=code, message=message, feed=feed, x_billing_reason=x_reason)
+                if x_reason in ("billing_off", "limit"):
+                    from apps.analyzer import ai_credits
+
+                    payload.update(
+                        requires_usage_billing=True,
+                        x_post_credits=ai_credits.x_post_credits(),
+                        x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                        x_lookup_credits=ai_credits.x_lookup_credits(),
+                        x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                    )
+                return payload
 
     return dict(code=code, message=message, feed=feed)
 
@@ -5845,10 +5960,15 @@ def save_feed_chooser(request):
                 % (would_mute, len(approved_feeds), total_subs, currently_active),
             )
 
+    from django.db import transaction
+
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
     with transaction.atomic():
         # views.py: a teammate's choice replaces all of their active sites, so it has to fit beside everyone
-        # else's on the team, checked with the team row locked (apps/team/sites.py).
+        # else's on the team, checked with the team row locked (apps/team/sites.py), before the user row.
         team_sites = TeamSites.lock_for(request.user)
+        User.objects.select_for_update().get(pk=request.user.pk)
         left_muted = []
         team_unmuted = []
         if team_sites:
@@ -5887,23 +6007,42 @@ def save_feed_chooser(request):
                 unmute_team_sites(accounts, team_unmuted, request.user)
                 activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
         team_unmuted_rows = {sub.pk for sub in team_unmuted}
+        approved_set = set(approved_feeds)
         # views.py: the sites of a team this person owns stay as they are after the team has lapsed too, once the team
         # is gone from team_sites (apps/team/sites.py owned_team_site).
-        for sub in usersubs.annotate(owned_team_site=owned_team_site(request.user.pk)):
+        locked_subs = list(
+            UserSubscription.objects.select_related("feed")
+            .filter(user=request.user)
+            .annotate(owned_team_site=owned_team_site(request.user.pk))
+        )
+        to_activate = []
+        for sub in locked_subs:
             try:
-                if sub.feed_id in approved_feeds:
-                    activated += 1
-                    if not sub.active and sub.pk not in team_unmuted_rows:
-                        sub.active = True
-                        sub.save()
-                        if sub.feed.active_subscribers <= 0:
-                            sub.feed.count_subscribers()
-                elif sub.active and not sub.owned_team_site:
-                    sub.active = False
-                    sub.save()
-                    muted += 1
+                is_x_user = is_x_user_address(sub.feed.feed_address)
             except Feed.DoesNotExist:
-                pass
+                continue
+            if sub.feed_id in approved_set:
+                if sub.active or sub.pk in team_unmuted_rows:
+                    activated += 1
+                else:
+                    to_activate.append((sub, is_x_user))
+            elif sub.active and not sub.owned_team_site:
+                sub.active = False
+                sub.save()
+                muted += 1
+
+        x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+            request.user, refresh_profile=True
+        )
+        for sub, is_x_user in to_activate:
+            if is_x_user and not x_allowed:
+                continue
+            sub.active = True
+            sub.mute_expires_at = None
+            sub.save()
+            activated += 1
+            if sub.feed.active_subscribers <= 0:
+                sub.feed.count_subscribers()
 
     UserSubscription.queue_new_feeds(request.user)
     UserSubscription.refresh_stale_feeds(request.user, exclude_new=True)
@@ -5984,6 +6123,10 @@ def set_feed_mute(request):
         )
         logging.user(request, "~BB~FW~SBMuted feed ~FC%s~FB for %s" % (feed_id, duration_text))
     else:
+        from django.db import transaction
+
+        from utils.twitter_fetcher import is_x_user_address, x_url_access_error
+
         if not sub.active and team_site:
             refusal = unmute_team_site(accounts, sub, request.user)
             if refusal:
@@ -5992,16 +6135,26 @@ def set_feed_mute(request):
             logging.user(request, "~BB~FW~SBUnmuted team feed: ~FC%s" % feed_id)
         elif not sub.active:
             with transaction.atomic():
-                # views.py: an unmuted site counts against a teammate's shared team limit (apps/team/sites.py).
+                # views.py: an unmuted site counts against a teammate's shared team limit (apps/team/sites.py), with
+                # the team row locked before the user row.
                 team_sites = TeamSites.lock_for(request.user)
-                if team_sites and not team_sites.fitting([feed_id]):
-                    return {"code": -1, "message": team_sites.refusal_message()}
-                sub.active = True
-                sub.mute_expires_at = None
-                sub.save()
-            if sub.feed.active_subscribers <= 0:
-                sub.feed.count_subscribers()
-            logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
+                User.objects.select_for_update().get(pk=request.user.pk)
+                sub = UserSubscription.objects.select_related("feed").get(pk=sub.pk)
+                if not sub.active:
+                    if is_x_user_address(sub.feed.feed_address):
+                        x_error = x_url_access_error(
+                            request.user, sub.feed.feed_address, refresh_profile=True
+                        )
+                        if x_error:
+                            return {"code": -1, "message": x_error}
+                    if team_sites and not team_sites.fitting([feed_id]):
+                        return {"code": -1, "message": team_sites.refusal_message()}
+                    sub.active = True
+                    sub.mute_expires_at = None
+                    sub.save()
+                    if sub.feed.active_subscribers <= 0:
+                        sub.feed.count_subscribers()
+                    logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
 
     # views.py: a team site's mute or unmute was told to everyone who sees it as it was made.
     if not told_team:

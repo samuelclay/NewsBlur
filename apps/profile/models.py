@@ -254,15 +254,19 @@ class Profile(models.Model):
             or ai_credits.is_unlimited()
         )
 
-    def ai_credits_state(self, credits_profile=None):
+    def ai_credits_state(self, credits_profile=None, include_x_feeds=False):
         """This month's credits as this account sees them (apps/analyzer/ai_credits.py state): those of the
         account whose credits it spends (credits_profile, which a caller that has it passes). is_managed_by_team_owner
         says that account is a team owner's other than this one, who alone turns usage billing on or off and sets its
-        limit (apps/profile/views.py _team_billing_refusal), so no client offers a teammate those controls."""
+        limit (apps/profile/views.py _team_billing_refusal), so no client offers a teammate those controls.
+        include_x_feeds adds this month's X feeds site by site, and only to an account's own credits: on a team those
+        sites are the owner's own subscriptions."""
         from apps.analyzer import ai_credits
 
         credits_profile = credits_profile or self.credits_profile
-        credits = ai_credits.state(credits_profile)
+        credits = ai_credits.state(
+            credits_profile, include_x_feeds=include_x_feeds and credits_profile.user_id == self.user_id
+        )
         credits["is_managed_by_team_owner"] = credits_profile.user_id != self.user_id
         return credits
 

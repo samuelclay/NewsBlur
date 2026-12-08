@@ -371,9 +371,10 @@ class Test_TeamSitesCost(TeamSitesMixin, TestCase):
         return self.sql_count(lambda: self.assertEqual(client.post(path, data).status_code, 200))
 
     def test_an_account_without_pro_and_a_pro_account_on_no_team_run_the_same_queries_as_before(self):
-        before = {"delete_feed": 17, "save_feed_order": 5, "save_feed_chooser": 13, "cleanup": 33}
+        # apps/team/test_sites.py: save_feed_chooser was 13 until main took the user row lock in it (X feeds, PR #2260).
+        before = {"delete_feed": 17, "save_feed_order": 5, "save_feed_chooser": 14, "cleanup": 33}
         # apps/team/test_sites.py: Pro already looks up its team once to fit the choice into a team's room.
-        for plan, expected in (("archive", before), ("pro", dict(before, save_feed_chooser=14))):
+        for plan, expected in (("archive", before), ("pro", dict(before, save_feed_chooser=15))):
             counts = {}
             user, sites = self.account("%s-delete" % plan, plan)
             counts["delete_feed"] = self.posted(

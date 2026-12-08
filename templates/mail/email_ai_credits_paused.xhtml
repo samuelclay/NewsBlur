@@ -6,7 +6,7 @@
     <h2 style="color: #282F33; font-size: 18px; font-weight: bold;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</h2>
 
     {% if reason == "limit" %}
-    <p style="line-height: 20px;">{% blocktrans trimmed with date=resets_on|language_date:"F j" %}Your natural language classifiers reached the <b>${{ monthly_limit }}</b> monthly limit you set for usage billing, so they've stopped scoring new stories. They start again on <b>{{ date }}</b>.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with date=resets_on|language_date:"F j" %}Your usage credits reached the <b>${{ monthly_limit }}</b> monthly limit you set for usage billing, so your natural language classifiers and X feeds are paused until <b>{{ date }}</b>.{% endblocktrans %}</p>
 
     <p style="line-height: 20px;"><a href="https://{{ domain }}{{ user.profile.autologin_url }}?next=ai_credits" style="color: #1251ba;">{% trans "Raise or remove the limit" %}</a></p>
     {% else %}

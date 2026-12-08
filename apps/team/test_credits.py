@@ -381,7 +381,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         from apps.profile.tasks import ChargeMonthlyAICreditOverage
 
         Profile.objects.filter(user=self.owner).update(
-            is_usage_billing=True, usage_billing_limit=Decimal("12.00")
+            is_usage_billing=True, usage_billing_limit=Decimal("16.00")
         )
         member = self.reader("member", "premium", premium_expire=self.now + self.days(200))
         Profile.objects.filter(user=member).update(stripe_id="cus_member", is_usage_billing=True)
@@ -390,15 +390,18 @@ class Test_TeamCredits(TeamProMixin, TestCase):
 
         with FakeStripeInvoices().installed() as invoices:
             with at(DEC_10):
-                # apps/team/test_credits.py: before joining, 150,000 credits past their own plan's on their own card.
-                self.spend(member, 100 + 150_000)
+                # apps/team/test_credits.py: before joining, credits past their own plan's on their own card: $5 at
+                # once, an account's first immediate charge (apps/analyzer/ai_credits.py immediate_charge_credits),
+                # then 600,000 that wait for the month's end, under the $10 of every later one.
+                self.spend(member, 100 + 500_000)
+                self.spend(member, 600_000)
                 self.join(member)
                 # apps/team/test_credits.py: on the team, $10 past the owner's plan is charged to the owner right
                 # away, and the team keeps running.
                 self.spend(member, 100_000 + 1_000_000)
                 self.assertEqual(self.jev_requests(member, site), 1)
-                # apps/team/test_credits.py: the owner's $12 limit pauses the team and caps the owner's bill.
-                self.spend(member, 300_000)
+                # apps/team/test_credits.py: the owner's $16 limit pauses the team and caps the owner's bill.
+                self.spend(member, 600_000)
                 self.assertEqual(self.jev_requests(member, site), 0)
                 owner = Profile.objects.get(user=self.owner)
                 self.assertEqual(ai_credits.state(owner)["pause_reason"], "limit")
@@ -409,14 +412,20 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             with at(JAN_1):
                 ChargeMonthlyAICreditOverage()
 
-        self.assertEqual(unbilled, {"owner": 200_000, "member": 150_000})
-        self.assertEqual(self.immediate_charges.call_args_list, [call(self.owner.pk, 1_000_000)])
+        self.assertEqual(unbilled, {"owner": 600_000, "member": 600_000})
+        self.assertEqual(
+            self.immediate_charges.call_args_list,
+            [
+                call(member.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_CREDITS),
+                call(self.owner.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_CREDITS),
+            ],
+        )
         self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "limit")])
         # apps/team/test_credits.py: what the team ran up is the owner's to pay, the member's own credits from before
         # joining stay theirs, each on its own card.
         self.assertEqual(
             sorted(zip([invoice["customer"] for invoice in invoices.created], invoices.charged)),
-            [("cus_member", 150), ("cus_owner", 200), ("cus_owner", 1000)],
+            [("cus_member", 500), ("cus_member", 600), ("cus_owner", 600), ("cus_owner", 1000)],
         )
 
     def test_only_the_owner_changes_usage_billing(self):
@@ -497,11 +506,14 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             profile = Profile.objects.get(user=user)
             canonical = profile.canonical()
             page = json.decode(profile.ai_credits_json)
-            self.assertEqual(
-                [history["ai_credits"], canonical["ai_credits"], page], [trainer["ai_credits"]] * 3
-            )
+            # apps/team/test_credits.py: the credits tab alone also lists the month's X feeds site by site
+            # (apps/profile/views.py usage_billing_history), and only on an account's own credits.
+            history_credits = dict(history["ai_credits"], x_feeds=dict(history["ai_credits"]["x_feeds"]))
+            x_feed_sites = history_credits["x_feeds"].pop("feeds", None)
+            self.assertEqual([history_credits, canonical["ai_credits"], page], [trainer["ai_credits"]] * 3)
             credits = trainer["ai_credits"]
             return {
+                "lists_x_feed_sites": x_feed_sites is not None,
                 "used": credits["used"],
                 "included": credits["included"],
                 "is_usage_billing": (credits["is_usage_billing"], canonical["is_usage_billing"]),
@@ -526,11 +538,13 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             upgrade_credits=None,
             charges=0,
         )
+        # apps/team/test_credits.py: the X feeds the owner's credits paid for are the owner's own subscriptions, so a
+        # teammate isn't shown them.
         self.assertEqual(
             seen_by,
             {
-                "owner": dict(team, is_managed_by_team_owner=False),
-                "member": dict(team, is_managed_by_team_owner=True),
+                "owner": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=True),
+                "member": dict(team, is_managed_by_team_owner=True, lists_x_feed_sites=False),
                 "outsider": dict(
                     used=30,
                     included=100,
@@ -539,6 +553,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                     is_managed_by_team_owner=False,
                     upgrade_credits=10_000,
                     charges=0,
+                    lists_x_feed_sites=True,
                 ),
             },
         )

@@ -8,26 +8,26 @@ the folder tree it is saving itself.
 import re
 
 import redis
-import tweepy
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils.translation import gettext
 
 from apps.discover.models import PopularFeed
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.reader.tasks import MaintainFeedSubscriptions
 from apps.rss_feeds.models import Feed
-from apps.social.models import MSocialServices
 from apps.team.sites import TeamSites
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, resolve_folder_path
+from utils.twitter_fetcher import is_x_host, is_x_user_address, mark_x_feed_enabled, x_access_error
 
 # Domains whose publishers asked not to be read through NewsBlur. add_url in apps/reader/views.py
 # refuses them too.
 BANNED_URLS = [
     "brentozar.com",
 ]
-TWITTER_ADDRESS = re.compile(r"(https?://)?twitter.com/\w+/?$")
+TWITTER_ADDRESS = re.compile(r"(https?://)?(www\.|mobile\.)?(twitter|x)\.com/\w+/?$", re.IGNORECASE)
 
 
 def _destination(tree, folder_path, folder, new_folder):
@@ -71,17 +71,8 @@ def _destination(tree, folder_path, folder, new_folder):
     return parent
 
 
-def _twitter_access_error(user):
-    if not user.profile.is_premium:
-        return "You must be a premium subscriber to add Twitter feeds."
-    services = MSocialServices.get_user(user.pk)
-    try:
-        if not services.twitter_uid:
-            raise tweepy.TweepError("No API token")
-        services.twitter_api().me()
-    except tweepy.TweepError:
-        return "Your Twitter connection isn't setup. Go to Manage - Friends/Followers and reconnect Twitter."
-    return None
+def _twitter_access_error(user, refresh_profile=False):
+    return x_access_error(user, refresh_profile=refresh_profile)
 
 
 def _access_error(user, feed, subscribed, public_catalog_ids, banned_urls, twitter_error):
@@ -97,15 +88,17 @@ def _access_error(user, feed, subscribed, public_catalog_ids, banned_urls, twitt
         return "This feed is not available to subscribe by ID."
     if any(domain in feed.feed_address for domain in banned_urls):
         return "The publisher of this website has banned NewsBlur."
-    if TWITTER_ADDRESS.match(feed.feed_address):
+    if is_x_host(feed.feed_address):
+        if not is_x_user_address(feed.feed_address):
+            return gettext("Only individual X user profiles (x.com/username) are supported.")
         return twitter_error
     return None
 
 
 def twitter_error_for(user, feeds, subscribed_ids):
-    """_access_error()'s refusal for a Twitter feed among `feeds` the user does not follow yet, or
-    None. It asks the remote account, so it is called once, before any database lock is taken."""
-    if any(feed.pk not in subscribed_ids and TWITTER_ADDRESS.match(feed.feed_address) for feed in feeds):
+    """_access_error()'s refusal for an X user feed among `feeds` the user does not follow yet, or
+    None. Checked once before any database lock is taken."""
+    if any(feed.pk not in subscribed_ids and is_x_user_address(feed.feed_address) for feed in feeds):
         return _twitter_access_error(user)
     return None
 
@@ -265,6 +258,9 @@ def add_feed_ids(
         limit = user.profile.add_feed_limit
         active = auto_active or user.profile.is_premium
         team_room = team_sites and team_sites.room_for(list(feeds))
+        has_x_feeds = any(is_x_user_address(feed.feed_address) for feed in feeds.values())
+        x_base_error = _twitter_access_error(user, refresh_profile=True) if has_x_feeds else None
+        enabled_x_feed_ids = []
         seen = set()
         for value, feed_id in zip(feed_ids, numeric_ids):
             if feed_id is not None and feed_id in seen:
@@ -275,7 +271,11 @@ def add_feed_ids(
             message = "Invalid feed ID." if feed_id is None else "Feed not found." if feed is None else None
             if not message:
                 message = _access_error(user, feed, sub is not None, public_ids, banned_urls, twitter_error)
-            if not message and active and (not sub or not sub.active):
+            is_x_user = bool(feed and is_x_user_address(feed.feed_address))
+            would_activate = active and (sub is None or not sub.active)
+            if not message and is_x_user and would_activate and x_base_error:
+                message = x_base_error
+            if not message and would_activate:
                 if team_room:
                     if not team_room.admits(feed_id):
                         message = team_sites.refusal_message()
@@ -292,6 +292,8 @@ def add_feed_ids(
             sub, created, activated = subscribe(user, feed, sub, active)
             if activated:
                 active_count += 1
+                if is_x_user:
+                    enabled_x_feed_ids.append(feed.pk)
             if feed_id not in destination:
                 destination.append(feed_id)
             if created or activated:
@@ -302,6 +304,8 @@ def add_feed_ids(
             folders.folders = json.encode(tree)
             folders.save(update_fields=["folders"])
             queue_maintenance(user, changed, successful_ids)
+            for x_feed_id in enabled_x_feed_ids:
+                transaction.on_commit(lambda fid=x_feed_id: mark_x_feed_enabled(fid))
             transaction.on_commit(
                 lambda: redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
                     user.username, "reload:feeds"

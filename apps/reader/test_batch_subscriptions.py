@@ -391,24 +391,45 @@ class Test_BatchSubscriptions(TestCase):
         self.assertEqual(1, self.first.num_subscribers)
         self.assertEqual(1, self.first.archive_subscribers)
 
-    def test_twitter_credentials_checked_once_before_folder_locks(self):
+    def test_x_access_checked_once_before_folder_locks_with_unlimited_batch(self):
+        from apps.analyzer.test_ai_credits import isolate_ai_credits
+
+        isolate_ai_credits(self)
         feeds = [
             Feed.objects.create(feed_address="https://twitter.com/%s" % name, num_subscribers=20)
-            for name in ["first", "second"]
+            for name in ["first", "second", "third"]
         ]
+        # Even Archive without usage billing is denied; Free with usage billing can add all 3.
         self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.is_usage_billing = False
         self.user.profile.save()
-        with CaptureQueriesContext(connection) as queries, patch(
-            "apps.reader.subscription_batch.MSocialServices.get_user"
-        ) as get_services:
+        with self.settings(X_API_BEARER_TOKEN="tok", AI_CREDITS_USAGE_BILLING=True):
+            denied = add_feed_ids(self.user, [feeds[0].pk], folder_path=[], new_folder="X")
+            self.assertEqual(-1, denied["code"])
+            self.assertIn("usage billing", denied["message"].lower())
 
-            def assert_unlocked():
-                self.assertFalse(any("FOR UPDATE" in query["sql"] for query in queries.captured_queries))
+            self.user.profile.is_premium = False
+            self.user.profile.is_archive = False
+            self.user.profile.is_usage_billing = True
+            self.user.profile.stripe_id = "cus_batch_x"
+            self.user.profile.save()
+            with CaptureQueriesContext(connection) as queries, patch(
+                "apps.reader.subscription_batch.transaction.on_commit", side_effect=lambda fn: fn()
+            ), patch("apps.reader.subscription_batch.mark_x_feed_enabled") as mark_enabled, patch(
+                "apps.reader.subscription_batch.twitter_error_for",
+                wraps=__import__(
+                    "apps.reader.subscription_batch", fromlist=["twitter_error_for"]
+                ).twitter_error_for,
+            ) as check_before_lock:
 
-            check = get_services.return_value.twitter_api.return_value.me
-            check.side_effect = assert_unlocked
-            result = add_feed_ids(
-                self.user, [feed.pk for feed in feeds], folder_path=[], new_folder="Twitter"
-            )
+                def assert_unlocked(*args, **kwargs):
+                    self.assertFalse(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
+                    return None
+
+                check_before_lock.side_effect = assert_unlocked
+                result = add_feed_ids(self.user, [feed.pk for feed in feeds], folder_path=[], new_folder="X")
         self.assertEqual(1, result["code"])
-        self.assertEqual(1, check.call_count)
+        self.assertEqual([1, 1, 1], [item["code"] for item in result["results"]])
+        self.assertEqual(1, check_before_lock.call_count)
+        self.assertEqual(3, mark_enabled.call_count)
