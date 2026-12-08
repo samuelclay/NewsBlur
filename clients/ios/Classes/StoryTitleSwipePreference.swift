@@ -279,6 +279,24 @@ private struct StoryTitleTapGesture: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
-        if recognizer.state == .ended { action() }
+        guard recognizer.state == .ended,
+              !Self.hasActiveAncestorPanGesture(from: recognizer.view) else { return }
+        action()
+    }
+
+    private static func hasActiveAncestorPanGesture(from view: UIView?) -> Bool {
+        // StoryTitleSwipePreference.swift suppresses a stray card tap if an enclosing pop pan gesture is actively recognizing.
+        var cursor = view?.superview
+        while let current = cursor {
+            if let recognizers = current.gestureRecognizers {
+                for gesture in recognizers where gesture is UIPanGestureRecognizer {
+                    if gesture.state == .began || gesture.state == .changed {
+                        return true
+                    }
+                }
+            }
+            cursor = current.superview
+        }
+        return false
     }
 }

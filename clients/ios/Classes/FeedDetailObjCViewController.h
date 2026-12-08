@@ -83,6 +83,8 @@
 @property (nonatomic, readwrite) NSUInteger fetchRequestId;
 @property (nonatomic, readwrite) NSInteger dashboardIndex;
 @property (nonatomic, readwrite) BOOL dashboardSingleMode;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *feedListSwipeGesture;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *fullScreenPopGesture;
 
 //- (void)changedStoryHeight:(CGFloat)storyHeight;
 - (void)loadingFeed;

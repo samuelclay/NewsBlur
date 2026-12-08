@@ -374,7 +374,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
     }
 
-    private var gridViewController: UIHostingController<FeedDetailGridView>?
+    private(set) var gridViewController: UIHostingController<FeedDetailGridView>?
 
     /// The grid or card layout's scroll view, which NewStoriesPill.swift scrolls and watches: the outermost scroll
     /// view that fills the layout, so a story's web view or a card's own scroller is never taken for the list.
@@ -466,6 +466,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         let gridView = FeedDetailGridView(feedDetailInteraction: self, cache: storyCache)
         let gridViewController = UIHostingController(rootView: gridView)
         gridViewController.view.translatesAutoresizingMaskIntoConstraints = false
+        gridViewController.view.backgroundColor = .clear
         
         return gridViewController
     }
@@ -490,19 +491,60 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return briefingViewController
     }
     
-    private func add(viewController: UIViewController) {
+    private func add(viewController: UIViewController, extendsBehindBottomBar: Bool = false) {
         addChild(viewController)
         view.addSubview(viewController.view)
         viewController.didMove(toParent: self)
 
         let topAnchor = storyTitlesHeaderBar?.contentTopAnchor ?? view.topAnchor
+        let bottomAnchor = extendsBehindBottomBar
+            ? view.bottomAnchor
+            : (storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
             viewController.view.topAnchor.constraint(equalTo: topAnchor),
             viewController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             viewController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            viewController.view.bottomAnchor.constraint(equalTo:
-                storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
+            viewController.view.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateGridBottomBarInset()
+    }
+
+    /// FeedDetailViewController.swift mirrors FeedDetailObjCViewController.m's floating-bar inset calculation so
+    /// Grid and Magazine cards scroll underneath the floating Liquid Glass toolbar pills instead of stopping above an opaque strip.
+    func updateGridBottomBarInset() {
+        guard let gridView = gridViewController?.view, gridView.bounds.height > 0 else { return }
+        let listenInset = ListenStoryBridge.miniPlayerInset(for: gridView)
+        let headerBar = storyTitlesHeaderBar
+        let showsFloatingBottomBar = headerBar != nil &&
+            !(headerBar!.headerContainer.isHidden) &&
+            (headerBar!.usesSystemVerticalBar ? headerBar!.isSearchActive : headerBar!.usesFloatingBottomBar)
+
+        let bottom: CGFloat
+        if showsFloatingBottomBar,
+           let container = headerBar?.headerContainer,
+           container.bounds.height > 0 {
+            let barFrame = container.convert(container.bounds, to: gridView)
+            let rawOverlap = max(0, gridView.bounds.maxY - barFrame.minY)
+            // FeedDetailGridView.swift ignores container bottom safe area only, so subtract active keyboard height
+            // already removed by UIHostingController's keyboard avoidance to avoid doubling while search is open.
+            let keyboardFrame = view.convert(view.keyboardLayoutGuide.layoutFrame, to: gridView)
+            let keyboardInset: CGFloat = (view.window != nil &&
+                                          keyboardFrame.height > view.safeAreaInsets.bottom + 1 &&
+                                          keyboardFrame.maxY >= gridView.bounds.maxY - 1)
+                ? max(0, gridView.bounds.maxY - keyboardFrame.minY)
+                : 0
+            let barOverlap = keyboardInset > 0
+                ? max(0, rawOverlap - keyboardInset)
+                : max(view.safeAreaInsets.bottom, rawOverlap)
+            bottom = barOverlap + listenInset
+        } else {
+            bottom = view.safeAreaInsets.bottom + listenInset
+        }
+        storyCache.updateBottomBarInset(bottom)
     }
     
     override func viewDidLoad() {
@@ -617,7 +659,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
             gridViewController.view.isHidden = isDailyBriefingView || isLegacyTable || isDashboard
         } else if !isDailyBriefingView && !isLegacyTable && !isDashboard {
             let viewController = makeGridViewController()
-            add(viewController: viewController)
+            add(viewController: viewController, extendsBehindBottomBar: true)
             gridViewController = viewController
         }
 
@@ -643,6 +685,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
         // NewStoriesPill.swift's pill floats over whichever layout is showing, including one added just now.
         bringNewStoriesPillToFront()
+        updateGridBottomBarInset()
     }
     
     var reloadWorkItem: DispatchWorkItem?
@@ -1020,8 +1063,27 @@ extension FeedDetailViewController: FeedDetailInteraction {
         scrollingDate = Date()
     }
     
+    private var isInteractiveNavigationActive: Bool {
+        // FeedDetailViewController.swift ignores stray card taps arriving mid-transition or while a back-swipe is recognizing.
+        if navigationController?.transitionCoordinator != nil {
+            return true
+        }
+        if splitViewController?.transitionCoordinator?.isInteractive == true {
+            return true
+        }
+        let backGestures: [UIGestureRecognizer?] = [
+            fullScreenPopGesture,
+            feedListSwipeGesture,
+            navigationController?.interactivePopGestureRecognizer
+        ]
+        return backGestures.contains { gesture in
+            guard let state = gesture?.state else { return false }
+            return state == .began || state == .changed
+        }
+    }
+
     func tapped(story: Story, in dash: DashList?) {
-        if presentedViewController != nil {
+        if presentedViewController != nil || isInteractiveNavigationActive {
             return
         }
         

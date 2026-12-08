@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import XCTest
 
@@ -750,4 +751,95 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         }
         XCTAssertGreaterThan(brightPixels, 40, "Headline text must be visible below the capped image plate")
     }
+
+    @MainActor
+    func test_gridViewControllerExtendsBehindFloatingBottomBarAndUpdatesBottomBarInset() throws {
+        let savedPosition = UserDefaults.standard.object(forKey: "story_toolbar_position")
+        UserDefaults.standard.set("bottom", forKey: "story_toolbar_position")
+        defer {
+            if let savedPosition {
+                UserDefaults.standard.set(savedPosition, forKey: "story_toolbar_position")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "story_toolbar_position")
+            }
+        }
+
+        let controller = GridBottomBarLayoutStub()
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        let table = UITableView(frame: controller.view.bounds)
+        controller.storyTitlesTable = table
+        controller.view.addSubview(table)
+
+        let headerBar = StoryTitlesHeaderBar()
+        headerBar.setup(in: controller.view)
+        controller.storyTitlesHeaderBar = headerBar
+
+        controller.changedLayout()
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        controller.updateGridBottomBarInset()
+
+        let gridView = try XCTUnwrap(controller.gridViewController?.view,
+                                     "ReaderAppearanceTests.swift: expected gridViewController to mount in Grid/Magazine mode")
+        let pinsToViewBottom = controller.view.constraints.contains { constraint in
+            guard constraint.isActive else { return false }
+            let firstIsGridBottom = (constraint.firstItem as? UIView) === gridView && constraint.firstAttribute == .bottom
+            let secondIsViewBottom = (constraint.secondItem as? UIView) === controller.view && constraint.secondAttribute == .bottom
+            let reversedFirst = (constraint.firstItem as? UIView) === controller.view && constraint.firstAttribute == .bottom
+            let reversedSecond = (constraint.secondItem as? UIView) === gridView && constraint.secondAttribute == .bottom
+            return (firstIsGridBottom && secondIsViewBottom) || (reversedFirst && reversedSecond)
+        }
+        XCTAssertTrue(pinsToViewBottom, "ReaderAppearanceTests.swift: gridViewController.view must pin to view.bottomAnchor so cards refract behind the floating bottom bar")
+        XCTAssertEqual(gridView.frame.maxY, controller.view.bounds.maxY, accuracy: 0.5)
+
+        let gridIndex = try XCTUnwrap(controller.view.subviews.firstIndex(of: gridView))
+        let headerIndex = try XCTUnwrap(controller.view.subviews.firstIndex(of: headerBar.headerContainer))
+        XCTAssertGreaterThan(headerIndex, gridIndex, "ReaderAppearanceTests.swift: floating headerContainer must stay above gridViewController.view")
+
+        let expectedInset = controller.storyCache.bottomBarInset
+        XCTAssertGreaterThan(expectedInset, 40, "ReaderAppearanceTests.swift: bottomBarInset must reserve room for the floating bottom bar")
+
+        // Deltas <= 0.5pt must not publish updates (prevents SwiftUI layout loops).
+        var publishCount = 0
+        let cancellable = controller.storyCache.objectWillChange.sink { _ in publishCount += 1 }
+        controller.storyCache.updateBottomBarInset(expectedInset + 0.4)
+        XCTAssertEqual(publishCount, 0)
+        XCTAssertEqual(controller.storyCache.bottomBarInset, expectedInset, accuracy: 0.001)
+        controller.storyCache.updateBottomBarInset(expectedInset + 2.0)
+        XCTAssertEqual(publishCount, 1)
+        cancellable.cancel()
+
+        // Hiding the floating bar resets inset back to safe area (0 in this un-inset container).
+        headerBar.headerContainer.isHidden = true
+        controller.updateGridBottomBarInset()
+        XCTAssertEqual(controller.storyCache.bottomBarInset, 0, accuracy: 0.5)
+    }
+
+    @MainActor
+    func test_styleSheetConfiguresPeekMediumAndLargeDetentsDefaultingToMedium() throws {
+        let controller = UIViewController()
+        controller.modalPresentationStyle = .pageSheet
+        let sheet = try XCTUnwrap(controller.sheetPresentationController)
+
+        ReaderAppearancePresenter.configureSheet(sheet)
+
+        XCTAssertEqual(
+            sheet.detents.map(\.identifier),
+            [ReaderAppearancePresenter.peekDetentIdentifier, .medium, .large]
+        )
+        XCTAssertEqual(sheet.selectedDetentIdentifier, .medium)
+        XCTAssertEqual(sheet.largestUndimmedDetentIdentifier, .medium)
+        XCTAssertTrue(sheet.prefersGrabberVisible)
+        XCTAssertFalse(sheet.prefersScrollingExpandsWhenScrolledToEdge)
+        XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 500), 150)
+        XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 800), 200)
+    }
+}
+
+@MainActor private final class GridBottomBarLayoutStub: FeedDetailViewController {
+    override var isLegacyTable: Bool { false }
+    override var isDashboard: Bool { false }
+    override var isDailyBriefingView: Bool { false }
+    override func reload() {}
+    override func deferredReload(story: Story? = nil) {}
 }

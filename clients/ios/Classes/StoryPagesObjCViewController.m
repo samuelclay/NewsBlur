@@ -2787,6 +2787,8 @@
     if (ReaderPerformance.recordsUITestPresentation && self.pendingPresentationPage) NSLog(@"[ReaderPresentation] cancel page=%p hash=%@ fetch=%lu currentFetch=%lu", self.pendingPresentationPage, self.pendingPresentationHash, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId);
     [self restoreStorySelectionViews];
     StoryDetailViewController *page = self.pendingPresentationPage;
+    NSString *pendingHash = self.pendingPresentationHash;
+    BOOL openedEarly = self.pendingPresentationOpenedEarly;
     StoryDetailViewController *intermediate = self.pendingIntermediatePage;
     UIView *host = self.storyPreparationHost;
     UIView *intermediateHost = self.storyIntermediatePreparationHost;
@@ -2803,7 +2805,17 @@
     self.deferredSelectionRedraws = nil;
     [self.storySelectionRedrawCover removeFromSuperview];
     self.storySelectionRedrawCover = nil;
-    [page cancelStoryPresentationFade];
+    BOOL preserveVisibleEarlyPage = openedEarly &&
+        page == currentPage &&
+        self.viewIfLoaded.window != nil &&
+        pendingHash.length > 0 &&
+        [page.activeStoryId isEqualToString:pendingHash];
+    if (preserveVisibleEarlyPage) {
+        // StoryPagesObjCViewController.m keeps an already-pushed visible early article readable instead of hiding its webView.
+        [page cancelStoryPresentationFadePreservingStory];
+    } else {
+        [page cancelStoryPresentationFade];
+    }
     [page finishStoryPresentation];
     [intermediate finishStoryPresentation];
     self.pendingPresentationOpenedEarly = NO;
@@ -2974,11 +2986,20 @@
     if (page != self.pendingPresentationPage || !page.readyForPresentation || (!self.pendingPresentationCompletion && !self.pendingPresentationOpenedEarly)) return;
     NSString *hash = self.pendingPresentationHash;
     UINavigationController *navigation = appDelegate.feedsNavigationController;
+    UIViewController *topController = navigation.topViewController;
+    // StoryPagesObjCViewController.m preserves an early-opened compact reader when it is visibly on top, even if pendingPresentationSource saw a transient transition controller.
+    BOOL readerIsActiveTop = self.pendingPresentationOpenedEarly &&
+        self.viewIfLoaded.window != nil &&
+        topController != nil &&
+        (topController == appDelegate.detailViewController || topController == self);
+    BOOL sourceMismatch = self.isPhoneOrCompact &&
+        self.pendingPresentationSource != navigation.visibleViewController &&
+        !readerIsActiveTop;
     BOOL obsolete = self.pendingPresentationCollection != appDelegate.storiesCollection ||
         self.pendingPresentationFetch != appDelegate.feedDetailViewController.fetchRequestId ||
         ![hash isEqualToString:appDelegate.activeStory[@"story_hash"]] ||
         ![hash isEqualToString:page.activeStoryId] ||
-        (self.isPhoneOrCompact && self.pendingPresentationSource != navigation.visibleViewController);
+        sourceMismatch;
     NSInteger location = [appDelegate.storiesCollection locationOfStoryId:hash];
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] ready hash=%@ location=%ld obsolete=%d fetch=%lu/%lu active=%@ source=%@/%@", hash, (long)location, obsolete, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId, appDelegate.activeStory[@"story_hash"], self.pendingPresentationSource, navigation.visibleViewController);
     if (obsolete || location < 0) {

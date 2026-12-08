@@ -859,14 +859,29 @@ class ReaderAppearancePresenter: NSObject {
         } else {
             host.modalPresentationStyle = isPhone ? .pageSheet : .formSheet
             if let sheet = host.sheetPresentationController {
-                sheet.detents = [.medium(), .large()]
-                sheet.prefersGrabberVisible = true
-                sheet.largestUndimmedDetentIdentifier = .medium
-                sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+                configureSheet(sheet)
             }
         }
         hostPresenter.present(host, animated: true)
         return host
+    }
+
+    static let peekDetentIdentifier = UISheetPresentationController.Detent.Identifier("readerAppearancePeek")
+
+    static func peekHeight(forMaximumDetentValue maximumDetentValue: CGFloat) -> CGFloat {
+        max(150, (maximumDetentValue * 0.25).rounded())
+    }
+
+    static func configureSheet(_ sheet: UISheetPresentationController) {
+        // ReaderAppearanceView.swift adds a 25% peek detent so readers can slide the Style sheet down to preview more story titles.
+        let peekDetent = UISheetPresentationController.Detent.custom(identifier: peekDetentIdentifier) { context in
+            peekHeight(forMaximumDetentValue: context.maximumDetentValue)
+        }
+        sheet.detents = [peekDetent, .medium(), .large()]
+        sheet.selectedDetentIdentifier = .medium
+        sheet.prefersGrabberVisible = true
+        sheet.largestUndimmedDetentIdentifier = .medium
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = false
     }
 }
 

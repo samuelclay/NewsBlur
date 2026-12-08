@@ -115,6 +115,9 @@ struct FeedDetailGridView: View {
                         }
                 }
             }
+            // FeedDetailGridView.swift lets stories scroll under the floating Liquid Glass toolbar while keeping the last card and indicator clear.
+            .contentMargins(.bottom, cache.bottomBarInset, for: .scrollContent)
+            .contentMargins(.bottom, cache.bottomBarInset, for: .scrollIndicators)
             .accessibilityIdentifier("story-titles-scroll")
             .onScrollPhaseChange { _, phase in
                 if phase != .idle { cache.motionSession.stopEntrances() }
@@ -134,6 +137,7 @@ struct FeedDetailGridView: View {
             }
         }
         .background(canvasBackground)
+        .ignoresSafeArea(.container, edges: .bottom)
         .onReceive(NotificationCenter.default.publisher(for: ReaderAppearance.didChangeNotification)) { _ in
             appearanceRevision &+= 1
         }

@@ -92,9 +92,9 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) NSString *restoringFeedID;
 @property (nonatomic) NSUInteger deferredLoadStoryCount;
 @property (nonatomic, strong) NSTimer *markStoryReadTimer;
-@property (nonatomic, strong) UIPanGestureRecognizer *feedListSwipeGesture;
+@property (nonatomic, strong, readwrite) UIPanGestureRecognizer *feedListSwipeGesture;
 @property (nonatomic, strong) UIScreenEdgePanGestureRecognizer *feedListEdgeSwipeGesture;
-@property (nonatomic, strong) UIPanGestureRecognizer *fullScreenPopGesture;
+@property (nonatomic, strong, readwrite) UIPanGestureRecognizer *fullScreenPopGesture;
 @property (nonatomic, strong) NSMapTable<UIGestureRecognizer *, NSNumber *> *suppressedSplitGestures;
 @property (nonatomic, weak) UIGestureRecognizer *suppressedContentPopGesture;
 @property (nonatomic) BOOL contentPopWasEnabled;
@@ -444,8 +444,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     if (StoryTitleSwipePreference.usesFullScreenBack &&
         (gestureRecognizer == self.fullScreenPopGesture || gestureRecognizer == self.feedListSwipeGesture) &&
+        [otherGestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] &&
         ![otherGestureRecognizer isKindOfClass:[UIScreenEdgePanGestureRecognizer class]]) {
-        // FeedDetailObjCViewController.m lets story rows observe a right swipe while UIKit drives interactive navigation.
+        // FeedDetailObjCViewController.m lets story row pan gestures observe a right swipe while UIKit drives interactive navigation,
+        // without letting child tap recognizers fire simultaneously when a short right-swipe is cancelled.
         UIView *otherView = otherGestureRecognizer.view;
         if (!self.storyTitlesTable.hidden && [otherView isDescendantOfView:self.storyTitlesTable]) {
             return YES;
@@ -1964,7 +1966,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self restoreContentPopGesture];
 
     if (self.isMovingFromParentViewController || self.isBeingDismissed) {
-        [appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+        id<UIViewControllerTransitionCoordinator> coordinator = self.transitionCoordinator;
+        if (coordinator && coordinator.isInteractive) {
+            // FeedDetailObjCViewController.m defers cancelling a pending story presentation until an interactive pop commits.
+            __weak typeof(self) weakSelf = self;
+            [coordinator notifyWhenInteractionChangesUsingBlock:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                if (!context.isCancelled) {
+                    [weakSelf.appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+                }
+            }];
+        } else {
+            [appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+        }
     }
 
     [appDelegate cancelFaviconPreparation:self.storyFaviconPreparation];
