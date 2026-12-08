@@ -811,6 +811,49 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('NewsBlur was removed from the %(name)s Slack');
                 }
                 break;
+            // reader_team.js: the team's verified domains for single sign-on (apps/team/sso_domains.py), each named
+            // as a person reads it. The owner adds, verifies and removes them; the daily check, with no actor, finds
+            // a record again, finds it missing, or takes the verification away.
+            case 'domain_added':
+                message = gettext('%(actor)s added the domain %(name)s');
+                values = { actor: actor, name: details.name };
+                break;
+            case 'domain_verified':
+                if (!details.again) {
+                    message = gettext('%(actor)s verified %(name)s');
+                    values = { actor: actor, name: details.name };
+                } else if (entry.actor) {
+                    message = gettext('%(actor)s found %(name)s\'s DNS record again');
+                    values = { actor: actor, name: details.name };
+                } else {
+                    message = gettext('%(name)s\'s DNS record was found again');
+                    values = { name: details.name };
+                }
+                break;
+            case 'domain_failing':
+                var unverify_day = NEWSBLUR.ReaderTeam.notification_day(details.unverify_date);
+                values = { name: details.name };
+                if (unverify_day) {
+                    message = gettext('NewsBlur couldn\'t find %(name)s\'s DNS record. The domain loses its verification on %(date)s unless the record is back.');
+                    values.date = unverify_day;
+                } else {
+                    message = gettext('NewsBlur couldn\'t find %(name)s\'s DNS record. The domain will lose its verification unless the record is back.');
+                }
+                break;
+            case 'domain_unverified':
+                values = { name: details.name };
+                if (details.days) {
+                    message = ngettext('%(name)s lost its verification after its DNS record was missing for %(days)s day',
+                        '%(name)s lost its verification after its DNS record was missing for %(days)s days', details.days);
+                    values.days = details.days;
+                } else {
+                    message = gettext('%(name)s lost its verification after its DNS record went missing');
+                }
+                break;
+            case 'domain_removed':
+                message = gettext('%(actor)s removed the domain %(name)s');
+                values = { actor: actor, name: details.name };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

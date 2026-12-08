@@ -193,6 +193,8 @@ test('every action the server logs reads as its own sentence with every name fil
         reorganization_id: 1143, made_by: { user_id: 5, username: 'casey' }, applied_by: { user_id: 5, username: 'casey' },
         moved: 14, copied: 1, folders_created: 1, folders_changed: 3, folders_merged: 1, folders_removed: 1, muted: 2,
         unsubscribed: 1, added: 2, icons: 2, put_back: 12, replaced: 3, left: 2,
+        // apps/team/sso_domains.py: the day a domain whose DNS record went missing loses its verification.
+        unverify_date: '2027-12-10T18:00:00Z',
     };
     // apps/team/folder_edits.py, apps/team/sites.py and apps/team/reorganize.py count the notification rules that went
     // or moved with a folder or a site only when any did, so every action reads with those counts and without them.
@@ -204,6 +206,38 @@ test('every action the server logs reads as its own sentence with every name fil
             assert.notEqual(sentence.message, fallback, action + ' has no sentence of its own');
             assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
         }
+    }
+});
+
+test('a team domain\'s entries each read as a sentence naming the domain, with the daily check\'s own named by nobody', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, more, actor) => {
+        // apps/team/sso_domains.py _details: every entry names the domain as a person reads it.
+        const details = Object.assign({ domain_id: 7, domain: 'xn--bcher-kva.de', name: 'bücher.de' }, more);
+        const sentence = rules.activity_message({ action: action, actor: actor === undefined ? 'maya' : actor, details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text('domain_added'), 'maya added the domain bücher.de'],
+        // apps/team/sso_domains.py verify_domain logs again when the owner's Verify found a failing domain's record,
+        // and _recheck_domain logs it with no actor when the daily check found it.
+        [text('domain_verified'), 'maya verified bücher.de'],
+        [text('domain_verified', { again: true }), 'maya found bücher.de\'s DNS record again'],
+        [text('domain_verified', { again: true }, null), 'bücher.de\'s DNS record was found again'],
+        // The daily check's first miss logs the day the domain loses its verification, which reads in the reader's
+        // own time zone and language, and an entry without it still reads whole.
+        [text('domain_failing', { unverify_date: '2027-12-10T18:00:00Z' }, null),
+            'NewsBlur couldn\'t find bücher.de\'s DNS record. The domain loses its verification on December 10 unless the record is back.'],
+        [text('domain_failing', {}, null),
+            'NewsBlur couldn\'t find bücher.de\'s DNS record. The domain will lose its verification unless the record is back.'],
+        [text('domain_unverified', { days: 7 }, null), 'bücher.de lost its verification after its DNS record was missing for 7 days'],
+        [text('domain_unverified', { days: 1 }, null), 'bücher.de lost its verification after its DNS record was missing for 1 day'],
+        [text('domain_unverified', {}, null), 'bücher.de lost its verification after its DNS record went missing'],
+        [text('domain_removed', { was_verified: true }), 'maya removed the domain bücher.de'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
     }
 });
 
