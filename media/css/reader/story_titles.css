@@ -19,7 +19,9 @@
  * Colors come from the --st-* tokens, which the dark, gray and warm themes replace below.
  */
 
-:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+/* story_titles.css: scoped to Split and List rows (Grid owns story_titles_grid.css and
+ * Magazine owns story_titles_magazine.css; inline-expanded stories switch to list_template). */
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #22211f;
     --st-body: #66655f;
     --st-meta: #8f8e89;
@@ -84,18 +86,11 @@
     & a.story_title,
     & .NB-storytitles-content,
     & .NB-story-title-list-bottom,
-    & .NB-story-title-split-bottom,
-    & .NB-storytitles-grid-bottom,
-    & .NB-storytitles-magazine-bottom {
+    & .NB-story-title-split-bottom {
         display: contents !important;
         /* Some of these blocks carry their own smaller font size; sizes here are all set from the row. */
         font-size: inherit !important;
         line-height: inherit !important;
-    }
-
-    /* Cards have a fixed height, so the preview takes what is left and no more. */
-    &.NB-story-title-grid .NB-storytitles-content-preview {
-        align-self: stretch;
     }
 
     & .NB-middot {
@@ -284,14 +279,14 @@
     }
 }
 
-body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-pad-y: 7px;
     --st-preview-gap: 2px;
     --st-meta-gap: 3px;
 }
 
 /* The arrangement: title, preview, then site, author and time. */
-:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #1b1a18;
     --st-body: #5d5c57;
     --st-meta: #85847f;
@@ -396,89 +391,12 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
             max-width: 52em;
         }
     }
-
-    &.NB-story-title-grid {
-        --st-cols: var(--st-dot-w) fit-content(55%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
-        --st-rows: auto auto minmax(0, 1fr) auto;
-        --st-areas:
-            "image image   image   image   image"
-            "dot   title   title   title   title"
-            "dot   preview preview preview preview"
-            "dot   feed    author  date    flags";
-        --st-title-size: 1.22;
-        --st-preview-lines: 20;
-        --st-preview-gap: 6px;
-        --st-pad-y: 0px;
-        --st-pad-left: 12px;
-        --st-pad-right: 20px;
-        --st-image-w: 100%;
-        --st-image-h: 158px;
-        --st-image-gap: 0px;
-        padding-bottom: 16px !important;
-        border: 1px solid var(--st-card-rule) !important;
-        border-radius: 16px;
-        box-shadow: none !important;
-        background-color: var(--st-card);
-        overflow: hidden;
-
-        & .NB-storytitles-story-image-container {
-            margin: 10px -10px 0 -2px !important;
-        }
-
-        & .NB-storytitles-title,
-        & .NB-storytitles-sentiment {
-            margin-top: 14px !important;
-        }
-
-        & .NB-story-feed,
-        & .NB-storytitles-author,
-        & .story_date {
-            margin-top: 8px !important;
-        }
-    }
-
-    &.NB-story-title-magazine {
-        --st-cols: var(--st-dot-w) fit-content(40%) minmax(0, auto) var(--st-date-track) var(--st-flags-track) auto;
-        --st-rows: auto 1fr auto;
-        --st-areas:
-            "dot title   title   title   title   image"
-            "dot preview preview preview preview image"
-            "dot feed    author  date    flags   image";
-        --st-title-size: 1.42;
-        --st-title-leading: 1.22;
-        --st-title-tracking: -0.012em;
-        --st-preview-size: 1;
-        --st-preview-lines: 3;
-        --st-preview-gap: 6px;
-        --st-pad-y: 22px;
-        --st-pad-left: 28px;
-        --st-pad-right: 32px;
-        --st-image-w: 232px;
-        --st-image-h: 100%;
-        --st-image-radius: 12px;
-        --st-image-gap: 28px;
-        height: auto !important;
-
-        & .NB-storytitles-story-image-container {
-            align-self: stretch;
-        }
-
-        & .NB-storytitles-story-image {
-            min-height: 132px;
-        }
-
-        & .NB-storytitles-title,
-        & .NB-storytitles-content-preview {
-            max-width: 44em;
-        }
-    }
 }
 
-/* Lines of preview (Story content preview setting). Grid shows what its card has room for. */
-body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+/* Lines of preview (Story content preview setting, Split and List only). */
+body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split { --st-preview-lines: 2; }
     &.NB-story-title-list { --st-preview-lines: 1; }
-    &.NB-story-title-magazine { --st-preview-lines: 2; }
 }
 
 /* With compact spacing a short preview is a single line, so a compact row stays compact. */
@@ -486,29 +404,25 @@ body.NB-content-preview-small.NB-density-compact :is(#story_titles, .NB-story-ti
     --st-preview-lines: 1;
 }
 
-body.NB-content-preview-medium :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-content-preview-medium :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split { --st-preview-lines: 3; }
     &.NB-story-title-list { --st-preview-lines: 2; }
-    &.NB-story-title-magazine { --st-preview-lines: 3; }
 }
 
-body.NB-content-preview-large :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-content-preview-large :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split { --st-preview-lines: 5; }
     &.NB-story-title-list { --st-preview-lines: 3; }
-    &.NB-story-title-magazine { --st-preview-lines: 5; }
 }
 
-/* Image preview setting: large images, and images on the leading side. */
-body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+/* Image preview setting: large images, and images on the leading side (Split and List only). */
+body:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split { --st-image-w: 104px; }
     &.NB-story-title-list { --st-image-w: 160px; }
-    &.NB-story-title-magazine { --st-image-w: 300px; }
 }
 
-body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split,
-    &.NB-story-title-list,
-    &.NB-story-title-magazine {
+    &.NB-story-title-list {
         --st-cols: auto var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
         --st-areas:
             "image dot title   title   title   title"
@@ -521,34 +435,18 @@ body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) :is(#story_t
     }
 }
 
-body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-pad-y: 9px;
     --st-image-w: 60px;
 
     &.NB-story-title-list {
         --st-image-w: 88px;
     }
-
-    &.NB-story-title-grid {
-        --st-pad-y: 0px;
-        --st-image-w: 100%;
-        --st-image-h: 140px;
-    }
-
-    &.NB-story-title-magazine {
-        --st-pad-y: 14px;
-        --st-image-w: 188px;
-
-        & .NB-storytitles-story-image {
-            min-height: 104px;
-        }
-    }
 }
 
-body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-density-compact:is(.NB-image-preview-large-left, .NB-image-preview-large-right) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     &.NB-story-title-split { --st-image-w: 84px; }
     &.NB-story-title-list { --st-image-w: 128px; }
-    &.NB-story-title-magazine { --st-image-w: 240px; }
 }
 
 /* List style: Single line. One line per story, like a mail client, with the site, the title, the
@@ -643,7 +541,7 @@ body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, 
 }
 
 /* Themes. */
-.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #e9e7e0;
     --st-body: #a9a79f;
     --st-meta: #8a8881;
@@ -661,7 +559,7 @@ body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, 
     --st-read-meta: #686661;
 }
 
-.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #2b2318;
     --st-body: #6b5f4e;
     --st-meta: #8f8371;

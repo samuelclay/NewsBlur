@@ -328,25 +328,27 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     '),
 
     // story_title_view.js: semantic Grid card template styled across all 16 presets and sg_*
-    // options purely via CSS in css/reader/story_titles_grid.css.
+    // options purely via CSS in css/reader/story_titles_grid.css. a.story_title is the real CSS
+    // grid box (no display: contents) so the entire card including its photo is a native link.
     grid_template: _.template('\
         <% var img_url = story.image_url(); %>\
         <div class="NB-story-title NB-story-title-grid <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <div class="NB-sg-rail" aria-hidden="true"></div>\
             <div class="NB-sg-scrim" aria-hidden="true"></div>\
             <div class="NB-sg-outline" aria-hidden="true"></div>\
-            <% if (img_url) { %>\
-                <div class="NB-storytitles-story-image-container NB-sg-media">\
-                    <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
-                </div>\
-            <% } %>\
-            <div class="NB-sg-fallback">\
-                <% if (row.tag) { %><span class="NB-sg-fallback-tag" dir="auto"><%- row.tag %></span><% } %>\
-                <div class="NB-sg-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
-            </div>\
             <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <div class="NB-sg-rail" aria-hidden="true"></div>\
+                <% if (img_url) { %>\
+                    <div class="NB-storytitles-story-image-container NB-sg-media">\
+                        <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
+                    </div>\
+                <% } %>\
+                <div class="NB-sg-fallback">\
+                    <% if (row.tag) { %><span class="NB-sg-fallback-tag" dir="auto"><%- row.tag %></span><% } %>\
+                    <div class="NB-sg-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                </div>\
+                <div class="NB-sg-glass-bg" aria-hidden="true"></div>\
                 <div class="NB-sg-head-bar" aria-hidden="true"></div>\
                 <div class="NB-sg-spine" aria-hidden="true"></div>\
                 <div class="NB-sg-top">\
@@ -366,12 +368,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (row.tag) { %>\
                     <span class="NB-storytitles-tag" dir="auto"><%- row.tag %></span>\
                 <% } %>\
-                <div class="NB-storytitles-content NB-sg-body">\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                    <% if (show_content_preview) { %>\
-                        <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
-                    <% } %>\
-                </div>\
+                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <% if (show_content_preview) { %>\
+                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <% } %>\
                 <div class="NB-storytitles-grid-bottom NB-sg-foot">\
                     <% if (row.domain) { %><span class="NB-sg-foot-domain" dir="ltr"><%- row.domain %></span><% } %>\
                     <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
@@ -392,7 +392,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     '),
 
     // story_title_view.js: semantic Magazine template styled across all 16 presets and sm_*
-    // options purely via CSS in css/reader/story_titles_magazine.css.
+    // options purely via CSS in css/reader/story_titles_magazine.css. Uses real flex/grid/subgrid
+    // boxes on a.story_title and .NB-sm-body (never display: contents).
     magazine_template: _.template('\
         <% var img_url = story.image_url(); %>\
         <div class="NB-story-title NB-story-title-magazine <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
@@ -400,18 +401,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-outer"></div>\
             <div class="NB-sm-scrim" aria-hidden="true"></div>\
             <div class="NB-sm-outline" aria-hidden="true"></div>\
-            <% if (img_url) { %>\
-                <div class="NB-storytitles-story-image-container NB-sm-media">\
-                    <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
-                </div>\
-            <% } %>\
-            <div class="NB-sm-fallback">\
-                <span class="NB-sm-qmark" aria-hidden="true">&ldquo;</span>\
-                <div class="NB-sm-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
-            </div>\
             <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <span class="NB-sm-index" aria-hidden="true"></span>\
                 <div class="NB-sm-bar" aria-hidden="true"></div>\
+                <% if (img_url) { %>\
+                    <div class="NB-storytitles-story-image-container NB-sm-media">\
+                        <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
+                    </div>\
+                <% } %>\
+                <div class="NB-sm-fallback">\
+                    <span class="NB-sm-qmark" aria-hidden="true">&ldquo;</span>\
+                    <div class="NB-sm-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                </div>\
                 <div class="NB-sm-sheet">\
                     <% if (row.tag) { %>\
                         <span class="NB-sm-seam-pill" dir="auto"><%- row.tag %></span>\
@@ -499,6 +500,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.story_detail.attach_handlers();
             this.story_detail.setElement(this.story_detail.$el);
         }
+        // story_title_view.js: sync the bottom taskbar Style button to Story once an inline story
+        // opens (deferring too so stories.js detect_selected_story has already set active_story).
+        if (NEWSBLUR.Appearance) {
+            NEWSBLUR.Appearance.label_triggers();
+            _.defer(_.bind(NEWSBLUR.Appearance.label_triggers, NEWSBLUR.Appearance));
+        }
     },
 
     render_magazine_story_detail: function () {
@@ -530,6 +537,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.text_view = null;
         }
         // this.$(".NB-story-detail").empty();
+        if (NEWSBLUR.Appearance) {
+            NEWSBLUR.Appearance.label_triggers();
+            _.defer(_.bind(NEWSBLUR.Appearance.label_triggers, NEWSBLUR.Appearance));
+        }
     },
 
     collapse_story: function () {

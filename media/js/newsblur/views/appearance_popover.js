@@ -643,6 +643,21 @@ NEWSBLUR.Appearance = {
         return area_name == 'titles' || area_name == 'magazine' || area_name == 'grid';
     },
 
+    // appearance_popover.js: which area the bottom taskbar Style button displays and opens.
+    // Split/Full and inline-expanded stories target Story (detail); collapsed List/Magazine/Grid
+    // views target their own independent titles area.
+    taskbar_area: function () {
+        var reader = NEWSBLUR.reader;
+        var layout = reader && reader.story_layout;
+        if (!_.contains(['list', 'magazine', 'grid'], layout)) return 'detail';
+        var active_story = reader && reader.active_story;
+        var title_view = active_story && active_story.get && active_story.get('selected') && active_story.story_title_view;
+        if (title_view && (title_view.story_detail || title_view.text_view)) {
+            return 'detail';
+        }
+        return this.area_for_layout(layout);
+    },
+
     value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
         // Listen shows unless it was turned off, as views/story_detail_view.js draws it.
@@ -1024,11 +1039,33 @@ NEWSBLUR.Appearance = {
     label_triggers: function () {
         var self = this;
         $('.NB-appearance-trigger').each(function () { self.fill_trigger($(this)); });
-        // The taskbar's Style button (templates/reader/feeds_skeleton.xhtml) names the Story preset.
-        var preset = this.current_preset('detail');
+        // The taskbar's Style button (templates/reader/feeds_skeleton.xhtml) names the preset of
+        // whichever area clicking it opens (Story in Split/Full or inline reading; List/Magazine/Grid
+        // while browsing collapsed titles).
+        var area_name = this.taskbar_area();
+        var preset = this.current_preset(area_name);
         var $style = $('.NB-taskbar-options');
         $style.find('.NB-appearance-trigger-value').remove();
         $style.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
+    },
+
+    // appearance_popover.js: called by reader.js open_story_options_popover. Opens Story or the
+    // active titles preset menu anchored right above the bottom taskbar Style button.
+    open_taskbar_menu: function ($anchor) {
+        $anchor = $anchor || (NEWSBLUR.reader && NEWSBLUR.reader.$s && NEWSBLUR.reader.$s.$taskbar_options) || $('.NB-taskbar-options');
+        var area_name = this.taskbar_area();
+        if (area_name == 'detail') {
+            return NEWSBLUR.StoryOptionsPopover.create({
+                anchor: $anchor
+            });
+        }
+        return NEWSBLUR.AppearancePopover.create({
+            area: area_name,
+            anchor: $anchor,
+            placement: 'top right',
+            offset: { top: 12, left: -64 },
+            overlay_bottom: true
+        });
     },
 
     // appearance_popover.js: how wide a menu has to be for none of its rows to wrap, measured from
@@ -1190,8 +1227,8 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
         NEWSBLUR.ReaderPopover.prototype.initialize.call(this, this.options);
         NEWSBLUR.Appearance.active_popover = this;
         this.render();
-        // The button holding this menu open looks pressed, like the options pill beside it.
-        this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger').addClass('NB-active');
+        // The button holding this menu open looks pressed (header pill or bottom taskbar Style button).
+        this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger, .NB-taskbar-options').addClass('NB-active');
     },
 
     close: function () {
@@ -1239,7 +1276,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
             this.check_height();
         }
         this.$el.scrollTop(0);
-        this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger').addClass('NB-active');
+        this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger, .NB-taskbar-options').addClass('NB-active');
     }
 
 });

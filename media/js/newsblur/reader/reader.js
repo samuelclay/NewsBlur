@@ -1865,6 +1865,9 @@
             this.active_folder = null;
             this.active_feed = null;
             this.active_story = null;
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.label_triggers();
+            }
 
             NEWSBLUR.assets.stories.reset();
             NEWSBLUR.app.feed_selector.hide_feed_selector();
@@ -4768,9 +4771,7 @@
         },
 
         open_story_options_popover: function () {
-            NEWSBLUR.StoryOptionsPopover.create({
-                anchor: this.$s.$taskbar_options
-            });
+            NEWSBLUR.Appearance.open_taskbar_menu(this.$s.$taskbar_options);
         },
 
         show_authentication_lost: function () {
