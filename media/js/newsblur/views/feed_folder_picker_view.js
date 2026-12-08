@@ -13,7 +13,8 @@
 //
 // Item fields: value, title, kind ('global', 'folder', 'feed' or 'other'), group (header shown
 // above it), depth (folder nesting), parent_path (shown while searching), icon_value (passed to
-// $.favicon_el) or icon_svg (a NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA key).
+// $.favicon_el) or icon_svg (a NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA key), and an optional
+// caption, a quieter line under the title (a team site's "All sites" in reader_classifier.js).
 
 NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
 
@@ -152,7 +153,10 @@ NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
                 'aria-disabled': item.disabled ? 'true' : null
             }, [
                 self.make_icon(item),
-                $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title),
+                (item.caption ? $.make('span', { className: 'NB-feed-folder-picker-option-text' }, [
+                    $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title),
+                    $.make('span', { className: 'NB-feed-folder-picker-option-caption' }).text(item.caption)
+                ]) : $.make('span', { className: 'NB-feed-folder-picker-option-title' }).text(item.title)),
                 (item.parent_path && $.make('span', { className: 'NB-feed-folder-picker-option-path' }).text(item.parent_path))
             ]);
             if (item.depth) {

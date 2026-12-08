@@ -103,6 +103,9 @@ jobs:
       - name: Test the team dialog's channels and a rule's channels
         run: node --test node/tests/team_channels.test.js
 
+      - name: Test the trainer on team sites and the Focus card's liked rules
+        run: node --test node/tests/team_training.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

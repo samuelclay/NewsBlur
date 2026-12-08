@@ -701,7 +701,10 @@
     //
     // Past an hour limit the rest of that hour come in a summary for each site (apps/team/notify_send.py), so the
     // number can be more than the limit times 24, and the limit's sentence says so rather than naming a ceiling.
-    function estimate_sentences(answer, trigger, fmt) {
+    //
+    // liked_lines, for a Focus rule, are what the team's training likes there (common/team_training.js
+    // liked_sentences), said after the sites liked as a whole and before the limits.
+    function estimate_sentences(answer, trigger, fmt, liked_lines) {
         var days = answer.days || 30;
         var per_day = answer.per_day || 0;
         var lines = [];
@@ -738,6 +741,7 @@
                 lines.push(interpolate(gettext('Every story from %(sites)s is in Focus, since the team likes those whole sites.'), { sites: fmt.list(liked) }, true));
             }
         }
+        if (trigger == 'focus' && liked_lines) lines = lines.concat(liked_lines);
         (answer.limited_by || []).forEach(function (limit) {
             var sentence = limit_sentence(limit);
             if (sentence) lines.push(sentence);
@@ -1241,6 +1245,7 @@
         choice_sentence: choice_sentence,
         banner_line: banner_line,
         estimate_sentences: estimate_sentences,
+        join_names: join_names,
         limit_rows: limit_rows,
         limits_at_default: limits_at_default,
         limit_title: limit_title,

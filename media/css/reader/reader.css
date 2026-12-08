@@ -59593,3 +59593,138 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
         flex-basis: calc(100% - 32px);
     }
 }
+
+/* reader.css: the trainer on a team site (reader_classifier.js make_team_lines): a line under the trainer's
+ * question saying the training is the team's, with the story list's small team mark (.NB-team-badge), and while
+ * the site's nearest team rule is a Focus rule, a line saying liked training sends its notifications. The team's
+ * colors (--nb-team-*) follow each theme, so no theme file repeats these. */
+.NB-classifier-team-lines {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 10px;
+}
+
+.NB-classifier-team-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 640px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+    line-height: 16px;
+    text-align: start;
+    text-wrap: pretty;
+}
+
+.NB-classifier-team-badge.NB-team-badge {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    flex: none;
+    width: 12px;
+    height: 12px;
+    box-shadow: none;
+    vertical-align: -2px;
+}
+
+.NB-classifier-team-badge.NB-team-badge::after {
+    width: 8px;
+    height: 8px;
+}
+
+.NB-classifier-team-focus-icon.NB-team-icon {
+    width: 12px;
+    height: 12px;
+    color: var(--nb-team-accent);
+}
+
+/* reader.css: the natural language classifiers' card on a team site says whose they are and whose credits they
+ * spend, in the team line's look, at the top of the card. */
+.NB-classifier-ai-team-line {
+    display: flex;
+    margin: 0 0 10px;
+}
+
+/* reader.css: beside a liked rule whose stories a team Focus rule sends, a small bell in the team's blue; its words
+ * show on hover (bind_tooltip) and to screen readers. */
+.NB-classifier-team-focus-mark.NB-team-icon {
+    width: 12px;
+    height: 12px;
+    margin-inline: 2px 4px;
+    color: var(--nb-team-accent);
+    vertical-align: middle;
+}
+
+/* reader.css: Manage Training names who set each of the team's rules, after the rule. */
+.NB-classifier-set-by {
+    margin-inline: 6px 8px;
+    font-size: 11px;
+    color: #8B8B83;
+    white-space: nowrap;
+}
+
+.NB-dark .NB-classifier-set-by {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* reader.css: a team site's group in Manage Training says it is the team's beside its title. */
+.NB-manage-feed-team {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: 8px;
+    padding-block: 1px;
+    padding-inline: 5px 7px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-manage-classifier-item .NB-classifier-team-badge.NB-team-badge {
+    margin-inline-end: 5px;
+}
+
+/* reader.css: a team site's "All sites" scope toggle captions whose sites that reaches. */
+.NB-scope-tooltip-caption {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+/* reader.css: the same caption under "All sites" in the add row's picker (feed_folder_picker_view.js item.caption). */
+.NB-feed-folder-picker-option-text {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.NB-feed-folder-picker-option-text .NB-feed-folder-picker-option-title {
+    max-width: none;
+}
+
+.NB-feed-folder-picker-option-caption {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    color: #8B8B83;
+}
+
+.NB-dark .NB-feed-folder-picker-option-caption {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* reader.css: under an "Only Focus stories" rule's estimate, the way to the team's training of the place. */
+.NB-team-notify-training-link {
+    flex: none;
+    margin-inline-start: 4px;
+    color: var(--nb-team-accent-text);
+    font-weight: 600;
+    white-space: nowrap;
+}

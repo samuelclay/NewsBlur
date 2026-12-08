@@ -3151,11 +3151,33 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             },
             list: _.bind(this.list_names, this)
         };
-        var lines = answer ? NEWSBLUR.team_notifications.estimate_sentences(answer, estimate.trigger, fmt) : [];
-        return $.make('div', { className: 'NB-team-notify-volume' + (current ? '' : ' NB-team-notify-volume-waiting'), 'aria-live': 'polite' }, [
+        // reader_team.js: for "Only Focus stories", what the team's training likes there, and a way to change it. An
+        // answer without liked, from an older server, shows what it always has.
+        var liked_lines = answer ? NEWSBLUR.team_training.liked_sentences(answer, estimate.trigger, fmt) : [];
+        var lines = answer ? NEWSBLUR.team_notifications.estimate_sentences(answer, estimate.trigger, fmt, liked_lines) : [];
+        var training_link = answer && estimate.trigger == 'focus' && _.isArray(answer.liked) &&
+            NEWSBLUR.team_training.training_link(place, this.notify_top_title());
+        return $.make('div', { className: 'NB-team-notify-volume' + (current ? '' : ' NB-team-notify-volume-waiting'), 'aria-live': 'polite' }, _.compact([
             this.make_glyph('clock'),
-            $.make('span', { dir: 'auto' }).text(lines.length ? lines.join(' ') : gettext('Counting the stories of the last 30 days...'))
-        ]);
+            $.make('span', { dir: 'auto' }).text(lines.length ? lines.join(' ') : gettext('Counting the stories of the last 30 days...')),
+            training_link && $.make('a', { href: '#', className: 'NB-team-notify-training-link' }, gettext('Change the team\'s training'))
+        ]));
+    },
+
+    // reader_team.js: "Change the team's training" under a Focus rule's estimate: the team dialog closes and the
+    // trainer opens on the place (common/team_training.js training_link), a site's own trainer or Manage Training
+    // filtered to the folder. The estimate is asked for again whenever the team dialog opens.
+    open_place_training: function () {
+        var place = this.open_rule_place();
+        var link = place && NEWSBLUR.team_training.training_link(place, this.notify_top_title());
+        if (!link) return;
+        $.modal.close(function () {
+            if (link.feed_id) {
+                NEWSBLUR.reader.open_feed_intelligence_modal(1, link.feed_id, false);
+            } else {
+                NEWSBLUR.classifier = new NEWSBLUR.ReaderClassifierTrainer({ manage_feed: link.manage_feed, manage_scope: link.manage_scope });
+            }
+        });
     },
 
     rule_estimate_key: function (rule) {
@@ -8721,6 +8743,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-notify-site-bell', function ($button) { this.open_site_rule(parseInt($button.attr('data-feed-id'), 10)); });
         on('.NB-team-site-crumb-folder', function () { this.close_site_rule(); });
         on('.NB-team-notify-back', function () { this.back_to_notifications(); });
+        on('.NB-team-notify-training-link', function () { this.open_place_training(); });
         this.$modal.on('change', '.NB-team-notify-channel-input', function () {
             if (place()) self.toggle_rule_channel(place(), $(this).attr('data-channel'));
         });
