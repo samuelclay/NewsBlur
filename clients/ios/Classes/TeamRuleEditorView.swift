@@ -224,6 +224,14 @@ struct TeamRuleGroup: View {
                 .accessibilityAddTraits(.updatesFrequently)
                 .accessibilityIdentifier("team-rule-estimate")
             }
+            // TeamRuleEditorView.swift: a site's "Only Focus stories" offers its trainer (TeamTraining.swift trainingLink).
+            if let feedId = TeamTraining.trainingLink(place: place, shownTrigger: shown.trigger, estimate: rules.estimates[place.key]) {
+                TeamButton(title: NBLocalization.text("Change the team's training"), style: .plain) {
+                    TeamTrainingLink.openSiteTrainer(feedId)
+                }
+                .padding(.leading, 19)
+                .accessibilityIdentifier("team-rule-training-link")
+            }
         }
         .task(id: place.key + shown.estimateKey) { rules.wantEstimate(place) }
     }

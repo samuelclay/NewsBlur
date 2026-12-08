@@ -147,6 +147,10 @@ struct TeamNotifyEstimate: Equatable {
     let liked: [String]
     let likedCount: Int
     let sites: [String]
+    /// The team's liked rules that put the place's stories in Focus (TeamTraining.swift likedSentences), sent with an
+    /// "Only Focus stories" answer only: nil from an older server and for every other trigger.
+    let likedRules: [TeamLikedRule]?
+    let likedRuleCount: Int
 
     init?(json: Any?) {
         guard let answer = json as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1,
@@ -166,6 +170,8 @@ struct TeamNotifyEstimate: Equatable {
         liked = titles("liked_sites")
         likedCount = TeamReadStatus.intValue(answer["liked_site_count"]) ?? 0
         sites = titles("sites")
+        likedRules = (answer["liked"] as? [Any]).map { $0.compactMap(TeamLikedRule.init(json:)) }
+        likedRuleCount = TeamReadStatus.intValue(answer["liked_rule_count"]) ?? 0
     }
 }
 
@@ -419,6 +425,8 @@ extension TeamNotifyRules {
                                     TeamReadStatus.listNames(liked)))
             }
         }
+        // TeamRuleEditor.swift: what the team's training likes there comes before the limits, as on the web.
+        lines += TeamTraining.likedSentences(answer, trigger: trigger)
         lines += answer.limitedBy.compactMap(limitSentence)
         return lines
     }

@@ -3746,6 +3746,22 @@
 			<string>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</string>
 		</dict>
 	</dict>
+	<key>Liked here: %2$@, and %1$@ more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_training_liked_more@</string>
+		<key>team_training_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Liked here: %2$@, and one more.</string>
+			<key>other</key>
+			<string>Liked here: %2$@, and %1$@ more.</string>
+		</dict>
+	</dict>
 	<key>The team's limit of %@ stories from a site each time it's checked keeps it down.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -688,7 +688,8 @@ import Foundation
     /// "editor-read-only" reads the Folders listing as a member of a team whose members don't edit folders;
     /// "editor-channels" lists four team channels, one paused, with Courts posting to two and Port and Shipping only
     /// to one; "editor-channels-none" lists no channel; "editor-channels-refused" refuses every change of a rule's
-    /// channels with the server's words.
+    /// channels with the server's words; "editor-liked" lays liked rules on every "Only Focus stories" estimate
+    /// and lists a site's rule made in the editor (editorRules).
     private func editorGet(_ trimmed: String, _ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
         if trimmed == "/team/channels", let list = channelList() { return answer(done, list) }
         server.get(path, parameters) { [weak self] response in
@@ -699,7 +700,16 @@ import Foundation
                 if self.state == "editor-two-folders" { answer = self.editorTwoFolders(answer) }
                 if self.state == "editor-read-only" { answer["can_edit"] = false }
             } else if trimmed == "/team/notifications" {
-                answer["rules"] = (answer["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
+                answer["rules"] = self.editorRules(answer["rules"] as? [[String: Any]] ?? [])
+            } else if trimmed == "/team/notifications/estimate", self.state == "editor-liked", parameters["trigger"] == "focus" {
+                // TeamNotificationsFixtures.swift: "editor-liked" names five of the team's eight liked rules, one of
+                // each kind of words (TeamTraining.swift likedSentences).
+                answer["liked"] = [["kind": "prompt", "value": "zoning decisions", "is_regex": false],
+                                   ["kind": "tag", "value": "zoning", "is_regex": false],
+                                   ["kind": "author", "value": "Ana Ruiz", "is_regex": false],
+                                   ["kind": "title", "value": "port expansion", "is_regex": false],
+                                   ["kind": "title", "value": "^Budget", "is_regex": true]]
+                answer["liked_rule_count"] = 8
             } else if trimmed == "/team/notifications/checkup", self.state == "editor-reach" {
                 // TeamNotificationsFixtures.swift: Courts' rule id is the server's, read from its listing.
                 return self.server.get("/team/notifications", parameters) { listing in
@@ -739,6 +749,29 @@ import Foundation
     private func editorKey(_ place: [String: Any]?) -> String {
         if let feedId = TeamReadStatus.intValue(place?["feed_id"]) { return "site:\(feedId)" }
         return "folder:\(TeamReadStatus.intValue(place?["folder_id"]) ?? 0)"
+    }
+
+    /// The server's rules with this fixture's changes laid on them. In "editor-liked" a site's rule made in the editor
+    /// is listed too, made from Courts' rule, so the site's own "Only Focus stories" estimate and its link to the
+    /// trainer can be seen without saving a rule.
+    private func editorRules(_ rules: [[String: Any]]) -> [[String: Any]] {
+        var listed = rules.map(editorRule)
+        guard state == "editor-liked",
+              let courts = rules.first(where: { (($0["place"] as? [String: Any])?["folder_path"] as? [String]) == ["Courts"] }) else {
+            return listed
+        }
+        let keys = Set(rules.map { editorKey($0["place"] as? [String: Any]) })
+        for (key, change) in editorChanges where key.hasPrefix("site:") && !keys.contains(key) {
+            guard let feedId = Int(key.dropFirst("site:".count)) else { continue }
+            var rule = courts
+            rule["rule_id"] = 900_000 + feedId
+            let title = NewsBlurAppDelegate.shared?.getFeed(String(feedId))?["feed_title"] as? String ?? ""
+            rule["place"] = ["kind": "site", "feed_id": feedId, "feed_title": title,
+                             "folder_ids": [(courts["place"] as? [String: Any])?["folder_id"] ?? NSNull()]]
+            for (name, value) in change { rule[name] = value }
+            listed.append(rule)
+        }
+        return listed
     }
 
     private func editorRule(_ rule: [String: Any]) -> [String: Any] {
@@ -824,7 +857,7 @@ import Foundation
         editorChanges[key] = change
         server.get("/team/notifications", ["team_id": parameters["team_id"] ?? ""]) { [weak self] response in
             guard let self, var listing = response as? [String: Any] else { return done(nil) }
-            listing["rules"] = (listing["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
+            listing["rules"] = self.editorRules(listing["rules"] as? [[String: Any]] ?? [])
             done(listing)
         }
     }

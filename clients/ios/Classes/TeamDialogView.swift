@@ -1660,6 +1660,13 @@ struct TeamSeatsMeter: View {
         model.reload()
     }
 
+    /// Closes the dialog if it is open, then runs then (TeamTraining.swift's "Change the team's training" opens a site's
+    /// trainer once the dialog is gone).
+    static func close(then: @escaping () -> Void) {
+        guard let current, current.presentingViewController != nil else { return then() }
+        current.dismiss(animated: true, completion: then)
+    }
+
     /// The dialog's sheet, following the feed list while it is open. Nothing holds the sheet but whoever presents it:
     /// its Close reaches it weakly, so once it is dismissed the sheet and its model go, and the model's observer with them.
     static func makeDialog(model: TeamDialogModel, account: String?) -> TeamSheetHost<TeamDialogView> {
