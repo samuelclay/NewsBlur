@@ -70,6 +70,15 @@ object TeamActivityText {
             val items: List<Arg>,
             val bold: Boolean = true,
         ) : Arg
+
+        /**
+         * A whole sentence of the app's own said as one value of another, such as "#courts-alerts (Courts, Transit)" in
+         * a list of a Slack workspace's channels (TeamChannelSlack.kt).
+         */
+        data class Said(
+            val sentence: Sentence,
+            val bold: Boolean = false,
+        ) : Arg
     }
 
     /**

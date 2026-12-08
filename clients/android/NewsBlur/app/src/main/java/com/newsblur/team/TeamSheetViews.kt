@@ -561,6 +561,7 @@ class TeamSheetViews(
                     is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural)) to false
                     is TeamActivityText.Arg.Day -> monthDay(arg.millis) to arg.bold
                     is TeamActivityText.Arg.Joined -> names(arg.items.map(::plain)) to arg.bold
+                    is TeamActivityText.Arg.Said -> sentence(arg.sentence).toString() to arg.bold
                 }
             }
         val markers = values.indices.map { "\u0001$it\u0002" }
@@ -589,6 +590,7 @@ class TeamSheetViews(
             is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural))
             is TeamActivityText.Arg.Day -> monthDay(arg.millis)
             is TeamActivityText.Arg.Joined -> names(arg.items.map(::plain))
+            is TeamActivityText.Arg.Said -> sentence(arg.sentence).toString()
         }
 
     /** A string resource with its arguments, each set in bold where named so. */

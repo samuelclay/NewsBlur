@@ -774,12 +774,4 @@ class Test_TeamNotifications {
         val twoHidden = all.shown[0].copy(rules = listOf(TeamChannelRuleLink(1, null), TeamChannelRuleLink(2, null)))
         assertEquals("Posts from 2 places you don't get.", say(TeamChannelRules.placesSentence(twoHidden, words)))
     }
-
-    @Test
-    fun test_the_way_to_the_web_is_the_teams_notifications_tab_on_the_apps_own_site() {
-        assertEquals("https://www.newsblur.com/?next=team&team_tab=notifications", TeamChannelRules.webAddress("https://www.newsblur.com"))
-        assertEquals("https://10.0.2.2:8586/?next=team&team_tab=notifications", TeamChannelRules.webAddress("https://10.0.2.2:8586/"))
-        assertNull(TeamChannelRules.webAddress(""))
-        assertNull(TeamChannelRules.webAddress("ftp://files.example.com"))
-    }
 }

@@ -296,8 +296,8 @@ class TeamRuleEditorViews(
 
     /**
      * "Also post to": a chip for each of the team's channels, on where the rule posts, "Paused" on a paused one; one
-     * line when the team has none, which are added on the web; no row while the server gives no channel list and the
-     * rule names none (TeamChannelRules.postRow).
+     * line when the team has none; "Add a channel", which opens the Channels group's, while the list says channels can be
+     * added; no row while the server gives no channel list and the rule names none (TeamChannelRules.postRow).
      */
     private fun renderPost(
         group: LinearLayout,
@@ -318,6 +318,9 @@ class TeamRuleEditorViews(
                     }
                 }
             views.chips(row, items, activity.dark)
+        }
+        if (notify.channels?.canChange == true) {
+            row.addView(views.action(string(R.string.team_channels_add), null, true) { activity.openAddChannel() })
         }
         refusal(row, place, "post")
     }

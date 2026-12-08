@@ -96,5 +96,6 @@ object TeamStringsXml {
             // TeamStringsXml.kt: a month and its day as English writes them, in the zone the test runs in.
             is TeamActivityText.Arg.Day -> java.text.SimpleDateFormat("MMMM d", Locale.US).format(java.util.Date(arg.millis))
             is TeamActivityText.Arg.Joined -> names(arg.items.map(::value))
+            is TeamActivityText.Arg.Said -> sentence(arg.sentence)
         }
 }

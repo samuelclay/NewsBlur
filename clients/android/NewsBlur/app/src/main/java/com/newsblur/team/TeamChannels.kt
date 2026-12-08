@@ -6,17 +6,16 @@ import com.newsblur.team.TeamActivityText.Arg
 import com.newsblur.team.TeamActivityText.Sentence
 import com.newsblur.team.TeamNotifyRules.Tone
 import com.newsblur.team.TeamRequests.Request
-import java.net.URI
-import java.net.URISyntaxException
 
 /**
  * TeamChannels.kt: a team's channels (a webhook, or a Slack channel of a Slack workspace the team connected) as the
- * team dialog's Notifications tab shows them, read only, and what a rule's "Also post to" sends: the web's rules
+ * team dialog's Notifications tab shows them, and what a rule's "Also post to" sends: the web's rules
  * (media/js/newsblur/common/team_channels.js) and iOS's (clients/ios/Classes/TeamChannels.swift) without any drawing.
  * The list is GET /team/channels (contract section 10), read with the tab (TeamNotifySource.kt); a server with no
  * channel key answers channels_unavailable, and then, as for a 404, any refusal or no answer, the tab draws no Channels
- * group. Connecting, testing, renaming and removing a channel are done on the web, which the group links to. Nothing
- * here reads a webhook's address or its hint, a signing secret or a Slack token. The group is TeamChannelViews.kt.
+ * group. Connecting, testing, renaming and removing a channel are TeamChannelActions.kt's, and Slack is
+ * TeamChannelSlack.kt's. Nothing here reads a webhook's address or its hint, a signing secret or a Slack token. The
+ * group is TeamChannelViews.kt.
  */
 
 /** The last post of any kind to a channel: a story, a test, or the line a Slack channel is posted once it is picked. */
@@ -27,10 +26,14 @@ data class TeamChannelPost(
     @SerializedName("date") val date: String? = null,
 )
 
-/** A rule posting to a channel: its place, or null for a place the reader doesn't get. */
+/**
+ * A rule posting to a channel: its place, or null for a place the reader doesn't get. goesWithChannel: the rule sends
+ * to no teammate and posts to no other channel, so removing this channel deletes it.
+ */
 data class TeamChannelRuleLink(
     @SerializedName("rule_id") val ruleId: Long? = null,
     @SerializedName("place") val place: NotifyPlace? = null,
+    @SerializedName("goes_with_channel") val goesWithChannel: Boolean = false,
 )
 
 /** One of the team's channels in GET /team/channels. */
@@ -78,9 +81,13 @@ data class TeamChannelList(
     // TeamChannels.kt: false while the team's plan has ended.
     @SerializedName("can_change") val canChange: Boolean = true,
     @SerializedName("workspaces") val workspaces: List<TeamChannelWorkspace>? = null,
+    // TeamChannels.kt: false while the server lacks the NewsBlur Slack app's values, or an older server says nothing.
+    @SerializedName("slack_available") val slackAvailable: Boolean = false,
 ) {
     /** The channels drawn, each with an id. */
     val shown: List<TeamChannel> get() = channels.orEmpty().filter { it.channelId > 0 }
+
+    fun channel(channelId: Long): TeamChannel? = shown.firstOrNull { it.channelId == channelId }
 
     val shownWorkspaces: List<TeamChannelWorkspace> get() = workspaces.orEmpty().filter { it.workspaceId > 0 }
 
@@ -372,29 +379,6 @@ object TeamChannelRules {
     /** The line where the list has no channel: the web's own, or for a team whose plan has ended, a plain one. */
     fun emptyLine(list: TeamChannelList): Int = if (list.canChange) R.string.team_channels_empty else R.string.team_channels_empty_ended
 
-    // ===========
-    // = The web =
-    // ===========
-
-    /**
-     * Where channels are connected and managed: the team dialog's Notifications tab on the site the app is signed in to
-     * (base, APIConstants.buildUrl's origin), or null when the app has no such site.
-     */
-    fun webAddress(base: String?): String? {
-        val origin = base?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() } ?: return null
-        val uri =
-            try {
-                URI(origin)
-            } catch (_: URISyntaxException) {
-                return null
-            }
-        val scheme = uri.scheme?.lowercase()
-        val host = uri.host?.takeIf { it.isNotEmpty() }
-        if ((scheme != "https" && scheme != "http") || host == null) return null
-        val port = if (uri.port > 0) ":${uri.port}" else ""
-        return "$scheme://$host$port/?next=team&team_tab=notifications"
-    }
-
     // =========================
     // = A rule's Also post to =
     // =========================
@@ -423,7 +407,7 @@ object TeamChannelRules {
 
     /**
      * What "Also post to" draws: null for no row, while the server has no channels to give and the rule names none;
-     * else its chips, none for the line saying channels are added on the web.
+     * else its chips, none for the line saying no channel is connected yet.
      */
     fun postRow(
         channelIds: List<Long>,

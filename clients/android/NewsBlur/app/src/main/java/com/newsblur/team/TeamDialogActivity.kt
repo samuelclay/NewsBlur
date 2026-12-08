@@ -1,10 +1,15 @@
 package com.newsblur.team
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.EditText
@@ -16,6 +21,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -32,6 +39,7 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
+import com.newsblur.util.UsageBilling
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -177,6 +185,93 @@ class TeamDialogActivity : NbActivity() {
 
     internal val ruleViews by lazy { TeamRuleEditorViews(this) }
 
+    // TeamDialogActivity.kt: the Channels group's changes, sheets and Slack installs (TeamChannelsSource.kt), made the
+    // first time the group is drawn, so a dialog that never shows channels makes none and sends nothing for them.
+    private var channelsMade: TeamChannelsSource? = null
+
+    internal val channels: TeamChannelsSource
+        get() = channelsMade ?: makeChannels().also { channelsMade = it }
+
+    // TeamDialogActivity.kt: the open form's signing secret and the Add to Slack under way, kept in memory through a
+    // turn of the device (TeamChannelsSource.kt TeamChannelsKept), never in this dialog's saved state.
+    private val kept by lazy { ViewModelProvider(this)[TeamChannelsKept::class.java].memory }
+
+    private fun makeChannels() =
+        TeamChannelsSource(
+            lifecycleScope,
+            object : TeamChannelsSource.Host {
+                override fun teamId(): Long? = team?.id
+
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = this@TeamDialogActivity.send(request)
+
+                override fun refusal(answer: TeamApi.Answer): String =
+                    answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
+
+                override fun changed() = render()
+
+                override fun showStatus(text: Int?) = showPill(text?.let(::getString))
+
+                override fun now(): Long = System.currentTimeMillis()
+
+                override fun tabShowing(): Boolean = tab == Tab.NOTIFICATIONS
+
+                override fun folders(): TeamFolderListing? = pane.listing
+
+                override fun readFolders() = pane.loadFolders()
+
+                override fun copySecret(secret: String) = copySigningSecret(secret)
+
+                override fun takeFeedNotifications(map: JsonObject) = layFeedNotifications(map)
+
+                override fun rulesChanged() = TeamNotifySummary.forget()
+
+                override fun platform(): String = UsageBilling.platform()
+
+                override fun randomBytes(count: Int): ByteArray? = TeamSlackRules.secureRandom(count)
+
+                override fun openBrowser(url: String): Boolean = openSlackTab(url)
+            },
+            notify,
+            ruleEditor,
+            kept,
+        )
+
+    // TeamDialogActivity.kt: a signing secret goes to the clipboard marked sensitive, so the system's clipboard preview
+    // doesn't show it (Android 13 and later).
+    private fun copySigningSecret(secret: String) {
+        val clip = ClipData.newPlainText(getString(R.string.team_channels_secret_label), secret)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        }
+        (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
+    }
+
+    // TeamDialogActivity.kt: Slack's screen opens in a Custom Tab, as the AI credits checkout does
+    // (activity/AiCreditsActivity.kt); its return comes back through TeamSlackReturnActivity.kt.
+    private fun openSlackTab(url: String): Boolean =
+        try {
+            CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, Uri.parse(url))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+
+    // TeamDialogActivity.kt: what the browser tab came back with on <socialCallbackScheme>://team-slack.
+    private fun slackReturn(data: Uri): TeamSlackRules.Return? {
+        val params = data.queryParameterNames.flatMap { name -> data.getQueryParameters(name).map { name to it } }
+        return TeamSlackRules.slackReturn(data.scheme, data.host, params, UsageBilling.callbackScheme())
+    }
+
+    /** Slack's browser tab came back (TeamSlackReturnActivity.kt): the Notifications tab, and the install goes on. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val data = intent.data?.takeIf { it.host == TeamSlackRules.CALLBACK_HOST } ?: return
+        if (tab != Tab.NOTIFICATIONS) selectTab(Tab.NOTIFICATIONS, read = false)
+        channels.slackReturned(slackReturn(data))
+        render()
+    }
+
     // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
     private val bill = TeamBillingRules.OncePerPayload { team -> TeamBillingRules.bill(team, billingWords()) }
 
@@ -190,6 +285,10 @@ class TeamDialogActivity : NbActivity() {
         binding.refresh.setBackgroundColor(views.colors.screenBackground)
         binding.refresh.setOnRefreshListener { load(showTab = true) }
         tab = intent.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.MEMBERS
+        // TeamDialogActivity.kt: a Slack return that found no dialog open opens one on the Notifications tab, where
+        // no install of this dialog's waits for it, so nothing is finished and the group says Slack wasn't connected.
+        val slackData = intent.data?.takeIf { savedInstanceState == null && it.host == TeamSlackRules.CALLBACK_HOST }
+        if (slackData != null) tab = Tab.NOTIFICATIONS
         savedInstanceState?.getString(STATE_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
         pane.restoreIconChooser(savedInstanceState)
         // TeamDialogActivity.kt: a folder's settings asked for from the feed list's menus or a banner open in place,
@@ -218,6 +317,7 @@ class TeamDialogActivity : NbActivity() {
         listOf(R.id.toolbar_arrow, R.id.toolbar_text, R.id.toolbar_icon).forEach { id ->
             findViewById<View>(id)?.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         }
+        slackData?.let { channels.slackReturned(slackReturn(it)) }
         render()
     }
 
@@ -229,6 +329,7 @@ class TeamDialogActivity : NbActivity() {
             render()
             return
         }
+        if (tab == Tab.NOTIFICATIONS && channelsMade?.stepBack() == true) return
         if (tab == Tab.NOTIFICATIONS && notify.stepBack()) return
         if (!pane.stepBack(tab)) finish()
     }
@@ -244,6 +345,9 @@ class TeamDialogActivity : NbActivity() {
     override fun onResume() {
         super.onResume()
         pane.dialogResumed()
+        // TeamDialogActivity.kt: back from Slack's browser tab with no return (TeamChannelsSource.resumed), the install
+        // kept through the screen being made again.
+        if (channelsMade != null || kept.slackInstall != null) channels.resumed()
         load(showTab = true)
     }
 
@@ -307,7 +411,10 @@ class TeamDialogActivity : NbActivity() {
         // TeamDialogActivity.kt: the Notifications tab drops what it read for the team or role before, and closes its
         // test sheet, as the Folders and Coverage tabs do.
         val notifyReset = notify.teamRead(loaded.id, loaded.role)
-        if (notifyReset) ruleEditor.teamChanged()
+        if (notifyReset) {
+            ruleEditor.teamChanged()
+            channelsMade?.teamChanged()
+        }
         val reader = pane.teamLoaded(loaded) || notifyReset
         if (reader) {
             confirming = null
@@ -319,7 +426,10 @@ class TeamDialogActivity : NbActivity() {
     /** A tab shown: Folders and Coverage read what they need (TeamFoldersPane.kt), and Notifications reads its listing and checkup. */
     private fun tabShown(shown: Tab) {
         pane.tabShown(shown)
-        if (shown == Tab.NOTIFICATIONS) notify.load()
+        if (shown == Tab.NOTIFICATIONS) {
+            notify.load()
+            channelsMade?.tabShown()
+        }
     }
 
     /**
@@ -377,6 +487,9 @@ class TeamDialogActivity : NbActivity() {
         chosen: Tab,
         read: Boolean,
     ) {
+        // TeamDialogActivity.kt: leaving the Notifications tab closes the Channels group's sheet, with any secret it
+        // showed, and stops reading the list again for a test post (TeamChannelsSource.tabLeft).
+        if (tab == Tab.NOTIFICATIONS && chosen != Tab.NOTIFICATIONS) channelsMade?.tabLeft()
         tab = chosen
         closeQuestions()
         if (read) {
@@ -402,6 +515,12 @@ class TeamDialogActivity : NbActivity() {
 
     /** A rule's row in the Notifications tab opens its place's editor in the Folders tab. */
     internal fun openRule(rule: NotifyRule) = pane.openRule(rule)
+
+    /** "Add a channel" from a rule's "Also post to": the Notifications tab with the Channels group's "Add a channel" open. */
+    internal fun openAddChannel() {
+        selectTab(Tab.NOTIFICATIONS, read = true)
+        channels.openAdd()
+    }
 
     /** The Folders tab's list, from the Notifications tab's line for a team with no rules. */
     internal fun chooseFolder() = selectTab(Tab.FOLDERS, read = true)
@@ -1507,6 +1626,21 @@ class TeamDialogActivity : NbActivity() {
         private const val EXTRA_TEST_ME = "team_test_me"
         private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
+
+        /**
+         * Hands Slack's return on <socialCallbackScheme>://team-slack (TeamSlackReturnActivity.kt) to the team dialog
+         * open in this task, closing the browser tab above it; with none open, a new one on the Notifications tab.
+         */
+        fun slackReturned(
+            context: Context,
+            data: Uri?,
+        ) {
+            val intent =
+                Intent(context, TeamDialogActivity::class.java)
+                    .setData(data)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            context.startActivity(intent)
+        }
 
         /** Opens the team dialog on a tab. */
         @JvmStatic

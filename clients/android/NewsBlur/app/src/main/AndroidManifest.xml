@@ -842,6 +842,22 @@
 
         <activity android:name=".activity.SubscriptionActivity" />
         <activity android:name=".team.TeamDialogActivity" />
+        <!-- AndroidManifest.xml: Slack's browser tab returns to <socialCallbackScheme>://team-slack (team/TeamSlackReturnActivity.kt),
+             and singleTask puts it in the app's task over the Custom Tab, which it closes by handing the return to the
+             open team dialog. -->
+        <activity
+            android:name=".team.TeamSlackReturnActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${socialCallbackScheme}" android:host="team-slack" />
+            </intent-filter>
+        </activity>
         <!-- AndroidManifest.xml: "What relevance has learned" (relevance/RelevanceLearnedActivity.kt). -->
         <activity android:name=".relevance.RelevanceLearnedActivity" />
         <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), opened by the app itself once it

@@ -4100,16 +4100,131 @@ people together to talk about the world.</string>
     <string name="team_channels_empty">No channels yet. Connect a webhook or a Slack channel, and a folder\'s team notifications can post their stories there.</string>
     <string name="team_channels_empty_ended">No channels.</string>
     <string name="team_channels_plan_ended">The team\'s plan has ended, so channels can only be removed until it is renewed.</string>
-    <string name="team_channels_on_web">Channels are connected, tested and removed on the web, where anyone on the team can manage them.</string>
-    <string name="team_channels_manage_on_web">Manage channels on the web</string>
     <string name="team_channels_private">Private</string>
     <string name="team_channels_kind_slack">Slack</string>
     <string name="team_channels_kind_webhook">Webhook</string>
+    <!-- Managing the team's channels (team/TeamChannelActions.kt, TeamChannelSlack.kt, TeamChannelsSource.kt). -->
+    <string name="team_channels_anyone">Anyone on the team can connect, test, rename and remove channels, and disconnect Slack. Each change shows who made it.</string>
+    <string name="team_channels_add">Add a channel</string>
+    <string name="team_channels_action_test">Send a test post</string>
+    <string name="team_channels_action_rename">Rename</string>
+    <string name="team_channels_action_reconnect">Reconnect</string>
+    <string name="team_channels_action_roll">Roll the secret</string>
+    <string name="team_channels_action_folders">Choose folders</string>
+    <string name="team_channels_action_preview">See how a post looks</string>
+    <string name="team_channels_action_reconnect_slack">Reconnect Slack</string>
+    <string name="team_channels_test_sending">Sending a test post...</string>
+    <!-- %1$s is a time today, or a day. -->
+    <string name="team_channels_test_sent_today">Test post sent today at %1$s.</string>
+    <string name="team_channels_test_sent_on">Test post sent on %1$s.</string>
+    <string name="team_channels_test_sent">Test post sent.</string>
+    <string name="team_channels_test_slack_took">It showed up in Slack.</string>
+    <string name="team_channels_test_waited">The test post hasn\'t shown up yet. What came of it shows here the next time the list is read.</string>
+    <string name="team_channels_new_address">New address (https)</string>
+    <string name="team_channels_new_address_hint">Posts go to the new address from now on, and its failures are cleared. Its signing secret stays.</string>
+    <!-- %1$s is a channel's name. -->
+    <string name="team_channels_remove_question">Remove %1$s?</string>
+    <string name="team_channels_remove_button">Remove %1$s</string>
+    <!-- %1$s is how many places, %2$s their names joined as a list. -->
+    <plurals name="team_channels_remove_places">
+        <item quantity="one">%2$s posts its stories there, and stops.</item>
+        <item quantity="other">%2$s post their stories there, and stop.</item>
+    </plurals>
+    <string name="team_channels_remove_no_folder">No folder posts there.</string>
+    <!-- %1$s is how many rules, %2$s their places joined as a list, %3$s the channel's name. -->
+    <plurals name="team_channels_remove_going">
+        <item quantity="one">%2$s\'s rule only posted to %3$s, so it goes too.</item>
+        <item quantity="other">The rules of %2$s only posted to %3$s, so they go too.</item>
+    </plurals>
+    <string name="team_channels_remove_again">Anyone on the team can add the channel again.</string>
+    <string name="team_channels_roll_question">Make a new signing secret for %1$s?</string>
+    <string name="team_channels_roll_detail">The old secret stops working at once, so give your server the new one.</string>
+    <string name="team_channels_roll_button">Make a new secret</string>
+    <string name="team_channels_connecting">Connecting...</string>
+    <string name="team_channels_connected_pill">Connected</string>
+    <string name="team_channels_sending">Sending...</string>
+    <string name="team_channels_test_sent_pill">Test post sent</string>
+    <string name="team_channels_removing">Removing...</string>
+    <string name="team_channels_secret_made">New secret made</string>
+    <string name="team_channels_back_on">Posts are back on</string>
+    <string name="team_channels_secret_copied">Secret copied</string>
+    <string name="team_channels_disconnecting">Disconnecting...</string>
+    <string name="team_channels_disconnected">Disconnected</string>
+    <string name="team_channels_slack_blurb">Any public channel, or a private one you invite NewsBlur to. You pick the workspace in Slack, then the channel here.</string>
+    <string name="team_channels_add_to_slack">Add to Slack</string>
+    <string name="team_channels_slack_admin">Your Slack admin may need to approve NewsBlur first.</string>
+    <string name="team_channels_webhook_blurb">Any https address. NewsBlur posts JSON for each story, signed so your server can check it came from NewsBlur.</string>
+    <string name="team_channels_add_webhook">Add a webhook</string>
+    <string name="team_channels_name">Name</string>
+    <string name="team_channels_address">Address (https)</string>
+    <string name="team_channels_webhook_hint">NewsBlur posts JSON for each story to it, signed so your server can check it came from NewsBlur. It never follows a redirect.</string>
+    <string name="team_channels_create">Create</string>
+    <string name="team_channels_creating">Creating...</string>
+    <!-- %1$s is a webhook's name. -->
+    <string name="team_channels_secret_ready">%1$s is ready</string>
+    <string name="team_channels_secret_rolled_title">%1$s has a new signing secret</string>
+    <string name="team_channels_secret_once">Your signing secret. Copy it now: NewsBlur won\'t show it again.</string>
+    <string name="team_channels_secret_rolled_once">Your new signing secret. Copy it now: NewsBlur won\'t show it again. The old secret stopped working.</string>
+    <string name="team_channels_secret_how">Your server checks the webhook-signature header of each post with it, as any Standard Webhooks library does.</string>
+    <string name="team_channels_secret_label">Signing secret</string>
+    <!-- %1$s is a channel's name. -->
+    <string name="team_channels_folders_title">Which folders post to %1$s?</string>
+    <string name="team_channels_folder_off">Team notifications are off for this folder, so it posts nowhere.</string>
+    <string name="team_channels_folders_hint">Each choice saves at once. A folder with no team notifications gets a rule that only posts here: every new story, sent to no teammate.</string>
+    <string name="team_channels_gone">That channel wasn\'t found.</string>
+    <!-- %1$s is a Slack workspace's name in Slack. -->
+    <string name="team_channels_picker_title">Pick a channel in %1$s Slack</string>
+    <string name="team_channels_picker_search">Search channels</string>
+    <string name="team_channels_picker_more">Slack has more channels than NewsBlur reads at once, so some aren\'t listed. Search the list by name.</string>
+    <string name="team_channels_picker_reading">Reading the list...</string>
+    <string name="team_channels_picker_none">Slack lists no channel NewsBlur can post to yet.</string>
+    <string name="team_channels_picker_no_match">No channel matches that.</string>
+    <string name="team_channels_picker_private">Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list.</string>
+    <string name="team_channels_picker_refresh">Refresh the list</string>
+    <string name="team_channels_picker_added">Added</string>
+    <plurals name="team_channels_picker_members">
+        <item quantity="one">%1$s member</item>
+        <item quantity="other">%1$s members</item>
+    </plurals>
+    <string name="team_channels_workspace_gone">That Slack workspace wasn\'t found.</string>
+    <string name="team_channels_preview_title">How a post looks in Slack</string>
+    <string name="team_channels_preview_story">A story\'s title</string>
+    <string name="team_channels_preview_text">The first 200 characters of the story\'s text show here, beside its picture.</string>
+    <string name="team_channels_preview_site">Its site</string>
+    <!-- %1$s is why the team's training put a story in Focus, such as "a phrase the team liked in its title". -->
+    <string name="team_channels_preview_focus">In Focus for the team: %1$s</string>
+    <string name="team_channels_preview_focus_why">a phrase the team liked in its title</string>
+    <string name="team_channels_preview_open">Open in NewsBlur</string>
+    <string name="team_channels_preview_focus_note">A story in Focus says why the team\'s training put it there: a liked title phrase, author, tag or site.</string>
+    <string name="team_channels_preview_note">One post for each story when its rule sends them as they come, otherwise one summary post a window. The title opens the story on its site, and the button opens it in NewsBlur.</string>
+    <string name="team_channels_add_slack_channel">Add a Slack channel</string>
+    <string name="team_channels_disconnect">Disconnect</string>
+    <!-- %1$s is a Slack workspace's name in Slack. -->
+    <string name="team_channels_disconnect_question">Disconnect the %1$s Slack?</string>
+    <!-- %1$s is how many channels, %2$s each channel with the places posting there, joined as a list. -->
+    <plurals name="team_channels_disconnect_channels">
+        <item quantity="one">Its %1$s channel stops getting posts: %2$s.</item>
+        <item quantity="other">Its %1$s channels stop getting posts: %2$s.</item>
+    </plurals>
+    <!-- %1$s is a channel's name, %2$s the places posting there, joined as a list. -->
+    <string name="team_channels_channel_places">%1$s (%2$s)</string>
+    <!-- %1$s is how many rules, %2$s their places joined as a list. -->
+    <plurals name="team_channels_disconnect_going">
+        <item quantity="one">%2$s\'s rule only posted to Slack, so it goes too.</item>
+        <item quantity="other">The rules of %2$s only posted to Slack, so they go too.</item>
+    </plurals>
+    <string name="team_channels_disconnect_none">None of its channels get posts now.</string>
+    <string name="team_channels_disconnect_again">Anyone on the team can add it again.</string>
+    <string name="team_channels_slack_closed">Slack wasn\'t connected.</string>
+    <string name="team_channels_slack_cancelled">Slack wasn\'t connected. You pressed Cancel in Slack.</string>
+    <string name="team_channels_slack_error">Slack didn\'t connect: Slack didn\'t answer. Try again.</string>
+    <string name="team_channels_slack_unavailable">Slack isn\'t available right now.</string>
+    <string name="team_channels_slack_unknown">Slack didn\'t connect. Try again.</string>
     <!-- A rule's Also post to in the rule editor, and where a rule posts in its sentences. -->
     <string name="team_rule_post">Also post to</string>
     <string name="team_rule_post_hint">A story is posted once to each channel, however many teammates get it. Posts follow How often.</string>
     <string name="team_rule_post_paused">Paused</string>
-    <string name="team_rule_post_none">No channel is connected yet. Channels are added on the web, in the team\'s Notifications tab.</string>
+    <string name="team_rule_post_none">No channel is connected yet.</string>
     <string name="team_rule_channels_only">No teammate gets them. They only post to the channels chosen below.</string>
     <!-- %1$s is how many channels, %2$s their names joined as a list. -->
     <plurals name="team_notify_rule_posted_only">

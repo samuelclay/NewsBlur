@@ -17,7 +17,7 @@ import java.util.TimeZone
  * TeamNotifyViews.kt: draws the team dialog's Notifications tab (TeamDialogActivity.kt) from what TeamNotifySource.kt
  * holds, in the words and colours TeamNotifyRules.kt decides: the test sheet when it is open, the callout, the checkup
  * by folder or by channel with what a teammate's line opens, the legend, the rules (read only), the team's channels
- * (TeamChannelViews.kt, read only) and the limits. On a
+ * (TeamChannelViews.kt, with their actions) and the limits. On a
  * phone the checkup by folder is a card for each rule with a line for each teammate, and by channel a card for each
  * teammate with a line for each channel, where the web draws a grid: the same lists Coverage draws on a phone
  * (TeamCoverageViews.kt). Colours are the theme's (design/AiClassifierPalette.kt), so every theme gets its own.

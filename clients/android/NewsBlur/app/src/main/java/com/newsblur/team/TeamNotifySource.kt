@@ -63,6 +63,16 @@ class TeamNotifySource(
     var channels: TeamChannelList? = null
         private set
 
+    // TeamNotifySource.kt: every channel change answers with the whole list (TeamChannelActions.kt), so a list read sent
+    // before a change, or while one is out, would draw the list from before it: such a read is dropped.
+    var channelChanges = 0
+        private set
+    var channelsOut = 0
+        private set
+
+    /** A list was drawn (a read's or a change's), so a test post on its way may have shown (TeamChannelsSource). */
+    var channelsTaken: (() -> Unit)? = null
+
     private var team: Pair<Long, String>? = null
     private var readJob: Job? = null
     private var channelJob: Job? = null
@@ -174,6 +184,7 @@ class TeamNotifySource(
         listing = null
         checkup = null
         channels = null
+        channelsOut = 0
         error = null
         loading = false
         readAt = null
@@ -233,12 +244,33 @@ class TeamNotifySource(
     // answers, or if it never does. Each answer stands as the server gave it: anything but the list draws no group.
     private fun readChannels(teamId: Long) {
         channelJob?.cancel()
+        val changesBefore = channelChanges
         channelJob =
             scope.launch {
                 val answer = host.send(TeamChannelRules.listRequest(teamId))
+                if (channelChanges != changesBefore || channelsOut > 0) return@launch
                 channels = TeamChannelList.from(answer)
+                channels?.let { channelsTaken?.invoke() }
                 host.changed()
             }
+    }
+
+    /** A channel change went out (TeamChannelActions.kt). */
+    fun channelChangeSent() {
+        channelChanges += 1
+        channelsOut += 1
+    }
+
+    /** A channel change answered: the list it answered with is drawn, none when it was refused. */
+    fun channelChangeAnswered(answered: TeamChannelList?) {
+        channelsOut = (channelsOut - 1).coerceAtLeast(0)
+        if (answered != null) takeChannels(answered)
+    }
+
+    /** Draws a list read by a test post's reading again, which checked that no change was sent meanwhile. */
+    fun takeChannels(list: TeamChannelList) {
+        channels = list
+        channelsTaken?.invoke()
     }
 
     // ===== The owner's limits =====
