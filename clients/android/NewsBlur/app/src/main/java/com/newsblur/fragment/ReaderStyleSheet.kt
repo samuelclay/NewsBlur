@@ -141,15 +141,22 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         super.onStart()
         val dialog = dialog as? BottomSheetDialog ?: return
         NewsBlurBottomSheet.expandWithTheme(dialog, prefsRepo.getResolvedTheme(requireContext()))
-        // ReaderStyleSheet.kt: the sheet never grows past the lower half of the screen, so its choices scroll
-        // inside it and the list or story being styled stays in view above. Dragging it down closes it.
-        dialog.behavior.maxHeight = (resources.displayMetrics.heightPixels * SHEET_HEIGHT_FRACTION).toInt()
-        // ReaderStyleSheet.kt: on a tablet the sheet is only as wide as its longest row of choices needs. The
-        // presets wrap onto a second line instead of stretching it.
-        dialog.behavior.maxWidth = (SHEET_MAX_WIDTH_DP * resources.displayMetrics.density).toInt()
-        dialog.behavior.isFitToContents = true
-        dialog.behavior.skipCollapsed = true
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        val metrics = resources.displayMetrics
+        val halfHeight = (metrics.heightPixels * SHEET_HEIGHT_FRACTION).toInt()
+        val minPeekPx = (SHEET_MIN_PEEK_DP * metrics.density).toInt()
+        val peekPx = maxOf(minPeekPx, (metrics.heightPixels * SHEET_PEEK_FRACTION).toInt()).coerceAtMost(maxOf(1, halfHeight - 1))
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let { sheet ->
+            sheet.layoutParams = sheet.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
+        }
+        // ReaderStyleSheet.kt: allow 25% peek, 55% default half-sheet, and full-height expansion so the reader
+        // can slide the sheet down to inspect story titles above it without dismissing.
+        dialog.behavior.maxWidth = (SHEET_MAX_WIDTH_DP * metrics.density).toInt()
+        dialog.behavior.isFitToContents = false
+        dialog.behavior.halfExpandedRatio = SHEET_HEIGHT_FRACTION
+        dialog.behavior.peekHeight = peekPx
+        dialog.behavior.skipCollapsed = false
+        dialog.behavior.isHideable = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_HALF_EXPANDED
     }
 
     override fun onCreateView(
@@ -197,6 +204,8 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_AREA = "area"
         private const val TAG = "reader_style"
+        private const val SHEET_PEEK_FRACTION = 0.25f
+        private const val SHEET_MIN_PEEK_DP = 150
         private const val SHEET_HEIGHT_FRACTION = 0.55f
         private const val SHEET_MAX_WIDTH_DP = 500
         private const val WIDGET_STYLE_AT_OPEN = "widget_style_at_open"
