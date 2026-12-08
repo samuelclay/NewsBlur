@@ -187,15 +187,15 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         }
     },
 
-    // The open story list's phone layout: list, page or grid (common/mobile_utils.js).
+    // The open story list's phone layout: list, page, magazine or grid (common/mobile_utils.js).
     layout: function () {
         if (!this.active || !NEWSBLUR.reader.active_feed) return null;
         return NEWSBLUR.assets.phone_layout(NEWSBLUR.reader.active_feed);
     },
 
-    // Grid cards and full-screen lists open stories on the story screen instead of in the list.
+    // Magazine, grid cards and full-screen lists open stories on the story screen instead of inline.
     opens_story_page: function () {
-        return _.contains(['page', 'grid'], this.layout());
+        return _.contains(['page', 'magazine', 'grid'], this.layout());
     },
 
     // ============
@@ -758,10 +758,10 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             .toggleClass('NB-hidden', !feed_id || is_discovery || !!NEWSBLUR.reader.flags.briefing_view)
             .attr('aria-label', gettext('Layout'))
             .find('.NB-mobile-icon')
-            .removeClass('NB-mobile-icon-layout-list NB-mobile-icon-layout-page NB-mobile-icon-layout-grid')
+            .removeClass('NB-mobile-icon-layout-list NB-mobile-icon-layout-page NB-mobile-icon-layout-magazine NB-mobile-icon-layout-grid')
             .addClass('NB-mobile-icon-layout-' + (this.layout() || 'list'));
         // mobile.css shows the bar's Previous and Next unread only in an inline list.
-        this.$screens.titles.removeClass('NB-mobile-layout-list NB-mobile-layout-page NB-mobile-layout-grid')
+        this.$screens.titles.removeClass('NB-mobile-layout-list NB-mobile-layout-page NB-mobile-layout-magazine NB-mobile-layout-grid')
             .addClass('NB-mobile-layout-' + (this.layout() || 'list'));
     },
 

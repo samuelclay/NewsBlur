@@ -155,6 +155,8 @@ stylesheets:
     # assets.yml: the choices of the Story titles, Style and Feeds menus (views/appearance_popover.js).
     - css/reader/story_titles_options.css
     - css/reader/story_titles_rows.css
+    - css/reader/story_titles_grid.css
+    - css/reader/story_titles_magazine.css
     - css/reader/story_detail/*.css
     - css/reader/feed_list_options.css
     - css/reader/feed_list_layouts.css

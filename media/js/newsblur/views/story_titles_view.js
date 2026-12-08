@@ -52,6 +52,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.collection.bind('no_more_stories', this.check_premium_river, this);
         this.collection.bind('no_more_stories', this.check_premium_search, this);
         this.collection.bind('change:selected', this.scroll_to_selected_story, this);
+        // story_titles_view.js: defer past StoryTitleView.render_intelligence so NB-hidden is final.
+        this.collection.bind('render:intelligence', function () {
+            _.defer(_.bind(this.update_magazine_slots, this));
+        }, this);
         this.$story_titles = this.options.$story_titles || NEWSBLUR.reader.$s.$story_titles;
         this.$story_titles.scroll(this.scroll);
         this.stories = [];
@@ -122,6 +126,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.end_loading();
         this.fill_out();
         this.override_grid();
+        this.update_magazine_slots();
 
         this.scroll_to_selected_story(null, options);
 
@@ -467,6 +472,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             }
         }
         this.end_loading();
+        this.update_magazine_slots();
         if (!options.inserted) this.fill_out();
     },
 
@@ -489,31 +495,40 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.collection.no_more_stories = false;
     },
 
-    override_grid: function () {
-        if (!NEWSBLUR.reader.active_feed) return;
-
+    // story_titles_view.js: stamp repeating slot classes on visible non-cluster story containers so
+    // adaptive Magazine spreads (Broadsheet, Sunday Supplement, Tinted Spread, Cover Story, Mosaic,
+    // Alternating) stay aligned even when stories load incrementally, clusters appear, or stories hide.
+    update_magazine_slots: function () {
         var story_layout = this.options.override_layout ||
-            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
-        if (story_layout != 'grid') return;
-
-        var columns = NEWSBLUR.assets.preference('grid_columns');
-        var height = NEWSBLUR.assets.preference('grid_height');
-        var $layout = this.$story_titles;
-        $layout.removeClass('NB-grid-columns-1')
-            .removeClass('NB-grid-columns-2')
-            .removeClass('NB-grid-columns-3')
-            .removeClass('NB-grid-columns-4');
-
-        $layout.removeClass('NB-grid-height-xs')
-            .removeClass('NB-grid-height-s')
-            .removeClass('NB-grid-height-m')
-            .removeClass('NB-grid-height-l')
-            .removeClass('NB-grid-height-xl');
-
-        if (columns > 0) {
-            $layout.addClass('NB-grid-columns-' + columns);
+            (NEWSBLUR.reader && NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'));
+        var slot_classes = 'NB-mag-first NB-mag-even NB-mag-odd ' +
+            'NB-mag-mod5-0 NB-mag-mod5-1 NB-mag-mod5-2 NB-mag-mod5-3 NB-mag-mod5-4 ' +
+            'NB-mag-mod6-0 NB-mag-mod6-1 NB-mag-mod6-2 NB-mag-mod6-3 NB-mag-mod6-4 NB-mag-mod6-5';
+        var $containers = this.$el.children('.NB-story-title-container');
+        if (story_layout != 'magazine') {
+            $containers.removeClass(slot_classes);
+            return;
         }
-        $layout.addClass('NB-grid-height-' + height);
+        var index = 0;
+        $containers.each(function () {
+            var $container = $(this);
+            $container.removeClass(slot_classes);
+            if ($container.hasClass('NB-hidden')) return;
+            var classes = [
+                index % 2 === 0 ? 'NB-mag-even' : 'NB-mag-odd',
+                'NB-mag-mod5-' + (index % 5),
+                'NB-mag-mod6-' + (index % 6)
+            ];
+            if (index === 0) classes.push('NB-mag-first');
+            $container.addClass(classes.join(' '));
+            index += 1;
+        });
+    },
+
+    override_grid: function () {
+        var $layout = this.$story_titles;
+        $layout.removeClass('NB-grid-columns-1 NB-grid-columns-2 NB-grid-columns-3 NB-grid-columns-4 ' +
+            'NB-grid-height-xs NB-grid-height-s NB-grid-height-m NB-grid-height-l NB-grid-height-xl');
     },
 
     // story_titles_view.js: Each premium notice is one complete translated sentence whose

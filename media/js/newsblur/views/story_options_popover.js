@@ -97,24 +97,6 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         });
     },
 
-    update_grid_columns: function (setting) {
-        NEWSBLUR.assets.preference('grid_columns', setting);
-        NEWSBLUR.app.story_list.render();
-        _.defer(function () {
-            NEWSBLUR.app.story_titles.override_grid();
-            NEWSBLUR.reader.resize_window();
-        });
-    },
-
-    update_grid_height: function (setting) {
-        NEWSBLUR.assets.preference('grid_height', setting);
-        NEWSBLUR.app.story_list.render();
-        _.defer(function () {
-            NEWSBLUR.app.story_titles.override_grid();
-            NEWSBLUR.reader.resize_window();
-        });
-    },
-
     open_premium_modal: function (e) {
         this.close(e, function () {
             NEWSBLUR.reader.open_premium_upgrade_modal();

@@ -2592,6 +2592,14 @@
             this.switch_to_correct_view();
             this.make_feed_title_in_stories();
             this.add_body_classes();
+            // reader.js: keep the Story titles Style trigger label (and any open popover) synced
+            // to the active feed's List / Magazine / Grid preset (views/appearance_popover.js).
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.on_layout_change(story_layout);
+            }
+            if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
+                NEWSBLUR.app.mobile.update_titles_bar();
+            }
 
             _.defer(function () {
                 NEWSBLUR.app.story_titles.scroll_to_selected_story();

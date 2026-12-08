@@ -28,6 +28,7 @@ NEWSBLUR.MobileLayoutPopover = NEWSBLUR.ReaderPopover.extend({
         var choices = [
             { layout: 'list', title: gettext('Inline list'), detail: gettext('Stories open inside the list') },
             { layout: 'page', title: gettext('Full-screen list'), detail: gettext('Stories open on their own screen') },
+            { layout: 'magazine', title: gettext('Magazine'), detail: gettext('Editorial stories open on their own screen') },
             { layout: 'grid', title: gettext('Grid'), detail: gettext('Story cards open on their own screen') }
         ];
         this.$el.html($.make('div', { className: 'NB-mobile-layout-menu' }, [

@@ -28,7 +28,7 @@
 
 /* ---- Shared pieces ---- */
 
-.NB-story-title :is(.NB-storytitles-emblem,
+.NB-story-title:not(.NB-story-title-grid):not(.NB-story-title-magazine) :is(.NB-storytitles-emblem,
     .NB-storytitles-kicker,
     .NB-storytitles-clock,
     .NB-storytitles-stamp,
@@ -36,7 +36,7 @@
     display: none;
 }
 
-body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-site: #6f6e68;
     /* The site's color dark enough to read as text, and a stronger rule and a fill than the row has. */
     --st-site-ink: color-mix(in srgb, var(--st-site) 72%, #000);
@@ -46,13 +46,13 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     --st-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-site-ink: color-mix(in srgb, var(--st-site) 58%, #fff);
     --st-rule-strong: rgba(255, 255, 255, 0.17);
     --st-fill: rgba(255, 255, 255, 0.06);
 }
 
-.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-site-ink: color-mix(in srgb, var(--st-site) 70%, #2b2318);
     --st-rule-strong: rgba(90, 70, 40, 0.26);
     --st-fill: rgba(90, 70, 40, 0.08);
@@ -60,7 +60,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
 /* The layouts that place the row's pieces themselves start from the same clean row: every piece in
  * the area named after it and none of the margins the byline's Position gives them. */
-body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     & .NB-story-feed { grid-area: feed; }
     & .NB-storytitles-author { grid-area: author; }
     & .story_date { grid-area: date; justify-self: start; padding-left: 0; }
@@ -90,11 +90,11 @@ body:is(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-dateline, .NB-st-row-b
 
 /* The layouts drawn as separate blocks (Tinted, Cover, Banner, Card) show the open story with a
  * ring in its site's color, since the block has its own ground. */
-body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list).NB-selected {
+body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list).NB-selected {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-site) 80%, var(--st-ink));
 }
 
-body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* ================================ Plain ================================ */
 
@@ -136,7 +136,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 
     /* The mark sits beside the sender, on the row's first line. */
-    body.NB-st-row-inbox.NB-st-place-above &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-inbox.NB-st-place-above &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         & .NB-storytitles-sentiment,
         & .NB-story-manage-icon {
             margin-top: 0.1em !important;
@@ -146,7 +146,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Timeline: a social post. The site's icon as a round avatar, its name, the author and
      * the time on one line, the title as the post, and the image wide underneath. ---- */
 
-    body.NB-st-row-timeline &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-timeline &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-avatar: 2.4em;
         --st-cols: var(--st-dot-w) calc(var(--st-avatar) + 0.8em) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
         --st-rows: none;
@@ -203,7 +203,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Quiet: just a title with air around it and one faint line under it. A read story's
      * title drops to regular weight; no rule divides the rows. ---- */
 
-    body.NB-st-row-quiet &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-quiet &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         border-bottom-color: transparent;
 
         &.read {
@@ -215,7 +215,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
     }
 
-    body.NB-st-row-quiet:not(.NB-density-compact) &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-quiet:not(.NB-density-compact) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-pad-y: 19px;
     }
 
@@ -283,7 +283,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Front Page: the site as a wordmark in its color, a heavy tight headline, the preview,
      * the image full width under it, then the author and time. ---- */
 
-    body.NB-st-row-front &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-front &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-cols: var(--st-dot-w) fit-content(60%) var(--st-date-track) var(--st-flags-track);
         --st-rows: none;
         --st-areas:
@@ -349,7 +349,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         --st-title-tracking: 0;
     }
 
-    body.NB-st-row-gazette &:is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-list) {
+    body.NB-st-row-gazette &:is(.NB-story-title-split, .NB-story-title-list) {
         border-bottom: 3px double var(--st-rule-strong);
     }
 
@@ -357,7 +357,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
      * The label shares the title's place in the grid, so the byline and image stay where the menu
      * puts them. A story with no tag is labelled with its site, which then leaves the byline. ---- */
 
-    body.NB-st-row-section &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-section &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-kicker-h: 1.4em;
         --st-image-radius: 4px;
 
@@ -411,7 +411,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 
     /* The unread mark stays beside the title, under the label. */
-    body.NB-st-row-section:not(.NB-st-place-above) &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list):has(.NB-storytitles-kicker) {
+    body.NB-st-row-section:not(.NB-st-place-above) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list):has(.NB-storytitles-kicker) {
         & .NB-storytitles-sentiment,
         & .NB-story-manage-icon {
             margin-top: var(--st-kicker-h) !important;
@@ -422,7 +422,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
      * in each site's color, so the list reads as a day. The line and the bead are the row's two
      * color bars, redrawn. ---- */
 
-    body.NB-st-row-dateline &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-dateline &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-clock-w: 4.4em;
         --st-rail-gap: 1.7em;
         --st-rail-x: calc(var(--st-pad-left) + var(--st-clock-w) + var(--st-rail-gap) / 2);
@@ -496,7 +496,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Index: stories are numbered in large light numerals in each site's color. The numeral
      * stands in the row's leading padding, so the rest of the row is the menu's to arrange. ---- */
 
-    body.NB-st-row-index &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-index &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-pad-left: 4.1em;
         counter-increment: st-row;
 
@@ -525,7 +525,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Tinted: each story is a rounded block washed in its site's color, with the site named
      * in that color. ---- */
 
-    body.NB-st-row-tinted &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-tinted &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         margin: 8px 10px;
         border: 0;
         border-radius: 10px;
@@ -586,7 +586,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Block: the color bar on the edge grows into a block wide enough to hold the site's
      * icon. A read story's block fades. The block is the row's own color bar. ---- */
 
-    body.NB-st-row-block &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-block &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-block-w: 3em;
         --st-pad-left: 0px;
         --st-cols: calc(var(--st-block-w) + 8px) var(--st-dot-w) fit-content(50%) minmax(0, auto) var(--st-date-track) var(--st-flags-track) auto;
@@ -642,7 +642,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Cover: every story is its image, with the title on it under a dark fade. A story with
      * no image gets its site's color. ---- */
 
-    body.NB-st-row-cover &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-cover &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-cols: var(--st-dot-w) fit-content(60%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
         --st-rows: none;
         --st-areas:
@@ -726,7 +726,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Banner: a bordered card with a wide image across the top, then the site, title and
      * preview. A story with no image is the same card without the picture. ---- */
 
-    body.NB-st-row-banner &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-banner &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-cols: var(--st-dot-w) fit-content(60%) minmax(0, auto) var(--st-date-track) var(--st-flags-track);
         --st-rows: none;
         --st-areas:
@@ -755,7 +755,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         }
 
         /* A full width List row is too wide for a picture that keeps its shape. */
-        &:is(.NB-story-title-list, .NB-story-title-magazine) {
+        &.NB-story-title-list {
             --st-image-h: 11em;
 
             & .NB-storytitles-story-image {
@@ -767,7 +767,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     /* ---- Card: each story is a raised card on a darker ground, with a rounder image. The card
      * keeps the row's own color, and the ground is a shade laid over the list's. ---- */
 
-    body.NB-st-row-card &:is(.NB-story-title-split, .NB-story-title-magazine, body:not(.NB-list-style-single) .NB-story-title-list) {
+    body.NB-st-row-card &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
         --st-image-radius: 9px;
         margin: 10px 12px;
         border: 0;
@@ -778,7 +778,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
 /* In a single site's list with the author turned off the time starts the byline, so it takes no
  * dot before it. Every preset here that turns the author off relies on this. */
-body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(:has(.NB-story-feed)) .story_date::before {
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine):not(:has(.NB-story-feed)) .story_date::before {
     content: none;
 }
 
@@ -787,16 +787,20 @@ body.NB-st-row-index :is(#story_titles, .NB-story-titles) {
     counter-reset: st-row;
 }
 
-/* Card's ground, under the stacked rows only: Grid has cards of its own. */
-body.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+/* Card's ground, under Split and List stacked rows only: Grid and Magazine own their canvases. */
+body.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(40, 36, 20, 0.07);
     background-image: linear-gradient(var(--st-ground), var(--st-ground));
 }
 
-.NB-dark.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+.NB-dark.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(0, 0, 0, 0.28);
 }
 
-.NB-sepia.NB-st-row-card :is(#story_titles, .NB-story-titles):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine)) {
+.NB-sepia.NB-st-row-card :is(#story_titles, .NB-story-titles):not(.NB-layout-grid):not(.NB-layout-magazine):has(> .NB-story-title-container > :is(.NB-story-title-split, .NB-story-title-list)) {
     --st-ground: rgba(90, 70, 40, 0.1);
+}
+
+body.NB-st-row-card #story_titles:is(.NB-layout-grid, .NB-layout-magazine) > .NB-story-titles {
+    background-image: none;
 }

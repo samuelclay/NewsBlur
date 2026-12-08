@@ -8,7 +8,7 @@
  * them.
  */
 
-body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
 
     /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */
 
@@ -181,9 +181,9 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 }
 
-/* ---- Image shape, where the image sits beside the story (Split, List and Magazine) ---- */
+/* ---- Image shape, where the image sits beside the story (Split and List) ---- */
 
-body:is(.NB-st-image-square, .NB-st-image-wide) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine) {
+body:is(.NB-st-image-square, .NB-st-image-wide) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
     --st-image-h: var(--st-image-w);
 
     & .NB-storytitles-story-image-container {
@@ -195,7 +195,7 @@ body:is(.NB-st-image-square, .NB-st-image-wide) :is(#story_titles, .NB-story-tit
     }
 }
 
-body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine) {
+body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
     --st-image-h: calc(var(--st-image-w) * 0.66);
 }
 
@@ -205,17 +205,12 @@ body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.
 
 /* ---- Where the byline sits ----
  * The byline's pieces keep their columns and change rows. Rows are title, preview, byline as
- * built (a card in Grid has its image in a row before them). The one-line List style has a single
- * row, so it is left alone. */
+ * built. Grid (story_titles_grid.css) and Magazine (story_titles_magazine.css) manage their own
+ * independent presets. The one-line List style has a single row, so it is left alone. */
 
-body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-first: 1;
     --st-rows: auto auto 1fr;
-
-    &.NB-story-title-grid {
-        --st-first: 2;
-        --st-rows: auto auto auto minmax(0, 1fr);
-    }
 
     & .NB-story-feed,
     & .NB-storytitles-author,
@@ -235,7 +230,7 @@ body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-t
     }
 }
 
-body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-title-row: var(--st-first);
     --st-meta-row: calc(var(--st-first) + 1);
 
@@ -252,14 +247,10 @@ body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:no
     }
 }
 
-body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-meta-row: var(--st-first);
     --st-title-row: calc(var(--st-first) + 1);
     --st-meta-drop: 0px;
-
-    &.NB-story-title-grid {
-        --st-meta-drop: 14px;
-    }
 
     & .NB-story-feed,
     & .NB-storytitles-author,
@@ -281,9 +272,9 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
     }
 }
 
-/* ---- Pieces a reader can turn off ---- */
+/* ---- Pieces a reader can turn off (Split and List only) ---- */
 
-body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     & .NB-story-feed {
         display: none !important;
     }
@@ -293,19 +284,19 @@ body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB
     }
 }
 
-body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .NB-storytitles-author {
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .NB-storytitles-author {
     display: none !important;
 }
 
-body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .story_date::before {
+body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date::before {
     content: none;
 }
 
-body.NB-st-time-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .story_date {
+body.NB-st-time-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) .story_date {
     display: none !important;
 }
 
-body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-dot-w: 6px;
 
     & .NB-storytitles-sentiment {

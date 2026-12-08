@@ -616,3 +616,168 @@
 .NB-appearance-label {
     white-space: nowrap;
 }
+
+/* appearance_popover.css: sticky per-feed/folder View switcher at the top of the Story titles
+ * menu (views/appearance_popover.js make_view_switcher). */
+.NB-appearance-view-switcher {
+    position: sticky;
+    top: -12px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -2px -14px 10px;
+    padding: 8px 14px 10px;
+    border-bottom: 1px solid var(--ap-rule);
+    background: #fff;
+}
+
+.NB-appearance-view-label {
+    flex: none;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-view-segments {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.06);
+    min-width: 0;
+}
+
+.NB-appearance-view-option {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #5c5b55;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+.NB-appearance-view-option:hover {
+    color: var(--ap-ink);
+}
+
+.NB-appearance-view-option:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
+.NB-appearance-view-option.NB-active {
+    background: #fff;
+    color: #1b1b1d;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.NB-appearance-view-option .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+    opacity: 0.72;
+}
+
+.NB-appearance-view-option.NB-active .NB-appearance-icon {
+    opacity: 1;
+}
+
+.NB-sepia .NB-appearance-view-switcher {
+    background: #FAF2E6;
+}
+
+.NB-sepia .NB-appearance-view-segments {
+    background: rgba(74, 54, 28, 0.09);
+}
+
+.NB-sepia .NB-appearance-view-option {
+    color: #6b5a47;
+}
+
+.NB-sepia .NB-appearance-view-option.NB-active {
+    background: #FFFAF2;
+    color: #2D2318;
+    box-shadow: 0 1px 2px rgba(60, 42, 18, 0.16);
+}
+
+.NB-dark .NB-appearance-view-switcher {
+    background: #222a31;
+}
+
+.NB-dark.NB-gray .NB-appearance-view-switcher {
+    background: #363636;
+}
+
+.NB-dark .NB-appearance-view-segments {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-appearance-view-option {
+    color: #a5a39c;
+}
+
+.NB-dark .NB-appearance-view-option:hover {
+    color: #f0f0ee;
+}
+
+.NB-dark .NB-appearance-view-option.NB-active {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* appearance_popover.css: mobile web bottom sheet fit and phone-appropriate Grid columns. */
+body.NB-mobile .NB-appearance-popover {
+    max-height: none;
+    overflow: visible;
+    padding: 4px 14px calc(16px + var(--nb-mobile-safe-bottom, 0px));
+}
+
+body.NB-mobile .NB-appearance-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.NB-mobile .NB-appearance-view-switcher {
+    top: 0;
+    background: var(--nb-mobile-sheet-bg, #fff);
+    padding: 8px 14px;
+}
+
+body.NB-mobile .NB-appearance-view-option {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+body.NB-mobile .NB-appearance-control {
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 0;
+}
+
+body.NB-mobile .NB-appearance-label {
+    width: auto;
+    min-height: 20px;
+}
+
+body.NB-mobile .NB-appearance-option {
+    min-height: 30px;
+}
+
+body.NB-mobile .NB-appearance-option[data-pref="sg_cols"][data-value="3"],
+body.NB-mobile .NB-appearance-option[data-pref="sg_cols"][data-value="4"] {
+    display: none;
+}

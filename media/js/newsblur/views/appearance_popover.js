@@ -1,10 +1,15 @@
 // appearance_popover.js: the Feeds, Story titles and Style menus' appearance settings.
 //
-// NEWSBLUR.Appearance describes every setting once: which area it belongs to (feeds, titles or
-// detail), its preference, its options, and its icons. From that description it puts one body
-// class per setting on the page (NB-<prefix>-<setting>-<value>, styled by
-// css/reader/feed_list_options.css, css/reader/story_titles_options.css and
+// NEWSBLUR.Appearance describes every setting once: which area it belongs to (feeds, titles,
+// magazine, grid or detail), its preference, its options, and its icons. From that description it
+// puts one body class per setting on the page (NB-<prefix>-<setting>-<value>, styled by
+// css/reader/feed_list_options.css, css/reader/story_titles_options.css,
+// css/reader/story_titles_grid.css, css/reader/story_titles_magazine.css and
 // css/reader/story_detail/*.css), draws the controls, and names the preset a reader is on.
+//
+// titles (st_*), magazine (sm_*) and grid (sg_*) share the single "Story titles" tab and swap via
+// a View switcher right at the top of the menu, so Split/List, Magazine and Grid never bleed styles
+// into one another while keeping 3 top-level tabs.
 //
 // A setting with `pref` is an older preference (density, image preview, feed font and so on) whose
 // body class reader.js apply_story_styling already handles; it is only shown and changed here.
@@ -57,7 +62,14 @@ NEWSBLUR.Appearance = {
             'bar-bar': this.shapes([[2, 1.5, 2.2, 13, 0]].concat(rows)),
             'bar-inset': this.shapes([[2.4, 3.5, 2.2, 9, 1.1]].concat(rows)),
             'bar-hair': this.shapes([[2.6, 1.5, 1, 13, 0]].concat(rows)),
+            'bar-rail': this.shapes([[2, 2, 12, 2.2, 1], [2, 6, 12, 1.6, .8, .45], [2, 9.2, 12, 1.6, .8, .45], [2, 12.4, 7, 1.6, .8, .45]]),
+            'bar-spine': this.shapes([[2, 2.5, 3, 11, 1.4], [6.6, 4, 7.4, 1.6, .8, .45], [6.6, 7.2, 7.4, 1.6, .8, .45], [6.6, 10.4, 5, 1.6, .8, .45]]),
+            'bar-rule': this.shapes([[2, 2.5, 5.5, 2, 1], [2, 6.2, 12, 1.6, .8, .45], [2, 9.4, 12, 1.6, .8, .45], [2, 12.6, 8, 1.6, .8, .45]]),
             'bar-none': this.shapes([[1.6, 6.2, 3.4, 3.4, 1]].concat(rows)),
+            'image-top': this.shapes([[2, 2, 12, 5.6, 1.2], [2, 9.6, 12, 1.6, .8, .45], [2, 12.4, 8, 1.6, .8, .45]]),
+            'image-alt': this.shapes([[2, 2.2, 5.5, 4.6, 1], [9, 3, 5, 1.4, .7, .45], [9, 5.2, 4, 1.4, .7, .45], [8.5, 9.2, 5.5, 4.6, 1], [2, 10, 5, 1.4, .7, .45], [2, 12.2, 4, 1.4, .7, .45]]),
+            magazine: this.shapes([[2, 2, 12, 4.4, 1.1], [2, 8, 5.2, 6, 1], [8.6, 8.6, 5.4, 1.6, .8, .5], [8.6, 11.4, 4, 1.6, .8, .45]]),
+            width: this.shapes([[1.5, 2.5, 1.2, 11, .6, .45], [13.3, 2.5, 1.2, 11, .6, .45], [4, 4.5, 8, 7, 1.2]]),
             color: this.svg('<circle cx="5" cy="8" r="3.4" opacity=".3"/><circle cx="11" cy="8" r="3.4"/>'),
             weight: this.svg('<text x="1" y="12.5" font-size="12" font-weight="300" font-family="Helvetica, Arial, sans-serif">A</text><text x="8" y="12.5" font-size="12" font-weight="900" font-family="Helvetica, Arial, sans-serif">A</text>'),
             read: this.svg('<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -360,6 +372,172 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Text'), controls: [feed_font, title_size] }
                 ]
             },
+            // appearance_popover.js: independent Magazine style settings (sm_*), drawn by
+            // css/reader/story_titles_magazine.css.
+            magazine: {
+                label: gettext('Story titles'),
+                prefix: 'sm',
+                tab: 'titles',
+                presets: [
+                    { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: { sm_layout: 'standard' } },
+                    { name: 'lead', label: gettext('Lead + Stream'), group: 'newsblur', set: { sm_layout: 'lead', sm_image: 'left' } },
+                    { name: 'alternating', label: gettext('Alternating'), group: 'newsblur', set: { sm_layout: 'alternating', sm_image: 'alt', sm_bar: 'rule' } },
+                    { name: 'showcase', label: gettext('Showcase'), group: 'plain', set: { sm_layout: 'showcase', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
+                    { name: 'quiet', label: gettext('Quiet Essay'), group: 'plain', set: { sm_layout: 'quiet', sm_width: 'narrow', sm_bar: 'none', sm_title: 'medium', sm_pcolor: 'light', sm_mcolor: 'lighter', sm_dot: 'off', sm_tag: 'off', sm_read: 'weight' } },
+                    { name: 'digest', label: gettext('Digest Stack'), group: 'plain', set: { sm_layout: 'digest', sm_bar: 'none' } },
+                    { name: 'broadsheet', label: gettext('Broadsheet'), group: 'print', set: { sm_layout: 'broadsheet', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
+                    { name: 'review', label: gettext('Literary Review'), group: 'print', set: { sm_layout: 'review', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_title: 'regular', sm_size: 'l', sm_dot: 'off' } },
+                    { name: 'sunday', label: gettext('Sunday Supplement'), group: 'print', set: { sm_layout: 'sunday', sm_width: 'wide', sm_image: 'alt', sm_bar: 'rule', sm_size: 'l', sm_tag: 'off' } },
+                    { name: 'index', label: gettext('Editorial Index'), group: 'print', set: { sm_layout: 'index', sm_bar: 'none' } },
+                    { name: 'masthead', label: gettext('Masthead'), group: 'color', set: { sm_layout: 'masthead', sm_bar: 'rule', sm_size: 'l' } },
+                    { name: 'tinted', label: gettext('Tinted Spread'), group: 'color', set: { sm_layout: 'tinted', sm_width: 'wide', sm_bar: 'none', sm_tag: 'off' } },
+                    { name: 'pullcard', label: gettext('Color Pull-Card'), group: 'color', set: { sm_layout: 'pullcard', sm_bar: 'spine', sm_tag: 'off' } },
+                    { name: 'cover', label: gettext('Cover Story'), group: 'picture', set: { sm_layout: 'cover', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_size: 'l', sm_preview: 'medium' } },
+                    { name: 'mosaic', label: gettext('Flipboard Mosaic'), group: 'picture', set: { sm_layout: 'mosaic', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_preview: 'medium' } },
+                    { name: 'overlap', label: gettext('Overlapping Card'), group: 'picture', set: { sm_layout: 'overlap', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } }
+                ],
+                preset_groups: story_preset_groups,
+                groups: [
+                    { title: gettext('Magazine layout'), controls: [
+                        { key: 'layout', def: 'standard', label: gettext('Layout'), icon: 'magazine', wraps: true, options: [
+                            ['standard', gettext('Standard')], ['lead', gettext('Lead + Stream')], ['alternating', gettext('Alternating')],
+                            ['showcase', gettext('Showcase')], ['quiet', gettext('Quiet Essay')], ['digest', gettext('Digest Stack')],
+                            ['broadsheet', gettext('Broadsheet')], ['review', gettext('Literary Review')], ['sunday', gettext('Sunday Supplement')],
+                            ['index', gettext('Editorial Index')], ['masthead', gettext('Masthead')], ['tinted', gettext('Tinted Spread')],
+                            ['pullcard', gettext('Color Pull-Card')], ['cover', gettext('Cover Story')], ['mosaic', gettext('Flipboard Mosaic')],
+                            ['overlap', gettext('Overlapping Card')]
+                        ] },
+                        { key: 'width', def: 'standard', label: gettext('Column width'), icon: 'width', options: [
+                            ['narrow', gettext('Narrow')], ['standard', gettext('Standard')], ['wide', gettext('Wide')]
+                        ] },
+                        { key: 'image', def: 'right', label: gettext('Image'), icon: 'image', options: [
+                            ['none', gettext('None'), 'image-none'], ['top', gettext('Top'), 'image-top'],
+                            ['left', gettext('Left'), 'image-large-left'], ['right', gettext('Right'), 'image-large-right'],
+                            ['alt', gettext('Alternating'), 'image-alt']
+                        ] },
+                        { key: 'bar', def: 'inset', label: gettext('Site color'), icon: 'bar', options: [
+                            ['inset', gettext('Inset'), 'bar-inset'], ['rule', gettext('Rule'), 'bar-rule'],
+                            ['spine', gettext('Spine'), 'bar-spine'], ['none', gettext('None'), 'bar-none']
+                        ] },
+                        { key: 'spacing', def: 'comfortable', label: gettext('Spacing'), icon: 'density', options: [
+                            ['compact', gettext('Compact'), 'density-compact'], ['comfortable', gettext('Comfortable'), 'density-comfortable']
+                        ] }
+                    ] },
+                    { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'bold']) },
+                    { title: gettext('Byline'), controls: [
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
+                            { key: 'time', def: 'on', label: gettext('Time'), icon: 'clock' },
+                            { key: 'dot', def: 'on', label: gettext('Unread mark'), icon: 'dot' },
+                            { key: 'tag', def: 'on', label: gettext('Tag'), icon: 'tags' }
+                        ] },
+                        { key: 'msize', def: 'm', label: gettext('Size'), icon: 'size', options: sizes },
+                        { key: 'mcolor', def: 'light', label: gettext('Color'), icon: 'color', options: tones }
+                    ] },
+                    { title: gettext('Preview'), controls: [
+                        { key: 'preview', def: 'large', label: gettext('Length'), icon: 'preview', options: [
+                            ['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'],
+                            ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']
+                        ] },
+                        { key: 'psize', def: 'm', label: gettext('Size'), icon: 'size', options: sizes },
+                        { key: 'pcolor', def: 'dark', label: gettext('Color'), icon: 'color', options: tones }
+                    ] },
+                    { title: gettext('Row'), controls: [
+                        { key: 'read', def: 'fade', label: gettext('Read stories'), icon: 'read', options: [
+                            ['weight', gettext('Regular weight'), 'read-weight'], ['soft', gettext('Lightly'), 'read-soft'],
+                            ['fade', gettext('Faded'), 'read-fade'], ['dim', gettext('Dimmer'), 'read-dim'],
+                            ['ghost', gettext('Faintest'), 'read-ghost']
+                        ] }
+                    ] },
+                    { title: gettext('Text'), controls: [feed_font] }
+                ]
+            },
+            // appearance_popover.js: independent Grid style settings (sg_*), drawn by
+            // css/reader/story_titles_grid.css. sg_cols and sg_height stay intact when switching presets.
+            grid: {
+                label: gettext('Story titles'),
+                prefix: 'sg',
+                tab: 'titles',
+                presets: [
+                    { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: { sg_card: 'standard' } },
+                    { name: 'top_rail', label: gettext('Top Rail'), group: 'newsblur', set: { sg_card: 'top_rail', sg_bar: 'rail', sg_aspect: '16x9', sg_title: 'bold', sg_tag: 'on' } },
+                    { name: 'compact', label: gettext('Compact'), group: 'newsblur', set: { sg_card: 'compact', sg_bar: 'none', sg_aspect: '16x9', sg_size: 's', sg_preview: 'small', sg_author: 'off', sg_spacing: 'compact' } },
+                    { name: 'framed', label: gettext('Framed'), group: 'plain', set: { sg_card: 'framed', sg_bar: 'none', sg_pcolor: 'light' } },
+                    { name: 'borderless', label: gettext('Borderless'), group: 'plain', set: { sg_card: 'borderless', sg_bar: 'none', sg_author: 'off', sg_pcolor: 'light' } },
+                    { name: 'bento', label: gettext('Bento Tile'), group: 'plain', set: { sg_card: 'bento', sg_bar: 'none', sg_aspect: 'square', sg_preview: 'large' } },
+                    { name: 'gazette', label: gettext('Gazette'), group: 'print', set: { sg_card: 'gazette', sg_bar: 'none', sg_title: 'bold', sg_size: 'l', sg_tag: 'on' } },
+                    { name: 'folio', label: gettext('Folio'), group: 'print', set: { sg_card: 'folio', sg_bar: 'none', sg_title: 'bold', sg_aspect: '4x3', sg_author: 'off', sg_tag: 'on' } },
+                    { name: 'ledger', label: gettext('Ledger'), group: 'print', set: { sg_card: 'ledger', sg_bar: 'none', sg_aspect: '16x9', sg_author: 'off' } },
+                    { name: 'terminal', label: gettext('Terminal'), group: 'print', set: { sg_card: 'terminal', sg_bar: 'none', sg_aspect: '16x9', sg_size: 's', sg_pcolor: 'light', sg_tag: 'on' } },
+                    { name: 'tinted', label: gettext('Tinted'), group: 'color', set: { sg_card: 'tinted', sg_bar: 'none', sg_tag: 'on' } },
+                    { name: 'spine', label: gettext('Spine'), group: 'color', set: { sg_card: 'spine', sg_bar: 'spine', sg_aspect: '16x9' } },
+                    { name: 'poster', label: gettext('Poster Block'), group: 'color', set: { sg_card: 'poster', sg_bar: 'none', sg_title: 'bold', sg_aspect: '16x9', sg_author: 'off' } },
+                    { name: 'cover', label: gettext('Cover'), group: 'picture', set: { sg_card: 'cover', sg_bar: 'none', sg_title: 'bold', sg_size: 'l', sg_preview: 'title' } },
+                    { name: 'glass', label: gettext('Split Glass'), group: 'picture', set: { sg_card: 'glass', sg_bar: 'none', sg_title: 'bold', sg_preview: 'small', sg_author: 'off' } },
+                    { name: 'gallery', label: gettext('Gallery Mat'), group: 'picture', set: { sg_card: 'gallery', sg_bar: 'none', sg_aspect: '4x3', sg_preview: 'title', sg_author: 'off' } }
+                ],
+                preset_groups: story_preset_groups,
+                groups: [
+                    { title: gettext('Grid layout'), controls: [
+                        { key: 'cols', def: 'auto', keep_on_preset: true, label: gettext('Columns'), icon: 'grid', options: [
+                            ['auto', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']
+                        ] },
+                        { key: 'height', def: 'auto', keep_on_preset: true, label: gettext('Card height'), icon: 'height', options: [
+                            ['auto', gettext('Auto')], ['short', gettext('Short')], ['medium', gettext('Medium')], ['tall', gettext('Tall')]
+                        ] }
+                    ] },
+                    { title: gettext('Grid card'), controls: [
+                        { key: 'card', def: 'standard', label: gettext('Style'), icon: 'grid', wraps: true, options: [
+                            ['standard', gettext('Standard')], ['top_rail', gettext('Top Rail')], ['compact', gettext('Compact')],
+                            ['framed', gettext('Framed')], ['borderless', gettext('Borderless')], ['bento', gettext('Bento Tile')],
+                            ['gazette', gettext('Gazette')], ['folio', gettext('Folio')], ['ledger', gettext('Ledger')],
+                            ['terminal', gettext('Terminal')], ['tinted', gettext('Tinted')], ['spine', gettext('Spine')],
+                            ['poster', gettext('Poster Block')], ['cover', gettext('Cover')], ['glass', gettext('Split Glass')],
+                            ['gallery', gettext('Gallery Mat')]
+                        ] },
+                        { key: 'aspect', def: '16x10', label: gettext('Image aspect'), icon: 'image', options: [
+                            ['none', gettext('None'), 'image-none'], ['16x9', '16:9'], ['16x10', '16:10'],
+                            ['4x3', '4:3'], ['square', gettext('Square')]
+                        ] },
+                        { key: 'bar', def: 'inset', label: gettext('Site color'), icon: 'bar', options: [
+                            ['inset', gettext('Inset'), 'bar-inset'], ['rail', gettext('Rail'), 'bar-rail'],
+                            ['spine', gettext('Spine'), 'bar-spine'], ['none', gettext('None'), 'bar-none']
+                        ] },
+                        { key: 'spacing', def: 'comfortable', label: gettext('Spacing'), icon: 'density', options: [
+                            ['compact', gettext('Compact'), 'density-compact'], ['comfortable', gettext('Comfortable'), 'density-comfortable']
+                        ] }
+                    ] },
+                    { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'semibold']) },
+                    { title: gettext('Byline'), controls: [
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
+                            { key: 'time', def: 'on', label: gettext('Time'), icon: 'clock' },
+                            { key: 'dot', def: 'on', label: gettext('Unread mark'), icon: 'dot' },
+                            { key: 'tag', def: 'off', label: gettext('Tag'), icon: 'tags' }
+                        ] },
+                        { key: 'msize', def: 'm', label: gettext('Size'), icon: 'size', options: sizes },
+                        { key: 'mcolor', def: 'light', label: gettext('Color'), icon: 'color', options: tones }
+                    ] },
+                    { title: gettext('Preview'), controls: [
+                        { key: 'preview', def: 'medium', label: gettext('Length'), icon: 'preview', options: [
+                            ['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'],
+                            ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']
+                        ] },
+                        { key: 'psize', def: 's', label: gettext('Size'), icon: 'size', options: sizes },
+                        { key: 'pcolor', def: 'gray', label: gettext('Color'), icon: 'color', options: tones }
+                    ] },
+                    { title: gettext('Card'), controls: [
+                        { key: 'read', def: 'fade', label: gettext('Read stories'), icon: 'read', options: [
+                            ['weight', gettext('Regular weight'), 'read-weight'], ['soft', gettext('Lightly'), 'read-soft'],
+                            ['fade', gettext('Faded'), 'read-fade'], ['dim', gettext('Dimmer'), 'read-dim'],
+                            ['ghost', gettext('Faintest'), 'read-ghost']
+                        ] }
+                    ] },
+                    { title: gettext('Text'), controls: [feed_font] }
+                ]
+            },
             detail: {
                 label: gettext('Story'),
                 prefix: 'sd',
@@ -414,10 +592,6 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Split layout'), layout: 'split', controls: [
                         { pref: 'story_pane_anchor', update: 'update_story_titles_pane', label: gettext('Story titles'), icon: 'pane', options: [['west', gettext('Left'), 'pane-west'], ['north', gettext('Top'), 'pane-north'], ['south', gettext('Bottom'), 'pane-south']] },
                         { pref: 'feed_view_single_story', update: 'update_single_story', label: gettext('Stories'), icon: 'stories', options: [['0', gettext('All stories'), 'stories-all'], ['1', gettext('Single story'), 'stories-single']] }
-                    ] },
-                    { title: gettext('Grid layout'), layout: 'grid', controls: [
-                        { pref: 'grid_columns', update: 'update_grid_columns', label: gettext('Columns'), icon: 'grid', options: [['0', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] },
-                        { pref: 'grid_height', update: 'update_grid_height', label: gettext('Card height'), icon: 'height', options: [['xs', 'XS'], ['s', gettext('Short')], ['m', gettext('Medium')], ['l', gettext('Tall')], ['xl', 'XL']] }
                     ] }
                 ]
             }
@@ -444,7 +618,7 @@ NEWSBLUR.Appearance = {
                         settings.push({ pref: area.prefix + '_' + toggle.key, key: toggle.key, def: toggle.def, values: ['on', 'off'], own: true, prefix: area.prefix });
                     });
                 } else if (control.key) {
-                    settings.push({ pref: area.prefix + '_' + control.key, key: control.key, def: control.def, values: _.pluck(control.options, 0), own: true, prefix: area.prefix });
+                    settings.push({ pref: area.prefix + '_' + control.key, key: control.key, def: control.def, values: _.pluck(control.options, 0), own: true, prefix: area.prefix, keep_on_preset: !!control.keep_on_preset });
                 } else {
                     settings.push({ pref: control.pref, values: _.pluck(control.options, 0), reset: control.reset, update: control.update, inherit: control.inherit });
                 }
@@ -453,11 +627,39 @@ NEWSBLUR.Appearance = {
         return settings;
     },
 
+    // appearance_popover.js: map a feed layout name to the Story titles sub-area that styles it.
+    area_for_layout: function (layout) {
+        if (layout == 'grid') return 'grid';
+        if (layout == 'magazine') return 'magazine';
+        return 'titles';
+    },
+
+    active_titles_area: function () {
+        var layout = NEWSBLUR.reader && NEWSBLUR.reader.story_layout;
+        return this.area_for_layout(layout);
+    },
+
+    is_titles_area: function (area_name) {
+        return area_name == 'titles' || area_name == 'magazine' || area_name == 'grid';
+    },
+
     value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
         // Listen shows unless it was turned off, as views/story_detail_view.js draws it.
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
         if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
+        // Legacy fallback for Grid columns when sg_cols has not been saved yet.
+        if (setting.pref == 'sg_cols') {
+            if (value === undefined || value === null || value === '') {
+                var legacy_cols = NEWSBLUR.Preferences.grid_columns;
+                if (legacy_cols !== undefined && legacy_cols !== null && legacy_cols !== '') {
+                    var cols_str = String(legacy_cols);
+                    value = cols_str == '0' ? 'auto' : cols_str;
+                }
+            } else {
+                value = String(value);
+            }
+        }
         // Choices saved before a setting was split in two still read as they looked.
         // Weight and size were one choice: Larger was the bold, largest one.
         if (setting.pref == 'st_title' && value == 'larger') return 'bold';
@@ -504,7 +706,7 @@ NEWSBLUR.Appearance = {
             NEWSBLUR.reader.apply_story_styling(true);
             return;
         }
-        if ((/^\d+$/).test(value)) value = parseInt(value, 10);
+        if (!setting.own && (/^\d+$/).test(value)) value = parseInt(value, 10);
         if (setting.update) {
             // An older setting whose change does more than restyle (views/story_options_popover.js).
             NEWSBLUR.StoryOptionsPopover.prototype[setting.update](value);
@@ -523,6 +725,7 @@ NEWSBLUR.Appearance = {
         var settings = this.settings(area_name);
         return _.find(area.presets, function (preset) {
             return _.all(settings, function (setting) {
+                if (setting.keep_on_preset) return true;
                 if (setting.own) return self.value(setting) == (preset.set[setting.pref] || setting.def);
                 return !(setting.pref in preset.set) || self.value(setting) == preset.set[setting.pref];
             });
@@ -538,6 +741,7 @@ NEWSBLUR.Appearance = {
         // choosing never comes back with half a preset.
         var changed = {};
         _.each(this.settings(area_name), function (setting) {
+            if (setting.keep_on_preset) return;
             var value;
             if (setting.own) {
                 value = preset.set[setting.pref] || setting.def;
@@ -557,9 +761,79 @@ NEWSBLUR.Appearance = {
         NEWSBLUR.reader.apply_story_styling(reset);
     },
 
+    // appearance_popover.js: segmented View switcher placed at the top of the Story titles popover
+    // so readers can flip the active feed/folder live between Split/List, Magazine and Grid and
+    // edit each layout's independent presets in place.
+    make_view_switcher: function (area_name, popover) {
+        var self = this;
+        var is_mobile = $('body').hasClass('NB-mobile');
+        var views = is_mobile ? [
+            ['list', gettext('List'), 'list-stacked'],
+            ['magazine', gettext('Magazine'), 'magazine'],
+            ['grid', gettext('Grid'), 'grid']
+        ] : [
+            ['split', gettext('Split'), 'pane-west'],
+            ['list', gettext('List'), 'list-stacked'],
+            ['magazine', gettext('Magazine'), 'magazine'],
+            ['grid', gettext('Grid'), 'grid']
+        ];
+        var active_view = area_name == 'grid' ? 'grid' :
+            area_name == 'magazine' ? 'magazine' :
+            is_mobile ? 'list' :
+            ((popover && popover.view_layout) || (NEWSBLUR.reader && NEWSBLUR.reader.story_layout)) == 'list' ? 'list' : 'split';
+        var $options = $.make('div', { className: 'NB-appearance-view-segments' }, _.map(views, function (view) {
+            var chosen = view[0] == active_view;
+            var $btn = $.make('div', {
+                className: 'NB-appearance-view-option' + (chosen ? ' NB-active' : ''),
+                role: 'button'
+            }, [$(self.icon(view[2])), $.make('span', view[1])]);
+            return $btn.attr({
+                'data-view': view[0],
+                'tabindex': 0,
+                'aria-pressed': chosen ? 'true' : 'false'
+            });
+        }));
+        var $switcher = $.make('div', { className: 'NB-appearance-view-switcher' }, [
+            $.make('div', { className: 'NB-appearance-view-label' }, gettext('View')),
+            $options
+        ]);
+        $switcher.on('keydown', '.NB-appearance-view-option', this.press_on_key);
+        $switcher.on('click', '.NB-appearance-view-option', function (e) {
+            e.preventDefault();
+            // Prevent jquery.autohide from reading a detached option as an outside click.
+            e.stopPropagation();
+            var target_layout = $(this).attr('data-view');
+            var target_area = self.area_for_layout(target_layout);
+            self._switching_from_popover = true;
+            try {
+                if (NEWSBLUR.reader && NEWSBLUR.reader.active_feed) {
+                    if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
+                        if (target_layout == 'list') {
+                            var current_phone = NEWSBLUR.app.mobile.layout();
+                            if (current_phone == 'grid' || current_phone == 'magazine') {
+                                NEWSBLUR.app.mobile.set_layout('list');
+                            }
+                        } else {
+                            NEWSBLUR.app.mobile.set_layout(target_layout);
+                        }
+                    } else {
+                        NEWSBLUR.reader.switch_story_layout(target_layout);
+                    }
+                }
+            } finally {
+                self._switching_from_popover = false;
+            }
+            if (popover && popover.switch_area) {
+                popover.switch_area(target_area, target_layout);
+            }
+            self.label_triggers();
+        });
+        return $switcher;
+    },
+
     // appearance_popover.js: the controls of one area, drawn into $el. Clicks are handled here, so a
     // host view (this file's popover, or views/story_options_popover.js) only has to call attach.
-    attach: function ($el, area_name) {
+    attach: function ($el, area_name, popover) {
         var self = this;
         var area = this.areas()[area_name];
         var option = function (pref, value, label, icon, extra_class) {
@@ -579,6 +853,9 @@ NEWSBLUR.Appearance = {
             ]);
         };
         var $root = $.make('div', { className: 'NB-appearance NB-appearance-' + area_name });
+        if (this.is_titles_area(area_name)) {
+            $root.append(this.make_view_switcher(area_name, popover));
+        }
         var preset_options = function (presets) {
             return $.make('div', { className: 'NB-appearance-options NB-appearance-presets' }, _.map(presets, function (preset) {
                 return $.make('div', { className: 'NB-appearance-option NB-appearance-preset', role: 'button' }, preset.label).attr({ 'data-preset': preset.name, 'tabindex': 0 });
@@ -687,10 +964,8 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // The List view style only matters while the List layout is showing.
         $root.find('.NB-appearance-control-list_style').toggle(NEWSBLUR.reader.story_layout == 'list');
-        // Split and Grid have their own groups, shown only in that layout.
-        _.each(['split', 'grid'], function (layout) {
-            $root.find('.NB-appearance-group-layout-' + layout).toggle(NEWSBLUR.reader.story_layout == layout);
-        });
+        // Split keeps its own group inside Story options, shown only in Split layout.
+        $root.find('.NB-appearance-group-layout-split').toggle(NEWSBLUR.reader.story_layout == 'split');
     },
 
     // appearance_popover.js: Enter or Space on a focused choice, tab or menu button acts as a click.
@@ -721,8 +996,9 @@ NEWSBLUR.Appearance = {
 
     fill_trigger: function ($trigger) {
         var area_name = $trigger.attr('data-area');
-        var area = this.areas()[area_name];
-        var preset = this.current_preset(area_name);
+        var resolved = this.is_titles_area(area_name) ? this.active_titles_area() : area_name;
+        var area = this.areas()[resolved];
+        var preset = this.current_preset(resolved);
         var name = area.label + ': ' + (preset ? preset.label : gettext('Custom'));
         $trigger.empty().attr({ 'title': name, 'aria-label': name });
         $trigger.append($(this.icon('sliders')));
@@ -731,6 +1007,17 @@ NEWSBLUR.Appearance = {
             // (templates/reader/feeds_skeleton.xhtml), so the buttons are plainly the same control.
             $trigger.append($.make('span', { className: 'NB-appearance-trigger-label' }, gettext('Style')));
             $trigger.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
+        }
+    },
+
+    // appearance_popover.js: called by reader.js switch_story_layout so the trigger pill and any
+    // open Story titles popover immediately follow taskbar or feed changes.
+    on_layout_change: function (story_layout) {
+        this.label_triggers();
+        if (this._switching_from_popover) return;
+        var popover = this.active_popover;
+        if (popover && popover._open && this.is_titles_area(popover.options.area)) {
+            popover.switch_area(this.area_for_layout(story_layout), story_layout);
         }
     },
 
@@ -774,16 +1061,20 @@ NEWSBLUR.Appearance = {
     },
 
     // appearance_popover.js: the top of every menu: its name, and across from it the three menus as
-    // tabs. Choosing another closes this menu and opens that one from its own button.
+    // tabs (Feeds, Story titles, Story). titles, magazine and grid all light up Story titles.
     heading: function (area_name, popover) {
         var self = this;
+        var areas = this.areas();
+        var active_tab = this.is_titles_area(area_name) ? 'titles' : area_name;
+        var tab_names = ['feeds', 'titles', 'detail'];
         var tab_icons = { feeds: 'list', titles: 'list-stacked', detail: 'lede' };
-        var $tabs = $.make('div', { className: 'NB-appearance-tabs' }, _.map(this.areas(), function (area, name) {
+        var $tabs = $.make('div', { className: 'NB-appearance-tabs' }, _.map(tab_names, function (name) {
+            var area = areas[name];
             var $tab = $.make('div', {
-                className: 'NB-appearance-tab' + (name == area_name ? ' NB-active' : ''),
+                className: 'NB-appearance-tab' + (name == active_tab ? ' NB-active' : ''),
                 role: 'button'
             }, [$(self.icon(tab_icons[name])), $.make('span', area.label)]);
-            return $tab.attr({ 'data-area': name, 'tabindex': 0, 'aria-pressed': name == area_name ? 'true' : 'false' });
+            return $tab.attr({ 'data-area': name, 'tabindex': 0, 'aria-pressed': name == active_tab ? 'true' : 'false' });
         }));
         $tabs.on('keydown', '.NB-appearance-tab', this.press_on_key);
         $tabs.on('click', '.NB-appearance-tab:not(.NB-active)', function () {
@@ -795,7 +1086,7 @@ NEWSBLUR.Appearance = {
             });
         });
         return $.make('div', { className: 'NB-appearance-heading' }, [
-            $.make('div', { className: 'NB-appearance-heading-title' }, this.areas()[area_name].label),
+            $.make('div', { className: 'NB-appearance-heading-title' }, areas[active_tab].label),
             $tabs
         ]);
     },
@@ -806,8 +1097,11 @@ NEWSBLUR.Appearance = {
     // and the feed list can be collapsed), the menu opens where `fallback` says, which is where the
     // menu it was reached from was hanging.
     open_area: function (area_name, fallback) {
+        var trigger_key = this.is_titles_area(area_name) ? 'titles' : area_name;
+        var target_area = area_name == 'titles' ? this.active_titles_area() : area_name;
         var buttons = { feeds: '.NB-appearance-trigger-feeds', titles: '.NB-appearance-trigger-titles', detail: '.NB-taskbar-options' };
-        var $button = $(buttons[area_name]).filter(':visible').first();
+        var selector = buttons[trigger_key];
+        var $button = $(selector).filter(':visible').first();
         var where;
         if ($button.length) {
             where = {
@@ -817,17 +1111,20 @@ NEWSBLUR.Appearance = {
                 // already full when it is placed.
                 titles: { placement: '-bottom right', offset: { top: $button.outerHeight() + 14, left: -140 }, overlay_top: true, overlay_bottom: false },
                 detail: { placement: 'top right', offset: { top: 12, left: -64 }, overlay_top: false, overlay_bottom: true }
-            }[area_name];
-            where.anchor = $button;
+            }[trigger_key];
+            // Resolve lazily so live header redraws during switch_story_layout keep alignment valid.
+            where.anchor = function () {
+                return $(selector).filter(':visible').first();
+            };
         } else if (fallback && $(_.result(fallback, 'anchor')).filter(':visible').length) {
             where = fallback;
         } else {
             return;
         }
-        if (area_name == 'detail') {
+        if (target_area == 'detail') {
             NEWSBLUR.StoryOptionsPopover.create(where);
         } else {
-            NEWSBLUR.AppearancePopover.create(_.extend({ area: area_name }, where));
+            NEWSBLUR.AppearancePopover.create(_.extend({ area: target_area }, where));
         }
     },
 
@@ -891,23 +1188,58 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
     initialize: function (options) {
         this.options = _.extend({}, this.options, options);
         NEWSBLUR.ReaderPopover.prototype.initialize.call(this, this.options);
+        NEWSBLUR.Appearance.active_popover = this;
         this.render();
         // The button holding this menu open looks pressed, like the options pill beside it.
         this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger').addClass('NB-active');
     },
 
     close: function () {
+        if (NEWSBLUR.Appearance.active_popover === this) {
+            NEWSBLUR.Appearance.active_popover = null;
+        }
         if (this.$trigger) this.$trigger.removeClass('NB-active');
+        $('.NB-appearance-trigger.NB-active').removeClass('NB-active');
         NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     render: function () {
         this.$el.empty().append(NEWSBLUR.Appearance.heading(this.options.area, this));
-        NEWSBLUR.Appearance.attach(this.$el, this.options.area);
+        NEWSBLUR.Appearance.attach(this.$el, this.options.area, this);
         this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
         NEWSBLUR.Appearance.settle_width(this);
         return this;
+    },
+
+    // appearance_popover.js: swap between titles, magazine and grid inside the open popover without
+    // tearing down the overlay or triggering autohide.
+    switch_area: function (area_name, view_layout) {
+        if (!this.$popover) return;
+        this.options.area = area_name;
+        this.view_layout = view_layout || null;
+        var $content = this.$popover.find('.popover-content');
+        this.$el.empty().append(NEWSBLUR.Appearance.heading(area_name, this));
+        NEWSBLUR.Appearance.attach(this.$el, area_name, this);
+        if ($('body').hasClass('NB-mobile')) {
+            if (this.$el.parent()[0] !== $content[0]) $content.empty().append(this.$el);
+            this.$popover.find('.popover-inner').scrollTop(0);
+        } else {
+            this.$popover.removeClass('NB-popover-scroll');
+            $content.css('max-height', '');
+            this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
+            $content.empty().append(this.$el);
+            this.$popover.width(this.options.width);
+            var $anchor = this.anchor();
+            if ($anchor && $anchor.length) {
+                this.$popover.align($anchor, this.options.placement, this.options.offset);
+                NEWSBLUR.utils.mirror_aligned_element(this.$popover, $anchor);
+                NEWSBLUR.Appearance.settle_width(this);
+            }
+            this.check_height();
+        }
+        this.$el.scrollTop(0);
+        this.$trigger = $(_.result(this.options, 'anchor')).filter('.NB-appearance-trigger').addClass('NB-active');
     }
 
 });
