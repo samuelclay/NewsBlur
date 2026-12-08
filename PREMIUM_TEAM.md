@@ -1296,8 +1296,11 @@ Core:
   - [x] S3. Server: what the team's training likes where a Focus rule is made, and which training a Focus rule uses
   - [x] W1. Web: the trainer says the training is the team's, who set each rule, and which liked rules send the team's notifications
   - [x] W2. Web: under the "Only Focus stories" card, what the team's training likes there, with a link to change it
-  - [ ] I1. iOS and macOS: the same in the trainer and the rule editor
-  - [ ] A1. Android: the same in the trainer and the rule editor
+  - [x] I1. iOS and macOS: the same in the trainer and the rule editor
+  - [x] A1. Android: the same in the trainer and the rule editor
+  - [ ] A look at A1 on an Android device, and at I1 on the iPad and in the Mac app
+  - [ ] The two screenshots of section 7, once the demo team has training to show
+  - [ ] A natural language classifier's setter by name, in the release after this one (its document gains the field in this one)
 - [ ] 14. Single sign-on: domains, SAML, OIDC, account linking, require SSO, sessions
 - [ ] 15. SCIM provisioning
 - [ ] 16. The Security tab and the SSO login flow (web, iOS, Android)
