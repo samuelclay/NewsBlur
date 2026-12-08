@@ -68,8 +68,18 @@ NEWSBLUR.AICredits = {
             post_usd: Number(info.post_usd !== undefined ? info.post_usd : 0.0075),
             lookup_credits: Number(info.lookup_credits !== undefined ? info.lookup_credits : 1500),
             lookup_usd: Number(info.lookup_usd !== undefined ? info.lookup_usd : 0.015),
-            feeds: info.feeds || []
+            feeds: info.feeds || [],
+            // reader_ai_credits.js: only a team's owner is sent teammates (apps/team/x_feeds.py x_teammate_shares),
+            // and only once a teammate's share exists.
+            teammates: info.teammates || []
         };
+    },
+
+    // reader_ai_credits.js: on a team the team pays for X feeds (apps/team/x_feeds.py). A teammate's credits are
+    // the team's (is_managed_by_team_owner), and the owner is the account whose team role says so
+    // (templates/base.html NEWSBLUR.Globals.team_role). An account on no team is neither.
+    is_team_x_billing: function (state) {
+        return !!(state && state.is_managed_by_team_owner) || NEWSBLUR.Globals.team_role == 'owner';
     },
 
     // "Dec 1" from "2026-12-01", in the interface language, without a timezone shift.
@@ -395,27 +405,49 @@ NEWSBLUR.AICredits = {
         var $feeds = null;
         if (x.feeds && x.feeds.length) {
             $feeds = $.make('ul', { className: 'NB-ai-credits-x-feeds' }, _.map(x.feeds, function (feed) {
-                var posts_label = feed.posts ?
-                    ' \u00b7 ' + interpolate(ngettext("%(count)s post", "%(count)s posts", feed.posts), {
-                        count: self.format_credits(feed.posts)
-                    }, true) :
-                    '';
-                return $.make('li', { className: 'NB-ai-credits-x-feed-row' }, [
-                    $.make('span', { className: 'NB-ai-credits-x-feed-name' }, [
-                        document.createTextNode(feed.feed_title || ''),
-                        (posts_label && $.make('span', { className: 'NB-ai-credits-breakdown-meta' }).text(posts_label))
-                    ]),
-                    $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(
-                        interpolate(gettext("%(credits)s (%(cost)s)"), {
-                            credits: self.format_credits(feed.credits),
-                            cost: self.format_unit_usd(feed.usd)
-                        }, true)
-                    )
-                ]);
+                return self.make_x_usage_row(feed.feed_title || '', feed);
             }));
         }
+        var $teammates = this.make_x_teammates(state, x);
 
-        return $.make('div', { className: 'NB-ai-credits-breakdown' }, rows.concat($feeds ? [$feeds] : []));
+        return $.make('div', { className: 'NB-ai-credits-breakdown' },
+            rows.concat($feeds ? [$feeds] : [], $teammates ? [$teammates] : []));
+    },
+
+    // reader_ai_credits.js: one row of the X feeds group, a site or a teammate's share (make_x_teammates), so both
+    // read their posts, credits and dollars the same way.
+    make_x_usage_row: function (name, usage) {
+        var posts_label = usage.posts ?
+            ' \u00b7 ' + interpolate(ngettext("%(count)s post", "%(count)s posts", usage.posts), {
+                count: this.format_credits(usage.posts)
+            }, true) :
+            '';
+        return $.make('li', { className: 'NB-ai-credits-x-feed-row' }, [
+            $.make('span', { className: 'NB-ai-credits-x-feed-name' }, [
+                document.createTextNode(name),
+                (posts_label && $.make('span', { className: 'NB-ai-credits-breakdown-meta' }).text(posts_label))
+            ]),
+            $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(
+                interpolate(gettext("%(credits)s (%(cost)s)"), {
+                    credits: this.format_credits(usage.credits),
+                    cost: this.format_unit_usd(usage.usd)
+                }, true)
+            )
+        ]);
+    },
+
+    // reader_ai_credits.js: a team's owner reads what each teammate's own X feeds cost the team this month, in the
+    // order the server sends (most first), without the feeds, which aren't named to the owner. A deleted account has
+    // no username. A teammate is sent no list and is never drawn one.
+    make_x_teammates: function (state, x) {
+        var self = this;
+        if (state.is_managed_by_team_owner || !x.teammates.length) return null;
+        return $.make('div', { className: 'NB-ai-credits-x-teammates' }, [
+            $.make('div', { className: 'NB-ai-credits-x-teammates-heading' }).text(gettext("Your teammates' own X feeds")),
+            $.make('ul', { className: 'NB-ai-credits-x-feeds' }, _.map(x.teammates, function (share) {
+                return self.make_x_usage_row(share.username || gettext("A former teammate"), share);
+            }))
+        ]);
     },
 
     make_rates_preference: function (state) {
@@ -461,7 +493,10 @@ NEWSBLUR.AICredits = {
                         $.make('span', { className: 'NB-ai-credits-rate-value' }).text(item.value)
                     ]);
                 })),
-                $.make('div', { className: 'NB-ai-credits-limit-help' },
+                // reader_ai_credits.js: on a team the team is charged once for a feed's posts, however many
+                // teammates follow it (utils/twitter_fetcher.py charge_x_feed_subscribers).
+                $.make('div', { className: 'NB-ai-credits-limit-help' }, this.is_team_x_billing(state) ?
+                    gettext("X feeds require usage billing on any plan, include no per-account feed cap, and exclude replies and retweets by default. Your team pays once for each X feed's posts, however many teammates follow it.") :
                     gettext("X feeds require usage billing on any plan, include no per-account feed cap, and exclude replies and retweets by default. Each active subscriber pays for their own X posts."))
             ]),
             $.make('div', { className: 'NB-preference-label' }, [

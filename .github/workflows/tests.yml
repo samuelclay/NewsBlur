@@ -106,6 +106,9 @@ jobs:
       - name: Test the trainer on team sites and the Focus card's liked rules
         run: node --test node/tests/team_training.test.js
 
+      - name: Test what a team is told about paying for X feeds
+        run: node --test node/tests/team_x_feeds.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

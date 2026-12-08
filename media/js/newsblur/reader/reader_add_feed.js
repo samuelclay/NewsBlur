@@ -587,18 +587,22 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             $hint.addClass('NB-hidden').empty();
             return;
         }
-        var text = interpolate(
-            gettext("X feeds use usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."),
-            {
-                post_credits: NEWSBLUR.AICredits.format_credits(x.post_credits),
-                post_usd: NEWSBLUR.AICredits.format_unit_usd(x.post_usd),
-                lookup_credits: NEWSBLUR.AICredits.format_credits(x.lookup_credits),
-                lookup_usd: NEWSBLUR.AICredits.format_unit_usd(x.lookup_usd)
-            },
-            true
-        );
+        var rates = {
+            post_credits: NEWSBLUR.AICredits.format_credits(x.post_credits),
+            post_usd: NEWSBLUR.AICredits.format_unit_usd(x.post_usd),
+            lookup_credits: NEWSBLUR.AICredits.format_credits(x.lookup_credits),
+            lookup_usd: NEWSBLUR.AICredits.format_unit_usd(x.lookup_usd)
+        };
+        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py ai_credits_state), whose
+        // usage billing only the team's owner turns on, so a teammate reads that in place of a link to turn it on.
+        var is_teammate = !!state.is_managed_by_team_owner;
+        var text = is_teammate ?
+            interpolate(gettext("X feeds use your team's usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."), rates, true) :
+            interpolate(gettext("X feeds use usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."), rates, true);
         $hint.empty().append(document.createTextNode(text));
-        if (!state.is_usage_billing) {
+        if (!state.is_usage_billing && is_teammate) {
+            $hint.append(document.createTextNode(' ' + gettext("Your team's usage billing is off, and only your team's owner can turn it on.")));
+        } else if (!state.is_usage_billing) {
             $hint.append($.make('a', { href: '#', className: 'NB-add-open-usage-credits' }, gettext('Turn on usage billing')));
         }
         $hint.removeClass('NB-hidden');
@@ -652,7 +656,10 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $message.empty().append(document.createTextNode(
             data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened.")
         ));
-        if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
+        // reader_add_feed.js: a teammate refused because of the team's usage billing is told so in the message
+        // (apps/team/x_feeds.py team_x_message) and has nothing to open: the team's owner manages usage billing.
+        var is_team_reason = _.contains(['team_billing_off', 'team_limit'], data.x_billing_reason);
+        if ((data.requires_usage_billing || data.x_billing_reason) && !is_team_reason && NEWSBLUR.AICredits) {
             var post_credits = data.x_post_credits !== undefined ? data.x_post_credits : 750;
             var post_usd = data.x_post_usd !== undefined ? data.x_post_usd : 0.0075;
             var lookup_credits = data.x_lookup_credits !== undefined ? data.x_lookup_credits : 1500;
