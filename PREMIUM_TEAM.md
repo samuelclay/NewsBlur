@@ -231,6 +231,16 @@ Decided on 2026-12-08:
 - [x] Where a team rule notifies about Focus stories, the trainer on a team site says so in one line at the top, and marks each liked rule
 - [x] Under the "Only Focus stories" card the rule editor names up to 5 liked rules of the team's training and "and N more", with a link to change the team's training
 - [x] A person's own bell on an "All sites" rule fires for stories on team sites too, for everyone
+- [x] On a team the team pays for X feeds, as it does for natural language classifiers: they spend the team's usage credits, and what goes past them is charged to the owner once the owner has usage billing on. A team is charged once for a feed however many teammates follow it, each teammate's share is recorded, and a teammate's own feed is never named to the owner
+- [x] SAML is checked by pysaml2, with xmlsec1 added to the web image. OpenID Connect uses PyJWT, which is already installed, and SCIM is our own endpoints
+- [x] An account that single sign-on makes gets its username from the work email (maya@acme.com becomes maya, with digits added if that is taken), and the person can change it in Account
+- [x] Require single sign-on covers every teammate but the owner, whatever their email address. The owner keeps signing in with a password and can turn the requirement off from there
+- [x] When Require single sign-on is turned on, sessions that were not made with single sign-on end at once on every device. Connected apps such as the MCP server, the CLI and third party readers keep working
+- [x] A teammate whose account email is a work address is asked for a personal email once Require single sign-on is on, with a card on the web and a line in Account, which they can dismiss
+- [x] An account's sessions are listed from this release on, as each is made. No one time task lists the ones made before it
+- [x] The owner gets no email when someone joins by signing in. Joins show in Members, Activity and Billing
+- [x] A team's OpenID Connect client secret is sealed with the channel key, `TEAM_CHANNEL_KEYS`
+- [x] SAML sign in accepts encrypted assertions: NewsBlur keeps a private key in the secrets and publishes its certificate in each team's metadata
 
 Still open. Each has a recommendation further down under "Open decisions":
 
