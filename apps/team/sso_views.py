@@ -7,12 +7,18 @@ managers read, and a member and anyone off the team do neither.
 The refusals come in the order the checks run: not_found (no seat on the team), enterprise_only, not_allowed, then what
 was sent (invalid_domain, domain_has_at, domain_has_path, public_domain, newsblur_domain), then under the team row
 lock not_found, enterprise_only and not_allowed again, then domain_not_found, domain_listed, too_many_domains,
-verify_too_soon, record_not_found, record_mismatch and domain_taken."""
+verify_too_soon, record_not_found, record_mismatch and domain_taken.
+
+The team's identity provider (apps/team/sso_connection.py) is chosen, saved and removed the same way, its refusals
+after not_found, enterprise_only and not_allowed being what was sent (invalid_protocol, saml_not_ready,
+invalid_issuer, client_id_missing, invalid_client_id, invalid_client_secret, client_secret_missing,
+secrets_unavailable), what its discovery document says (apps/team/sso_oidc.py read_discovery), then under the team row
+lock the first three again and no_provider."""
 
 from django.utils.translation import gettext_lazy
 
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import sso_domains
+from apps.team import sso_connection, sso_domains
 from apps.team.models import Team, TeamDomain, TeamMember
 from apps.team.sso_policy import (
     ENTERPRISE_ONLY,
@@ -42,6 +48,36 @@ SSO_FAILURE_MESSAGES = {
     ),
     "record_mismatch": gettext_lazy("The record's value doesn't match. Copy it again from here."),
     "domain_taken": gettext_lazy("Another team has verified %(domain)s."),
+    # sso_views.py: choosing, saving and removing the team's identity provider (apps/team/sso_connection.py).
+    # %(issuer)s is the issuer the provider's own settings name.
+    "invalid_protocol": gettext_lazy("Choose SAML 2.0 or OpenID Connect."),
+    "saml_not_ready": gettext_lazy(
+        "SAML 2.0 can't be set up here yet. If your provider offers OpenID Connect, choose that instead."
+    ),
+    "invalid_issuer": gettext_lazy(
+        "That isn't an issuer URL. It starts with https://, like https://acme.okta.com."
+    ),
+    "client_id_missing": gettext_lazy("Type the client ID your provider gave you."),
+    "invalid_client_id": gettext_lazy("That client ID is too long."),
+    "client_secret_missing": gettext_lazy("Type the client secret your provider gave you."),
+    "invalid_client_secret": gettext_lazy("That client secret is too long."),
+    "secrets_unavailable": gettext_lazy("Client secrets can't be saved yet. Try again later."),
+    "unreachable": gettext_lazy("We couldn't reach that address."),
+    "not_public": gettext_lazy("That address isn't public, so NewsBlur can't use it."),
+    "discovery_invalid": gettext_lazy("We couldn't find OpenID Connect settings at that issuer."),
+    "issuer_mismatch": gettext_lazy("The issuer in its settings is %(issuer)s, not the one you typed."),
+    "endpoint_not_https": gettext_lazy(
+        "Its settings name an address that doesn't use https, so NewsBlur can't use it."
+    ),
+    "endpoint_not_public": gettext_lazy(
+        "Its settings name an address that isn't public, so NewsBlur can't use it."
+    ),
+    "endpoint_unreachable": gettext_lazy("Its settings name an address we couldn't reach."),
+    "auth_method_unsupported": gettext_lazy(
+        "That provider doesn't take a client secret for this app. Set the app up there to use one."
+    ),
+    "algorithm_unsupported": gettext_lazy("That provider signs its tokens in a way NewsBlur doesn't accept."),
+    "no_provider": gettext_lazy("There's no provider to remove."),
 }
 # sso_views.py: the sentences for an address pasted in that names no domain a team could add.
 NO_DOMAIN_MESSAGES = {
@@ -61,7 +97,11 @@ def _failure(reason, team_id=None, domain=None, **extra):
         message = NO_DOMAIN_MESSAGES[reason]
     else:
         message = SSO_FAILURE_MESSAGES.get(reason) or FAILURE_MESSAGES[reason]
-    values = {"domain": sso_domains.display_name(domain or ""), "limit": TeamDomain.DOMAINS_PER_TEAM}
+    values = {
+        "domain": sso_domains.display_name(domain or ""),
+        "limit": TeamDomain.DOMAINS_PER_TEAM,
+        "issuer": extra.get("other_issuer") or "",
+    }
     response = {"code": -1, "reason": reason, "message": str(message) % values}
     response.update(extra)
     return response
@@ -89,8 +129,8 @@ def _seat(request, params, change):
 
 
 def _sso_response(seat, **extra):
-    """The Security tab as the seat reads it: the team's plan gate, whether the reader may change anything, and the
-    team's domains. Later single sign-on pieces add their groups beside domains."""
+    """The Security tab as the seat reads it: the team's plan gate, whether the reader may change anything, the
+    team's domains and its identity provider. Later single sign-on pieces add their groups beside these."""
     team = Team.objects.get(pk=seat.team_id)
     refusal = enterprise_refusal(team)
     response = {
@@ -103,6 +143,7 @@ def _sso_response(seat, **extra):
         "can_change": refusal is None and seat.role == TeamMember.ROLE_OWNER,
     }
     response.update(sso_domains.domains_listing(team, seat))
+    response.update(sso_connection.provider_listing(team, seat))
     response.update(extra)
     return response
 
@@ -161,6 +202,56 @@ def domain_remove(request):
     if refusal:
         return refusal
     reason = sso_domains.remove_domain(seat, int(request.POST["domain_id"]))
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def provider_choose(request):
+    """sso_views.py: choose the protocol of the team's identity provider (oidc; saml is refused with saml_not_ready),
+    which makes the team's connection, so NewsBlur's details for the provider show before anything is saved.
+    """
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason = sso_connection.choose_protocol(seat, request.POST.get("protocol"))
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def oidc_save(request):
+    """sso_views.py: save the team's OpenID Connect provider: issuer, client_id and client_secret, which may be left
+    out to keep the one saved. issuer_mismatch carries other_issuer, the issuer the provider's settings name.
+    """
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason, other_issuer = sso_connection.save_oidc(
+        seat, request.POST.get("issuer"), request.POST.get("client_id"), request.POST.get("client_secret")
+    )
+    if reason == "issuer_mismatch":
+        return _failure(reason, team_id=seat.team_id, other_issuer=other_issuer)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def provider_remove(request):
+    """sso_views.py: remove the team's identity provider, its client secret and its last test sign in."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason = sso_connection.remove_provider(seat)
     if reason:
         return _failure(reason, team_id=seat.team_id)
     return _sso_response(seat)

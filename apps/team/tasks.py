@@ -37,6 +37,7 @@ from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
 from apps.team.search_indexing import index_team_sites
 from apps.team.sites import set_up_team_sites
+from apps.team.sso_connection import refresh_connections
 from apps.team.sso_domains import recheck_team_domains, send_domain_email
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
@@ -565,3 +566,11 @@ def RecheckTeamDomains():
 )
 def EmailTeamDomainProblem(domain_id, event):
     send_domain_email(domain_id, event)
+
+
+# tasks.py: daily. Reads again the settings of every identity provider an active Premium Team Enterprise team saved
+# (apps/team/sso_connection.py refresh_connections): a provider whose settings can't be read keeps the last good ones
+# and is marked as failing its check, which Activity says once, when it starts and when it ends.
+@app.task(name="team-refresh-sso-metadata")
+def RefreshTeamSSOMetadata():
+    refresh_connections()

@@ -804,6 +804,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },
+    # Reads again the settings of every single sign-on provider a Premium Team Enterprise team saved, keeping the last
+    # good ones when they can't be read (apps/team/sso_connection.py).
+    "team-refresh-sso-metadata": {
+        "task": "team-refresh-sso-metadata",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
     # Sends the summary of each notification window that ended (apps/notifications/frequency.py).
     "notifications-flush-held": {
         "task": "notifications-flush-held",

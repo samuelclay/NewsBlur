@@ -195,6 +195,8 @@ test('every action the server logs reads as its own sentence with every name fil
         unsubscribed: 1, added: 2, icons: 2, put_back: 12, replaced: 3, left: 2,
         // apps/team/sso_domains.py: the day a domain whose DNS record went missing loses its verification.
         unverify_date: '2027-12-10T18:00:00Z',
+        // apps/team/sso_connection.py _provider_details: a single sign-on provider by its protocol and issuer's host.
+        protocol: 'oidc', issuer_host: 'idp.acme.example',
     };
     // apps/team/folder_edits.py, apps/team/sites.py and apps/team/reorganize.py count the notification rules that went
     // or moved with a folder or a site only when any did, so every action reads with those counts and without them.
@@ -234,6 +236,35 @@ test('a team domain\'s entries each read as a sentence naming the domain, with t
         [text('domain_unverified', { days: 1 }, null), 'bücher.de lost its verification after its DNS record was missing for 1 day'],
         [text('domain_unverified', {}, null), 'bücher.de lost its verification after its DNS record went missing'],
         [text('domain_removed', { was_verified: true }), 'maya removed the domain bücher.de'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
+    }
+});
+
+test('a team\'s single sign-on provider\'s entries each read as a sentence naming it, with the daily check\'s own named by nobody', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, more, actor) => {
+        // apps/team/sso_connection.py _provider_details: every entry names the provider by protocol and host.
+        const details = Object.assign({ protocol: 'oidc', issuer_host: 'idp.acme.example' }, more);
+        const sentence = rules.activity_message({ action: action, actor: actor === undefined ? 'maya' : actor, details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text('sso_provider_saved'), 'maya saved idp.acme.example as the team\'s OpenID Connect provider'],
+        [text('sso_provider_saved', { protocol: 'saml' }), 'maya saved idp.acme.example as the team\'s SAML provider'],
+        // An entry from a protocol this version doesn't know, or without a host, still reads whole.
+        [text('sso_provider_saved', { protocol: 'other' }), 'maya saved idp.acme.example as the team\'s single sign-on provider'],
+        [text('sso_provider_saved', { issuer_host: '' }), 'maya saved the team\'s single sign-on provider'],
+        [text('sso_provider_removed'), 'maya removed idp.acme.example, the team\'s single sign-on provider'],
+        [text('sso_provider_removed', { issuer_host: '' }), 'maya removed the team\'s single sign-on provider'],
+        [text('sso_check_failing', {}, null),
+            'NewsBlur couldn\'t check the single sign-on settings at idp.acme.example. Sign in keeps using the last settings that worked.'],
+        [text('sso_check_failing', { issuer_host: '' }, null),
+            'NewsBlur couldn\'t check the single sign-on provider\'s settings. Sign in keeps using the last settings that worked.'],
+        [text('sso_check_recovered', {}, null), 'NewsBlur could check the single sign-on settings at idp.acme.example again'],
+        [text('sso_check_recovered', { issuer_host: '' }, null), 'NewsBlur could check the single sign-on provider\'s settings again'],
     ];
     for (const [actual, expected] of sentences) {
         assert.equal(actual, expected);

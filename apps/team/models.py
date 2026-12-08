@@ -1724,6 +1724,95 @@ class TeamDomain(models.Model):
         return self.VALUE_PREFIX + self.token
 
 
+class TeamSSOConnection(models.Model):
+    """A Premium Team Enterprise team's one connection to the identity provider its teammates sign in with
+    (apps/team/sso_connection.py), made when the owner chooses a protocol, with public_id naming the team's single
+    sign-on addresses without showing its id. Only the owner changes it; its managers read it without the client
+    secret.
+
+    The table holds every column single sign-on needs, so no later piece adds one: the SAML provider's (read by the
+    SAML piece), OpenID Connect's (apps/team/sso_oidc.py), the last test sign in, the daily check of the provider's
+    settings (apps/team/tasks.py RefreshTeamSSOMetadata), joining at first sign in, Require single sign-on, the session
+    length and SCIM. The OpenID Connect client secret is sealed with TEAM_CHANNEL_KEYS (apps/team/channel_secrets.py),
+    never stored, logged or answered in the clear; oidc_client_secret_hint is all of it anyone is shown. A SCIM token
+    is kept only as its SHA-256."""
+
+    PROTOCOL_SAML = "saml"
+    PROTOCOL_OIDC = "oidc"
+    PROTOCOL_CHOICES = ((PROTOCOL_SAML, "SAML 2.0"), (PROTOCOL_OIDC, "OpenID Connect"))
+    PUBLIC_ID_LENGTH = 16
+
+    team = models.OneToOneField(Team, related_name="sso_connection", on_delete=models.CASCADE)
+    # models.py: 16 random lowercase letters and digits (new_public_id), in the addresses /sso/start/<public_id> and
+    # SAML's /sso/saml/<public_id>/...
+    public_id = models.CharField(max_length=16, unique=True)
+    protocol = models.CharField(max_length=8, choices=PROTOCOL_CHOICES)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    # models.py: the SAML provider, as its metadata or the owner gave it. None of it is secret. subject_source is
+    # "nameid" or "attribute:<name>".
+    idp_entity_id = models.CharField(max_length=512, null=True, blank=True)
+    idp_sso_url = models.TextField(null=True, blank=True)
+    idp_certificates = models.JSONField(null=True, blank=True)
+    metadata_url = models.TextField(null=True, blank=True)
+    metadata_xml = models.TextField(null=True, blank=True)
+    metadata_refreshed_date = models.DateTimeField(null=True, blank=True)
+    subject_source = models.CharField(max_length=255, null=True, blank=True)
+
+    # models.py: the OpenID Connect provider. oidc_issuer is the issuer its discovery document names; oidc_discovery
+    # keeps that document's issuer, authorization_endpoint, token_endpoint, jwks_uri,
+    # token_endpoint_auth_methods_supported and id_token_signing_alg_values_supported as last read successfully.
+    oidc_issuer = models.CharField(max_length=512, null=True, blank=True)
+    oidc_client_id = models.CharField(max_length=255, null=True, blank=True)
+    # models.py: a Fernet token (apps/team/channel_secrets.py seal), and the secret's last four characters.
+    oidc_client_secret = models.TextField(null=True, blank=True)
+    oidc_client_secret_hint = models.CharField(max_length=4, null=True, blank=True)
+    oidc_discovery = models.JSONField(null=True, blank=True)
+    oidc_discovery_refreshed_date = models.DateTimeField(null=True, blank=True)
+
+    # models.py: the provider's settings as last checked, at save or by the daily check, for either protocol:
+    # failing_since is the first check that failed since the last that worked, and check_error that failure's reason.
+    checked_date = models.DateTimeField(null=True, blank=True)
+    failing_since = models.DateTimeField(null=True, blank=True)
+    check_error = models.CharField(max_length=32, null=True, blank=True)
+
+    # models.py: the owner's test sign in. tested_date, tested_by and tested_email are the last one that worked;
+    # last_test_date is the last one of any outcome, and last_test_error its reason when it didn't work.
+    tested_date = models.DateTimeField(null=True, blank=True)
+    tested_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    tested_email = models.CharField(max_length=254, null=True, blank=True)
+    last_test_date = models.DateTimeField(null=True, blank=True)
+    last_test_error = models.CharField(max_length=32, null=True, blank=True)
+
+    # models.py: joining at first sign in, on until the owner turns it off.
+    join_on_sign_in = models.BooleanField(default=True)
+    # models.py: Require single sign-on, on since require_sso_date.
+    require_sso_date = models.DateTimeField(null=True, blank=True)
+    require_sso_by = models.ForeignKey(
+        User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    # models.py: how many days a teammate's session lasts, or no limit.
+    session_days = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    # models.py: SCIM. The token is kept as its SHA-256 hex alone, unique so a request finds its team in one lookup.
+    scim_token_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    scim_token_hint = models.CharField(max_length=4, null=True, blank=True)
+    scim_token_date = models.DateTimeField(null=True, blank=True)
+    scim_token_by = models.ForeignKey(
+        User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    scim_last_request_date = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return "Single sign-on connection %s of team %s" % (self.public_id, self.team_id)
+
+    @classmethod
+    def new_public_id(cls):
+        alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+        return "".join(secrets.choice(alphabet) for _ in range(cls.PUBLIC_ID_LENGTH))
+
+
 class TeamMove(models.Model):
     """What a Move to team (apps/team/move_to_team.py) leaves to move once its tables have changed: what Redis and Mongo
     keep for its sites and folders, which goes from the mover's account to the owner's. It is written in the

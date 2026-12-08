@@ -854,11 +854,52 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s removed the domain %(name)s');
                 values = { actor: actor, name: details.name };
                 break;
+            // reader_team.js: the team's single sign-on provider (apps/team/sso_connection.py), named by its protocol
+            // and its issuer's host. The owner saves and removes it; the daily check of its settings, with no actor,
+            // finds them unreadable or readable again.
+            case 'sso_provider_saved':
+                var saved_protocol = NEWSBLUR.ReaderTeam.sso_protocol_name(details.protocol);
+                values = { actor: actor, host: details.issuer_host };
+                if (details.issuer_host && saved_protocol) {
+                    message = gettext('%(actor)s saved %(host)s as the team\'s %(protocol)s provider');
+                    values.protocol = saved_protocol;
+                } else if (details.issuer_host) {
+                    message = gettext('%(actor)s saved %(host)s as the team\'s single sign-on provider');
+                } else {
+                    message = gettext('%(actor)s saved the team\'s single sign-on provider');
+                }
+                break;
+            case 'sso_provider_removed':
+                values = { actor: actor, host: details.issuer_host };
+                message = details.issuer_host ?
+                    gettext('%(actor)s removed %(host)s, the team\'s single sign-on provider') :
+                    gettext('%(actor)s removed the team\'s single sign-on provider');
+                break;
+            case 'sso_check_failing':
+                values = { host: details.issuer_host };
+                message = details.issuer_host ?
+                    gettext('NewsBlur couldn\'t check the single sign-on settings at %(host)s. Sign in keeps using the last settings that worked.') :
+                    gettext('NewsBlur couldn\'t check the single sign-on provider\'s settings. Sign in keeps using the last settings that worked.');
+                break;
+            case 'sso_check_recovered':
+                values = { host: details.issuer_host };
+                message = details.issuer_host ?
+                    gettext('NewsBlur could check the single sign-on settings at %(host)s again') :
+                    gettext('NewsBlur could check the single sign-on provider\'s settings again');
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
         }
         return { message: message, values: values };
+    },
+
+    // reader_team.js: a single sign-on protocol as the Security tab names it, or nothing for one this version doesn't
+    // know. Protocol names stay as they are in every language.
+    sso_protocol_name: function (protocol) {
+        if (protocol === 'oidc') return 'OpenID Connect';
+        if (protocol === 'saml') return 'SAML';
+        return '';
     },
 
     // reader_team.js: an Activity entry's own sentence ended as the reader's language ends a sentence, for an entry

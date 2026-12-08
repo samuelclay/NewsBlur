@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_result.html: the outcome of an owner's test sign in through the team's provider
+(apps/team/sso_signin.py), or why a step of it was refused. What the provider said is escaped like everything else.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Single sign-on test" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-result" data-reason="{{ reason|default:'' }}">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% if worked %}{% trans "It worked" %}{% elif tried %}{% trans "It didn't work" %}{% else %}{% trans "Single sign-on test" %}{% endif %}</h1>
+        {% if worked %}
+        <p class="NB-static-card-tagline" role="status">{% if email %}{% blocktrans %}Your provider says you are {{ email }}.{% endblocktrans %}{% else %}{% trans "Your provider signed you in." %}{% endif %}</p>
+        <dl class="NB-sso-result-details">
+            <dt>{% trans "Subject" %}</dt>
+            <dd class="NB-sso-result-subject">{{ subject }}</dd>
+            {% if email %}<dt>{% trans "Email" %}</dt>
+            <dd class="NB-sso-result-email">{{ email }}</dd>{% endif %}
+            {% if name %}<dt>{% trans "Name" %}</dt>
+            <dd class="NB-sso-result-name">{{ name }}</dd>{% endif %}
+        </dl>
+        <p>{% trans "Nothing changed for your team. You can close this window." %}</p>
+        {% else %}
+        <p class="NB-static-card-tagline" role="status">{{ message }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}
