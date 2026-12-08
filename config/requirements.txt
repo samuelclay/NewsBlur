@@ -145,3 +145,10 @@ frozenlist==1.8.0
 multidict==6.7.1
 propcache==0.4.1
 yarl==1.22.0
+
+# SAML single sign-on for Premium Team Enterprise (apps/team/sso_saml.py). pysaml2 checks signatures with the image's
+# xmlsec1 program (docker/newsblur_base_image.Dockerfile), and the rest are the packages it installs.
+pysaml2==7.5.5
+defusedxml==0.7.1
+xmlschema==2.5.1
+elementpath==4.8.0
