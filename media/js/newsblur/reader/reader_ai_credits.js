@@ -1,11 +1,11 @@
-// reader_ai_credits.js: Monthly AI credits for natural language filters on the web: the month
-// bar, the strip under the trainer's AI sections, the AI credits tab in the account dialog and
-// the notice the reader sees when credits run low or out.
+// reader_ai_credits.js: Monthly usage credits for natural language classifiers and X feeds
+// on the web: the month bar, the strip under the trainer's AI sections, the Usage credits tab
+// in the account dialog, the cost rate card, and the notice when credits run low or out.
 //
 // Every number comes from apps/analyzer/ai_credits.py state(), which arrives in
 // templates/base.html NEWSBLUR.Globals.ai_credits and is refreshed by
 // /analyzer/ai_classifier_usage (the trainer) and /profile/usage_billing_history (the account
-// dialog). A credit is about one story through a text filter; 1 cent buys 1,000 of them.
+// dialog). 1 cent buys 1,000 credits ($0.00001/credit).
 NEWSBLUR.AICredits = {
 
     state: function () {
@@ -38,6 +38,40 @@ NEWSBLUR.AICredits = {
         return Number(value || 0).toLocaleString(this.locale(), { style: 'currency', currency: 'USD' });
     },
 
+    // Format sub-cent per-unit prices without rounding away precision (e.g. $0.0075, $0.015).
+    format_unit_usd: function (value) {
+        var num = Number(value || 0);
+        var formatted = num.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+        var parts = formatted.split('.');
+        if (parts.length < 2 || parts[1].length < 2) {
+            return this.format_usd(num);
+        }
+        return num.toLocaleString(this.locale(), {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: parts[1].length,
+            maximumFractionDigits: parts[1].length
+        });
+    },
+
+    x_feeds_info: function (state) {
+        var info = (state && state.x_feeds) || {};
+        return {
+            enabled: !!info.enabled,
+            can_use: !!info.can_use,
+            pause_reason: info.pause_reason || null,
+            used: Number(info.used !== undefined ? info.used : (state && state.x_used) || 0),
+            used_usd: Number(info.used_usd || 0),
+            posts: Number(info.posts || 0),
+            lookups: Number(info.lookups || 0),
+            post_credits: Number(info.post_credits !== undefined ? info.post_credits : 750),
+            post_usd: Number(info.post_usd !== undefined ? info.post_usd : 0.0075),
+            lookup_credits: Number(info.lookup_credits !== undefined ? info.lookup_credits : 1500),
+            lookup_usd: Number(info.lookup_usd !== undefined ? info.lookup_usd : 0.015),
+            feeds: info.feeds || []
+        };
+    },
+
     // "Dec 1" from "2026-12-01", in the interface language, without a timezone shift.
     format_day: function (iso) {
         var parts = (iso || '').split('-');
@@ -54,6 +88,16 @@ NEWSBLUR.AICredits = {
     },
 
     summary_text: function (state) {
+        if (!state.included && state.is_usage_billing) {
+            var used_rounded = Math.round(Number(state.used || 0));
+            return interpolate(ngettext(
+                "%(used)s credit used",
+                "%(used)s credits used",
+                used_rounded
+            ), {
+                used: this.format_credits(state.used)
+            }, true);
+        }
         if (state.included && state.used > state.included) {
             return interpolate(ngettext(
                 "%(used)s credits used, %(over)s past your plan's %(included)s",
@@ -163,16 +207,22 @@ NEWSBLUR.AICredits = {
             }
         } else if (state.pause_reason === 'limit') {
             description.title = interpolate(
-                gettext("Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."),
+                gettext("Your usage credits reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until %(date)s."),
                 { limit: this.format_usd(state.monthly_limit), date: reset_day }, true);
             description.action = 'limit';
             description.action_label = gettext("Change limit");
         } else if (state.is_usage_billing) {
-            description.lines.push(interpolate(ngettext(
-                "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month.",
-                "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month.",
-                state.included
-            ), { count: this.format_credits(state.included), cost: this.format_usd(state.overage_usd) }, true));
+            if (state.included > 0) {
+                description.lines.push(interpolate(ngettext(
+                    "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month.",
+                    "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month.",
+                    state.included
+                ), { count: this.format_credits(state.included), cost: this.format_usd(state.overage_usd) }, true));
+            } else {
+                description.lines.push(interpolate(
+                    gettext("Usage billing is on. Credits cost 1¢ per 1,000: %(cost)s so far this month."),
+                    { cost: this.format_usd(state.overage_usd) }, true));
+            }
             if (state.unbilled_usd > 0) {
                 description.lines.push(interpolate(
                     gettext("%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right away at %(immediate)s."),
@@ -280,20 +330,146 @@ NEWSBLUR.AICredits = {
         ]);
     },
 
-    // ==================================
-    // = Account dialog: AI credits tab =
-    // ==================================
+    // =====================================
+    // = Account dialog: Usage credits tab =
+    // =====================================
 
-    // reader_account.js: The AI credits tab, rebuilt whenever usage_billing_history returns.
-    make_settings_panel: function (state, history) {
+    make_breakdown: function (state) {
         var self = this;
+        var x = this.x_feeds_info(state);
+        var ai_used = Number(state.ai_used !== undefined ? state.ai_used : Math.max(0, (state.used || 0) - x.used));
+        if (!state.used && !state.is_usage_billing && !x.enabled) return null;
+
+        var x_detail_parts = [];
+        if (x.posts > 0) {
+            x_detail_parts.push(interpolate(ngettext(
+                "%(count)s post",
+                "%(count)s posts",
+                x.posts
+            ), { count: this.format_credits(x.posts) }, true));
+        }
+        if (x.lookups > 0) {
+            x_detail_parts.push(interpolate(ngettext(
+                "%(count)s profile lookup",
+                "%(count)s profile lookups",
+                x.lookups
+            ), { count: this.format_credits(x.lookups) }, true));
+        }
+        var x_value = x.used > 0 ?
+            interpolate(gettext("%(credits)s credits (%(cost)s)"), {
+                credits: this.format_credits(x.used),
+                cost: this.format_unit_usd(x.used_usd)
+            }, true) :
+            interpolate(gettext("%(credits)s credits"), { credits: this.format_credits(0) }, true);
+        var ai_value = interpolate(ngettext(
+            "%(credits)s credit",
+            "%(credits)s credits",
+            Math.round(ai_used)
+        ), { credits: this.format_credits(ai_used) }, true);
+
+        var rows = [
+            $.make('div', { className: 'NB-ai-credits-breakdown-row' }, [
+                $.make('span', { className: 'NB-ai-credits-breakdown-label' }, gettext('Natural language classifiers')),
+                $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(ai_value)
+            ]),
+            $.make('div', { className: 'NB-ai-credits-breakdown-row' }, [
+                $.make('span', { className: 'NB-ai-credits-breakdown-label' }, [
+                    gettext('X feeds'),
+                    (x_detail_parts.length > 0 && $.make('span', { className: 'NB-ai-credits-breakdown-meta' }).text(' \u00b7 ' + x_detail_parts.join(', ')))
+                ]),
+                $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(x_value)
+            ])
+        ];
+
+        var $feeds = null;
+        if (x.feeds && x.feeds.length) {
+            $feeds = $.make('ul', { className: 'NB-ai-credits-x-feeds' }, _.map(x.feeds, function (feed) {
+                var posts_label = feed.posts ?
+                    ' \u00b7 ' + interpolate(ngettext("%(count)s post", "%(count)s posts", feed.posts), {
+                        count: self.format_credits(feed.posts)
+                    }, true) :
+                    '';
+                return $.make('li', { className: 'NB-ai-credits-x-feed-row' }, [
+                    $.make('span', { className: 'NB-ai-credits-x-feed-name' }, [
+                        document.createTextNode(feed.feed_title || ''),
+                        (posts_label && $.make('span', { className: 'NB-ai-credits-breakdown-meta' }).text(posts_label))
+                    ]),
+                    $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(
+                        interpolate(gettext("%(credits)s (%(cost)s)"), {
+                            credits: self.format_credits(feed.credits),
+                            cost: self.format_unit_usd(feed.usd)
+                        }, true)
+                    )
+                ]);
+            }));
+        }
+
+        return $.make('div', { className: 'NB-ai-credits-breakdown' }, rows.concat($feeds ? [$feeds] : []));
+    },
+
+    make_rates_preference: function (state) {
+        var x = this.x_feeds_info(state);
+        var items = [
+            {
+                label: gettext('Credit rate'),
+                value: gettext('1,000 credits = $0.01 ($1 = 100,000)')
+            },
+            {
+                label: gettext('Text classifier'),
+                value: gettext('~1.4 credits / story')
+            },
+            {
+                label: gettext('Image classifier'),
+                value: gettext('~10 credits / story')
+            },
+            {
+                label: gettext('X post read'),
+                value: interpolate(gettext("%(credits)s credits (%(cost)s) / post"), {
+                    credits: this.format_credits(x.post_credits),
+                    cost: this.format_unit_usd(x.post_usd)
+                }, true)
+            },
+            {
+                label: gettext('X profile lookup'),
+                value: interpolate(gettext("%(credits)s credits (%(cost)s) / 30 days"), {
+                    credits: this.format_credits(x.lookup_credits),
+                    cost: this.format_unit_usd(x.lookup_usd)
+                }, true)
+            },
+            {
+                label: gettext('Empty X check'),
+                value: gettext('0 credits ($0.00)')
+            }
+        ];
+
+        return $.make('div', { className: 'NB-preference NB-ai-credits-rates' }, [
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-ai-credits-rates-list' }, _.map(items, function (item) {
+                    return $.make('div', { className: 'NB-ai-credits-rate-row' }, [
+                        $.make('span', { className: 'NB-ai-credits-rate-label' }).text(item.label),
+                        $.make('span', { className: 'NB-ai-credits-rate-value' }).text(item.value)
+                    ]);
+                })),
+                $.make('div', { className: 'NB-ai-credits-limit-help' },
+                    gettext("X feeds require usage billing on any plan, include no per-account feed cap, and exclude replies and retweets by default. Each active subscriber pays for their own X posts."))
+            ]),
+            $.make('div', { className: 'NB-preference-label' }, [
+                gettext('What credits cost'),
+                $.make('div', { className: 'NB-preference-sublabel' },
+                    gettext("Included plan credits are used first."))
+            ])
+        ]);
+    },
+
+    // reader_account.js: The Usage credits tab, rebuilt whenever usage_billing_history returns.
+    make_settings_panel: function (state, history) {
         history = history || {};
         if (!this.is_counted(state)) {
             return $.make('div', { className: 'NB-ai-credits-settings' }, [
                 $.make('div', { className: 'NB-preference' }, [
                     $.make('div', { className: 'NB-preference-options' },
-                        gettext("Natural language classifiers run without credits on this server.")),
-                    $.make('div', { className: 'NB-preference-label' }, gettext('Credits'))
+                        gettext("Natural language classifiers and X feeds run without credits on this server.")),
+                    $.make('div', { className: 'NB-preference-label' }, gettext('Usage credits'))
                 ])
             ]);
         }
@@ -308,23 +484,25 @@ NEWSBLUR.AICredits = {
                 this.make_month_bar(state, { large: true }),
                 (description.title && $.make('div', { className: 'NB-ai-credits-title' }).text(description.title)),
                 (forecast_line && !state.is_usage_billing && $.make('div', { className: 'NB-ai-credits-line' }).text(forecast_line)),
+                this.make_breakdown(state),
                 this.make_upgrade_line(state),
                 (state.pause_reason === 'plan' && $.make('div', { className: 'NB-ai-credits-line' }, [
-                    document.createTextNode(gettext("Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000.") + ' '),
+                    document.createTextNode(gettext("Natural language classifiers are saved but only run on Premium (100 credits a month, Archive 10,000, Pro 100,000). X feeds work on any plan, including Free, once usage billing is turned on.") + ' '),
                     $.make('a', { href: '#', className: 'NB-account-premium-modal' }, gettext("Upgrade"))
                 ]))
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('This month'),
                 $.make('div', { className: 'NB-preference-sublabel' },
-                    gettext("A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."))
+                    gettext("Shared across natural language classifiers and X feeds."))
             ])
         ]);
 
+        var $rates = this.make_rates_preference(state);
         var $billing = state.is_billing_available && this.make_billing_preference(state, description);
         var $invoices = state.is_usage_billing && this.make_invoices_preference(history);
 
-        return $.make('div', { className: 'NB-ai-credits-settings' }, [$month, $billing, $invoices]);
+        return $.make('div', { className: 'NB-ai-credits-settings' }, [$month, $rates, $billing, $invoices]);
     },
 
     make_limit_field: function (state) {
@@ -344,19 +522,34 @@ NEWSBLUR.AICredits = {
                 $.make('a', { href: '#', className: 'NB-ai-credits-limit-save NB-modal-submit-button NB-ai-credits-button-secondary' }, gettext("Save limit"))
             ]),
             $.make('div', { className: 'NB-ai-credits-limit-help' },
-                gettext("Classifiers pause when usage billing reaches it. Leave empty for no limit.")),
+                gettext("Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.")),
             $.make('div', { className: 'NB-ai-credits-limit-status', role: 'status' })
         ]);
     },
 
     make_billing_preference: function (state, description) {
         var cost_line = this.forecast_cost_text(state);
+        var first_charge = this.format_usd(state.first_immediate_charge_usd !== undefined ? state.first_immediate_charge_usd : 5);
+        var subsequent_charge = this.format_usd(state.subsequent_immediate_charge_usd !== undefined ? state.subsequent_immediate_charge_usd : 10);
+        var min_charge = this.format_usd(state.minimum_charge_usd !== undefined ? state.minimum_charge_usd : 5);
         var $options;
         if (state.is_usage_billing) {
             $options = $.make('div', { className: 'NB-preference-options' }, [
                 _.map(this.describe(_.extend({}, state, { pause_reason: null, is_paused: false })).lines, function (line) {
                     return $.make('div', { className: 'NB-ai-credits-line' }).text(line);
                 }),
+                $.make('div', { className: 'NB-ai-credits-line NB-ai-credits-cadence' }).text(
+                    state.has_completed_charge ?
+                        interpolate(gettext("Charges immediately at %(subsequent)s, or at month's end once at least %(minimum)s."), {
+                            subsequent: subsequent_charge,
+                            minimum: min_charge
+                        }, true) :
+                        interpolate(gettext("Your first charge triggers right away at %(first)s; subsequent charges trigger at %(subsequent)s (or month's end once at least %(minimum)s)."), {
+                            first: first_charge,
+                            subsequent: subsequent_charge,
+                            minimum: min_charge
+                        }, true)
+                ),
                 (state.forecast && state.forecast.overage_usd > 0 && $.make('div', { className: 'NB-ai-credits-line' }).text(
                     interpolate(gettext("At your pace, the month comes to about %(cost)s."),
                         { cost: this.format_usd(state.monthly_limit ? Math.min(state.forecast.overage_usd, state.monthly_limit) : state.forecast.overage_usd) }, true))),
@@ -365,19 +558,28 @@ NEWSBLUR.AICredits = {
                     $.make('a', { href: '#', className: 'NB-ai-credits-manage NB-modal-submit-button NB-ai-credits-button-secondary' }, gettext("Update card on Stripe")),
                     $.make('a', { href: '#', className: 'NB-ai-credits-cancel' }, gettext("Turn off usage billing"))
                 ]),
+                $.make('div', { className: 'NB-ai-credits-limit-help' },
+                    interpolate(gettext("Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."), {
+                        minimum: min_charge
+                    }, true)),
                 $.make('div', { className: 'NB-ai-credits-cancel-status', role: 'status' })
             ]);
         } else {
-            // The button leads the section: a reader who arrives from the trainer or the notice
-            // came to set it up. A monthly limit typed below it is still saved first.
+            // The button leads the section: a reader who arrives from the trainer, Add Site, or the
+            // notice came to set it up. A monthly limit typed below it is still saved first.
             $options = $.make('div', { className: 'NB-preference-options' }, [
                 $.make('a', { href: '#', className: 'NB-ai-credits-setup NB-modal-submit-button NB-modal-submit-green' }, gettext("Set up usage billing")),
                 $.make('div', { className: 'NB-ai-credits-line' },
-                    gettext("Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 credits.")),
+                    gettext("Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000.")),
                 $.make('ul', { className: 'NB-ai-credits-terms' }, [
-                    $.make('li', gettext("You only pay for credits past your plan's.")),
-                    $.make('li', gettext("Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month.")),
-                    $.make('li', gettext("If it reaches $10 within a month, it's charged right away.")),
+                    $.make('li', gettext("You only pay for credits past your plan's included balance.")),
+                    $.make('li', interpolate(gettext("Your first charge runs right away at %(first)s; after that, right away at %(subsequent)s."), {
+                        first: first_charge,
+                        subsequent: subsequent_charge
+                    }, true)),
+                    $.make('li', interpolate(gettext("Charged at the end of the month once it reaches %(minimum)s. Smaller amounts wait for a later month."), {
+                        minimum: min_charge
+                    }, true)),
                     $.make('li', gettext("Set a monthly limit, or turn usage billing off any time."))
                 ]),
                 (cost_line && $.make('div', { className: 'NB-ai-credits-line NB-ai-credits-forecast-cost' }).text(cost_line)),
@@ -445,8 +647,8 @@ NEWSBLUR.AICredits = {
         this.post_to('/profile/manage_usage_billing/');
     },
 
-    // Turning usage billing off charges what's past the plan now if it's at least $1, and
-    // filters pause once the plan's credits are used.
+    // Turning usage billing off charges what's past the plan now if it's at least $5,
+    // pauses X feed updates, and pauses filters once the plan's credits are used.
     cancel_usage_billing: function ($panel, callback) {
         var self = this;
         $('.NB-ai-credits-cancel-status', $panel).text(gettext('Turning off...'));
@@ -478,7 +680,7 @@ NEWSBLUR.AICredits = {
                 return;
             }
             self.update(data.ai_credits);
-            $status.text(data.limit ? interpolate(gettext("Saved. Classifiers pause at %(limit)s a month."),
+            $status.text(data.limit ? interpolate(gettext("Saved. Classifiers and X feeds pause at %(limit)s a month."),
                 { limit: self.format_usd(data.limit) }, true) : gettext("Saved. No monthly limit."));
             if (callback) callback(data);
         });
@@ -504,11 +706,15 @@ NEWSBLUR.AICredits = {
     show_notice: function (state, dismissed_key) {
         var self = this;
         var description = this.describe(state);
-        var title = description.title || interpolate(ngettext(
+        var title = description.title || (state.included ? interpolate(ngettext(
             "You've used %(used)s of your %(included)s credit this month.",
             "You've used %(used)s of your %(included)s credits this month.",
             state.included
-        ), { used: this.format_credits(state.used), included: this.format_credits(state.included) }, true);
+        ), { used: this.format_credits(state.used), included: this.format_credits(state.included) }, true) : interpolate(ngettext(
+            "You've used %(used)s credit this month.",
+            "You've used %(used)s credits this month.",
+            Math.round(Number(state.used || 0))
+        ), { used: this.format_credits(state.used) }, true));
 
         var $notice = $.make('div', {
             className: 'NB-ai-credits-notice NB-ai-credits-tone-' + this.tone(state),

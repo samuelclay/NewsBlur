@@ -412,6 +412,21 @@ REDLISTEN_REQUESTS_PER_MINUTE = 100
 # make one-off fetches unless this is turned on.
 REDLISTEN_BACKGROUND_IN_DEBUG = False
 
+# Individual X user feeds run on the X API v2 pay-per-use credit model
+# (utils/x_api.py, utils/twitter_fetcher.py) billed through usage credits (apps/analyzer/ai_credits.py).
+# Leave X_API_BEARER_TOKEN unset until configured in secrets.
+X_API_BEARER_TOKEN = None
+X_API_MONTHLY_BUDGET_CENTS = 5000  # $50/month global safety cap (10,000 post reads at $0.005 each)
+X_API_BACKGROUND_SHARE = 0.90  # Reserve 10% for reader-requested adds and refreshes
+X_API_REQUESTS_PER_MINUTE = 60
+X_API_BACKGROUND_IN_DEBUG = False
+# Keep dormant legacy twitter.com/x.com feeds paused in the background until a reader
+# with usage billing adds or manually refreshes them, unless flipped on explicitly.
+X_API_FETCH_LEGACY_FEEDS = False
+X_API_EXCLUDE_REPLIES_RETWEETS = True
+# Markup multiplier applied on top of wholesale X API v2 costs (1.5 = 50% profit on cost).
+X_API_PRICE_MULTIPLIER = 1.5
+
 ROOT_URLCONF = "newsblur_web.urls"
 INTERNAL_IPS = ("127.0.0.1",)
 LOGGING_LOG_SQL = True

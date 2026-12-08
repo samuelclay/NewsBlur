@@ -84,6 +84,63 @@
       <div class="wrapper">
         <div class="home">
     <ul class="post-list"><li><div class="post-header-sticky">
+          <span class="post-meta">Dec 7, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/12/07/x-feeds-are-back/">
+              X (Twitter) feeds are back on NewsBlur with usage-based billing
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by <a href="/2026/04/02/natural-language-text-and-image-classifiers/">natural language classifiers</a>.</p>
+
+<p>Because you only pay for the posts you fetch, X feeds are open to every NewsBlur plan, including Free, with no cap on how many X accounts you can follow.</p>
+
+<p><img src="/assets/x-feeds-newsblur-feed.png" alt="The @NewsBlur on X feed open in the NewsBlur web reader in the Light theme, showing recent posts in the story list and an open post with its link, tags, and embedded image" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-to-turn-it-on-and-add-accounts">How to turn it on and add accounts</h3>
+
+<ol>
+  <li>Open <strong>Account → Usage credits</strong> on the web and click <strong>Set up usage billing</strong> to save a card on Stripe. You can add a monthly spending limit before or after turning it on.</li>
+  <li>Open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) and paste any public profile address, like <code class="language-plaintext highlighter-rouge">https://x.com/newsblur</code>. Old <code class="language-plaintext highlighter-rouge">twitter.com/username</code> links work too and reuse existing feeds.</li>
+</ol>
+
+<p><img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing the credit cost per post and per 30-day profile lookup along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If you still have older X feeds sitting paused in your sidebar, NewsBlur won’t start charging for them on its own. Refresh one manually or re-add it once usage billing is on to wake it back up.</p>
+
+<h3 id="what-it-costs">What it costs</h3>
+
+<p>Each X post delivered costs 750 credits ($0.0075), which is just under a penny per post, or about 133 posts per dollar. Credits are billed at 1¢ per 1,000 ($1 per 100,000) in the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (100 on Premium, 10,000 on Premium Archive, and 100,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.</p>
+
+<ul>
+  <li><strong>X post:</strong> 750 credits ($0.0075), just under a penny per post delivered.</li>
+  <li><strong>X profile lookup:</strong> 1,500 credits ($0.015), run once when you add an account and cached for 30 days to pick up its name, bio, and avatar.</li>
+  <li><strong>Empty check:</strong> 0 credits ($0.00) when an account has no new posts.</li>
+</ul>
+
+<p>Your first card charge runs right away once unbilled usage hits $5. After that, charges run right away at $10. At the end of the month, any remaining balance of at least $5 is billed, and anything smaller rolls over to a later month.</p>
+
+<p><img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credit bar, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-x-feeds-are-fetched">How X feeds are fetched</h3>
+
+<ul>
+  <li><strong>Individual public profiles only.</strong> Lists, search feeds, and protected accounts aren’t supported.</li>
+  <li><strong>Replies and retweets are excluded</strong> so you aren’t paying for noise.</li>
+  <li><strong>Full posts and media come through,</strong> including long-form posts, expanded links, photos, and videos.</li>
+  <li><strong>Quiet polling and daily guardrails.</strong> Feeds check at most every two hours, back off up to 24 hours when quiet, and cap at 50 posts per feed per day.</li>
+  <li><strong>Monthly limits protect your bill.</strong> If usage hits your limit, both X feeds and natural language classifiers pause until the 1st of next month unless you raise or clear it.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>X feeds work on any plan, including Free, subject to your plan’s normal site limit (64 sites on Free). Fetching happens on NewsBlur’s servers, so once you turn on usage billing on the web, your X feeds update on the web and in the iPhone, iPad, Mac, and Android apps automatically. The updated <strong>Usage credits</strong> screen ships on the web now and comes to iPhone, iPad, Mac, and Android in their next updates.</p>
+
+<p>If an X account isn’t coming through the way you’d expect, or you have questions about credit usage, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
           <span class="post-meta">Dec 3, 2026</span>
           <h3>
             <a class="post-link" href="/2026/12/03/reorganize-your-sites-with-ai/">
@@ -676,69 +733,6 @@
 <p>Podcasts in Listen’s player and Listen over your music are in NewsBlur 16.2 and later for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. Voice rotation is on the web now, and comes to the iPhone, iPad, Mac, and Android apps with their next updates. Listen itself is part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
 
 <p>If an episode doesn’t play the way you’d expect, or the balance between your music and Listen needs more range, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Nov 5, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/11/05/type-a-classifier-into-the-trainer/">
-              Type a classifier straight into the trainer
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>The Intelligence Trainer has always worked from whatever is in front of you. You find a tag, an author, or a phrase on a story, and you train it from there. That’s fine when the story is right there, but someone on the forum <a href="https://forum.newsblur.com/t/global-classifiers-input-button/13907">asked a fair question</a>: what if you already know what you want? You’d like every title with “sponsored” in it hidden across all of your sites, and you’d rather not wait for one to show up first. There was no way to do that. Now there is.</p>
-
-<h3 id="add-a-classifier">Add a classifier</h3>
-
-<p>Open the Intelligence Trainer and switch to <strong>Manage Training</strong>. There’s a new panel at the top. Pick what to match (title, author, tag, text, or URL), type the phrase, choose where it applies, pick Like, Dislike, or Hide, and press <strong>Add</strong>. It saves right away, the new classifier lights up in its section below, and the field clears so you can type the next one.</p>
-
-<p><img src="/assets/add-classifier-panel.png" alt="The Add a classifier panel at the top of Manage Training, set to like the tag rust in the Code folder" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Enter in the phrase field does the same thing as Add, and the little ↵ on the button reminds you while you type. Your choices stick between adds, so putting a dozen tags into the same folder is just type, Enter, type, Enter.</p>
-
-<p>The same panel sits at the top of the site and story trainers, and on every Site by Site page. There it starts on the site you’re training, or on the folder you were reading if you opened the trainer from a folder. The new classifier shows up trained in its section right away, and the stories behind the dialog are rescored before you even close it.</p>
-
-<h3 id="where-it-applies">Where it applies</h3>
-
-<p><strong>Applies to</strong> sets the scope: one site, a folder, or all of your sites. It’s a new picker rather than a plain dropdown, so it shows your custom folder icons and each site’s favicon, and it has a search box at the top. With a few hundred subscriptions, typing three letters beats scrolling. While you search, nested folders show the folder they live in, so two folders called “Podcasts” don’t look identical.</p>
-
-<p><img src="/assets/add-classifier-scope-picker.png" alt="The Applies to picker open, listing folders with their custom icons and a search box at the top" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The rules are the same as everywhere else in the trainer. A single site works on every account. Folders and all sites need Premium Archive, and so do text classifiers. URL classifiers need Premium, and regex needs Premium Pro. If you pick something your account doesn’t include, the panel tells you and links to the upgrade instead of letting you save a classifier that won’t do anything.</p>
-
-<h3 id="regex">Regex</h3>
-
-<p>Title, author, text, and URL classifiers can be regular expressions. Click the <strong>.*</strong> at the end of the field to turn it on. The field gets a purple outline and a REGEX badge, the text switches to monospace, and the placeholder changes to an example for that type, so you always know which mode you’re in. Hover the <strong>.*</strong> and the same regex cheat sheet from the story trainer opens right there. A pattern that doesn’t compile is caught before it can be saved.</p>
-
-<p><img src="/assets/add-classifier-regex.png" alt="Regex mode in the add panel, hiding titles that start with [Sponsored], with the regex cheat sheet open below" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="super-dislike-is-now-hide">Super Dislike is now Hide</h3>
-
-<p>The third training level has been called Super Dislike since it launched, and I never loved the name. It says how strongly you feel, not what it does. What it does is hide the story, every time, even when the story also matches something you like. So it’s called <strong>Hide</strong> now, everywhere: on the web, on iOS and Mac, and on Android. Nothing about how it works has changed, and every super dislike you already have is a Hide.</p>
-
-<p>If you ever forget how the three fit together, there’s an ⓘ next to them in the panel that lays it out with a couple of examples.</p>
-
-<p><img src="/assets/add-classifier-opinions.png" alt="The explainer next to Like, Dislike, and Hide, describing each one and showing that Hide overrides everything, even likes" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="the-same-picker-everywhere">The same picker, everywhere</h3>
-
-<p>Once the scope picker existed, the plain folder dropdowns all over NewsBlur looked pretty sad next to it. So every folder chooser and every folder and site chooser on the web uses it now: adding a site, Add + Discover, the statistics, site settings, and notifications dialogs, Organize Sites, the default folder in Preferences, dashboard rivers, and the Daily Briefing. They all get the icons, the search, and the keyboard. Arrow keys, Enter, and Escape work the way you’d expect, or just start typing.</p>
-
-<p><img src="/assets/folder-picker-add-site.png" alt="Adding a site, with the folder picker open and filtered to folders matching bl" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="a-few-fixes-along-the-way">A few fixes along the way</h3>
-
-<ul>
-  <li><strong>Back to trainer</strong> from a matching stories list now takes you back to exactly where you were: the same tab, the same filters, any changes you hadn’t saved yet, and scrolled to the same classifier. It used to drop you on Site by Site every time.</li>
-  <li>The <strong>View matching stories</strong> button sits next to the classifier it belongs to instead of leaning toward the next one, and its tooltip no longer hangs around after you click it.</li>
-  <li>In the matching stories banner, Back to trainer no longer squeezes the Train and Notify on controls on a narrow story list.</li>
-  <li>Jump to folder in Organize Sites actually jumps to the folder.</li>
-</ul>
-
-<h3 id="availability">Availability</h3>
-
-<p>Typing classifiers into Manage Training and the new folder and site picker are available now on the web. Hide is on the web now and comes to iOS, Mac, and Android with their next updates. Thanks to the forum for the nudge on this one. If there’s a classifier you want to type in that the panel can’t handle yet, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
         </div>
       </li></ul>

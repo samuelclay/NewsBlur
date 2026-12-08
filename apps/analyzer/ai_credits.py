@@ -1,22 +1,22 @@
-"""Monthly AI credits for natural language text and image filters.
+"""Monthly usage credits for natural language classifiers and X feeds.
 
-ai_credits.py: A credit is about what one story costs a text filter on Jev
-(apps/analyzer/jev.py): a thousandth of a cent, so 1 cent buys 1,000 credits. An image filter
-spends about 10 a story, and the one-time rewrite of each filter a handful. Every plan includes
-credits each month, in the reader's own calendar month. Once they're used, filters pause until
-the 1st, unless the reader turned on usage billing. Usage billing charges what's past the
-included credits at cost, 1 cent per 1,000 credits, to the reader's card on Stripe
-(apps/profile/views.py setup_usage_billing), and pauses filters at the reader's monthly limit
-if they set one. Readers who set up usage billing before credits keep their metered
-subscription, and its card pays for their credits.
+ai_credits.py: A credit is a thousandth of a cent ($0.00001), so 1 cent buys 1,000 credits.
+A text classifier uses about 1.4 credits a story, an image classifier about 10, an X post
+750 credits ($0.0075, 1.5x the $0.005 X API v2 Post read), and an X profile lookup 1,500
+credits ($0.015, cached 30 days, 1.5x the $0.010 User read). Every paid plan includes credits
+each month, in the reader's own calendar month. Once they're used, classifiers pause until the
+1st, unless the reader turned on usage billing. X feeds always require usage billing (available
+on any plan, including Free) and share the same credit pool, monthly limit, and Stripe invoice
+(apps/profile/views.py setup_usage_billing). Readers who set up usage billing before credits
+keep their metered subscription, and its card pays for their credits.
 
-Spending is counted in Redis in millionths of a dollar, as LLMCostTracker.record_usage
-(utils/llm_costs.py) records each request. Whole credits past the included ones add up as
-unbilled credits, kept by the month they were used in. Once a month is over
+Spending is counted in Redis in millionths of a dollar. Whole credits past the included ones
+add up as unbilled credits, kept by the month they were used in. Once a month is over
 (ChargeMonthlyAICreditOverage in apps/profile/tasks.py) a Stripe invoice charges the past
-months' credits, if they come to at least $1 (MINIMUM_CHARGE_CREDITS); a smaller amount waits
-for a later month. Unbilled credits that reach $10 (IMMEDIATE_CHARGE_CREDITS) are charged right
-away, so a runaway filter can't build up a large bill before the month ends.
+months' credits, if they come to at least $5 (MINIMUM_CHARGE_CREDITS); a smaller amount waits
+for a later month. Within a month, the reader's first invoice charges right away once unbilled
+credits reach $5 (FIRST_IMMEDIATE_CHARGE_CREDITS); subsequent invoices charge right away at
+$10 (IMMEDIATE_CHARGE_CREDITS), keeping Stripe fees bounded while capping runaway bills.
 """
 
 import calendar
@@ -63,12 +63,24 @@ WARNING_FRACTION = 0.8
 # so a filter added mid-month predicts from the days it has run, not from the whole month.
 PACE_DAYS = 7
 
-# ai_credits.py: A charge is never under $1. Smaller amounts wait, across months if they have to.
-MINIMUM_CHARGE_CREDITS = 100_000
+# ai_credits.py: A charge is never under $5 (keeps Stripe's $0.30 fixed fee under 9%).
+# Smaller amounts wait across months until they reach $5.
+MINIMUM_CHARGE_CREDITS = 500_000
 
-# ai_credits.py: Unbilled credits are charged as soon as they reach $10, instead of at the end
-# of the month.
+# ai_credits.py: First immediate usage charge fires at $5; once the reader has at least one
+# paid usage invoice, subsequent immediate charges fire at $10.
+FIRST_IMMEDIATE_CHARGE_CREDITS = 500_000
 IMMEDIATE_CHARGE_CREDITS = 1_000_000
+
+# ai_credits.py: X API v2 wholesale rates and default 1.5x markup (50% profit on cost).
+X_PRICE_MULTIPLIER = 1.5
+X_RAW_POST_USD = 0.005
+X_RAW_LOOKUP_USD = 0.010
+X_POST_MICRODOLLARS = 7_500  # $0.0075 = 750 credits per post
+X_LOOKUP_MICRODOLLARS = 15_000  # $0.015 = 1,500 credits per 30-day profile lookup
+X_POST_CREDITS = X_POST_MICRODOLLARS // MICRODOLLARS_PER_CREDIT
+X_LOOKUP_CREDITS = X_LOOKUP_MICRODOLLARS // MICRODOLLARS_PER_CREDIT
+X_CHARGE_DEDUP_TTL = 7 * 24 * 60 * 60
 
 # ai_credits.py: Marks the Stripe invoices usage billing creates, for the account dialog's list
 # of charges and the payment webhooks (apps/profile/models.py).
@@ -229,6 +241,64 @@ def _charge_number_key(user_id):
     return "%s:%s:charges" % (KEY_PREFIX, user_id)
 
 
+def _paid_charges_key(user_id):
+    return "%s:%s:paid_charges" % (KEY_PREFIX, user_id)
+
+
+def _x_month_key(user_id, month):
+    return "%s:%s:%s:x" % (KEY_PREFIX, user_id, month)
+
+
+def _x_feeds_micro_key(user_id, month):
+    return "%s:%s:%s:x_feeds" % (KEY_PREFIX, user_id, month)
+
+
+def _x_feeds_posts_key(user_id, month):
+    return "%s:%s:%s:x_feed_posts" % (KEY_PREFIX, user_id, month)
+
+
+def _x_charge_dedup_key(user_id, charge_id):
+    return "%s:%s:x_chg:%s" % (KEY_PREFIX, user_id, charge_id)
+
+
+def x_markup():
+    """Configured price multiplier on wholesale X API v2 costs (default 1.5x)."""
+    raw = getattr(settings, "X_API_PRICE_MULTIPLIER", X_PRICE_MULTIPLIER)
+    try:
+        return max(1.0, float(raw))
+    except (TypeError, ValueError):
+        return X_PRICE_MULTIPLIER
+
+
+def x_post_microdollars():
+    return int(round(X_RAW_POST_USD * 1_000_000 * x_markup()))
+
+
+def x_lookup_microdollars():
+    return int(round(X_RAW_LOOKUP_USD * 1_000_000 * x_markup()))
+
+
+def x_post_credits():
+    return _credits(x_post_microdollars())
+
+
+def x_lookup_credits():
+    return _credits(x_lookup_microdollars())
+
+
+def has_completed_charge(profile_or_user_id):
+    """Whether the reader has at least one paid usage-billing invoice."""
+    user_id = getattr(profile_or_user_id, "user_id", profile_or_user_id)
+    return int(_redis().get(_paid_charges_key(user_id)) or 0) > 0
+
+
+def immediate_charge_credits(profile_or_user_id):
+    """$5 (500,000 credits) before the first paid usage charge, then $10 (1,000,000)."""
+    if has_completed_charge(profile_or_user_id):
+        return IMMEDIATE_CHARGE_CREDITS
+    return FIRST_IMMEDIATE_CHARGE_CREDITS
+
+
 def _pending_key(user_id):
     return "%s:%s:pending" % (KEY_PREFIX, user_id)
 
@@ -288,7 +358,8 @@ def settle_pending_invoices(profile):
             logging.error("~BR~FWStill can't check AI credits invoice %s: %s" % (invoice_id, e))
             continue
         if paid:
-            r.hdel(pending_key, invoice_id)
+            if r.hdel(pending_key, invoice_id):
+                r.incr(_paid_charges_key(profile.user_id))
         elif deleted or _cancel_invoice(invoice_id):
             r.eval(
                 _RETURN_PENDING_CREDITS,
@@ -381,9 +452,95 @@ def spend(user_id, feature, cost_usd):
         EmailAICreditsPaused.delay(user_id, reason)
 
 
+def x_pause_reason(profile):
+    """Why this reader cannot add or fetch X feeds right now, or None when allowed.
+
+    X feeds require usage billing on any plan (including Free) unless the server runs
+    in self-hosted unlimited mode. See apps/analyzer/ai_credits.py.
+    """
+    if is_unlimited():
+        return None
+    if not is_billing_available():
+        return "billing_unavailable"
+    if not has_usage_billing(profile):
+        return "billing_off"
+    used_micro = int(_redis().get(_month_key(profile.user_id, _month(_now_local(profile)))) or 0)
+    if _pause_reason(profile, used_micro) == "limit":
+        return "limit"
+    return None
+
+
+def can_run_x(profile):
+    """Whether this reader can subscribe to or trigger fetches on X feeds right now."""
+    return x_pause_reason(profile) is None
+
+
+def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None):
+    """Charge X feed posts and/or profile lookups (at 1.5x wholesale cost) to one reader.
+
+    Shares the reader's monthly credit pool, included plan credits, monthly limit, and
+    Stripe invoice queue with natural language classifiers while keeping separate X
+    totals and per-feed attribution. Never charges a reader whose usage billing is off.
+    Returns microdollars charged. See apps/analyzer/ai_credits.py.
+    """
+    posts = max(0, int(posts or 0))
+    lookups = max(0, int(lookups or 0))
+    cost_micro = posts * x_post_microdollars() + lookups * x_lookup_microdollars()
+    if cost_micro <= 0 or not user_id or is_unlimited():
+        return 0
+    from apps.profile.models import Profile
+
+    try:
+        profile = Profile.objects.get(user_id=user_id)
+    except Profile.DoesNotExist:
+        return 0
+    if not has_usage_billing(profile):
+        return 0
+
+    r = _redis()
+    if charge_id and not r.set(_x_charge_dedup_key(user_id, charge_id), "1", nx=True, ex=X_CHARGE_DEDUP_TTL):
+        return 0
+
+    included_micro = monthly_credits(profile) * MICRODOLLARS_PER_CREDIT
+    local_now = _now_local(profile)
+    month = _month(local_now)
+    x_key = _x_month_key(user_id, month)
+    pipe = r.pipeline()
+    pipe.incrby(_month_key(user_id, month), cost_micro)
+    pipe.expire(_month_key(user_id, month), MONTH_KEY_TTL)
+    pipe.incrby(_day_key(user_id, local_now.date()), cost_micro)
+    pipe.expire(_day_key(user_id, local_now.date()), DAY_KEY_TTL)
+    pipe.hincrby(x_key, "micro", cost_micro)
+    if posts:
+        pipe.hincrby(x_key, "posts", posts)
+    if lookups:
+        pipe.hincrby(x_key, "lookups", lookups)
+    pipe.expire(x_key, MONTH_KEY_TTL)
+    if feed_id:
+        fm_key = _x_feeds_micro_key(user_id, month)
+        pipe.hincrby(fm_key, str(feed_id), cost_micro)
+        pipe.expire(fm_key, MONTH_KEY_TTL)
+        if posts:
+            fp_key = _x_feeds_posts_key(user_id, month)
+            pipe.hincrby(fp_key, str(feed_id), posts)
+            pipe.expire(fp_key, MONTH_KEY_TTL)
+    used_micro = pipe.execute()[0]
+    previous_micro = used_micro - cost_micro
+
+    _count_overage(profile, month, used_micro, included_micro)
+
+    reason = _pause_reason(profile, used_micro)
+    if reason == "limit" and _pause_reason(profile, previous_micro) is None:
+        from apps.profile.tasks import EmailAICreditsPaused
+
+        EmailAICreditsPaused.delay(user_id, reason)
+
+    return cost_micro
+
+
 def _count_overage(profile, month, used_micro, included_micro):
     """Add the whole credits past the included ones to the reader's unbilled credits, and charge
-    them right away once they reach IMMEDIATE_CHARGE_CREDITS."""
+    them right away once they reach immediate_charge_credits ($5 first time, $10 after)."""
     over_micro = used_micro - included_micro
     limit_micro = _limit_microdollars(profile)
     if limit_micro is not None:
@@ -403,10 +560,11 @@ def _count_overage(profile, month, used_micro, included_micro):
             month,
         )
     )
-    if unbilled >= IMMEDIATE_CHARGE_CREDITS:
+    threshold = immediate_charge_credits(profile.user_id)
+    if unbilled >= threshold:
         from apps.profile.tasks import ChargeAICreditOverage
 
-        ChargeAICreditOverage.delay(profile.user_id, IMMEDIATE_CHARGE_CREDITS)
+        ChargeAICreditOverage.delay(profile.user_id, threshold)
 
 
 def charge_unbilled(profile, minimum_credits=MINIMUM_CHARGE_CREDITS, before_month=None):
@@ -437,7 +595,7 @@ def charge_unbilled(profile, minimum_credits=MINIMUM_CHARGE_CREDITS, before_mont
     charge_number = r.incr(_charge_number_key(profile.user_id))
     # The same charge can't be made twice, even when a request to Stripe is retried.
     idempotency_key = "ai-credits-%s-%s" % (profile.user_id, charge_number)
-    description = "NewsBlur credits past your plan: {:,} credits at 1 cent per 1,000".format(credits)
+    description = "NewsBlur usage credits past your plan: {:,} credits at 1 cent per 1,000".format(credits)
     metadata = {"purpose": INVOICE_PURPOSE, "newsblur_user_id": profile.user_id, "credits": credits}
     stripe.api_key = settings.STRIPE_SECRET
     invoice_id = None
@@ -494,7 +652,8 @@ def charge_unbilled(profile, minimum_credits=MINIMUM_CHARGE_CREDITS, before_mont
             profile.user, "~BR~FWAI credit charge of %s credits failed, usage billing off: %s" % (credits, e)
         )
         return 0
-    logging.user(profile.user, "~BC~SB~FBCharged %s AI credits past the plan" % credits)
+    r.incr(_paid_charges_key(profile.user_id))
+    logging.user(profile.user, "~BC~SB~FBCharged %s usage credits past the plan" % credits)
     return credits
 
 
@@ -549,7 +708,7 @@ def _text(value):
 
 
 def charge_last_month(profile, local_now=None):
-    """Charge the unbilled credits from months that are over, if they come to at least $1.
+    """Charge the unbilled credits from months that are over, if they come to at least $5.
 
     ai_credits.py: ChargeMonthlyAICreditOverage runs this daily for every reader with usage
     billing. The month that's still going is never charged here, however early in it the job
@@ -586,8 +745,48 @@ def _credits(microdollars):
     return int(round(microdollars / MICRODOLLARS_PER_CREDIT))
 
 
-def state(profile):
-    """Everything the web, iOS and Android show about a reader's credits this month.
+def _x_feed_breakdown(r, user_id, month, limit=25):
+    """Return this month's per-feed X credit spend sorted highest first."""
+    raw_micro = r.hgetall(_x_feeds_micro_key(user_id, month)) or {}
+    if not raw_micro:
+        return []
+    raw_posts = r.hgetall(_x_feeds_posts_key(user_id, month)) or {}
+    entries = []
+    for key, val in raw_micro.items():
+        try:
+            fid = int(_text(key))
+            micro = int(val or 0)
+        except (TypeError, ValueError):
+            continue
+        if micro <= 0:
+            continue
+        posts = int(raw_posts.get(key) or raw_posts.get(str(fid)) or 0)
+        entries.append((fid, micro, posts))
+    entries.sort(key=lambda item: (-item[1], item[0]))
+    entries = entries[:limit]
+    if not entries:
+        return []
+    from apps.rss_feeds.models import Feed
+
+    feeds_by_id = Feed.objects.in_bulk([fid for fid, _, _ in entries])
+    rows = []
+    for fid, micro, posts in entries:
+        feed = feeds_by_id.get(fid)
+        rows.append(
+            {
+                "feed_id": fid,
+                "feed_title": (feed.feed_title if feed and feed.feed_title else "X feed #%s" % fid),
+                "feed_address": feed.feed_address if feed else "",
+                "posts": posts,
+                "credits": _credits(micro),
+                "usd": round(micro / 1_000_000, 4),
+            }
+        )
+    return rows
+
+
+def state(profile, include_x_feeds=False):
+    """Everything the web, iOS and Android show about a reader's usage credits this month.
 
     ai_credits.py: Sent with the profile (apps/profile/models.py canonical) and by
     /analyzer/ai_classifier_usage and /profile/usage_billing_history.
@@ -600,10 +799,23 @@ def state(profile):
     included = monthly_credits(profile)
     unlimited = is_unlimited()
     billing = has_usage_billing(profile)
+    r = _redis()
     used_micro, unbilled = 0, 0
+    x_micro, x_posts, x_lookups = 0, 0, 0
+    has_charged = False
+    x_feed_rows = []
     if not unlimited:
-        used_micro = int(_redis().get(_month_key(profile.user_id, month)) or 0)
+        used_micro = int(r.get(_month_key(profile.user_id, month)) or 0)
         unbilled = unbilled_credits(profile)
+        x_hash = r.hgetall(_x_month_key(profile.user_id, month)) or {}
+        decoded_x = {_text(k): int(v or 0) for k, v in x_hash.items()}
+        x_micro = decoded_x.get("micro", 0)
+        x_posts = decoded_x.get("posts", 0)
+        x_lookups = decoded_x.get("lookups", 0)
+        has_charged = int(r.get(_paid_charges_key(profile.user_id)) or 0) > 0
+        if include_x_feeds and x_micro > 0:
+            x_feed_rows = _x_feed_breakdown(r, profile.user_id, month)
+    ai_micro = max(0, used_micro - x_micro)
     included_micro = included * MICRODOLLARS_PER_CREDIT
     over_micro = max(0, used_micro - included_micro) if billing else 0
     limit_micro = _limit_microdollars(profile) if billing else None
@@ -635,9 +847,42 @@ def state(profile):
             "overage_usd": round(math.ceil(projected_over_micro / MICRODOLLARS_PER_CREDIT) * CREDIT_USD, 2),
         }
 
+    post_micro = x_post_microdollars()
+    lookup_micro = x_lookup_microdollars()
+    x_reason = (
+        None
+        if unlimited
+        else (
+            "billing_unavailable"
+            if not is_billing_available()
+            else ("billing_off" if not billing else ("limit" if reason == "limit" else None))
+        )
+    )
+    next_immediate_credits = IMMEDIATE_CHARGE_CREDITS if has_charged else FIRST_IMMEDIATE_CHARGE_CREDITS
+
+    x_enabled = bool(getattr(settings, "X_API_BEARER_TOKEN", None))
+    x_feeds_info = {
+        "enabled": x_enabled,
+        "can_use": x_enabled and x_reason is None,
+        "pause_reason": x_reason,
+        "used": _credits(x_micro),
+        "used_usd": round(x_micro / 1_000_000, 4),
+        "posts": x_posts,
+        "lookups": x_lookups,
+        "post_credits": _credits(post_micro),
+        "post_usd": round(post_micro / 1_000_000, 4),
+        "lookup_credits": _credits(lookup_micro),
+        "lookup_usd": round(lookup_micro / 1_000_000, 4),
+        "markup": x_markup(),
+    }
+    if include_x_feeds:
+        x_feeds_info["feeds"] = x_feed_rows
+
     return {
         "included": included,
         "used": _credits(used_micro),
+        "ai_used": _credits(ai_micro),
+        "x_used": _credits(x_micro),
         "remaining": _credits(max(0, included_micro - used_micro)),
         "month": month,
         "resets_on": next_month.date().isoformat(),
@@ -648,14 +893,18 @@ def state(profile):
         "overage_credits": over_micro // MICRODOLLARS_PER_CREDIT,
         "overage_usd": round((over_micro // MICRODOLLARS_PER_CREDIT) * CREDIT_USD, 2),
         # Overage waiting to be charged: once its month is over if it's at least
-        # minimum_charge_usd, or right away once it reaches immediate_charge_usd.
+        # minimum_charge_usd ($5), or right away at immediate_charge_usd ($5 first, $10 after).
         "unbilled_usd": round(unbilled * CREDIT_USD, 2) if billing else 0.0,
         "minimum_charge_usd": round(MINIMUM_CHARGE_CREDITS * CREDIT_USD, 2),
-        "immediate_charge_usd": round(IMMEDIATE_CHARGE_CREDITS * CREDIT_USD, 2),
+        "immediate_charge_usd": round(next_immediate_credits * CREDIT_USD, 2),
+        "first_immediate_charge_usd": round(FIRST_IMMEDIATE_CHARGE_CREDITS * CREDIT_USD, 2),
+        "subsequent_immediate_charge_usd": round(IMMEDIATE_CHARGE_CREDITS * CREDIT_USD, 2),
+        "has_completed_charge": has_charged,
         "is_paused": reason is not None,
         "pause_reason": reason,
         "is_warning": is_warning,
         "credit_usd": CREDIT_USD,
         "forecast": forecast,
         "upgrade_credits": None if unlimited else upgrade_credits(profile),
+        "x_feeds": x_feeds_info,
     }

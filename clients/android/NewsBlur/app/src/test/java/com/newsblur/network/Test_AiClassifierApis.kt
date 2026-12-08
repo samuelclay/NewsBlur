@@ -93,8 +93,13 @@ class Test_AiClassifierApis {
     private val creditsJson =
         """{"included": 10000, "used": 8420, "remaining": 1580, "month": "2026-11", "resets_on": "2026-12-01",
            "is_unlimited": false, "is_billing_available": true, "is_usage_billing": false, "monthly_limit": null,
-           "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 1.0,
-           "immediate_charge_usd": 10.0, "is_paused": false, "pause_reason": null, "is_warning": true, "credit_usd": 0.00001,
+           "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 5.0,
+           "immediate_charge_usd": 5.0, "first_immediate_charge_usd": 5.0, "subsequent_immediate_charge_usd": 10.0,
+           "has_completed_charge": false, "ai_used": 920, "x_used": 7500,
+           "x_feeds": {"enabled": true, "can_use": true, "used": 7500, "used_usd": 0.075, "posts": 8, "lookups": 1,
+             "post_credits": 750, "post_usd": 0.0075, "lookup_credits": 1500, "lookup_usd": 0.015, "markup": 1.5,
+             "feeds": [{"feed_id": 704, "feed_title": "@NewsBlur on X", "posts": 8, "credits": 7500, "usd": 0.075}]},
+           "is_paused": false, "pause_reason": null, "is_warning": true, "credit_usd": 0.00001,
            "forecast": {"credits": 12100, "credits_per_day": 420, "runs_out_on": "2026-11-25", "overage_usd": 0.12}}"""
 
     // creditsJson with the upgrade_credits that ai_credits.py state() adds: 10,000 on Premium alone, null otherwise.
@@ -121,6 +126,13 @@ class Test_AiClassifierApis {
             assertNull(credits.pauseReason)
             assertEquals("2026-11-25", credits.forecast!!.runsOutOn)
             assertEquals(0.12, credits.forecast!!.overageUsd, 0.0)
+            assertEquals(5.0, credits.minimumChargeUsd, 0.0)
+            assertEquals(5.0, credits.firstImmediateChargeUsd, 0.0)
+            assertEquals(10.0, credits.subsequentImmediateChargeUsd, 0.0)
+            assertEquals(920.0, credits.resolvedAiUsed(), 0.0)
+            assertEquals(7500.0, credits.xUsed, 0.0)
+            assertEquals(750.0, credits.xFeeds!!.postCredits, 0.0)
+            assertEquals("@NewsBlur on X", credits.xFeeds!!.feeds!!.single().feedTitle)
 
             respond(null)
             assertFalse("A failed request never reads as zero usage", classifierApi.getAiClassifierUsage(null).isSuccess)

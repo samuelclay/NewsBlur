@@ -85,19 +85,15 @@ from utils.feed_functions import (
 )
 from utils.json_fetcher import JSONFetcher
 from utils.reddit_fetcher import RedditFetcher, reddit_max_entries
-from utils.story_functions import (
-    extract_story_date,
-    linkify,
-    pre_process_story,
-    strip_tags,
+from utils.story_functions import extract_story_date, linkify, pre_process_story, strip_tags
+from utils.twitter_fetcher import (
+    TwitterFetcher,
+    charge_x_feed_commit,
+    commit_x_feed_state,
+    is_x_host,
+    preload_x_fetch_options,
 )
-from utils.twitter_fetcher import TwitterFetcher
-from utils.url_safety import (
-    UnsafeUrlError,
-    safe_http2_get,
-    safe_requests_get,
-    validate_public_url,
-)
+from utils.url_safety import UnsafeUrlError, safe_http2_get, safe_requests_get, validate_public_url
 from utils.youtube_fetcher import YoutubeFetcher, YoutubeQuotaError
 
 
@@ -300,6 +296,17 @@ class FetchFeed:
         # Set by should_skip_paid_proxy when the feed's only subscriber hasn't been seen in
         # a year (Feed.has_dormant_sole_subscriber), likewise never attempted
         self.skipped_for_dormant_subscriber = False
+        # Deferred X API v2 timeline cursor, zero-post lookup billing, and caller-denial flags
+        # (utils/twitter_fetcher.py). Preload Postgres eligibility on the caller thread before
+        # @timelimit(45) starts a daemon thread inside fetch().
+        self.x_pending_commit = None
+        self.x_zero_post_billing = None
+        self.x_skip_feed_update = False
+        self.x_fetch_options = (
+            preload_x_fetch_options(self.feed, self.options)
+            if self.feed and is_x_host(self.feed.feed_address)
+            else None
+        )
         # Set by should_skip_paid_proxy when every subscriber has spent their share of the
         # plan for this billing period (RScrapingBee.users_over_budget), also never attempted
         self.skipped_for_user_budget = False
@@ -444,19 +451,38 @@ class FetchFeed:
                     % (self.feed.log_title[:30])
                 )
             self.fpf = feedparser.parse(processed_youtube_feed, sanitize_html=False)
-        elif re.match(r"(https?)?://twitter.com/\w+/?", clean_address):
-            twitter_feed = self.fetch_twitter(address)
-            if not twitter_feed:
-                logging.debug(
-                    "   ***> [%-30s] ~FRTwitter fetch failed: %s" % (self.feed.log_title[:30], address)
-                )
+        elif is_x_host(clean_address):
+            twitter_fetcher = self.fetch_twitter(address)
+            twitter_feed = twitter_fetcher["xml"]
+            self.x_zero_post_billing = twitter_fetcher.get("zero_post_billing")
+            if twitter_fetcher["caller_denied"] or twitter_fetcher["fetch_skipped"]:
+                # Ineligible caller or concurrent in-flight poll: leave shared feed health
+                # and schedule untouched (utils/twitter_fetcher.py).
+                self.x_skip_feed_update = True
+                return FEED_SAME, None
+            if twitter_fetcher["not_modified"]:
+                self.feed.save_feed_history(304, "No new X posts")
+                self.feed = self.feed.save()
+                return FEED_SAME, None
+            if twitter_fetcher["rate_limited"]:
+                message = twitter_fetcher["error"] or "X API rate limit reached"
+                logging.debug("   ***> [%-30s] ~FR%s" % (self.feed.log_title[:30], message))
+                self.feed.save_feed_history(twitter_fetcher["status"] or 429, message)
+                self.feed = self.feed.save()
                 return FEED_ERRHTTP, None
+            if not twitter_feed:
+                logging.debug("   ***> [%-30s] ~FRX fetch failed: %s" % (self.feed.log_title[:30], address))
+                self.feed.save_feed_history(
+                    twitter_fetcher["status"] or 404, twitter_fetcher["error"] or "X fetch failed"
+                )
+                self.feed = self.feed.save()
+                return FEED_ERRHTTP, None
+            self.x_pending_commit = twitter_fetcher["pending_commit"]
             # Apply encoding preprocessing to special feed content
             processed_twitter_feed = preprocess_feed_encoding(twitter_feed)
             if processed_twitter_feed != twitter_feed:
                 logging.debug(
-                    "   ---> [%-30s] ~FGApplied encoding correction to Twitter feed"
-                    % (self.feed.log_title[:30])
+                    "   ---> [%-30s] ~FGApplied encoding correction to X feed" % (self.feed.log_title[:30])
                 )
             self.fpf = feedparser.parse(processed_twitter_feed)
         elif re.match(r"(.*?)facebook.com/\w+/?$", clean_address):
@@ -963,8 +989,23 @@ class FetchFeed:
         return identity
 
     def fetch_twitter(self, address=None):
-        twitter_fetcher = TwitterFetcher(self.feed, self.options)
-        return twitter_fetcher.fetch(address)
+        # Preserve 304 not-modified, caller-denial, throttling, HTTP errors and pending cursor
+        # commit so the caller commits since_id only after stories are stored.
+        # See utils/twitter_fetcher.py.
+        opts = self.x_fetch_options if self.x_fetch_options is not None else self.options
+        twitter_fetcher = TwitterFetcher(self.feed, opts)
+        twitter_feed = twitter_fetcher.fetch(address)
+        return {
+            "xml": twitter_feed,
+            "not_modified": twitter_fetcher.not_modified,
+            "caller_denied": twitter_fetcher.caller_denied,
+            "fetch_skipped": twitter_fetcher.fetch_skipped,
+            "rate_limited": twitter_fetcher.rate_limited,
+            "status": twitter_fetcher.http_error_status,
+            "error": twitter_fetcher.error_message,
+            "pending_commit": twitter_fetcher.pending_state_commit,
+            "zero_post_billing": twitter_fetcher.pending_zero_post_billing,
+        }
 
     def fetch_facebook(self):
         facebook_fetcher = FacebookFetcher(self.feed, self.options)
@@ -2137,6 +2178,11 @@ class FeedFetcherWorker:
 
                 ffeed = FetchFeed(feed_id, self.options)
                 ret_feed, fetched_feed = ffeed.fetch()
+                if ffeed.x_zero_post_billing:
+                    charge_x_feed_commit(feed.pk, ffeed.x_zero_post_billing)
+                if ffeed.x_skip_feed_update:
+                    self.options["_x_skip_schedule"] = True
+                    continue
 
                 feed_fetch_duration = time.time() - start_duration
                 raw_feed = ffeed.raw_feed
@@ -2145,6 +2191,14 @@ class FeedFetcherWorker:
                     pfeed = ProcessFeed(feed_id, fetched_feed, self.options, raw_feed=raw_feed)
                     ret_feed, ret_entries = pfeed.process()
                     feed = pfeed.feed
+                    if (
+                        ffeed.x_pending_commit
+                        and ret_feed == FEED_OK
+                        and not pfeed.lease_lost
+                        and not (ret_entries or {}).get("error")
+                    ):
+                        if commit_x_feed_state(feed.pk, ffeed.x_pending_commit):
+                            charge_x_feed_commit(feed.pk, ffeed.x_pending_commit)
                     feed_process_duration = time.time() - start_duration
 
                     if (ret_entries and ret_entries["new"]) or self.options["force"]:

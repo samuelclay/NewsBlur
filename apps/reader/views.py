@@ -587,6 +587,81 @@ def dev_autologin(request, username=None):
     return HttpResponseRedirect(reverse("index"))
 
 
+def _auto_unmute_expired_subs(user, expired_subs):
+    """Atomically unmute expired timed mutes while honoring free feed caps and X usage billing.
+
+    Re-checks active=False and mute_expires_at<=now under row locks so a mute extended
+    concurrently is never undone and never consumes a slot. Serializes X activations on
+    User.objects.select_for_update() (the same lock used by add_subscription,
+    subscription_batch, set_feed_mute, save_feed_chooser, and auto_activate). Returns the
+    exact set of UserSubscription PKs activated. See apps/reader/views.py.
+    """
+    if not expired_subs:
+        return set()
+    from django.db import transaction
+
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    candidate_pks = [sub.pk for sub in expired_subs]
+    order = {pk: idx for idx, pk in enumerate(candidate_pks)}
+    has_x = any(is_x_user_address(sub.feed.feed_address) for sub in expired_subs)
+
+    with transaction.atomic():
+        if has_x:
+            User.objects.select_for_update().get(pk=user.pk)
+        now = datetime.datetime.now()
+        still_expired = list(
+            UserSubscription.objects.select_for_update(of=("self",))
+            .filter(
+                pk__in=candidate_pks,
+                user=user,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            )
+            .select_related("feed")
+        )
+        still_expired.sort(key=lambda sub: order.get(sub.pk, len(order)))
+        regular_ids = []
+        x_ids = []
+        for sub in still_expired:
+            if is_x_user_address(sub.feed.feed_address):
+                x_ids.append(sub.pk)
+            else:
+                regular_ids.append(sub.pk)
+
+        allowed_ids = list(regular_ids)
+        if x_ids:
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                user, refresh_profile=True
+            )
+            if x_allowed:
+                allowed_ids.extend(x_ids)
+        if not user.profile.is_premium:
+            active_count = UserSubscription.objects.filter(user=user, active=True).count()
+            allowed_ids = allowed_ids[: max(0, 64 - active_count)]
+        if allowed_ids:
+            UserSubscription.objects.filter(
+                pk__in=allowed_ids,
+                user=user,
+                active=False,
+                mute_expires_at__isnull=False,
+                mute_expires_at__lte=now,
+            ).update(active=True, mute_expires_at=None)
+        refreshed = {
+            row["pk"]: row
+            for row in UserSubscription.objects.filter(pk__in=candidate_pks, user=user).values(
+                "pk", "active", "mute_expires_at"
+            )
+        }
+        for sub in expired_subs:
+            row = refreshed.get(sub.pk)
+            if row is not None:
+                sub.active = row["active"]
+                sub.mute_expires_at = row["mute_expires_at"]
+        return set(allowed_ids)
+
+
 @ratelimit(minutes=1, requests=60)
 @never_cache
 @json.json_view
@@ -632,14 +707,13 @@ def load_feeds(request):
     now = datetime.datetime.now()
     day_ago = now - datetime.timedelta(days=1)
     scheduled_feeds = []
-    expired_mute_ids = []
+    expired_subs = [
+        sub for sub in user_subs if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now
+    ]
+    unmuted_pks = _auto_unmute_expired_subs(user, expired_subs)
+    if unmuted_pks:
+        logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(unmuted_pks))
     for sub in user_subs:
-        # Auto-unmute expired timed mutes inline (no extra query)
-        if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now:
-            sub.active = True
-            sub.mute_expires_at = None
-            expired_mute_ids.append(sub.pk)
-
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
             sub.calculate_feed_scores(silent=True)
@@ -655,15 +729,6 @@ def load_feeds(request):
             scheduled_feeds.append(sub.feed.pk)
         elif sub.feed.next_scheduled_update < day_ago:
             scheduled_feeds.append(sub.feed.pk)
-
-    if expired_mute_ids:
-        if not user.profile.is_premium:
-            active_count = UserSubscription.objects.filter(user=user, active=True).count()
-            remaining = max(0, 64 - active_count)
-            expired_mute_ids = expired_mute_ids[:remaining]
-        if expired_mute_ids:
-            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
-            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
 
     if len(scheduled_feeds) > 0 and request.user.is_authenticated:
         logging.user(
@@ -791,13 +856,15 @@ def load_feeds_flat(request):
     if include_inactive:
         inactive_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=False)
 
-    expired_mute_ids = []
+    expired_subs = [
+        sub for sub in user_subs if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now
+    ]
+    unmuted_pks = _auto_unmute_expired_subs(user, expired_subs)
+    if unmuted_pks:
+        logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(unmuted_pks))
     for sub in user_subs:
-        # Auto-unmute expired timed mutes inline
-        if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now:
-            sub.active = True
-            sub.mute_expires_at = None
-            expired_mute_ids.append(sub.pk)
+        if not sub.active:
+            continue
 
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
@@ -811,15 +878,6 @@ def load_feeds_flat(request):
             scheduled_feeds.append(sub.feed.pk)
         if pk in notifications:
             feeds[pk].update(notifications[pk])
-
-    if expired_mute_ids:
-        if not user.profile.is_premium:
-            active_count = UserSubscription.objects.filter(user=user, active=True).count()
-            remaining = max(0, 64 - active_count)
-            expired_mute_ids = expired_mute_ids[:remaining]
-        if expired_mute_ids:
-            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
-            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
 
     if include_inactive:
         for sub in inactive_subs:
@@ -1055,7 +1113,14 @@ def refresh_feed(request, feed_id):
     user = get_user(request)
     feed = get_object_or_404(Feed, pk=feed_id)
 
-    feed = feed.update(force=True, compute_scores=False)
+    from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+    if is_x_host(feed.feed_address):
+        x_error, x_caller_id = x_refresh_caller_check(request, feed)
+        if not x_error:
+            feed = feed.update(force=True, compute_scores=False, requesting_user_id=x_caller_id)
+    else:
+        feed = feed.update(force=True, compute_scores=False)
     try:
         usersub = UserSubscription.objects.get(user=user, feed=feed)
     except UserSubscription.DoesNotExist:
@@ -1253,7 +1318,19 @@ def load_single_feed(request, feed_id):
         )
     ):
         original_title = feed.feed_title
-        feed = feed.update(force=True, compute_scores=False, verbose=True)
+        from utils.twitter_fetcher import is_x_host, x_refresh_caller_check
+
+        if is_x_host(feed.feed_address):
+            x_error, x_caller_id = x_refresh_caller_check(request, feed)
+            if not x_error:
+                feed = feed.update(
+                    force=True,
+                    compute_scores=False,
+                    verbose=True,
+                    requesting_user_id=x_caller_id,
+                )
+        else:
+            feed = feed.update(force=True, compute_scores=False, verbose=True)
         feed = Feed.get_by_id(feed.pk if feed else feed_id)
         # RSS fetch may overwrite a good title (from PopularFeed) with a generic
         # one like "search results". Restore from PopularFeed if available.
@@ -4132,20 +4209,23 @@ def add_url(request):
             code = -1
             message = BLOCKED_PRIVATE_URL_MESSAGE
 
-    if code == 0 and re.match(r"(https?://)?twitter.com/\w+/?$", url):
-        if not request.user.profile.is_premium:
-            message = "You must be a premium subscriber to add Twitter feeds."
-            code = -1
-        else:
-            # Check if Twitter API is active for user
-            ss = MSocialServices.get_user(request.user.pk)
-            try:
-                if not ss.twitter_uid:
-                    raise tweepy.TweepError("No API token")
-                ss.twitter_api().me()
-            except tweepy.TweepError:
-                code = -1
-                message = "Your Twitter connection isn't setup. Go to Manage - Friends/Followers and reconnect Twitter."
+    if code == 0:
+        from apps.analyzer import ai_credits
+        from utils.twitter_fetcher import x_url_access_error, x_url_denial_reason
+
+        x_error = x_url_access_error(request.user, url)
+        if x_error:
+            x_reason = x_url_denial_reason(request.user, url)
+            payload = dict(code=-1, message=x_error, x_billing_reason=x_reason)
+            if x_reason in ("billing_off", "limit"):
+                payload.update(
+                    requires_usage_billing=True,
+                    x_post_credits=ai_credits.x_post_credits(),
+                    x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                    x_lookup_credits=ai_credits.x_lookup_credits(),
+                    x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                )
+            return payload
 
     if code == -1:
         return dict(code=code, message=message)
@@ -4163,6 +4243,25 @@ def add_url(request):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "reload:%s" % feed.pk)
         MUserSearch.schedule_index_feeds_for_search(feed.pk, request.user.pk)
+
+    if code == -1:
+        from utils.twitter_fetcher import is_x_host, x_url_denial_reason
+
+        if is_x_host(url):
+            x_reason = x_url_denial_reason(request.user, url, refresh_profile=True)
+            if x_reason:
+                payload = dict(code=code, message=message, feed=feed, x_billing_reason=x_reason)
+                if x_reason in ("billing_off", "limit"):
+                    from apps.analyzer import ai_credits
+
+                    payload.update(
+                        requires_usage_billing=True,
+                        x_post_credits=ai_credits.x_post_credits(),
+                        x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
+                        x_lookup_credits=ai_credits.x_lookup_credits(),
+                        x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                    )
+                return payload
 
     return dict(code=code, message=message, feed=feed)
 
@@ -5279,21 +5378,41 @@ def save_feed_chooser(request):
                 % (would_mute, len(approved_feeds), total_subs, currently_active),
             )
 
-    for sub in usersubs:
-        try:
-            if sub.feed_id in approved_feeds:
-                activated += 1
-                if not sub.active:
-                    sub.active = True
-                    sub.save()
-                    if sub.feed.active_subscribers <= 0:
-                        sub.feed.count_subscribers()
+    from django.db import transaction
+
+    from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.user.pk)
+        locked_subs = list(UserSubscription.objects.select_related("feed").filter(user=request.user))
+        to_activate = []
+        for sub in locked_subs:
+            try:
+                is_x_user = is_x_user_address(sub.feed.feed_address)
+            except Feed.DoesNotExist:
+                continue
+            if sub.feed_id in approved_set:
+                if sub.active:
+                    activated += 1
+                else:
+                    to_activate.append((sub, is_x_user))
             elif sub.active:
                 sub.active = False
                 sub.save()
                 muted += 1
-        except Feed.DoesNotExist:
-            pass
+
+        x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+            request.user, refresh_profile=True
+        )
+        for sub, is_x_user in to_activate:
+            if is_x_user and not x_allowed:
+                continue
+            sub.active = True
+            sub.mute_expires_at = None
+            sub.save()
+            activated += 1
+            if sub.feed.active_subscribers <= 0:
+                sub.feed.count_subscribers()
 
     UserSubscription.queue_new_feeds(request.user)
     UserSubscription.refresh_stale_feeds(request.user, exclude_new=True)
@@ -5359,13 +5478,27 @@ def set_feed_mute(request):
         )
         logging.user(request, "~BB~FW~SBMuted feed ~FC%s~FB for %s" % (feed_id, duration_text))
     else:
+        from django.db import transaction
+
+        from utils.twitter_fetcher import is_x_user_address, x_url_access_error
+
         if not sub.active:
-            sub.active = True
-            sub.mute_expires_at = None
-            sub.save()
-            if sub.feed.active_subscribers <= 0:
-                sub.feed.count_subscribers()
-            logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
+            with transaction.atomic():
+                User.objects.select_for_update().get(pk=request.user.pk)
+                sub = UserSubscription.objects.select_related("feed").get(pk=sub.pk)
+                if not sub.active:
+                    if is_x_user_address(sub.feed.feed_address):
+                        x_error = x_url_access_error(
+                            request.user, sub.feed.feed_address, refresh_profile=True
+                        )
+                        if x_error:
+                            return {"code": -1, "message": x_error}
+                    sub.active = True
+                    sub.mute_expires_at = None
+                    sub.save()
+                    if sub.feed.active_subscribers <= 0:
+                        sub.feed.count_subscribers()
+                    logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")

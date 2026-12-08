@@ -33,3 +33,4 @@ from apps.monitor.views.newsblur_updates import Updates
 from apps.monitor.views.newsblur_user_searches import UserSearches
 from apps.monitor.views.newsblur_users import Users
 from apps.monitor.views.newsblur_webfeed_usage import WebFeedUsage
+from apps.monitor.views.newsblur_x_api import XApiUsage

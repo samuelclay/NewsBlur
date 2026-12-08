@@ -117,6 +117,11 @@ def reserve_fetch_slot(feed_address):
     # spend the RedListen budget, which is their real limit (utils/redlisten.py).
     if host == "reddit.com" or host.endswith(".reddit.com"):
         return True, 0
+    # X/Twitter feeds call api.x.com under XApiBudget's own per-minute limiter (utils/x_api.py).
+    # Web feeds (webfeed:https://x.com/...) still hit the site itself and stay subject to the domain budget.
+    is_webfeed = (feed_address or "").strip().startswith("webfeed:")
+    if not is_webfeed and host in ("x.com", "mobile.x.com", "twitter.com", "mobile.twitter.com"):
+        return True, 0
 
     budget = host_budget_per_minute(host)
     r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)

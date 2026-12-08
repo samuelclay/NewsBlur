@@ -34,9 +34,9 @@ def EmailAICreditsPaused(user_id, reason):
 
 
 @app.task(name="charge-ai-credit-overage")
-def ChargeAICreditOverage(user_id, minimum_credits):
-    """tasks.py: Charges a reader's unbilled AI credits once they reach minimum_credits, queued by
-    apps/analyzer/ai_credits.py when they reach the immediate charge."""
+def ChargeAICreditOverage(user_id, minimum_credits=None):
+    """tasks.py: Charges a reader's unbilled usage credits once they reach the active immediate
+    threshold ($5 before the first paid invoice, $10 after), queued by apps/analyzer/ai_credits.py."""
     from apps.analyzer import ai_credits
 
     try:
@@ -44,13 +44,14 @@ def ChargeAICreditOverage(user_id, minimum_credits):
     except Profile.DoesNotExist:
         return
     if ai_credits.has_usage_billing(profile):
-        ai_credits.charge_unbilled(profile, minimum_credits)
+        threshold = max(int(minimum_credits or 0), ai_credits.immediate_charge_credits(profile))
+        ai_credits.charge_unbilled(profile, threshold)
 
 
 @app.task(name="charge-monthly-ai-credit-overage")
 def ChargeMonthlyAICreditOverage():
-    """tasks.py: Daily, charges each reader with usage billing for last month's AI credits past
-    their plan's, once a month and only when it's at least $1 (apps/analyzer/ai_credits.py).
+    """tasks.py: Daily, charges each reader with usage billing for last month's usage credits past
+    their plan's, once a month and only when it's at least $5 (apps/analyzer/ai_credits.py).
 
     Charging settles any invoice a failed charge left pending first. A reader whose usage billing
     a declined card has turned off since still has theirs settled here, so it can never collect
