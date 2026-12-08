@@ -1,0 +1,1033 @@
+//
+//  StoryCardPalette.swift
+//  NewsBlur
+//
+//  Shared 4-theme palette tokens, site-hue mixing helpers, NewsBlur font builders, reusable story atoms,
+//  and interactive swipe/context-menu/scroll-read shell for Grid (FeedDetailGridCardStyles.swift) and
+//  Magazine (FeedDetailMagazineView.swift) story title layouts.
+//
+
+import SwiftUI
+import UIKit
+
+/// Four-theme palette tokens matching the shared Grid & Magazine visual contract (`Light`, `Sepia`, `Dark`, `Black`).
+struct StoryCardPalette {
+    enum ThemeKind: Equatable {
+        case light
+        case sepia
+        case dark
+        case black
+    }
+
+    let kind: ThemeKind
+
+    static var current: StoryCardPalette {
+        let effective = ThemeManager.shared?.effectiveTheme
+        if effective == ThemeStyleDark {
+            return StoryCardPalette(kind: .black)
+        } else if effective == ThemeStyleMedium {
+            return StoryCardPalette(kind: .dark)
+        } else if effective == ThemeStyleSepia {
+            return StoryCardPalette(kind: .sepia)
+        } else {
+            return StoryCardPalette(kind: .light)
+        }
+    }
+
+    var isBlack: Bool { kind == .black }
+    var isDark: Bool { kind == .dark || kind == .black }
+    var isSepia: Bool { kind == .sepia }
+
+    // MARK: - Surface & canvas tokens
+
+    var canvasUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0xF4F4F1)
+        case .sepia: return Self.rgb(0xF3E2CB)
+        case .dark: return Self.rgb(0x252528)
+        case .black: return Self.rgb(0x000000)
+        }
+    }
+
+    var gridCanvasUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0xECECE8)
+        case .sepia: return Self.rgb(0xEAD5B8)
+        case .dark: return Self.rgb(0x1D1D20)
+        case .black: return Self.rgb(0x000000)
+        }
+    }
+
+    /// OLED Black uses `#121214` (never `#000000` on `#000000`) so cards stay unmistakably distinct.
+    var cardUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0xFFFFFF)
+        case .sepia: return Self.rgb(0xFAF2E6)
+        case .dark: return Self.rgb(0x2F2F33)
+        case .black: return Self.rgb(0x121214)
+        }
+    }
+
+    var softUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0xF7F7F4)
+        case .sepia: return Self.rgb(0xF1E0C9)
+        case .dark: return Self.rgb(0x2A2A2E)
+        case .black: return Self.rgb(0x0C0C0E)
+        }
+    }
+
+    var tintBaseUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0xFFFFFF)
+        case .sepia: return Self.rgb(0xFAF2E6)
+        case .dark: return Self.rgb(0x2D2D31)
+        case .black: return Self.rgb(0x111113)
+        }
+    }
+
+    var canvas: Color { Color(canvasUI) }
+    var gridCanvas: Color { Color(gridCanvasUI) }
+    var card: Color { Color(cardUI) }
+    var soft: Color { Color(softUI) }
+
+    // MARK: - Text tokens
+
+    var textUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0x1B1B1D)
+        case .sepia: return Self.rgb(0x2D2318)
+        case .dark: return Self.rgb(0xECECEE)
+        case .black: return Self.rgb(0xF0F0F2)
+        }
+    }
+
+    var textSecUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0x494843)
+        case .sepia: return Self.rgb(0x564635)
+        case .dark: return Self.rgb(0xB9B9C0)
+        case .black: return Self.rgb(0xB2B2B8)
+        }
+    }
+
+    var textMutedUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0x78766E)
+        case .sepia: return Self.rgb(0x826E58)
+        case .dark: return Self.rgb(0x8B8B93)
+        case .black: return Self.rgb(0x818189)
+        }
+    }
+
+    var textFaintUI: UIColor {
+        switch kind {
+        case .light: return Self.rgb(0x9A988F)
+        case .sepia: return Self.rgb(0x9E8A73)
+        case .dark: return Self.rgb(0x6B6B73)
+        case .black: return Self.rgb(0x606068)
+        }
+    }
+
+    var text: Color { Color(textUI) }
+    var textSec: Color { Color(textSecUI) }
+    var textMuted: Color { Color(textMutedUI) }
+    var textFaint: Color { Color(textFaintUI) }
+
+    /// Resolves one of the 5 appearance color tones (`lighter`, `light`, `gray`, `dark`, `black`).
+    func tone(_ name: String) -> Color {
+        switch name {
+        case "lighter":
+            return textFaint
+        case "light":
+            return textMuted
+        case "gray":
+            return Color(ReaderAppearance.mix(textMutedUI, textSecUI, amount: 0.72))
+        case "dark":
+            return Color(ReaderAppearance.mix(textSecUI, textUI, amount: 0.45))
+        default:
+            return text
+        }
+    }
+
+    // MARK: - Borders, rules, image outline & pills
+
+    var border: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x1B1B1D, alpha: 0.09))
+        case .sepia: return Color(Self.rgb(0x4A361C, alpha: 0.13))
+        case .dark: return Color.white.opacity(0.09)
+        case .black: return Color.white.opacity(0.11)
+        }
+    }
+
+    var borderStrong: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x1B1B1D, alpha: 0.18))
+        case .sepia: return Color(Self.rgb(0x4A361C, alpha: 0.25))
+        case .dark: return Color.white.opacity(0.18)
+        case .black: return Color.white.opacity(0.22)
+        }
+    }
+
+    var rule: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0xDEDCD4))
+        case .sepia: return Color(Self.rgb(0xDCC8AC))
+        case .dark: return Color.white.opacity(0.09)
+        case .black: return Color.white.opacity(0.10)
+        }
+    }
+
+    var ruleStrong: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0xC6C3B7))
+        case .sepia: return Color(Self.rgb(0xC2A884))
+        case .dark: return Color.white.opacity(0.22)
+        case .black: return Color.white.opacity(0.24)
+        }
+    }
+
+    var imgOutline: Color {
+        switch kind {
+        case .light: return Color.black.opacity(0.08)
+        case .sepia: return Color(Self.rgb(0x3A2812, alpha: 0.12))
+        case .dark: return Color.white.opacity(0.10)
+        case .black: return Color.white.opacity(0.11)
+        }
+    }
+
+    var pillBg: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x1B1B1D, alpha: 0.06))
+        case .sepia: return Color(Self.rgb(0x4A361C, alpha: 0.08))
+        case .dark: return Color.white.opacity(0.08)
+        case .black: return Color.white.opacity(0.09)
+        }
+    }
+
+    // MARK: - Split Glass drawer tokens
+
+    var glassBg: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0xFCFCFA, alpha: 0.82))
+        case .sepia: return Color(Self.rgb(0xFAF1E4, alpha: 0.84))
+        case .dark: return Color(Self.rgb(0x222226, alpha: 0.80))
+        case .black: return Color(Self.rgb(0x101012, alpha: 0.82))
+        }
+    }
+
+    var glassText: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x18181A))
+        case .sepia: return Color(Self.rgb(0x2A2016))
+        case .dark: return Color(Self.rgb(0xF2F2F4))
+        case .black: return Color(Self.rgb(0xF4F4F6))
+        }
+    }
+
+    var glassSub: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x44433E))
+        case .sepia: return Color(Self.rgb(0x544434))
+        case .dark: return Color(Self.rgb(0xC4C4CB))
+        case .black: return Color(Self.rgb(0xC2C2C9))
+        }
+    }
+
+    var glassBorder: Color {
+        switch kind {
+        case .light: return Color.white.opacity(0.55)
+        case .sepia: return Color(Self.rgb(0xFFF8EE, alpha: 0.55))
+        case .dark: return Color.white.opacity(0.14)
+        case .black: return Color.white.opacity(0.15)
+        }
+    }
+
+    // MARK: - Semantic dots & badges
+
+    var unreadDot: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0xD98E2B))
+        case .sepia: return Color(Self.rgb(0xC67D20))
+        case .dark: return Color(Self.rgb(0xE5A03D))
+        case .black: return Color(Self.rgb(0xEAA644))
+        }
+    }
+
+    var focusDot: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x4C9440))
+        case .sepia: return Color(Self.rgb(0x458238))
+        case .dark: return Color(Self.rgb(0x63B355))
+        case .black: return Color(Self.rgb(0x68BE5A))
+        }
+    }
+
+    var savedColor: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x2B8A9C))
+        case .sepia: return Color(Self.rgb(0x257584))
+        case .dark: return Color(Self.rgb(0x40AEC2))
+        case .black: return Color(Self.rgb(0x42B6CB))
+        }
+    }
+
+    var sharedColor: Color {
+        switch kind {
+        case .light: return Color(Self.rgb(0x528A3F))
+        case .sepia: return Color(Self.rgb(0x4C7C3B))
+        case .dark: return Color(Self.rgb(0x72B35B))
+        case .black: return Color(Self.rgb(0x74BE5B))
+        }
+    }
+
+    var defaultReadOpacity: Double {
+        switch kind {
+        case .light: return 0.52
+        case .sepia: return 0.54
+        case .dark: return 0.48
+        case .black: return 0.44
+        }
+    }
+
+    func readOpacity(style: String, isRead: Bool) -> Double {
+        guard isRead else { return 1 }
+        switch style {
+        case "weight": return 1.0
+        case "soft": return 0.72
+        case "dim": return 0.32
+        case "ghost": return 0.20
+        default: return defaultReadOpacity
+        }
+    }
+
+    // MARK: - Site color mixing (`color-mix(in srgb, ...)` parity with build_grid_magazine_gallery.py)
+
+    @MainActor func siteColors(for story: Story) -> (primary: UIColor, secondary: UIColor) {
+        let primary = story.feed?.colorBarRight ?? Self.rgb(0x548940)
+        let secondary = story.feed?.colorBarLeft ?? ReaderAppearance.mix(primary, .black, amount: 0.28)
+        return (primary, secondary)
+    }
+
+    func siteInk(_ primary: UIColor) -> Color {
+        switch kind {
+        case .light:
+            return Color(ReaderAppearance.mix(primary, .black, amount: 0.26))
+        case .sepia:
+            return Color(ReaderAppearance.mix(primary, Self.rgb(0x2B1F12), amount: 0.30))
+        case .dark:
+            return Color(ReaderAppearance.mix(primary, .white, amount: 0.38))
+        case .black:
+            return Color(ReaderAppearance.mix(primary, .white, amount: 0.42))
+        }
+    }
+
+    func siteTint(_ primary: UIColor) -> Color {
+        let pct: CGFloat
+        switch kind {
+        case .light: pct = 0.08
+        case .sepia: pct = 0.09
+        case .dark: pct = 0.12
+        case .black: pct = 0.14
+        }
+        return Color(ReaderAppearance.mix(tintBaseUI, primary, amount: pct))
+    }
+
+    func siteTintBorder(_ primary: UIColor) -> Color {
+        let alpha: CGFloat
+        switch kind {
+        case .light: alpha = 0.20
+        case .sepia: alpha = 0.22
+        case .dark: alpha = 0.28
+        case .black: alpha = 0.32
+        }
+        return Color(primary.withAlphaComponent(alpha))
+    }
+
+    func mastheadFill(_ primary: UIColor) -> Color {
+        Color(ReaderAppearance.mix(primary, Self.rgb(0x111111), amount: 0.12))
+    }
+
+    func posterGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
+        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x181818), amount: 0.08))
+        let bottom = Color(ReaderAppearance.mix(secondary, .black, amount: 0.16))
+        return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    func coverGradient(primary: UIColor) -> LinearGradient {
+        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x1A1A1E), amount: 0.12))
+        let bottom = Color(Self.rgb(0x121216))
+        return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    func glassNoImageGradient(primary: UIColor, secondary: UIColor) -> LinearGradient {
+        let top = Color(ReaderAppearance.mix(primary, Self.rgb(0x202226), amount: 0.35))
+        let bottom = Color(ReaderAppearance.mix(secondary, Self.rgb(0x0E1012), amount: 0.20))
+        return LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    func spineNoImageBackground(primary: UIColor) -> LinearGradient {
+        let top = Color(ReaderAppearance.mix(cardUI, primary, amount: 0.18))
+        return LinearGradient(colors: [top, card], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    func imagePlaceholder(primary: UIColor) -> Color {
+        Color(ReaderAppearance.mix(softUI, primary, amount: 0.14))
+    }
+
+    // MARK: - Ambient shadows (subtle layered depth; OLED Black uses crisp hairline ring instead of dark blur)
+
+    var cardShadowPrimary: (color: Color, radius: CGFloat, y: CGFloat) {
+        switch kind {
+        case .light: return (Color(Self.rgb(0x141412, alpha: 0.06)), 2, 1)
+        case .sepia: return (Color(Self.rgb(0x3C2A12, alpha: 0.07)), 2, 1)
+        case .dark: return (Color.black.opacity(0.28), 2, 1)
+        case .black: return (.clear, 0, 0)
+        }
+    }
+
+    var cardShadowAmbient: (color: Color, radius: CGFloat, y: CGFloat) {
+        switch kind {
+        case .light: return (Color(Self.rgb(0x141412, alpha: 0.05)), 8, 4)
+        case .sepia: return (Color(Self.rgb(0x3C2A12, alpha: 0.06)), 8, 4)
+        case .dark: return (Color.black.opacity(0.22), 10, 5)
+        case .black: return (.clear, 0, 0)
+        }
+    }
+
+    var floatShadowAmbient: (color: Color, radius: CGFloat, y: CGFloat) {
+        switch kind {
+        case .light: return (Color(Self.rgb(0x141412, alpha: 0.08)), 14, 7)
+        case .sepia: return (Color(Self.rgb(0x3C2A12, alpha: 0.10)), 14, 7)
+        case .dark: return (Color.black.opacity(0.32), 16, 8)
+        case .black: return (Color.black.opacity(0.65), 14, 7)
+        }
+    }
+
+    static func rgb(_ hex: Int, alpha: CGFloat = 1) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+                green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+                blue: CGFloat(hex & 0xFF) / 255.0,
+                alpha: alpha)
+    }
+}
+
+// MARK: - Fonts
+
+enum StoryCardFonts {
+    private static let availableLock = NSLock()
+    private static var availabilityCache: [String: Bool] = [:]
+
+    private static func isFontAvailable(_ name: String) -> Bool {
+        availableLock.lock()
+        if let cached = availabilityCache[name] {
+            availableLock.unlock()
+            return cached
+        }
+        availableLock.unlock()
+        let exists = UIFont(name: name, size: 12) != nil
+        availableLock.lock()
+        availabilityCache[name] = exists
+        availableLock.unlock()
+        return exists
+    }
+
+    static func sans(weight: String, size: CGFloat) -> Font {
+        let clamped = max(8.5, (size * 2).rounded() / 2)
+        let name: String
+        let fallback: Font.Weight
+        switch weight {
+        case "medium":
+            name = "WhitneySSm-Medium"
+            fallback = .medium
+        case "semibold":
+            name = "WhitneySSm-Semibold"
+            fallback = .semibold
+        case "bold":
+            name = "WhitneySSm-Bold"
+            fallback = .bold
+        default:
+            name = "WhitneySSm-Book"
+            fallback = .regular
+        }
+        if isFontAvailable(name) {
+            return .custom(name, fixedSize: clamped)
+        }
+        return .system(size: clamped, weight: fallback, design: .default)
+    }
+
+    static func serif(weight: String, italic: Bool = false, size: CGFloat) -> Font {
+        let clamped = max(8.5, (size * 2).rounded() / 2)
+        let candidates: [String]
+        let fallbackWeight: Font.Weight
+        if italic {
+            switch weight {
+            case "semibold", "bold":
+                candidates = ["ChronicleSSm-BoldItalic", "ChronicleSSm-MediumItalic", "ChronicleSSm-BookItalic", "Georgia-BoldItalic"]
+                fallbackWeight = .bold
+            case "medium":
+                candidates = ["ChronicleSSm-MediumItalic", "ChronicleSSm-BookItalic", "Georgia-Italic"]
+                fallbackWeight = .medium
+            default:
+                candidates = ["ChronicleSSm-BookItalic", "Georgia-Italic"]
+                fallbackWeight = .regular
+            }
+        } else {
+            switch weight {
+            case "semibold", "bold":
+                candidates = ["ChronicleSSm-Bold", "ChronicleSSm-Medium", "Georgia-Bold", "Palatino-Bold"]
+                fallbackWeight = .bold
+            case "medium":
+                candidates = ["ChronicleSSm-Medium", "ChronicleSSm-Book", "Georgia"]
+                fallbackWeight = .medium
+            default:
+                candidates = ["ChronicleSSm-Book", "Georgia", "Palatino-Roman"]
+                fallbackWeight = .regular
+            }
+        }
+        for candidate in candidates where isFontAvailable(candidate) {
+            return .custom(candidate, fixedSize: clamped)
+        }
+        let base = Font.system(size: clamped, weight: fallbackWeight, design: .serif)
+        return italic ? base.italic() : base
+    }
+
+    static func mono(bold: Bool = false, size: CGFloat) -> Font {
+        let clamped = max(8.5, (size * 2).rounded() / 2)
+        let name = bold ? "Menlo-Bold" : "Menlo-Regular"
+        if isFontAvailable(name) {
+            return .custom(name, fixedSize: clamped)
+        }
+        return .system(size: clamped, weight: bold ? .bold : .regular, design: .monospaced)
+    }
+
+    static func scaleFactor(for choice: String) -> CGFloat {
+        switch choice {
+        case "xs": return 0.84
+        case "s": return 0.92
+        case "l": return 1.10
+        case "xl": return 1.22
+        default: return 1.0
+        }
+    }
+
+    /// Clean weight adjusted when `readStyle == "weight"` on a read story.
+    static func effectiveTitleWeight(_ weight: String, isRead: Bool, readStyle: String) -> String {
+        if isRead && readStyle == "weight" {
+            return "regular"
+        }
+        return weight
+    }
+
+    /// Pulls a concise excerpt quote for no-image pull-quote plates (`M13`, `G5`, `G15`).
+    static func pullQuote(from text: String) -> String {
+        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return "" }
+        if cleaned.count <= 180 { return cleaned }
+        let prefix = String(cleaned.prefix(180))
+        if let endSentence = prefix.lastIndex(where: { $0 == "." || $0 == "!" || $0 == "?" }),
+           prefix.distance(from: prefix.startIndex, to: endSentence) >= 60 {
+            return String(prefix[...endSentence])
+        }
+        if let space = prefix.lastIndex(of: " ") {
+            return String(prefix[..<space]) + "…"
+        }
+        return prefix + "…"
+    }
+
+    /// Localized "By <author>" string, or empty when author is blank.
+    static func byAuthor(_ author: String) -> String {
+        let trimmed = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        return String(format: NBLocalization.text("By %@"), trimmed)
+    }
+}
+
+// MARK: - Shadow & Inset Outline Helpers
+
+extension View {
+    func storyCardShadow(_ palette: StoryCardPalette, floating: Bool = false) -> some View {
+        let p = palette.cardShadowPrimary
+        let a = floating ? palette.floatShadowAmbient : palette.cardShadowAmbient
+        return self
+            .shadow(color: p.color, radius: p.radius, x: 0, y: p.y)
+            .shadow(color: a.color, radius: a.radius, x: 0, y: a.y)
+    }
+
+    func storySelectionRing(selected: Bool, color: UIColor, cornerRadius: CGFloat) -> some View {
+        overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(Color(StoryRowLayout.selectionRing(siteColor: color)), lineWidth: 2)
+            }
+        }
+    }
+}
+
+// MARK: - Shared Story Atoms
+
+struct StoryCardFavicon: View {
+    let story: Story
+    let primaryColor: UIColor
+    var size: CGFloat = 14
+
+    var body: some View {
+        let radius = max(2.5, size * 0.25)
+        Group {
+            if let favicon = story.feed?.image {
+                Image(uiImage: favicon)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    Color(primaryColor)
+                    Text(story.siteInitial)
+                        .font(StoryCardFonts.sans(weight: "bold", size: size * 0.6))
+                        .foregroundColor(.white)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(Color.black.opacity(0.18), lineWidth: 0.5)
+        )
+    }
+}
+
+struct StoryCardUnreadDot: View {
+    let story: Story
+    let palette: StoryCardPalette
+    var size: CGFloat = 7
+    var lightOnColor: Bool = false
+
+    var body: some View {
+        if story.isReadAvailable, !story.isRead, story.score >= 0 {
+            let dotColor: Color = {
+                if lightOnColor {
+                    return story.score > 0
+                        ? Color(StoryCardPalette.rgb(0xA3F79A))
+                        : Color(StoryCardPalette.rgb(0xFFD68A))
+                }
+                return story.score > 0 ? palette.focusDot : palette.unreadDot
+            }()
+            Circle()
+                .fill(dotColor)
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+struct StoryCardSavedBadges: View {
+    let story: Story
+    let palette: StoryCardPalette
+    var size: CGFloat = 10
+    var lightOnDark: Bool = false
+
+    var body: some View {
+        if story.isSaved {
+            Image(systemName: "bookmark.fill")
+                .font(.system(size: size, weight: .semibold))
+                .foregroundColor(lightOnDark ? Color(StoryCardPalette.rgb(0x8CE7F5)) : palette.savedColor)
+        }
+        if story.isShared {
+            Image(systemName: "bubble.left.fill")
+                .font(.system(size: size * 0.92, weight: .semibold))
+                .foregroundColor(lightOnDark ? Color(StoryCardPalette.rgb(0xA3F79A)) : palette.sharedColor)
+        }
+    }
+}
+
+struct StoryCardTagPill: View {
+    let text: String
+    let background: Color
+    let foreground: Color
+    var border: Color = .clear
+    var fontSize: CGFloat = 9.5
+    var cornerRadius: CGFloat = 4
+    var horizontalPadding: CGFloat = 6
+    var verticalPadding: CGFloat = 2
+
+    var body: some View {
+        if !text.isEmpty {
+            Text(text.uppercased())
+                .font(StoryCardFonts.sans(weight: "bold", size: fontSize))
+                .kerning(0.55)
+                .foregroundColor(foreground)
+                .lineLimit(1)
+                .padding(.horizontal, horizontalPadding)
+                .padding(.vertical, verticalPadding)
+                .background(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(background)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(border, lineWidth: border == .clear ? 0 : 1)
+                )
+        }
+    }
+}
+
+struct StoryCardSiteRow: View {
+    let story: Story
+    let palette: StoryCardPalette
+    let primaryColor: UIColor
+    let isRiver: Bool
+    let showSite: Bool
+    let showDot: Bool
+    let showTime: Bool
+    var showFavicon: Bool = true
+    var faviconSize: CGFloat = 14
+    var siteFontSize: CGFloat = 11.5
+    var siteWeight: String = "semibold"
+    var siteColor: Color?
+    var uppercaseSite: Bool = false
+    var timeFontSize: CGFloat = 11
+    var timeColor: Color?
+
+    private var hasSite: Bool { isRiver && showSite && !(story.feed?.name ?? "").isEmpty }
+    private var hasDot: Bool { showDot && story.isReadAvailable && !story.isRead && story.score >= 0 }
+    private var hasBadges: Bool { story.isSaved || story.isShared }
+    private var hasTime: Bool { showTime && !story.dateString.isEmpty }
+
+    var body: some View {
+        if hasSite || hasDot || hasBadges || hasTime {
+            HStack(spacing: 5) {
+                if showDot {
+                    StoryCardUnreadDot(story: story, palette: palette, size: faviconSize <= 12 ? 6 : 7)
+                }
+                if hasSite {
+                    if showFavicon {
+                        StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
+                    }
+                    let rawName = story.feed?.name ?? ""
+                    Text(uppercaseSite ? rawName.uppercased() : rawName)
+                        .font(StoryCardFonts.sans(weight: siteWeight, size: siteFontSize))
+                        .kerning(uppercaseSite ? 0.4 : 0)
+                        .foregroundColor(siteColor ?? palette.textSec)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                StoryCardSavedBadges(story: story, palette: palette, size: max(9, siteFontSize - 1))
+                if hasTime {
+                    Spacer(minLength: 4)
+                    Text(story.dateString)
+                        .font(StoryCardFonts.sans(weight: "regular", size: timeFontSize))
+                        .monospacedDigit()
+                        .foregroundColor(timeColor ?? palette.textMuted)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+        }
+    }
+}
+
+/// StoryCardPalette.swift: sizes a plate strictly from its proposed width (`width / aspectRatio`) and never
+/// shrinks width when a shorter height is proposed (e.g. `VStack` placement alongside a `Spacer(minLength: 0)`
+/// inside `LazyVGrid`). Vertical flexibility (`maxHeight - minHeight`) is zero, so `VStack` always sizes image
+/// plates first at full column width and lets flexible body spacers absorb remaining vertical room.
+struct WidthDrivenAspectLayout: Layout {
+    let aspectRatio: CGFloat
+    var maxHeight: CGFloat? = nil
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let safeRatio = max(aspectRatio, 0.2)
+        let width: CGFloat
+        if let proposedWidth = proposal.width, proposedWidth.isFinite {
+            width = max(0, proposedWidth)
+        } else if let proposedHeight = proposal.height, proposedHeight.isFinite {
+            width = max(0, proposedHeight * safeRatio)
+        } else {
+            width = 200
+        }
+        var height = (width / safeRatio).rounded(.toNearestOrAwayFromZero)
+        if let maxHeight, maxHeight.isFinite {
+            height = min(height, max(0, maxHeight))
+        }
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let childProposal = ProposedViewSize(width: bounds.width, height: bounds.height)
+        for subview in subviews {
+            subview.place(at: bounds.origin, anchor: .topLeading, proposal: childProposal)
+        }
+    }
+}
+
+/// Width-driven aspect box backed by `WidthDrivenAspectLayout`, clipped strictly to the computed bounds.
+struct StoryCardAspectBox<Content: View>: View {
+    let aspectRatio: CGFloat
+    var maxHeight: CGFloat? = nil
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        WidthDrivenAspectLayout(aspectRatio: aspectRatio, maxHeight: maxHeight) {
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .clipped()
+    }
+}
+
+/// Aspect-ratio image container that guarantees full column width and `.scaledToFill()` + `.clipped()` without
+/// ever shrinking horizontally under `VStack` height splitting or bleeding into adjacent text, finished with a 1px inset outline.
+struct StoryCardImagePlate: View {
+    let image: UIImage
+    let aspectRatio: CGFloat
+    let cornerRadius: CGFloat
+    let palette: StoryCardPalette
+    let primaryColor: UIColor
+    let isRead: Bool
+    var mutedWireStyle: Bool = false
+    var topBorderOnly: Bool = false
+    var maxHeight: CGFloat? = nil
+
+    var body: some View {
+        StoryCardAspectBox(aspectRatio: aspectRatio, maxHeight: maxHeight) {
+            ZStack {
+                palette.imagePlaceholder(primary: primaryColor)
+                GeometryReader { proxy in
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .saturation(isRead ? 0.72 : (mutedWireStyle ? 0.84 : 1.0))
+                        .contrast(mutedWireStyle ? 1.04 : 1.0)
+                        .clipped()
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay {
+            if topBorderOnly {
+                VStack(spacing: 0) {
+                    palette.border.frame(height: 1)
+                    Spacer(minLength: 0)
+                }
+            } else {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(palette.imgOutline, lineWidth: 1)
+            }
+        }
+    }
+}
+
+/// Full-bleed filling image (used inside Cover, Split Glass, and full-height Pull-Card side panels).
+struct StoryCardFillImage: View {
+    let image: UIImage
+    let isRead: Bool
+    var readOpacity: Double = 1.0
+    var readSaturation: Double = 0.75
+
+    var body: some View {
+        GeometryReader { proxy in
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .saturation(isRead ? readSaturation : 1.0)
+                .opacity(isRead ? readOpacity : 1.0)
+                .clipped()
+        }
+    }
+}
+
+/// Full-width cluster story bar rendered cleanly in both Grid and Magazine layouts without shifting spread slots.
+struct StoryCardClusterRow: View {
+    let story: Story
+    let palette: StoryCardPalette
+    let cache: StoryCache
+    let isCompact: Bool
+
+    var body: some View {
+        let colors = palette.siteColors(for: story)
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: 3, height: isCompact ? 18 : 22)
+            StoryCardUnreadDot(story: story, palette: palette, size: 6)
+            StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
+            Text(story.title)
+                .font(StoryCardFonts.sans(weight: "medium", size: 12.5))
+                .foregroundColor(story.isRead ? palette.textMuted : palette.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            let badge = StoryClusterDisplayDecision.clusterTierBadgeText(forValue: story.clusterTier)
+            if !badge.isEmpty {
+                let badgeColor = story.clusterTier == "title" ? palette.focusDot : palette.unreadDot
+                StoryCardTagPill(text: badge, background: .clear, foreground: badgeColor,
+                                 border: badgeColor, fontSize: 8.5, cornerRadius: 99,
+                                 horizontalPadding: 6, verticalPadding: 1.5)
+            }
+            Spacer(minLength: 4)
+            if let img = cache.appDelegate.cachedImage(forStoryHash: story.hash), img.isKind(of: UIImage.self) {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 22, height: 22)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .opacity(story.isRead ? 0.55 : 1)
+            }
+            Text(story.dateString)
+                .font(StoryCardFonts.sans(weight: "medium", size: 10))
+                .monospacedDigit()
+                .foregroundColor(palette.textMuted)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .frame(height: isCompact ? 34 : 40)
+        .background(
+            RoundedRectangle(cornerRadius: isCompact ? 7 : 9, style: .continuous)
+                .fill(palette.soft)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: isCompact ? 7 : 9, style: .continuous)
+                .strokeBorder(palette.border, lineWidth: 1)
+        )
+    }
+}
+
+enum StoryCardShadowStyle {
+    case none
+    case card
+    case floating
+}
+
+/// Wraps any styled Grid or Magazine story card with tap, swipe actions, context menu, long-press shortcut,
+/// VoiceOver actions, `story-row-<hash>` identifier, mark-read-on-scroll preference, pagination, and entrance motion.
+struct StoryCardInteractiveShell<Content: View>: View {
+    let story: Story
+    let cache: StoryCache
+    let interaction: FeedDetailInteraction
+    let reader: GeometryProxy
+    var clipRadius: CGFloat = 0
+    var shadowStyle: StoryCardShadowStyle = .none
+    var palette: StoryCardPalette = .current
+    var allowSwipe: Bool = true
+    var fillHeight: Bool = false
+    @ViewBuilder let content: () -> Content
+
+    @AppStorage("story_title_swipe_right") private var rightSwipe = "back"
+    @AppStorage("story_title_swipe_left") private var leftSwipe = "read"
+    @AppStorage("enable_story_swipes") private var swipeActionsEnabled = true
+    @AppStorage("long_press_story_title") private var longPressAction = "show_actions"
+
+    private var rightAction: StoryTitleSwipeAction { StoryTitleSwipePreference.action(rightSwipe, fallback: .back) }
+    private var leftAction: StoryTitleSwipeAction { StoryTitleSwipePreference.action(leftSwipe, fallback: .read) }
+    private var usesCustomSwipes: Bool { allowSwipe && swipeActionsEnabled && (rightAction != .back || leftAction != .menu) }
+    private var accessibilityId: String { "story-row-\(story.hash.isEmpty ? story.id : story.hash)" }
+
+    var body: some View {
+        Group {
+            if story.isClusterStory {
+                content()
+                    .contentShape(Rectangle())
+                    .onTapGesture { interaction.tapped(story: story, in: nil) }
+            } else if usesCustomSwipes {
+                StoryTitleSwipeView(cache: cache,
+                                    storyID: story.id,
+                                    rightAction: rightAction,
+                                    leftAction: leftAction,
+                                    isSaved: story.isSaved,
+                                    isRead: story.isRead,
+                                    canMarkRead: story.isReadAvailable,
+                                    perform: performSwipeAction,
+                                    open: { interaction.tapped(story: story, in: nil) }) {
+                    content()
+                        .id(ObjectIdentifier(story))
+                        .withoutNewStoryArrivalAnimation()
+                }
+                .if(clipRadius > 0) { view in
+                    view.clipShape(RoundedRectangle(cornerRadius: clipRadius, style: .continuous))
+                }
+            } else {
+                content()
+                    .contentShape(Rectangle())
+                    .onTapGesture { interaction.tapped(story: story, in: nil) }
+            }
+        }
+        .if(shadowStyle == .card) { view in
+            view.storyCardShadow(palette, floating: false)
+        }
+        .if(shadowStyle == .floating) { view in
+            view.storyCardShadow(palette, floating: true)
+        }
+        .if(fillHeight) { view in
+            view.frame(maxHeight: .infinity, alignment: .top)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(String(format: NBLocalization.text("%1$@, %2$@"),
+                                   story.isRead ? NBLocalization.text("Read") : NBLocalization.text("Unread"),
+                                   story.isSaved ? NBLocalization.text("Saved") : NBLocalization.text("Unsaved")))
+        .if(!story.isClusterStory) { view in
+            view
+                .accessibilityAction(named: Text(story.isSaved ? NBLocalization.text("Unsave") : NBLocalization.text("Save")), toggleSavedState)
+                .accessibilityAction(named: Text(story.isRead ? NBLocalization.text("Mark Unread") : NBLocalization.text("Mark Read")), toggleReadState)
+        }
+        .modifier(ReaderEntrance(session: cache.motionSession, key: story.hash))
+        .if(!story.isClusterStory && (longPressAction == "show_actions" || cache.appDelegate.isMac)) { view in
+            view.contextMenu {
+                RowMenuContent(groups: RowActionMenus.story(story,
+                                                            controller: cache.appDelegate.feedDetailViewController,
+                                                            source: cache.appDelegate.feedDetailViewController.view,
+                                                            dashboard: cache.isDashboard))
+            }
+        }
+        .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
+            view.onLongPressGesture {
+                RowActionMenus.performStoryShortcut(story, controller: cache.appDelegate.feedDetailViewController)
+            }
+        }
+        .transformAnchorPreference(key: CardKey.self, value: .bounds) {
+            $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))
+        }
+        .onPreferenceChange(CardKey.self) { frames in
+            if !story.isClusterStory,
+               interaction.isMarkReadOnScroll,
+               !cache.newStoryArrivals.isSettling,
+               StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: frames) {
+                interaction.read(story: story)
+            }
+        }
+        .onAppear {
+            if !story.isClusterStory {
+                interaction.visible(story: story)
+            }
+        }
+        .modifier(NewStoryArrivalModifier(arrivals: cache.newStoryArrivals, hash: story.hash))
+        .accessibilityIdentifier(accessibilityId)
+    }
+
+    private func performSwipeAction(_ action: StoryTitleSwipeAction) {
+        switch action {
+        case .read: toggleReadState()
+        case .save: toggleSavedState()
+        case .share: shareStory()
+        case .back: cache.appDelegate.showFeedsList(animated: true)
+        case .menu: break
+        }
+    }
+
+    private func toggleReadState() {
+        cache.appDelegate.storiesCollection.toggleStoryUnread(story.dictionary)
+        cache.appDelegate.feedDetailViewController.reload()
+    }
+
+    private func toggleSavedState() {
+        cache.appDelegate.storiesCollection.toggleStorySaved(story.dictionary)
+        cache.appDelegate.feedDetailViewController.reload()
+    }
+
+    private func shareStory() {
+        cache.appDelegate.activeStory = story.dictionary
+        cache.appDelegate.showSend(to: cache.appDelegate.feedDetailViewController,
+                                   sender: cache.appDelegate.feedDetailViewController.view)
+    }
+}

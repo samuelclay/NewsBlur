@@ -44,6 +44,81 @@ import SwiftUI
     var dateAndAuthor: String {
         return author.isEmpty ? dateString : "\(dateString) · \(author)"
     }
+
+    // Story.swift: helpers for Grid and Magazine card chrome (FeedDetailGridCardStyles.swift, FeedDetailMagazineView.swift).
+    nonisolated private static let clockFormatterLock = NSLock()
+    nonisolated private static let clockFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    /// First non-empty tag on this story, trimmed, or empty string when untagged.
+    var firstTag: String {
+        Self.extractFirstTag(from: dictionary)
+    }
+
+    /// Clean host name without scheme or leading "www.", preferring the feed link and falling back to permalink.
+    var domain: String {
+        Self.extractDomain(feedDictionary: feed?.dictionary, permalink: permalink)
+    }
+
+    /// Tabular 24-hour `HH:mm` clock stamp (falling back to `dateString` when `timestamp <= 0`).
+    var clockString: String {
+        Self.formatClock(timestamp: timestamp, fallback: dateString)
+    }
+
+    /// Single-character uppercased site monogram used when a feed has no cached favicon.
+    var siteInitial: String {
+        let trimmed = (feed?.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = trimmed.first else { return "•" }
+        return String(first).uppercased()
+    }
+
+    nonisolated static func extractFirstTag(from dictionary: AnyDictionary) -> String {
+        guard let rawTags = dictionary["story_tags"] as? [Any] else { return "" }
+        for item in rawTags {
+            if let text = item as? String {
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    return trimmed
+                }
+            }
+        }
+        return ""
+    }
+
+    nonisolated static func extractDomain(feedDictionary: AnyDictionary?, permalink: String) -> String {
+        let candidates: [String] = [
+            feedDictionary?["feed_link"] as? String ?? "",
+            feedDictionary?["feed_address"] as? String ?? "",
+            permalink,
+        ]
+        for raw in candidates {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            var host = trimmed
+            if let range = host.range(of: "://") {
+                host = String(host[range.upperBound...])
+            }
+            host = host.components(separatedBy: CharacterSet(charactersIn: "/?#:")) .first ?? ""
+            if host.lowercased().hasPrefix("www.") {
+                host = String(host.dropFirst(4))
+            }
+            if !host.isEmpty {
+                return host.lowercased()
+            }
+        }
+        return ""
+    }
+
+    nonisolated static func formatClock(timestamp: Int, fallback: String) -> String {
+        guard timestamp > 0 else { return fallback }
+        clockFormatterLock.lock()
+        defer { clockFormatterLock.unlock() }
+        return clockFormatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp)))
+    }
     
     var titles: [Feed.Training] {
         guard let classifiers = feed?.classifiers(for: "titles") else {

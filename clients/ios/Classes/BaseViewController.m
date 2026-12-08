@@ -467,16 +467,10 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_images_size"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridColumns:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_columns"];
-        if (value == nil) {
-            value = @"auto";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_cols"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridHeight:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_height"];
-        if (value == nil) {
-            value = @"medium";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_height"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseFontSize:)) {
         NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_font_size"];
@@ -667,19 +661,15 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (IBAction)chooseGridColumns:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_columns"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_cols"];
 }
 
 - (IBAction)chooseGridHeight:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_height"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_height"];
 }
 
 - (IBAction)chooseFontSize:(id)sender {
@@ -701,7 +691,7 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     if (self.appDelegate.storyPagesViewController.view.window && self.appDelegate.activeStory) {
         area = ReaderAppearanceAreaDetail;
     } else if (self.appDelegate.feedDetailViewController.view.window) {
-        area = ReaderAppearanceAreaTitles;
+        area = ReaderAppearance.activeTitlesArea;
     }
     [self presentStyleArea:area sender:nil];
 }
@@ -712,7 +702,7 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 }
 
 - (IBAction)showStoryTitlesStyle:(id)sender {
-    [self presentStyleArea:ReaderAppearanceAreaTitles sender:sender];
+    [self presentStyleArea:ReaderAppearance.activeTitlesArea sender:sender];
 }
 
 - (IBAction)showStoryStyle:(id)sender {

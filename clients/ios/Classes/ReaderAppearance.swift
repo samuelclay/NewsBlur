@@ -12,16 +12,32 @@
 import WidgetKit
 import Foundation
 
-/// One of the three screens a reader can style.
+/// One of the reader screens (or story title view modes) a reader can style.
+/// Raw values 0, 1, 2 stay fixed for ObjC callers and saved identifiers; magazine and grid append at 3 and 4.
 @objc enum ReaderAppearanceArea: Int, CaseIterable {
-    case feeds
-    case titles
-    case detail
+    case feeds = 0
+    case titles = 1
+    case detail = 2
+    case magazine = 3
+    case grid = 4
+
+    /// The three top-level tabs shown in ReaderAppearanceView.swift so narrow phone headers never overflow.
+    static let topLevelAreas: [ReaderAppearanceArea] = [.feeds, .titles, .detail]
+
+    /// True for List/Split (`titles`), Magazine (`magazine`), and Grid (`grid`).
+    var isStoryTitles: Bool {
+        self == .titles || self == .magazine || self == .grid
+    }
+
+    /// Maps `.magazine` and `.grid` into the highlighted `Story titles` top-level tab.
+    var topLevelArea: ReaderAppearanceArea {
+        isStoryTitles ? .titles : self
+    }
 
     var title: String {
         switch self {
         case .feeds: return NBLocalization.text("Feeds")
-        case .titles: return NBLocalization.text("Story titles")
+        case .titles, .magazine, .grid: return NBLocalization.text("Story titles")
         case .detail: return NBLocalization.text("Story")
         }
     }
@@ -105,8 +121,46 @@ class ReaderAppearance: NSObject {
         // ReaderAppearance.swift: how a story row and the feed list are built (StoryRowLayout.swift,
         // FeedListLayout.swift), the web's st_row and fl_list.
         "st_row": "standard", "fl_list": "standard",
+        // ReaderAppearance.swift: independent Grid story title style choices (StoryGridLayout.swift).
+        "sg_card": "standard", "sg_cols": "auto", "sg_height": "auto",
+        "sg_aspect": "16x10", "sg_preview": "medium", "sg_bar": "inset",
+        "sg_size": "m", "sg_color": "black", "sg_title": "semibold",
+        "sg_site": "on", "sg_author": "on", "sg_time": "on", "sg_dot": "on", "sg_tag": "off",
+        "sg_msize": "m", "sg_mcolor": "light",
+        "sg_psize": "s", "sg_pcolor": "gray",
+        "sg_read": "fade", "sg_spacing": "comfortable",
+        // ReaderAppearance.swift: independent Magazine story title style choices (StoryMagazineLayout.swift).
+        "sm_layout": "standard", "sm_width": "standard", "sm_image": "right",
+        "sm_preview": "large", "sm_bar": "inset",
+        "sm_size": "m", "sm_color": "black", "sm_title": "bold",
+        "sm_site": "on", "sm_author": "on", "sm_time": "on", "sm_dot": "on", "sm_tag": "on",
+        "sm_msize": "m", "sm_mcolor": "light",
+        "sm_psize": "m", "sm_pcolor": "dark",
+        "sm_read": "fade", "sm_spacing": "comfortable",
         feedSpacingKey: "comfortable",
     ]
+
+    /// Viewport and sizing preferences that stay intact when switching Grid presets.
+    private static let presetExcludedKeys: Set<String> = ["sg_cols", "sg_height"]
+
+    /// Resolves which story title area (`.titles`, `.magazine`, or `.grid`) matches the active feed's layout.
+    @MainActor @objc static var activeTitlesArea: ReaderAppearanceArea {
+        guard let detail = NewsBlurAppDelegate.shared?.detailViewController,
+              !detail.storyTitlesInDashboard else {
+            return .titles
+        }
+        switch detail.layout {
+        case .grid: return .grid
+        case .magazine: return .magazine
+        default: return .titles
+        }
+    }
+
+    /// Maps any story-titles area to `activeTitlesArea` while leaving `.feeds` and `.detail` untouched.
+    @MainActor @objc(resolvedAreaForArea:)
+    static func resolvedArea(for area: ReaderAppearanceArea) -> ReaderAppearanceArea {
+        area.isStoryTitles ? activeTitlesArea : area
+    }
 
     private static let inherited: [String: String] = [
         titleFontSizeKey: feedFontSizeKey,
@@ -228,6 +282,13 @@ class ReaderAppearance: NSObject {
             // Folder names' old Medium choice drew them in the regular face here (FolderTitleView.m), one step
             // lighter than the Medium face that is this app's default.
             return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
+        case "sg_cols":
+            // ReaderAppearance.swift: migrate legacy grid_columns into sg_cols when sg_cols is unset.
+            guard let old = defaults.string(forKey: "grid_columns")?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !old.isEmpty else { return nil }
+            if old == "0" || old == "auto" { return "auto" }
+            if ["1", "2", "3", "4"].contains(old) { return old }
+            return nil
         default:
             return nil
         }
@@ -696,6 +757,26 @@ class ReaderAppearance: NSObject {
                                            .merging(["st_row": layout.value, titleSpacingKey: "comfortable"]) { $1 },
                                        group: rowLayoutFamilies[layout.value])
             }
+        case .magazine:
+            return [
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
+                                       values: [:], group: "newsblur"),
+            ] + magazineLayouts.dropFirst().map { layout in
+                ReaderAppearancePreset(name: layout.value, title: layout.title,
+                                       values: (magazineLayoutSets[layout.value] ?? [:])
+                                           .merging(["sm_layout": layout.value]) { $1 },
+                                       group: magazineLayoutFamilies[layout.value])
+            }
+        case .grid:
+            return [
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
+                                       values: [:], group: "newsblur"),
+            ] + gridCardLayouts.dropFirst().map { layout in
+                ReaderAppearancePreset(name: layout.value, title: layout.title,
+                                       values: (gridCardLayoutSets[layout.value] ?? [:])
+                                           .merging(["sg_card": layout.value]) { $1 },
+                                       group: gridCardLayoutFamilies[layout.value])
+            }
         case .detail:
             // One preset for each header layout, named after it and listed in its family, between Standard and
             // the three presets that keep the standard header (appearance_popover.js header_presets).
@@ -883,6 +964,109 @@ class ReaderAppearance: NSObject {
         "colordots": "color", "tintcounts": "color", "spine": "color",
     ]
 
+    // MARK: - Grid card layouts
+
+    /// All 16 Grid card styles (StoryGridLayout.swift, FeedDetailGridCardStyles.swift). Standard is first.
+    static var gridCardLayouts: [ReaderAppearanceOption] {
+        [
+            option("standard", NBLocalization.text("Standard")),
+            option("top_rail", NBLocalization.text("Top Rail")),
+            option("compact", NBLocalization.text("Compact")),
+            option("framed", NBLocalization.text("Framed")),
+            option("borderless", NBLocalization.text("Borderless")),
+            option("bento", NBLocalization.text("Bento Tile")),
+            option("gazette", NBLocalization.text("Gazette")),
+            option("folio", NBLocalization.text("Folio")),
+            option("ledger", NBLocalization.text("Ledger")),
+            option("terminal", NBLocalization.text("Terminal")),
+            option("tinted", NBLocalization.text("Tinted")),
+            option("spine", NBLocalization.text("Spine")),
+            option("poster", NBLocalization.text("Poster Block")),
+            option("cover", NBLocalization.text("Cover")),
+            option("glass", NBLocalization.text("Split Glass")),
+            option("gallery", NBLocalization.text("Gallery Mat")),
+        ]
+    }
+
+    private static let gridCardLayoutSets: [String: [String: String]] = [
+        "top_rail": ["sg_bar": "rail", "sg_aspect": "16x9", "sg_title": "bold", "sg_tag": "on"],
+        "compact": ["sg_bar": "none", "sg_aspect": "16x9", "sg_size": "s", "sg_preview": "small",
+                    "sg_author": "off", "sg_spacing": "compact"],
+        "framed": ["sg_bar": "none", "sg_pcolor": "light"],
+        "borderless": ["sg_bar": "none", "sg_author": "off", "sg_pcolor": "light"],
+        "bento": ["sg_bar": "none", "sg_aspect": "square", "sg_preview": "large"],
+        "gazette": ["sg_bar": "none", "sg_title": "bold", "sg_size": "l", "sg_tag": "on"],
+        "folio": ["sg_bar": "none", "sg_title": "bold", "sg_aspect": "4x3", "sg_author": "off", "sg_tag": "on"],
+        "ledger": ["sg_bar": "none", "sg_aspect": "16x9", "sg_author": "off"],
+        "terminal": ["sg_bar": "none", "sg_aspect": "16x9", "sg_size": "s", "sg_pcolor": "light", "sg_tag": "on"],
+        "tinted": ["sg_bar": "none", "sg_tag": "on"],
+        "spine": ["sg_bar": "spine", "sg_aspect": "16x9"],
+        "poster": ["sg_bar": "none", "sg_title": "bold", "sg_aspect": "16x9", "sg_author": "off"],
+        "cover": ["sg_bar": "none", "sg_title": "bold", "sg_size": "l", "sg_preview": "title"],
+        "glass": ["sg_bar": "none", "sg_title": "bold", "sg_preview": "small", "sg_author": "off"],
+        "gallery": ["sg_bar": "none", "sg_aspect": "4x3", "sg_preview": "title", "sg_author": "off"],
+    ]
+
+    private static let gridCardLayoutFamilies: [String: String] = [
+        "top_rail": "newsblur", "compact": "newsblur",
+        "framed": "plain", "borderless": "plain", "bento": "plain",
+        "gazette": "print", "folio": "print", "ledger": "print", "terminal": "print",
+        "tinted": "color", "spine": "color", "poster": "color",
+        "cover": "picture", "glass": "picture", "gallery": "picture",
+    ]
+
+    // MARK: - Magazine layouts
+
+    /// All 16 Magazine editorial styles (StoryMagazineLayout.swift, FeedDetailMagazineView.swift). Standard is first.
+    static var magazineLayouts: [ReaderAppearanceOption] {
+        [
+            option("standard", NBLocalization.text("Standard")),
+            option("lead", NBLocalization.text("Lead + Stream")),
+            option("alternating", NBLocalization.text("Alternating")),
+            option("showcase", NBLocalization.text("Showcase")),
+            option("quiet", NBLocalization.text("Quiet Essay")),
+            option("digest", NBLocalization.text("Digest Stack")),
+            option("broadsheet", NBLocalization.text("Broadsheet")),
+            option("review", NBLocalization.text("Literary Review")),
+            option("sunday", NBLocalization.text("Sunday Supplement")),
+            option("index", NBLocalization.text("Editorial Index")),
+            option("masthead", NBLocalization.text("Masthead")),
+            option("tinted", NBLocalization.text("Tinted Spread")),
+            option("pullcard", NBLocalization.text("Color Pull-Card")),
+            option("cover", NBLocalization.text("Cover Story")),
+            option("mosaic", NBLocalization.text("Flipboard Mosaic")),
+            option("overlap", NBLocalization.text("Overlapping Card")),
+        ]
+    }
+
+    private static let magazineLayoutSets: [String: [String: String]] = [
+        "lead": ["sm_image": "left"],
+        "alternating": ["sm_image": "alt", "sm_bar": "rule"],
+        "showcase": ["sm_width": "narrow", "sm_image": "top", "sm_bar": "none", "sm_size": "l"],
+        "quiet": ["sm_width": "narrow", "sm_bar": "none", "sm_title": "medium", "sm_pcolor": "light",
+                  "sm_mcolor": "lighter", "sm_dot": "off", "sm_tag": "off", "sm_read": "weight"],
+        "digest": ["sm_bar": "none"],
+        "broadsheet": ["sm_width": "wide", "sm_image": "top", "sm_bar": "none", "sm_size": "l"],
+        "review": ["sm_width": "narrow", "sm_image": "top", "sm_bar": "none", "sm_title": "regular",
+                   "sm_size": "l", "sm_dot": "off"],
+        "sunday": ["sm_width": "wide", "sm_image": "alt", "sm_bar": "rule", "sm_size": "l", "sm_tag": "off"],
+        "index": ["sm_bar": "none"],
+        "masthead": ["sm_bar": "rule", "sm_size": "l"],
+        "tinted": ["sm_width": "wide", "sm_bar": "none", "sm_tag": "off"],
+        "pullcard": ["sm_bar": "spine", "sm_tag": "off"],
+        "cover": ["sm_width": "wide", "sm_image": "top", "sm_bar": "none", "sm_size": "l", "sm_preview": "medium"],
+        "mosaic": ["sm_width": "wide", "sm_image": "top", "sm_bar": "none", "sm_preview": "medium"],
+        "overlap": ["sm_width": "narrow", "sm_image": "top", "sm_bar": "none", "sm_size": "l"],
+    ]
+
+    private static let magazineLayoutFamilies: [String: String] = [
+        "lead": "newsblur", "alternating": "newsblur",
+        "showcase": "plain", "quiet": "plain", "digest": "plain",
+        "broadsheet": "print", "review": "print", "sunday": "print", "index": "print",
+        "masthead": "color", "tinted": "color", "pullcard": "color",
+        "cover": "picture", "mosaic": "picture", "overlap": "picture",
+    ]
+
     // MARK: - Preset families
 
     /// The setting that names an area's layout. A preset that sets it is a layout's own preset.
@@ -890,6 +1074,8 @@ class ReaderAppearance: NSObject {
         switch area {
         case .feeds: return "fl_list"
         case .titles: return "st_row"
+        case .magazine: return "sm_layout"
+        case .grid: return "sg_card"
         case .detail: return "sd_header"
         }
     }
@@ -925,14 +1111,17 @@ class ReaderAppearance: NSObject {
     }
 
     /// The keys a preset of this area decides: the area's own settings, plus the older ones its presets name.
+    /// Excludes viewport/sizing preferences (`sg_cols`, `sg_height`) so switching Grid presets preserves them.
     static func presetKeys(for area: ReaderAppearanceArea) -> [String] {
         let prefix: String
         switch area {
         case .feeds: prefix = "fl_"
         case .titles: prefix = "st_"
+        case .magazine: prefix = "sm_"
+        case .grid: prefix = "sg_"
         case .detail: prefix = "sd_"
         }
-        var keys = defaultValues.keys.filter { $0.hasPrefix(prefix) }
+        var keys = defaultValues.keys.filter { $0.hasPrefix(prefix) && !presetExcludedKeys.contains($0) }
         if area == .titles {
             keys += [previewTextKey, previewImageKey, titleSpacingKey]
         }
@@ -1006,11 +1195,32 @@ class ReaderAppearance: NSObject {
         ]
     }
 
+    private static func textSizeAndColorSettings(size: String, color: String) -> [ReaderAppearanceSetting] {
+        [
+            ReaderAppearanceSetting(key: size, title: NBLocalization.text("Size"), options: [
+                option("xs", "XS"), option("s", "S"), option("m", "M"), option("l", "L"), option("xl", "XL"),
+            ]),
+            ReaderAppearanceSetting(key: color, title: NBLocalization.text("Color"), options: [
+                option("lighter", NBLocalization.text("Lighter")), option("light", NBLocalization.text("Light")),
+                option("gray", NBLocalization.text("Gray")), option("dark", NBLocalization.text("Dark")),
+                option("black", NBLocalization.text("Black")),
+            ]),
+        ]
+    }
+
+    private static var readStyleOptions: [ReaderAppearanceOption] {
+        [
+            option("weight", NBLocalization.text("Regular weight")), option("soft", NBLocalization.text("Lightly")),
+            option("fade", NBLocalization.text("Faded")), option("dim", NBLocalization.text("Dimmer")),
+            option("ghost", NBLocalization.text("Faintest")),
+        ]
+    }
+
     private static var spacingOptions: [ReaderAppearanceOption] {
         [option("compact", NBLocalization.text("Compact")), option("comfortable", NBLocalization.text("Comfortable"))]
     }
 
-    static func groups(for area: ReaderAppearanceArea) -> [ReaderAppearanceGroup] {
+    static func groups(for area: ReaderAppearanceArea, compactPhone: Bool = false) -> [ReaderAppearanceGroup] {
         switch area {
         case .feeds:
             return [
@@ -1092,6 +1302,105 @@ class ReaderAppearance: NSObject {
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Text"), settings: [
                     ReaderAppearanceSetting(key: titleFontSizeKey, title: NBLocalization.text("Size"), options: sizeOptions),
+                ]),
+            ]
+        case .magazine:
+            return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Magazine"), settings: [
+                    ReaderAppearanceSetting(key: "sm_layout", title: NBLocalization.text("Layout"), options: magazineLayouts),
+                    ReaderAppearanceSetting(key: "sm_width", title: NBLocalization.text("Width"), options: [
+                        option("narrow", NBLocalization.text("Narrow")),
+                        option("standard", NBLocalization.text("Standard")),
+                        option("wide", NBLocalization.text("Wide")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sm_spacing", title: NBLocalization.text("Spacing"), options: spacingOptions),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Title"),
+                                      settings: textSettings(size: "sm_size", color: "sm_color", weight: "sm_title")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Byline"), settings: [
+                    toggle("sm_site", NBLocalization.text("Site")),
+                    toggle("sm_author", NBLocalization.text("Author")),
+                    toggle("sm_time", NBLocalization.text("Time")),
+                    toggle("sm_dot", NBLocalization.text("Unread mark")),
+                    toggle("sm_tag", NBLocalization.text("Tag")),
+                ] + textSizeAndColorSettings(size: "sm_msize", color: "sm_mcolor")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Preview"), settings: [
+                    ReaderAppearanceSetting(key: "sm_preview", title: NBLocalization.text("Length"), options: [
+                        option("title", NBLocalization.text("None")),
+                        option("small", NBLocalization.text("Short")),
+                        option("medium", NBLocalization.text("Medium")),
+                        option("large", NBLocalization.text("Long")),
+                    ]),
+                ] + textSizeAndColorSettings(size: "sm_psize", color: "sm_pcolor")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
+                    ReaderAppearanceSetting(key: "sm_image", title: NBLocalization.text("Placement"), options: [
+                        option("none", NBLocalization.text("None")),
+                        option("top", NBLocalization.text("Top")),
+                        option("left", NBLocalization.text("Left")),
+                        option("right", NBLocalization.text("Right")),
+                        option("alt", NBLocalization.text("Alternating")),
+                    ]),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Row"), settings: [
+                    ReaderAppearanceSetting(key: "sm_bar", title: NBLocalization.text("Site color"), options: [
+                        option("inset", NBLocalization.text("Inset")),
+                        option("rule", NBLocalization.text("Rule")),
+                        option("spine", NBLocalization.text("Spine")),
+                        option("none", NBLocalization.text("None")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sm_read", title: NBLocalization.text("Read stories"), options: readStyleOptions),
+                ]),
+            ]
+        case .grid:
+            let columnOptions: [ReaderAppearanceOption] = compactPhone
+                ? [option("auto", NBLocalization.text("Auto")), option("1", "1"), option("2", "2")]
+                : [option("auto", NBLocalization.text("Auto")), option("1", "1"), option("2", "2"), option("3", "3"), option("4", "4")]
+            return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Grid"), settings: [
+                    ReaderAppearanceSetting(key: "sg_card", title: NBLocalization.text("Layout"), options: gridCardLayouts),
+                    ReaderAppearanceSetting(key: "sg_cols", title: NBLocalization.text("Columns"), options: columnOptions),
+                    ReaderAppearanceSetting(key: "sg_height", title: NBLocalization.text("Height"), options: [
+                        option("auto", NBLocalization.text("Auto")),
+                        option("short", NBLocalization.text("Short", context: "grid height")),
+                        option("medium", NBLocalization.text("Medium", context: "grid height")),
+                        option("tall", NBLocalization.text("Tall", context: "grid height")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sg_spacing", title: NBLocalization.text("Spacing"), options: spacingOptions),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Title"),
+                                      settings: textSettings(size: "sg_size", color: "sg_color", weight: "sg_title")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Byline"), settings: [
+                    toggle("sg_site", NBLocalization.text("Site")),
+                    toggle("sg_author", NBLocalization.text("Author")),
+                    toggle("sg_time", NBLocalization.text("Time")),
+                    toggle("sg_dot", NBLocalization.text("Unread mark")),
+                    toggle("sg_tag", NBLocalization.text("Tag")),
+                ] + textSizeAndColorSettings(size: "sg_msize", color: "sg_mcolor")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Preview"), settings: [
+                    ReaderAppearanceSetting(key: "sg_preview", title: NBLocalization.text("Length"), options: [
+                        option("title", NBLocalization.text("None")),
+                        option("small", NBLocalization.text("Short")),
+                        option("medium", NBLocalization.text("Medium")),
+                        option("large", NBLocalization.text("Long")),
+                    ]),
+                ] + textSizeAndColorSettings(size: "sg_psize", color: "sg_pcolor")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
+                    ReaderAppearanceSetting(key: "sg_aspect", title: NBLocalization.text("Aspect"), options: [
+                        option("none", NBLocalization.text("None")),
+                        option("16x9", "16:9"),
+                        option("16x10", "16:10"),
+                        option("4x3", "4:3"),
+                        option("square", NBLocalization.text("Square")),
+                    ]),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Card"), settings: [
+                    ReaderAppearanceSetting(key: "sg_bar", title: NBLocalization.text("Site color"), options: [
+                        option("inset", NBLocalization.text("Inset")),
+                        option("rail", NBLocalization.text("Top rail")),
+                        option("spine", NBLocalization.text("Spine")),
+                        option("none", NBLocalization.text("None")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sg_read", title: NBLocalization.text("Read stories"), options: readStyleOptions),
                 ]),
             ]
         case .detail:

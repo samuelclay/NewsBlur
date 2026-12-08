@@ -550,7 +550,7 @@ struct CardView: View {
         Image(uiImage: image)
             .resizable()
             .scaledToFill()
-            .frame(height: cache.settings.gridHeight / 3)
+            .frame(height: (cache.settings.gridHeight ?? 300) / 3)
             .cornerRadius(10, corners: .topRight)
             .padding(0)
             .padding(.leading, 8)

@@ -191,6 +191,8 @@
 		1757906C2930605500490924 /* GothamNarrow-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DFC1BFBBAC600ADC01A /* GothamNarrow-MediumItalic.otf */; };
 		1757906D2930605500490924 /* content_preview_small.png in Resources */ = {isa = PBXBuildFile; fileRef = 1749516C260ED63F003E900B /* content_preview_small.png */; };
 		1757906E2930605500490924 /* ChronicleSSm-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF41BFBBAC600ADC01A /* ChronicleSSm-MediumItalic.otf */; };
+		B8D4F1212F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DED1BFBBAC600ADC01A /* ChronicleSSm-Bold.otf */; };
+		B8D4F1222F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DEE1BFBBAC600ADC01A /* ChronicleSSm-BoldItalic.otf */; };
 		1757906F2930605500490924 /* GothamNarrow-Book.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF71BFBBAC600ADC01A /* GothamNarrow-Book.otf */; };
 		175790702930605500490924 /* autoscroll_off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 17AACFDE22279A3B00DE6EA4 /* autoscroll_off@2x.png */; };
 		175790712930605500490924 /* GothamNarrow-BookItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF81BFBBAC600ADC01A /* GothamNarrow-BookItalic.otf */; };
@@ -1158,6 +1160,11 @@
 		A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
 		A7C1E6B22D9B4A6100F1C0DE /* FeedListLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E6B12D9B4A6100F1C0DE /* FeedListLayout.swift */; };
 		A7C1E6A22D9B4A6100F1C0DE /* StoryRowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E6A12D9B4A6100F1C0DE /* StoryRowLayout.swift */; };
+		B8D4F1022F3A4C1000A1B2C3 /* StoryCardPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1012F3A4C1000A1B2C3 /* StoryCardPalette.swift */; };
+		B8D4F1052F3A4C1000A1B2C3 /* StoryGridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1042F3A4C1000A1B2C3 /* StoryGridLayout.swift */; };
+		B8D4F1082F3A4C1000A1B2C3 /* StoryMagazineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1072F3A4C1000A1B2C3 /* StoryMagazineLayout.swift */; };
+		B8D4F10B2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F10A2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift */; };
+		B8D4F10E2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F10D2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift */; };
 		5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
 		472CECB842DB678DF71E4CA1 /* PodcastsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 442DEAA52956C3DD8ACA141C /* PodcastsTabView.swift */; };
@@ -1452,6 +1459,8 @@
 		FF3A3E0A1BFBBB5400ADC01A /* ChronicleSSm-BookItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF01BFBBAC600ADC01A /* ChronicleSSm-BookItalic.otf */; };
 		FF3A3E0B1BFBBB5900ADC01A /* ChronicleSSm-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF31BFBBAC600ADC01A /* ChronicleSSm-Medium.otf */; };
 		FF3A3E0C1BFBBB5B00ADC01A /* ChronicleSSm-MediumItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF41BFBBAC600ADC01A /* ChronicleSSm-MediumItalic.otf */; };
+		B8D4F1232F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DED1BFBBAC600ADC01A /* ChronicleSSm-Bold.otf */; };
+		B8D4F1242F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DEE1BFBBAC600ADC01A /* ChronicleSSm-BoldItalic.otf */; };
 		FF3A3E0D1BFBBB5E00ADC01A /* GothamNarrow-Book.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF71BFBBAC600ADC01A /* GothamNarrow-Book.otf */; };
 		FF3A3E0E1BFBBB6100ADC01A /* GothamNarrow-BookItalic.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DF81BFBBAC600ADC01A /* GothamNarrow-BookItalic.otf */; };
 		FF3A3E0F1BFBBB6400ADC01A /* GothamNarrow-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = FF3A3DFB1BFBBAC600ADC01A /* GothamNarrow-Medium.otf */; };
@@ -1720,6 +1729,11 @@
 		A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */; };
 		A7C1E6B32D9B4A6100F1C0DE /* FeedListLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E6B12D9B4A6100F1C0DE /* FeedListLayout.swift */; };
 		A7C1E6A32D9B4A6100F1C0DE /* StoryRowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E6A12D9B4A6100F1C0DE /* StoryRowLayout.swift */; };
+		B8D4F1032F3A4C1000A1B2C3 /* StoryCardPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1012F3A4C1000A1B2C3 /* StoryCardPalette.swift */; };
+		B8D4F1062F3A4C1000A1B2C3 /* StoryGridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1042F3A4C1000A1B2C3 /* StoryGridLayout.swift */; };
+		B8D4F1092F3A4C1000A1B2C3 /* StoryMagazineLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F1072F3A4C1000A1B2C3 /* StoryMagazineLayout.swift */; };
+		B8D4F10C2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F10A2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift */; };
+		B8D4F10F2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F10D2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift */; };
 		5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
 		PREM1EW5W1FT000000000002 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PREM1EW5W1FT000000000001 /* PremiumView.swift */; };
@@ -2395,6 +2409,11 @@
 		A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryHeaderLayout.swift; sourceTree = "<group>"; };
 		A7C1E6B12D9B4A6100F1C0DE /* FeedListLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedListLayout.swift; sourceTree = "<group>"; };
 		A7C1E6A12D9B4A6100F1C0DE /* StoryRowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowLayout.swift; sourceTree = "<group>"; };
+		B8D4F1012F3A4C1000A1B2C3 /* StoryCardPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryCardPalette.swift; sourceTree = "<group>"; };
+		B8D4F1042F3A4C1000A1B2C3 /* StoryGridLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryGridLayout.swift; sourceTree = "<group>"; };
+		B8D4F1072F3A4C1000A1B2C3 /* StoryMagazineLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryMagazineLayout.swift; sourceTree = "<group>"; };
+		B8D4F10A2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedDetailGridCardStyles.swift; sourceTree = "<group>"; };
+		B8D4F10D2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedDetailMagazineView.swift; sourceTree = "<group>"; };
 		5A7C0AC710000000000000A0 /* StoryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryActions.swift; sourceTree = "<group>"; };
 		438993B6EB2E1F6834657705 /* ReaderAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearance.swift; sourceTree = "<group>"; };
 		9EE21BE0E29B19B59DCEB5BF /* ReadTimeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadTimeTracker.swift; sourceTree = "<group>"; };
@@ -3638,6 +3657,11 @@
 				A7C1E5F32D9B4A6100F1C0DE /* StoryHeaderLayout.swift */,
 				A7C1E6B12D9B4A6100F1C0DE /* FeedListLayout.swift */,
 				A7C1E6A12D9B4A6100F1C0DE /* StoryRowLayout.swift */,
+				B8D4F1012F3A4C1000A1B2C3 /* StoryCardPalette.swift */,
+				B8D4F1042F3A4C1000A1B2C3 /* StoryGridLayout.swift */,
+				B8D4F1072F3A4C1000A1B2C3 /* StoryMagazineLayout.swift */,
+				B8D4F10A2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift */,
+				B8D4F10D2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift */,
 				5A7C0AC710000000000000A0 /* StoryActions.swift */,
 				438993B6EB2E1F6834657705 /* ReaderAppearance.swift */,
 				BE80B5113F732D924A110755 /* NBLocalization.swift */,
@@ -5114,6 +5138,8 @@
 				1757906C2930605500490924 /* GothamNarrow-MediumItalic.otf in Resources */,
 				1757906D2930605500490924 /* content_preview_small.png in Resources */,
 				1757906E2930605500490924 /* ChronicleSSm-MediumItalic.otf in Resources */,
+				B8D4F1212F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */,
+				B8D4F1222F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */,
 				1757906F2930605500490924 /* GothamNarrow-Book.otf in Resources */,
 				175790702930605500490924 /* autoscroll_off@2x.png in Resources */,
 				175790712930605500490924 /* GothamNarrow-BookItalic.otf in Resources */,
@@ -5613,6 +5639,8 @@
 				FF3A3E101BFBBB6600ADC01A /* GothamNarrow-MediumItalic.otf in Resources */,
 				1749516F260ED640003E900B /* content_preview_small.png in Resources */,
 				FF3A3E0C1BFBBB5B00ADC01A /* ChronicleSSm-MediumItalic.otf in Resources */,
+				B8D4F1232F3A4C1000A1B2C3 /* ChronicleSSm-Bold.otf in Resources */,
+				B8D4F1242F3A4C1000A1B2C3 /* ChronicleSSm-BoldItalic.otf in Resources */,
 				FF3A3E0D1BFBBB5E00ADC01A /* GothamNarrow-Book.otf in Resources */,
 				17AACFE822279A3C00DE6EA4 /* autoscroll_off@2x.png in Resources */,
 				FF3A3E0E1BFBBB6100ADC01A /* GothamNarrow-BookItalic.otf in Resources */,
@@ -6252,6 +6280,11 @@
 				A7C1E5F42D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,
 				A7C1E6B22D9B4A6100F1C0DE /* FeedListLayout.swift in Sources */,
 				A7C1E6A22D9B4A6100F1C0DE /* StoryRowLayout.swift in Sources */,
+				B8D4F1022F3A4C1000A1B2C3 /* StoryCardPalette.swift in Sources */,
+				B8D4F1052F3A4C1000A1B2C3 /* StoryGridLayout.swift in Sources */,
+				B8D4F1082F3A4C1000A1B2C3 /* StoryMagazineLayout.swift in Sources */,
+				B8D4F10B2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift in Sources */,
+				B8D4F10E2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift in Sources */,
 				5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */,
 				74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */,
 				6D8EE15FBF6090AC87124C7B /* NBLocalization.swift in Sources */,
@@ -6679,6 +6712,11 @@
 				A7C1E5F52D9B4A6100F1C0DE /* StoryHeaderLayout.swift in Sources */,
 				A7C1E6B32D9B4A6100F1C0DE /* FeedListLayout.swift in Sources */,
 				A7C1E6A32D9B4A6100F1C0DE /* StoryRowLayout.swift in Sources */,
+				B8D4F1032F3A4C1000A1B2C3 /* StoryCardPalette.swift in Sources */,
+				B8D4F1062F3A4C1000A1B2C3 /* StoryGridLayout.swift in Sources */,
+				B8D4F1092F3A4C1000A1B2C3 /* StoryMagazineLayout.swift in Sources */,
+				B8D4F10C2F3A4C1000A1B2C3 /* FeedDetailGridCardStyles.swift in Sources */,
+				B8D4F10F2F3A4C1000A1B2C3 /* FeedDetailMagazineView.swift in Sources */,
 				5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */,
 				16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */,
 				B12AE3800164B6D90CAB9988 /* NBLocalization.swift in Sources */,

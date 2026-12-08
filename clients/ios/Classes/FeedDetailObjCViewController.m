@@ -7066,12 +7066,13 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 // FeedDetailObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the story
 // list: a sheet on iPhone, a popover pointing at the button on iPad.
 - (IBAction)doOpenStyle:(id)sender {
+    ReaderAppearanceArea area = ReaderAppearance.activeTitlesArea;
     if (sender == self.verticalStyleItem) {
-        [ReaderStyleButton openArea:ReaderAppearanceAreaTitles fromViewController:self sourceView:nil
+        [ReaderStyleButton openArea:area fromViewController:self sourceView:nil
                          sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
         return;
     }
-    [ReaderStyleButton openArea:ReaderAppearanceAreaTitles fromViewController:self
+    [ReaderStyleButton openArea:area fromViewController:self
                      sourceView:self.styleBarButton.customView sourceRect:CGRectNull barButtonItem:nil];
 }
 
@@ -7208,31 +7209,33 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
 
     // FeedDetailObjCViewController.m: the gear menu offers the Style screen too (ReaderAppearanceView.swift),
-    // so it is found from either of the story list's menus.
+    // so it is found from either of the story list's menus, resolved to List/Magazine/Grid.
+    ReaderAppearanceArea activeArea = ReaderAppearance.activeTitlesArea;
     NSString *gearStyleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
-                                [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+                                [ReaderAppearance currentPresetTitleForArea:activeArea]];
     // On iPad the Style popover points at the gear that opened this menu, a bar item in the vertical toolbar.
     UIBarButtonItem *gearItem = [sender isKindOfClass:[UIBarButtonItem class]] ? sender : nil;
     UIView *gearView = [sender isKindOfClass:[UIView class]] ? sender : nil;
     [viewController addFeedListTitle:gearStyleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        ReaderAppearanceArea targetArea = ReaderAppearance.activeTitlesArea;
 #if TARGET_OS_MACCATALYST
         // The Mac's gear is a window toolbar item, so the popover points at the same spot this menu did (below).
         if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
             ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
-            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self sourceItem:sender];
+            [ReaderAppearancePresenter presentArea:targetArea fromViewController:self sourceItem:sender];
             return;
         }
         if (gearView.window == nil) {
             UINavigationController *gearNavController = self.navigationController ?: self.appDelegate.storyPagesViewController.navigationController;
             CGRect gearRect = CGRectMake(self.appDelegate.splitViewController.isFeedsListHidden ? 270 : 430, 0, 20, 20);
-            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+            [ReaderAppearancePresenter presentArea:targetArea fromViewController:self
                                         sourceView:gearNavController.view sourceRect:gearRect barButtonItem:nil];
             return;
         }
 #endif
         BOOL isPhone = self.appDelegate.isPhone;
         UIView *anchorView = gearView.window != nil ? gearView : (gearItem == nil ? self.settingsBarButton.customView : nil);
-        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+        [ReaderAppearancePresenter presentArea:targetArea fromViewController:self
                                     sourceView:isPhone ? nil : anchorView barButtonItem:isPhone ? nil : gearItem];
     }];
 
@@ -7324,48 +7327,52 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         NSArray *values;
 
         if (appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact) {
-            titles = @[@"List", @"Grid"];
-            values = @[@"titles_on_left", @"titles_in_grid"];
+            titles = @[[NBLocalization text:@"List"], [NBLocalization text:@"Magazine"], [NBLocalization text:@"Grid"]];
+            values = @[@"titles_on_left", @"titles_in_magazine", @"titles_in_grid"];
         } else {
             titles = @[@"layout-split.png", @"layout-top2.png", @"layout-full.png", @"layout-list.png", @"layout-magazine.png", @"layout-grid.png"];
             values = @[@"titles_on_left", @"titles_on_top", @"titles_on_bottom", @"titles_in_list", @"titles_in_magazine", @"titles_in_grid"];
         }
 
         [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"titles_on_left" selectValue:self.appDelegate.storiesCollection.activeStoryTitlesPosition preferenceKey:preferenceKey selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:NO];
         }];
 
         if (self.appDelegate.detailViewController.storyTitlesInGrid) {
-            preferenceKey = @"grid_columns";
-
+            NSArray *colValues;
             if (appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact) {
-                titles = @[@"Auto Cols", @"1", @"2"];
-                values = @[@"auto", @"1", @"2"];
+                titles = @[[NBLocalization text:@"Auto"], @"1", @"2"];
+                colValues = @[@"auto", @"1", @"2"];
             } else {
-                titles = @[@"Auto Cols", @"1", @"2", @"3", @"4"];
-                values = @[@"auto", @"1", @"2", @"3", @"4"];
+                titles = @[[NBLocalization text:@"Auto"], @"1", @"2", @"3", @"4"];
+                colValues = @[@"auto", @"1", @"2", @"3", @"4"];
             }
 
-            [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"auto" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-                [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            [viewController addSegmentedControlWithTitles:titles values:colValues defaultValue:@"auto" selectValue:[ReaderAppearance choiceForKey:@"sg_cols"] preferenceKey:@"sg_cols" selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
+                if (selectedIndex < colValues.count) {
+                    [ReaderAppearance setChoice:colValues[selectedIndex] forKey:@"sg_cols"];
+                }
             }];
 
-            preferenceKey = @"grid_height";
-            titles = @[@"XS", @"Short", @"Medium", @"Tall", @"XL"];
-            values = @[@"xs", @"short", @"medium", @"tall", @"xl"];
+            NSArray *heightValues = @[@"auto", @"short", @"medium", @"tall"];
+            titles = @[[NBLocalization text:@"Auto"], [NBLocalization text:@"Short" context:@"grid height"],
+                       [NBLocalization text:@"Medium" context:@"grid height"], [NBLocalization text:@"Tall" context:@"grid height"]];
 
-            [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"medium" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-                [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            [viewController addSegmentedControlWithTitles:titles values:heightValues defaultValue:@"auto" selectValue:[ReaderAppearance choiceForKey:@"sg_height"] preferenceKey:@"sg_height" selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
+                if (selectedIndex < heightValues.count) {
+                    [ReaderAppearance setChoice:heightValues[selectedIndex] forKey:@"sg_height"];
+                }
             }];
         }
     }
 
     // FeedDetailObjCViewController.m: preview, image, size, spacing and the rest of a row's look are on the Style
-    // screen (ReaderAppearanceView.swift). The row names the preset in use.
+    // screen (ReaderAppearanceView.swift). The row names the active view's preset in use.
+    ReaderAppearanceArea optionsStyleArea = ReaderAppearance.activeTitlesArea;
     NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
-                            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+                            [ReaderAppearance currentPresetTitleForArea:optionsStyleArea]];
     [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
-        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+        [ReaderAppearancePresenter presentArea:ReaderAppearance.activeTitlesArea fromViewController:self
                                     sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
     }];
 

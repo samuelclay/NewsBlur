@@ -82,26 +82,174 @@ private enum AppearanceMetrics {
 
 // MARK: - Model
 
+/// Story titles view mode selected in the sticky per-feed/folder `View` switcher inside `ReaderAppearanceView.swift`.
+@available(iOS 16.0, *)
+enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
+    case split
+    case list
+    case magazine
+    case grid
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .split: return NBLocalization.text("Split")
+        case .list: return NBLocalization.text("List")
+        case .magazine: return NBLocalization.text("Magazine")
+        case .grid: return NBLocalization.text("Grid")
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .split: return "sidebar.left"
+        case .list: return "list.bullet"
+        case .magazine: return "newspaper"
+        case .grid: return "square.grid.2x2"
+        }
+    }
+
+    var area: ReaderAppearanceArea {
+        switch self {
+        case .split, .list: return .titles
+        case .magazine: return .magazine
+        case .grid: return .grid
+        }
+    }
+
+    @MainActor static var isCompactPhone: Bool {
+        guard let detail = NewsBlurAppDelegate.shared?.detailViewController else {
+            return UIDevice.current.userInterfaceIdiom == .phone
+        }
+        return detail.isPhone && detail.isPhoneOrCompact
+    }
+
+    static func modes(compactPhone: Bool) -> [ReaderTitlesViewMode] {
+        compactPhone ? [.list, .magazine, .grid] : [.split, .list, .magazine, .grid]
+    }
+
+    @MainActor static func current(for area: ReaderAppearanceArea, compactPhone: Bool) -> ReaderTitlesViewMode {
+        switch area {
+        case .magazine: return .magazine
+        case .grid: return .grid
+        default:
+            if compactPhone { return .list }
+            let layout = NewsBlurAppDelegate.shared?.detailViewController?.layout ?? .left
+            return layout == .list ? .list : .split
+        }
+    }
+
+    /// True when a feed, folder, river, social, saved, read, or widget list is active (not Dashboard).
+    @MainActor static var canSwitchActiveFeedLayout: Bool {
+        guard let app = NewsBlurAppDelegate.shared,
+              let detail = app.detailViewController,
+              !detail.storyTitlesInDashboard,
+              let collection = app.storiesCollection else {
+            return false
+        }
+        let hasTarget = collection.activeFeed != nil
+            || collection.isRiverView
+            || collection.isSocialView
+            || collection.isSavedView
+            || collection.isReadView
+            || collection.isWidgetView
+            || collection.activeFolder != nil
+        guard hasTarget, let key = collection.storyTitlesPositionKey,
+              !key.isEmpty, !key.contains("(null)") else {
+            return false
+        }
+        return true
+    }
+
+    /// Writes the selected view to the active feed/folder's sticky `storyTitlesPositionKey` and updates the live layout
+    /// without reloading offline feeds or closing the Style sheet.
+    @MainActor func applyToActiveFeedIfPossible(compactPhone: Bool) {
+        guard Self.canSwitchActiveFeedLayout,
+              let app = NewsBlurAppDelegate.shared,
+              let detail = app.detailViewController,
+              let collection = app.storiesCollection,
+              let key = collection.storyTitlesPositionKey else {
+            return
+        }
+        let targetValue: String
+        switch self {
+        case .split:
+            let existing = collection.activeStoryTitlesPosition ?? DetailViewController.LayoutValue.left
+            if existing == DetailViewController.LayoutValue.top || existing == DetailViewController.LayoutValue.bottom {
+                targetValue = existing
+            } else {
+                targetValue = DetailViewController.LayoutValue.left
+            }
+        case .list:
+            targetValue = compactPhone ? DetailViewController.LayoutValue.left : DetailViewController.LayoutValue.list
+        case .magazine:
+            targetValue = DetailViewController.LayoutValue.magazine
+        case .grid:
+            targetValue = DetailViewController.LayoutValue.grid
+        }
+        if UserDefaults.standard.string(forKey: key) != targetValue {
+            UserDefaults.standard.set(targetValue, forKey: key)
+        }
+        detail.updateLayout(reload: true, fetchFeeds: false)
+    }
+}
+
 /// Republishes whenever a style choice changes, so chips redraw with the new selection.
 @available(iOS 16.0, *)
-final class ReaderAppearanceModel: ObservableObject {
-    @Published var area: ReaderAppearanceArea
+@MainActor final class ReaderAppearanceModel: ObservableObject {
+    @Published var area: ReaderAppearanceArea {
+        didSet {
+            if area.isStoryTitles {
+                lastTitlesArea = area
+            }
+        }
+    }
+    @Published var titlesViewMode: ReaderTitlesViewMode
     @Published private(set) var revision = 0
+    private(set) var lastTitlesArea: ReaderAppearanceArea
     private var observer: NSObjectProtocol?
     private var accountObserver: NSObjectProtocol?
+    private var layoutObserver: NSObjectProtocol?
 
     init(area: ReaderAppearanceArea) {
-        self.area = area
+        let resolved = area.isStoryTitles ? area : area
+        self.area = resolved
+        self.lastTitlesArea = resolved.isStoryTitles ? resolved : ReaderAppearance.activeTitlesArea
+        let compactPhone = ReaderTitlesViewMode.isCompactPhone
+        self.titlesViewMode = ReaderTitlesViewMode.current(for: self.lastTitlesArea, compactPhone: compactPhone)
         observer = NotificationCenter.default.addObserver(forName: ReaderAppearance.didChangeNotification,
                                                           object: nil, queue: .main) { [weak self] _ in
-            self?.revision += 1
+            MainActor.assumeIsolated { self?.revision += 1 }
         }
         // ReaderAppearanceView.swift: the story's Buttons and Sharing chips are account preferences
         // (Listen/ListenPreferences.swift), which also change when another device's choices arrive.
         accountObserver = NotificationCenter.default.addObserver(forName: ListenPreferences.didChange,
                                                                  object: nil, queue: .main) { [weak self] _ in
-            self?.revision += 1
+            MainActor.assumeIsolated { self?.revision += 1 }
         }
+        layoutObserver = NotificationCenter.default.addObserver(forName: DetailViewController.layoutDidChangeNotification,
+                                                                object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let active = ReaderAppearance.activeTitlesArea
+                let compact = ReaderTitlesViewMode.isCompactPhone
+                self.titlesViewMode = ReaderTitlesViewMode.current(for: active, compactPhone: compact)
+                self.lastTitlesArea = active
+                if self.area.isStoryTitles, self.area != active {
+                    self.area = active
+                }
+                self.revision += 1
+            }
+        }
+    }
+
+    func selectTitlesView(_ mode: ReaderTitlesViewMode, compactPhone: Bool) {
+        titlesViewMode = mode
+        area = mode.area
+        mode.applyToActiveFeedIfPossible(compactPhone: compactPhone)
+        ReaderStyleButton.refreshValues()
+        revision += 1
     }
 
     deinit {
@@ -110,6 +258,9 @@ final class ReaderAppearanceModel: ObservableObject {
         }
         if let accountObserver {
             NotificationCenter.default.removeObserver(accountObserver)
+        }
+        if let layoutObserver {
+            NotificationCenter.default.removeObserver(layoutObserver)
         }
     }
 }
@@ -364,7 +515,9 @@ struct ReaderAppearanceView: View {
     }
 
     private func content(screenWidth: CGFloat) -> some View {
-        let grouped = ReaderAppearance.groups(for: model.area).map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
+        let compactPhone = ReaderTitlesViewMode.isCompactPhone
+        let grouped = ReaderAppearance.groups(for: model.area, compactPhone: compactPhone)
+            .map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
         let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + [NBLocalization.text("Preset")]
             + ReaderAppearance.presetFamilies(for: model.area).map(\.title)
         let labelWidth = AppearanceMetrics.labelColumnWidth(for: titles, screenWidth: screenWidth)
@@ -373,6 +526,9 @@ struct ReaderAppearanceView: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if model.area.isStoryTitles {
+                        viewSwitcher(compactPhone: compactPhone)
+                    }
                     presets(labelWidth: labelWidth)
                     ForEach(groups, id: \.group.id) { entry in
                         Rectangle().fill(AppearanceColors.rule).frame(height: 1)
@@ -397,17 +553,69 @@ struct ReaderAppearanceView: View {
         .background(AppearanceColors.background.ignoresSafeArea())
     }
 
+    /// ReaderAppearanceView.swift: sticky per-feed/folder View switcher shown at the top of `Story titles`.
+    private func viewSwitcher(compactPhone: Bool) -> some View {
+        let modes = ReaderTitlesViewMode.modes(compactPhone: compactPhone)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(NBLocalization.text("View").uppercased())
+                .font(.system(size: 10.5, weight: .bold))
+                .kerning(0.9)
+                .foregroundColor(AppearanceColors.secondaryText)
+            HStack(spacing: 2) {
+                ForEach(modes) { mode in
+                    let isSelected = model.titlesViewMode == mode
+                    Button {
+                        model.selectTitlesView(mode, compactPhone: compactPhone)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: mode.symbolName)
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Text(mode.title)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .foregroundColor(isSelected ? AppearanceColors.text : AppearanceColors.secondaryText)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(isSelected ? AppearanceColors.tabActive : Color.clear)
+                                .shadow(color: Color.black.opacity(isSelected ? 0.14 : 0), radius: 1, y: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(mode.title)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("appearance-view-\(mode.rawValue)")
+                }
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppearanceColors.tabTrack))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("appearance-view-switcher")
+            Rectangle().fill(AppearanceColors.rule).frame(height: 1)
+                .padding(.top, 7)
+        }
+        .padding(.horizontal, AppearanceMetrics.margin)
+        .padding(.top, 2)
+        .padding(.bottom, 4)
+    }
+
     // ReaderAppearanceView.swift: the tab's own name sits left of the tabs where there is room for it (an
     // iPad's popover); on an iPhone the tabs take the whole line and the raised tab says where you are.
     // Room is kept for the longest of the three names, so the tabs stay put when the tab changes.
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
+        let activeTopLevel = model.area.topLevelArea
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 ZStack(alignment: .leading) {
-                    ForEach(ReaderAppearanceArea.allCases, id: \.self) { area in
+                    ForEach(ReaderAppearanceArea.topLevelAreas, id: \.self) { area in
                         Text(area.title)
-                            .opacity(area == model.area ? 1 : 0)
-                            .accessibilityHidden(area != model.area)
+                            .opacity(area == activeTopLevel ? 1 : 0)
+                            .accessibilityHidden(area != activeTopLevel)
                     }
                 }
                 .font(.system(size: 18, weight: .bold))
@@ -438,13 +646,18 @@ struct ReaderAppearanceView: View {
     }
 
     /// The three screens as tabs on one track, the open one raised, as media/css/reader/appearance_popover.css
-    /// draws them.
+    /// draws them. Magazine and Grid map under the `Story titles` tab.
     private func tabs(filling: Bool) -> some View {
-        HStack(spacing: 2) {
-            ForEach(ReaderAppearanceArea.allCases, id: \.self) { area in
-                let isSelected = area == model.area
+        let activeTopLevel = model.area.topLevelArea
+        return HStack(spacing: 2) {
+            ForEach(ReaderAppearanceArea.topLevelAreas, id: \.self) { area in
+                let isSelected = area == activeTopLevel
                 Button {
-                    model.area = area
+                    if area == .titles {
+                        model.area = model.lastTitlesArea
+                    } else {
+                        model.area = area
+                    }
                 } label: {
                     HStack(spacing: 5) {
                         ReaderAppearanceGlyph(name: ReaderAppearanceIcon.name(for: area), size: 12)
@@ -564,30 +777,41 @@ struct ReaderAppearanceView: View {
 /// stays visible above it; on iPad and Mac it is a popover from the control that opened it.
 @objcMembers
 class ReaderAppearancePresenter: NSObject {
-    @objc(presentArea:fromViewController:sourceView:barButtonItem:)
+    @MainActor @objc(presentArea:fromViewController:sourceView:barButtonItem:)
     static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
                         barButtonItem: UIBarButtonItem?) {
-        present(area: area, from: presenter, sourceView: sourceView, sourceRect: .null, barButtonItem: barButtonItem)
+        _ = present(area: area, from: presenter, sourceView: sourceView, sourceRect: .null,
+                    barButtonItem: barButtonItem, sourceItem: nil)
     }
 
     /// `sourceRect` is the spot in `sourceView` the popover points at; a null rect means the whole view.
-    @objc(presentArea:fromViewController:sourceView:sourceRect:barButtonItem:)
+    @MainActor @objc(presentArea:fromViewController:sourceView:sourceRect:barButtonItem:)
     static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
                         sourceRect: CGRect, barButtonItem: UIBarButtonItem?) {
+        _ = present(area: area, from: presenter, sourceView: sourceView, sourceRect: sourceRect,
+                    barButtonItem: barButtonItem, sourceItem: nil)
+    }
+
+    @MainActor static func presentAndReturn(area: ReaderAppearanceArea, from presenter: UIViewController,
+                                            sourceView: UIView?, sourceRect: CGRect,
+                                            barButtonItem: UIBarButtonItem?) -> UIViewController? {
         present(area: area, from: presenter, sourceView: sourceView, sourceRect: sourceRect,
                 barButtonItem: barButtonItem, sourceItem: nil)
     }
 
     /// Points the popover at the control that was clicked, when it is neither a view nor a bar button item:
     /// the Mac's window toolbar items.
-    @objc(presentArea:fromViewController:sourceItem:)
+    @MainActor @objc(presentArea:fromViewController:sourceItem:)
     static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceItem: AnyObject) {
-        present(area: area, from: presenter, sourceView: nil, sourceRect: .null, barButtonItem: nil, sourceItem: sourceItem)
+        _ = present(area: area, from: presenter, sourceView: nil, sourceRect: .null,
+                    barButtonItem: nil, sourceItem: sourceItem)
     }
 
-    private static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
-                                sourceRect: CGRect, barButtonItem: UIBarButtonItem?, sourceItem: AnyObject?) {
-        guard #available(iOS 16.0, *) else { return }
+    @MainActor private static func present(area: ReaderAppearanceArea, from presenter: UIViewController,
+                                           sourceView: UIView?, sourceRect: CGRect,
+                                           barButtonItem: UIBarButtonItem?,
+                                           sourceItem: AnyObject?) -> UIViewController? {
+        guard #available(iOS 16.0, *) else { return nil }
         let sourceItem = sourceItem as? UIPopoverPresentationControllerSourceItem
         let sourceView = sourceView?.window == nil ? nil : sourceView
         #if targetEnvironment(macCatalyst)
@@ -596,7 +820,19 @@ class ReaderAppearancePresenter: NSObject {
         // either the screen opens as a sheet.
         let barButtonItem: UIBarButtonItem? = nil
         #endif
-        let model = ReaderAppearanceModel(area: area)
+        // ReaderAppearanceView.swift: switching between Split/List and Magazine/Grid inside the Style sheet can
+        // replace FeedDetailViewController (DetailViewController.addResetFeedDetail). Hosting the sheet/popover on
+        // the stable window root keeps it open smoothly while the live feed view switches right behind it.
+        let hostPresenter: UIViewController
+        if presenter is FeedDetailObjCViewController,
+           let root = presenter.viewIfLoaded?.window?.rootViewController,
+           root.presentedViewController == nil {
+            hostPresenter = root
+        } else {
+            hostPresenter = presenter
+        }
+        let resolvedArea = ReaderAppearance.resolvedArea(for: area)
+        let model = ReaderAppearanceModel(area: resolvedArea)
         let host = UIHostingController(rootView: AnyView(EmptyView()))
         host.rootView = AnyView(ReaderAppearanceView(model: model) { [weak host] in
             host?.dismiss(animated: true)
@@ -609,11 +845,17 @@ class ReaderAppearancePresenter: NSObject {
             host.popoverPresentationController?.sourceItem = sourceItem
         } else if !isPhone, sourceView != nil || barButtonItem != nil {
             host.modalPresentationStyle = .popover
-            host.popoverPresentationController?.sourceView = sourceView
-            if let sourceView {
-                host.popoverPresentationController?.sourceRect = sourceRect.isNull ? sourceView.bounds : sourceRect
+            if let sourceView, hostPresenter !== presenter, let hostView = hostPresenter.view {
+                let rect = sourceRect.isNull ? sourceView.bounds : sourceRect
+                host.popoverPresentationController?.sourceView = hostView
+                host.popoverPresentationController?.sourceRect = sourceView.convert(rect, to: hostView)
+            } else {
+                host.popoverPresentationController?.sourceView = sourceView
+                if let sourceView {
+                    host.popoverPresentationController?.sourceRect = sourceRect.isNull ? sourceView.bounds : sourceRect
+                }
+                host.popoverPresentationController?.barButtonItem = barButtonItem
             }
-            host.popoverPresentationController?.barButtonItem = barButtonItem
         } else {
             host.modalPresentationStyle = isPhone ? .pageSheet : .formSheet
             if let sheet = host.sheetPresentationController {
@@ -623,7 +865,8 @@ class ReaderAppearancePresenter: NSObject {
                 sheet.prefersScrollingExpandsWhenScrolledToEdge = false
             }
         }
-        presenter.present(host, animated: true)
+        hostPresenter.present(host, animated: true)
+        return host
     }
 }
 

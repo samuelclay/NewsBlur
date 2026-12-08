@@ -445,30 +445,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
     
     var feedColumns: Int {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_columns"), let columns = Int(pref) else {
-            return 4
-        }
-        
-        return columns
+        return storyCache.settings.gridColumns
     }
     
     var gridHeight: CGFloat {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_height") else {
-            return 400
-        }
-        
-        switch pref {
-        case "xs":
-            return 250
-        case "short":
-            return 300
-        case "tall":
-            return 400
-        case "xl":
-            return 450
-        default:
-            return 350
-        }
+        return storyCache.settings.gridHeight ?? 300
     }
     
     enum DashboardOperation {

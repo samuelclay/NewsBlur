@@ -278,10 +278,10 @@ class AppMenuHelper: NSObject {
                               propertyList: "4")
                 ]),
                 UIMenu(title: NBLocalization.text("Grid Height"), image: UIImage(systemName: "rectangle.expand.vertical"), children: [
-                    UICommand(title: NBLocalization.text("Extra Short", context: "grid height"),
-                              image: UIImage(systemName: "rectangle.compress.vertical"),
+                    UICommand(title: NBLocalization.text("Auto"),
+                              image: UIImage(systemName: "wand.and.stars"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "xs"),
+                              propertyList: "auto"),
                     UICommand(title: NBLocalization.text("Short", context: "grid height"),
                               image: UIImage(systemName: "text.alignleft"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
@@ -293,11 +293,7 @@ class AppMenuHelper: NSObject {
                     UICommand(title: NBLocalization.text("Tall", context: "grid height"),
                               image: UIImage(systemName: "rectangle.expand.vertical"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "tall"),
-                    UICommand(title: NBLocalization.text("Extra Tall"),
-                              image: UIImage(systemName: "rectangle.expand.vertical"),
-                              action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "xl")
+                              propertyList: "tall")
                 ]),
             ]),
             UIMenu(title: "", options: .displayInline, children: [

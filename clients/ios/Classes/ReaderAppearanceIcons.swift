@@ -90,11 +90,13 @@ enum ReaderAppearanceIcon {
         return image.map { ReaderAppearanceChipImage(image: $0, isTemplate: singleColorServices.contains(service.key)) }
     }
 
-    /// The icon on each of the three tabs.
+    /// The icon on each of the top-level tabs (and story title sub-modes).
     static func name(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "list"
         case .titles: return "list-stacked"
+        case .magazine: return "magazine"
+        case .grid: return "grid"
         case .detail: return "lede"
         }
     }
@@ -129,6 +131,35 @@ enum ReaderAppearanceIcon {
         "st_read": "read",
         ReaderAppearance.titleSpacingKey: "density",
         ReaderAppearance.titleFontSizeKey: "size",
+        // Grid (sg_*)
+        "sg_card": "grid",
+        "sg_cols": "columns",
+        "sg_height": "height",
+        "sg_spacing": "density",
+        "sg_title": "weight",
+        "sg_site": "favicon",
+        "sg_author": "author",
+        "sg_time": "clock",
+        "sg_dot": "dot",
+        "sg_tag": "tags",
+        "sg_preview": "preview",
+        "sg_aspect": "image",
+        "sg_bar": "bar",
+        "sg_read": "read",
+        // Magazine (sm_*)
+        "sm_layout": "magazine",
+        "sm_width": "width",
+        "sm_spacing": "density",
+        "sm_title": "weight",
+        "sm_site": "favicon",
+        "sm_author": "author",
+        "sm_time": "clock",
+        "sm_dot": "dot",
+        "sm_tag": "tags",
+        "sm_preview": "preview",
+        "sm_image": "image",
+        "sm_bar": "bar",
+        "sm_read": "read",
         // Story
         "sd_lede": "lede",
         "sd_header": "title",
@@ -160,6 +191,14 @@ enum ReaderAppearanceIcon {
         "st_bar": ["inset": "bar-inset", "bar": "bar-bar", "hair": "bar-hair", "none": "bar-none"],
         "st_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
         ReaderAppearance.titleSpacingKey: densityIcons,
+        "sg_spacing": densityIcons,
+        "sm_spacing": densityIcons,
+        "sg_preview": ["title": "lines-0", "small": "lines-1", "medium": "lines-2", "large": "lines-3"],
+        "sm_preview": ["title": "lines-0", "small": "lines-1", "medium": "lines-2", "large": "lines-3"],
+        "sg_bar": ["inset": "bar-inset", "rail": "bar-hair", "spine": "bar-bar", "none": "bar-none"],
+        "sm_bar": ["inset": "bar-inset", "rule": "bar-hair", "spine": "bar-bar", "none": "bar-none"],
+        "sg_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
+        "sm_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
         "sd_tagsat": ["line": "tagsat-line", "inline": "tagsat-inline"],
     ]
 }
@@ -262,6 +301,11 @@ struct ReaderAppearanceGlyph: View {
         "clock": "clock",
         "author": "person.fill",
         "sliders": "slider.horizontal.3",
+        "grid": "square.grid.2x2",
+        "magazine": "newspaper",
+        "columns": "rectangle.split.3x1",
+        "height": "arrow.up.and.down",
+        "width": "arrow.left.and.right",
     ]
 
     private static let letters: [String: [GlyphLetter]] = [

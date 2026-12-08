@@ -27,7 +27,7 @@ class ReaderStyleButton: NSObject {
     }
 
     /// A bar item the bar draws itself, for bars whose other items are plain images.
-    @objc(barButtonItemForArea:target:action:)
+    @MainActor @objc(barButtonItemForArea:target:action:)
     static func barButtonItem(area: ReaderAppearanceArea, target: AnyObject?, action: Selector) -> UIBarButtonItem {
         let item = UIBarButtonItem(image: image(pointSize: 0), style: .plain, target: target, action: action)
         item.title = NBLocalization.text("Style")
@@ -37,7 +37,7 @@ class ReaderStyleButton: NSObject {
 
     /// A bar item around a button `side` points square, for bars whose other items are buttons of that size
     /// (`UIBarButtonItem+Image.m`). The Style popover points at the button, the item's custom view.
-    @objc(buttonBarButtonItemForArea:side:target:action:)
+    @MainActor @objc(buttonBarButtonItemForArea:side:target:action:)
     static func buttonBarButtonItem(area: ReaderAppearanceArea, side: CGFloat, target: AnyObject?,
                                     action: Selector) -> UIBarButtonItem {
         let button = UIButton(type: .custom)
@@ -59,15 +59,16 @@ class ReaderStyleButton: NSObject {
     /// second tap closes the screen the first one opened: on iPhone its half-height sheet leaves the bars in reach.
     /// iPhone gets a sheet whatever the anchor; iPad and the Mac point a popover at the bar item when the bar
     /// draws it, otherwise at `sourceRect` in `sourceView` (a null rect means the whole view).
-    @objc(openArea:fromViewController:sourceView:sourceRect:barButtonItem:)
+    @MainActor @objc(openArea:fromViewController:sourceView:sourceRect:barButtonItem:)
     static func open(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
                      sourceRect: CGRect, barButtonItem: UIBarButtonItem?) {
+        let targetArea = ReaderAppearance.resolvedArea(for: area)
         let show = {
-            ReaderAppearancePresenter.present(area: area, from: presenter, sourceView: sourceView,
-                                              sourceRect: sourceRect, barButtonItem: barButtonItem)
-            openScreen = presenter.presentedViewController
+            openScreen = ReaderAppearancePresenter.presentAndReturn(area: targetArea, from: presenter, sourceView: sourceView,
+                                                                    sourceRect: sourceRect, barButtonItem: barButtonItem)
         }
-        guard let presented = presenter.presentedViewController else {
+        let existingOpen = openScreen?.presentingViewController != nil ? openScreen : nil
+        guard let presented = existingOpen ?? presenter.presentedViewController else {
             show()
             return
         }
@@ -81,15 +82,22 @@ class ReaderStyleButton: NSObject {
     private static weak var openScreen: UIViewController?
 
     /// Names a Style control for VoiceOver and UI tests, and keeps its value on the preset in use.
-    @objc(describe:area:)
+    @MainActor @objc(describe:area:)
     static func describe(_ control: NSObject, area: ReaderAppearanceArea) {
+        let resolved = ReaderAppearance.resolvedArea(for: area)
         control.accessibilityLabel = NBLocalization.text("Style")
-        control.accessibilityValue = ReaderAppearance.currentPresetTitle(for: area)
+        control.accessibilityValue = ReaderAppearance.currentPresetTitle(for: resolved)
         (control as? UIAccessibilityIdentification)?.accessibilityIdentifier = identifier(for: area)
         described.setObject(NSNumber(value: area.rawValue), forKey: control)
         if observer == nil {
             observer = NotificationCenter.default.addObserver(forName: ReaderAppearance.didChangeNotification,
                                                               object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { refreshValues() }
+            }
+        }
+        if layoutObserver == nil {
+            layoutObserver = NotificationCenter.default.addObserver(forName: DetailViewController.layoutDidChangeNotification,
+                                                                    object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { refreshValues() }
             }
         }
@@ -99,20 +107,22 @@ class ReaderStyleButton: NSObject {
     private static func identifier(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "feed-list-style"
-        case .titles: return "story-list-style"
-        default: return "story-reader-style"
+        case .titles, .magazine, .grid: return "story-list-style"
+        case .detail: return "story-reader-style"
         }
     }
 
     /// The live Style controls and the area each one opens. Controls are held weakly.
     private static let described = NSMapTable<NSObject, NSNumber>.weakToStrongObjects()
     private static var observer: NSObjectProtocol?
+    private static var layoutObserver: NSObjectProtocol?
 
-    private static func refreshValues() {
+    @MainActor @objc static func refreshValues() {
         for control in described.keyEnumerator().allObjects.compactMap({ $0 as? NSObject }) {
             guard let raw = described.object(forKey: control)?.intValue,
                   let area = ReaderAppearanceArea(rawValue: raw) else { continue }
-            control.accessibilityValue = ReaderAppearance.currentPresetTitle(for: area)
+            let resolved = ReaderAppearance.resolvedArea(for: area)
+            control.accessibilityValue = ReaderAppearance.currentPresetTitle(for: resolved)
         }
     }
 }
