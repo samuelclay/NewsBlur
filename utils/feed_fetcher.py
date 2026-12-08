@@ -2470,6 +2470,12 @@ class FeedFetcherWorker:
 
     def fetch_and_process_archive_pages(self, feed_id):
         feed = Feed.get_by_id(feed_id)
+        # X/Twitter feeds all route through TwitterFetcher (since_id pagination for users, 410
+        # for non-profiles), never RSS RFC 5005 / ?page= / ?paged= archive walks; exit early so
+        # user-wide archive backfills skip them too (utils/feed_fetcher.py, utils/twitter_fetcher.py).
+        if feed and is_x_host(feed.feed_address):
+            logging.debug("   ---> [%-30s] ~FBSkipping archive page walk for X feed" % (feed.log_title[:30]))
+            return
         first_seen_feed = None
         original_starting_page = self.options["archive_page"]
 

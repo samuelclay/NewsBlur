@@ -137,6 +137,9 @@ FEED_MAX_POSTS_PER_DAY = 50  # $0.25/day ceiling per hyperactive account
 MIN_FETCH_MINUTES = 120  # 2 hours for active feeds
 MAX_FETCH_MINUTES = 60 * 24  # 24 hours for quiet or dormant legacy feeds
 MAX_TITLE_LENGTH = 280
+# Bound MStory since_id recovery so dormant legacy Twitter feeds start fresh instead of backfilling
+# years of old tweets when Redis state is absent or expired (utils/twitter_fetcher.py).
+MSTORY_SINCE_ID_MAX_AGE_DAYS = 30
 
 
 def _scrub_xml(value):
@@ -835,9 +838,15 @@ class TwitterFetcher:
             return None
         from apps.rss_feeds.models import MStory
 
+        # Only recover since_id from recent tweets so legacy Twitter feeds do not trigger
+        # multi-year pagination backfills when Redis state is missing (utils/twitter_fetcher.py).
+        cutoff = utcnow() - datetime.timedelta(days=MSTORY_SINCE_ID_MAX_AGE_DAYS)
         try:
             latest = (
-                MStory.objects(story_feed_id=feed_id).order_by("-story_date").only("story_guid").limit(10)
+                MStory.objects(story_feed_id=feed_id, story_date__gte=cutoff)
+                .order_by("-story_date")
+                .only("story_guid")
+                .limit(10)
             )
             best_id = None
             for story in latest:

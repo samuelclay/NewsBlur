@@ -5507,6 +5507,74 @@ class Test_ArchiveWalkStopsBeforeItIsKilled(TestCase):
         self.assertLess(limits["soft_time_limit"], limits["time_limit"])
 
 
+class Test_ExistsStoryDefersLevenshtein(TestCase):
+    """Feed._exists_story must not compute quadratic levenshtein_distance on story pairs
+    already rejected by title_ratio, story_timedelta, or content_ratio (a 50-tweet X subscribe
+    burned 41.6s comparing 280-char titles in prod on 2026-12-08), while still catching genuine
+    title edits when content matches (apps/rss_feeds/models.py _exists_story)."""
+
+    def test_skips_levenshtein_for_unrelated_stories_and_detects_matching_content_title_edit(self):
+        from utils.feed_functions import levenshtein_distance as real_levenshtein
+
+        feed = Feed.objects.create(
+            feed_address="https://x.com/levenshtein_guard",
+            feed_link="https://x.com/levenshtein_guard",
+            feed_title="@levenshtein_guard on X",
+        )
+        now = datetime.datetime(2026, 12, 8, 12, 0, 0)
+        body = "Long article paragraph explaining how feed deduplication works. " * 25
+        existing = MStory(
+            story_feed_id=feed.pk,
+            story_date=now - datetime.timedelta(days=5),
+            story_title=("Completely different historical tweet about databases " * 5)[:260],
+            story_content=body,
+            story_permalink="https://x.com/levenshtein_guard/status/100",
+            story_guid="tweet:100",
+            story_hash="%s:old100" % feed.pk,
+        )
+        existing_stories = {existing.story_hash: existing}
+        unrelated = {
+            "title": ("Brand new post discussing browser layout engines and rendering " * 5)[:260],
+            "published": now,
+            "guid": "tweet:200",
+            "link": "https://x.com/levenshtein_guard/status/200",
+            "story_hash": "%s:new200" % feed.pk,
+        }
+
+        with patch("apps.rss_feeds.models.levenshtein_distance", wraps=real_levenshtein) as mock_lev:
+            found, changed = feed._exists_story(
+                unrelated, "Unrelated new tweet body.", existing_stories, [unrelated["story_hash"]]
+            )
+        self.assertIsNone(found)
+        self.assertFalse(changed)
+        mock_lev.assert_not_called()
+
+        # Genuine title edit on same-day near-identical content still registers as updated.
+        recent_existing = MStory(
+            story_feed_id=feed.pk,
+            story_date=now - datetime.timedelta(hours=2),
+            story_title="Original announcement about NewsBlur X feeds and usage credits",
+            story_content=body,
+            story_permalink="https://x.com/levenshtein_guard/status/300",
+            story_guid="tweet:300",
+            story_hash="%s:old300" % feed.pk,
+        )
+        edited = {
+            "title": "Updated announcement about NewsBlur X feeds and usage credits!",
+            "published": now,
+            "guid": "tweet:301",
+            "link": "https://x.com/levenshtein_guard/status/301",
+            "story_hash": "%s:new301" % feed.pk,
+        }
+        with patch("apps.rss_feeds.models.levenshtein_distance", wraps=real_levenshtein) as mock_lev:
+            found, changed = feed._exists_story(
+                edited, body, {recent_existing.story_hash: recent_existing}, [edited["story_hash"]]
+            )
+        self.assertIs(found, recent_existing)
+        self.assertTrue(changed)
+        mock_lev.assert_called_once()
+
+
 class Test_TaskFeedsNeverStrandsFeeds(TestCase):
     """A feed must not leave the queue of feeds waiting for a fetch until its fetch task is
     published. Publishing gives up after about a second of broker connection errors, and the
