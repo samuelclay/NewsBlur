@@ -436,9 +436,9 @@ object TeamRuleEditor {
 
     /**
      * The estimate's sentences: about how many a day for each teammate, where most come from, the sites liked as a whole
-     * that put every story of theirs in Focus, and each limit or "how often" that keeps the number down, in the order
-     * they act. Past an hour limit the rest of that hour come in a summary for each site, so the limit's sentence says
-     * so rather than naming a ceiling.
+     * that put every story of theirs in Focus, the team's liked rules there (TeamTraining.likedSentences), and each limit
+     * or "how often" that keeps the number down, in the order they act. Past an hour limit the rest of that hour come in
+     * a summary for each site, so the limit's sentence says so rather than naming a ceiling.
      */
     fun estimateSentences(
         answer: NotifyEstimate,
@@ -476,6 +476,8 @@ object TeamRuleEditor {
                     else -> Sentence(text = R.string.team_rule_estimate_liked_many, args = listOf(Arg.Names(liked, bold = false)))
                 }
         }
+        // TeamRuleEditor.kt: what the team's training likes here (TeamTraining.kt), after the liked sites, before the limits.
+        lines += TeamTraining.likedSentences(answer, trigger)
         lines += answer.limitedBy.orEmpty().mapNotNull(::limitSentence)
         return lines
     }

@@ -38,6 +38,7 @@ import com.newsblur.network.domain.AiClassifierUsageResponse
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.PromptTestResponse
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamTraining
 import com.newsblur.util.AiCreditsAction
 import com.newsblur.util.AiCreditsNoticeStyle
 import com.newsblur.util.AiCreditsStage
@@ -105,6 +106,11 @@ class AiClassifierSections(
     private val thumbs = mutableListOf<Pair<FrameLayout, TextView>>()
     private val tester = AiPromptTester(fragment.lifecycleScope, classifierApi)
     private val preview = TrainerCapsuleView(context)
+
+    // AiClassifierSections.kt: the team on a team site (showTeam), null on any other.
+    private var team: TeamTraining.TrainerTeam? = null
+    private val teamViews by lazy { TeamTrainingViews(context, theme) }
+    private var teamLine: View? = null
 
     private val typedPrompt: String
         get() =
@@ -355,6 +361,7 @@ class AiClassifierSections(
                 isDraft = true,
                 scope = TrainerScopePicker.kind(previewScope),
                 isFolderAvailable = scopePicker.isFolderAvailable,
+                globalCaption = scopePicker.globalCaption,
             ),
             trainerColors,
         )
@@ -394,12 +401,20 @@ class AiClassifierSections(
     private fun savedCapsule(
         imagePrompt: Boolean,
         prompt: String,
-    ): TrainerCapsuleView {
+    ): View {
         val scores = scores(imagePrompt)
         val capsule = TrainerCapsuleView(context)
+        // On a team site only: the saved classifier's Focus mark beside it, and who set it on a press and hold.
+        val marked = team?.let { teamViews.marked(capsule) }
 
         fun bindCapsule() {
             val score = scores[prompt]
+            marked?.let { (_, mark) ->
+                val type = if (imagePrompt) Classifier.IMAGE_PROMPT else Classifier.PROMPT
+                val team = team
+                teamViews.showMark(mark, team?.focusMark(score, classifier.promptScope(imagePrompt, prompt))?.let(teamViews::said))
+                capsule.heldName = team?.setBy(type, prompt)?.let(teamViews::said)?.toString()
+            }
             capsule.bind(
                 TrainerCapsuleView.Model(
                     style = TrainerCapsuleView.Style.PROMPT,
@@ -411,6 +426,7 @@ class AiClassifierSections(
                     isRemoved = TrainerScores.level(score) == TrainerScores.Level.NEUTRAL,
                     scope = TrainerScopePicker.kind(classifier.promptScope(imagePrompt, prompt)),
                     isFolderAvailable = scopePicker.isFolderAvailable,
+                    globalCaption = scopePicker.globalCaption,
                 ),
                 trainerColors,
             )
@@ -440,7 +456,23 @@ class AiClassifierSections(
             }
         }
         bindCapsule()
-        return capsule
+        return marked?.first ?: capsule
+    }
+
+    /**
+     * On a team site (team/TeamTraining.kt): the card's first line says whose classifiers these are and whose credits they
+     * spend, and the saved ones get their Focus marks and names. Called again when the team's answer comes; nothing on any
+     * other site.
+     */
+    fun showTeam(team: TeamTraining.TrainerTeam?) {
+        team ?: return
+        this.team = team
+        if (teamLine == null) {
+            val line = teamViews.line(context.getString(team.aiLine), R.drawable.ic_team_people)
+            binding.aiSectionCard.addView(line, 0, teamViews.lineParams(0).apply { bottomMargin = dp(8) })
+            teamLine = line
+        }
+        renderSavedList()
     }
 
     private fun typeLabel(imagePrompt: Boolean): String =

@@ -105,7 +105,7 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(requireContext());
         IntelTrainerSections.styleSheet(binding, theme, true);
 
-        sections = new IntelTrainerSections(this, binding.trainerSections, classifier, story, story.feedId, theme,
+        sections = new IntelTrainerSections(this, binding.trainerSections, binding.trainerTeamLines, classifier, story, story.feedId, theme,
                 prefsRepo, dbHelper, classifierApi, thumbnailLoader, iconLoader);
         sections.bind();
 

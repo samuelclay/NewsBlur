@@ -1,5 +1,6 @@
 package com.newsblur.network
 
+import com.google.gson.JsonObject
 import com.newsblur.network.domain.AiClassifierUsageResponse
 import com.newsblur.network.domain.PromptTestResponse
 
@@ -18,4 +19,10 @@ interface ClassifierApi {
 
     /** This month's AI credits, and what AI filters on [feedId]'s site spend a month. */
     suspend fun getAiClassifierUsage(feedId: String?): AiClassifierUsageResponse
+
+    /**
+     * GET /classifier/<feed_id> on a team site (team/TeamTraining.kt): its answer's body, read for trained_by and
+     * focus_rule, or null when it was refused or none came. The trainer asks it only on a team site.
+     */
+    suspend fun getTeamTraining(feedId: String): JsonObject?
 }

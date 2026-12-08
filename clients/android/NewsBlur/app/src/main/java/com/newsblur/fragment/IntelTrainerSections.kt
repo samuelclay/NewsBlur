@@ -33,6 +33,8 @@ import com.newsblur.domain.Story
 import com.newsblur.fragment.TrainerScores.TapStyle
 import com.newsblur.network.ClassifierApi
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamTraining
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
@@ -56,6 +58,8 @@ import kotlin.math.roundToInt
 class IntelTrainerSections(
     private val fragment: Fragment,
     private val container: LinearLayout,
+    // The sheet's place under its question for the team's lines (fragment_intel_trainer_sheet.xml trainer_team_lines).
+    private val teamLines: LinearLayout,
     private val classifier: Classifier,
     // Null in the site trainer.
     private val story: Story?,
@@ -78,16 +82,30 @@ class IntelTrainerSections(
     // opinion or restores an untrained one (TrainerScores.neutral), and commit compares against it.
     private val original = classifier.snapshot()
 
+    // team/TeamTraining.kt: on a team site, whose training this is, the Focus rule its liked training sends and who set
+    // each rule, once GET /classifier/<feed_id> answers. null on any other site and for an account on no team, where the
+    // trainer is what it always was and asks nothing more.
+    private val teamState = TeamStateStore.current(dbHelper, prefsRepo)
+    private var team =
+        TeamTraining.TrainerTeam.of(teamState, feedId, feed?.title.orEmpty(), prefsRepo.getUserId()?.toLongOrNull())
+    private val teamViews by lazy { TeamTrainingViews(context, theme) }
+    private val teamAsker = TeamTraining.Asker({ id -> withContext(Dispatchers.IO) { classifierApi.getTeamTraining(id) } })
+
+    // Each capsule's render, run again when the team's answer comes with its Focus marks and names.
+    private val teamRenders = mutableListOf<() -> Unit>()
+
     // ScopeToggleView.swift: folder and global scopes need Premium Archive, like the web.
     private val scopePicker =
         TrainerScopePicker(
             context,
             canUseWiderScopes = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
             folderPath = TrainerScopePicker.folderPathOfFeed(dbHelper.getFolders(), feedId),
+            globalCaption = team?.let { context.getString(it.allSitesCaption) },
         )
     private lateinit var aiSections: AiClassifierSections
 
     fun bind() {
+        showTeamLines()
         addPhraseSection(TrainerPhraseKind.TITLE)
         addPhraseSection(TrainerPhraseKind.AUTHOR)
         addTagSection()
@@ -112,7 +130,24 @@ class IntelTrainerSections(
                 scopePicker,
             )
         aiSections.bind()
+        aiSections.showTeam(team)
         addPublisherSection()
+        // The trainer opens at once from what the app holds; the Focus line, marks and names come with the answer.
+        teamAsker.prepare(teamState, feedId, fragment.viewLifecycleOwner.lifecycleScope) { answer ->
+            team = team?.with(answer)
+            showTeamLines()
+            teamRenders.forEach { it() }
+            aiSections.showTeam(team)
+        }
+    }
+
+    /** The team's lines under the question: whose training this is, and the Focus rule its liked training sends. */
+    private fun showTeamLines() {
+        val team = team ?: return
+        teamLines.removeAllViews()
+        teamLines.addView(teamViews.line(teamViews.said(team.teamLine), R.drawable.ic_team_people), teamViews.lineParams(4))
+        team.focusLine?.let { teamLines.addView(teamViews.line(teamViews.said(it), R.drawable.ic_notifications), teamViews.lineParams()) }
+        teamLines.isVisible = true
     }
 
     /**
@@ -384,15 +419,22 @@ class IntelTrainerSections(
         tapStyle: TapStyle,
         value: String = key,
         faviconUrl: String? = null,
-    ): TrainerCapsuleView {
+    ): View {
         val capsule = TrainerCapsuleView(context)
         val scores = classifier.scores(type)
         if (faviconUrl != null) {
             capsule.favicon.isVisible = true
             iconLoader.displayImage(faviconUrl, capsule.favicon)
         }
+        // On a team site only: the capsule with its Focus mark beside it, and who set it on a press and hold.
+        val marked = if (team != null) teamViews.marked(capsule) else null
 
         fun render() {
+            marked?.let { (_, mark) ->
+                val team = team
+                teamViews.showMark(mark, team?.focusMark(scores[key], classifier.scope(type, key))?.let(teamViews::said))
+                capsule.heldName = team?.setBy(type, key)?.let(teamViews::said)?.toString()
+            }
             capsule.bind(
                 TrainerCapsuleView.Model(
                     style = style,
@@ -403,6 +445,7 @@ class IntelTrainerSections(
                     showsSuperDislike = true,
                     scope = if (Classifier.canScope(type)) TrainerScopePicker.kind(classifier.scope(type, key)) else null,
                     isFolderAvailable = scopePicker.isFolderAvailable,
+                    globalCaption = scopePicker.globalCaption,
                 ),
                 colors,
             )
@@ -422,7 +465,9 @@ class IntelTrainerSections(
             }
         }
         render()
-        return capsule
+        if (marked == null) return capsule
+        teamRenders += ::render
+        return marked.first
     }
 
     private fun addSection(title: String): LinearLayout {

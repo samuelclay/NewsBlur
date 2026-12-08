@@ -32,8 +32,10 @@ import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ActivityTeamDialogBinding
 import com.newsblur.design.AiClassifierPalette
 import com.newsblur.di.IconLoader
+import com.newsblur.fragment.FeedIntelTrainerFragment
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.util.EdgeToEdgeUtil.applyView
+import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants
@@ -44,6 +46,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -511,6 +514,20 @@ class TeamDialogActivity : NbActivity() {
         notify.showCheckup(ruleId)
         selectTab(Tab.NOTIFICATIONS, read = true)
         scrollContentTo(0)
+    }
+
+    /**
+     * "Change the team's training" under a site's "Only Focus stories" (TeamRuleEditorViews.kt): that site's trainer,
+     * over this dialog, as Train opens it from the feed list.
+     */
+    internal fun openSiteTrainer(feedId: Long) {
+        val id = feedId.toString()
+        lifecycleScope.launch {
+            val feed = withContext(Dispatchers.IO) { dbHelper.getFeed(id) } ?: return@launch
+            FeedIntelTrainerFragment
+                .newInstance(feed, FeedSet.singleFeed(id))
+                .show(supportFragmentManager, FeedIntelTrainerFragment::class.java.name)
+        }
     }
 
     /** A rule's row in the Notifications tab opens its place's editor in the Folders tab. */

@@ -101,7 +101,7 @@ public class FeedIntelTrainerFragment extends BottomSheetDialogFragment {
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(requireContext());
         IntelTrainerSections.styleSheet(binding, theme, false);
 
-        sections = new IntelTrainerSections(this, binding.trainerSections, classifier, null, feed.feedId, theme,
+        sections = new IntelTrainerSections(this, binding.trainerSections, binding.trainerTeamLines, classifier, null, feed.feedId, theme,
                 prefsRepo, dbHelper, classifierApi, thumbnailLoader, iconLoader);
         sections.bind();
 

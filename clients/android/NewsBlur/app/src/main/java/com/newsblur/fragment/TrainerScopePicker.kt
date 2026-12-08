@@ -18,6 +18,9 @@ class TrainerScopePicker(
     private val canUseWiderScopes: Boolean,
     // The trainer's feed's folder path, or null for a feed that is only at the top level.
     private val folderPath: String?,
+    // On a team site, "Your own sites, not the team's" (team/TeamTraining.kt): All sites saves the person's own rule,
+    // which scores none of the team's sites. null on any other site.
+    val globalCaption: String? = null,
 ) {
     enum class Denial { NEEDS_ARCHIVE, NO_FOLDER }
 
@@ -47,8 +50,8 @@ class TrainerScopePicker(
             return
         }
         apply(scope)
-        // ScopeToggleView.swift shows the scope it switched to in a tooltip.
-        toast(label(scope))
+        // ScopeToggleView.swift shows the scope it switched to in a tooltip, with the team's caption under All sites.
+        toast(listOfNotNull(label(scope), caption(kind(scope), globalCaption)).joinToString("\n"))
     }
 
     fun label(scope: ClassifierScope): String =
@@ -71,6 +74,13 @@ class TrainerScopePicker(
         /** ClassifierScope.FEED, FOLDER or GLOBAL, the toggle a capsule shows as active. */
         @JvmStatic
         fun kind(scope: ClassifierScope): String = if (scope.isFeed) ClassifierScope.FEED else scope.scope
+
+        /** The caption a scope toggle of [kind] carries: a team site's caption under All sites only, nothing elsewhere. */
+        @JvmStatic
+        fun caption(
+            kind: String,
+            globalCaption: String?,
+        ): String? = globalCaption?.takeIf { kind == ClassifierScope.GLOBAL }
 
         /** [folder]'s path as apps/reader/models.py flatten_folders names it, like "Blogs - Tumblrs". */
         @JvmStatic

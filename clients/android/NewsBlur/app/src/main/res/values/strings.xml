@@ -3871,6 +3871,33 @@ people together to talk about the world.</string>
     </plurals>
     <string name="team_rule_estimate_liked_one">Every story from %1$s is in Focus, since the team likes the whole site.</string>
     <string name="team_rule_estimate_liked_many">Every story from %1$s is in Focus, since the team likes those whole sites.</string>
+    <!-- team/TeamTraining.kt: the team's training, in a team site's trainer and under the rule editor's "Only Focus stories". -->
+    <string name="team_training_line">Training on %1$s is your team\'s. Anyone on %2$s can change it, and it decides Focus and hidden stories for everyone.</string>
+    <string name="team_training_line_unnamed">Training on %1$s is your team\'s. Anyone on the team can change it, and it decides Focus and hidden stories for everyone.</string>
+    <string name="team_training_focus_line">Liked training here sends the team\'s notifications: %1$s sends Focus stories.</string>
+    <string name="team_training_focus_mark">Sends notifications for %1$s</string>
+    <string name="team_training_all_sites_caption">Your own sites, not the team\'s</string>
+    <string name="team_training_ai_line">Natural language classifiers here are the team\'s and spend the team\'s credits.</string>
+    <string name="team_training_set_by_you">Set by you</string>
+    <string name="team_training_set_by">Set by %1$s</string>
+    <string name="team_training_liked_title">“%1$s” in the title</string>
+    <string name="team_training_liked_author">the author %1$s</string>
+    <string name="team_training_liked_tag">the tag %1$s</string>
+    <string name="team_training_liked_text">“%1$s” in the text</string>
+    <string name="team_training_liked_url">“%1$s” in the address</string>
+    <string name="team_training_liked_prompt">the natural language classifier “%1$s”</string>
+    <string name="team_training_liked_image_prompt">the natural language image classifier “%1$s”</string>
+    <string name="team_training_liked_title_pattern">the title pattern “%1$s”</string>
+    <string name="team_training_liked_author_pattern">the author pattern “%1$s”</string>
+    <string name="team_training_liked_text_pattern">the text pattern “%1$s”</string>
+    <string name="team_training_liked_url_pattern">the address pattern “%1$s”</string>
+    <string name="team_training_liked">Liked here: %1$s.</string>
+    <plurals name="team_training_liked_more">
+        <item quantity="one">Liked here: %1$s, and one more.</item>
+        <item quantity="other">Liked here: %1$s, and %2$s more.</item>
+    </plurals>
+    <string name="team_training_liked_nothing">The team\'s training likes nothing here yet, so this rule sends nothing until someone trains it.</string>
+    <string name="team_training_change">Change the team\'s training</string>
     <plurals name="team_rule_limit_fetch">
         <item quantity="one">The team\'s limit of %1$s story from a site each time it\'s checked keeps it down.</item>
         <item quantity="other">The team\'s limit of %1$s stories from a site each time it\'s checked keeps it down.</item>

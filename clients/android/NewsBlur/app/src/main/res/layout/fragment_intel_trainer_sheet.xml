@@ -25,6 +25,17 @@
         android:paddingBottom="4dp"
         android:textSize="19sp" />
 
+    <!-- On a team site only: whose training this is, and the Focus rule its liked training sends
+         (fragment/IntelTrainerSections.kt showTeam, team/TeamTraining.kt). -->
+    <LinearLayout
+        android:id="@+id/trainer_team_lines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone" />
+
     <include
         layout="@layout/include_intel_explainer"
         android:layout_width="match_parent"

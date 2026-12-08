@@ -119,6 +119,10 @@ data class NotifyEstimate(
     @SerializedName("liked_sites") val likedSites: List<NotifyEstimateSite>? = null,
     @SerializedName("liked_site_count") val likedSiteCount: Int = 0,
     @SerializedName("sites") val sites: List<NotifyEstimateSite>? = null,
+    // TeamNotifyModels.kt: "Only Focus stories" answers only. Up to five of the team's liked rules there, and how many
+    // there are (TeamTraining.likedSentences). null from an older server and for "Every new story", which then read as before.
+    @SerializedName("liked") val liked: List<TeamTraining.LikedRule>? = null,
+    @SerializedName("liked_rule_count") val likedRuleCount: Int = 0,
 ) {
     companion object {
         fun from(body: JsonObject?): NotifyEstimate? =

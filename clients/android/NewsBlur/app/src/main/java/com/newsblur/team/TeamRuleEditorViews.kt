@@ -222,6 +222,10 @@ class TeamRuleEditorViews(
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }
         row.addView(text)
+        // TeamRuleEditorViews.kt: under a site's "Only Focus stories", a link to that site's trainer (TeamTraining.kt).
+        TeamTraining.trainingLink(place, editor.shown(place)?.trigger, editor.estimates[place.key])?.let { feedId ->
+            row.addView(views.link(string(R.string.team_training_change)) { activity.openSiteTrainer(feedId) })
+        }
     }
 
     private fun renderAudience(
