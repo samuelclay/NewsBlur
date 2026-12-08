@@ -412,6 +412,30 @@ class Test_EndSessions(SessionListMixin, TestCase):
         self.assertFalse(self.server.exists(list_key(reader_id)))
         self.assertFalse(self.server.exists(session_key))
 
+    def test_deleting_the_account_when_the_session_server_cannot_be_reached_still_deletes_it_and_logs_no_email_or_key(
+        self,
+    ):
+        web = self.browser()
+        self.web_login(web, self.reader)
+        session_key = self.cookie_key(web)
+        reader_id, reader_email = self.reader.pk, self.reader.email
+        # apps/profile/test_session_index.py: the list the deletion could not reach outlives the account, and
+        # forget_sessions finds lists only by the accounts still there.
+        self.addCleanup(self.server.delete, list_key(reader_id))
+        unreachable = redis.Redis(host="127.0.0.1", port=1, socket_connect_timeout=1)
+
+        with patch.object(session_index, "session_server", return_value=unreachable), self.assertLogs(
+            "newsblur", level="INFO"
+        ) as logs:
+            Profile.objects.get(user=self.reader).delete_user(confirm=True, fast=True)
+
+        self.assertFalse(User.objects.filter(pk=reader_id).exists())
+        not_ended = [line for line in logs.output if "Sessions not ended" in line]
+        self.assertEqual(len(not_ended), 1, logs.output)
+        self.assertIn("for user %s:" % reader_id, not_ended[0])
+        self.assertNotIn(reader_email, not_ended[0])
+        self.assertNotIn(session_key, not_ended[0])
+
 
 @override_settings(CACHES=LOCAL_CACHE)
 class Test_SessionListNeverStopsSigningIn(SessionListMixin, TestCase):

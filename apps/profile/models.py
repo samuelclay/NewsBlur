@@ -1008,7 +1008,15 @@ class Profile(models.Model):
         # models.py: the account's listed sessions end with it, and its list goes (apps/profile/session_index.py).
         from apps.profile.session_index import end_sessions
 
-        end_sessions(user_id)
+        try:
+            end_sessions(user_id)
+        except redis.RedisError as error:
+            # models.py: the account is already gone, so the request that deleted it still answers when the session
+            # server can't be reached, as the sign in and sign out receivers do (apps/profile/session_index.py).
+            logging.info(
+                " ***> ~FRSessions not ended at account deletion for user %s: %s"
+                % (user_id, error.__class__.__name__)
+            )
 
     def start_premium_trial(self):
         """Start a 30-day premium trial for existing free user."""
