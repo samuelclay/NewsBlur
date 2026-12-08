@@ -7,14 +7,41 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.newsblur.R
 
-/** One of the three screens a reader can style. */
+/** One of the screens (or story title modes) a reader can style. */
 enum class ReaderAppearanceArea(
     @StringRes val title: Int,
     val prefix: String,
 ) {
     FEEDS(R.string.reader_style_area_feeds, "fl_"),
     TITLES(R.string.reader_style_area_titles, "st_"),
+    MAGAZINE(R.string.reader_style_area_titles, "sm_"),
+    GRID(R.string.reader_style_area_titles, "sg_"),
     DETAIL(R.string.reader_style_area_story, "sd_"),
+    ;
+
+    val isStoryTitlesMode: Boolean
+        get() = this == TITLES || this == MAGAZINE || this == GRID
+
+    fun toStoryListStyle(): StoryListStyle =
+        when (this) {
+            MAGAZINE -> StoryListStyle.MAGAZINE
+            GRID -> StoryListStyle.GRID
+            else -> StoryListStyle.LIST
+        }
+
+    companion object {
+        /** The three top-level tabs shown in ReaderStyleSheet.kt so headers never overflow narrow phones. */
+        val topTabs: List<ReaderAppearanceArea> = listOf(FEEDS, TITLES, DETAIL)
+
+        @JvmStatic
+        fun forStoryListStyle(style: StoryListStyle?): ReaderAppearanceArea =
+            when {
+                style == null -> TITLES
+                style.isMagazine() -> MAGAZINE
+                style.isGrid() -> GRID
+                else -> TITLES
+            }
+    }
 }
 
 /** One choice of a setting: the stored value and the name the reader sees. [label] is used where the name is not translated. */
@@ -315,6 +342,22 @@ class ReaderAppearance(
                 "sd_tsize" to "m", "sd_tcolor" to "black", "sd_tweight" to "regular",
                 "sd_msize" to "m", "sd_mcolor" to "light", "sd_mweight" to "regular",
                 "sd_gsize" to "m", "sd_gcolor" to "gray", "sd_gweight" to "regular",
+                // ReaderAppearance.kt: independent Grid (sg_*) defaults; sg_cols and sg_height stay viewport/user prefs outside presets.
+                "sg_card" to "standard", "sg_cols" to "auto", "sg_height" to "auto",
+                "sg_aspect" to "16x10", "sg_preview" to "medium", "sg_bar" to "inset",
+                "sg_size" to "m", "sg_color" to "black", "sg_title" to "semibold",
+                "sg_site" to "on", "sg_author" to "on", "sg_time" to "on", "sg_dot" to "on", "sg_tag" to "off",
+                "sg_msize" to "m", "sg_mcolor" to "light",
+                "sg_psize" to "s", "sg_pcolor" to "gray",
+                "sg_read" to "fade", "sg_spacing" to "comfortable",
+                // ReaderAppearance.kt: independent Magazine (sm_*) defaults.
+                "sm_layout" to "standard", "sm_width" to "standard", "sm_image" to "right",
+                "sm_preview" to "large", "sm_bar" to "inset",
+                "sm_size" to "m", "sm_color" to "black", "sm_title" to "bold",
+                "sm_site" to "on", "sm_author" to "on", "sm_time" to "on", "sm_dot" to "on", "sm_tag" to "on",
+                "sm_msize" to "m", "sm_mcolor" to "light",
+                "sm_psize" to "m", "sm_pcolor" to "dark",
+                "sm_read" to "fade", "sm_spacing" to "comfortable",
             )
 
         private val listeners = java.util.concurrent.CopyOnWriteArraySet<Listener>()
@@ -423,6 +466,8 @@ class ReaderAppearance(
                             family = "newsblur",
                         ),
                     ) + rowPresets
+                ReaderAppearanceArea.GRID -> gridPresets
+                ReaderAppearanceArea.MAGAZINE -> magazinePresets
                 // The Story presets come in families. Standard, Bold, Magazine and Minimal keep the Standard
                 // header; every other preset is one header layout with the text choices that suit it.
                 ReaderAppearanceArea.DETAIL ->
@@ -497,7 +542,12 @@ class ReaderAppearance(
         /** The keys a preset of this area decides: the area's own settings, plus the older ones its presets name. */
         fun presetKeys(area: ReaderAppearanceArea): List<String> {
             val keys = DEFAULTS.keys.filter { it.startsWith(area.prefix) }.sorted()
-            return if (area == ReaderAppearanceArea.TITLES) keys + listOf(PREVIEW_TEXT, PREVIEW_IMAGE, TITLE_SPACING) else keys
+            return when (area) {
+                ReaderAppearanceArea.TITLES -> keys + listOf(PREVIEW_TEXT, PREVIEW_IMAGE, TITLE_SPACING)
+                // ReaderAppearance.kt preserves sg_cols and sg_height when switching Grid presets.
+                ReaderAppearanceArea.GRID -> keys.filterNot { it == "sg_cols" || it == "sg_height" }
+                else -> keys
+            }
         }
 
         private fun option(
@@ -861,6 +911,269 @@ class ReaderAppearance(
 
         private val spacingOptions = listOf(option("compact", R.string.compact), option("comfortable", R.string.comfortable))
 
+        private val readOptions =
+            listOf(
+                option("weight", R.string.reader_style_regular_weight),
+                option("soft", R.string.reader_style_lightly),
+                option("fade", R.string.reader_style_faded),
+                option("dim", R.string.reader_style_dimmer),
+                option("ghost", R.string.reader_style_faintest),
+            )
+
+        private val cardPreviewOptions =
+            listOf(
+                option("title", R.string.reader_style_none),
+                option("small", R.string.reader_style_short),
+                option("medium", R.string.reader_style_medium),
+                option("large", R.string.reader_style_long),
+            )
+
+        private val gridCardOptions =
+            listOf(
+                option("standard", R.string.reader_style_preset_standard),
+                option("top_rail", R.string.reader_style_grid_top_rail),
+                option("compact", R.string.compact),
+                option("framed", R.string.reader_style_grid_framed),
+                option("borderless", R.string.reader_style_grid_borderless),
+                option("bento", R.string.reader_style_grid_bento),
+                option("gazette", R.string.reader_style_header_gazette),
+                option("folio", R.string.reader_style_grid_folio),
+                option("ledger", R.string.reader_style_header_ledger),
+                option("terminal", R.string.reader_style_header_terminal),
+                option("tinted", R.string.reader_style_header_tinted),
+                option("spine", R.string.reader_style_header_spine),
+                option("poster", R.string.reader_style_grid_poster),
+                option("cover", R.string.reader_style_header_cover),
+                option("glass", R.string.reader_style_grid_glass),
+                option("gallery", R.string.reader_style_grid_gallery),
+            )
+
+        /** Sixteen independent Grid presets across the five families (sg_*). */
+        private val gridPresets =
+            listOf(
+                ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, mapOf("sg_card" to "standard"), family = "newsblur"),
+                ReaderAppearancePreset(
+                    "top_rail",
+                    R.string.reader_style_grid_top_rail,
+                    mapOf("sg_card" to "top_rail", "sg_bar" to "rail", "sg_aspect" to "16x9", "sg_title" to "bold", "sg_tag" to "on"),
+                    family = "newsblur",
+                ),
+                ReaderAppearancePreset(
+                    "compact",
+                    R.string.compact,
+                    mapOf(
+                        "sg_card" to "compact", "sg_bar" to "none", "sg_aspect" to "16x9", "sg_size" to "s",
+                        "sg_preview" to "small", "sg_author" to "off", "sg_spacing" to "compact",
+                    ),
+                    family = "newsblur",
+                ),
+                ReaderAppearancePreset(
+                    "framed",
+                    R.string.reader_style_grid_framed,
+                    mapOf("sg_card" to "framed", "sg_bar" to "none", "sg_pcolor" to "light"),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "borderless",
+                    R.string.reader_style_grid_borderless,
+                    mapOf("sg_card" to "borderless", "sg_bar" to "none", "sg_author" to "off", "sg_pcolor" to "light"),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "bento",
+                    R.string.reader_style_grid_bento,
+                    mapOf("sg_card" to "bento", "sg_bar" to "none", "sg_aspect" to "square", "sg_preview" to "large"),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "gazette",
+                    R.string.reader_style_header_gazette,
+                    mapOf("sg_card" to "gazette", "sg_bar" to "none", "sg_title" to "bold", "sg_size" to "l", "sg_tag" to "on"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "folio",
+                    R.string.reader_style_grid_folio,
+                    mapOf("sg_card" to "folio", "sg_bar" to "none", "sg_title" to "bold", "sg_aspect" to "4x3", "sg_author" to "off", "sg_tag" to "on"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "ledger",
+                    R.string.reader_style_header_ledger,
+                    mapOf("sg_card" to "ledger", "sg_bar" to "none", "sg_aspect" to "16x9", "sg_author" to "off"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "terminal",
+                    R.string.reader_style_header_terminal,
+                    mapOf("sg_card" to "terminal", "sg_bar" to "none", "sg_aspect" to "16x9", "sg_size" to "s", "sg_pcolor" to "light", "sg_tag" to "on"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "tinted",
+                    R.string.reader_style_header_tinted,
+                    mapOf("sg_card" to "tinted", "sg_bar" to "none", "sg_tag" to "on"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "spine",
+                    R.string.reader_style_header_spine,
+                    mapOf("sg_card" to "spine", "sg_bar" to "spine", "sg_aspect" to "16x9"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "poster",
+                    R.string.reader_style_grid_poster,
+                    mapOf("sg_card" to "poster", "sg_bar" to "none", "sg_title" to "bold", "sg_aspect" to "16x9", "sg_author" to "off"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "cover",
+                    R.string.reader_style_header_cover,
+                    mapOf("sg_card" to "cover", "sg_bar" to "none", "sg_title" to "bold", "sg_size" to "l", "sg_preview" to "title"),
+                    family = "picture",
+                ),
+                ReaderAppearancePreset(
+                    "glass",
+                    R.string.reader_style_grid_glass,
+                    mapOf("sg_card" to "glass", "sg_bar" to "none", "sg_title" to "bold", "sg_preview" to "small", "sg_author" to "off"),
+                    family = "picture",
+                ),
+                ReaderAppearancePreset(
+                    "gallery",
+                    R.string.reader_style_grid_gallery,
+                    mapOf("sg_card" to "gallery", "sg_bar" to "none", "sg_aspect" to "4x3", "sg_preview" to "title", "sg_author" to "off"),
+                    family = "picture",
+                ),
+            )
+
+        private val magazineLayoutOptions =
+            listOf(
+                option("standard", R.string.reader_style_preset_standard),
+                option("lead", R.string.reader_style_mag_lead),
+                option("alternating", R.string.reader_style_mag_alternating),
+                option("showcase", R.string.reader_style_mag_showcase),
+                option("quiet", R.string.reader_style_mag_quiet),
+                option("digest", R.string.reader_style_mag_digest),
+                option("broadsheet", R.string.reader_style_mag_broadsheet),
+                option("review", R.string.reader_style_mag_review),
+                option("sunday", R.string.reader_style_mag_sunday),
+                option("index", R.string.reader_style_mag_index),
+                option("masthead", R.string.reader_style_mag_masthead),
+                option("tinted", R.string.reader_style_mag_tinted),
+                option("pullcard", R.string.reader_style_mag_pullcard),
+                option("cover", R.string.reader_style_mag_cover),
+                option("mosaic", R.string.reader_style_mag_mosaic),
+                option("overlap", R.string.reader_style_mag_overlap),
+            )
+
+        /** Sixteen independent Magazine presets across the five families (sm_*). */
+        private val magazinePresets =
+            listOf(
+                ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, mapOf("sm_layout" to "standard"), family = "newsblur"),
+                ReaderAppearancePreset(
+                    "lead",
+                    R.string.reader_style_mag_lead,
+                    mapOf("sm_layout" to "lead", "sm_image" to "left"),
+                    family = "newsblur",
+                ),
+                ReaderAppearancePreset(
+                    "alternating",
+                    R.string.reader_style_mag_alternating,
+                    mapOf("sm_layout" to "alternating", "sm_image" to "alt", "sm_bar" to "rule"),
+                    family = "newsblur",
+                ),
+                ReaderAppearancePreset(
+                    "showcase",
+                    R.string.reader_style_mag_showcase,
+                    mapOf("sm_layout" to "showcase", "sm_width" to "narrow", "sm_image" to "top", "sm_bar" to "none", "sm_size" to "l"),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "quiet",
+                    R.string.reader_style_mag_quiet,
+                    mapOf(
+                        "sm_layout" to "quiet", "sm_width" to "narrow", "sm_bar" to "none", "sm_title" to "medium",
+                        "sm_pcolor" to "light", "sm_mcolor" to "lighter", "sm_dot" to "off", "sm_tag" to "off", "sm_read" to "weight",
+                    ),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "digest",
+                    R.string.reader_style_mag_digest,
+                    mapOf("sm_layout" to "digest", "sm_bar" to "none"),
+                    family = "plain",
+                ),
+                ReaderAppearancePreset(
+                    "broadsheet",
+                    R.string.reader_style_mag_broadsheet,
+                    mapOf("sm_layout" to "broadsheet", "sm_width" to "wide", "sm_image" to "top", "sm_bar" to "none", "sm_size" to "l"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "review",
+                    R.string.reader_style_mag_review,
+                    mapOf("sm_layout" to "review", "sm_width" to "narrow", "sm_image" to "top", "sm_bar" to "none", "sm_title" to "regular", "sm_size" to "l", "sm_dot" to "off"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "sunday",
+                    R.string.reader_style_mag_sunday,
+                    mapOf("sm_layout" to "sunday", "sm_width" to "wide", "sm_image" to "alt", "sm_bar" to "rule", "sm_size" to "l", "sm_tag" to "off"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "index",
+                    R.string.reader_style_mag_index,
+                    mapOf("sm_layout" to "index", "sm_bar" to "none"),
+                    family = "print",
+                ),
+                ReaderAppearancePreset(
+                    "masthead",
+                    R.string.reader_style_mag_masthead,
+                    mapOf("sm_layout" to "masthead", "sm_bar" to "rule", "sm_size" to "l"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "tinted",
+                    R.string.reader_style_mag_tinted,
+                    mapOf("sm_layout" to "tinted", "sm_width" to "wide", "sm_bar" to "none", "sm_tag" to "off"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "pullcard",
+                    R.string.reader_style_mag_pullcard,
+                    mapOf("sm_layout" to "pullcard", "sm_bar" to "spine", "sm_tag" to "off"),
+                    family = "color",
+                ),
+                ReaderAppearancePreset(
+                    "cover",
+                    R.string.reader_style_mag_cover,
+                    mapOf("sm_layout" to "cover", "sm_width" to "wide", "sm_image" to "top", "sm_bar" to "none", "sm_size" to "l", "sm_preview" to "medium"),
+                    family = "picture",
+                ),
+                ReaderAppearancePreset(
+                    "mosaic",
+                    R.string.reader_style_mag_mosaic,
+                    mapOf("sm_layout" to "mosaic", "sm_width" to "wide", "sm_image" to "top", "sm_bar" to "none", "sm_preview" to "medium"),
+                    family = "picture",
+                ),
+                ReaderAppearancePreset(
+                    "overlap",
+                    R.string.reader_style_mag_overlap,
+                    mapOf("sm_layout" to "overlap", "sm_width" to "narrow", "sm_image" to "top", "sm_bar" to "none", "sm_size" to "l"),
+                    family = "picture",
+                ),
+            )
+
+        private fun sizeAndColorControls(
+            size: String,
+            color: String,
+        ) = listOf(
+            ReaderAppearanceSetting(size, R.string.reader_style_size, titleSizeOptions),
+            ReaderAppearanceSetting(color, R.string.reader_style_color, colorOptions),
+        )
+
         fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
             when (area) {
                 ReaderAppearanceArea.FEEDS ->
@@ -1026,6 +1339,160 @@ class ReaderAppearance(
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_text,
                             listOf(ReaderAppearanceSetting(TITLE_SIZE, R.string.reader_style_size, sizeOptions)),
+                        ),
+                    )
+                ReaderAppearanceArea.GRID ->
+                    listOf(
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_grid,
+                            listOf(
+                                ReaderAppearanceSetting("sg_card", R.string.reader_style_layout, gridCardOptions),
+                                ReaderAppearanceSetting(
+                                    "sg_cols",
+                                    R.string.reader_style_columns,
+                                    listOf(
+                                        option("auto", R.string.auto),
+                                        ReaderAppearanceOption("1", label = "1"),
+                                        ReaderAppearanceOption("2", label = "2"),
+                                        ReaderAppearanceOption("3", label = "3"),
+                                        ReaderAppearanceOption("4", label = "4"),
+                                    ),
+                                ),
+                                ReaderAppearanceSetting(
+                                    "sg_height",
+                                    R.string.reader_style_card_height,
+                                    listOf(
+                                        option("auto", R.string.auto),
+                                        option("short", R.string.reader_style_short),
+                                        option("medium", R.string.reader_style_medium),
+                                        option("tall", R.string.reader_style_tall),
+                                    ),
+                                ),
+                                ReaderAppearanceSetting("sg_spacing", R.string.reader_style_spacing, spacingOptions),
+                            ),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_title,
+                            textControls("sg_size", "sg_color", "sg_title"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_byline,
+                            listOf(
+                                toggle("sg_site", R.string.reader_style_site),
+                                toggle("sg_author", R.string.reader_style_author),
+                                toggle("sg_time", R.string.reader_style_time),
+                                toggle("sg_dot", R.string.reader_style_unread_mark),
+                                toggle("sg_tag", R.string.reader_style_tag),
+                            ) + sizeAndColorControls("sg_msize", "sg_mcolor"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_preview,
+                            listOf(
+                                ReaderAppearanceSetting("sg_preview", R.string.reader_style_length, cardPreviewOptions),
+                            ) + sizeAndColorControls("sg_psize", "sg_pcolor"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_image,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    "sg_aspect",
+                                    R.string.reader_style_aspect,
+                                    listOf(
+                                        option("none", R.string.reader_style_none),
+                                        ReaderAppearanceOption("16x9", label = "16:9"),
+                                        ReaderAppearanceOption("16x10", label = "16:10"),
+                                        ReaderAppearanceOption("4x3", label = "4:3"),
+                                        option("square", R.string.reader_style_square),
+                                    ),
+                                ),
+                            ),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_card,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    "sg_bar",
+                                    R.string.reader_style_site_color,
+                                    listOf(
+                                        option("inset", R.string.reader_style_inset),
+                                        option("rail", R.string.reader_style_rail),
+                                        option("spine", R.string.reader_style_header_spine),
+                                        option("none", R.string.reader_style_none),
+                                    ),
+                                ),
+                                ReaderAppearanceSetting("sg_read", R.string.reader_style_read_stories, readOptions),
+                            ),
+                        ),
+                    )
+                ReaderAppearanceArea.MAGAZINE ->
+                    listOf(
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_magazine,
+                            listOf(
+                                ReaderAppearanceSetting("sm_layout", R.string.reader_style_layout, magazineLayoutOptions),
+                                ReaderAppearanceSetting(
+                                    "sm_width",
+                                    R.string.reader_style_column_width,
+                                    listOf(
+                                        option("narrow", R.string.reader_style_narrow),
+                                        option("standard", R.string.reader_style_preset_standard),
+                                        option("wide", R.string.reader_style_wide),
+                                    ),
+                                ),
+                                ReaderAppearanceSetting("sm_spacing", R.string.reader_style_spacing, spacingOptions),
+                            ),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_title,
+                            textControls("sm_size", "sm_color", "sm_title"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_byline,
+                            listOf(
+                                toggle("sm_site", R.string.reader_style_site),
+                                toggle("sm_author", R.string.reader_style_author),
+                                toggle("sm_time", R.string.reader_style_time),
+                                toggle("sm_dot", R.string.reader_style_unread_mark),
+                                toggle("sm_tag", R.string.reader_style_tag),
+                            ) + sizeAndColorControls("sm_msize", "sm_mcolor"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_preview,
+                            listOf(
+                                ReaderAppearanceSetting("sm_preview", R.string.reader_style_length, cardPreviewOptions),
+                            ) + sizeAndColorControls("sm_psize", "sm_pcolor"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_image,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    "sm_image",
+                                    R.string.reader_style_placement,
+                                    listOf(
+                                        option("none", R.string.reader_style_none),
+                                        option("top", R.string.reader_style_top),
+                                        option("left", R.string.reader_style_left),
+                                        option("right", R.string.reader_style_right),
+                                        option("alt", R.string.reader_style_alternating),
+                                    ),
+                                ),
+                            ),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_card,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    "sm_bar",
+                                    R.string.reader_style_site_color,
+                                    listOf(
+                                        option("inset", R.string.reader_style_inset),
+                                        option("rule", R.string.reader_style_rule),
+                                        option("spine", R.string.reader_style_header_spine),
+                                        option("none", R.string.reader_style_none),
+                                    ),
+                                ),
+                                ReaderAppearanceSetting("sm_read", R.string.reader_style_read_stories, readOptions),
+                            ),
                         ),
                     )
                 ReaderAppearanceArea.DETAIL ->

@@ -6,7 +6,10 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.FeedListLayout
 import com.newsblur.util.SpacingStyle
+import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.util.StoryHeaderLayout
+import com.newsblur.util.StoryListStyle
+import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryRowLayout
 import io.mockk.every
 import io.mockk.mockk
@@ -304,5 +307,63 @@ class Test_ReaderAppearance {
             ReaderAppearance.removeListener(listener)
         }
         assertEquals(listOf("sd_lede", null), heard)
+    }
+
+    @Test
+    fun test_every_grid_card_and_magazine_layout_choice_is_drawable() {
+        val gridCards = ReaderAppearance.groups(ReaderAppearanceArea.GRID).flatMap { it.settings }.first { it.key == "sg_card" }
+        gridCards.options.forEach { assertEquals(it.value, StoryGridCardLayout.of(it.value).value) }
+        assertEquals(16, gridCards.options.size)
+        assertEquals(StoryGridCardLayout.entries.size, gridCards.options.size)
+
+        val magLayouts = ReaderAppearance.groups(ReaderAppearanceArea.MAGAZINE).flatMap { it.settings }.first { it.key == "sm_layout" }
+        magLayouts.options.forEach { assertEquals(it.value, StoryMagazineLayout.of(it.value).value) }
+        assertEquals(16, magLayouts.options.size)
+        assertEquals(StoryMagazineLayout.entries.size, magLayouts.options.size)
+
+        values["sg_card"] = "unknown_future_card"
+        values["sm_layout"] = "unknown_future_spread"
+        assertEquals(StoryGridCardLayout.STANDARD, StoryGridCardLayout.of(appearance.value("sg_card")))
+        assertEquals(StoryMagazineLayout.STANDARD, StoryMagazineLayout.of(appearance.value("sm_layout")))
+    }
+
+    @Test
+    fun test_grid_presets_preserve_columns_and_card_height() {
+        appearance.set("sg_cols", "3")
+        appearance.set("sg_height", "tall")
+
+        ReaderAppearance.presets(ReaderAppearanceArea.GRID).forEach { preset ->
+            appearance.applyPreset(preset.name, ReaderAppearanceArea.GRID)
+            assertEquals("sg_cols must survive ${preset.name}", "3", appearance.value("sg_cols"))
+            assertEquals("sg_height must survive ${preset.name}", "tall", appearance.value("sg_height"))
+            assertEquals(preset.name, appearance.currentPreset(ReaderAppearanceArea.GRID)?.name)
+        }
+    }
+
+    @Test
+    fun test_list_magazine_and_grid_presets_stay_independent() {
+        appearance.applyPreset("headline", ReaderAppearanceArea.TITLES)
+        appearance.applyPreset("broadsheet", ReaderAppearanceArea.MAGAZINE)
+        appearance.applyPreset("glass", ReaderAppearanceArea.GRID)
+
+        appearance.set("sg_aspect", "square")
+
+        assertNull(appearance.currentPreset(ReaderAppearanceArea.GRID))
+        assertEquals("headline", appearance.currentPreset(ReaderAppearanceArea.TITLES)?.name)
+        assertEquals("broadsheet", appearance.currentPreset(ReaderAppearanceArea.MAGAZINE)?.name)
+    }
+
+    @Test
+    fun test_top_tabs_stay_three_and_map_every_story_list_style() {
+        assertEquals(
+            listOf(ReaderAppearanceArea.FEEDS, ReaderAppearanceArea.TITLES, ReaderAppearanceArea.DETAIL),
+            ReaderAppearanceArea.topTabs,
+        )
+        assertEquals(ReaderAppearanceArea.TITLES, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.LIST))
+        assertEquals(ReaderAppearanceArea.MAGAZINE, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.MAGAZINE))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_C))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_M))
+        assertEquals(ReaderAppearanceArea.GRID, ReaderAppearanceArea.forStoryListStyle(StoryListStyle.GRID_F))
     }
 }

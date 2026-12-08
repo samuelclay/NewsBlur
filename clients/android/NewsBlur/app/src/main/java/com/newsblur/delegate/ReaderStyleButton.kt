@@ -9,6 +9,7 @@ import androidx.fragment.app.FragmentActivity
 import com.newsblur.fragment.ReaderStyleSheet
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
+import java.util.function.Supplier
 
 /**
  * ReaderStyleButton.kt: the toolbar button that opens the Style screen (ReaderStyleSheet.kt) on the area its
@@ -22,11 +23,20 @@ object ReaderStyleButton {
         activity: FragmentActivity,
         area: ReaderAppearanceArea,
     ) {
+        bind(button, activity, Supplier { area })
+    }
+
+    @JvmStatic
+    fun bind(
+        button: View,
+        activity: FragmentActivity,
+        areaSupplier: Supplier<ReaderAppearanceArea>,
+    ) {
         button.visibility = View.VISIBLE
         TooltipCompat.setTooltipText(button, button.contentDescription)
-        button.setOnClickListener { ReaderStyleSheet.show(activity.supportFragmentManager, area) }
+        button.setOnClickListener { ReaderStyleSheet.show(activity.supportFragmentManager, areaSupplier.get()) }
         // TalkBack reads the preset in use after the button's name. It is asked for each time, so a preset
-        // chosen on the Style screen is never stale here.
+        // chosen on the Style screen or a switched List/Magazine/Grid mode is never stale here.
         ViewCompat.setAccessibilityDelegate(
             button,
             object : AccessibilityDelegateCompat() {
@@ -35,7 +45,7 @@ object ReaderStyleButton {
                     info: AccessibilityNodeInfoCompat,
                 ) {
                     super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.stateDescription = ReaderAppearance(host.context).currentPresetTitle(host.context, area)
+                    info.stateDescription = ReaderAppearance(host.context).currentPresetTitle(host.context, areaSupplier.get())
                 }
             },
         )

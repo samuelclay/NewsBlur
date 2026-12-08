@@ -147,10 +147,10 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_read_filter_unread_only).isChecked = true
         }
 
-        when (prefsRepo.getStoryListStyle(fs)) {
-            StoryListStyle.GRID_F -> menu.findItem(R.id.menu_list_style_grid_f).isChecked = true
-            StoryListStyle.GRID_M -> menu.findItem(R.id.menu_list_style_grid_m).isChecked = true
-            StoryListStyle.GRID_C -> menu.findItem(R.id.menu_list_style_grid_c).isChecked = true
+        val listStyle = prefsRepo.getStoryListStyle(fs)
+        when {
+            listStyle.isMagazine() -> menu.findItem(R.id.menu_list_style_magazine).isChecked = true
+            listStyle.isGrid() -> menu.findItem(R.id.menu_list_style_grid).isChecked = true
             else -> menu.findItem(R.id.menu_list_style_list).isChecked = true
         }
 
@@ -276,17 +276,14 @@ open class ItemListContextMenuDelegateImpl(
         } else if (item.itemId == R.id.menu_spacing_compact) {
             updateSpacingStyle(fragment, SpacingStyle.COMPACT)
         } else if (item.itemId == R.id.menu_list_style_list) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.LIST)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_f) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_F)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_m) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_M)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_c) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_C)
-            fragment.updateListStyle()
+            activity.applyStoryListStyle(StoryListStyle.LIST)
+            return true
+        } else if (item.itemId == R.id.menu_list_style_magazine) {
+            activity.applyStoryListStyle(StoryListStyle.MAGAZINE)
+            return true
+        } else if (item.itemId == R.id.menu_list_style_grid) {
+            activity.applyStoryListStyle(StoryListStyle.GRID)
+            return true
         } else if (item.itemId == R.id.menu_save_search) {
             saveSearchFeedId?.let {
                 val query: String = searchInputView.text.toString()

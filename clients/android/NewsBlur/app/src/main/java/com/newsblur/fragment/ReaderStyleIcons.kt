@@ -21,6 +21,8 @@ object ReaderStyleIcons {
         when (area) {
             ReaderAppearanceArea.FEEDS -> R.drawable.ic_reader_style_list
             ReaderAppearanceArea.TITLES -> R.drawable.ic_reader_style_list_stacked
+            ReaderAppearanceArea.MAGAZINE -> R.drawable.ic_magazine
+            ReaderAppearanceArea.GRID -> R.drawable.ic_discover_view_grid
             ReaderAppearanceArea.DETAIL -> R.drawable.ic_reader_style_lede
         }
 
@@ -70,6 +72,23 @@ object ReaderStyleIcons {
             "st_bar" to R.drawable.ic_reader_style_bar,
             "st_read" to R.drawable.ic_reader_style_read,
             ReaderAppearance.TITLE_SPACING to R.drawable.ic_reader_style_density_comfortable,
+            "sg_card" to R.drawable.ic_discover_view_grid,
+            "sg_cols" to R.drawable.ic_discover_view_grid,
+            "sg_height" to R.drawable.ic_reader_style_image_tall,
+            "sg_aspect" to R.drawable.ic_reader_style_image,
+            "sg_preview" to R.drawable.ic_reader_style_preview,
+            "sg_bar" to R.drawable.ic_reader_style_bar,
+            "sg_title" to R.drawable.ic_reader_style_weight,
+            "sg_read" to R.drawable.ic_reader_style_read,
+            "sg_spacing" to R.drawable.ic_reader_style_density_comfortable,
+            "sm_layout" to R.drawable.ic_magazine,
+            "sm_width" to R.drawable.ic_reader_style_image_wide,
+            "sm_image" to R.drawable.ic_reader_style_image,
+            "sm_preview" to R.drawable.ic_reader_style_preview,
+            "sm_bar" to R.drawable.ic_reader_style_bar,
+            "sm_title" to R.drawable.ic_reader_style_weight,
+            "sm_read" to R.drawable.ic_reader_style_read,
+            "sm_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sd_header" to R.drawable.ic_reader_style_title,
             "sd_meta" to R.drawable.ic_reader_style_byline,
             "sd_tags" to R.drawable.ic_reader_style_tags,
@@ -95,6 +114,64 @@ object ReaderStyleIcons {
                 ),
             ReaderAppearance.FEED_SPACING to SPACING,
             ReaderAppearance.TITLE_SPACING to SPACING,
+            "sg_spacing" to SPACING,
+            "sm_spacing" to SPACING,
+            "sg_preview" to
+                mapOf(
+                    "title" to R.drawable.ic_reader_style_lines_0,
+                    "small" to R.drawable.ic_reader_style_lines_1,
+                    "medium" to R.drawable.ic_reader_style_lines_2,
+                    "large" to R.drawable.ic_reader_style_lines_3,
+                ),
+            "sm_preview" to
+                mapOf(
+                    "title" to R.drawable.ic_reader_style_lines_0,
+                    "small" to R.drawable.ic_reader_style_lines_1,
+                    "medium" to R.drawable.ic_reader_style_lines_2,
+                    "large" to R.drawable.ic_reader_style_lines_3,
+                ),
+            "sg_bar" to
+                mapOf(
+                    "inset" to R.drawable.ic_reader_style_bar_inset,
+                    "rail" to R.drawable.ic_reader_style_place_above,
+                    "spine" to R.drawable.ic_reader_style_bar_bar,
+                    "none" to R.drawable.ic_reader_style_bar_none,
+                ),
+            "sm_bar" to
+                mapOf(
+                    "inset" to R.drawable.ic_reader_style_bar_inset,
+                    "rule" to R.drawable.ic_reader_style_place_above,
+                    "spine" to R.drawable.ic_reader_style_bar_bar,
+                    "none" to R.drawable.ic_reader_style_bar_none,
+                ),
+            "sg_read" to
+                mapOf(
+                    "fade" to R.drawable.ic_reader_style_read_fade,
+                    "soft" to R.drawable.ic_reader_style_read_soft,
+                    "dim" to R.drawable.ic_reader_style_read_dim,
+                    "ghost" to R.drawable.ic_reader_style_read_ghost,
+                    "weight" to R.drawable.ic_reader_style_read_weight,
+                ),
+            "sm_read" to
+                mapOf(
+                    "fade" to R.drawable.ic_reader_style_read_fade,
+                    "soft" to R.drawable.ic_reader_style_read_soft,
+                    "dim" to R.drawable.ic_reader_style_read_dim,
+                    "ghost" to R.drawable.ic_reader_style_read_ghost,
+                    "weight" to R.drawable.ic_reader_style_read_weight,
+                ),
+            "sg_aspect" to
+                mapOf(
+                    "none" to R.drawable.ic_reader_style_image_none,
+                    "square" to R.drawable.ic_reader_style_image_square,
+                ),
+            "sm_image" to
+                mapOf(
+                    "none" to R.drawable.ic_reader_style_image_none,
+                    "top" to R.drawable.ic_reader_style_place_above,
+                    "left" to R.drawable.ic_reader_style_image_large_left,
+                    "right" to R.drawable.ic_reader_style_image_large_right,
+                ),
             "st_place" to
                 mapOf(
                     "below" to R.drawable.ic_reader_style_place_below,
@@ -146,6 +223,16 @@ object ReaderStyleIcons {
             "st_author" to R.drawable.ic_reader_style_author,
             "st_time" to R.drawable.ic_reader_style_clock,
             "st_dot" to R.drawable.ic_reader_style_dot,
+            "sg_site" to R.drawable.ic_reader_style_favicon,
+            "sg_author" to R.drawable.ic_reader_style_author,
+            "sg_time" to R.drawable.ic_reader_style_clock,
+            "sg_dot" to R.drawable.ic_reader_style_dot,
+            "sg_tag" to R.drawable.ic_reader_style_tags,
+            "sm_site" to R.drawable.ic_reader_style_favicon,
+            "sm_author" to R.drawable.ic_reader_style_author,
+            "sm_time" to R.drawable.ic_reader_style_clock,
+            "sm_dot" to R.drawable.ic_reader_style_dot,
+            "sm_tag" to R.drawable.ic_reader_style_tags,
             "sd_lede" to R.drawable.ic_reader_style_lede,
             "sd_date" to R.drawable.ic_reader_style_clock,
             "sd_author" to R.drawable.ic_reader_style_author,

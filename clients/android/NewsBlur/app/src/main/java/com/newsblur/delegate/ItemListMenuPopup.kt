@@ -23,7 +23,6 @@ import com.newsblur.fragment.ReaderStyleSheet
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.PopupMenuTextScaler
 import com.newsblur.util.ReaderAppearance
-import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
 import kotlin.math.max
 import kotlin.math.min
@@ -90,6 +89,8 @@ class ItemListMenuPopup(
         return popupWindow
     }
 
+    private var styleTitleView: android.widget.TextView? = null
+
     private fun bindMenu(
         binding: PopupItemlistMenuBinding,
         menu: Menu,
@@ -99,28 +100,34 @@ class ItemListMenuPopup(
         accessoryColor: Int,
         anchor: View,
     ) {
-        // ItemListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story titles' choices and names the preset in use.
+        // ItemListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the active List / Magazine / Grid mode and names its preset.
         // Preview length, image placement, text size and spacing are chosen there and are not repeated in this menu.
         binding.containerActions.removeAllViews()
         val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(activity), binding.containerActions, false)
-        styleBinding.textMenuTitle.text =
-            activity.getString(
-                R.string.reader_style_menu_row,
-                ReaderAppearance(activity).currentPresetTitle(activity, ReaderAppearanceArea.TITLES),
-            )
+        styleTitleView = styleBinding.textMenuTitle
+        updateStyleRowTitle()
         styleBinding.textMenuTitle.setTextColor(textColor)
         styleBinding.iconMenu.setImageResource(R.drawable.ic_reader_style)
         styleBinding.iconMenu.setColorFilter(accessoryColor)
         styleBinding.iconAccessory.visibility = View.GONE
         styleBinding.root.setOnClickListener {
             popupWindow.dismiss()
-            ReaderStyleSheet.show(activity.supportFragmentManager, ReaderAppearanceArea.TITLES)
+            ReaderStyleSheet.show(activity.supportFragmentManager, activity.activeStoryTitlesArea())
         }
         binding.containerActions.addView(styleBinding.root)
         binding.containerActions.visibility = View.VISIBLE
         binding.dividerActions.visibility = View.VISIBLE
         hideSections(binding, isVisible = true)
         configureSections(binding, menu, popupWindow, anchor)
+    }
+
+    private fun updateStyleRowTitle() {
+        val activeArea = activity.activeStoryTitlesArea()
+        styleTitleView?.text =
+            activity.getString(
+                R.string.reader_style_menu_row,
+                ReaderAppearance(activity).currentPresetTitle(activity, activeArea),
+            )
     }
 
     private fun configureSections(
@@ -156,9 +163,8 @@ class ItemListMenuPopup(
             if (!isChecked) return@addOnButtonCheckedListener
             when (checkedId) {
                 binding.btnListStyleList.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_list)
-                binding.btnListStyleGridC.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_grid_c)
-                binding.btnListStyleGridM.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_grid_m)
-                binding.btnListStyleGridF.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_grid_f)
+                binding.btnListStyleMagazine.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_magazine)
+                binding.btnListStyleGrid.id -> handleSelection(binding, popupWindow, R.id.menu_list_style_grid)
             }
         }
 
@@ -182,6 +188,7 @@ class ItemListMenuPopup(
             popupWindow.dismiss()
         } else {
             applySelections(binding, controller.buildMenuModel())
+            updateStyleRowTitle()
             PopupMenuTextScaler.apply(binding.root, activity.prefsRepo.getListTextSize())
         }
     }
@@ -198,9 +205,8 @@ class ItemListMenuPopup(
 
 
         if (menu.findItem(R.id.menu_list_style_list)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleList.id)
-        if (menu.findItem(R.id.menu_list_style_grid_c)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridC.id)
-        if (menu.findItem(R.id.menu_list_style_grid_m)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridM.id)
-        if (menu.findItem(R.id.menu_list_style_grid_f)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridF.id)
+        if (menu.findItem(R.id.menu_list_style_magazine)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleMagazine.id)
+        if (menu.findItem(R.id.menu_list_style_grid)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGrid.id)
 
 
     }
@@ -212,7 +218,7 @@ class ItemListMenuPopup(
         listOf(
             binding.groupOrder to listOf(binding.btnOrderNewest, binding.btnOrderOldest),
             binding.groupReadFilter to listOf(binding.btnReadFilterAll, binding.btnReadFilterUnread),
-            binding.groupListStyle to listOf(binding.btnListStyleList, binding.btnListStyleGridC, binding.btnListStyleGridM, binding.btnListStyleGridF),
+            binding.groupListStyle to listOf(binding.btnListStyleList, binding.btnListStyleMagazine, binding.btnListStyleGrid),
         ).forEach { (group, buttons) ->
             styleToggleGroup(group, buttons, palette)
         }

@@ -77,12 +77,10 @@
             <group android:checkableBehavior="single">
                 <item android:id="@+id/menu_list_style_list"
                       android:title="@string/list_style_list" />
-                <item android:id="@+id/menu_list_style_grid_c"
-                      android:title="@string/list_style_grid_c" />
-                <item android:id="@+id/menu_list_style_grid_m"
-                      android:title="@string/list_style_grid_m" />
-                <item android:id="@+id/menu_list_style_grid_f"
-                      android:title="@string/list_style_grid_f" />
+                <item android:id="@+id/menu_list_style_magazine"
+                      android:title="@string/list_style_magazine" />
+                <item android:id="@+id/menu_list_style_grid"
+                      android:title="@string/list_style_grid" />
             </group>
         </menu>
     </item>

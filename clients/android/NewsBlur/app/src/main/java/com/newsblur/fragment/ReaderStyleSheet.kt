@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -66,6 +67,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
+import com.newsblur.activity.ItemsList
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.WindowLightCloseButton
@@ -79,6 +81,8 @@ import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearancePreset
 import com.newsblur.util.ReaderAppearanceSetting
+import com.newsblur.util.StoryGridCardLayout
+import com.newsblur.util.StoryListStyle
 import com.newsblur.widget.WidgetStoryRow
 import com.newsblur.widget.WidgetUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -155,16 +159,29 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     ): View {
         val colors = ReaderSheetPalette.colors(prefsRepo.getResolvedTheme(requireContext()))
         val appearance = ReaderAppearance(requireContext())
-        val startArea = ReaderAppearanceArea.entries[arguments?.getInt(ARG_AREA) ?: 0]
+        val startArea =
+            ReaderAppearanceArea.entries.getOrElse(arguments?.getInt(ARG_AREA) ?: 0) { ReaderAppearanceArea.TITLES }
+        val hostItemsList = activity as? ItemsList
+        val initialTitlesArea =
+            when {
+                startArea.isStoryTitlesMode -> startArea
+                hostItemsList != null -> hostItemsList.activeStoryTitlesArea()
+                else -> ReaderAppearanceArea.TITLES
+            }
         return ComposeView(requireContext()).apply {
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 NewsBlurTheme(variant = prefsRepo.getSelectedTheme().toVariant(), dynamic = false) {
                     ReaderStyleScreen(
-                        appearance,
-                        startArea,
-                        colors,
+                        appearance = appearance,
+                        startArea = startArea,
+                        initialTitlesArea = initialTitlesArea,
+                        colors = colors,
+                        onSelectStoryView = { chosenStyle ->
+                            // ReaderStyleSheet.kt updates the live feed/folder behind the half-height sheet when hosted by ItemsList.
+                            (activity as? ItemsList)?.applyStoryListStyle(chosenStyle)
+                        },
                         isStoryChoiceOn = listenPreferences::isStoryChoiceOn,
                         onStoryChoice = { prefKey, on ->
                             listenPreferences.setStoryChoice(prefKey, on)
@@ -234,12 +251,16 @@ private fun styleRows(settings: List<ReaderAppearanceSetting>): List<StyleRow> {
 private fun ReaderStyleScreen(
     appearance: ReaderAppearance,
     startArea: ReaderAppearanceArea,
+    initialTitlesArea: ReaderAppearanceArea,
     colors: ReaderSheetPalette.Colors,
+    onSelectStoryView: (StoryListStyle) -> Unit,
     isStoryChoiceOn: (String) -> Boolean,
     onStoryChoice: (String, Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
     var area by remember { mutableStateOf(startArea) }
+    var lastTitlesArea by remember { mutableStateOf(initialTitlesArea) }
+    val showWideGridCols = StoryGridCardLayout.showsWideColumnChoices(LocalConfiguration.current.screenWidthDp)
     // Reading the revision redraws every pill after a choice or preset changes.
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
@@ -285,15 +306,39 @@ private fun ReaderStyleScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                val onTabSelect: (ReaderAppearanceArea) -> Unit = { tab ->
+                    area = if (tab == ReaderAppearanceArea.TITLES) lastTitlesArea else tab
+                }
                 if (isWide) {
-                    AreaTabs(area, colors) { area = it }
+                    AreaTabs(area, colors, onTabSelect)
                 } else {
-                    Box(Modifier.weight(1f)) { AreaTabs(area, colors) { area = it } }
+                    Box(Modifier.weight(1f)) { AreaTabs(area, colors, onTabSelect) }
                 }
                 Spacer(Modifier.width(4.dp))
                 WindowLightCloseButton(
                     colors = colors,
                     onClick = onDone,
+                )
+            }
+
+            // ReaderStyleSheet.kt keeps the per-feed/folder View switcher sticky above Presets inside Story titles.
+            if (area.isStoryTitlesMode) {
+                StoryViewModeBar(
+                    activeArea = area,
+                    labelWidth = if (isWide) labelWidth else null,
+                    colors = colors,
+                    onSelect = { nextArea ->
+                        area = nextArea
+                        lastTitlesArea = nextArea
+                        onSelectStoryView(nextArea.toStoryListStyle())
+                    },
+                )
+                Box(
+                    Modifier
+                        .padding(horizontal = SIDE_PADDING)
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.rule),
                 )
             }
 
@@ -343,7 +388,15 @@ private fun ReaderStyleScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                         styleRows(group.settings).forEach { row ->
                             when (row) {
-                                is StyleRow.Choices -> ChoicesRow(appearance, row.setting, revision, labelWidth, colors)
+                                is StyleRow.Choices -> {
+                                    val filteredSetting =
+                                        if (row.setting.key == "sg_cols" && !showWideGridCols) {
+                                            row.setting.copy(options = row.setting.options.filter { it.value in NARROW_GRID_COL_VALUES })
+                                        } else {
+                                            row.setting
+                                        }
+                                    ChoicesRow(appearance, filteredSetting, revision, labelWidth, colors)
+                                }
                                 is StyleRow.Toggles -> TogglesRow(appearance, row.settings, revision, labelWidth, colors)
                                 is StyleRow.Switches ->
                                     SwitchesRow(row.setting, revision, labelWidth, colors, isStoryChoiceOn, onStoryChoice)
@@ -414,8 +467,8 @@ private fun AreaTabs(
     onSelect: (ReaderAppearanceArea) -> Unit,
 ) {
     Row(modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(colors.chip).horizontalScroll(rememberScrollState()).padding(2.dp)) {
-        ReaderAppearanceArea.entries.forEach { tab ->
-            val isSelected = tab == area
+        ReaderAppearanceArea.topTabs.forEach { tab ->
+            val isSelected = tab == area || (tab == ReaderAppearanceArea.TITLES && area.isStoryTitlesMode)
             val ink = if (isSelected) colors.textPrimary else colors.textSecondary
             Row(
                 modifier =
@@ -449,6 +502,89 @@ private fun AreaTabs(
         }
     }
 }
+
+/**
+ * ReaderStyleSheet.kt: sticky per-feed/folder View switcher pinned above Presets whenever the
+ * Story titles tab is active. Switches the live view behind the sheet and swaps between independent
+ * List (st_*), Magazine (sm_*), and Grid (sg_*) presets.
+ */
+@Composable
+private fun StoryViewModeBar(
+    activeArea: ReaderAppearanceArea,
+    labelWidth: Dp?,
+    colors: ReaderSheetPalette.Colors,
+    onSelect: (ReaderAppearanceArea) -> Unit,
+) {
+    val modes =
+        listOf(
+            Triple(ReaderAppearanceArea.TITLES, R.string.list_style_list, R.drawable.ic_reader_style_list_stacked),
+            Triple(ReaderAppearanceArea.MAGAZINE, R.string.list_style_magazine, R.drawable.ic_magazine),
+            Triple(ReaderAppearanceArea.GRID, R.string.list_style_grid, R.drawable.ic_discover_view_grid),
+        )
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SIDE_PADDING, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val labelModifier =
+            if (labelWidth != null) {
+                Modifier.width(labelWidth).padding(end = 6.dp)
+            } else {
+                Modifier.padding(end = 10.dp)
+            }
+        Box(modifier = labelModifier) {
+            RowLabel(ReaderStyleIcons.area(activeArea), stringResource(R.string.reader_style_view), colors)
+        }
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(colors.chip)
+                    .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            modes.forEach { (modeArea, labelRes, iconRes) ->
+                val isSelected = activeArea == modeArea
+                val ink = if (isSelected) colors.textPrimary else colors.textSecondary
+                Row(
+                    modifier =
+                        Modifier
+                            .weight(if (modeArea == ReaderAppearanceArea.MAGAZINE) 1.28f else 0.86f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (isSelected) colors.cardBackground else Color.Transparent)
+                            .clickable(role = Role.RadioButton) { onSelect(modeArea) }
+                            .semantics { selected = isSelected }
+                            .testTag("appearance-view-${modeArea.toStoryListStyle().parameterValue}")
+                            .height(30.dp)
+                            .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(12.5.dp),
+                    )
+                    Text(
+                        text = stringResource(labelRes),
+                        color = ink,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 3.5.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val NARROW_GRID_COL_VALUES = setOf("auto", "1", "2")
 
 /**
  * One row of the screen: the label column at a fixed width, then the pills beside it on the same line. Pills
