@@ -34,7 +34,8 @@ class Notifications(View):
 
         # -- Unique users: active (last seen within 90 days) vs stale --
         feed_user_ids = set(feed_coll.distinct("user_id", {"user_id": {"$not": {"$lt": 0}}}))
-        classifier_user_ids = set(classifier_coll.distinct("user_id"))
+        # newsblur_notifications.py: and a team's marker among the classifier notifications (apps/team/bells.py).
+        classifier_user_ids = set(classifier_coll.distinct("user_id", {"user_id": {"$not": {"$lt": 0}}}))
         all_user_ids = feed_user_ids | classifier_user_ids
 
         stale_cutoff = datetime.datetime.now() - datetime.timedelta(days=90)

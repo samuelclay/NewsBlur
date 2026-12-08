@@ -1,0 +1,833 @@
+{
+ "archive": {
+  "far": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:far-archive",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:far-archive",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-archive:<oid>:feed:far-archive",
+     "feed:far-archive:1c2467",
+     "feed:far-archive:9d68cf",
+     "forget:feed:far-archive:1c2467",
+     "forget:feed:far-archive:9d68cf"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-archive:<oid>:feed:far-archive",
+     "feed:far-archive:1c2467",
+     "feed:far-archive:9d68cf"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:far-archive:9d68cf:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:far-archive:9d68cf:ios",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:far-archive:9d68cf:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:far-archive:9d68cf:ios",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-archive\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:far-archive:9d68cf\", \"feed:far-archive:1c2467\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:far-archive\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:solo-archive\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"notification_tokens\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"apns\", \"push_token\": {\"$in\": [\"iphone-solo-archive\"]}, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "solo-archive": [
+     "browser: notification:994021004:9d68cf,Storm watch",
+     "iphone: Storm watch"
+    ]
+   }
+  ],
+  "lone": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:lone-archive AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>"
+   ],
+   [],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-archive\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]"
+   ],
+   {}
+  ],
+  "near": [
+   [
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:near-archive",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "SELECT \"django_site\".\"id\", \"django_site\".\"domain\", \"django_site\".\"name\" FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:near-archive",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-archive:<oid>:feed:near-archive",
+     "feed:near-archive:1e69f7",
+     "feed:near-archive:065f0c",
+     "forget:feed:near-archive:1e69f7",
+     "forget:feed:near-archive:065f0c"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-archive:<oid>:feed:near-archive",
+     "feed:near-archive:1e69f7",
+     "feed:near-archive:065f0c"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:near-archive:1e69f7:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:solo-archive",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:near-archive:1e69f7:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:android",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:solo-archive",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-archive:feed:near-archive:065f0c:android",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-archive\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-archive:065f0c\", \"feed:near-archive:1e69f7\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:near-archive\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:solo-archive\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"notification_android_tokens\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"fcm\", \"push_token\": {\"$in\": [\"android-solo-archive\"]}, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "solo-archive": [
+     "android: 994021003:065f0c",
+     "browser: notification:994021003:065f0c,Ferry delays",
+     "email: near-archive: Ferry delays",
+     "email: near-archive: Tide tables"
+    ]
+   }
+  ]
+ },
+ "pro": {
+  "far": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:far-pro",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_teammember\".\"active_month\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"team_team\".\"rate_agreement_id\", \"team_team\".\"billed_since\", \"team_team\".\"rate_version\", \"team_team\".\"rate_notice_version\", \"team_team\".\"rate_notice_date\", \"team_team\".\"rate_change_month\", \"team_team\".\"rate_price_moved_date\", \"team_team\".\"notifications_version\", \"team_team\".\"notify_hourly_limit\", \"team_team\".\"notify_fetch_limit\", \"team_team\".\"channel_hourly_limit\", \"team_team\".\"channel_fetch_limit\", \"team_team\".\"source_hourly_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:far-pro",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-pro:<oid>:feed:far-pro",
+     "feed:far-pro:19fd10",
+     "feed:far-pro:9e8316",
+     "forget:feed:far-pro:19fd10",
+     "forget:feed:far-pro:9e8316"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-pro:<oid>:feed:far-pro",
+     "feed:far-pro:19fd10",
+     "feed:far-pro:9e8316"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:far-pro:9e8316:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:far-pro:9e8316:ios",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:far-pro:9e8316:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:far-pro:9e8316:ios",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-pro\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:far-pro:9e8316\", \"feed:far-pro:19fd10\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:far-pro\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:solo-pro\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"notification_tokens\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"apns\", \"push_token\": {\"$in\": [\"iphone-solo-pro\"]}, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "solo-pro": [
+     "browser: notification:994021007:9e8316,Storm watch",
+     "iphone: Storm watch"
+    ]
+   }
+  ],
+  "lone": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:lone-pro AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>"
+   ],
+   [],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-pro\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]"
+   ],
+   {}
+  ],
+  "near": [
+   [
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:near-pro",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_teammember\".\"active_month\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"team_team\".\"rate_agreement_id\", \"team_team\".\"billed_since\", \"team_team\".\"rate_version\", \"team_team\".\"rate_notice_version\", \"team_team\".\"rate_notice_date\", \"team_team\".\"rate_change_month\", \"team_team\".\"rate_price_moved_date\", \"team_team\".\"notifications_version\", \"team_team\".\"notify_hourly_limit\", \"team_team\".\"notify_fetch_limit\", \"team_team\".\"channel_hourly_limit\", \"team_team\".\"channel_fetch_limit\", \"team_team\".\"source_hourly_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "SELECT \"django_site\".\"id\", \"django_site\".\"domain\", \"django_site\".\"name\" FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:near-pro",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-pro:<oid>:feed:near-pro",
+     "feed:near-pro:38f895",
+     "feed:near-pro:ad4131",
+     "forget:feed:near-pro:38f895",
+     "forget:feed:near-pro:ad4131"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:solo-pro:<oid>:feed:near-pro",
+     "feed:near-pro:38f895",
+     "feed:near-pro:ad4131"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:near-pro:38f895:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:solo-pro",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:solo-pro"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:near-pro:38f895:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:android",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:solo-pro",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:solo-pro"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:solo-pro:feed:near-pro:ad4131:android",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-pro\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-pro:ad4131\", \"feed:near-pro:38f895\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:near-pro\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:solo-pro\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"notification_android_tokens\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"fcm\", \"push_token\": {\"$in\": [\"android-solo-pro\"]}, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "solo-pro": [
+     "android: 994021006:ad4131",
+     "browser: notification:994021006:ad4131,Ferry delays",
+     "email: near-pro: Ferry delays",
+     "email: near-pro: Tide tables"
+    ]
+   }
+  ]
+ },
+ "teammate": {
+  "far": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-teammate AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-teammate LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:far-teammate",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:rosa ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-teammate AND \"reader_usersubscription\".\"user_id\" = user:rosa) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_teammember\".\"active_month\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"team_team\".\"rate_agreement_id\", \"team_team\".\"billed_since\", \"team_team\".\"rate_version\", \"team_team\".\"rate_notice_version\", \"team_team\".\"rate_notice_date\", \"team_team\".\"rate_change_month\", \"team_team\".\"rate_price_moved_date\", \"team_team\".\"notifications_version\", \"team_team\".\"notify_hourly_limit\", \"team_team\".\"notify_fetch_limit\", \"team_team\".\"channel_hourly_limit\", \"team_team\".\"channel_fetch_limit\", \"team_team\".\"source_hourly_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:rosa) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:owner LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-teammate AND \"reader_usersubscription\".\"user_id\" = user:rosa) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:rosa ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-teammate LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:far-teammate",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:rosa:<oid>:feed:far-teammate",
+     "feed:far-teammate:9dfe95",
+     "feed:far-teammate:3d2dfd",
+     "forget:feed:far-teammate:9dfe95",
+     "forget:feed:far-teammate:3d2dfd"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:rosa:<oid>:feed:far-teammate",
+     "feed:far-teammate:9dfe95",
+     "feed:far-teammate:3d2dfd"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:far-teammate:3d2dfd:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:far-teammate:3d2dfd:ios",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:far-teammate:3d2dfd:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:far-teammate:3d2dfd:ios",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-teammate\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:far-teammate\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:far-teammate:3d2dfd\", \"feed:far-teammate:9dfe95\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:far-teammate\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:rosa\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-teammate\", 0]}, \"user_id\": \"user:rosa\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:rosa\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:rosa\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:rosa\"}, \"find\": \"notification_tokens\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"apns\", \"push_token\": {\"$in\": [\"iphone-rosa\"]}, \"user_id\": \"user:rosa\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "rosa": [
+     "browser: notification:994021010:3d2dfd,Storm watch",
+     "iphone: Storm watch"
+    ]
+   }
+  ],
+  "lone": [
+   [
+    "SELECT (<n>) AS \"a\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:lone-teammate AND \"reader_usersubscription\".\"user_id\" IN (user:rosa, user:solo-archive, user:solo-pro)) LIMIT <n>"
+   ],
+   [],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-teammate\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:lone-teammate\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"distinct\", {\"distinct\": \"classifier_notifications\", \"key\": \"user_id\", \"query\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}}}]"
+   ],
+   {}
+  ],
+  "near": [
+   [
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-teammate LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"user_id\" FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:near-teammate",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\" FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:rosa ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-teammate AND \"reader_usersubscription\".\"user_id\" = user:rosa) LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_teammember\".\"active_month\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"team_team\".\"rate_agreement_id\", \"team_team\".\"billed_since\", \"team_team\".\"rate_version\", \"team_team\".\"rate_notice_version\", \"team_team\".\"rate_notice_date\", \"team_team\".\"rate_change_month\", \"team_team\".\"rate_price_moved_date\", \"team_team\".\"notifications_version\", \"team_team\".\"notify_hourly_limit\", \"team_team\".\"notify_fetch_limit\", \"team_team\".\"channel_hourly_limit\", \"team_team\".\"channel_fetch_limit\", \"team_team\".\"source_hourly_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:rosa) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:owner LIMIT <n>",
+    "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-teammate AND \"reader_usersubscription\".\"user_id\" = user:rosa) LIMIT <n>",
+    "SELECT \"reader_usersubscriptionfolders\".\"id\", \"reader_usersubscriptionfolders\".\"user_id\", \"reader_usersubscriptionfolders\".\"folders\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:rosa ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>",
+    "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:rosa LIMIT <n>",
+    "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-teammate LIMIT <n>",
+    "SELECT \"django_site\".\"id\", \"django_site\".\"domain\", \"django_site\".\"name\" FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:rosa LIMIT <n>"
+   ],
+   [
+    [
+     "db1",
+     "ZRANGE",
+     "zF:feed:near-teammate",
+     "-2",
+     "-1"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:rosa:<oid>:feed:near-teammate",
+     "feed:near-teammate:cadbad",
+     "feed:near-teammate:913ec8",
+     "forget:feed:near-teammate:cadbad",
+     "forget:feed:near-teammate:913ec8"
+    ],
+    [
+     "db0",
+     "HMGET",
+     "AIC:user:rosa:<oid>:feed:near-teammate",
+     "feed:near-teammate:cadbad",
+     "feed:near-teammate:913ec8"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:near-teammate:cadbad:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:rosa",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:rosa"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:near-teammate:cadbad:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:email",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:web",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db1",
+     "SET",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:android",
+     "sending",
+     "EX",
+     "900",
+     "NX"
+    ],
+    [
+     "db3",
+     "HINCRBY",
+     "emails_sent:<day>",
+     "user:rosa",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "emails_sent:<day>",
+     "86400"
+    ],
+    [
+     "db3",
+     "HGET",
+     "emails_sent:<day>",
+     "user:rosa"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:email",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:web",
+     "261000",
+     "1"
+    ],
+    [
+     "db1",
+     "SETEX",
+     "story_notified:user:rosa:feed:near-teammate:913ec8:android",
+     "261000",
+     "1"
+    ]
+   ],
+   [
+    "[\"aggregate\", {\"aggregate\": \"notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-teammate\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"aggregate\", {\"aggregate\": \"classifier_notifications\", \"pipeline\": [{\"$match\": {\"feed_id\": \"feed:near-teammate\", \"scope\": \"feed\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-teammate:913ec8\", \"feed:near-teammate:cadbad\"]}}, \"find\": \"stories\", \"sort\": {\"story_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"feed_id\": \"feed:near-teammate\", \"scope\": \"feed\"}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"scope\": {\"$in\": [\"folder\", \"global\"]}, \"user_id\": {\"$in\": [\"user:rosa\"]}}, \"find\": \"classifier_notifications\"}]",
+    "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-teammate\", 0]}, \"user_id\": \"user:rosa\"}, \"find\": \"prompt_classifier\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:rosa\"}, \"find\": \"folder_auto_mark_read\"}]",
+    "[\"find\", {\"filter\": {\"classifier_type\": \"focus\", \"feed_id\": 0, \"folder_id\": \"\", \"include_images\": false, \"prompt\": \"stories about boats\", \"user_id\": \"user:rosa\"}, \"find\": \"prompt_classifier\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:rosa\"}, \"find\": \"notification_android_tokens\", \"limit\": 1, \"singleBatch\": true}]",
+    "[\"update\", {\"ordered\": false, \"update\": \"notification_devices\", \"updates\": [{\"multi\": true, \"q\": {\"push_kind\": \"fcm\", \"push_token\": {\"$in\": [\"android-rosa\"]}, \"user_id\": \"user:rosa\"}, \"u\": {\"$set\": {\"last_sent_date\": \"<date>\"}}, \"upsert\": false}]}]"
+   ],
+   {
+    "rosa": [
+     "android: 994021009:913ec8",
+     "browser: notification:994021009:913ec8,Ferry delays",
+     "email: near-teammate: Ferry delays",
+     "email: near-teammate: Tide tables"
+    ]
+   }
+  ]
+ }
+}

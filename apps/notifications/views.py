@@ -20,6 +20,7 @@ from apps.notifications.models import (
 )
 from apps.notifications.origins import from_this_site
 from apps.rss_feeds.models import Feed
+from apps.team.bells import bells_changed
 from apps.team.notify_feedlist import (
     feed_notifications,
     released_app_change,
@@ -175,6 +176,10 @@ def set_classifier_notification(request):
     # Delete if all channels cleared
     if not any([notif.is_email, notif.is_web, notif.is_ios, notif.is_android]):
         notif.delete()
+
+    # views.py: a teammate's bells ring on the team sites they see, which the team's markers tell the fetch
+    # (apps/team/bells.py).
+    bells_changed(user)
 
     logging.user(
         user,

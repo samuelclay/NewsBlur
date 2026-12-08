@@ -1434,7 +1434,10 @@ class MUserClassifierNotification(mongo.Document):
 
     @classmethod
     def feed_has_users(cls, feed_id):
-        """Check if any classifier notification could fire for stories in this feed."""
+        """Check if any classifier notification could fire for stories in this feed.
+
+        models.py: a team's marker on a site it holds for someone with a notification counts as a feed scoped one
+        (apps/team/bells.py), so the team's sites they see are sent for with no query added here."""
         # Fast path: feed-scoped notifications with this exact feed_id
         if cls.objects.filter(scope="feed", feed_id=feed_id).limit(1).count():
             return True
@@ -1631,19 +1634,23 @@ class MUserClassifierNotification(mongo.Document):
         # scope == "global" always applies
         return True
 
-    def resolve_prompt_classifier(self):
+    def resolve_prompt_classifier(self, account_id=None, folder_id=None):
         """Resolve the focus MClassifierPrompt this prompt notification refers to.
 
         Prompt notifications store the prompt text in classifier_value. Only
         focus prompts can be notified on (notifying about a story that matches a
         hide prompt is contradictory), so hidden prompts never resolve.
         Returns the matching MClassifierPrompt, or None.
+
+        models.py: account_id and folder_id look it up on another account, under another folder path: the team's
+        classifier that a teammate's notification on a team site or team folder names, kept on the account holding
+        the team's sites under that account's path for the folder (apps/team/bells.py).
         """
         if self.classifier_type not in ("prompt", "image_prompt"):
             return None
 
         query = {
-            "user_id": self.user_id,
+            "user_id": account_id or self.user_id,
             "prompt": self.classifier_value,
             "include_images": self.classifier_type == "image_prompt",
             "classifier_type": "focus",
@@ -1653,7 +1660,7 @@ class MUserClassifierNotification(mongo.Document):
             query["folder_id"] = ""
         elif self.scope == "folder":
             query["feed_id"] = 0
-            query["folder_id"] = self.folder_name
+            query["folder_id"] = folder_id or self.folder_name
         else:  # global
             query["feed_id"] = 0
             query["folder_id"] = ""
@@ -1727,7 +1734,16 @@ class MUserClassifierNotification(mongo.Document):
 
     @classmethod
     def push_classifier_notifications(cls, feed_id, new_stories, force=False):
-        """Process classifier notifications for new stories in a feed."""
+        """Process classifier notifications for new stories in a feed.
+
+        models.py: a person's notifications on a team site they see ring on the team's subscription, read as theirs,
+        and their natural language ones only from the verdicts the fetch cached (apps/team/bells.py). A team's marker
+        on the site says a team holds it for someone with a notification; a site without one is sent for as it always
+        has been."""
+        # models.py: apps/team imports this module.
+        from apps.team import bells as team_bells
+        from apps.team.notifications import holding_subscription, sending_subscription
+
         feed = Feed.get_by_id(feed_id)
         if not feed:
             return 0, 0
@@ -1744,6 +1760,10 @@ class MUserClassifierNotification(mongo.Document):
         # Collect applicable classifier notifications for this feed
         # 1. Feed-scoped: direct index lookup
         feed_scoped = list(cls.objects.filter(scope="feed", feed_id=feed_id))
+        # models.py: a negative user id is a team's marker (apps/team/bells.py), and no account.
+        markers = [notif for notif in feed_scoped if (notif.user_id or 0) < 0]
+        if markers:
+            feed_scoped = [notif for notif in feed_scoped if (notif.user_id or 0) >= 0]
 
         # 2. Folder/global-scoped: find users subscribed to this feed who have
         #    folder or global classifier notifications
@@ -1758,6 +1778,10 @@ class MUserClassifierNotification(mongo.Document):
                     user_id__in=subscriber_user_ids,
                 )
             )
+
+        # 3. models.py: and of those who see the site in a team folder, who hold no subscription to it.
+        if markers:
+            scoped_notifs += team_bells.seeing_site_bells(feed_id, markers, subscriber_user_ids)
 
         all_notifs = feed_scoped + scoped_notifs
         if not all_notifs:
@@ -1792,6 +1816,7 @@ class MUserClassifierNotification(mongo.Document):
 
             # Resolve folder scope, the team's folders included (apps/reader/folders.py)
             folder_feed_ids = None
+            resolved_folders = None
             folder_names = {n.folder_name for n in user_notifs if n.scope == "folder"}
             if folder_names:
                 resolved_folders = resolve_folders(user, folder_paths=folder_names)
@@ -1799,10 +1824,19 @@ class MUserClassifierNotification(mongo.Document):
                     folder_feed_ids = resolved_folders.flatten_folders()
 
             # Get usersub for notification formatting
-            try:
-                usersub = UserSubscription.objects.get(user=user_id, feed=feed_id)
-            except UserSubscription.DoesNotExist:
-                continue
+            # models.py: on a site a team holds for someone with a notification, the subscription holding it for each
+            # person: the team's for a team site they see, sent on read as theirs (apps/team/notifications.py).
+            if markers:
+                holding = holding_subscription(user, feed_id)
+                if not holding:
+                    continue
+                usersub = sending_subscription(holding, user)
+            else:
+                try:
+                    usersub = UserSubscription.objects.get(user=user_id, feed=feed_id)
+                except UserSubscription.DoesNotExist:
+                    continue
+                holding = usersub
 
             # Warm AI prompt-classifier score caches and resolve per-notification
             # scores for any Natural Language (prompt/image_prompt) notifications.
@@ -1817,7 +1851,19 @@ class MUserClassifierNotification(mongo.Document):
                 if notif.classifier_type in ("prompt", "image_prompt")
                 and notif.applies_to_feed(feed_id, folder_feed_ids)
             ]
-            if prompt_notifs:
+            if prompt_notifs and holding.user_id != user_id:
+                # models.py: on a team site, only the verdicts the fetch cached are read, and nothing is classified
+                # for a notification, so none spends a credit (apps/team/bells.py).
+                prompt_scores = team_bells.held_prompt_scores(
+                    user,
+                    holding,
+                    prompt_notifs,
+                    feed_id,
+                    folder_feed_ids,
+                    resolved_folders,
+                    [story["story_hash"] for story in stories],
+                )
+            elif prompt_notifs:
                 story_hashes = [story["story_hash"] for story in stories]
                 try:
                     # classify_stories is cache-aware: cheap cache reads when the

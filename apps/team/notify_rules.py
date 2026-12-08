@@ -37,7 +37,8 @@ from pymongo import UpdateOne
 from pymongo.errors import BulkWriteError
 
 from apps.notifications import budget
-from apps.notifications.models import MUserFeedNotification
+from apps.notifications.models import MUserClassifierNotification, MUserFeedNotification
+from apps.team import bells
 from apps.team.folders import TeamFolderTree, team_seats
 from apps.team.models import (
     Team,
@@ -291,14 +292,19 @@ def sync_notification_markers(team_id):
     """Make the team's markers the sites its rule map covers: one for each while the team is active, and none once it
     lapses or is deleted. A change that commits while this runs reads the team again, up to SYNC_ATTEMPTS times, so a
     sync that started before it can't undo what a later one added. Returns (markers added, markers removed).
-    """
+
+    The markers of the sites the team holds for its teammates' own bells are made the same way, alongside
+    (apps/team/bells.py), and a team with someone holding a bell is marked as one that has had a rule, so every change
+    to its folders or seats queues this sync from then on (Team.bump_folders_version)."""
     _redis().delete(sync_pending_key(team_id))
     added = removed = 0
     for _ in range(SYNC_ATTEMPTS):
         team = Team.objects.filter(pk=team_id).first()
         wanted = set()
+        bell_sites, has_bell_holders = set(), False
         if team and team.status == Team.STATUS_ACTIVE:
             wanted = set(team_rule_map(team))
+            bell_sites, has_bell_holders = bells.bell_sites(team)
         held = set(MUserFeedNotification.objects(user_id=-team_id).distinct("feed_id"))
         if held - wanted:
             MUserFeedNotification.objects(user_id=-team_id, feed_id__in=sorted(held - wanted)).delete()
@@ -306,6 +312,12 @@ def sync_notification_markers(team_id):
         if wanted - held:
             _add_markers(team_id, wanted - held)
             added += len(wanted - held)
+        bells.sync_bell_markers(team_id, bell_sites)
+        if has_bell_holders and team.notifications_version is None:
+            if Team.objects.filter(pk=team_id, notifications_version__isnull=True).update(
+                notifications_version=1
+            ):
+                team.notifications_version = 1
         if _team_stamp(team_id) == (team and (team.status, team.folders_version, team.notifications_version)):
             break
     if added or removed:
@@ -316,9 +328,14 @@ def sync_notification_markers(team_id):
 def resync_notification_markers():
     """Queue the marker sync of every team that has had a rule and of every team id that still has markers, so markers
     a lost sync left out or left behind, a deleted team's among them, are put right within the hour. Returns how many
-    were queued or already waiting."""
+    were queued or already waiting. Teams with markers of their teammates' bells, or with someone holding a bell on a
+    seat, are queued too (apps/team/bells.py)."""
     team_ids = set(Team.objects.filter(notifications_version__isnull=False).values_list("pk", flat=True))
     team_ids.update(-user_id for user_id in MUserFeedNotification.objects(user_id__lt=0).distinct("user_id"))
+    team_ids.update(
+        -user_id for user_id in MUserClassifierNotification.objects(user_id__lt=0).distinct("user_id")
+    )
+    team_ids.update(bells.teams_with_bell_holders())
     for team_id in sorted(team_ids):
         queue_marker_sync(team_id)
     return len(team_ids)

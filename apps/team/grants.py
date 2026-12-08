@@ -20,7 +20,7 @@ from apps.profile.models import MSentEmail, PaymentHistory, Profile
 from apps.profile.tasks import TIER_NAMES
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
-from apps.team import months, rates
+from apps.team import bells, months, rates
 from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import (
     Team,
@@ -94,6 +94,11 @@ def grant_team_pro(member, own_plan_replaced=False):
 
         start_archive_backfill = not profile.is_archive
         transaction.on_commit(lambda: _set_up_pro_feeds(user, start_archive_backfill))
+        # grants.py: a teammate's own bells ring on the team sites they see from now on, which the team's markers tell
+        # the fetch once the seat commits (apps/team/bells.py). The owner's ring on their own subscriptions.
+        if member.role != TeamMember.ROLE_OWNER:
+            team_id = member.team_id
+            transaction.on_commit(lambda: bells.seat_began(team_id, user.pk))
     return grant
 
 

@@ -147,8 +147,8 @@ class Team(models.Model):
     rate_price_moved_date = models.DateTimeField(null=True, blank=True)
     # models.py: part of the cache key of the team's notification rule map with folders_version
     # (apps/team/notify_rules.py), raised by every change to a rule or a choice (bump_notifications_version). Empty
-    # until the team's first rule, so a team without rules queues no marker sync on a folder change
-    # (bump_folders_version).
+    # until the team's first rule, or until a marker sync first finds a teammate with a bell of their own
+    # (apps/team/bells.py), so a team with neither queues no marker sync on a folder change (bump_folders_version).
     notifications_version = models.PositiveIntegerField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
@@ -179,9 +179,10 @@ class Team(models.Model):
         """The one place that retires every member's cached team folders (apps/team/folders.py). Call it inside
         the transaction of any change to the team's folders, their sites or people, or to who is on the team, so
         no request after the commit reads the old copy. The same change can move which sites the team's notification
-        rules cover, so for a team that has had a rule (notifications_version) it also queues the sync of the team's
-        marker rows once the change commits (apps/team/notify_rules.py); the update returns that column, so no query is
-        added for that."""
+        rules cover, or which team sites its teammates' own bells ring on, so for a team that has had a rule or a bell
+        holder (notifications_version) it also queues the sync of the team's marker rows once the change commits
+        (apps/team/notify_rules.py, apps/team/bells.py); the update returns that column, so no query is added for that.
+        """
         table = connection.ops.quote_name(cls._meta.db_table)
         folders_version = connection.ops.quote_name(cls._meta.get_field("folders_version").column)
         notifications_version = connection.ops.quote_name(cls._meta.get_field("notifications_version").column)
