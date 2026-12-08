@@ -5971,6 +5971,7 @@ def save_feed_chooser(request):
         User.objects.select_for_update().get(pk=request.user.pk)
         left_muted = []
         team_unmuted = []
+        team_x_refusal = None
         if team_sites:
             accounts = site_accounts(request.user)
             active_by_feed = dict(usersubs.values_list("feed_id", "active"))
@@ -5992,6 +5993,20 @@ def save_feed_chooser(request):
                     else []
                 )
             }
+            # views.py: a muted team X site comes back only while the team can pay for X feeds, asked of the person
+            # choosing, whose X feeds the team pays for (apps/team/x_feeds.py), under the user row lock taken above.
+            muted_team_x = [
+                feed_id
+                for feed_id, sub in muted_team_subs.items()
+                if is_x_user_address(sub.feed.feed_address)
+            ]
+            if muted_team_x:
+                from utils.twitter_fetcher import x_access_error
+
+                team_x_refusal = x_access_error(request.user, refresh_profile=True)
+                if team_x_refusal:
+                    for feed_id in muted_team_x:
+                        del muted_team_subs[feed_id]
             chosen = [
                 feed_id
                 for feed_id in approved_feeds
@@ -6062,6 +6077,8 @@ def save_feed_chooser(request):
     response = {"activated": activated, "muted": muted}
     if left_muted:
         response["message"] = team_sites.refusal_message()
+    elif team_x_refusal:
+        response["message"] = team_x_refusal
     return response
 
 

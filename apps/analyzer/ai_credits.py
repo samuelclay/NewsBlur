@@ -667,11 +667,19 @@ def x_pause_reason(profile):
 
     X feeds require usage billing on any plan (including Free) unless the server runs
     in self-hosted unlimited mode. See apps/analyzer/ai_credits.py.
+
+    ai_credits.py: on an active team the team pays for X feeds as it pays for classifiers (apps/team/x_feeds.py), so a
+    teammate is asked about the usage billing and month of the account whose credits they spend, the owner's
+    (apps/profile/models.py Profile.credits_profile), and told apart: team_billing_off and team_limit.
     """
     if is_unlimited():
         return None
     if not is_billing_available():
         return "billing_unavailable"
+    credits_profile = profile.credits_profile
+    if credits_profile.user_id != profile.user_id:
+        reason = x_pause_reason(credits_profile)
+        return reason and "team_%s" % reason
     if not has_usage_billing(profile):
         return "billing_off"
     used_micro = int(_redis().get(_month_key(profile.user_id, _month(_now_local(profile)))) or 0)
@@ -685,13 +693,17 @@ def can_run_x(profile):
     return x_pause_reason(profile) is None
 
 
-def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None):
+def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None, shared_by=()):
     """Charge X feed posts and/or profile lookups (at 1.5x wholesale cost) to one reader.
 
     Shares the reader's monthly credit pool, included plan credits, monthly limit, and
     Stripe invoice queue with natural language classifiers while keeping separate X
     totals and per-feed attribution. Never charges a reader whose usage billing is off.
     Returns microdollars charged. See apps/analyzer/ai_credits.py.
+
+    ai_credits.py: shared_by are the teammates a team owner's charge is for when it is for a feed the owner doesn't
+    follow, given with no feed_id: its cost is split between their shares of the owner's month in place of a feed's
+    attribution, so a teammate's own feed is never named to the owner (apps/team/x_feeds.py add_x_shares).
     """
     posts = max(0, int(posts or 0))
     lookups = max(0, int(lookups or 0))
@@ -734,6 +746,10 @@ def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None):
             fp_key = _x_feeds_posts_key(user_id, month)
             pipe.hincrby(fp_key, str(feed_id), posts)
             pipe.expire(fp_key, MONTH_KEY_TTL)
+    if shared_by:
+        from apps.team.x_feeds import add_x_shares
+
+        add_x_shares(pipe, user_id, month, shared_by, cost_micro, posts)
     used_micro = pipe.execute()[0]
     previous_micro = used_micro - cost_micro
 

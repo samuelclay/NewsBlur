@@ -42,6 +42,7 @@ from apps.team.sites import (
     lock_folder_change,
     sites_left,
 )
+from apps.team.x_feeds import X_SITE_REASONS, x_site_refusal_message
 from utils.folder_paths import FOLDER_PATH_CHANGED
 
 # folder_edits.py: a folder's flat path joins its titles with this (apps/reader/folders.py flatten_tree), and folder
@@ -110,6 +111,8 @@ def folder_failure(reason, team_id=None):
     team's site limit is told TeamSites.refusal_message, which names the team and its owner."""
     if reason == "site_limit":
         message = TeamSites(team_id).refusal_message()
+    elif reason in X_SITE_REASONS:
+        message = x_site_refusal_message(reason, team_id)
     else:
         message = str(FAILURE_MESSAGES[reason])
     return {"code": -1, "reason": reason, "message": message}

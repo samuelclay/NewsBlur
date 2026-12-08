@@ -260,14 +260,24 @@ class Profile(models.Model):
         says that account is a team owner's other than this one, who alone turns usage billing on or off and sets its
         limit (apps/profile/views.py _team_billing_refusal), so no client offers a teammate those controls.
         include_x_feeds adds this month's X feeds site by site, and only to an account's own credits: on a team those
-        sites are the owner's own subscriptions."""
+        sites are the owner's own subscriptions.
+
+        models.py: for the owner of an active team it also adds x_feeds.teammates, each teammate's share of what the
+        team spent this month on X feeds only teammates follow, which are never named (apps/team/x_feeds.py), once
+        there is any. The listed sites and the shares add up to the month's X credits."""
         from apps.analyzer import ai_credits
 
         credits_profile = credits_profile or self.credits_profile
-        credits = ai_credits.state(
-            credits_profile, include_x_feeds=include_x_feeds and credits_profile.user_id == self.user_id
-        )
-        credits["is_managed_by_team_owner"] = credits_profile.user_id != self.user_id
+        own_credits = credits_profile.user_id == self.user_id
+        credits = ai_credits.state(credits_profile, include_x_feeds=include_x_feeds and own_credits)
+        credits["is_managed_by_team_owner"] = not own_credits
+        team = include_x_feeds and own_credits and credits["x_used"] and credits_profile.credits_team
+        if team and team.owner_id == self.user_id:
+            from apps.team.x_feeds import x_teammate_shares
+
+            teammates = x_teammate_shares(self.user_id, credits["month"])
+            if teammates:
+                credits["x_feeds"]["teammates"] = teammates
         return credits
 
     @property

@@ -8,6 +8,7 @@ sees the site, and a mute, an unmute and a rename are written to the team's acti
 
 import datetime
 
+from django.contrib.auth.models import User
 from django.db import transaction
 
 from apps.reader.models import UserSubscription
@@ -15,6 +16,7 @@ from apps.rss_feeds.models import Feed
 from apps.team.folders import FolderReach, publish_reload, team_site_map
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamSiteMute
 from apps.team.sites import TeamSites, lock_folder_change, personal_site_reason
+from utils.twitter_fetcher import is_x_user_address, x_access_error
 
 
 def _site_title(subscription):
@@ -58,11 +60,20 @@ def mute_for_team(team_id, subscription, actor, mute_expires_at=None):
 def unmute_team_site(accounts, subscription, actor):
     """Bring a muted team site back for everyone on the team, as far as the team's shared site limit has room
     (apps/team/sites.py TeamSites), read with the team row locked. Returns the limit's message when it has none, or
-    None once the site is back."""
+    None once the site is back.
+
+    site_settings.py: an X site comes back only while the team can pay for X feeds, asked of the actor, whose X feeds
+    the team pays for (apps/team/x_feeds.py), under the user row lock a person's own unmute takes after the team row
+    (apps/reader/views.py set_feed_mute). Returns what the actor is told when it can't."""
     with transaction.atomic():
         team_sites = TeamSites.lock_for(actor)
         if team_sites and not team_sites.fitting([subscription.feed_id]):
             return team_sites.refusal_message()
+        if is_x_user_address(subscription.feed.feed_address):
+            User.objects.select_for_update().get(pk=actor.pk)
+            x_error = x_access_error(actor, refresh_profile=True)
+            if x_error:
+                return x_error
         unmute_team_sites(accounts, [subscription], actor)
     accounts.announce_state([subscription.feed_id], "reload:feeds")
     return None

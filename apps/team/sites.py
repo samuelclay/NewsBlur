@@ -13,6 +13,7 @@ owned_team_site first."""
 import datetime
 from collections import namedtuple
 
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import BooleanField, Case, Exists, OuterRef, Q, Value, When
 from django.utils.translation import gettext
@@ -46,6 +47,11 @@ from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from utils import json_functions as json
 from utils.languages import localized_number
+from utils.twitter_fetcher import (
+    is_x_user_address,
+    mark_x_feed_enabled,
+    x_access_denial_reason,
+)
 
 # sites.py: how many sites one recount task takes (sites_left), so each task ends well inside
 # CELERY_TASK_TIME_LIMIT however many sites a change ends.
@@ -281,9 +287,18 @@ def add_team_site(member, team_folder, feed):
             return None
         if not TeamSites(team.pk).fitting([feed.pk]):
             return "site_limit"
+        is_x_feed = is_x_user_address(feed.feed_address)
+        if is_x_feed:
+            reason = _x_site_refusal(team, seat, feed)
+            if reason:
+                return reason
         team_folder = team_folder or TeamFolder.root_of(team)
         TeamFeed.objects.create(team=team, team_folder_id=team_folder.pk, feed=feed, added_by=seat.user)
         [(_, created, started)] = follow_team_sites(team, [feed])
+        if is_x_feed and started:
+            # sites.py: polled on the schedule from now on, as a person's own add of an X feed has it
+            # (apps/reader/models.py add_subscription).
+            transaction.on_commit(lambda: mark_x_feed_enabled(feed.pk))
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
         TeamActivity.log(
@@ -301,6 +316,17 @@ def add_team_site(member, team_folder, feed):
         # sites.py: the people who see it in a read receipts or personal folder start their own read state of it.
         settle_read_rows_on_commit(team)
     return None
+
+
+def _x_site_refusal(team, seat, feed):
+    """Why the person of seat can't put an X site in a team folder, an x_access_denial_reason (utils/twitter_fetcher.py)
+    that apps/team/folder_edits.py folder_failure tells them, or None. A site the team follows already costs it nothing
+    more. Any other is asked of the person, whose X feeds the team pays for (apps/team/x_feeds.py), under the user row
+    lock a person's own add of an X feed takes after the team row (apps/reader/models.py add_subscription)."""
+    if UserSubscription.objects.filter(user_id=team.owner_id, feed=feed, active=True).exists():
+        return None
+    User.objects.select_for_update().get(pk=seat.user_id)
+    return x_access_denial_reason(seat.user, refresh_profile=True)
 
 
 def follow_team_sites(team, feeds):
