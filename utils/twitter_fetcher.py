@@ -731,6 +731,12 @@ class TwitterFetcher:
     def extract_username(self):
         return extract_x_username(self.address)
 
+    def _record_event(self, event):
+        """Record a fetch-level event into XApiBudget for /monitor/x-api (utils/twitter_fetcher.py)."""
+        budget = getattr(self.client, "budget", None)
+        if budget is not None:
+            budget.record_event(event)
+
     def _fail(self, status, message, rate_limited=False, retry_after=None, caller_denied=False):
         self.http_error_status = status
         self.error_message = message
@@ -900,6 +906,7 @@ class TwitterFetcher:
         lock_token = self._acquire_feed_lock(feed_id)
         if lock_token is False:
             self.fetch_skipped = True
+            self._record_event("fetch_lock_skipped")
             return None
 
         try:
@@ -916,11 +923,15 @@ class TwitterFetcher:
         base_limit = MAX_RESULTS_PER_FETCH if since_id else FIRST_FETCH_LIMIT
         first_claim = _reserve_daily_posts(self.r, feed_id, today, base_limit)
         if not first_claim:
+            self._record_event("daily_feed_cap_429")
             return self._fail(429, "X feed daily post cap reached", rate_limited=True)
 
         profile = self._get_cached_profile(username)
         user_lookups_billed = 0
-        if not profile:
+        if profile:
+            self._record_event("profile_cache_hit")
+        else:
+            self._record_event("profile_cache_miss")
             user_result = self.client.get_user_by_username(username, kind=kind)
             if user_result.throttled:
                 _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
@@ -963,6 +974,7 @@ class TwitterFetcher:
             if page_index > 0:
                 page_claim = _reserve_daily_posts(self.r, feed_id, today, MAX_RESULTS_PER_FETCH)
                 if not page_claim:
+                    self._record_event("daily_feed_cap_429")
                     stopped_with_token = next_token
                     break
 
@@ -1074,8 +1086,10 @@ class TwitterFetcher:
                 else:
                     charge_x_feed_commit(feed_id, zero_billing)
             if since_id:
+                self._record_event("fetch_not_modified_304")
                 self.not_modified = True
                 return None
+            self._record_event("fetch_ok_empty")
             return self._build_atom_feed(profile, [], {})
 
         # Mark enabled now since an authorized fetch completed, but defer advancing
@@ -1112,6 +1126,7 @@ class TwitterFetcher:
                 "billing": billing_payload,
             }
 
+        self._record_event("fetch_ok_posts")
         return self._build_atom_feed(profile, all_tweets, media_by_key)
 
     def _build_atom_feed(self, profile, tweets, media_by_key):

@@ -261,6 +261,10 @@ def _x_charge_dedup_key(user_id, charge_id):
     return "%s:%s:x_chg:%s" % (KEY_PREFIX, user_id, charge_id)
 
 
+def _x_spenders_key(month):
+    return "%s:x_spenders:%s" % (KEY_PREFIX, month)
+
+
 def x_markup():
     """Configured price multiplier on wholesale X API v2 costs (default 1.5x)."""
     raw = getattr(settings, "X_API_PRICE_MULTIPLIER", X_PRICE_MULTIPLIER)
@@ -516,6 +520,9 @@ def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None):
     if lookups:
         pipe.hincrby(x_key, "lookups", lookups)
     pipe.expire(x_key, MONTH_KEY_TTL)
+    spenders_key = _x_spenders_key(month)
+    pipe.sadd(spenders_key, user_id)
+    pipe.expire(spenders_key, MONTH_KEY_TTL)
     if feed_id:
         fm_key = _x_feeds_micro_key(user_id, month)
         pipe.hincrby(fm_key, str(feed_id), cost_micro)
@@ -536,6 +543,115 @@ def spend_x(user_id, feed_id, posts=0, lookups=0, charge_id=None):
         EmailAICreditsPaused.delay(user_id, reason)
 
     return cost_micro
+
+
+def x_month_summary(billed_profiles=None):
+    """Aggregate reader-billed X credits for the current month across all active usage-billing
+    readers plus anyone who spent X credits this month before turning billing off.
+
+    Returns microdollars (total, overage past included plan credits, included), billed post and
+    lookup deliveries, count of distinct spending users, and user_ids paused at their monthly
+    spending limit. Used by apps/monitor/views/newsblur_x_api.py (apps/analyzer/ai_credits.py).
+    """
+    summary = {
+        "micro": 0,
+        "overage_micro": 0,
+        "included_micro": 0,
+        "posts": 0,
+        "lookups": 0,
+        "users_spending": 0,
+        "at_limit_user_ids": set(),
+    }
+    if is_unlimited():
+        return summary
+
+    from apps.profile.models import Profile
+
+    r = _redis()
+    profiles_by_id = {p.user_id: p for p in (billed_profiles or [])}
+    now_utc = datetime.datetime.utcnow()
+    candidate_months = {
+        (now_utc - datetime.timedelta(days=1)).strftime("%Y-%m"),
+        now_utc.strftime("%Y-%m"),
+        (now_utc + datetime.timedelta(days=1)).strftime("%Y-%m"),
+    }
+    for p in profiles_by_id.values():
+        candidate_months.add(_month(_now_local(p)))
+    candidate_months = sorted(candidate_months)
+    spender_ids = set()
+    member_pipe = r.pipeline()
+    for month_str in candidate_months:
+        member_pipe.smembers(_x_spenders_key(month_str))
+    for members in member_pipe.execute():
+        for raw_uid in members or ():
+            try:
+                spender_ids.add(int(_text(raw_uid)))
+            except (TypeError, ValueError):
+                continue
+
+    missing_ids = [uid for uid in spender_ids if uid not in profiles_by_id]
+    if missing_ids:
+        extra_profiles = Profile.objects.filter(user_id__in=missing_ids).only(
+            "user_id",
+            "is_premium",
+            "is_archive",
+            "is_pro",
+            "is_usage_billing",
+            "stripe_id",
+            "usage_billing_limit",
+            "timezone",
+        )
+        for p in extra_profiles:
+            profiles_by_id[p.user_id] = p
+
+    ordered_profiles = list(profiles_by_id.values())
+    if not ordered_profiles:
+        return summary
+
+    pipe = r.pipeline()
+    profile_months = []
+    for p in ordered_profiles:
+        p_month = _month(_now_local(p))
+        profile_months.append((p, p_month))
+        pipe.get(_month_key(p.user_id, p_month))
+        pipe.hgetall(_x_month_key(p.user_id, p_month))
+        pipe.get(_overage_key(p.user_id, p_month))
+    results = pipe.execute()
+
+    for idx, (p, _p_month) in enumerate(profile_months):
+        used_raw, x_hash, overage_credits_raw = results[idx * 3 : idx * 3 + 3]
+        used_micro = int(used_raw or 0)
+        decoded_x = {_text(k): int(v or 0) for k, v in (x_hash or {}).items()}
+        x_micro = decoded_x.get("micro", 0)
+        x_posts = decoded_x.get("posts", 0)
+        x_lookups = decoded_x.get("lookups", 0)
+
+        if has_usage_billing(p) and _pause_reason(p, used_micro) == "limit":
+            summary["at_limit_user_ids"].add(p.user_id)
+
+        if x_micro <= 0:
+            continue
+
+        summary["users_spending"] += 1
+        summary["micro"] += x_micro
+        summary["posts"] += x_posts
+        summary["lookups"] += x_lookups
+
+        included_micro = monthly_credits(p) * MICRODOLLARS_PER_CREDIT
+        if has_usage_billing(p):
+            user_over_micro = max(0, used_micro - included_micro)
+            limit_micro = _limit_microdollars(p)
+            if limit_micro is not None:
+                user_over_micro = min(user_over_micro, limit_micro)
+        else:
+            # Reader turned usage billing off after spending X credits; count what was already
+            # booked to their overage ledger rather than dropping it. apps/analyzer/ai_credits.py
+            user_over_micro = int(overage_credits_raw or 0) * MICRODOLLARS_PER_CREDIT
+        x_over_micro = min(x_micro, user_over_micro)
+        summary["overage_micro"] += x_over_micro
+        summary["included_micro"] += x_micro - x_over_micro
+
+    return summary
 
 
 def _count_overage(profile, month, used_micro, included_micro):

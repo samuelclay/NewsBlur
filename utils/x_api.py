@@ -72,9 +72,28 @@ DENIED_CREDITS_EXHAUSTED = "credits_exhausted"
 # Redis keys (settings.REDIS_FEED_UPDATE_POOL).
 USAGE_KEY = "xapi:usage:%s"  # hash per UTC month (YYYYMM): mills, posts, users, requests
 SPEND_KEY = "xapi:spend:%s"  # hash per UTC day (YYYYMMDD): <kind>_{mills,posts,users,requests}
+EVENTS_KEY = "xapi:events:%s"  # hash per UTC day (YYYYMMDD): <event_name> counts for Grafana
 RATE_LIMIT_KEY = "xapi:ratelimit"  # fixed one-minute window shared by every server
 EXHAUSTED_KEY = "xapi:credits_exhausted"  # temporary cooldown after HTTP 402
 CREDITS_CACHE_KEY = "xapi:credits_snapshot"  # last /2/usage/credits response JSON
+
+# Low-cardinality event names exported by apps/monitor/views/newsblur_x_api.py (utils/x_api.py).
+EVENT_NAMES = (
+    "upstream_429",
+    "local_rpm_429",
+    "daily_feed_cap_429",
+    "budget_cap",
+    "credits_exhausted_402",
+    "error_4xx",
+    "error_5xx",
+    "timeout_network",
+    "fetch_ok_posts",
+    "fetch_not_modified_304",
+    "fetch_ok_empty",
+    "fetch_lock_skipped",
+    "profile_cache_hit",
+    "profile_cache_miss",
+)
 
 USAGE_TTL = 60 * 60 * 24 * 40
 SPEND_TTL = 60 * 60 * 24 * 40
@@ -237,6 +256,9 @@ class XApiBudget:
     def spend_key(self, day=None):
         return SPEND_KEY % (day or self.now()).strftime("%Y%m%d")
 
+    def events_key(self, day=None):
+        return EVENTS_KEY % (day or self.now()).strftime("%Y%m%d")
+
     def monthly_limit_mills(self):
         cents = int(getattr(settings, "X_API_MONTHLY_BUDGET_CENTS", 5000) or 0)
         return max(0, cents * MILLS_PER_CENT)
@@ -381,6 +403,30 @@ class XApiBudget:
             for unit in ("requests", "mills", "posts", "users")
         )
 
+    def record_event(self, event, count=1, day=None):
+        """Increment a daily X API throttle, error, fetch-outcome, or cache counter (utils/x_api.py)."""
+        if event not in EVENT_NAMES or not count:
+            return
+        key = self.events_key(day)
+        pipe = self.r.pipeline(transaction=True)
+        pipe.hincrby(key, event, int(count))
+        pipe.expire(key, SPEND_TTL)
+        pipe.execute()
+
+    def events(self, day=None):
+        raw = self.r.hgetall(self.events_key(day)) or {}
+        decoded = {(k.decode() if isinstance(k, bytes) else k): v for k, v in raw.items()}
+        return {name: int(decoded.get(name) or 0) for name in EVENT_NAMES}
+
+    def last_day_events(self):
+        """Rolling 24-hour event counts blended across yesterday and today (utils/x_api.py)."""
+        now = self.now()
+        today = self.events(now)
+        yesterday = self.events(now - datetime.timedelta(days=1))
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        yesterday_share = 1 - (now - midnight).total_seconds() / 86400
+        return {name: today[name] + yesterday[name] * yesterday_share for name in EVENT_NAMES}
+
     def days_left(self):
         return max(0.0, (month_end(self.now()) - self.now()).total_seconds() / 86400)
 
@@ -428,14 +474,17 @@ class XApiClient:
         if not token:
             return XApiResult(denied=DENIED_NOT_CONFIGURED, error_message="X API bearer token not configured")
         if self.budget.credits_exhausted():
+            self.budget.record_event("credits_exhausted_402")
             return XApiResult(
                 denied=DENIED_CREDITS_EXHAUSTED,
                 error_message="X API credit balance exhausted (cooling down)",
             )
         if not self.budget.reserve_minute_slot():
+            self.budget.record_event("local_rpm_429")
             return XApiResult(denied=DENIED_RATE_LIMIT, error_message="X API per-minute limit reached")
         reservation = self.budget.reserve(kind, max_mills=max_mills, max_posts=max_posts)
         if not reservation:
+            self.budget.record_event("budget_cap")
             return XApiResult(denied=DENIED_BUDGET, error_message="X API monthly budget reached")
 
         headers = {
@@ -447,11 +496,13 @@ class XApiClient:
         except requests.ConnectTimeout as e:
             # Connection never completed, so X could not have processed or billed the request.
             self.budget.settle(kind, reservation, posts=0, users=0)
+            self.budget.record_event("timeout_network")
             logging.debug("   ***> ~FRX API connect timeout for %s: %s" % (path, type(e).__name__))
             return XApiResult(error_message="X API request failed: %s" % type(e).__name__)
         except requests.RequestException as e:
             # Read timeouts and mid-stream drops may happen after X processed and billed the
             # request; keep the worst-case reservation so monthly spend cannot exceed the cap.
+            self.budget.record_event("timeout_network")
             logging.debug("   ***> ~FRX API request failed for %s: %s" % (path, type(e).__name__))
             return XApiResult(
                 error_message="X API request failed: %s" % type(e).__name__,
@@ -469,6 +520,8 @@ class XApiClient:
                 posts, users = count_billable_resources(body, resource_kind)
                 self.budget.settle(kind, reservation, posts=posts, users=users)
                 error_title, error_message = extract_api_error(body) if "data" not in body else ("", "")
+                if "data" not in body and body.get("errors"):
+                    self.budget.record_event("error_4xx")
                 return XApiResult(
                     status=200,
                     payload=body,
@@ -478,6 +531,7 @@ class XApiClient:
                     error_message=error_message,
                 )
             # HTTP 200 with unreadable JSON may still have been billed; keep worst-case reservation.
+            self.budget.record_event("timeout_network")
             logging.debug("   ***> ~FRX API HTTP 200 with unreadable body for %s" % path)
             return XApiResult(
                 status=200,
@@ -487,8 +541,15 @@ class XApiClient:
 
         self.budget.settle(kind, reservation, posts=0, users=0)
         error_title, error_message = extract_api_error(body, response.status_code)
-        if response.status_code == 402:
+        if response.status_code == 429:
+            self.budget.record_event("upstream_429")
+        elif response.status_code == 402:
+            self.budget.record_event("credits_exhausted_402")
             self.budget.mark_credits_exhausted()
+        elif 400 <= response.status_code < 500:
+            self.budget.record_event("error_4xx")
+        elif response.status_code >= 500:
+            self.budget.record_event("error_5xx")
         logging.debug("   ***> ~FRX API HTTP %s for %s: %s" % (response.status_code, path, error_message))
         return XApiResult(
             status=response.status_code,
