@@ -18,9 +18,11 @@ from django.http import (
     HttpResponseRedirect,
 )
 from django.urls import reverse
+from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.csrf import csrf_exempt
 
+from apps.api.social_auth import APP_SCHEMES, AppRedirect
 from apps.notifications.origins import from_this_site
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
@@ -116,10 +118,15 @@ from apps.team.sites import (
     remove_team_site,
 )
 from apps.team.slack_edits import (
+    APP_CHALLENGE,
     disconnect_workspace,
+    finish_app_install,
     finish_install,
+    land_app_install,
     pick_channel,
+    read_app_state,
     slack_channels,
+    start_app_install,
     start_install,
 )
 from utils import json_functions as json
@@ -240,6 +247,23 @@ FAILURE_MESSAGES = {
         "Slack doesn't list that channel. A private channel shows once someone invites @NewsBlur to it in Slack."
     ),
     "slack_channel_picked": gettext_lazy("That Slack channel is already one of the team's channels."),
+    # views.py: what someone connecting Slack from the iOS or Android app is told (channel_slack_app_start,
+    # channel_slack_app_finish), besides the Slack refusals above.
+    "invalid_platform": gettext_lazy("This app can't connect Slack. Update NewsBlur and try again."),
+    "invalid_challenge": gettext_lazy("Add to Slack couldn't start. Update NewsBlur and try again."),
+    "invalid_handoff": gettext_lazy(
+        "This Add to Slack was finished already or took more than 10 minutes. Start it again."
+    ),
+    "install_not_yours": gettext_lazy(
+        "This Add to Slack was started by someone else or for another team. Start it again."
+    ),
+    "invalid_verifier": gettext_lazy("This Add to Slack wasn't started in this app. Start it again."),
+    "enterprise_install": gettext_lazy(
+        "NewsBlur connects one Slack workspace at a time, not a whole Enterprise Grid organization."
+    ),
+    "missing_scope": gettext_lazy(
+        "Slack didn't give NewsBlur the permissions it needs. Try again, or ask your Slack admin."
+    ),
 }
 
 
@@ -1297,7 +1321,11 @@ def channel_slack_start(request):
 
 
 def channel_slack_callback(request):
-    """views.py: where Slack sends the browser back (slack_edits.finish_install)."""
+    """views.py: where Slack sends the browser back (slack_edits.finish_install), or an app's browser sheet back
+    (_slack_app_landing), told apart by the state's signature alone (slack_edits.read_app_state)."""
+    nonce, from_app = read_app_state(request.GET.get("state"))
+    if from_app:
+        return _slack_app_landing(nonce, request.GET)
     if not slack_api.available():
         return _slack_landing("failed", "slack_unavailable")
     user = request.user if request.user.is_authenticated else None
@@ -1307,6 +1335,70 @@ def channel_slack_callback(request):
     if reason:
         return _slack_landing("failed", reason)
     return _slack_landing(workspace_id)
+
+
+# views.py: "Add to Slack" from the iOS and Android apps, in three steps (apps/team/slack_edits.py, start_app_install
+# and what follows it): the app's start answers Slack's authorize address for its browser sheet, the callback above
+# sends the sheet to the app's own scheme with a handoff (_slack_app_landing), and the app's finish connects the
+# workspace for whoever started it, given the secret behind the start's challenge.
+SLACK_APP_LANDING_HOST = "team-slack"
+
+
+def _slack_app_landing(nonce, params):
+    """views.py: where an app's browser sheet goes from the callback: the scheme apps/api/social_auth.py APP_SCHEMES
+    gives the platform word its install was started with, never one a request names, at SLACK_APP_LANDING_HOST with a
+    handoff or a reason word, and nothing else. An install too old, gone or called back already gets a plain page.
+    """
+    platform, query = land_app_install(nonce, params) if nonce else (None, None)
+    scheme = APP_SCHEMES.get(platform) if platform else None
+    if scheme and query:
+        response = AppRedirect("%s://%s?%s" % (scheme, SLACK_APP_LANDING_HOST, urlencode(query)))
+    else:
+        response = HttpResponse(
+            gettext("This Add to Slack link is no longer good. Go back to the NewsBlur app and start again."),
+            content_type="text/plain; charset=utf-8",
+            status=400,
+        )
+    add_never_cache_headers(response)
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def channel_slack_app_start(request):
+    """views.py: the start of "Add to Slack" in the app, with platform (a word of APP_SCHEMES) and challenge (the
+    SHA-256 of a secret the app keeps, in base64url without padding). The answer's url is Slack's authorize address,
+    for the app's browser sheet."""
+    membership, refusal = _slack_membership(request, request.POST)
+    if refusal:
+        return refusal
+    platform = request.POST.get("platform")
+    if platform not in APP_SCHEMES:
+        return _failure("invalid_platform")
+    if not APP_CHALLENGE.match(request.POST.get("challenge") or ""):
+        return _failure("invalid_challenge")
+    address, reason = start_app_install(membership, platform, request.POST["challenge"])
+    if reason:
+        return _failure(reason)
+    return {"code": 1, "url": address}
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def channel_slack_app_finish(request):
+    """views.py: the finish of "Add to Slack" in the app, with the handoff its scheme was given and the verifier, the
+    secret itself. The answer is the list, as connecting on the web lands on it, and workspace_id."""
+    membership, refusal = _slack_membership(request, request.POST)
+    if refusal:
+        return refusal
+    workspace_id, reason = finish_app_install(
+        membership, request.POST.get("handoff") or "", request.POST.get("verifier") or ""
+    )
+    if reason:
+        return _failure(reason)
+    return _channels_response(membership, workspace_id=workspace_id)
 
 
 @required_params(team_id=int, workspace_id=int, method="GET")

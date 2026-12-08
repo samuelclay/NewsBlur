@@ -15,14 +15,31 @@ Slack for the token. An install for a whole Enterprise Grid organization, or wit
 refused and its token revoked, unless another team's working workspace holds that token (Slack gives one bot token for
 the app in a workspace, so revoking it would end theirs too).
 
+The install from the iOS and Android apps (start_app_install, land_app_install, finish_app_install) opens Slack in a
+browser sheet that holds no NewsBlur session, so it is bound to the app instead, in three steps. The start, the app's
+own signed in request, keeps a record for STATE_SECONDS under a nonce: the person, the team, the app's platform word
+and its challenge, the SHA-256 of a secret only the app holds. Its state is signed with a salt of its own, so the
+callback tells an app's install from the web's by the signature alone, and neither is ever taken as the other. The
+callback asks Slack nothing and connects nothing: it keeps Slack's code beside the record and sends the sheet to the
+app's own scheme for the stored platform with a handoff, a random value that is neither the nonce nor the code. The
+finish, the app's own signed in request again, takes the record by the handoff once, and connects the workspace only
+for the person who started it, on that team, still holding a seat on an active team, who sends the secret itself
+(the verifier). So an authorize address that reaches anyone else connects nothing: whoever approves it is sent to an
+app on their own device, which holds no verifier for that record. Slack's code lives only in Redis, in the record, and
+goes with it at the finish or when the record ends, STATE_SECONDS after the start; the verifier is never kept.
+
 A workspace Slack revoked (revoke_workspace: the app was uninstalled, its token revoked, or a post answered that the
 token is gone) loses its token, and its active channels are paused at once, in one change that logs one slack_removed
 entry and queues one email to each of the team's owner and managers. A second word of the same revocation changes
 nothing. Reconnecting brings the workspace back with a new token and makes active again each of its channels paused
 for that or for a missing scope."""
 
+import base64
 import datetime
+import hashlib
+import hmac
 import json
+import re
 import secrets
 from urllib.parse import urlencode
 
@@ -66,6 +83,32 @@ PICKER_PAGES = 10
 PICKER_SECONDS = 60
 # slack_edits.py: a channel paused for one of these is made active again when its workspace is reconnected.
 RECONNECT_MENDS = (REVOKED, MISSING_SCOPE)
+# slack_edits.py: the salt an app's install state is signed with, which is not the web's STATE_SALT, so a state signed
+# for one flow never verifies as the other's.
+APP_STATE_SALT = "team-slack-oauth-app"
+# slack_edits.py: an app's challenge is the SHA-256 of its secret in base64url without padding, 43 characters.
+APP_CHALLENGE = re.compile(r"\A[A-Za-z0-9_-]{43}\Z")
+# slack_edits.py: the longest handoff a finish looks up and the longest code of Slack's an app's record keeps.
+HANDOFF_MOST = 128
+CODE_MOST = 512
+# slack_edits.py: what land_app_install does in one step, so two callbacks of one state can't both hand off. KEYS[1] is
+# an app's install record and KEYS[2] the handoff's key; ARGV[1] is Slack's code, or "" when there is none to keep, and
+# ARGV[2] the record's nonce. A record gone, or holding a code already, is left as it is and answers nothing. Otherwise
+# it answers the record's platform word, and either ends the record (no code) or keeps the code in it and names the
+# record from the handoff's key for as long as the record has left.
+APP_LANDING = """
+if redis.call('EXISTS', KEYS[1]) == 0 or redis.call('HEXISTS', KEYS[1], 'code') == 1 then
+  return false
+end
+local platform = redis.call('HGET', KEYS[1], 'platform')
+if ARGV[1] == '' then
+  redis.call('DEL', KEYS[1])
+  return platform
+end
+redis.call('HSET', KEYS[1], 'code', ARGV[1])
+redis.call('SET', KEYS[2], ARGV[2], 'PX', math.max(redis.call('PTTL', KEYS[1]), 1))
+return platform
+"""
 
 
 def callback_url():
@@ -82,13 +125,89 @@ def start_install(session, member):
     _redis().set(_nonce_key(nonce), _bound(member.team_id, member.user_id), nx=True, ex=STATE_SECONDS)
     session[NONCE_SESSION_KEY] = nonce
     state = signing.dumps({"team": member.team_id, "user": member.user_id, "nonce": nonce}, salt=STATE_SALT)
-    query = {
-        "client_id": slack_api.setting("SLACK_CLIENT_ID"),
-        "scope": ",".join(slack_api.SCOPES),
-        "redirect_uri": callback_url(),
-        "state": state,
-    }
-    return "%s?%s" % (slack_api.AUTHORIZE_URL, urlencode(query)), None
+    return _authorize_address(state), None
+
+
+def start_app_install(member, platform, challenge):
+    """The start of an install from the app on platform (a word of apps/api/social_auth.py APP_SCHEMES) for the seat
+    member, with challenge in the shape APP_CHALLENGE (both checked by the caller, apps/team/views.py): Slack's
+    authorize address, the web's own with an app's state, and its record kept for STATE_SECONDS. Returns (address,
+    None), or (None, notifications_inactive) for a team whose plan has ended. Each start has a record of its own, so a
+    second start by the same person leaves the first as it was."""
+    if not _team_active(member.team):
+        return None, "notifications_inactive"
+    nonce = secrets.token_urlsafe(24)
+    pipe = _redis().pipeline(transaction=True)
+    pipe.hset(
+        _app_key(nonce),
+        mapping={
+            "team": member.team_id,
+            "user": member.user_id,
+            "platform": platform,
+            "challenge": challenge,
+        },
+    )
+    pipe.expire(_app_key(nonce), STATE_SECONDS)
+    pipe.execute()
+    return _authorize_address(signing.dumps({"nonce": nonce}, salt=APP_STATE_SALT)), None
+
+
+def read_app_state(value):
+    """Whether the callback's state is an app's (start_app_install), by its signature alone: (nonce, True) for one
+    signed within STATE_SECONDS, (None, True) for one older, and (None, False) for any other state, which is the web's
+    to answer (finish_install) as it always has."""
+    try:
+        state = signing.loads(value or "", salt=APP_STATE_SALT, max_age=STATE_SECONDS)
+    except signing.SignatureExpired:
+        return None, True
+    except signing.BadSignature:
+        return None, False
+    nonce = state.get("nonce") if isinstance(state, dict) else None
+    return (nonce if isinstance(nonce, str) and nonce else None), True
+
+
+def land_app_install(nonce, params):
+    """Slack sending an app's browser sheet back with the record nonce names, params the callback's query. Nothing
+    asks Slack anything or connects anything here. Returns (platform, query) for the app's scheme: {"handoff": ...}
+    once Slack's code is kept in the record, or {"reason": ...} with the record ended: cancelled (Cancel in Slack),
+    slack_unavailable, or slack_error (another error, or no code). (None, None) for a record gone (ended, finished or
+    past STATE_SECONDS) or called back already: the browser is sent nowhere."""
+    error = params.get("error")
+    code = params.get("code") or ""
+    keep = code if (not error and slack_api.available() and len(code) <= CODE_MOST) else ""
+    handoff = secrets.token_urlsafe(32)
+    platform = _redis().register_script(APP_LANDING)(
+        keys=[_app_key(nonce), _handoff_key(handoff)], args=[keep, nonce]
+    )
+    if platform is None:
+        return None, None
+    platform = _text(platform)
+    if error:
+        return platform, {"reason": "cancelled" if error == "access_denied" else "slack_error"}
+    if not slack_api.available():
+        return platform, {"reason": "slack_unavailable"}
+    if not keep:
+        return platform, {"reason": "slack_error"}
+    return platform, {"handoff": handoff}
+
+
+def finish_app_install(member, handoff, verifier):
+    """The finish of an app's install by the seat member: the record handoff names is taken, whatever comes of it, so
+    a second finish finds nothing. Only for the person who started it, on the same team, whose verifier's SHA-256 is
+    the record's challenge, on a team whose plan hasn't ended, is the workspace connected, exactly as the web's
+    callback connects it (_connect). Returns (workspace id, None) or (None, reason): invalid_handoff (unknown, finished
+    already, or past STATE_SECONDS), install_not_yours, invalid_verifier, notifications_inactive, then _connect's.
+    """
+    record = _take_app_record(handoff)
+    if record is None:
+        return None, "invalid_handoff"
+    if record["user"] != str(member.user_id) or record["team"] != str(member.team_id):
+        return None, "install_not_yours"
+    if not hmac.compare_digest(_challenge_of(verifier or ""), record["challenge"]):
+        return None, "invalid_verifier"
+    if not _team_active(member.team):
+        return None, "notifications_inactive"
+    return _connect(member, member.user, record["code"])
 
 
 def finish_install(user, session, params):
@@ -128,6 +247,14 @@ def finish_install(user, session, params):
     code = params.get("code")
     if not code:
         return None, "slack_error"
+    return _connect(member, user, code)
+
+
+def _connect(member, user, code):
+    """Exchange Slack's code for the seat member (the account user) and connect the workspace, or reconnect this
+    team's row for it, as the web's callback (finish_install) and an app's finish (finish_app_install) both do. Returns
+    (workspace id, None), or (None, reason): slack_error, enterprise_install, missing_scope, then, under the team row
+    lock, not_found or notifications_inactive."""
     answer = slack_api.call(
         "oauth.v2.access",
         form={
@@ -476,12 +603,64 @@ def _take_nonce(nonce):
     return value.decode("utf-8") if isinstance(value, bytes) else value
 
 
+def _take_app_record(handoff):
+    """The app's install record handoff names, with Slack's code, as {team, user, platform, challenge, code}, or None.
+    Its handoff and the record are each read and deleted at once, by whichever finish reads them first."""
+    if not handoff or len(handoff) > HANDOFF_MOST:
+        return None
+    r = _redis()
+    pipe = r.pipeline(transaction=True)
+    pipe.get(_handoff_key(handoff))
+    pipe.delete(_handoff_key(handoff))
+    nonce, deleted = pipe.execute()
+    if not deleted or nonce is None:
+        return None
+    pipe = r.pipeline(transaction=True)
+    pipe.hgetall(_app_key(_text(nonce)))
+    pipe.delete(_app_key(_text(nonce)))
+    fields, deleted = pipe.execute()
+    record = {_text(name): _text(value) for name, value in fields.items()}
+    if not deleted or not all(record.get(name) for name in ("team", "user", "challenge", "code")):
+        return None
+    return record
+
+
+def _challenge_of(verifier):
+    """The challenge an app's secret makes: its SHA-256 in base64url without padding."""
+    digest = hashlib.sha256(verifier.encode("utf-8", "replace")).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+
+def _authorize_address(state):
+    """Slack's authorize address for an install with state: the app's client id, its four scopes and this site's
+    callback, the same for the web and the apps."""
+    query = {
+        "client_id": slack_api.setting("SLACK_CLIENT_ID"),
+        "scope": ",".join(slack_api.SCOPES),
+        "redirect_uri": callback_url(),
+        "state": state,
+    }
+    return "%s?%s" % (slack_api.AUTHORIZE_URL, urlencode(query))
+
+
+def _text(value):
+    return value.decode("utf-8") if isinstance(value, bytes) else value
+
+
 def _bound(team_id, user_id):
     return "%s:%s" % (team_id, user_id)
 
 
 def _nonce_key(nonce):
     return "slackoauth:%s" % nonce
+
+
+def _app_key(nonce):
+    return "slackappoauth:%s" % nonce
+
+
+def _handoff_key(handoff):
+    return "slackapphandoff:%s" % handoff
 
 
 def _picker_key(workspace_id):

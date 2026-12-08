@@ -49,6 +49,12 @@ urlpatterns = [
     url(r"^channels/test/?$", views.channel_test, name="team-channels-test"),
     url(r"^channels/slack/start/?$", views.channel_slack_start, name="team-channels-slack-start"),
     url(r"^channels/slack/callback/?$", views.channel_slack_callback, name="team-channels-slack-callback"),
+    url(r"^channels/slack/app/start/?$", views.channel_slack_app_start, name="team-channels-slack-app-start"),
+    url(
+        r"^channels/slack/app/finish/?$",
+        views.channel_slack_app_finish,
+        name="team-channels-slack-app-finish",
+    ),
     url(r"^channels/slack/channels/?$", views.channel_slack_channels, name="team-channels-slack-channels"),
     url(r"^channels/slack/pick/?$", views.channel_slack_pick, name="team-channels-slack-pick"),
     url(
