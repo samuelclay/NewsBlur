@@ -25,7 +25,6 @@ import pytz
 import redis
 import requests
 from django.conf import settings
-from django.contrib.auth import login as login_user
 from django.contrib.auth import logout as logout_user
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -82,6 +81,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.devices import forget_at_sign_out
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.profile.session_index import sign_in
 from apps.reader.folders import (
     ANY_PARENT,
     flatten_tree,
@@ -470,7 +470,7 @@ def login(request):
     if request.method == "POST":
         form = LoginForm(request.POST, prefix="login")
         if form.is_valid():
-            login_user(request, form.get_user(), backend="django.contrib.auth.backends.ModelBackend")
+            sign_in(request, form.get_user(), "password")
             if request.POST.get("api"):
                 logging.user(form.get_user(), "~FG~BB~SKiPhone Login~FW")
                 code = 1
@@ -501,7 +501,7 @@ def signup(request):
         form = SignupForm(prefix="signup", data=request.POST)
         if form.is_valid():
             new_user = form.save(request=request)
-            login_user(request, new_user, backend="django.contrib.auth.backends.ModelBackend")
+            sign_in(request, new_user, form.sign_in_method)
             logging.user(new_user, "~FG~SB~BBNEW SIGNUP: ~FW%s" % new_user.email)
 
             # Record referral if present
@@ -569,7 +569,7 @@ def autologin(request, username, secret):
 
     user = profile[0].user
     user.backend = settings.AUTHENTICATION_BACKENDS[0]
-    login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    sign_in(request, user, "autologin")
     logging.user(user, "~FG~BB~SKAuto-Login. Next stop: %s~FW" % (next if next else "Homepage",))
 
     if next and not next.startswith("/"):
@@ -607,7 +607,7 @@ def dev_autologin(request, username=None):
         return HttpResponseForbidden(f"User '{username}' not found")
 
     user.backend = settings.AUTHENTICATION_BACKENDS[0]
-    login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    sign_in(request, user, "staff")
     logging.user(user, "~FG~BB~SK[DEV] Auto-Login. Next: %s~FW" % (next_url or "Homepage"))
 
     if next_url and not next_url.startswith("/"):
@@ -6221,7 +6221,7 @@ def login_as(request):
     username = request.GET["user"]
     user = get_object_or_404(User, username__iexact=username)
     user.backend = settings.AUTHENTICATION_BACKENDS[0]
-    login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    sign_in(request, user, "staff")
     return HttpResponseRedirect(reverse("index"))
 
 

@@ -10,7 +10,7 @@ import jwt
 import requests
 from django import forms
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, logout
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
@@ -20,6 +20,7 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.profile.models import SocialIdentity
+from apps.profile.session_index import sign_in
 from apps.reader.forms import SignupForm
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from utils.ip_rate_tracker import client_address
@@ -657,7 +658,9 @@ def complete_ticket(request, ticket, verifier):
                 return failure("That account was just connected. Please sign in again.")
     if not user.is_active:
         return failure("This account is inactive. Please contact NewsBlur support.", 403)
-    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    # social_auth.py: the provider names how the session was made (apps/profile/session_index.py), for the apps
+    # (complete) and the web (apps/profile/web_social_auth.py continue_signin) alike.
+    sign_in(request, user, identity["provider"])
     return JsonResponse(dict(code=1, created=created, username=user.username))
 
 

@@ -187,8 +187,12 @@ class SignupForm(forms.Form):
             if not user_auth:
                 raise forms.ValidationError(_("Someone is already using that username."))
             else:
+                # forms.py: the account's own password signed it in, which is how its session is listed
+                # (apps/profile/session_index.py).
+                self.sign_in_method = "password"
                 return user_auth
 
+        self.sign_in_method = "signup"
         if not password:
             password = username
 

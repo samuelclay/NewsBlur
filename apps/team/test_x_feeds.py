@@ -515,14 +515,15 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
     The numbers are those the code before it made, counted with this test."""
 
     def cost(self, run):
-        """The queries and Redis commands run() makes, leaving out what every request writes about itself."""
+        """The queries and Redis commands run() makes, leaving out what every request writes about itself and the
+        session list its client's sign in writes (apps/profile/session_index.py)."""
         commands = []
 
         def counting(original):
             def call(connection_self, *args, **options):
                 key = args[1] if len(args) > 1 else b""
                 key = key.decode() if isinstance(key, bytes) else str(key)
-                if not key.startswith(("DB:", "ipr:")):
+                if not key.startswith(("DB:", "ipr:", "usersessions:")):
                     commands.append(args[0])
                 return original(connection_self, *args, **options)
 

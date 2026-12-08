@@ -166,7 +166,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     **metadata,
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="attacker"))
@@ -202,7 +202,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     **metadata,
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="reader"))
@@ -242,7 +242,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     HTTP_X_FORWARDED_HOST="attacker.example",
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="reader"))
@@ -452,7 +452,7 @@ class Test_SocialAuthentication(SimpleTestCase):
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
             social_auth.User, "objects"
         ) as users, patch.object(social_auth, "authenticate", return_value=None), patch.object(
-            social_auth, "login"
+            social_auth, "sign_in"
         ) as login:
             identities.filter.return_value.select_related.return_value.first.return_value = None
             users.filter.return_value.__getitem__.return_value = [
@@ -478,7 +478,7 @@ class Test_SocialAuthentication(SimpleTestCase):
         user = SimpleNamespace(is_active=True, username="reader")
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
             social_auth.User, "objects"
-        ) as users, patch.object(social_auth, "login") as login:
+        ) as users, patch.object(social_auth, "sign_in") as login:
             identities.filter.return_value.select_related.return_value.first.return_value = SimpleNamespace(
                 user=user
             )
@@ -498,7 +498,7 @@ class Test_SocialAuthentication(SimpleTestCase):
             ),
         )
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-            social_auth, "login"
+            social_auth, "sign_in"
         ) as login:
             identities.filter.return_value.select_related.return_value.first.return_value = SimpleNamespace(
                 user=SimpleNamespace(is_active=False)

@@ -14,7 +14,6 @@ import urllib.parse
 import lxml.html
 from django import forms
 from django.conf import settings
-from django.contrib.auth import login as login_user
 from django.contrib.auth import logout as logout_user
 from django.core.mail import mail_admins
 from django.http import HttpResponse
@@ -24,6 +23,7 @@ from mongoengine.queryset import NotUniqueError
 
 from apps.notifications.devices import forget_at_sign_out
 from apps.profile.models import Profile
+from apps.profile.session_index import sign_in
 from apps.reader.folders import own_folder_leaf, own_top_level_title, team_root_title
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
@@ -55,7 +55,7 @@ def login(request):
         if form.errors:
             errors = form.errors
         if form.is_valid():
-            login_user(request, form.get_user(), backend="django.contrib.auth.backends.ModelBackend")
+            sign_in(request, form.get_user(), "password")
             logging.user(request, "~FG~BB~SKAPI Login~SN~FW: %s / %s" % (user_agent, ip))
             code = 1
     else:
@@ -77,7 +77,7 @@ def signup(request):
         if form.is_valid():
             try:
                 new_user = form.save(request=request)
-                login_user(request, new_user, backend="django.contrib.auth.backends.ModelBackend")
+                sign_in(request, new_user, form.sign_in_method)
                 logging.user(request, "~FG~SB~BBAPI NEW SIGNUP: ~FW%s / %s" % (new_user.email, ip))
                 code = 1
             except forms.ValidationError as e:

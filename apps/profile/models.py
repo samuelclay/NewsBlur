@@ -998,11 +998,17 @@ class Profile(models.Model):
         stripe_ids.delete()
 
         logging.user(self.user, "Deleting user: %s" % self.user)
+        user_id = self.user.pk
         # models.py: a teammate's seat is deleted with the account, and the time they held it ends in the same
         # transaction, so the team's billing counts it up to now (apps/team/lifecycle.py end_seat_with_account).
         with transaction.atomic():
             end_seat_with_account(self.user)
             self.user.delete()
+
+        # models.py: the account's listed sessions end with it, and its list goes (apps/profile/session_index.py).
+        from apps.profile.session_index import end_sessions
+
+        end_sessions(user_id)
 
     def start_premium_trial(self):
         """Start a 30-day premium trial for existing free user."""

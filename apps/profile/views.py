@@ -19,7 +19,6 @@ import requests
 import stripe
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import login as login_user
 from django.contrib.auth import logout as logout_user
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -72,6 +71,7 @@ from apps.profile.models import (
     Profile,
     RNewUserQueue,
 )
+from apps.profile.session_index import sign_in
 from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
@@ -209,7 +209,7 @@ def login(request):
     if request.method == "POST":
         form = LoginForm(data=request.POST)
         if form.is_valid():
-            login_user(request, form.get_user(), backend="django.contrib.auth.backends.ModelBackend")
+            sign_in(request, form.get_user(), "password")
             logging.user(form.get_user(), "~FG~BBOAuth Login~FW")
             return HttpResponseRedirect(request.POST["next"] or reverse("index"))
 
@@ -246,7 +246,7 @@ def signup(request):
         form = SignupForm(data=request.POST, prefix="signup")
         if form.is_valid() and not recaptcha_error:
             new_user = form.save(request=request)
-            login_user(request, new_user, backend="django.contrib.auth.backends.ModelBackend")
+            sign_in(request, new_user, form.sign_in_method)
             logging.user(new_user, "~FG~SB~BBNEW SIGNUP: ~FW%s" % new_user.email)
             new_user.profile.activate_free()
 
@@ -2501,7 +2501,7 @@ def email_optout_token(request, username, secret):
     user = profile.user
     if request.user.pk != user.pk:
         user.backend = settings.AUTHENTICATION_BACKENDS[0]
-        login_user(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        sign_in(request, user, "autologin")
         logging.user(user, "~FG~BB~SKAuto-Login via email unsubscribe link~FW")
 
     unsubscribed = False
