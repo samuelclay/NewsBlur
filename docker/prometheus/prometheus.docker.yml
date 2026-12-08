@@ -144,6 +144,15 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    # X API v2 budget, events, active feeds & usage billing (apps/monitor/views/newsblur_x_api.py).
+    - job_name: 'x_api'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/x-api
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'scrapingbee_usage'
       static_configs:
         - targets: ['haproxy']

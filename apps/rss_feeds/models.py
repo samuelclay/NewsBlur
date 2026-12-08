@@ -1182,6 +1182,13 @@ class Feed(models.Model):
         self.sync_redis(allow_skip_resync=allow_skip_resync)
 
     def schedule_fetch_archive_feed(self):
+        # X/Twitter feeds all route through TwitterFetcher (since_id pagination for users, 410
+        # for non-profiles), never RSS RFC 5005 / ?page= / ?paged= archive walks
+        # (apps/rss_feeds/models.py, utils/twitter_fetcher.py).
+        if is_x_host(self.feed_address):
+            logging.debug(f"~FC~SBSkipping fetch of archive feed for X feed ~SB{self.log_title}")
+            return
+
         from apps.profile.tasks import FetchArchiveFeedsChunk
 
         logging.debug(f"~FC~SBScheduling fetch of archive feed ~SB{self.log_title}")
@@ -3410,9 +3417,7 @@ class Feed(models.Model):
             else:
                 existing_story_content = ""
 
-            # Title distance + content distance, checking if story changed
-            story_title_difference = abs(levenshtein_distance(story.get("title"), existing_story.story_title))
-
+            # Title similarity + content distance, checking if story changed
             title_ratio = difflib.SequenceMatcher(
                 None, story.get("title", ""), existing_story.story_title
             ).ratio()
@@ -3446,9 +3451,15 @@ class Feed(models.Model):
             ):
                 content_ratio = seq.ratio()
 
-            if story_title_difference > 0 and content_ratio > 0.98:
-                story_in_system = existing_story
-                if story_title_difference > 0 or content_ratio < 1.0:
+            if content_ratio > 0.98:
+                # Defer pure-Python O(N*M) levenshtein_distance until content matches so rejected
+                # pairs skip quadratic DP (apps/rss_feeds/models.py _exists_story).
+                story_title_difference = abs(
+                    levenshtein_distance(story.get("title"), existing_story.story_title)
+                )
+
+                if story_title_difference > 0:
+                    story_in_system = existing_story
                     if settings.DEBUG:
                         logging.debug(
                             "   ---> Title difference - %s/%s (%s): %s"
@@ -3462,21 +3473,21 @@ class Feed(models.Model):
                     story_has_changed = True
                     break
 
-            # More restrictive content distance, still no story match
-            if not story_in_system and content_ratio > 0.98:
-                if settings.DEBUG:
-                    logging.debug(
-                        "   ---> Content difference - %s/%s (%s): %s"
-                        % (
-                            story.get("title"),
-                            existing_story.story_title,
-                            story_title_difference,
-                            content_ratio,
+                # More restrictive content distance, still no story match
+                if not story_in_system:
+                    if settings.DEBUG:
+                        logging.debug(
+                            "   ---> Content difference - %s/%s (%s): %s"
+                            % (
+                                story.get("title"),
+                                existing_story.story_title,
+                                story_title_difference,
+                                content_ratio,
+                            )
                         )
-                    )
-                story_in_system = existing_story
-                story_has_changed = True
-                break
+                    story_in_system = existing_story
+                    story_has_changed = True
+                    break
 
             if story_in_system and not story_has_changed:
                 if story_content != existing_story_content:

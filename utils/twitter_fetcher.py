@@ -137,6 +137,9 @@ FEED_MAX_POSTS_PER_DAY = 50  # $0.25/day ceiling per hyperactive account
 MIN_FETCH_MINUTES = 120  # 2 hours for active feeds
 MAX_FETCH_MINUTES = 60 * 24  # 24 hours for quiet or dormant legacy feeds
 MAX_TITLE_LENGTH = 280
+# Bound MStory since_id recovery so dormant legacy Twitter feeds start fresh instead of backfilling
+# years of old tweets when Redis state is absent or expired (utils/twitter_fetcher.py).
+MSTORY_SINCE_ID_MAX_AGE_DAYS = 30
 
 
 def _scrub_xml(value):
@@ -764,6 +767,12 @@ class TwitterFetcher:
     def extract_username(self):
         return extract_x_username(self.address)
 
+    def _record_event(self, event):
+        """Record a fetch-level event into XApiBudget for /monitor/x-api (utils/twitter_fetcher.py)."""
+        budget = getattr(self.client, "budget", None)
+        if budget is not None:
+            budget.record_event(event)
+
     def _fail(self, status, message, rate_limited=False, retry_after=None, caller_denied=False):
         self.http_error_status = status
         self.error_message = message
@@ -871,9 +880,15 @@ class TwitterFetcher:
             return None
         from apps.rss_feeds.models import MStory
 
+        # Only recover since_id from recent tweets so legacy Twitter feeds do not trigger
+        # multi-year pagination backfills when Redis state is missing (utils/twitter_fetcher.py).
+        cutoff = utcnow() - datetime.timedelta(days=MSTORY_SINCE_ID_MAX_AGE_DAYS)
         try:
             latest = (
-                MStory.objects(story_feed_id=feed_id).order_by("-story_date").only("story_guid").limit(10)
+                MStory.objects(story_feed_id=feed_id, story_date__gte=cutoff)
+                .order_by("-story_date")
+                .only("story_guid")
+                .limit(10)
             )
             best_id = None
             for story in latest:
@@ -927,6 +942,7 @@ class TwitterFetcher:
         lock_token = self._acquire_feed_lock(feed_id)
         if lock_token is False:
             self.fetch_skipped = True
+            self._record_event("fetch_lock_skipped")
             return None
 
         try:
@@ -943,11 +959,15 @@ class TwitterFetcher:
         base_limit = MAX_RESULTS_PER_FETCH if since_id else FIRST_FETCH_LIMIT
         first_claim = _reserve_daily_posts(self.r, feed_id, today, base_limit)
         if not first_claim:
+            self._record_event("daily_feed_cap_429")
             return self._fail(429, "X feed daily post cap reached", rate_limited=True)
 
         profile = self._get_cached_profile(username)
         user_lookups_billed = 0
-        if not profile:
+        if profile:
+            self._record_event("profile_cache_hit")
+        else:
+            self._record_event("profile_cache_miss")
             user_result = self.client.get_user_by_username(username, kind=kind)
             if user_result.throttled:
                 _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
@@ -990,6 +1010,7 @@ class TwitterFetcher:
             if page_index > 0:
                 page_claim = _reserve_daily_posts(self.r, feed_id, today, MAX_RESULTS_PER_FETCH)
                 if not page_claim:
+                    self._record_event("daily_feed_cap_429")
                     stopped_with_token = next_token
                     break
 
@@ -1101,8 +1122,10 @@ class TwitterFetcher:
                 else:
                     charge_x_feed_commit(feed_id, zero_billing)
             if since_id:
+                self._record_event("fetch_not_modified_304")
                 self.not_modified = True
                 return None
+            self._record_event("fetch_ok_empty")
             return self._build_atom_feed(profile, [], {})
 
         # Mark enabled now since an authorized fetch completed, but defer advancing
@@ -1139,6 +1162,7 @@ class TwitterFetcher:
                 "billing": billing_payload,
             }
 
+        self._record_event("fetch_ok_posts")
         return self._build_atom_feed(profile, all_tweets, media_by_key)
 
     def _build_atom_feed(self, profile, tweets, media_by_key):

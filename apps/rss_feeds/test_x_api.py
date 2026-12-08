@@ -23,7 +23,15 @@ from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.fake_redis import FakeRedis
 from apps.rss_feeds.models import Feed, MFetchHistory, MStory
 from utils import domain_fetch_limiter
-from utils.feed_fetcher import FEED_ERRHTTP, FEED_OK, FEED_SAME, Dispatcher, FetchFeed, ProcessFeed
+from utils.feed_fetcher import (
+    FEED_ERRHTTP,
+    FEED_OK,
+    FEED_SAME,
+    Dispatcher,
+    FeedFetcherWorker,
+    FetchFeed,
+    ProcessFeed,
+)
 from utils.twitter_fetcher import (
     FEED_DAY_POSTS_KEY,
     FEED_LOCK_KEY,
@@ -462,7 +470,9 @@ class Test_TwitterFetcherV2(TestCase):
             _make_response(400, {"detail": "Invalid 'since_id': too old"}),
             _make_response(200, {"data": [_sample_tweet("950")]}),
         ]
-        with patch("utils.x_api.requests.get", side_effect=responses) as mock_get:
+        with patch("utils.twitter_fetcher.utcnow", return_value=self.now), patch(
+            "utils.x_api.requests.get", side_effect=responses
+        ) as mock_get:
             fetcher = self._make_fetcher(feed)
             self.assertIsNone(fetcher.fetch())
             recovered_xml = self._make_fetcher(feed).fetch()
@@ -473,6 +483,91 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(mock_get.call_args_list[2].kwargs["params"]["max_results"], FIRST_FETCH_LIMIT)
         self.assertIsNotNone(recovered_xml)
         MStory.objects(story_feed_id=feed.pk).delete()
+
+    def test_legacy_old_mstory_does_not_seed_since_id_or_paginate_backfill(self):
+        legacy_feed = Feed.objects.create(
+            feed_address="https://twitter.com/legacy_backfill", fetched_once=True
+        )
+        self._subscribe_billed(legacy_feed)
+        self.addCleanup(lambda: MStory.objects(story_feed_id=legacy_feed.pk).delete())
+        MStory.objects.create(
+            story_feed_id=legacy_feed.pk,
+            story_date=self.now - datetime.timedelta(days=31),
+            story_title="2023 tweet",
+            story_permalink="https://twitter.com/legacy_backfill/status/1642859411591888902",
+            story_guid="tweet:1642859411591888902",
+            story_hash="%s:legacy" % legacy_feed.pk,
+        )
+        legacy_responses = [
+            _make_response(200, _sample_user_body(username="legacy_backfill")),
+            _make_response(
+                200,
+                {
+                    "data": [_sample_tweet("2130149762842435915")],
+                    "meta": {"next_token": "older_page_tok"},
+                },
+            ),
+            _make_response(200, {"data": [_sample_tweet("2100000000000000000")]}),
+        ]
+        with patch("utils.twitter_fetcher.utcnow", return_value=self.now), patch(
+            "utils.x_api.requests.get", side_effect=legacy_responses
+        ) as mock_get:
+            fetcher = self._make_fetcher(legacy_feed, options={"reader_requested": True})
+            xml = fetcher.fetch()
+
+        self.assertIsNotNone(xml)
+        self.assertEqual(mock_get.call_count, 2)
+        timeline_params = mock_get.call_args_list[1].kwargs["params"]
+        self.assertNotIn("since_id", timeline_params)
+        self.assertEqual(timeline_params["max_results"], FIRST_FETCH_LIMIT)
+        self.assertEqual(fetcher.pending_state_commit["since_id"], "2130149762842435915")
+        self.assertTrue(fetcher.pending_state_commit.get("clear_pending"))
+        self.assertNotIn("pending_next_token", fetcher.pending_state_commit)
+
+        # A recent story (within 30 days) still recovers since_id after Redis eviction.
+        recent_feed = Feed.objects.create(feed_address="https://x.com/recent_evicted", fetched_once=True)
+        self._subscribe_billed(recent_feed)
+        self.addCleanup(lambda: MStory.objects(story_feed_id=recent_feed.pk).delete())
+        MStory.objects.create(
+            story_feed_id=recent_feed.pk,
+            story_date=self.now - datetime.timedelta(days=29),
+            story_title="recent tweet",
+            story_permalink="https://x.com/recent_evicted/status/2120000000000000000",
+            story_guid="tweet:2120000000000000000",
+            story_hash="%s:recent" % recent_feed.pk,
+        )
+        recent_responses = [
+            _make_response(200, _sample_user_body(username="recent_evicted")),
+            _make_response(200, {"data": [_sample_tweet("2130000000000000000")]}),
+        ]
+        with patch("utils.twitter_fetcher.utcnow", return_value=self.now), patch(
+            "utils.x_api.requests.get", side_effect=recent_responses
+        ) as mock_recent_get:
+            recent_fetcher = self._make_fetcher(recent_feed, options={"reader_requested": True})
+            self.assertIsNotNone(recent_fetcher.fetch())
+        self.assertEqual(
+            mock_recent_get.call_args_list[1].kwargs["params"]["since_id"], "2120000000000000000"
+        )
+
+    def test_archive_walk_skips_x_user_feeds(self):
+        feed = Feed.objects.create(
+            feed_address="https://twitter.com/legacy_arch_x",
+            feed_link="https://twitter.com/legacy_arch_x",
+            feed_title="legacy_arch_x on Twitter",
+            archive_subscribers=1,
+            archive_count=145,
+        )
+        with patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as apply_async:
+            feed.schedule_fetch_archive_feed()
+        apply_async.assert_not_called()
+
+        worker = FeedFetcherWorker(
+            {"archive_page": 2, "single_threaded": True, "force": False, "verbose": False, "timeout": 10}
+        )
+        with patch.object(FetchFeed, "fetch") as mock_fetch, patch("utils.x_api.requests.get") as mock_get:
+            worker.fetch_and_process_archive_pages(feed.pk)
+        mock_fetch.assert_not_called()
+        mock_get.assert_not_called()
 
     def test_200_with_errors_and_protected_user_avoid_timeline_call(self):
         missing = Feed.objects.create(feed_address="https://x.com/doesnotexist", fetched_once=False)

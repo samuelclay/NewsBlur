@@ -560,14 +560,15 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
 
         # apps/team/test_x_feeds.py: (queries, Redis commands). A feed a Premium Pro account follows makes one query
         # for who of its followers holds a seat (apps/team/x_feeds.py x_payers), where each billed Pro follower was
-        # asked for their team one at a time before.
+        # asked for their team one at a time before. Each account charged also costs the two Redis commands that add
+        # it to the month's X spenders (apps/analyzer/ai_credits.py spend_x, _x_spenders_key).
         self.assertEqual(
             costs,
             {
                 "preload, archive": (1, 2),
-                "charge, archive": (3, 28),
+                "charge, archive": (3, 32),
                 "preload, pro": (2, 1),
-                "charge, pro": (4, 14),
+                "charge, pro": (4, 16),
             },
         )
 
