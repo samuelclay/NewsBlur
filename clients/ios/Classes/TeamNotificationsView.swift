@@ -97,6 +97,11 @@ import UIKit
     private var testOnceLoaded = false
     /// Moves on whenever the results' reading again is stopped or scheduled anew, so a stale one does nothing.
     private var pollGeneration = 0
+    /// Counts the channel changes sent and those still out, so a read of the list from before one is never drawn.
+    private(set) var channelChanges = 0
+    private(set) var channelSavesOut = 0
+    /// A channel list was drawn, so a test post on its way checks whether it shows (TeamChannelsModel).
+    var channelsTaken: (() -> Void)?
 
     init(requests: TeamRequesting, viewerId: Int?, defaults: UserDefaults = .standard) {
         self.requests = requests
@@ -135,11 +140,36 @@ import UIKit
         // TeamNotificationsView.swift: the team's channels are read with the tab, on their own, so the tab never
         // waits on them: channels_unavailable, a 404 or no answer leaves them nil, and the tab draws no Channels group
         // and no error of its own for it (contract section 10).
+        // A read sent before a channel change, or while one is out, may be from before it, so the list that change
+        // answered with is kept instead.
         let channelList = TeamChannelRules.listRequest(teamId: teamId)
+        let sentChannelChanges = channelChanges
         requests.get(channelList.path, channelList.parameters) { [weak self] response in
             guard let self, teamId == self.teamId else { return }
+            guard sentChannelChanges == self.channelChanges, self.channelSavesOut == 0 else { return }
             self.channels = TeamChannelList(json: response)
+            self.channelsTaken?()
         }
+    }
+
+    // MARK: Channel changes (TeamChannelActions.swift)
+
+    /// A channel change went out: a read of the list sent before it never draws the list from before it.
+    func channelChangeSent() {
+        channelChanges += 1
+        channelSavesOut += 1
+    }
+
+    /// A channel change answered: the list it answered with is drawn. A refusal changes nothing.
+    func channelChangeAnswered(_ list: TeamChannelList?) {
+        channelSavesOut -= 1
+        if let list { takeChannels(list) }
+    }
+
+    /// A list read by the channels' own reading again (a test post on its way).
+    func takeChannels(_ list: TeamChannelList) {
+        channels = list
+        channelsTaken?()
     }
 
     /// Pull to refresh: reads the tab again and returns once it is drawn.
@@ -521,7 +551,7 @@ struct TeamNotificationsTab: View {
             TeamNotifyRulesGroup(model: model, team: team, columns: columns) { rule in dialog.openRule(rule) }
         }
         if let channels = model.channels {
-            TeamChannelsGroup(list: channels, team: team, fmt: fmt)
+            TeamChannelsGroup(model: dialog.channels, list: channels, team: team, fmt: fmt)
         }
         TeamNotifyLimitsGroup(model: model, team: team, listing: listing)
     }

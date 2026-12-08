@@ -96,6 +96,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let notifications: TeamNotifyModel
     /// The rule editor of a folder's settings and a site's (TeamRuleEditorView.swift), drawing from notifications.
     let rules: TeamRuleEditorModel
+    /// What is done to the team's channels in the Notifications tab (TeamChannelActions.swift).
+    let channels: TeamChannelsModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -127,9 +129,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
                                         openingSite: siteId, notify: notify)
         self.notifications = TeamNotifyModel(requests: requests, viewerId: viewer.userId)
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
+        self.channels = TeamChannelsModel(notify: notifications, requests: requests)
         folders.dialog = self
         rules.dialog = self
         rules.folders = folders
+        channels.dialog = self
+        channels.rules = rules
+        channels.folders = folders
         if tab == .notifications, let ruleId { notifications.showCheckup(ruleId: ruleId) }
         // TeamDialogView.swift: a test sent to teammates is logged, so Activity is read again when it is next shown.
         notifications.testSent = { [weak self] in self?.activityStale = true }
@@ -233,10 +239,22 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     func select(_ tab: TeamDialogTab) {
+        let left = self.tab == .notifications && tab != .notifications
         self.tab = tab
         if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
         if team != nil { folders.show(tab) }
+        // TeamDialogView.swift: leaving the Notifications tab closes a channel's sheet, and the signing secret it may
+        // show with it, and stops reading the channels again; coming back reads again for a test post on its way.
+        if left { channels.tabLeft() }
+        if tab == .notifications { channels.tabShown() }
         showNotifications()
+    }
+
+    /// "Add a channel" in a rule's "Also post to": the Notifications tab with the Channels group's "Add a channel"
+    /// open.
+    func openAddChannel() {
+        select(.notifications)
+        channels.openAdd()
     }
 
     /// A folder's settings, from a menu or the banner while the dialog is open, or from Coverage, at its Notifications
@@ -470,9 +488,10 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         }
     }
 
-    /// The pill while one of the Folders or Coverage changes is out, and cleared by its refusal.
-    func showSaving() {
-        status = NBLocalization.text("Saving...")
+    /// The pill while one of the Folders or Coverage changes is out, and cleared by its refusal; a channel change says
+    /// what it is doing ("Removing...").
+    func showSaving(_ text: String = NBLocalization.text("Saving...")) {
+        status = text
     }
 
     func clearStatus() {
@@ -1611,6 +1630,10 @@ struct TeamSeatsMeter: View {
         // list's banners read the rules again.
         model.rules.takeFeedNotifications = { map in TeamStoryList.takeFeedNotifications(map) }
         model.rules.rulesChanged = { TeamNotifySummary.shared.forget() }
+        // TeamDialogView.swift: removing a channel may take a rule with it, and its answer carries no feed settings, so
+        // the channels' model reads them and lays them on the app's feeds, and the banners read the rules again.
+        model.channels.takeFeedNotifications = { map in TeamStoryList.takeFeedNotifications(map) }
+        model.channels.rulesChanged = { TeamNotifySummary.shared.forget() }
         model.after = { change, response in
             switch change {
             case .leave, .rename, .acceptHandOver:

@@ -8,12 +8,12 @@
 import Foundation
 
 /// TeamChannels.swift: a team's channels (a webhook, or a Slack channel of a Slack workspace the team connected) as the
-/// team dialog's Notifications tab shows them, read only, and what a rule's "Also post to" sends, the web's rules
+/// team dialog's Notifications tab shows them, and what a rule's "Also post to" sends, the web's rules
 /// (media/js/newsblur/common/team_channels.js) without any drawing. The list is GET /team/channels (contract section
 /// 10), read with the tab (TeamNotifyModel.load); a server with no channel key answers channels_unavailable, and then,
 /// as for a 404 or no answer, the tab draws no Channels group. Connecting, testing, renaming and removing a channel are
-/// done on the web, which the group links to. Nothing here ever holds a webhook's address, its hint, a signing secret
-/// or a Slack token. The group is TeamChannelsView.swift.
+/// TeamChannelActions.swift's. Nothing here ever holds a webhook's address, its hint, a signing secret or a Slack token.
+/// The group is TeamChannelsView.swift.
 
 // MARK: - What the server sends
 
@@ -47,24 +47,30 @@ struct TeamChannelPost: Equatable {
     let event: String?
     let outcome: String?
     let date: Date?
+    /// The date as the server wrote it, which tells one test post from the next whatever this device's clock says.
+    let dateText: String?
 
     init?(json: Any?) {
         guard let post = json as? [String: Any] else { return nil }
         event = post["event"] as? String
         outcome = post["outcome"] as? String
         date = TeamDialogDates.parse(post["date"])
+        dateText = post["date"] as? String
     }
 }
 
-/// A rule posting to a channel: its place, or nil for a place the reader doesn't get.
+/// A rule posting to a channel: its place, or nil for a place the reader doesn't get, and whether removing the channel
+/// deletes the rule (it sends to no teammate and posts to no other channel).
 struct TeamChannelRuleLink: Equatable {
     let ruleId: Int?
     let place: TeamNotifyPlace?
+    let goesWithChannel: Bool
 
     init?(json: Any?) {
         guard let link = json as? [String: Any] else { return nil }
         ruleId = TeamReadStatus.intValue(link["rule_id"])
         place = TeamNotifyPlace(json: link["place"])
+        goesWithChannel = (link["goes_with_channel"] as? NSNumber)?.boolValue == true
     }
 }
 
@@ -137,14 +143,23 @@ struct TeamChannelWorkspace: Equatable, Identifiable {
 struct TeamChannelList: Equatable {
     let channels: [TeamChannel]
     let canChange: Bool
+    /// Whether the server has the NewsBlur Slack app's values: without them no Slack control shows.
+    let slackAvailable: Bool
     let workspaces: [TeamChannelWorkspace]
 
+    /// Every answer of a channel change is this list too, with what that change adds (a webhook's signing secret, a
+    /// channel's id), which the list never keeps.
     init?(json: Any?) {
         guard let answer = json as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1,
               let channels = answer["channels"] as? [Any] else { return nil }
         self.channels = channels.compactMap(TeamChannel.init(json:))
         canChange = (answer["can_change"] as? NSNumber)?.boolValue ?? true
+        slackAvailable = (answer["slack_available"] as? NSNumber)?.boolValue == true
         workspaces = (answer["workspaces"] as? [Any] ?? []).compactMap(TeamChannelWorkspace.init(json:))
+    }
+
+    func channel(_ channelId: Int) -> TeamChannel? {
+        channels.first { $0.channelId == channelId }
     }
 
     func workspace(of channel: TeamChannel) -> TeamChannelWorkspace? {
@@ -363,19 +378,6 @@ enum TeamChannelRules {
         list.canChange ?
             NBLocalization.text("No channels yet. Connect a webhook or a Slack channel, and a folder's team notifications can post their stories there.") :
             NBLocalization.text("No channels.")
-    }
-
-    // MARK: The web
-
-    /// Where channels are connected and managed: the team dialog's Notifications tab on the site the app is signed in
-    /// to, or nil when the app has no site.
-    static func webAddress(host: String?) -> URL? {
-        guard var host, !host.isEmpty else { return nil }
-        while host.hasSuffix("/") { host.removeLast() }
-        guard var parts = URLComponents(string: host), parts.scheme == "https" || parts.scheme == "http", parts.host != nil else { return nil }
-        parts.path = "/"
-        parts.queryItems = [URLQueryItem(name: "next", value: "team"), URLQueryItem(name: "team_tab", value: "notifications")]
-        return parts.url
     }
 
     // MARK: Rules and channels

@@ -39,7 +39,17 @@ import Foundation
         case "/team/notifications": return answer(done, listing())
         case "/team/notifications/checkup": return answer(done, checkup())
         case "/team/notifications/test": return answer(done, result())
-        case "/team/channels": if let list = channelList() { return answer(done, list) }
+        case "/team/channels":
+            if channelAnswer() != nil {
+                landTests()
+                return answer(done, channelAnswer() ?? [:])
+            }
+        case "/team/folders": if let folders = channelFolders(parameters) { return answer(done, folders) }
+        case "/team/channels/slack/channels":
+            if channelAnswer() != nil {
+                return answer(done, ["code": 1, "workspace_id": Int(parameters["workspace_id"] ?? "") ?? 0, "more": true,
+                                     "channels": slackChannels(refresh: parameters["refresh"] == "true")])
+            }
         case "/team/activity": if state == "channels" { return answer(done, channelActivity()) }
         default: break
         }
@@ -58,6 +68,8 @@ import Foundation
 
     func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
         if state.hasPrefix("editor") { return editorPost(path, parameters, lists: lists, done: done) }
+        let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        if channelAnswer() != nil, let response = channelPost(trimmed, parameters, lists: lists) { return answer(done, response) }
         guard path.hasPrefix("/team/notifications/test") else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done(nil) }
             return
@@ -124,7 +136,7 @@ import Foundation
         ]
         // TeamNotificationsFixtures.swift: with channels, Courts also posts to two of them and Bayport Ledger's rule posts
         // only to one, sending to no teammate.
-        let channels = state == "channels" || state == "channels-revoked"
+        let channels = state.hasPrefix("channels") && state != "channels-empty"
         var courts = rule(901, ["kind": "folder", "folder_id": 31, "folder_path": ["Courts"]], "focus", phone: true, browser: true,
                           email: false, frequency: "immediately", required: false, by: 0, changedBy: 1)
         var bayport = rule(904, ["kind": "site", "feed_id": 4512, "feed_title": "Bayport Ledger", "folder_ids": [33]], "every",
@@ -133,14 +145,25 @@ import Foundation
             courts = posting(courts, [31, 32])
             bayport = posting(bayport, [41])
         }
-        return ["code": 1, "rules": [
+        var rules = [
             courts,
             rule(902, ["kind": "folder", "folder_id": 32, "folder_path": ["City Hall"]], "every", phone: true, browser: false, email: false,
                  frequency: "hour_1", required: true, by: 0),
             rule(903, ["kind": "folder", "folder_id": 33, "folder_path": ["Port and Shipping"]], "every", phone: false, browser: true,
                  email: false, frequency: "hour_6", required: false, by: 0),
             bayport,
-        ], "limits": limits, "limits_changed_by": who(0), "limits_changed_date": ago(2 * 86400), "can_set_limits": role == "owner"]
+        ]
+        // TeamNotificationsFixtures.swift: while channels are managed, Schools' rule is Off, and the rules follow what the
+        // fixture's channel changes and "Which folders post here?" did to them.
+        if channelAnswer() != nil {
+            rules.append(rule(907, ["kind": "folder", "folder_id": 34, "folder_path": ["Schools"]], "off", phone: false, browser: false,
+                              email: false, frequency: "immediately", required: false, by: 1))
+            rules = keptRules(rules) { id, place in
+                rule(id, place, "every", phone: false, browser: false, email: false, frequency: "immediately", required: false, by: 1)
+            }
+        }
+        return ["code": 1, "rules": rules, "limits": limits, "limits_changed_by": who(0), "limits_changed_date": ago(2 * 86400),
+                "can_set_limits": role == "owner"]
     }
 
     // MARK: Channels (TeamChannelsView.swift)
@@ -156,7 +179,7 @@ import Foundation
                                     "workspaces": [Any]()]
         switch state {
         case "channels-empty", "editor-channels-none": return empty
-        case "channels", "channels-revoked", "editor-channels", "editor-channels-refused": break
+        case "channels", "channels-revoked", "channels-slack", "channels-no-slack", "editor-channels", "editor-channels-refused": break
         default: return nil
         }
         let revoked = state == "channels-revoked"
@@ -187,7 +210,9 @@ import Foundation
                                by: leftTeam, byAgo: 30 * 86400, rules: []),
                 fixtureChannel(35, "webhook", "Wire test", lastPost: nil, by: who(0), byAgo: 600, rules: []),
                 fixtureChannel(41, "webhook", "Night desk", status: "paused", reason: "failing", lastPost: ("story", "unreachable", 86400),
-                               failures: 40, failingSince: 4 * 86400, by: who(4), byAgo: 12 * 86400, rules: [link(904, nil)]),
+                               failures: 40, failingSince: 4 * 86400, by: who(4), byAgo: 12 * 86400,
+                               rules: [["rule_id": 904, "place": ["kind": "site", "feed_id": 4512, "feed_title": "Bayport Ledger", "folder_ids": [33]],
+                                        "goes_with_channel": true]]),
                 fixtureChannel(42, "slack", "#bulletins", lastPost: ("story", "an_outcome_from_a_newer_server", 1800), failures: 1,
                                failingSince: 1800, by: who(2), byAgo: 2 * 86400, rules: [link(902, place(32, "City Hall"))]),
                 fixtureChannel(37, "slack", "#transit-desk", status: "paused", reason: "missing", lastPost: ("story", "missing", 7 * 3600),
@@ -206,7 +231,8 @@ import Foundation
         let workspace: [String: Any] = ["workspace_id": 4, "name": "Harbor Dispatch", "status": revoked ? "revoked" : "working",
                                         "connected_by": who(2), "connected_date": ago(2 * 86400 + 60),
                                         "revoked_date": value(revoked ? ago(26 * 3600) : nil), "channel_ids": slackIds]
-        return ["code": 1, "channels": channels, "channels_limit": 20, "can_change": true, "slack_available": true, "workspaces": [workspace]]
+        return ["code": 1, "channels": channels, "channels_limit": 20, "can_change": true, "slack_available": state != "channels-no-slack",
+                "workspaces": [workspace]]
     }
 
     private func fixtureChannel(_ id: Int, _ kind: String, _ name: String, isPrivate: Bool = false, status: String = "active",
@@ -225,7 +251,7 @@ import Foundation
     /// A rule of the listing posting to these channels, each named as the channel list names it.
     private func posting(_ rule: [String: Any], _ ids: [Int]) -> [String: Any] {
         var rule = rule
-        let list = (channelList()?["channels"] as? [[String: Any]]) ?? []
+        let list = (channelAnswer()?["channels"] as? [[String: Any]]) ?? []
         rule["channel_ids"] = ids
         rule["channels"] = ids.compactMap { id in
             list.first { TeamReadStatus.intValue($0["channel_id"]) == id }.map { channel in
@@ -233,6 +259,286 @@ import Foundation
             }
         }
         return rule
+    }
+
+    // MARK: Managing channels (TeamChannelActions.swift)
+
+    /// What the fixture's channel changes did, kept for the state they were made in until the app starts again: the
+    /// channels, the rules' changes by place ("folder:34"), the rules removed, the tests sent and those still on their
+    /// way. Nothing here is sent anywhere.
+    private struct Kept {
+        var state: String
+        var channels: [[String: Any]]
+        var workspaces: [[String: Any]]
+        var ruleChanges: [String: [String: Any]] = [:]
+        var goneRules: Set<Int> = []
+        var testsSent: [Int: Date] = [:]
+        var testsOut: [Int: Int] = [:]
+        var nextId = 60
+        var secrets = 0
+    }
+
+    private static var kept: Kept?
+
+    /// GET /team/channels as the fixture's changes left it, for the states that draw channels; nil for any other.
+    private func channelAnswer() -> [String: Any]? {
+        guard var list = channelList() else { return nil }
+        guard !state.hasPrefix("editor") else { return list }
+        // TeamNotificationsFixtures.swift: the channels are kept once the team's members are known, so each names who
+        // added it.
+        if Self.kept?.state != state {
+            guard !members.isEmpty else { return list }
+            Self.kept = Kept(state: state, channels: list["channels"] as? [[String: Any]] ?? [],
+                             workspaces: list["workspaces"] as? [[String: Any]] ?? [])
+        }
+        list["channels"] = Self.kept?.channels ?? []
+        list["workspaces"] = Self.kept?.workspaces ?? []
+        return list
+    }
+
+    /// A test post shows on the second read after it was sent: Newsroom wall and the Slack channels take it, Archive
+    /// feed's address refuses it with a 404, and Wire test's never shows, so the row says it hasn't shown up yet.
+    private func landTests() {
+        guard var kept = Self.kept else { return }
+        for (channelId, reads) in kept.testsOut {
+            guard reads >= 1, let index = kept.channels.firstIndex(where: { TeamReadStatus.intValue($0["channel_id"]) == channelId }) else {
+                kept.testsOut[channelId] = reads + 1
+                continue
+            }
+            kept.testsOut[channelId] = nil
+            if channelId == 35 { continue }
+            let outcome = channelId == 34 ? "http_404" : "accepted"
+            kept.channels[index]["last_post"] = ["event": "test", "outcome": outcome, "date": Self.date(Date())]
+            if outcome == "accepted" { kept.channels[index]["last_accepted_date"] = Self.date(Date()) }
+        }
+        Self.kept = kept
+    }
+
+    /// The folders the fixture's rules name, as GET /team/folders gives them, so "Which folders post here?" offers
+    /// folders with and without a rule and one whose rule is Off.
+    private func channelFolders(_ parameters: [String: String]) -> [String: Any]? {
+        guard channelAnswer() != nil, !state.hasPrefix("editor") else { return nil }
+        let folder = { (id: Int, parent: Int?, title: String) -> [String: Any] in
+            ["id": id, "parent_id": self.value(parent), "title": title, "path": parent == nil ? [String]() : [title], "read_mode": "shared",
+             "audience": NSNull(), "effective_audience": NSNull(), "assignees": [Int](), "sites": [Any]()]
+        }
+        let team = members.map { ["user_id": $0["user_id"] ?? NSNull(), "username": $0["username"] ?? NSNull(), "role": $0["role"] ?? "member"] }
+        return ["code": 1, "team_id": Int(parameters["team_id"] ?? "") ?? 0, "can_edit": role != "member", "members": team,
+                "folders": [folder(30, nil, "Harbor Dispatch"), folder(31, 30, "Courts"), folder(32, 30, "City Hall"),
+                            folder(33, 30, "Port and Shipping"), folder(34, 30, "Schools"), folder(36, 30, "Transit")]]
+    }
+
+    /// The listing's rules with what the fixture's changes did: removed rules gone, a change laid on its rule, and a
+    /// rule made for a folder that had none.
+    private func keptRules(_ rules: [[String: Any]], made: (Int, [String: Any]) -> [String: Any]) -> [[String: Any]] {
+        guard let kept = Self.kept, kept.state == state else { return rules }
+        var result = rules.filter { !kept.goneRules.contains(TeamReadStatus.intValue($0["rule_id"]) ?? 0) }.map { rule -> [String: Any] in
+            guard let change = kept.ruleChanges[editorKey(rule["place"] as? [String: Any])] else { return rule }
+            return rule.merging(change) { $1 }
+        }
+        let names = [31: "Courts", 32: "City Hall", 33: "Port and Shipping", 34: "Schools", 36: "Transit"]
+        for (key, change) in kept.ruleChanges.sorted(by: { $0.key < $1.key }) where key.hasPrefix("folder:") {
+            guard let folderId = Int(key.dropFirst(7)), let id = TeamReadStatus.intValue(change["rule_id"]), !kept.goneRules.contains(id),
+                  !result.contains(where: { editorKey($0["place"] as? [String: Any]) == key }) else { continue }
+            let place: [String: Any] = ["kind": "folder", "folder_id": folderId, "folder_path": [names[folderId] ?? "Harbor Dispatch"]]
+            result.append(made(id, place).merging(change) { $1 })
+        }
+        return result
+    }
+
+    /// The webhook checks the server makes (contract section 10), in its words: the refusal's reason and message, or
+    /// nil for an address it takes.
+    private func addressRefusal(_ address: String) -> (String, String)? {
+        let parts = URLComponents(string: address.trimmingCharacters(in: .whitespaces))
+        guard let parts, parts.scheme == "https", let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil,
+              parts.port == nil || parts.port == 443, !address.contains(" ") else {
+            return ("invalid_address", "Paste the webhook's full https address, with no username, password or port of its own.")
+        }
+        if host == "newsblur.com" || host.hasSuffix(".newsblur.com") || host == "localhost" {
+            return ("address_newsblur", "A webhook can't post to NewsBlur itself.")
+        }
+        if host.hasSuffix(".local") || host.hasPrefix("10.") || host.hasPrefix("192.168.") || host.hasPrefix("127.") || !host.contains(".") {
+            return ("address_not_public", "NewsBlur can't reach that address on the public internet.")
+        }
+        return nil
+    }
+
+    /// A channel's name as the server tidies it, or nil when it is empty or longer than 80 characters.
+    private func channelName(_ name: String?) -> String? {
+        let tidied = (name ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return tidied.isEmpty || tidied.count > 80 ? nil : tidied
+    }
+
+    private func refusal(_ reason: String, _ message: String) -> [String: Any] {
+        ["code": -1, "reason": reason, "message": message]
+    }
+
+    /// The fixture's answer to a channel change, or to a rule change "Which folders post here?" sends, kept in memory:
+    /// a webhook made with a made up signing secret, each field's refusal, a rename, a new address, a new secret, a
+    /// test post that shows a moment later (and too soon a second time within a minute), Try again, and removing a
+    /// channel with the rules that go with it. City Hall's and Port and Shipping's rules refuse every change of their
+    /// channels. nil for anything else, which is sent nowhere either.
+    private func channelPost(_ path: String, _ parameters: [String: String], lists: [String: [String]]) -> [String: Any]? {
+        guard var kept = Self.kept, kept.state == state else { return nil }
+        let channelId = Int(parameters["channel_id"] ?? "")
+        let index = channelId.flatMap { id in kept.channels.firstIndex { TeamReadStatus.intValue($0["channel_id"]) == id } }
+        let me = members.first { $0["username"] as? String == NewsBlurAppDelegate.shared?.activeUsername }
+        let viewer: [String: Any] = ["user_id": me?["user_id"] ?? NSNull(), "username": me?["username"] ?? NSNull()]
+        var extra: [String: Any] = [:]
+        let words = ["one", "two", "three", "four", "five", "six"]
+        func secret() -> String {
+            kept.secrets += 1
+            return "example-signing-secret-" + words[(kept.secrets - 1) % words.count]
+        }
+        let byChannel = ["rename", "reconnect", "roll_secret", "test", "try_again", "remove"].map { "/team/channels/" + $0 }
+        if byChannel.contains(path) && index == nil {
+            return refusal("channel_not_found", "That channel wasn't found.")
+        }
+        let workspaceId = Int(parameters["workspace_id"] ?? "")
+        switch path {
+        case "/team/channels/webhook":
+            guard let name = channelName(parameters["name"]) else { return refusal("invalid_channel_name", "Give the channel a name of up to 80 characters.") }
+            if let (reason, message) = addressRefusal(parameters["address"] ?? "") { return refusal(reason, message) }
+            if kept.channels.count >= 20 { return refusal("too_many_channels", "A team can connect up to 20 channels. Remove one to connect another.") }
+            let id = kept.nextId
+            kept.nextId += 1
+            kept.channels.append(["channel_id": id, "kind": "webhook", "name": name, "address_hint": "", "status": "active", "paused_reason": NSNull(),
+                                  "paused_date": NSNull(), "failures": 0, "failing_since": NSNull(), "last_post": NSNull(), "last_accepted_date": NSNull(),
+                                  "connected_by": viewer, "connected_date": Self.date(Date()), "changed_by": viewer, "changed_date": Self.date(Date()),
+                                  "rules": [Any](), "workspace_id": NSNull(), "is_private": NSNull()])
+            extra = ["channel_id": id, "secret": secret()]
+        case "/team/channels/rename":
+            guard let name = channelName(parameters["name"]) else { return refusal("invalid_channel_name", "Give the channel a name of up to 80 characters.") }
+            kept.channels[index!]["name"] = name
+        case "/team/channels/reconnect", "/team/channels/roll_secret":
+            guard kept.channels[index!]["kind"] as? String == "webhook" else {
+                return refusal("invalid_kind", "That can't be changed on this kind of channel.")
+            }
+            if path.hasSuffix("reconnect") {
+                if let (reason, message) = addressRefusal(parameters["address"] ?? "") { return refusal(reason, message) }
+                kept.channels[index!].merge(["status": "active", "paused_reason": NSNull(), "paused_date": NSNull(), "failures": 0,
+                                             "failing_since": NSNull()]) { $1 }
+            } else {
+                extra = ["secret": secret()]
+            }
+        case "/team/channels/test":
+            if let sent = kept.testsSent[channelId!], Date().timeIntervalSince(sent) < 60 {
+                return ["code": -1, "reason": "channel_test_too_soon", "message": "A test post went to this channel less than a minute ago.",
+                        "retry_date": Self.date(sent.addingTimeInterval(60))]
+            }
+            kept.testsSent[channelId!] = Date()
+            kept.testsOut[channelId!] = 0
+        case "/team/channels/try_again":
+            kept.channels[index!].merge(["status": "active", "paused_reason": NSNull(), "paused_date": NSNull(), "failures": 0,
+                                         "failing_since": NSNull()]) { $1 }
+        case "/team/channels/remove":
+            for link in kept.channels[index!]["rules"] as? [[String: Any]] ?? [] where (link["goes_with_channel"] as? Bool) == true {
+                if let ruleId = TeamReadStatus.intValue(link["rule_id"]) { kept.goneRules.insert(ruleId) }
+            }
+            kept.channels.remove(at: index!)
+        case "/team/channels/slack/app/start":
+            // TeamNotificationsFixtures.swift: an address that is never opened; the fixture's browser sheet comes back
+            // on the app's scheme by itself (TeamSlackFixtureBrowser).
+            return ["code": 1, "url": "https://slack.example/oauth/v2/authorize?state=fixture"]
+        case "/team/channels/slack/app/finish":
+            guard parameters["verifier"]?.count == 43 else {
+                return refusal("invalid_verifier", "This Add to Slack wasn't started in this app. Start it again.")
+            }
+            for index in kept.workspaces.indices where TeamReadStatus.intValue(kept.workspaces[index]["workspace_id"]) == 4 {
+                kept.workspaces[index].merge(["status": "working", "revoked_date": NSNull(), "connected_by": viewer,
+                                              "connected_date": Self.date(Date())]) { $1 }
+            }
+            extra = ["workspace_id": 4]
+        case "/team/channels/slack/pick":
+            guard let slackChannelId = parameters["slack_channel_id"],
+                  let picked = slackChannels(refresh: true).first(where: { $0["slack_channel_id"] as? String == slackChannelId }) else {
+                return refusal("slack_channel_not_found",
+                               "Slack doesn't list that channel. A private channel shows once someone invites @NewsBlur to it in Slack.")
+            }
+            if !(picked["channel_id"] is NSNull) {
+                return refusal("slack_channel_picked", "That Slack channel is already one of the team's channels.")
+            }
+            let id = kept.nextId
+            kept.nextId += 1
+            kept.channels.append(["channel_id": id, "kind": "slack", "name": picked["name"] ?? "", "address_hint": "", "status": "active",
+                                  "paused_reason": NSNull(), "paused_date": NSNull(), "failures": 0, "failing_since": NSNull(),
+                                  "last_post": ["event": "connected", "outcome": "accepted", "date": Self.date(Date())],
+                                  "last_accepted_date": Self.date(Date()), "connected_by": viewer, "connected_date": Self.date(Date()),
+                                  "changed_by": viewer, "changed_date": Self.date(Date()), "rules": [Any](),
+                                  "workspace_id": workspaceId ?? 4, "is_private": picked["is_private"] ?? false])
+            extra = ["channel_id": id]
+        case "/team/channels/slack/disconnect":
+            guard kept.workspaces.contains(where: { TeamReadStatus.intValue($0["workspace_id"]) == workspaceId }) else {
+                return refusal("workspace_not_found", "That Slack workspace wasn't found.")
+            }
+            for channel in kept.channels where TeamReadStatus.intValue(channel["workspace_id"]) == workspaceId {
+                for link in channel["rules"] as? [[String: Any]] ?? [] where (link["goes_with_channel"] as? Bool) == true {
+                    if let ruleId = TeamReadStatus.intValue(link["rule_id"]) { kept.goneRules.insert(ruleId) }
+                }
+            }
+            kept.channels.removeAll { TeamReadStatus.intValue($0["workspace_id"]) == workspaceId }
+            kept.workspaces.removeAll { TeamReadStatus.intValue($0["workspace_id"]) == workspaceId }
+        case "/team/notifications/rule", "/team/notifications/rule/delete":
+            Self.kept = kept
+            return ruleAnswer(path, parameters, lists: lists)
+        default:
+            return nil
+        }
+        Self.kept = kept
+        return (channelAnswer() ?? [:]).merging(extra) { $1 }
+    }
+
+    /// The picker's channels (GET /team/channels/slack/channels): public ones and the private ones NewsBlur was invited
+    /// to, each the team has already naming its channel; Refresh the list adds a private channel invited since.
+    private func slackChannels(refresh: Bool) -> [[String: Any]] {
+        var listed: [(String, Bool, Int?)] = [("#bulletins", false, 15), ("#courts-alerts", false, 12), ("#general", false, 240),
+                                              ("#harbor-news", false, 31), ("#legal-desk", true, 3), ("#metro", false, 22),
+                                              ("#newsroom", false, 18), ("#old-desk", false, 5), ("#ops-private", true, 4),
+                                              ("#photo-desk", false, nil), ("#sports", false, 40), ("#transit-desk", false, 9)]
+        if refresh { listed.append(("#night-editors", true, 2)) }
+        let kept = Self.kept?.channels ?? []
+        return listed.enumerated().map { index, channel in
+            let mine = kept.first { $0["kind"] as? String == "slack" && $0["name"] as? String == channel.0 }
+            return ["slack_channel_id": "C0FIXTURE\(index)", "name": channel.0, "is_private": channel.1, "members": value(channel.2),
+                    "channel_id": value(mine?["channel_id"])]
+        }
+    }
+
+    /// A rule change from "Which folders post here?" laid on the fixture's rules, answered with the listing.
+    private func ruleAnswer(_ path: String, _ parameters: [String: String], lists: [String: [String]]) -> [String: Any] {
+        guard var kept = Self.kept else { return refusal("not_found", "That team or teammate wasn't found.") }
+        if path.hasSuffix("delete") {
+            if let ruleId = Int(parameters["rule_id"] ?? "") { kept.goneRules.insert(ruleId) }
+        } else {
+            let key = "folder:\(parameters["folder_id"] ?? "0")"
+            if key == "folder:32" { return refusal("channel_not_found", "That channel wasn't found.") }
+            // TeamNotificationsFixtures.swift: Port and Shipping refuses with a longer sentence, which wraps under its chip.
+            if key == "folder:33" {
+                return refusal("notifications_inactive", "This team's plan has ended, so its notifications can't be changed right now.")
+            }
+            var change = kept.ruleChanges[key] ?? [:]
+            if change["rule_id"] == nil {
+                let existing = (listing()["rules"] as? [[String: Any]] ?? []).first { editorKey($0["place"] as? [String: Any]) == key }
+                change["rule_id"] = existing?["rule_id"] ?? kept.nextId
+                if existing == nil { kept.nextId += 1 }
+            }
+            for name in ["trigger", "phone", "browser", "email"] {
+                guard let value = parameters[name] else { continue }
+                if value == "true" || value == "false" {
+                    change[name] = value == "true"
+                } else {
+                    change[name] = value
+                }
+            }
+            if parameters["channel_ids"] != nil || lists["channel_ids"] != nil {
+                let named = posting([:], (lists["channel_ids"] ?? []).compactMap { Int($0) })
+                change["channel_ids"] = named["channel_ids"]
+                change["channels"] = named["channels"]
+            }
+            kept.ruleChanges[key] = change
+        }
+        Self.kept = kept
+        return listing()
     }
 
     /// GET /team/activity with an entry of every kind the team's channels log (contract section 10, "Activity
@@ -521,6 +827,24 @@ import Foundation
             listing["rules"] = (listing["rules"] as? [[String: Any]] ?? []).map(self.editorRule)
             done(listing)
         }
+    }
+}
+
+/// TeamNotificationsFixtures.swift: the browser sheet "Add to Slack" opens while the app draws from fixtures. It never
+/// loads the address it is given and opens nothing: a moment later it comes back on the app's scheme as Slack's screen
+/// would, with a handoff in the state "channels-slack" (connecting the fixture's workspace) and with Cancel pressed in
+/// any other.
+@MainActor final class TeamSlackFixtureBrowser: UsageBillingBrowser {
+    let state: String
+
+    init(state: String) {
+        self.state = state
+    }
+
+    func open(_ url: URL, callbackScheme: String, completion: @escaping (URL?, Error?) -> Void) -> Bool {
+        let back = state == "channels-slack" ? "newsblur-auth://team-slack?handoff=example-handoff-one" : "newsblur-auth://team-slack?reason=cancelled"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { completion(URL(string: back), nil) }
+        return true
     }
 }
 #endif

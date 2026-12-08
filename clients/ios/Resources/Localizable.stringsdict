@@ -3938,5 +3938,85 @@
 			<string>%2$@ disconnected the %3$@ Slack and its channels %4$@</string>
 		</dict>
 	</dict>
+	<key>%2$@ post their stories there, and stop.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_places@</string>
+		<key>team_channel_remove_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ posts its stories there, and stops.</string>
+			<key>other</key>
+			<string>%2$@ post their stories there, and stop.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to %3$@, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_rules@</string>
+		<key>team_channel_remove_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@'s rule only posted to %3$@, so it goes too.</string>
+			<key>other</key>
+			<string>The rules of %2$@ only posted to %3$@, so they go too.</string>
+		</dict>
+	</dict>
+	<key>Its %1$@ channels stop getting posts: %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_channels@</string>
+		<key>team_slack_disconnect_channels</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Its %1$@ channel stops getting posts: %2$@.</string>
+			<key>other</key>
+			<string>Its %1$@ channels stop getting posts: %2$@.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to Slack, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_rules@</string>
+		<key>team_slack_disconnect_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@'s rule only posted to Slack, so it goes too.</string>
+			<key>other</key>
+			<string>The rules of %2$@ only posted to Slack, so they go too.</string>
+		</dict>
+	</dict>
+	<key>%@ members</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_members@</string>
+		<key>team_slack_members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ member</string>
+			<key>other</key>
+			<string>%1$@ members</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

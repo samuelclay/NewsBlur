@@ -302,7 +302,7 @@ struct TeamRuleGroup: View {
         TeamRow(title: NBLocalization.text("Also post to"),
                 text: chips.isEmpty ? nil : NBLocalization.text("A story is posted once to each channel, however many teammates get it. Posts follow How often.")) {
             if chips.isEmpty {
-                TeamRuleLook.quiet(NBLocalization.text("No channel is connected yet. Channels are added on the web, in the team's Notifications tab."))
+                TeamRuleLook.quiet(NBLocalization.text("No channel is connected yet."))
                     .accessibilityIdentifier("team-rule-post-none")
             } else {
                 TeamFlowLayout {
@@ -313,6 +313,12 @@ struct TeamRuleGroup: View {
                 .accessibilityIdentifier("team-rule-post")
             }
             TeamErrorText(text: rules.refusal(place, row: "post"))
+            // TeamRuleEditorView.swift: "Add a channel" opens the Channels group's own, in the Notifications tab, while
+            // the team's channel list says channels can be added.
+            if notify.channels?.canChange == true {
+                TeamButton(title: NBLocalization.text("Add a channel"), style: .plain) { dialog.openAddChannel() }
+                    .accessibilityIdentifier("team-rule-post-add")
+            }
         }
     }
 

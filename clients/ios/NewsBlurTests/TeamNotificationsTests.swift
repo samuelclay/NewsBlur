@@ -494,17 +494,6 @@ import XCTest
                        "Newsroom wall and Lobby screen are paused and get no posts until someone mends them. Their rows say how.")
         XCTAssertNil(TeamChannelRules.pausedNotice(channelList([channelJSON(31)])))
     }
-
-    /// Channels are managed on the web: the button opens the team's Notifications tab on the site the app is signed in
-    /// to, and shows nowhere when the app has no site.
-    func test_theWayToTheWebIsTheTeamsNotificationsTabOnTheAppsOwnSite() {
-        XCTAssertEqual(TeamChannelRules.webAddress(host: "https://localhost:8586")?.absoluteString,
-                       "https://localhost:8586/?next=team&team_tab=notifications")
-        XCTAssertEqual(TeamChannelRules.webAddress(host: "https://reader.example/")?.absoluteString,
-                       "https://reader.example/?next=team&team_tab=notifications")
-        XCTAssertNil(TeamChannelRules.webAddress(host: nil))
-        XCTAssertNil(TeamChannelRules.webAddress(host: ""))
-    }
 }
 
 private extension TeamNotifyCheckup {

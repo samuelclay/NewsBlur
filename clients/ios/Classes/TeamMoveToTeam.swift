@@ -93,9 +93,17 @@ struct TeamMoveSiteStatus: Equatable {
     func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void)
     /// A post with a file, sent as a multipart form, as a team folder icon's image is (apps/team/views.py folder_icon).
     func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void)
+    /// A post that also hears the HTTP status of an answer that wasn't one, so an endpoint an older server lacks (404)
+    /// is told from no answer at all (TeamChannelSlack.swift, "Add to Slack").
+    func post(_ path: String, _ parameters: [String: String], status done: @escaping (Any?, Int?) -> Void)
 }
 
 extension TeamRequesting {
+    /// A connection that can't tell statuses answers as an ordinary post, with no status.
+    func post(_ path: String, _ parameters: [String: String], status done: @escaping (Any?, Int?) -> Void) {
+        post(path, parameters) { done($0, nil) }
+    }
+
     /// A connection that can't send files sends nothing and answers that nothing came, so the change fails and what it
     /// would have changed stays as it was. AppTeamRequests sends the file.
     func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void) {
@@ -153,6 +161,22 @@ extension TeamRequesting {
             MainActor.assumeIsolated {
                 guard app.activeUsername == account else { return }
                 done(nil)
+            }
+        })
+    }
+
+    func post(_ path: String, _ parameters: [String: String], status done: @escaping (Any?, Int?) -> Void) {
+        guard let app = NewsBlurAppDelegate.shared, let host = app.url else { return done(nil, nil) }
+        let account = app.activeUsername
+        app.post("\(host)\(path)", parameters: parameters, success: { _, response in
+            MainActor.assumeIsolated {
+                guard app.activeUsername == account else { return }
+                done(response, nil)
+            }
+        }, failure: { task, _ in
+            MainActor.assumeIsolated {
+                guard app.activeUsername == account else { return }
+                done(nil, (task?.response as? HTTPURLResponse)?.statusCode)
             }
         })
     }

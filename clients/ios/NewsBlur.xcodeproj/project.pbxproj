@@ -1775,6 +1775,12 @@
 		7E1A2B3C4D5E6F70819C4004 /* TeamChannels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */; };
 		7E1A2B3C4D5E6F70819C4005 /* TeamChannelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */; };
 		7E1A2B3C4D5E6F70819C4006 /* TeamChannelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */; };
+		7E1A2B3C4D5E6F70819C4012 /* TeamChannelActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4011 /* TeamChannelActions.swift */; };
+		7E1A2B3C4D5E6F70819C4013 /* TeamChannelActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4011 /* TeamChannelActions.swift */; };
+		7E1A2B3C4D5E6F70819C4015 /* TeamChannelSlack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4014 /* TeamChannelSlack.swift */; };
+		7E1A2B3C4D5E6F70819C4016 /* TeamChannelSlack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4014 /* TeamChannelSlack.swift */; };
+		7E1A2B3C4D5E6F70819C4022 /* TeamChannelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */; };
+		7E1A2B3C4D5E6F70819C4023 /* TeamChannelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */; };
 		7E1A2B3C4D5E6F7081920A06 /* TeamRuleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */; };
 		7E1A2B3C4D5E6F7081920A07 /* TeamRuleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */; };
 		B8FFC81BEFC79962C1C13763 /* TeamNotificationsFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */; };
@@ -3072,6 +3078,9 @@
 		7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamRuleEditor.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannels.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelsView.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819C4011 /* TeamChannelActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelActions.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819C4014 /* TeamChannelSlack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelSlack.swift; sourceTree = "<group>"; };
+		7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelsTests.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamRuleEditorView.swift; sourceTree = "<group>"; };
 		0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotificationsFixtures.swift; sourceTree = "<group>"; };
 		D978F9E9EC87D24DCCA6D4C3 /* TeamNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamNotificationsTests.swift; sourceTree = "<group>"; };
@@ -3782,6 +3791,8 @@
 				7E1A2B3C4D5E6F7081920A01 /* TeamRuleEditor.swift */,
 				7E1A2B3C4D5E6F70819C4001 /* TeamChannels.swift */,
 				7E1A2B3C4D5E6F70819C4002 /* TeamChannelsView.swift */,
+				7E1A2B3C4D5E6F70819C4011 /* TeamChannelActions.swift */,
+				7E1A2B3C4D5E6F70819C4014 /* TeamChannelSlack.swift */,
 				7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */,
 				0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */,
 				7E1A2B3C4D5E6F7081930B01 /* TeamNotifyYours.swift */,
@@ -4408,6 +4419,7 @@
 				8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */,
 				73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */,
 				D978F9E9EC87D24DCCA6D4C3 /* TeamNotificationsTests.swift */,
+				7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */,
 				7E1A2B3C4D5E6F7081920A03 /* TeamRuleEditorTests.swift */,
 				7E1A2B3C4D5E6F7081930B04 /* TeamNotifyYoursTests.swift */,
 				11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */,
@@ -6323,6 +6335,8 @@
 				7E1A2B3C4D5E6F7081920A04 /* TeamRuleEditor.swift in Sources */,
 				7E1A2B3C4D5E6F70819C4003 /* TeamChannels.swift in Sources */,
 				7E1A2B3C4D5E6F70819C4005 /* TeamChannelsView.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4012 /* TeamChannelActions.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4015 /* TeamChannelSlack.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A06 /* TeamRuleEditorView.swift in Sources */,
 				B8FFC81BEFC79962C1C13763 /* TeamNotificationsFixtures.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B11 /* TeamNotifyYours.swift in Sources */,
@@ -6674,6 +6688,8 @@
 				7E1A2B3C4D5E6F7081920A05 /* TeamRuleEditor.swift in Sources */,
 				7E1A2B3C4D5E6F70819C4004 /* TeamChannels.swift in Sources */,
 				7E1A2B3C4D5E6F70819C4006 /* TeamChannelsView.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4013 /* TeamChannelActions.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4016 /* TeamChannelSlack.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A07 /* TeamRuleEditorView.swift in Sources */,
 				677C4C3B2DF23208DAA75CE4 /* TeamNotificationsFixtures.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B12 /* TeamNotifyYours.swift in Sources */,
@@ -6992,6 +7008,7 @@
 				096FEB7B68DEAB0089CD5786 /* TeamFoldersTests.swift in Sources */,
 				E0A5673001CE7024E92047B5 /* TeamDialogTests.swift in Sources */,
 				C487F83B11568BFFD22529F0 /* TeamNotificationsTests.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4022 /* TeamChannelsTests.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A08 /* TeamRuleEditorTests.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B17 /* TeamNotifyYoursTests.swift in Sources */,
 				92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */,
@@ -7077,6 +7094,7 @@
 				790557D2AAC96C8B9EFB19A6 /* TeamFoldersTests.swift in Sources */,
 				79DBBB4B49063955BE39181C /* TeamDialogTests.swift in Sources */,
 				7903EAA045D4C1181B04ACE2 /* TeamNotificationsTests.swift in Sources */,
+				7E1A2B3C4D5E6F70819C4023 /* TeamChannelsTests.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A09 /* TeamRuleEditorTests.swift in Sources */,
 				7E1A2B3C4D5E6F7081930B18 /* TeamNotifyYoursTests.swift in Sources */,
 				2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */,
