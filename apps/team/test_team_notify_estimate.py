@@ -16,7 +16,17 @@ Ways this can fail, listed before the code:
 - a refused estimate isn't refused as a rule save is: no seat, both places or neither, a trigger or "how often" a
   rule doesn't take, a lapsed team.
 An account on no team runs nothing new: nothing but this endpoint reads the estimate, and the recorded comparisons
-(apps/team/test_team_extras_cost.py, apps/team/test_team_notify_send_cost.py) pass as they were."""
+(apps/team/test_team_extras_cost.py, apps/team/test_team_notify_send_cost.py) pass as they were.
+
+What a Focus estimate names, and the trainer's Focus marks (apps/team/training.py FocusRules), can fail by:
+- naming a rule that puts nothing in Focus there: a disliked or hidden one, one on a site outside the place, the
+  owner's global or own folder rule, a teammate's own rule, an AI filter the team's credits can't run;
+- leaving out a liked rule of a folder holding the place, or one on a site inside a folder inside it;
+- naming a rule on a site inside the place that has a rule of its own;
+- changing an every answer, or reading more for a Focus estimate than for an every one;
+- giving a team site a focus_rule that is an every or Off rule, or a Focus rule above its own Off one, or on a folder
+  the person doesn't see; leaving it out of one of the three trainer answers, the one the apps read among them;
+- reading the rule map for a team that has never had a rule, or more than once for all the sites listed."""
 
 import collections
 from unittest.mock import PropertyMock, patch
@@ -27,14 +37,24 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from pymongo import monitoring
 
-from apps.analyzer.models import MClassifierFeed, MClassifierPrompt, MClassifierTitle
+from apps.analyzer.models import (
+    MClassifierAuthor,
+    MClassifierFeed,
+    MClassifierPrompt,
+    MClassifierTag,
+    MClassifierText,
+    MClassifierTitle,
+    MClassifierUrl,
+)
 from apps.notifications.models import MUserFeedNotification
+from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed
 from apps.team import notify_estimate
 from apps.team.models import Team, TeamFolder
 from apps.team.test_folder_callers import CITY_HALL
 from apps.team.test_team_notify_send import NotifySendMixin
+from utils import json_functions as json
 
 # apps/team/test_team_notify_estimate.py: this file's block of account, site and team ids, which no other test file
 # uses. Team ids are in it too, since a rule's map and markers are kept under its team's id in the Redis and Mongo the
@@ -42,6 +62,10 @@ from apps.team.test_team_notify_send import NotifySendMixin
 ESTIMATE_IDS = (("auth_user", 953000), ("feeds", 994013000), ("team_team", 953000))
 FIRST_TEAM_ID = 953000
 LAST_TEAM_ID = FIRST_TEAM_ID + 999
+# apps/team/test_team_notify_estimate.py: the block of the Focus words' and marks' tests, apart from the estimate's.
+FOCUS_IDS = (("auth_user", 962000), ("feeds", 994022000), ("team_team", 962000))
+FIRST_FOCUS_TEAM_ID = 962000
+LAST_FOCUS_TEAM_ID = FIRST_FOCUS_TEAM_ID + 999
 MONGO_DATA_COMMANDS = ("find", "getMore", "insert", "update", "delete", "aggregate", "count", "distinct")
 # apps/team/test_team_notify_estimate.py: keys a request writes beside what it measures, the request profiler's
 # (whose count depends on how long queries took) and the address rate tracker's.
@@ -350,11 +374,11 @@ class Test_TeamRuleEstimateCost(EstimateMixin, TestCase):
         for username in usernames:
             self.join(self.reader(username), token=token)
 
-    def estimate_cost(self):
-        """(what one estimate of Wire's Focus ran, its answer), after one more estimate first, so caches a change
-        emptied are filled again as every estimate after the first finds them. Redis commands leave out the keys of
-        UNMEASURED_KEYS."""
-        self.estimate(self.owner, self.wire, "focus")
+    def estimate_cost(self, trigger="focus"):
+        """(what one estimate of Wire's Focus, or of the trigger given, ran, its answer), after one more estimate
+        first, so caches a change emptied are filled again as every estimate after the first finds them. Redis
+        commands leave out the keys of UNMEASURED_KEYS."""
+        self.estimate(self.owner, self.wire, trigger)
         cost = collections.Counter()
 
         def measured(command):
@@ -401,7 +425,7 @@ class Test_TeamRuleEstimateCost(EstimateMixin, TestCase):
         ), CaptureQueriesContext(
             connection
         ) as queries:
-            answer = self.estimate(self.owner, self.wire, "focus")
+            answer = self.estimate(self.owner, self.wire, trigger)
         cost["sql queries"] = len(queries.captured_queries)
         return dict(cost), answer
 
@@ -417,3 +441,245 @@ class Test_TeamRuleEstimateCost(EstimateMixin, TestCase):
         self.assertEqual(bigger_team, small)
         self.assertEqual(small["stories read"], 6)
         self.assertTrue(big_answer["approximate"])
+
+    def test_a_focus_estimate_names_what_the_team_likes_with_nothing_read_beyond_what_an_every_estimate_reads(
+        self,
+    ):
+        site = self.split_sites[0]
+        prompt = MClassifierPrompt.objects.create(
+            user_id=self.owner.pk, feed_id=site.pk, prompt="budget news", classifier_type="focus"
+        )
+        # test_team_notify_estimate.py: the fetch's verdicts on the site's stories, so the estimate asks for none.
+        story_hashes = self.r.zrange("zF:%s" % site.pk, 0, -1)
+        MClassifierPrompt.set_cached_scores(
+            self.owner.pk, str(prompt.pk), site.pk, {story_hash: 0 for story_hash in story_hashes}
+        )
+        self.patch(MClassifierPrompt, "classify_stories", side_effect=AssertionError("a filter was run"))
+
+        focus, focus_answer = self.estimate_cost("focus")
+        every, every_answer = self.estimate_cost("every")
+
+        self.assertEqual(focus, every)
+        self.assertEqual(
+            (focus_answer["liked"][0], focus_answer["liked_rule_count"]),
+            ({"kind": "prompt", "value": prompt.prompt, "is_regex": False}, 4),
+        )
+        self.assertNotIn("liked", every_answer)
+
+
+class FocusWordsMixin(EstimateMixin):
+    """apps/team/test_team_notify_estimate.py: Harbor Dispatch as EstimateMixin has it, in a block of ids of its own,
+    with the kinds of training no other mixin removes removed."""
+
+    first_ids = FOCUS_IDS
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.delete_rule_kinds)
+
+    def delete_rule_state(self):
+        MUserFeedNotification.objects(
+            user_id__lte=-FIRST_FOCUS_TEAM_ID, user_id__gte=-LAST_FOCUS_TEAM_ID
+        ).delete()
+        for pattern in ("team:nmap:v1:962[0-9][0-9][0-9]:*", "team:nsync:962[0-9][0-9][0-9]"):
+            for key in self.r.scan_iter(match=pattern, count=1000):
+                self.r.delete(key)
+
+    def delete_rule_kinds(self):
+        for document in (MClassifierTag, MClassifierText, MClassifierUrl):
+            document.objects(user_id__gte=FOCUS_IDS[0][1], user_id__lte=FOCUS_IDS[0][1] + 999).delete()
+
+    def rule_of(self, model, user, feed, score=1, **fields):
+        """A rule of a kind on a site, or on no site for a folder or all sites, with its subscription marked trained
+        as the trainer marks it."""
+        rule = model.objects.create(
+            user_id=user.pk, feed_id=feed.pk if feed else 0, social_user_id=0, score=score, **fields
+        )
+        if feed:
+            UserSubscription.objects.filter(user=user, feed=feed).update(is_trained=True)
+        else:
+            Profile.objects.filter(user=user).update(has_scoped_classifiers=True)
+        return rule
+
+
+class Test_TeamRuleEstimateFocusWords(FocusWordsMixin, TestCase):
+    def test_a_focus_estimate_names_the_teams_liked_rules_there_newest_first_and_nothing_that_puts_no_story_in_focus(
+        self,
+    ):
+        council, wire = self.site("council"), self.site("wire")
+        self.team_folder("Council", parent=self.city_hall, feeds=[council])
+        self.add_sites(self.city_hall, wire)
+        self.rule(wire, trigger="every", phone=True)
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.city.pk]}])
+        self.follow(self.rosa, self.city)
+        # test_team_notify_estimate.py: what puts no story of City Hall in Focus for the team, made first so that
+        # a mistake would show at the front of the newest.
+        self.rule_of(MClassifierTitle, self.owner, self.city, score=-1, title="parade")
+        self.rule_of(MClassifierTitle, self.owner, self.harbor, title="ferry")
+        self.rule_of(MClassifierTitle, self.owner, wire, title="wire story")
+        self.rule_of(MClassifierTitle, self.owner, None, title="storm", scope="global")
+        self.rule_of(MClassifierTitle, self.owner, None, title="desk", scope="folder", folder_name="Desk")
+        self.rule_of(MClassifierTitle, self.rosa, self.city, title="rosa's own")
+        MClassifierPrompt.objects.create(
+            user_id=self.owner.pk, feed_id=self.city.pk, prompt="hidden prompt", classifier_type="hidden"
+        )
+        # test_team_notify_estimate.py: and what the team likes there, oldest first.
+        self.rule_of(MClassifierTitle, self.owner, self.city, title="port expansion")
+        self.rule_of(MClassifierAuthor, self.owner, council, author="Ana Ruiz")
+        self.rule_of(MClassifierTag, self.owner, None, tag="zoning", scope="folder", folder_name=CITY_HALL)
+        self.rule_of(MClassifierTitle, self.owner, self.city, title="^Budget", is_regex=True)
+        self.rule_of(MClassifierUrl, self.owner, council, url="/hearings/")
+        MClassifierPrompt.objects.create(
+            user_id=self.owner.pk,
+            feed_id=self.city.pk,
+            prompt="zoning decisions",
+            classifier_type="focus",
+            include_images=True,
+        )
+        # test_team_notify_estimate.py: City Hall's sites have no stories, so no verdict is cached, and none is asked.
+        self.patch(MClassifierPrompt, "classify_stories", side_effect=AssertionError("a filter was run"))
+
+        focus = self.estimate(self.rosa, self.city_hall, "focus")
+        every = self.estimate(self.rosa, self.city_hall, "every")
+        off = self.estimate(self.rosa, self.city_hall, "off")
+        with patch.object(Profile, "can_use_ai_classifiers", new_callable=PropertyMock, return_value=False):
+            without_credits = self.estimate(self.rosa, self.city_hall, "focus")
+
+        self.assertEqual(
+            focus["liked"],
+            [
+                {"kind": "image_prompt", "value": "zoning decisions", "is_regex": False},
+                {"kind": "url", "value": "/hearings/", "is_regex": False},
+                {"kind": "title", "value": "^Budget", "is_regex": True},
+                {"kind": "tag", "value": "zoning", "is_regex": False},
+                {"kind": "author", "value": "Ana Ruiz", "is_regex": False},
+            ],
+        )
+        self.assertEqual(focus["liked_rule_count"], 6)
+        self.assertEqual(
+            ([liked["value"] for liked in without_credits["liked"]], without_credits["liked_rule_count"]),
+            (["/hearings/", "^Budget", "zoning", "Ana Ruiz", "port expansion"], 5),
+        )
+        for answer in (every, off):
+            self.assertNotIn("liked", answer)
+            self.assertNotIn("liked_rule_count", answer)
+
+
+class Test_TrainerFocusRules(FocusWordsMixin, TestCase):
+    """Harbor Dispatch's rules: Focus on its top level folder, every story on City Hall, Off on Council inside City
+    Hall, Focus on dock, a site of City Hall, and Focus on Competitors, which only marta and the owner see. scoop is in
+    City Hall and in Competitors. The team trains each site, City Hall and the top level folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.council, self.dock, self.scoop = self.site("council"), self.site("dock"), self.site("scoop")
+        self.council_folder = self.team_folder("Council", parent=self.city_hall, feeds=[self.council])
+        self.add_sites(self.city_hall, self.dock, self.scoop)
+        self.add_sites(self.competitors, self.scoop)
+        UserSubscription.objects.filter(user=self.owner, feed=self.dock).update(user_title="Dock desk")
+        self.sites = (self.harbor, self.city, self.council, self.dock, self.scoop, self.rival)
+        for feed in self.sites:
+            self.rule_of(MClassifierTitle, self.owner, feed, title="liked on %s" % feed.feed_title)
+        for folder_name in ("Harbor Dispatch", CITY_HALL):
+            self.rule_of(
+                MClassifierTitle, self.owner, None, title=folder_name, scope="folder", folder_name=folder_name
+            )
+
+    def make_rules(self):
+        self.top_rule = self.rule(self.root, trigger="focus", phone=True)
+        self.rule(self.city_hall, trigger="every", phone=True)
+        self.rule(self.council_folder, trigger="off")
+        self.dock_rule = self.rule(self.dock, trigger="focus", phone=True)
+        self.competitors_rule = self.rule(self.competitors, trigger="focus", phone=True)
+
+    def answers(self, user):
+        """{feed title: (the focus_rule of each of the three trainer answers)} of every site the person sees, and the
+        listing's team folder rules' focus_places by their titles."""
+        listing = self.reader_get(user, "all_classifiers")
+        listed = {feed["feed_id"]: feed for folder in listing["folders"] for feed in folder["feeds"]}
+        answers = {}
+        for feed in self.sites:
+            if feed.pk not in listed:
+                continue
+            trainer = self.reader_get(user, "feeds_trainer", feed_id=feed.pk)
+            site = json.decode(self.client_for(user).get("/classifier/%s" % feed.pk).content)
+            answers[feed.feed_title] = (
+                trainer[0].get("focus_rule"),
+                site.get("focus_rule"),
+                listed[feed.pk].get("focus_rule"),
+            )
+        places = {
+            entry["title"]: [place["title"] for place in entry.get("focus_places", [])]
+            for entry in listing["scoped_classifiers"]["titles"]
+        }
+        return answers, places
+
+    def rule_map_commands(self, user, path, data=None):
+        _, commands = self.record(user, path, data or {})
+        return [command for command in commands if any("team:nmap" in part for part in command)]
+
+    def test_each_trainer_answer_names_the_focus_rule_a_team_sites_training_sends_and_no_other_rule(self):
+        self.make_rules()
+
+        rosa, rosa_places = self.answers(self.rosa)
+        marta, marta_places = self.answers(self.marta)
+
+        top = {
+            "rule_id": self.top_rule.pk,
+            "place": {"kind": "folder", "folder_id": self.root.pk, "folder_path": []},
+            "title": "Harbor Dispatch",
+        }
+        dock = {
+            "rule_id": self.dock_rule.pk,
+            "place": {
+                "kind": "site",
+                "feed_id": self.dock.pk,
+                "feed_title": "dock",
+                "folder_ids": [self.city_hall.pk],
+            },
+            "title": "Dock desk",
+        }
+        competitors = {
+            "rule_id": self.competitors_rule.pk,
+            "place": {"kind": "folder", "folder_id": self.competitors.pk, "folder_path": ["Competitors"]},
+            "title": "Competitors",
+        }
+        self.assertEqual(
+            rosa,
+            {
+                "harbor": (top,) * 3,
+                "city": (None,) * 3,
+                "council": (None,) * 3,
+                "dock": (dock,) * 3,
+                "scoop": (None,) * 3,
+            },
+        )
+        self.assertEqual(marta["scoop"], (competitors,) * 3)
+        self.assertEqual(marta["rival"], (competitors,) * 3)
+        self.assertEqual(rosa_places, {"Harbor Dispatch": ["Harbor Dispatch"], CITY_HALL: ["Dock desk"]})
+        self.assertEqual(marta_places[CITY_HALL], ["Dock desk", "Competitors"])
+
+    def test_the_trainer_reads_the_rule_map_once_for_every_site_and_not_at_all_for_a_team_that_never_had_a_rule(
+        self,
+    ):
+        self.assertIsNone(Team.objects.get(pk=self.team.pk).notifications_version)
+        never = {
+            path: self.rule_map_commands(self.rosa, path, data)
+            for path, data in (
+                ("/reader/all_classifiers", {}),
+                ("/reader/feeds_trainer", {"feed_id": self.dock.pk}),
+                ("/classifier/%s" % self.dock.pk, {}),
+            )
+        }
+        self.assertEqual(never, {path: [] for path in never})
+
+        self.make_rules()
+        self.answers(self.rosa)
+        # test_team_notify_estimate.py: the trainer's site by site list holds the sites it has yet to train.
+        UserSubscription.objects.filter(user=self.owner).update(is_trained=False)
+        Feed.objects.filter(pk__in=[feed.pk for feed in self.sites]).update(stories_last_month=5)
+        trainer = self.reader_get(self.rosa, "feeds_trainer")
+
+        self.assertEqual(len(trainer), 5)
+        self.assertEqual(len(self.rule_map_commands(self.rosa, "/reader/all_classifiers")), 1)
+        self.assertEqual(len(self.rule_map_commands(self.rosa, "/reader/feeds_trainer")), 1)

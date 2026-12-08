@@ -1749,11 +1749,15 @@ def _identity(document):
 
 
 def _copy_document(document, user_id, unique):
-    """A copy of a document on another account, unless that account has one for the same thing already."""
+    """A copy of a document on another account, unless that account has one for the same thing already. A rule is
+    the same thing whoever set it, and its copy names who did (apps/analyzer/models.py MClassifierTitle.trained_by).
+    """
     data = _identity(document)
     data["user_id"] = user_id
     identity = {
-        key: value for key, value in data.items() if key not in ("score", "creation_date", "classifier_type")
+        key: value
+        for key, value in data.items()
+        if key not in ("score", "creation_date", "classifier_type", "trained_by")
     }
     if unique(identity).only("id").first():
         return

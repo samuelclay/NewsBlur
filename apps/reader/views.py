@@ -127,7 +127,7 @@ from apps.team.reads import TeamBulkRead
 from apps.team.saves import save_values, saved_stories
 from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
-from apps.team.training import TeamTraining
+from apps.team.training import FocusRules, TeamTraining, team_site_names, trainers_by_feed
 from apps.team.view_settings import team_view_settings
 
 # from apps.search.models import SearchStarredStory
@@ -5463,9 +5463,23 @@ def feeds_trainer(request):
     listed = [us for us in usersubs if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id]
     team_sites = [us.feed_id for us in listed if accounts.is_team_site(us.feed_id)]
     team_classifiers = {}
+    # views.py: who on the team set each of a team site's rules, and the Focus rule its training sends
+    # (apps/team/training.py), read only for team sites.
+    team_trainers = {}
+    focus_rules = {}
     if team_sites:
-        team_classifiers = accounts.classifier_contexts(team_sites, team_sites).team.classifiers_by_feed(
-            team_sites
+        team_context = accounts.classifier_contexts(team_sites, team_sites).team
+        team_classifiers = team_context.classifiers_by_feed(team_sites)
+        team_trainers = trainers_by_feed(accounts, team_context, team_sites)
+        listed_names = {
+            us.feed_id: (us.feed.feed_title, us.user_title or us.feed.feed_title)
+            for us in listed
+            if us.feed_id in team_classifiers
+        }
+        focus_rules = FocusRules(accounts, team_sites).answers(
+            lambda site_ids: {
+                site_id: listed_names[site_id] for site_id in site_ids if site_id in listed_names
+            }
         )
 
     # Load scoped classifiers once for archive users with folder/global classifiers
@@ -5482,6 +5496,10 @@ def feeds_trainer(request):
         if us.feed_id in team_classifiers:
             classifier["classifiers"] = team_classifiers[us.feed_id]
             classifier["team"] = True
+            if us.feed_id in team_trainers:
+                classifier["trained_by"] = team_trainers[us.feed_id]
+            if us.feed_id in focus_rules:
+                classifier["focus_rule"] = focus_rules[us.feed_id]
         elif scoped:
             classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=us.feed.pk))
             classifier_titles.extend(scoped["titles"])
@@ -5692,6 +5710,24 @@ def all_classifiers(request):
         .values_list("feed_id", "user_title")
     )
     user_titles = team_training.site_titles(user_titles, all_classifier_feed_ids)
+
+    # views.py: the Focus rule each team site's training sends, and those over each team folder rule's sites
+    # (apps/team/training.py), named from what is read above, or else in one query.
+    def site_names(site_ids):
+        named = {
+            site_id: (
+                feeds_by_id[site_id].feed_title,
+                user_titles.get(site_id, feeds_by_id[site_id].feed_title),
+            )
+            for site_id in site_ids
+            if site_id in feeds_by_id
+        }
+        unread = [site_id for site_id in site_ids if site_id not in named]
+        if unread:
+            named.update(team_site_names(team_training.accounts, unread))
+        return named
+
+    team_training.read_focus_rules(flat_folders, all_classifier_feed_ids, site_names)
 
     # Build response organized by folder structure
     folders_with_classifiers = []

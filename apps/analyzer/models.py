@@ -161,6 +161,9 @@ class MClassifierTitle(mongo.Document):
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training, on making it or changing its score
+    # (apps/analyzer/views.py save_classifier). Empty for anyone's own rule and for a rule set before it was kept.
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_title",
@@ -200,6 +203,8 @@ class MClassifierUrl(mongo.Document):
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training (MClassifierTitle.trained_by).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_url",
@@ -239,6 +244,8 @@ class MClassifierText(mongo.Document):
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training (MClassifierTitle.trained_by).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_text",
@@ -278,6 +285,8 @@ class MClassifierAuthor(mongo.Document):
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training (MClassifierTitle.trained_by).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_author",
@@ -316,6 +325,8 @@ class MClassifierTag(mongo.Document):
     scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
     folder_name = mongo.StringField(default="")
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training (MClassifierTitle.trained_by).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_tag",
@@ -342,6 +353,8 @@ class MClassifierFeed(mongo.Document):
     social_user_id = mongo.IntField()
     score = mongo.IntField()
     creation_date = mongo.DateTimeField()
+    # models.py: who on a team last set this rule of the team's training (MClassifierTitle.trained_by).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "classifier_feed",
@@ -387,8 +400,10 @@ def matching_classifiers(model, identity):
     return model.objects(**lookup).read_preference(ReadPreference.PRIMARY)
 
 
-def save_classifier_score(model, identity, score):
-    """Apply an explicit trainer choice to every representation of the same rule."""
+def save_classifier_score(model, identity, score, trained_by=None):
+    """Apply an explicit trainer choice to every representation of the same rule. trained_by, given only for a rule
+    of a team's training, is who on the team saves it: recorded when the rule is made and whenever its score changes,
+    so saving a rule as it is keeps who set it."""
     with classifier_write_lock(identity["user_id"]):
         matches = matching_classifiers(model, identity)
         if score == 0:
@@ -397,20 +412,36 @@ def save_classifier_score(model, identity, score):
 
         # The feed scorer in apps/reader/models.py requires explicit numeric IDs. Prefer the copy
         # with both IDs already set so normalizing the keeper cannot collide with its own duplicate.
-        ids = list(matches.order_by("-feed_id", "-social_user_id", "id").scalar("id"))
+        ordered = matches.order_by("-feed_id", "-social_user_id", "id")
+        if trained_by is None:
+            ids = list(ordered.scalar("id"))
+            kept_score = score
+        else:
+            # models.py: the keeper's score comes with the ids, so a team's save reads nothing more.
+            rows = list(ordered.scalar("id", "score"))
+            ids = [row[0] for row in rows]
+            kept_score = rows[0][1] if rows else None
         if not ids:
-            model.objects.create(**identity, score=score)
+            if trained_by is None:
+                model.objects.create(**identity, score=score)
+            else:
+                model.objects.create(**identity, score=score, trained_by=trained_by)
             return
 
-        model.objects(id=ids[0]).update_one(
+        changes = dict(
             set__feed_id=identity["feed_id"], set__social_user_id=identity["social_user_id"], set__score=score
         )
+        if kept_score != score:
+            changes["set__trained_by"] = trained_by
+        model.objects(id=ids[0]).update_one(**changes)
         if len(ids) > 1:
             model.objects(id__in=ids[1:]).delete()
 
 
-def move_classifier(classifier, location, destination):
-    """Move a rule under the caller's classifier_write_lock, keeping any existing destination rule."""
+def move_classifier(classifier, location, destination, trained_by=None):
+    """Move a rule under the caller's classifier_write_lock, keeping any existing destination rule. A rule moves
+    whole, who set it included (MClassifierTitle.trained_by). trained_by, for a rule that becomes a team's
+    (apps/team/move_to_team.py), is recorded as who set it when it records nobody."""
     if getattr(classifier, location) == destination:
         return
     model = type(classifier)
@@ -446,6 +477,8 @@ def move_classifier(classifier, location, destination):
     setattr(classifier, location, destination)
     if "social_user_id" in identity:
         classifier.social_user_id = identity["social_user_id"]
+    if trained_by and not classifier.trained_by:
+        classifier.trained_by = trained_by
     try:
         classifier.save()
     except NotUniqueError:
@@ -997,6 +1030,11 @@ class MClassifierPrompt(mongo.Document):
     classifier_type = mongo.StringField(choices=["focus", "hidden"])
     include_images = mongo.BooleanField(default=False)  # When True, the filter judges story images
     creation_date = mongo.DateTimeField(default=datetime.datetime.now)
+    # models.py: who on a team last set this prompt of the team's training (MClassifierTitle.trained_by). Nothing
+    # writes it yet: this document loads strictly, so a release that doesn't know the field must be gone before one
+    # writes it (the repository's Mongo rule, CLAUDE.md). The trainer's listing names it once it is written
+    # (apps/team/training.py).
+    trained_by = mongo.IntField()
 
     meta = {
         "collection": "prompt_classifier",

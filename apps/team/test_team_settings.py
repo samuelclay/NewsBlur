@@ -669,6 +669,174 @@ class Test_TeamTraining(TeamSettingsMixin, TestCase):
                 self.assertEqual(blurblog_site_scores(), [0])
 
 
+class Test_TeamTrainingSetBy(TeamSettingsMixin, TestCase):
+    """Who set each rule of the team's training (apps/analyzer/views.py _team_trainer, apps/team/training.py). Ways it
+    can fail: a member's save is recorded as the owner's; a change of score keeps the first setter, or a save of a
+    rule as it is takes the name; anyone's own rule, or an account on no team, records a name; the AI prompt's
+    document, which loads strictly, is written with the field; a trainer answer, the one the apps read among them,
+    leaves the name out, or names someone who has left the team, or puts it where an older client reads scores; the
+    names cost a query a rule."""
+
+    first_ids = (("auth_user", 962500), ("feeds", 994022500))
+
+    def stored(self, model, **lookup):
+        """The rule's document as Mongo keeps it, fields the model has no value for left out."""
+        return model._get_collection().find_one(lookup)
+
+    def set_by(self, user):
+        return {"user_id": user.pk, "username": user.username}
+
+    def site_training(self, user, feed):
+        return json.decode(self.client_for(user).get("/classifier/%s" % feed.pk).content)
+
+    def listed_names(self, user):
+        """{(kind, value): who set it} of every rule the person's Manage Training lists, None for nobody."""
+        listing = self.reader_get(user, "all_classifiers")
+        rules = [
+            (kind, entry)
+            for folder in listing["folders"]
+            for feed in folder["feeds"]
+            for kind, entries in feed["classifiers"].items()
+            for entry in entries
+        ]
+        rules.extend(
+            (kind, entry)
+            for kind, entries in listing.get("scoped_classifiers", {}).items()
+            for entry in entries
+        )
+        value_of = {"titles": "title", "authors": "author", "tags": "tag", "prompts": "prompt"}
+        return {
+            (kind, entry[value_of[kind]]): entry.get("trained_by")
+            for kind, entry in rules
+            if kind in value_of
+        }
+
+    def test_a_members_save_is_recorded_as_theirs_and_a_change_of_score_as_whoever_changed_it(self):
+        self.train(self.rosa, self.harbor, like_title="ferry")
+        made = self.stored(MClassifierTitle, user_id=self.owner.pk, title="ferry")["trained_by"]
+        self.train(self.tomas, self.harbor, like_title="ferry")
+        saved_as_it_is = self.stored(MClassifierTitle, user_id=self.owner.pk, title="ferry")["trained_by"]
+        self.train(self.tomas, self.harbor, dislike_title="ferry")
+        changed = self.stored(MClassifierTitle, user_id=self.owner.pk, title="ferry")
+        self.save_all(self.marta, {str(self.city.pk): {"like_author": ["Ana"]}})
+        self.train(self.rosa, self.city, scope="folder", folder_name=CITY_HALL, like_tag="zoning")
+        self.train(self.owner, self.harbor, like_title_regex="^Harbor")
+
+        self.assertEqual((made, saved_as_it_is), (self.rosa.pk, self.rosa.pk))
+        self.assertEqual((changed["score"], changed["trained_by"]), (-1, self.tomas.pk))
+        self.assertEqual(self.stored(MClassifierAuthor, user_id=self.owner.pk)["trained_by"], self.marta.pk)
+        self.assertEqual(
+            self.stored(MClassifierTag, user_id=self.owner.pk, folder_name=CITY_HALL)["trained_by"],
+            self.rosa.pk,
+        )
+        self.assertEqual(
+            self.stored(MClassifierTitle, user_id=self.owner.pk, title="^Harbor")["trained_by"], self.owner.pk
+        )
+
+    def test_each_trainer_answer_names_who_set_each_team_rule_while_they_are_on_the_team(self):
+        self.train(self.rosa, self.harbor, like_title="ferry")
+        self.train(self.tomas, self.harbor, dislike_title="ferry")
+        self.train(self.owner, self.harbor, like_title_regex="^Harbor")
+        self.save_all(self.marta, {str(self.city.pk): {"like_author": ["Ana"]}})
+        self.train(self.rosa, self.city, scope="folder", folder_name=CITY_HALL, like_tag="zoning")
+        tomas, owner, marta, rosa = (
+            self.set_by(user) for user in (self.tomas, self.owner, self.marta, self.rosa)
+        )
+
+        harbor = {"titles": {"ferry": tomas}, "title_regex": {"^Harbor": owner}}
+        site = self.site_training(self.rosa, self.harbor)
+        self.assertEqual((site["trained_by"], site["payload"]["titles"]), (harbor, {"ferry": -1}))
+        trainer = self.reader_get(self.rosa, "feeds_trainer", feed_id=self.harbor.pk)[0]
+        self.assertEqual((trainer["trained_by"], trainer["classifiers"]["titles"]), (harbor, {"ferry": -1}))
+        city = {"authors": {"Ana": marta}, "tags": {"zoning": rosa}}
+        self.assertEqual(self.site_training(self.rosa, self.city)["trained_by"], city)
+        self.assertEqual(
+            self.listed_names(self.rosa),
+            {
+                ("titles", "ferry"): tomas,
+                ("titles", "^Harbor"): owner,
+                ("authors", "Ana"): marta,
+                ("tags", "zoning"): rosa,
+            },
+        )
+
+        self.leave(self.tomas)
+
+        self.assertEqual(
+            self.site_training(self.rosa, self.harbor)["trained_by"], {"title_regex": {"^Harbor": owner}}
+        )
+        self.assertIsNone(self.listed_names(self.rosa)[("titles", "ferry")])
+
+    def test_no_rule_of_anyones_own_records_who_set_it(self):
+        own = self.site("own")
+        self.own_folders(self.rosa, [{"Mine": [own.pk]}])
+        loner = self.reader("loner", "pro", premium_expire=self.now + self.days(30))
+        loners = self.site("loners")
+        self.own_folders(loner, [loners.pk])
+
+        self.train(self.rosa, own, like_title="column")
+        self.train(self.rosa, self.harbor, scope="global", like_title="storm")
+        self.train(self.owner, self.weather, like_title="rain")
+        self.train(loner, loners, like_title="tides")
+
+        for user, title in (
+            (self.rosa, "column"),
+            (self.rosa, "storm"),
+            (self.owner, "rain"),
+            (loner, "tides"),
+        ):
+            with self.subTest(title=title):
+                self.assertNotIn("trained_by", self.stored(MClassifierTitle, user_id=user.pk, title=title))
+
+    def test_a_teams_ai_prompt_records_nobody_while_its_document_loads_strictly(self):
+        # test_team_settings.py: a save runs no filter; one that did would fail here.
+        self.patch(MClassifierPrompt, "classify_stories", side_effect=AssertionError("a filter was run"))
+
+        self.classifier_post(
+            self.rosa,
+            "save_prompt",
+            feed_id=self.harbor.pk,
+            prompt="ferry schedules",
+            classifier_type="focus",
+        )
+        self.train(self.rosa, self.harbor, like_prompt="port news")
+
+        for prompt in ("ferry schedules", "port news"):
+            with self.subTest(prompt=prompt):
+                self.assertNotIn(
+                    "trained_by", self.stored(MClassifierPrompt, user_id=self.owner.pk, prompt=prompt)
+                )
+        self.assertIsNone(self.listed_names(self.rosa)[("prompts", "port news")])
+
+    def test_the_trainer_answers_name_who_set_each_rule_with_the_queries_they_ran_without_names(self):
+        MClassifierTitle.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, social_user_id=0, title="ferry", score=1
+        )
+        MClassifierAuthor.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, social_user_id=0, author="Ana", score=1
+        )
+        self.train_folder(self.owner, CITY_HALL, "council")
+        requests = (
+            ("/reader/all_classifiers", {}),
+            ("/reader/feeds_trainer", {"feed_id": self.harbor.pk}),
+            ("/classifier/%s" % self.harbor.pk, {}),
+        )
+        # test_team_settings.py: each asked once first, so both recordings find the caches the first one fills.
+        for path, data in requests:
+            self.record(self.rosa, path, data)
+        unnamed = [self.record(self.rosa, path, data) for path, data in requests]
+
+        for model, user in ((MClassifierTitle, self.rosa), (MClassifierAuthor, self.tomas)):
+            model.objects(user_id=self.owner.pk).update(set__trained_by=user.pk)
+        named = [self.record(self.rosa, path, data) for path, data in requests]
+
+        self.assertEqual(self.listed_names(self.rosa)[("titles", "ferry")], self.set_by(self.rosa))
+        for (path, _), (sql, commands), (unnamed_sql, unnamed_commands) in zip(requests, named, unnamed):
+            with self.subTest(request=path):
+                self.assertEqual(sorted(sql), sorted(unnamed_sql))
+                self.assertEqual(sorted(commands), sorted(unnamed_commands))
+
+
 class Test_TeamTrainingAtOnce(TeamSettingsMixin, TransactionTestCase):
     def test_two_teammates_training_a_team_site_at_once_both_keep_their_rules(self):
         def tomas_trains():

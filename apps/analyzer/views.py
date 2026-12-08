@@ -37,6 +37,7 @@ from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import site_accounts
+from apps.team.training import FocusRules, team_site_names, trainers_by_feed
 from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
@@ -159,6 +160,13 @@ def save_classifier(request):
             return trained_user_id if scope == "folder" else request.user.pk
         return _rule_user_id(accounts, social_user_id, site_id)
 
+    def rule_trainer(use_scope, site_id):
+        """Who the rule records as setting it: the person saving it, for a rule of the team's training on a team folder
+        or on a team site (_team_trainer), and nobody for anyone's own rule."""
+        if use_scope:
+            return request.user.pk if scope == "folder" and team_folder and not social_user_id else None
+        return _team_trainer(accounts, social_user_id, site_id)
+
     # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
     # value), and every global and folder classifier has feed_id 0, so one tag or author
     # can only be trained in one of those scopes. MClassifierTag declares its index;
@@ -226,6 +234,7 @@ def save_classifier(request):
                         "feed_id": 0 if use_scope else (feed_id or 0),
                         "social_user_id": social_user_id or 0,
                     }
+                    trainer = rule_trainer(use_scope, feed_id)
                     if use_scope:
                         classifier_dict["scope"] = scope
                         classifier_dict["folder_name"] = scope_folder_name if scope == "folder" else ""
@@ -246,11 +255,12 @@ def save_classifier(request):
                             # training (_rule_user_id).
                             named_feed_id = _site_id(post_content)
                             classifier_dict["user_id"] = rule_user_id(use_scope, named_feed_id)
+                            trainer = rule_trainer(use_scope, named_feed_id)
                             if not social_user_id and named_feed_id and named_feed_id != feed_id:
                                 named_feed_ids.append(named_feed_id)
                             _changed(use_scope, named_feed_id)
                     try:
-                        save_classifier_score(ClassifierCls, classifier_dict, score)
+                        save_classifier_score(ClassifierCls, classifier_dict, score, trained_by=trainer)
                     except NotUniqueError:
                         if use_scope:
                             scope_conflicts.append(post_content)
@@ -458,6 +468,15 @@ def _rule_user_id(accounts, social_user_id, site_id):
     return accounts.state_user_id(site_id)
 
 
+def _team_trainer(accounts, social_user_id, site_id):
+    """Who a rule on a site records as setting it (apps/analyzer/models.py MClassifierTitle.trained_by): the person
+    saving it when it is the team's training on a team site they see, kept on the account holding the team's sites
+    (_rule_user_id), and nobody for any other rule. Nothing is read for it."""
+    if not accounts.team_id or social_user_id or not site_id or not accounts.is_team_site(site_id):
+        return None
+    return accounts.user_id
+
+
 def _mark_trained(accounts, feed_ids):
     """Mark trained and due a recount the subscriptions that hold these sites for the person, their own or a team
     site's owner's row (apps/team/accounts.py), as a save marks the site it was sent for. A site rule naming another
@@ -533,7 +552,10 @@ def test_prompt_classifier(request):
     if not story_hash:
         return {"code": -1, "message": gettext("Missing story_hash")}
     if not jev.is_configured():
-        return {"code": -1, "message": gettext("Natural language classifiers aren't available on this server")}
+        return {
+            "code": -1,
+            "message": gettext("Natural language classifiers aren't available on this server"),
+        }
 
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
@@ -648,7 +670,20 @@ def get_classifiers_feed(request, feed_id):
     if accounts.is_team_site(int(feed_id)):
         site = int(feed_id)
         context = accounts.classifier_contexts([site], [site], feed_id=site).for_feed(site)
-        return dict(code=code, payload=context.classifiers_for_feed(site), team=True)
+        answer = dict(code=code, payload=context.classifiers_for_feed(site), team=True)
+        # views.py: who on the team set each rule, under the keys the payload scores it under, and the Focus rule
+        # the site's training sends (apps/team/training.py).
+        trainers = trainers_by_feed(accounts, context, [site])
+        if site in trainers:
+            answer["trained_by"] = trainers[site]
+        focus_rule = (
+            FocusRules(accounts, [site])
+            .answers(lambda site_ids: team_site_names(accounts, site_ids))
+            .get(site)
+        )
+        if focus_rule:
+            answer["focus_rule"] = focus_rule
+        return answer
 
     payload = get_classifiers_for_user(user, feed_id=feed_id)
 
@@ -757,7 +792,8 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
     Helper function to save classifiers for a single feed, on user_id, the account that holds the feed's training.
     A site rule naming any other site is saved on the account that holds that site's training for the person
     (accounts, apps/team/accounts.py), as save_classifier saves it. Returns those other sites. A blurblog's rules,
-    sent with its social_user_id, are all the person's own and name no other site (_rule_user_id).
+    sent with its social_user_id, are all the person's own and name no other site (_rule_user_id). A rule of the
+    team's training records who saved it, as save_classifier records it (_team_trainer).
     classifier_data is a dict like:
     {
         "like_author": ["author1"],
@@ -820,6 +856,7 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                         "feed_id": feed_id or 0,
                         "social_user_id": social_user_id or 0,
                     }
+                    trainer = _team_trainer(accounts, social_user_id, feed_id)
 
                     if content_type in ("author", "tag", "title", "text", "url"):
                         max_length = ClassifierCls._fields[content_type].max_length
@@ -837,6 +874,7 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                             classifier_dict["user_id"] = _rule_user_id(
                                 accounts, social_user_id, named_feed_id
                             )
+                            trainer = _team_trainer(accounts, social_user_id, named_feed_id)
                             if (
                                 not social_user_id
                                 and named_feed_id != feed_id
@@ -845,7 +883,7 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                                 named_feed_ids.append(named_feed_id)
 
                     try:
-                        save_classifier_score(ClassifierCls, classifier_dict, score)
+                        save_classifier_score(ClassifierCls, classifier_dict, score, trained_by=trainer)
                     except NotUniqueError:
                         continue
 

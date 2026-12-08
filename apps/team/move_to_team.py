@@ -966,9 +966,10 @@ def _classifier_locks(*user_ids):
 
 def _hand_over_training(mover_id, owner_id, feed_ids):
     """The mover's training on these sites and the AI prompts on them, moved to the owner's account, each kept on the
-    owner's side where the owner has one for the same thing (apps/analyzer/models.py move_classifier). A prompt's
-    cached scores move with it, so its stories aren't classified again. The mover's notifications of that training
-    stay theirs."""
+    owner's side where the owner has one for the same thing (apps/analyzer/models.py move_classifier). A rule that
+    becomes the team's names the mover as who set it, unless it names someone already; a prompt names nobody, since
+    its document can't take the field yet (MClassifierPrompt.trained_by). A prompt's cached scores move with it, so
+    its stories aren't classified again. The mover's notifications of that training stay theirs."""
     if not feed_ids:
         return
     r = redis.Redis(connection_pool=settings.REDIS_POOL)
@@ -978,7 +979,7 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
                 user_id=mover_id, feed_id__in=feed_ids, social_user_id__in=[0, None]
             ).read_preference(ReadPreference.PRIMARY)
             for rule in list(rules):
-                move_classifier(rule, "user_id", owner_id)
+                move_classifier(rule, "user_id", owner_id, trained_by=mover_id)
         prompts = MClassifierPrompt.objects(user_id=mover_id, feed_id__in=feed_ids).read_preference(
             ReadPreference.PRIMARY
         )

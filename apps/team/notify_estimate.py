@@ -35,6 +35,10 @@ checks:
   a summary is per site.
 Each story sent at once is one notification, and so is each summary.
 
+A Focus estimate also names what the team's training likes there (_liked_rules): its liked titles, authors, tags,
+texts and urls that cover one of those sites, and its Focus AI filters on them when its credits run them, newest first,
+read from the training the count already loaded.
+
 What one estimate reads, whatever the place holds and whatever the team's size:
 - SQL: the seat, the team's row with its owner and state user, the team's folders, their people and their sites
   (TeamFolderTree), the team's rules for a folder's estimate, the holding account's subscriptions to the place's sites,
@@ -54,7 +58,12 @@ from django.conf import settings
 
 from apps.analyzer.models import (
     ClassifierContext,
+    MClassifierAuthor,
     MClassifierPrompt,
+    MClassifierTag,
+    MClassifierText,
+    MClassifierTitle,
+    MClassifierUrl,
     apply_classifier_feeds,
     classifier_matches_story_feed,
 )
@@ -83,6 +92,16 @@ CHECK_MINUTES = 30
 # shares.
 LIKED_SITES_NAMED = 10
 TOP_SITES_NAMED = 3
+# notify_estimate.py: how many of the team's liked rules a Focus estimate names, and the kind each classifier is named
+# as, with the field holding its value (the client contract's section 8).
+LIKED_RULES_NAMED = 5
+LIKED_KINDS = {
+    MClassifierTitle: "title",
+    MClassifierAuthor: "author",
+    MClassifierTag: "tag",
+    MClassifierText: "text",
+    MClassifierUrl: "url",
+}
 # notify_estimate.py: how much a limit must lower the number a day for the answer to say it cut it: what the number's
 # one decimal place can show.
 SHOWN_CHANGE = 0.05
@@ -122,11 +141,16 @@ def rule_estimate(member, folder_id, feed_id, trigger, frequency):
     if member.user_id not in place_viewers(tree, {member.user_id}, folder_id, feed_id):
         return None, "not_found"
     sites = []
+    liked = []
     if trigger != TeamNotificationRule.TRIGGER_OFF:
         sites = _sites(team, tree, member.user_id, folder_id, feed_id)
     if sites:
-        _count(team_holder(team), sites, trigger)
-    return _answer(sites, frequency, team_limits(team)), None
+        liked = _count(team_holder(team), sites, trigger)
+    answer = _answer(sites, frequency, team_limits(team))
+    if trigger == TeamNotificationRule.TRIGGER_FOCUS:
+        answer["liked"] = [_liked_named(rule) for rule in liked[:LIKED_RULES_NAMED]]
+        answer["liked_rule_count"] = len(liked)
+    return answer, None
 
 
 def _sites(team, tree, user_id, folder_id, feed_id):
@@ -178,20 +202,20 @@ def _folder_sites(team, tree, user_id, folder_id):
 
 def _count(holder, sites, trigger):
     """Set each site's stories that meet the trigger under the team's training, and whether it is liked as a whole
-    (the module docstring)."""
+    (the module docstring). Returns the team's liked rules there for a Focus estimate (_liked_rules), and [] for any
+    other."""
     context = ClassifierContext(
         holder, trained_feed_ids=[site.feed_id for site in sites if site.trained], team_folder_paths=[]
     )
-    prompted = set()
+    prompts_by_feed = {}
     if holder.profile.can_use_ai_classifiers:
-        prompted = set(
-            MClassifierPrompt.get_prompts_by_feed(
-                holder.pk,
-                [site.feed_id for site in sites],
-                folder_feed_ids=context.folder_feed_ids,
-                include_global=False,
-            )
+        prompts_by_feed = MClassifierPrompt.get_prompts_by_feed(
+            holder.pk,
+            [site.feed_id for site in sites],
+            folder_feed_ids=context.folder_feed_ids,
+            include_global=False,
         )
+    prompted = set(prompts_by_feed)
     trained = context.authors + context.titles + context.tags + context.texts + context.urls
     plain, split = [], []
     for site in sites:
@@ -226,6 +250,43 @@ def _count(holder, sites, trigger):
     for site in unread:
         site.counted = False
         site.stories = _scaled(sum(met_of.values()), sum(read_of.values()), site.stored)
+    if trigger != TeamNotificationRule.TRIGGER_FOCUS:
+        return []
+    return _liked_rules(context, trained, prompts_by_feed, sites)
+
+
+def _liked_rules(context, trained, prompts_by_feed, sites):
+    """The team's rules that put stories of these sites in Focus, newest first: of the training the count loaded
+    (trained, the context's titles, authors, tags, texts and urls, all of them the team's), each liked one that covers
+    one of the sites, and of its AI filters on them (prompts_by_feed, read only when the team's credits run them),
+    each Focus one, once however many sites it covers. A site liked as a whole is named as a site (_answer), not here.
+    """
+    feed_ids = [site.feed_id for site in sites]
+    liked = [
+        rule
+        for rule in trained
+        if (rule.score or 0) > 0
+        and any(classifier_matches_story_feed(rule, feed_id, context.folder_feed_ids) for feed_id in feed_ids)
+    ]
+    focus_prompts = {
+        prompt.pk: prompt
+        for prompts in prompts_by_feed.values()
+        for prompt in prompts
+        if prompt.classifier_type == "focus"
+    }
+    liked.extend(focus_prompts.values())
+    # notify_estimate.py: a document's id begins with the second it was made, and creation_date is not set on every
+    # kind of rule (apps/analyzer/models.py save_classifier_score).
+    return sorted(liked, key=lambda rule: rule.pk, reverse=True)
+
+
+def _liked_named(rule):
+    """How the answer names a liked rule: {"kind", "value", "is_regex"}."""
+    if isinstance(rule, MClassifierPrompt):
+        kind = "image_prompt" if rule.include_images else "prompt"
+        return {"kind": kind, "value": rule.prompt, "is_regex": False}
+    kind = LIKED_KINDS[type(rule)]
+    return {"kind": kind, "value": getattr(rule, kind), "is_regex": bool(getattr(rule, "is_regex", False))}
 
 
 def _newest_stories(feed_ids):

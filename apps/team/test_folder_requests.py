@@ -946,6 +946,10 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
     def test_renaming_or_moving_a_team_folder_moves_the_team_s_training_and_each_teammate_s_own_keys(self):
         self.team_folder("Budget", parent=self.city_hall)
         self.train_folder(self.owner, "Harbor Dispatch - City Hall", "council")
+        self.train_folder(self.owner, "Harbor Dispatch - City Hall - Budget", "levy")
+        # apps/team/test_folder_requests.py: who set each of the team's folder rules goes where the rule goes.
+        for title, user in (("council", self.rosa), ("levy", self.tomas)):
+            MClassifierTitle.objects(user_id=self.owner.pk, title=title).update(set__trained_by=user.pk)
         MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
         MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall - Budget", 2)
         self.collapse(self.rosa, "City Hall")
@@ -968,7 +972,11 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
         )
 
         self.assertEqual(
-            MClassifierTitle.objects.get(user_id=self.owner.pk).folder_name, "Harbor Dispatch - Council"
+            self.folder_rules(),
+            [
+                ("council", "Harbor Dispatch - Council", self.rosa.pk),
+                ("levy", "Harbor Dispatch - Council - Budget", self.tomas.pk),
+            ],
         )
         self.assertEqual(
             self.auto_mark_read(self.owner),
@@ -989,6 +997,14 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
         self.assertEqual(
             self.auto_mark_read(self.owner),
             {"Harbor Dispatch - Council": 7, "Harbor Dispatch - Ports - Budget": 2},
+        )
+        self.assertEqual(self.folder_rules()[1], ("levy", "Harbor Dispatch - Ports - Budget", self.tomas.pk))
+
+    def folder_rules(self):
+        """(title, folder, who set it) of the owner's folder rules."""
+        return sorted(
+            (rule.title, rule.folder_name, rule.trained_by)
+            for rule in MClassifierTitle.objects(user_id=self.owner.pk)
         )
 
     def test_renaming_the_team_moves_what_is_kept_under_its_top_level_folder_s_title(self):

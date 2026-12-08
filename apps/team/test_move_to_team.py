@@ -347,9 +347,14 @@ class Test_MoveToTeamByAManager(MoveToTeamMixin, TestCase):
         row = UserSubscription.objects.get(user=self.owner, feed=courts)
         self.assertEqual((row.pk, row.user_title), (owners_row, "Courts desk"))
         self.assertEqual(self.read("RS:%s:%s" % (self.owner.pk, courts.pk)), {owners_read})
+        # apps/team/test_move_to_team.py: the rule marta's training gave the team names her as who set it, and the
+        # owner's own, which the team kept, names nobody.
         self.assertEqual(
-            {(rule.user_id, rule.title, rule.score) for rule in MClassifierTitle.objects(feed_id=courts.pk)},
-            {(self.owner.pk, "verdict", 1), (self.owner.pk, "appeal", 1)},
+            {
+                (rule.user_id, rule.title, rule.score, rule.trained_by)
+                for rule in MClassifierTitle.objects(feed_id=courts.pk)
+            },
+            {(self.owner.pk, "verdict", 1, None), (self.owner.pk, "appeal", 1, self.marta.pk)},
         )
         self.assertEqual(
             sorted(

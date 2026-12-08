@@ -394,6 +394,8 @@ class Test_TeamStateMoveMidway(TransferMixin, TestCase):
         return self.get(user, "folders", team_id=self.team.pk)["folders"], coverage
 
     def test_reads_unreads_saves_and_training_made_during_the_move_are_all_there_after_it(self):
+        # apps/team/test_state_move.py: rosa set the team's council rule, and who set each rule moves with it.
+        MClassifierTitle.objects(user_id=self.owner.pk, title="council").update(set__trained_by=self.rosa.pk)
         before = self.view(self.rosa), self.team_tabs(self.rosa)
         self.hand_over_and_copy()
 
@@ -417,6 +419,13 @@ class Test_TeamStateMoveMidway(TransferMixin, TestCase):
         self.assertEqual(self.read_set(self.marta, self.city), {self.hearing.story_hash})
         self.assertEqual(
             [title for _, title, _, _ in self.titles_trained(self.marta, self.city)], ["council", "hearing"]
+        )
+        self.assertEqual(
+            sorted(
+                (rule.title, rule.trained_by)
+                for rule in MClassifierTitle.objects(user_id=self.marta.pk, feed_id=self.city.pk)
+            ),
+            [("council", self.rosa.pk), ("hearing", self.marta.pk)],
         )
         self.assertEqual(
             [
@@ -1112,6 +1121,31 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
 
         self.assertEqual(self.titles_trained(self.marta, dock), [])
         self.assertEqual(self.titles_trained(self.owner, dock), [(dock.pk, "ferry", 1, "")])
+
+    def test_a_kept_sites_training_copied_at_the_settle_keeps_who_set_it_and_adds_nothing_beside_a_rule_set_since(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.title_rule(self.owner, dock, "tolls")
+        MClassifierTitle.objects(user_id=self.owner.pk, feed_id=dock.pk).update(set__trained_by=self.rosa.pk)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The team's training is on the new owner's account from the flip, where tomas sets ferry before the settle.
+        trained = self.client_for(self.tomas).post(
+            "/classifier/save", {"feed_id": dock.pk, "like_title": "ferry"}
+        )
+        self.assertEqual(trained.status_code, 200)
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            sorted(
+                (rule.title, rule.trained_by)
+                for rule in MClassifierTitle.objects(user_id=self.marta.pk, feed_id=dock.pk)
+            ),
+            [("ferry", self.tomas.pk), ("tolls", self.rosa.pk)],
+        )
 
     def test_a_previous_owner_who_left_keeps_the_training_of_a_folder_of_their_own_titled_like_the_teams(
         self,
