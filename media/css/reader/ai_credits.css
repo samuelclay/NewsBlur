@@ -374,13 +374,18 @@
     font-size: 12px;
 }
 
-/* Inline X usage-billing hint & action inside Add Site popover (reader_add_feed.js) */
+/* Inline X usage-billing hint & action inside Add Site popover, cards, and feed badges
+   (reader_add_feed.js, add_site_view.js, feed_badge_view.js, reader_ai_credits.js) */
 .NB-add-x-hint {
     margin: 6px 0 0;
     font-size: 11px;
     line-height: 1.45;
     color: #6B6D67;
     font-variant-numeric: tabular-nums;
+}
+
+.NB-sepia .NB-add-x-hint {
+    color: var(--nb-sepia-700, #6B5A4B);
 }
 
 .NB-dark .NB-add-x-hint {
@@ -398,6 +403,10 @@
     text-decoration: underline;
 }
 
+.NB-sepia .NB-add-x-hint a.NB-add-open-usage-credits {
+    color: var(--nb-sepia-link, #1D4BA6);
+}
+
 .NB-dark .NB-add-x-hint a.NB-add-open-usage-credits {
     color: #8CC4FF;
 }
@@ -407,23 +416,81 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px 8px;
 }
 
 .NB-add-x-billing-action .NB-modal-submit-button {
     float: none;
     display: inline-block;
     margin: 0;
+    text-decoration: none;
 }
 
 .NB-add-x-billing-rates {
     font-size: 11px;
+    font-weight: normal;
+    line-height: 1.4;
     color: #6B6D67;
     font-variant-numeric: tabular-nums;
 }
 
+.NB-sepia .NB-add-x-billing-rates {
+    color: var(--nb-sepia-700, #6B5A4B);
+}
+
 .NB-dark .NB-add-x-billing-rates {
     color: #9A9C9D;
+}
+
+/* Inline X usage-billing error notice on Add & Discover Sites cards (add_site_view.js) */
+.NB-add-site-card-error {
+    margin: 10px 12px 12px;
+    padding: 10px 12px;
+    background: #FBF3F1;
+    border: 1px solid #EBD0CA;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #7A231E;
+    font-variant-numeric: tabular-nums;
+    word-wrap: break-word;
+}
+
+.NB-add-site-card-actions + .NB-add-site-card-error {
+    margin-top: 0;
+}
+
+.NB-add-site-results-list .NB-add-site-card-error {
+    margin: 10px 16px 12px;
+}
+
+.NB-sepia .NB-add-site-card-error {
+    background: #F7E8E1;
+    border-color: #DFB9AE;
+    color: #6E2319;
+}
+
+.NB-dark .NB-add-site-card-error {
+    background: #33272A;
+    border-color: #5A3B3E;
+    color: #F0B4AE;
+}
+
+.NB-dark.NB-gray .NB-add-site-card-error {
+    background: #382A2A;
+    border-color: #5C3E3E;
+}
+
+/* FeedBadge inline X usage-billing action alignment (feed_badge_view.js) */
+.NB-feed-badge .NB-error .NB-add-x-billing-action {
+    margin-top: 6px;
+    font-weight: normal;
+}
+
+.NB-feed-badge .NB-error .NB-add-x-billing-action .NB-modal-submit-button {
+    float: none;
+    display: inline-block;
+    margin: 0 !important;
 }
 
 .NB-ai-credits-terms {

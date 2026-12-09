@@ -1991,7 +1991,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             'folder': folder,
             'auto_active': options.auto_active
         }, callback, function (data) {
-            callback({ 'message': NEWSBLUR.Globals.is_anonymous ? gettext('Please create an account. Not much to do without an account.') : data.message || 'There was a problem trying to add this site. Please try a different URL.' });
+            // assetmodel.js: Preserve structured JSON denial fields (such as X usage-billing
+            // metadata) without leaking jqXHR fields on transport/network errors.
+            var is_server_response = _.isObject(data) && !_.isArray(data) && data.readyState === undefined;
+            var payload = is_server_response ? _.extend({}, data) : {};
+            payload.message = NEWSBLUR.Globals.is_anonymous ?
+                gettext('Please create an account. Not much to do without an account.') :
+                (is_server_response && data.message) || gettext('There was a problem trying to add this site. Please try a different URL.');
+            callback(payload);
         });
     },
 

@@ -26,7 +26,7 @@ NEWSBLUR.AICredits = {
     },
 
     locale: function () {
-        return document.documentElement.lang || undefined;
+        return (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || undefined;
     },
 
     // Credits are whole numbers, grouped: "12,340".
@@ -261,6 +261,37 @@ NEWSBLUR.AICredits = {
                     (description.action === 'billing' ? 'NB-modal-submit-green' : 'NB-ai-credits-button-secondary')
             }, description.action_label),
             (description.action_note && $.make('span', { className: 'NB-ai-credits-action-note' }).text(description.action_note))
+        ]);
+    },
+
+    // reader_ai_credits.js: Inline CTA row shown when subscribing to an X feed requires usage
+    // billing or hits the monthly limit (shared by reader_add_feed.js, add_site_view.js, and
+    // feed_badge_view.js).
+    make_x_billing_action: function (data) {
+        data = data || {};
+        var defaults = this.x_feeds_info(this.state());
+        var post_credits = data.x_post_credits !== undefined ? data.x_post_credits : defaults.post_credits;
+        var post_usd = data.x_post_usd !== undefined ? data.x_post_usd : defaults.post_usd;
+        var lookup_credits = data.x_lookup_credits !== undefined ? data.x_lookup_credits : defaults.lookup_credits;
+        var lookup_usd = data.x_lookup_usd !== undefined ? data.x_lookup_usd : defaults.lookup_usd;
+        var label = data.x_billing_reason === 'limit' ?
+            gettext('Change limit in Usage credits') :
+            gettext('Open Usage credits');
+        return $.make('div', { className: 'NB-add-x-billing-action' }, [
+            $.make('a', {
+                href: '#',
+                className: 'NB-add-open-usage-credits NB-modal-submit-button NB-modal-submit-green'
+            }, label),
+            $.make('span', { className: 'NB-add-x-billing-rates' }).text(interpolate(
+                gettext("%(post_credits)s credits (%(post_usd)s)/post \u00b7 %(lookup_credits)s (%(lookup_usd)s)/30-day lookup"),
+                {
+                    post_credits: this.format_credits(post_credits),
+                    post_usd: this.format_unit_usd(post_usd),
+                    lookup_credits: this.format_credits(lookup_credits),
+                    lookup_usd: this.format_unit_usd(lookup_usd)
+                },
+                true
+            ))
         ]);
     },
 
