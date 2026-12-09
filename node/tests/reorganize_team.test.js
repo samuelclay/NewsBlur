@@ -49,10 +49,13 @@ function element(tag, attributes, children) {
         hasClass(name) { return node.classes.has(name); },
         css() { return node; },
         bind() { return node; },
+        unbind() { return node; },
         focus() { return node; },
         val(value) { if (value === undefined) return node.value; node.value = value; return node; },
-        scrollTop() { return 0; },
+        scrollTop(value) { return value === undefined ? 0 : node; },
         outerHeight() { return 0; },
+        replaceWith() { return node; },
+        addEventListener() {},
     };
     node[0] = node;
     if (typeof attributes == 'string' || typeof attributes == 'number') {
@@ -102,6 +105,8 @@ function page(viewer = MAYA) {
         toJSON: JSON.stringify,
         trim: value => String(value).trim(),
         rescope: fn => fn,
+        // reorganize_team.test.js: no element of the page has the keyboard focus.
+        contains: () => false,
         favicon_el: () => element('img'),
         // reorganize_team.test.js: the folders an apply or undo loads again are loaded at once.
         when: () => ({ always: fn => fn() }),
@@ -155,29 +160,50 @@ function page(viewer = MAYA) {
     const tab = new NEWSBLUR.ReaderOrganizerAI(organizer);
     tab.model = model;
     tab.rendered = [];
-    // reorganize_team.test.js: screens are drawn by name only; their sentences are read from the methods that write them.
-    tab.show_screen = function (screen) { this.screen = screen; this.rendered.push(screen); };
+    tab.drawn = [];
+    // reorganize_team.test.js: screens are drawn by name only and their sentences read from the methods that write them,
+    // but Set up and the review are made as the page makes them, so the lock list and the review on screen are the
+    // tab's own. The review's rows are drawn from the server's review (render_review), which is kept in `drawn`.
+    const makers = { setup: tab.make_setup_screen, review: tab.make_review_screen };
+    tab.show_screen = function (screen) {
+        this.screen = screen;
+        this.rendered.push(screen);
+        if (makers[screen]) makers[screen].call(this);
+    };
+    tab.render_review = function () { this.drawn.push(this.review.data); };
+    // reorganize_team.test.js: the line under the folder size slider measures the page, which this stand in can't.
+    tab.fill_folder_size = () => {};
     const tick = wait => {
         clock.now += wait;
         const due = clock.timers.filter(timer => timer.at <= clock.now);
         clock.timers = clock.timers.filter(timer => timer.at > clock.now);
         due.forEach(timer => timer.fn());
     };
-    return { tab, sent, tick, Rules: NEWSBLUR.ReaderOrganizerAI.Rules, ReaderOrganizerAI: NEWSBLUR.ReaderOrganizerAI,
-        shared: NEWSBLUR.team_reorganize, clock };
+    return { tab, sent, tick, ReaderOrganizerAI: NEWSBLUR.ReaderOrganizerAI, shared: NEWSBLUR.team_reorganize, clock };
 }
 
-// reorganize_team.test.js: a status as GET /reorganize/status answers it (contract 1.1 and 1.2).
+// reorganize_team.test.js: a status as GET /reorganize/status answers it (contract 1.1 and 1.2), with what Set up
+// shows of the reader's own folders (setup in apps/reorganize/review.py): Tech and News, a site directly in each.
 function personal_status(fields = {}) {
     return Object.assign({
         code: 1,
         limits: { can_apply: true, limit: 10, next_date: null, period: 'day', remaining: 10, running: false, sites_left: 9986, team_name: 'Harbor Dispatch' },
         locks: { keep: [], skip: [] },
+        setup: {
+            folders: [
+                { path: ['News'], name: 'News', depth: 0, sites: 1, lock: null },
+                { path: ['Tech'], name: 'Tech', depth: 0, sites: 1, lock: null },
+            ],
+            sites_sent: 2,
+            total_sites: 2,
+        },
         proposal: null,
         team_run: TEAM_RUN,
     }, fields);
 }
 
+// reorganize_team.test.js: the team's status (_team_status in apps/reorganize/views.py), whose Set up lists the team's
+// folders below its top level folder, Competitors locked since no run covers it.
 function team_status(fields = {}) {
     return Object.assign(personal_status(), {
         scope: 'team',
@@ -187,11 +213,35 @@ function team_status(fields = {}) {
             { path: ['Competitors'], feed_ids: [14], left_out: 'audience' },
         ],
         pinned_feed_ids: [14],
+        setup: {
+            folders: [
+                { path: ['City Hall'], name: 'City Hall', depth: 0, sites: 2, lock: null },
+                { path: ['Competitors'], name: 'Competitors', depth: 0, sites: 1, lock: 'own' },
+            ],
+            sites_sent: 3,
+            total_sites: 4,
+        },
         superseded_undo: null,
     }, fields);
 }
 
-// reorganize_team.test.js: the team's ready proposal, choices at `version`, with two folder changes to choose on.
+// reorganize_team.test.js: the review the server works out for a proposal with two folder changes (Review.to_json in
+// apps/reorganize/review.py), as much of it as the tab reads here: each change, turned down or not, and the tally.
+function review_of(turned_down) {
+    const ops = ['op1', 'op2'].map(id => ({ id, approved: !turned_down.includes(id), rejected: turned_down.includes(id) }));
+    return {
+        level: 'some', titles: {}, folders: {}, moves: [], ops, dead: [], adds: [], cards: [], unchanged: [],
+        tally: { approved: 2 - turned_down.length, rejected: turned_down.length, open: 0, added: 0 },
+        dead_groups: [], suggest: { shown: false, total: 0, counts: { add: 0, skip: 0 }, level: 'some', room: null, frees: 0, adding: 0 },
+        outline: [], chooser: [], can_apply: true,
+    };
+}
+
+// reorganize_team.test.js: the changes turned down on a review.
+const turned_down = review => review.ops.filter(op => op.rejected).map(op => op.id);
+
+// reorganize_team.test.js: the team's ready proposal, choices at `version`, with two folder changes to choose on and its
+// review as the server works it out.
 function team_proposal(fields = {}) {
     return Object.assign({
         id: 'p1', status: 'ready', scope: 'team', team_id: 1, level: 'reorganize', site_amount: 'some',
@@ -203,10 +253,12 @@ function team_proposal(fields = {}) {
             ops: [{ id: 'op1', type: 'rename', folder: 'e0', name: 'Council' }, { id: 'op2', type: 'remove', folder: 'e0' }],
             moves: [], dead: [], adds: [], icons: [],
         },
+        review: review_of(['op1']),
     }, fields);
 }
 
-// reorganize_team.test.js: the team's tab with `proposal` on its review screen, as a manager who opened Team folders.
+// reorganize_team.test.js: the team's tab with `proposal` on the screen its status opens, as a manager who opened Team
+// folders.
 function team_review(proposal, viewer) {
     const view = page(viewer);
     const { tab, sent } = view;
@@ -214,10 +266,6 @@ function team_review(proposal, viewer) {
     sent.pop().callback(personal_status());
     tab.switch_scope('team');
     sent.pop().callback(team_status({ proposal }));
-    tab.screen = 'review';
-    tab.decisions_for = proposal.id;
-    tab.adopt_decisions(view.Rules.merge_decisions(proposal.decisions, {}, proposal.proposal), proposal.decisions_version);
-    tab.review = { proposal_id: proposal.id, all_data: proposal.proposal, data: proposal.proposal, tree: tab.collect_tree() };
     return view;
 }
 
@@ -245,19 +293,31 @@ test('a member and an account on no team send exactly the requests they always s
         assert.equal(status_request.url, '/reorganize/status');
         assert.deepEqual(plain(status_request.data), {});
         status_request.callback(status);
+        assert.equal(tab.screen, 'setup');
 
         // The switch to the team's folders does nothing without team_run.
         tab.switch_scope('team');
         assert.equal(sent.length, 0);
 
+        // Tech locked on Set up, the second row of the reader's folders.
+        tab.toggle_lock(1);
+        const lock = sent.pop();
+        assert.deepEqual(plain([lock.url, lock.data]), ['/reorganize/locks', { keep: '[]', skip: '[["Tech"]]' }]);
+        lock.callback({ code: 1, locks: { keep: [], skip: [['Tech']] },
+            setup: Object.assign({}, status.setup, { sites_sent: 1 }) });
+
         tab.propose();
         const propose = sent.pop();
         assert.deepEqual(plain(Object.keys(propose.data).sort()), ['find_dead', 'find_sites', 'instructions', 'level', 'max_folder_sites', 'site_amount']);
-        propose.callback({ code: 1, proposal: { id: 'own', status: 'ready', decisions: {} }, limits: status.limits });
+        propose.callback({ code: 1, proposal: { id: 'own', status: 'ready', decisions: {}, review: review_of([]) }, limits: status.limits });
+        assert.equal(tab.screen, 'review');
 
-        tab.locks = { keep: [], skip: [['Tech']] };
-        tab.save_locks();
-        assert.deepEqual(plain(sent.pop().data), { keep: '[]', skip: '[["Tech"]]' });
+        // A change turned down on the review goes out as the reader's tap, and its answer carries a version as every
+        // save's does; a proposal of the reader's own sends none with the apply.
+        tab.queue_intent({ do: 'toggle_op', id: 'op1' });
+        const decide = sent.pop();
+        assert.deepEqual(plain([decide.url, decide.data]), ['/reorganize/decisions', { proposal_id: 'own', actions: '[{"do":"toggle_op","id":"op1"}]' }]);
+        decide.callback({ code: 1, decisions: { ops: { op1: false }, moves: {}, dead: {}, adds: {}, icons: {} }, decisions_version: 1, review: review_of(['op1']) });
 
         tab.apply_proposal();
         assert.deepEqual(plain(sent.pop().data), { proposal_id: 'own' });
@@ -266,23 +326,27 @@ test('a member and an account on no team send exactly the requests they always s
 
 test('the version of the team proposal\'s choices is only ever the one of the choices on screen, whatever order a status and a save answer in', () => {
     const { tab, sent } = team_review(team_proposal());
-    assert.equal(tab.decisions_version, 3);
+    // reorganize_team.test.js: the review on screen, the one drawn last, and the version an apply would send.
+    const on_screen = () => plain([turned_down(tab.drawn[tab.drawn.length - 1]), tab.decisions_version]);
+    assert.equal(tab.screen, 'review');
+    assert.deepEqual(on_screen(), [['op1'], 3]);
 
     // The reader turns down op2; the save is out.
-    tab.change_decisions({ ops: { op2: false } });
+    tab.queue_intent({ do: 'toggle_op', id: 'op2' });
     const save = sent.pop();
-    assert.equal(save.url, '/reorganize/decisions');
+    assert.deepEqual(plain([save.url, save.data]), ['/reorganize/decisions', { proposal_id: 'p1', actions: '[{"do":"toggle_op","id":"op2"}]' }]);
 
-    // A quiet status sent before the save answers first, with the choices as they were.
+    // A quiet status sent before the save answers first, with the choices as they were: the screen keeps the tap.
     tab.update(team_status({ proposal: team_proposal() }));
-    assert.equal(tab.decisions.ops.op2, false);
+    assert.deepEqual(on_screen(), [['op1'], 3]);
 
-    save.callback({ code: 1, decisions: { ops: { op1: false, op2: false }, moves: {}, dead: {}, adds: {}, icons: {} }, decisions_version: 4 });
-    assert.deepEqual(plain([tab.decisions.ops, tab.decisions_version]), [{ op1: false, op2: false }, 4]);
+    save.callback({ code: 1, decisions: { ops: { op1: false, op2: false }, moves: {}, dead: {}, adds: {}, icons: {} },
+        decisions_version: 4, review: review_of(['op1', 'op2']) });
+    assert.deepEqual(on_screen(), [['op1', 'op2'], 4]);
 
     // Another status from before the save answers last: older than the choices shown, so it changes neither.
     tab.update(team_status({ proposal: team_proposal() }));
-    assert.deepEqual(plain([tab.decisions.ops, tab.decisions_version]), [{ op1: false, op2: false }, 4]);
+    assert.deepEqual(on_screen(), [['op1', 'op2'], 4]);
 
     tab.apply_proposal();
     assert.equal(sent.pop().data.decisions_version, 4);
@@ -290,24 +354,27 @@ test('the version of the team proposal\'s choices is only ever the one of the ch
 
 test('the team\'s apply sends the version of the choices it shows, and one refused as changed draws the review again from the answer, saying who changed it', () => {
     const { tab, sent } = team_review(team_proposal({ decisions_version: 7 }));
-    tab.confirming = true;
+    tab.apply_changes();
+    assert.equal(tab.screen, 'confirm');
     tab.apply_proposal();
     const apply = sent.pop();
     assert.equal(apply.url, '/reorganize/apply');
     assert.deepEqual(plain(apply.data), { proposal_id: 'p1', decisions_version: 7 });
 
     const now = team_proposal({ decisions_version: 9, decided_by: DEVON,
-        decisions: { ops: { op1: true, op2: false }, moves: {}, dead: {}, adds: {}, icons: {} } });
+        decisions: { ops: { op1: true, op2: false }, moves: {}, dead: {}, adds: {}, icons: {} }, review: review_of(['op2']) });
     apply.error_callback({ code: -1, reason: 'decisions_changed', proposal: now, limits: personal_status().limits });
     assert.equal(tab.confirming, false);
     assert.equal(tab.screen, 'review');
-    assert.deepEqual(plain([tab.decisions.ops, tab.decisions_version]), [{ op2: false }, 9]);
+    assert.deepEqual(plain([turned_down(tab.review.data), tab.decisions_version]), [['op2'], 9]);
+    assert.equal(tab.drawn[tab.drawn.length - 1], tab.review.data);
     assert.equal(tab.$notice.text(), 'devon changed some choices since you looked. Check them and apply again.');
 });
 
 test('a new start on the team names a ready proposal to set aside only once the reader was asked about that one', () => {
     const { tab, sent } = team_review(team_proposal({ id: 'shown' }));
-    tab.revisiting_setup = true;
+    tab.visit_step('setup');
+    assert.equal(tab.screen, 'setup');
     tab.propose();
     assert.equal(sent.length, 0);
     assert.equal(tab.set_aside_question(tab.set_aside_offer), 'Start a new proposal? The one devon made, with the choices made on it, will be set aside.');
@@ -355,8 +422,8 @@ test('every refusal, run error, skipped item and item an undo left that the cont
 
 test('a teammate\'s changes load the team\'s status at most once every 2 seconds, keeping choices not yet saved', () => {
     const { tab, sent, tick } = team_review(team_proposal());
-    tab.change_decisions({ ops: { op2: false } });
-    sent.pop();
+    tab.queue_intent({ do: 'toggle_op', id: 'op2' });
+    assert.equal(sent.pop().url, '/reorganize/decisions');
 
     tab.handle_event('changed', { proposal_id: 'p1', by: DEVON });
     tick(300);
@@ -373,9 +440,13 @@ test('a teammate\'s changes load the team\'s status at most once every 2 seconds
     tick(400);
     assert.equal(loads().length, 2);
 
-    // devon's choices arrive while the reader's own is still being saved: the reader's stays on screen.
-    loads()[1].callback(team_status({ proposal: team_proposal({ decisions_version: 5, decisions: { ops: { op1: true }, moves: {}, dead: {}, adds: {}, icons: {} } }) }));
-    assert.equal(tab.decisions.ops.op2, false);
+    // devon's choices arrive while the reader's own is still being saved: the screen keeps the reader's tap, and
+    // neither devon's review nor its version is taken.
+    const drawn = tab.drawn.length;
+    loads()[1].callback(team_status({ proposal: team_proposal({ decisions_version: 5,
+        decisions: { ops: { op1: true }, moves: {}, dead: {}, adds: {}, icons: {} }, review: review_of([]) }) }));
+    assert.equal(tab.drawn.length, drawn);
+    assert.equal(tab.decisions_version, 3);
 });
 
 test('a date from Activity and one from /reorganize/ are both read as UTC', () => {
@@ -401,10 +472,11 @@ test('the team\'s applied screen offers Undo only while the server says it can b
 
 test('a manager made a member while the tab is open hears why at their next request and goes to their own folders', () => {
     const { tab, sent } = team_review(team_proposal());
-    tab.toggle_lock = tab.toggle_lock.bind(tab);
-    tab.save_locks();
+    tab.visit_step('setup');
+    // City Hall locked on the team's Set up.
+    tab.toggle_lock(0);
     const save = sent.pop();
-    assert.equal(save.data.scope, 'team');
+    assert.deepEqual(plain([save.url, save.data.scope]), ['/reorganize/locks', 'team']);
     save.error_callback({ code: -1, reason: 'not_allowed' });
     assert.equal(tab.scope, 'personal');
     assert.equal(tab.$notice.text(), "Only the team's owner and managers can reorganize the team's folders.");
@@ -466,10 +538,6 @@ test('the team\'s undone screen says who undid it and when and what came of it f
 
 test('on Team folders fourteen sentences say the team\'s, and a person\'s own run keeps its own', () => {
     const { tab } = team_review(team_proposal());
-    // reorganize_team.test.js: the line under the folder size slider measures the page, which this stand in can't.
-    tab.fill_folder_size = () => {};
-    // reorganize_team.test.js: a review with nothing in it, for the sidebar's heading.
-    Object.assign(tab.review, { moves: [], ops: [], dead: [], adds: [], icons: [] });
     // reorganize_team.test.js: each sentence read through the method that writes it, with the proposal on screen
     // swapped in for the few that read its state, and put back.
     const with_proposal = (fields, read) => {
@@ -480,7 +548,7 @@ test('on Team folders fourteen sentences say the team\'s, and a person\'s own ru
     const texts = () => {
         const setup = tab.make_setup_screen();
         tab.show_first_load();
-        tab.folder_rows = [{ title: 'Port', path: ['Port'], depth: 0, site_count: 3 }];
+        tab.folder_rows = [{ name: 'Port', path: ['Port'], depth: 0, sites: 3, lock: null }];
         return {
             first_load: tab.$screen.text(),
             sends: find_all(setup, node => /^Sends the names/.test(node.own_text)).map(node => node.own_text),
@@ -488,10 +556,14 @@ test('on Team folders fourteen sentences say the team\'s, and a person\'s own ru
             none_over: tab.folder_size_context(50, 3).text,
             largest: tab.folder_size_context(0, 3).text,
             tidy: find_all(setup, node => /File sites into/.test(node.own_text)).map(node => node.own_text),
-            making: with_proposal({ status: 'working', revises: 'p0', find_sites: false }, () => tab.progress_steps(4)[1].label),
+            // A revision's step as the server lists it (progress_steps in apps/reorganize/review.py).
+            making: with_proposal({ status: 'working', revises: 'p0', find_sites: false },
+                () => tab.progress_step_label({ step: 'making_change', count: null, state: 'current' })),
             decisions: find_all(tab.make_review_sidebar(), node => /decisions$/.test(node.own_text)).map(node => node.own_text),
-            turned_down: [tab.op_blocked_sentence({}, 'folder_rejected'), tab.add_blocked_sentence({ reason: null })],
-            other_choices: tab.op_blocked_sentence({}, 'feed_not_in_folder'),
+            // The review's codes for a folder change and a suggested site that need a new folder turned down
+            // (_op_blocked and _add_json in apps/reorganize/review.py).
+            turned_down: [tab.op_blocked_sentence({ code: 'folder_rejected' }), tab.skip_reason('folder_rejected')],
+            other_choices: tab.op_blocked_sentence({ code: 'other' }),
             chosen: tab.chosen_label(),
             added: tab.result_lines({ added: 3 }).filter(line => line[0] == 'add').map(line => line[2]),
             undo_until: with_proposal({ status: 'applied', can_undo: true, undo_until: '2026-12-12T20:57:35Z' }, () => {
@@ -522,11 +594,13 @@ test('on Team folders fourteen sentences say the team\'s, and a person\'s own ru
         declined: "The AI couldn't finish a proposal for the team's sites. Please try again.",
     });
 
+    // The reader's own folders, as their own status brings them.
     tab.scope = 'personal';
-    tab.proposal = { id: 'own', status: 'ready', decisions: {}, proposal: team_proposal().proposal };
+    tab.setup = personal_status().setup;
+    tab.proposal = { id: 'own', status: 'ready', decisions: {}, proposal: team_proposal().proposal, review: review_of([]) };
     assert.deepEqual(plain(texts()), {
         first_load: 'Checking your folder locks and latest proposal...',
-        sends: ['Sends the names, addresses and recent headlines of 1 site to the AI model. Nothing changes until you approve it.'],
+        sends: ['Sends the names, addresses and recent headlines of 2 sites to the AI model. Nothing changes until you approve it.'],
         nothing_sent: 'Every site is in a folder you left out. Open a folder so the AI has sites to look at.',
         none_over: 'None of your folders is over 50 now.',
         largest: 'Your largest folder is Port (3).',
@@ -541,4 +615,45 @@ test('on Team folders fourteen sentences say the team\'s, and a person\'s own ru
         locks: ["Your locked folders couldn't be saved. Please try again.", "Your locked folders couldn't be saved. Please try again."],
         declined: "The AI couldn't finish a proposal for your sites. Please try again.",
     });
+});
+
+test('a teammate\'s own Set up shows the team\'s folder first, locked with its sentence and no toggle, never among the locks it saves, and a setup without it shows only the reader\'s own rows', () => {
+    // reorganize_team.test.js: each row of the Set up list, as [its text, how many toggles it has].
+    const rows = tab => find_all(tab.$folder_list, node => node.classes && node.classes.has('NB-organizer-ai-folder'))
+        .map(row => [row.text(), find_all(row, node => node.tag == 'button').length]);
+    const band = { name: 'Harbor Dispatch', sites: 4 };
+    // reorganize_team.test.js: the reader's own rows, each by its name and with its toggle.
+    const own_rows = list => list.filter(([text]) => !text.startsWith('Harbor Dispatch')).map(([text, toggles]) => [text.slice(0, 4), toggles]);
+
+    // A member's own status, as GET /reorganize/status answers someone on a team (setup_team_folder in
+    // apps/reorganize/teams.py).
+    const { tab, sent } = page({ user_id: 25, username: 'priya' });
+    tab.open();
+    sent.pop().callback(personal_status({ team_run: null, setup: Object.assign({}, personal_status().setup, { team_folder: band }) }));
+    assert.equal(tab.screen, 'setup');
+    const drawn = rows(tab);
+    assert.deepEqual(plain(drawn[0]), ['Harbor Dispatch4Team folders are organized by your team', 0]);
+    assert.deepEqual(plain(own_rows(drawn)), [['News', 1], ['Tech', 1]]);
+    assert.equal(drawn.length, 3);
+
+    // News locked: the save names it alone, and the band stays though a lock save's setup carries none.
+    tab.toggle_lock(0);
+    const lock = sent.pop();
+    assert.deepEqual(plain(lock.data), { keep: '[]', skip: '[["News"]]' });
+    lock.callback({ code: 1, locks: { keep: [], skip: [['News']] }, setup: Object.assign({}, personal_status().setup, {
+        folders: [
+            { path: ['News'], name: 'News', depth: 0, sites: 1, lock: 'own' },
+            { path: ['Tech'], name: 'Tech', depth: 0, sites: 1, lock: null },
+        ],
+        sites_sent: 1,
+    }) });
+    assert.deepEqual(plain(tab.own_lock_paths()), [['News']]);
+    assert.deepEqual(plain(rows(tab)[0]), ['Harbor Dispatch4Team folders are organized by your team', 0]);
+    assert.equal(rows(tab).length, 3);
+
+    // An account on no team: the setup has no band, and the list is the reader's own rows alone.
+    const alone = page({ user_id: 26, username: 'casey' });
+    alone.tab.open();
+    alone.sent.pop().callback(personal_status({ team_run: null }));
+    assert.deepEqual(plain(rows(alone.tab).map(([text, toggles]) => [text.slice(0, 4), toggles])), [['News', 1], ['Tech', 1]]);
 });

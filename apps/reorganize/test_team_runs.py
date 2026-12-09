@@ -25,6 +25,7 @@ engine a run feeds the scope to (apps/reorganize/derive.py model_view, apps/reor
 apps/reorganize/plan.py apply_plan)."""
 
 import re
+import unittest
 from unittest.mock import patch
 
 from django.db import connection
@@ -33,6 +34,8 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
+from apps.reorganize import intents, review
+from apps.reorganize.decisions import merge_decisions
 from apps.reorganize.derive import model_view
 from apps.reorganize.models import (
     WORKING,
@@ -349,7 +352,9 @@ class Test_TeamRunAnswers(TeamRunMixin, TestCase):
         return alike(answers), sites_left
 
     def test_an_answer_never_says_which_sites_a_teammate_follows_on_their_own(self):
-        kept, gazette, own_quiet = (self.site(name) for name in ("kept", "gazette", "own-quiet"))
+        kept, gazette, own_quiet, private = (
+            self.site(name) for name in ("kept", "gazette", "own-quiet", "marta-private-desk")
+        )
         folders = [{"Reading": [kept.pk, own_quiet.pk]}]
         # apps/reorganize/test_team_runs.py: gazette is suggested to rosa and own-quiet is one of her dead sites.
         dead, adds = [dead_site("d1", own_quiet.pk, "unsubscribe")], [add("a1", gazette.pk, "e0")]
@@ -363,11 +368,15 @@ class Test_TeamRunAnswers(TeamRunMixin, TestCase):
         self.assertEqual(followed_sites_left["ready"], alone_sites_left["ready"] - 1)
         self.assertEqual(followed, alone)
         # apps/reorganize/test_team_runs.py: the proposal's own entries name both, as does the description of a
-        # suggested site, an apply's result and the reader's own folders after an apply or undo; nothing else does.
+        # suggested site, an apply's result and the reader's own folders after an apply or undo; and the review of a
+        # ready proposal (apps/reorganize/review.py), whose sites are the proposal's own entries that the reader follows
+        # or that the proposal describes (Review._collect_items) and the sites in the reader's own folders, titled from
+        # the reader's own subscriptions or that description (Review.title); nothing else does.
         own_entries = (
             ("proposal", "proposal"),
             ("proposal", "suggested_feeds"),
             ("proposal", "result"),
+            ("proposal", "review"),
             ("folders",),
         )
         self.assertEqual(
@@ -379,6 +388,22 @@ class Test_TeamRunAnswers(TeamRunMixin, TestCase):
             ],
             [],
         )
+
+        # apps/reorganize/test_team_runs.py: a site marta alone follows, in her own folder, changes no answer but the
+        # team's room and is named in none, by id or by title.
+        self.own_folders(self.marta, [{"Inbox": [gazette.pk, own_quiet.pk, private.pk]}])
+        with_private, with_private_sites_left = self.answers(self.rosa, folders, dead, adds)
+        self.assertEqual(with_private_sites_left["ready"], followed_sites_left["ready"] - 1)
+        self.assertEqual(with_private, followed)
+        self.assertEqual(
+            [
+                (step,) + place
+                for step, answer in with_private.items()
+                for place in places_naming(answer, {private.pk})
+            ],
+            [],
+        )
+        self.assertNotIn(private.feed_title, json.encode(with_private))
 
 
 class Test_TeamRunRoom(TeamRunMixin, TestCase):
@@ -415,6 +440,52 @@ class Test_TeamRunRoom(TeamRunMixin, TestCase):
         self.assertEqual(shown, 1)
         self.assertEqual(response["code"], 1, response)
         self.assertEqual(self.skips(response), {"a4": SITE_LIMIT})
+
+
+class Test_TeamRunReviewRoom(unittest.TestCase):
+    def suggest(self, limits):
+        """The review's Suggested sites module (apps/reorganize/review.py _suggest_json) for a reader with these limits,
+        on a proposal that mutes 1 and 3 and unsubscribes from 2, of the reader's own sites, which follow on, and
+        mutes 4, which the reader muted already. 3 is kept by the reader's tap, as a client sends it."""
+        tree = [{"Reading": [1, 2, 3, 4]}]
+        proposal = {
+            "folders": {"e0": {"path": ["Reading"]}},
+            "ops": [],
+            "moves": [],
+            "dead": [
+                dead_site("d1", 1, "mute"),
+                dead_site("d2", 2, "unsubscribe"),
+                dead_site("d3", 3, "mute"),
+                dead_site("d4", 4, "mute"),
+            ],
+            "adds": [],
+        }
+        sites = {feed_id: {"title": "Site %s" % feed_id, "active": feed_id != 4} for feed_id in (1, 2, 3, 4)}
+        no_locks = review.read_locks({"keep": [], "skip": []})
+
+        def make_review(decisions, level, hand_kept):
+            return review.Review(proposal, decisions, level, hand_kept, tree, no_locks, sites, {}, limits)
+
+        state = intents.State(make_review, proposal, merge_decisions({}, {}, proposal), "some", [])
+        intents.apply_intents(state, intents.parse_actions([{"do": "dead", "id": "d3", "value": "keep"}]))
+        return state.review.to_json()["suggest"]
+
+    def test_the_room_counts_a_still_active_site_muted_or_left_and_on_a_team_is_sent_as_what_the_apply_frees(
+        self,
+    ):
+        """The web adds `frees` to the limits' sites_left on a team (team_room in
+        media/js/newsblur/reader/reader_organizer_ai.js), so the review of a team's proposal stays the same whatever
+        teammates follow on their own."""
+        on_no_team = self.suggest({"can_apply": True, "sites_left": 0, "team_name": None})
+        team = [
+            self.suggest({"can_apply": True, "sites_left": sites_left, "team_name": "Harbor Dispatch"})
+            for sites_left in (0, 5)
+        ]
+
+        # apps/reorganize/test_team_runs.py: 1 and 2 free a place each; 3, kept, and 4, muted already, free none.
+        self.assertEqual((on_no_team["room"], "frees" in on_no_team), (2, False))
+        self.assertEqual((team[0]["room"], team[0]["frees"]), (None, 2))
+        self.assertEqual(team[0], team[1])
 
 
 class Test_TeamRunCost(TeamRunMixin, TestCase):
@@ -455,7 +526,20 @@ class Test_TeamRunCost(TeamRunMixin, TestCase):
 
         archive = {"status": 6, "apply": 28, "undo": 20, "propose": 3}
         pro = {"status": 7, "apply": 31, "undo": 22, "propose": 4}
-        self.assertEqual(counts, {"archive": archive, "pro": dict(pro, apply=30)})
+        # apps/reorganize/test_team_runs.py: main's review worked out on the server (593f016c14, merged in 0383c8c408)
+        # reads more on each path, for both plans and none of it team code. The status records the organize prompt as
+        # seen (rollout.record_prompt_seen: the preferences read and saved) and reads the stored folders and the
+        # subscriptions (views.py ReviewInputs) for its setup and the proposal's review; the apply and the undo read
+        # those two for their setup and applied screen (review.setup, review.applied); and a start reads them for the
+        # site count of its progress steps (review.progress_steps).
+        main_reads = {"status": 4, "apply": 2, "undo": 2, "propose": 2}
+        self.assertEqual(
+            counts,
+            {
+                plan: {endpoint: count + main_reads[endpoint] for endpoint, count in measured.items()}
+                for plan, measured in (("archive", archive), ("pro", dict(pro, apply=30)))
+            },
+        )
         self.assertEqual(
             team_names,
             {

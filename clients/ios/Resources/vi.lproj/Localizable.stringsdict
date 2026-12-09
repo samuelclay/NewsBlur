@@ -30,6 +30,20 @@
 			<string>Đã dùng %2$@ tín dụng, vượt quá mức %4$@ trong gói của bạn %3$@</string>
 		</dict>
 	</dict>
+	<key>%2$@ folders are over %3$@ now:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_folders_are_over_now@</string>
+		<key>reorganize_folders_are_over_now</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ thư mục hiện nằm trong %3$@:</string>
+		</dict>
+	</dict>
 	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -42,6 +56,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Đã dùng %2$@ trên tổng số %3$@ tín dụng</string>
+		</dict>
+	</dict>
+	<key>%2$@ → %3$@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_sites_2@</string>
+		<key>reorganize_sites_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ → %3$@ trang web</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -70,6 +98,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Có %@ danh mục để chọn</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be made.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_changes_couldn_t_be_made@</string>
+		<key>reorganize_changes_couldn_t_be_made</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thể thực hiện %@ thay đổi.</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -126,6 +168,62 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ ngày</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites are muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_are_muted@</string>
+		<key>reorganize_dead_sites_are_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã tắt tiếng %@ trang web không còn hoạt động</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_muted@</string>
+		<key>reorganize_dead_sites_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã tắt tiếng %@ trang web không còn hoạt động</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders are removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_are_removed@</string>
+		<key>reorganize_empty_folders_are_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục trống đã bị xóa</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_removed@</string>
+		<key>reorganize_empty_folders_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã xóa %@ thư mục trống</string>
 		</dict>
 	</dict>
 	<key>%@ feeds</key>
@@ -212,6 +310,20 @@
 			<string>Đã tìm thấy %@ nguồn cấp</string>
 		</dict>
 	</dict>
+	<key>%@ flagged</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_flagged@</string>
+		<key>reorganize_flagged</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ bị gắn cờ</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -224,6 +336,132 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ bài viết Tập trung</string>
+		</dict>
+	</dict>
+	<key>%@ folders added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_added@</string>
+		<key>reorganize_folders_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã thêm %@ thư mục</string>
+		</dict>
+	</dict>
+	<key>%@ folders are added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_added@</string>
+		<key>reorganize_folders_are_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã thêm %@ thư mục</string>
+		</dict>
+	</dict>
+	<key>%@ folders are merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_merged_into_others@</string>
+		<key>reorganize_folders_are_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục được gộp vào các thư mục khác</string>
+		</dict>
+	</dict>
+	<key>%@ folders are renamed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_renamed@</string>
+		<key>reorganize_folders_are_renamed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã đổi tên %@ thư mục</string>
+		</dict>
+	</dict>
+	<key>%@ folders get a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_get_a_new_icon@</string>
+		<key>reorganize_folders_get_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục sẽ có biểu tượng mới</string>
+		</dict>
+	</dict>
+	<key>%@ folders got a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_got_a_new_icon@</string>
+		<key>reorganize_folders_got_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục đã có biểu tượng mới</string>
+		</dict>
+	</dict>
+	<key>%@ folders merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_merged_into_others@</string>
+		<key>reorganize_folders_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục đã được gộp vào thư mục khác</string>
+		</dict>
+	</dict>
+	<key>%@ folders move inside others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_move_inside_others@</string>
+		<key>reorganize_folders_move_inside_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục được chuyển vào bên trong thư mục khác</string>
+		</dict>
+	</dict>
+	<key>%@ folders renamed or moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_renamed_or_moved@</string>
+		<key>reorganize_folders_renamed_or_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ thư mục đã được đổi tên hoặc di chuyển</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -282,6 +520,20 @@
 			<string>Còn %@ phút trong tháng này</string>
 		</dict>
 	</dict>
+	<key>%@ more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_more@</string>
+		<key>reorganize_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Thêm %@</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -308,6 +560,34 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ lượt mở</string>
+		</dict>
+	</dict>
+	<key>%@ other sites here are not part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_other_sites_here_are_not_part@</string>
+		<key>reorganize_other_sites_here_are_not_part</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web khác ở đây không thuộc thay đổi nào.</string>
+		</dict>
+	</dict>
+	<key>%@ per folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_per_folder@</string>
+		<key>reorganize_per_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ mỗi thư mục</string>
 		</dict>
 	</dict>
 	<key>%@ public comments</key>
@@ -338,6 +618,76 @@
 			<string>%@ lượt tìm kiếm</string>
 		</dict>
 	</dict>
+	<key>%@ set to add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_add@</string>
+		<key>reorganize_set_to_add</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ bộ cần thêm</string>
+		</dict>
+	</dict>
+	<key>%@ set to keep</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_keep@</string>
+		<key>reorganize_set_to_keep</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã đặt giữ lại %@ bộ</string>
+		</dict>
+	</dict>
+	<key>%@ set to mute</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_mute@</string>
+		<key>reorganize_set_to_mute</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã chọn tắt tiếng %@</string>
+		</dict>
+	</dict>
+	<key>%@ set to skip</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_skip@</string>
+		<key>reorganize_set_to_skip</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ được đặt thành bỏ qua</string>
+		</dict>
+	</dict>
+	<key>%@ set to unsubscribe</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_unsubscribe@</string>
+		<key>reorganize_set_to_unsubscribe</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đặt %@ thành hủy đăng ký</string>
+		</dict>
+	</dict>
 	<key>%@ shares</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -350,6 +700,104 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ lượt chia sẻ</string>
+		</dict>
+	</dict>
+	<key>%@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites@</string>
+		<key>reorganize_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web</string>
+		</dict>
+	</dict>
+	<key>%@ sites added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_added_to_a_second_folder@</string>
+		<key>reorganize_sites_added_to_a_second_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web được thêm vào thư mục thứ hai</string>
+		</dict>
+	</dict>
+	<key>%@ sites are added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_are_added_to_a_second@</string>
+		<key>reorganize_sites_are_added_to_a_second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web được thêm vào thư mục thứ hai</string>
+		</dict>
+	</dict>
+	<key>%@ sites here, none part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_here_none_part_of_any@</string>
+		<key>reorganize_sites_here_none_part_of_any</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Có %@ trang web ở đây, không trang nào thuộc thay đổi nào.</string>
+		</dict>
+	</dict>
+	<key>%@ sites move to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_move_to_another_folder@</string>
+		<key>reorganize_sites_move_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web chuyển sang thư mục khác</string>
+		</dict>
+	</dict>
+	<key>%@ sites moved to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_moved_to_another_folder@</string>
+		<key>reorganize_sites_moved_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã chuyển %@ trang web sang thư mục khác</string>
+		</dict>
+	</dict>
+	<key>%@ sites still have no decision and stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_still_have_no_decision_and@</string>
+		<key>reorganize_sites_still_have_no_decision_and</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web vẫn chưa có quyết định và sẽ giữ nguyên.</string>
 		</dict>
 	</dict>
 	<key>%@ sources</key>
@@ -366,6 +814,20 @@
 			<string>%@ nguồn tin</string>
 		</dict>
 	</dict>
+	<key>%@ still to decide. Anything left undecided stays as it is.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_still_to_decide_anything_left_undecided@</string>
+		<key>reorganize_still_to_decide_anything_left_undecided</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Còn %@ mục cần quyết định. Mục nào chưa quyết định sẽ được giữ nguyên.</string>
+		</dict>
+	</dict>
 	<key>%@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -378,6 +840,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ bài viết</string>
+		</dict>
+	</dict>
+	<key>%@ stories a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stories_a_month@</string>
+		<key>reorganize_stories_a_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ bài viết mỗi tháng</string>
 		</dict>
 	</dict>
 	<key>%@ stories left</key>
@@ -434,6 +910,90 @@
 			<string>@</string>
 			<key>other</key>
 			<string>%@ người đăng ký</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are gone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web được đề xuất không được thêm vì thư mục của chúng đã bị xóa.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are locked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_2@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thêm được %@ trang web được đề xuất vì các thư mục của chúng đã bị khóa.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because they can no longer be subscribed to.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_3@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thêm %@ trang web được đề xuất vì bạn không thể đăng ký theo dõi các trang này nữa.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because you already follow them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_4@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%@ trang web được đề xuất chưa được thêm vì bạn đã theo dõi chúng.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because your plan has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_5@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thêm được %@ trang web được đề xuất vì gói của bạn không còn chỗ cho trang web mới.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites will be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_will_be_left_out@</string>
+		<key>reorganize_suggested_sites_will_be_left_out</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Sẽ bỏ qua %@ trang web được đề xuất.</string>
 		</dict>
 	</dict>
 	<key>%@ unread stories</key>
@@ -506,6 +1066,20 @@
 			<string>Thêm %1$@ nguồn cấp dữ liệu vào thư mục “%2$@”</string>
 		</dict>
 	</dict>
+	<key>Add these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_add_these_sites@</string>
+		<key>reorganize_add_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Thêm %@ trang web này</string>
+		</dict>
+	</dict>
 	<key>Added %1$@ feeds to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -562,6 +1136,48 @@
 			<string>Bộ phân loại hình ảnh trên trang web này dùng khoảng %2$@ tín dụng mỗi tháng</string>
 		</dict>
 	</dict>
+	<key>Apply %@ changes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes_2@</string>
+		<key>reorganize_apply_changes_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Áp dụng %@ thay đổi</string>
+		</dict>
+	</dict>
+	<key>Apply %@ changes?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes@</string>
+		<key>reorganize_apply_changes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Áp dụng %@ thay đổi?</string>
+		</dict>
+	</dict>
+	<key>Arriving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_arriving@</string>
+		<key>reorganize_arriving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đang đến %@</string>
+		</dict>
+	</dict>
 	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -602,6 +1218,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Xóa %@ trang web?</string>
+		</dict>
+	</dict>
+	<key>Failing to fetch %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_failing_to_fetch@</string>
+		<key>reorganize_failing_to_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thể tải %@</string>
 		</dict>
 	</dict>
 	<key>Followers label</key>
@@ -646,6 +1276,20 @@
 			<string>Tìm thấy %@ nguồn cấp phù hợp với mô tả của bạn</string>
 		</dict>
 	</dict>
+	<key>Get a proposed set of folders for your %@ sites, then approve or reject each change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_get_a_proposed_set_of_folders@</string>
+		<key>reorganize_get_a_proposed_set_of_folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Nhận đề xuất sắp xếp %@ trang web của bạn vào các thư mục, sau đó chấp thuận hoặc từ chối từng thay đổi.</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -688,6 +1332,34 @@
 			<string>Đã nhập %@ trang web</string>
 		</dict>
 	</dict>
+	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_it_been_more_than_days_so@</string>
+		<key>reorganize_it_been_more_than_days_so</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã hơn %@ ngày nên không thể hoàn tác việc sắp xếp lại này nữa.</string>
+		</dict>
+	</dict>
+	<key>Leaving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_leaving@</string>
+		<key>reorganize_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đang rời %@</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -700,6 +1372,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Đánh dấu %@ bài viết này là đã đọc</string>
+		</dict>
+	</dict>
+	<key>Move these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_move_these_sites@</string>
+		<key>reorganize_move_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Di chuyển %@ trang web này</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -716,6 +1402,34 @@
 			<string>Tắt tiếng %@ trang web</string>
 		</dict>
 	</dict>
+	<key>No new stories %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_no_new_stories@</string>
+		<key>reorganize_no_new_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không có bài viết mới %@</string>
+		</dict>
+	</dict>
+	<key>Offered elsewhere as copies %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_offered_elsewhere_as_copies@</string>
+		<key>reorganize_offered_elsewhere_as_copies</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Được đề xuất ở nơi khác dưới dạng bản sao %@</string>
+		</dict>
+	</dict>
 	<key>Older than %@ days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -730,6 +1444,34 @@
 			<string>Cũ hơn %@ ngày</string>
 		</dict>
 	</dict>
+	<key>Reading %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_reading_sites@</string>
+		<key>reorganize_reading_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đang đọc %@ trang web</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sends_the_names_addresses_and_recent@</string>
+		<key>reorganize_sends_the_names_addresses_and_recent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Tên, địa chỉ và tiêu đề bài viết mới nhất của %@ trang web sẽ được gửi đến mô hình AI. Mọi thứ vẫn giữ nguyên cho đến khi bạn phê duyệt.</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -742,6 +1484,48 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Bài viết đã chia sẻ</string>
+		</dict>
+	</dict>
+	<key>Skip these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_skip_these_sites@</string>
+		<key>reorganize_skip_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bỏ qua các trang web %@ này</string>
+		</dict>
+	</dict>
+	<key>Split folders over %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_split_folders_over_sites@</string>
+		<key>reorganize_split_folders_over_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Chia thư mục trên %@ trang web</string>
+		</dict>
+	</dict>
+	<key>Stays, because %@ sites stay in it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stays_because_sites_stay_in_it@</string>
+		<key>reorganize_stays_because_sites_stay_in_it</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Vẫn giữ vì %@ trang web vẫn nằm trong đó.</string>
 		</dict>
 	</dict>
 	<key>Storing past %@ days</key>
@@ -772,6 +1556,34 @@
 			<string>Lưu trữ trong %@ giờ gần nhất</string>
 		</dict>
 	</dict>
+	<key>Subscribed to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_subscribed_to_new_sites@</string>
+		<key>reorganize_subscribed_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã đăng ký %@ trang web mới</string>
+		</dict>
+	</dict>
+	<key>Suggested %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested@</string>
+		<key>reorganize_suggested</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đề xuất %@</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -800,6 +1612,20 @@
 			<string>Văn bản từ %@ giờ trước</string>
 		</dict>
 	</dict>
+	<key>The %@ dead sites it unsubscribed you from are not brought back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_the_dead_sites_it_unsubscribed_you@</string>
+		<key>reorganize_the_dead_sites_it_unsubscribed_you</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Các trang web ngừng hoạt động trong số %@ trang web mà bạn đã hủy đăng ký sẽ không được thêm lại.</string>
+		</dict>
+	</dict>
 	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -812,6 +1638,34 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Đã dùng hết %@ tín dụng tháng này.</string>
+		</dict>
+	</dict>
+	<key>Unsubscribed from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribed_from_dead_sites@</string>
+		<key>reorganize_unsubscribed_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Đã hủy đăng ký %@ trang web không còn hoạt động</string>
+		</dict>
+	</dict>
+	<key>Unsubscribing from %@ dead sites can't be undone. Undo puts your folders back, but doesn't subscribe you again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribing_from_dead_sites_can_t@</string>
+		<key>reorganize_unsubscribing_from_dead_sites_can_t</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Không thể hoàn tác việc hủy đăng ký theo dõi %@ trang web không còn hoạt động. Hoàn tác sẽ khôi phục các thư mục của bạn, nhưng không đăng ký theo dõi lại các trang web đó.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -896,6 +1750,132 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Bạn đã đăng ký %@ trang</string>
+		</dict>
+	</dict>
+	<key>You get %@ proposals a month. Applying one needs Premium Archive.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_get_proposals_a_month_applying@</string>
+		<key>reorganize_you_get_proposals_a_month_applying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn nhận được %@ đề xuất mỗi tháng. Cần có Premium Archive để áp dụng đề xuất.</string>
+		</dict>
+	</dict>
+	<key>You subscribe to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_subscribe_to_new_sites@</string>
+		<key>reorganize_you_subscribe_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn đăng ký theo dõi %@ trang web mới</string>
+		</dict>
+	</dict>
+	<key>You unsubscribe from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_unsubscribe_from_dead_sites@</string>
+		<key>reorganize_you_unsubscribe_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn hủy đăng ký %@ trang web không còn hoạt động</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ proposals in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_proposals_in_the_2@</string>
+		<key>reorganize_you_ve_made_proposals_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn đã tạo %2$@ đề xuất trong ngày qua. Đề xuất tiếp theo sẽ có vào %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ revisions in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_revisions_in_the_2@</string>
+		<key>reorganize_you_ve_made_revisions_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn đã chỉnh sửa %2$@ lần trong ngày qua. Lần tiếp theo khả dụng vào %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ proposals in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_proposals_in_the@</string>
+		<key>reorganize_you_ve_made_proposals_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn đã tạo %@ đề xuất trong ngày qua.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ revisions in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_revisions_in_the@</string>
+		<key>reorganize_you_ve_made_revisions_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Bạn đã chỉnh sửa %@ lần trong ngày qua.</string>
+		</dict>
+	</dict>
+	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_current_folders_are_saved_first@</string>
+		<key>reorganize_your_current_folders_are_saved_first</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Các thư mục hiện tại của bạn sẽ được lưu trước để có thể hoàn tác trong %@ ngày.</string>
+		</dict>
+	</dict>
+	<key>Your plan has room for %@ more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_plan_has_room_for_more@</string>
+		<key>reorganize_your_plan_has_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Gói của bạn còn chỗ cho %@ trang web nữa.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

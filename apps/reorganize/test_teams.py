@@ -511,3 +511,31 @@ class Test_ReorganizeWithoutATeam(ReorganizeTeamMixin, TestCase):
         self.assertEqual(self.own_folders_of(outsider), [{ROOT: [gazette.pk]}, {"City Hall": [self.city.pk]}])
         self.assertEqual(self.subscribed(outsider), {gazette.pk: True, self.city.pk: True})
         self.assertEqual(self.icon_titles(outsider), set())
+
+
+class Test_ReorganizeTeamFolderOnOwnSetup(ReorganizeTeamMixin, TestCase):
+    def test_a_member_and_a_manager_see_the_team_folder_beside_their_own_and_an_account_on_no_team_does_not(
+        self,
+    ):
+        """The team's top level folder shows on a teammate's own Set up as one band (setup_team_folder in
+        apps/reorganize/teams.py) with the team sites they see in it, city and harbor, which no row of their own
+        folders, nor the sites sent, nor the total counts, and an apply's and an undo's setup keep it."""
+        reading = self.site("own-reading")
+        band = {"name": ROOT, "sites": 2}
+        for person in (self.marta, self.rosa):
+            self.own_folders(person, [{"Reading": [reading.pk]}])
+            setup = self.status(person)["setup"]
+            self.assertEqual(setup["team_folder"], band, person.username)
+            self.assertEqual([row["path"] for row in setup["folders"]], [["Reading"]])
+            self.assertEqual((setup["sites_sent"], setup["total_sites"]), (1, 1))
+
+        proposal_id = self.proposal_on(self.rosa, ops=[op("o1", "rename", "e0", name="Later")])
+        applied = self.reorganize(self.rosa, "apply", proposal_id=proposal_id)
+        undone = self.reorganize(self.rosa, "undo", proposal_id=proposal_id)
+        self.assertEqual((applied["code"], undone["code"]), (1, 1), (applied, undone))
+        self.assertEqual([applied["setup"]["team_folder"], undone["setup"]["team_folder"]], [band, band])
+
+        for plan in ("archive", "pro"):
+            loner = self.reader("own-setup-%s" % plan, plan=plan)
+            self.own_folders(loner, [{"Reading": [reading.pk]}])
+            self.assertNotIn("team_folder", self.status(loner)["setup"], plan)

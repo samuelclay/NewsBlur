@@ -38,6 +38,24 @@
 			<string>%2$@ crédits utilisés, %3$@ au-delà des %4$@ de votre offre</string>
 		</dict>
 	</dict>
+	<key>%2$@ folders are over %3$@ now:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_folders_are_over_now@</string>
+		<key>reorganize_folders_are_over_now</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%2$@ dossiers dépassent maintenant %3$@ :</string>
+			<key>one</key>
+			<string>%2$@ dossier dépasse maintenant %3$@ :</string>
+			<key>other</key>
+			<string>%2$@ dossiers contiennent maintenant plus de %3$@ sites :</string>
+		</dict>
+	</dict>
 	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -54,6 +72,24 @@
 			<string>%2$@ crédit utilisé sur %3$@</string>
 			<key>other</key>
 			<string>%2$@ crédits utilisés sur %3$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ → %3$@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_sites_2@</string>
+		<key>reorganize_sites_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%2$@ → %3$@ sites</string>
+			<key>one</key>
+			<string>%2$@ → %3$@ site</string>
+			<key>other</key>
+			<string>%2$@ → %3$@ sites</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -90,6 +126,24 @@
 			<string>%@ catégorie au choix</string>
 			<key>other</key>
 			<string>%@ catégories au choix</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be made.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_changes_couldn_t_be_made@</string>
+		<key>reorganize_changes_couldn_t_be_made</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Impossible d’effectuer %@ modifications.</string>
+			<key>one</key>
+			<string>%@ modification n’a pas pu être effectuée.</string>
+			<key>other</key>
+			<string>Impossible d’effectuer %@ modification.</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -162,6 +216,78 @@
 			<string>%@ jour</string>
 			<key>other</key>
 			<string>%@ jours</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites are muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_are_muted@</string>
+		<key>reorganize_dead_sites_are_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites inactifs sont mis en sourdine</string>
+			<key>one</key>
+			<string>%@ site inactif est mis en sourdine</string>
+			<key>other</key>
+			<string>%@ sites inactifs sont en sourdine</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_muted@</string>
+		<key>reorganize_dead_sites_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ site inactif mis en sourdine</string>
+			<key>one</key>
+			<string>%@ site inactif mis en sourdine</string>
+			<key>other</key>
+			<string>%@ sites inactifs mis en sourdine</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders are removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_are_removed@</string>
+		<key>reorganize_empty_folders_are_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers vides supprimés</string>
+			<key>one</key>
+			<string>%@ dossier vide supprimé</string>
+			<key>other</key>
+			<string>%@ dossiers vides sont supprimés</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_removed@</string>
+		<key>reorganize_empty_folders_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers vides supprimés</string>
+			<key>one</key>
+			<string>%@ dossier vide supprimé</string>
+			<key>other</key>
+			<string>%@ dossiers vides supprimés</string>
 		</dict>
 	</dict>
 	<key>%@ feeds</key>
@@ -272,6 +398,24 @@
 			<string>%@ flux trouvés jusqu’à présent</string>
 		</dict>
 	</dict>
+	<key>%@ flagged</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_flagged@</string>
+		<key>reorganize_flagged</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ signalé</string>
+			<key>one</key>
+			<string>%@ signalé</string>
+			<key>other</key>
+			<string>%@ signalé</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -288,6 +432,168 @@
 			<string>%@ article prioritaire</string>
 			<key>other</key>
 			<string>%@ articles prioritaires</string>
+		</dict>
+	</dict>
+	<key>%@ folders added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_added@</string>
+		<key>reorganize_folders_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers ajoutés</string>
+			<key>one</key>
+			<string>%@ dossier ajouté</string>
+			<key>other</key>
+			<string>%@ dossiers ajoutés</string>
+		</dict>
+	</dict>
+	<key>%@ folders are added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_added@</string>
+		<key>reorganize_folders_are_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers sont ajoutés</string>
+			<key>one</key>
+			<string>%@ dossier ajouté</string>
+			<key>other</key>
+			<string>%@ dossiers sont ajoutés</string>
+		</dict>
+	</dict>
+	<key>%@ folders are merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_merged_into_others@</string>
+		<key>reorganize_folders_are_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers sont fusionnés avec d’autres</string>
+			<key>one</key>
+			<string>%@ dossier fusionné avec un autre</string>
+			<key>other</key>
+			<string>%@ dossiers sont fusionnés avec d’autres</string>
+		</dict>
+	</dict>
+	<key>%@ folders are renamed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_renamed@</string>
+		<key>reorganize_folders_are_renamed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers renommés</string>
+			<key>one</key>
+			<string>%@ dossier renommé</string>
+			<key>other</key>
+			<string>%@ dossiers renommés</string>
+		</dict>
+	</dict>
+	<key>%@ folders get a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_get_a_new_icon@</string>
+		<key>reorganize_folders_get_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers recevront une nouvelle icône</string>
+			<key>one</key>
+			<string>Une nouvelle icône est attribuée au dossier %@</string>
+			<key>other</key>
+			<string>%@ dossiers reçoivent une nouvelle icône</string>
+		</dict>
+	</dict>
+	<key>%@ folders got a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_got_a_new_icon@</string>
+		<key>reorganize_folders_got_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers ont reçu une nouvelle icône</string>
+			<key>one</key>
+			<string>%@ dossier a reçu une nouvelle icône</string>
+			<key>other</key>
+			<string>Une nouvelle icône a été ajoutée à %@ dossiers</string>
+		</dict>
+	</dict>
+	<key>%@ folders merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_merged_into_others@</string>
+		<key>reorganize_folders_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers fusionnés avec d’autres</string>
+			<key>one</key>
+			<string>%@ dossier est fusionné avec un autre</string>
+			<key>other</key>
+			<string>%@ dossiers fusionnés avec d’autres</string>
+		</dict>
+	</dict>
+	<key>%@ folders move inside others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_move_inside_others@</string>
+		<key>reorganize_folders_move_inside_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers sont déplacés dans d’autres</string>
+			<key>one</key>
+			<string>%@ dossier déplacé à l’intérieur d’un autre</string>
+			<key>other</key>
+			<string>%@ dossiers sont déplacés dans d’autres dossiers</string>
+		</dict>
+	</dict>
+	<key>%@ folders renamed or moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_renamed_or_moved@</string>
+		<key>reorganize_folders_renamed_or_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ dossiers renommés ou déplacés</string>
+			<key>one</key>
+			<string>%@ dossier renommé ou déplacé</string>
+			<key>other</key>
+			<string>%@ dossiers renommés ou déplacés</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -362,6 +668,24 @@
 			<string>Il vous reste %@ minutes ce mois-ci</string>
 		</dict>
 	</dict>
+	<key>%@ more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_more@</string>
+		<key>reorganize_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ de plus</string>
+			<key>one</key>
+			<string>%@ de plus</string>
+			<key>other</key>
+			<string>%@ de plus</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -396,6 +720,42 @@
 			<string>%@ ouverture</string>
 			<key>other</key>
 			<string>%@ ouvertures</string>
+		</dict>
+	</dict>
+	<key>%@ other sites here are not part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_other_sites_here_are_not_part@</string>
+		<key>reorganize_other_sites_here_are_not_part</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ autres sites ici ne sont concernés par aucun changement.</string>
+			<key>one</key>
+			<string>%@ autre site ici ne fait l’objet d’aucune modification.</string>
+			<key>other</key>
+			<string>%@ autres sites ici ne font l’objet d’aucune modification.</string>
+		</dict>
+	</dict>
+	<key>%@ per folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_per_folder@</string>
+		<key>reorganize_per_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ par dossier</string>
+			<key>one</key>
+			<string>%@ par dossier</string>
+			<key>other</key>
+			<string>%@ par dossier</string>
 		</dict>
 	</dict>
 	<key>%@ public comments</key>
@@ -434,6 +794,96 @@
 			<string>%@ recherches</string>
 		</dict>
 	</dict>
+	<key>%@ set to add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_add@</string>
+		<key>reorganize_set_to_add</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sélectionné pour l’ajout</string>
+			<key>one</key>
+			<string>%@ défini comme à ajouter</string>
+			<key>other</key>
+			<string>%@ à ajouter</string>
+		</dict>
+	</dict>
+	<key>%@ set to keep</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_keep@</string>
+		<key>reorganize_set_to_keep</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ définis sur « conserver »</string>
+			<key>one</key>
+			<string>%@ défini comme à conserver</string>
+			<key>other</key>
+			<string>%@ défini pour être conservé</string>
+		</dict>
+	</dict>
+	<key>%@ set to mute</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_mute@</string>
+		<key>reorganize_set_to_mute</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ mis en sourdine</string>
+			<key>one</key>
+			<string>%@ mis en sourdine</string>
+			<key>other</key>
+			<string>%@ sélectionné pour la mise en sourdine</string>
+		</dict>
+	</dict>
+	<key>%@ set to skip</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_skip@</string>
+		<key>reorganize_set_to_skip</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ ensemble à ignorer</string>
+			<key>one</key>
+			<string>%@ à ignorer</string>
+			<key>other</key>
+			<string>%@ défini comme à ignorer</string>
+		</dict>
+	</dict>
+	<key>%@ set to unsubscribe</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_unsubscribe@</string>
+		<key>reorganize_set_to_unsubscribe</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ définis pour le désabonnement</string>
+			<key>one</key>
+			<string>%@ site défini pour le désabonnement</string>
+			<key>other</key>
+			<string>%@ marqué pour désabonnement</string>
+		</dict>
+	</dict>
 	<key>%@ shares</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -450,6 +900,132 @@
 			<string>%@ partage</string>
 			<key>other</key>
 			<string>%@ partages</string>
+		</dict>
+	</dict>
+	<key>%@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites@</string>
+		<key>reorganize_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites</string>
+			<key>one</key>
+			<string>%@ site</string>
+			<key>other</key>
+			<string>%@ sites</string>
+		</dict>
+	</dict>
+	<key>%@ sites added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_added_to_a_second_folder@</string>
+		<key>reorganize_sites_added_to_a_second_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites ajoutés à un deuxième dossier</string>
+			<key>one</key>
+			<string>%@ site ajouté à un deuxième dossier</string>
+			<key>other</key>
+			<string>%@ sites ajoutés à un deuxième dossier</string>
+		</dict>
+	</dict>
+	<key>%@ sites are added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_are_added_to_a_second@</string>
+		<key>reorganize_sites_are_added_to_a_second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites sont ajoutés à un deuxième dossier</string>
+			<key>one</key>
+			<string>%@ site ajouté à un deuxième dossier</string>
+			<key>other</key>
+			<string>%@ sites sont ajoutés à un deuxième dossier</string>
+		</dict>
+	</dict>
+	<key>%@ sites here, none part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_here_none_part_of_any@</string>
+		<key>reorganize_sites_here_none_part_of_any</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites ici, aucun ne faisant partie d’une modification.</string>
+			<key>one</key>
+			<string>%@ site ici, aucun ne fait partie d’une modification.</string>
+			<key>other</key>
+			<string>%@ sites ici, aucun ne fait l’objet d’une modification.</string>
+		</dict>
+	</dict>
+	<key>%@ sites move to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_move_to_another_folder@</string>
+		<key>reorganize_sites_move_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites sont déplacés vers un autre dossier</string>
+			<key>one</key>
+			<string>%@ site passe dans un autre dossier</string>
+			<key>other</key>
+			<string>%@ site se déplace vers un autre dossier</string>
+		</dict>
+	</dict>
+	<key>%@ sites moved to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_moved_to_another_folder@</string>
+		<key>reorganize_sites_moved_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites déplacés vers un autre dossier</string>
+			<key>one</key>
+			<string>%@ site déplacé dans un autre dossier</string>
+			<key>other</key>
+			<string>%@ sites déplacés vers un autre dossier</string>
+		</dict>
+	</dict>
+	<key>%@ sites still have no decision and stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_still_have_no_decision_and@</string>
+		<key>reorganize_sites_still_have_no_decision_and</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites restent sans décision et demeurent inchangés.</string>
+			<key>one</key>
+			<string>%@ site n’a pas encore de décision et reste tel quel.</string>
+			<key>other</key>
+			<string>%@ sites n’ont pas encore fait l’objet d’une décision et restent tels quels.</string>
 		</dict>
 	</dict>
 	<key>%@ sources</key>
@@ -470,6 +1046,24 @@
 			<string>%@ sources</string>
 		</dict>
 	</dict>
+	<key>%@ still to decide. Anything left undecided stays as it is.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_still_to_decide_anything_left_undecided@</string>
+		<key>reorganize_still_to_decide_anything_left_undecided</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Il reste %@ décision à prendre. Tout ce qui reste indécis ne changera pas.</string>
+			<key>one</key>
+			<string>%@ à décider. Tout élément restant sans décision ne change pas.</string>
+			<key>other</key>
+			<string>%@ encore à décider. Tout élément laissé sans décision reste inchangé.</string>
+		</dict>
+	</dict>
 	<key>%@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -486,6 +1080,24 @@
 			<string>%@ article</string>
 			<key>other</key>
 			<string>%@ articles</string>
+		</dict>
+	</dict>
+	<key>%@ stories a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stories_a_month@</string>
+		<key>reorganize_stories_a_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ articles par mois</string>
+			<key>one</key>
+			<string>%@ article par mois</string>
+			<key>other</key>
+			<string>%@ articles par mois</string>
 		</dict>
 	</dict>
 	<key>%@ stories left</key>
@@ -558,6 +1170,114 @@
 			<string>%@ abonné</string>
 			<key>other</key>
 			<string>%@ abonnés</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are gone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car leurs dossiers n’existent plus.</string>
+			<key>one</key>
+			<string>Le site suggéré %@ n’a pas été ajouté, car son dossier n’existe plus.</string>
+			<key>other</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car leurs dossiers n’existent plus.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are locked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_2@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car leurs dossiers sont verrouillés.</string>
+			<key>one</key>
+			<string>Le site suggéré %@ n’a pas été ajouté, car son dossier est verrouillé.</string>
+			<key>other</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car leurs dossiers sont verrouillés.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because they can no longer be subscribed to.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_3@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car il n’est plus possible de s’y abonner.</string>
+			<key>one</key>
+			<string>%@ site suggéré n’a pas été ajouté, car il n’est plus possible de s’y abonner.</string>
+			<key>other</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car il n’est plus possible de s’y abonner.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because you already follow them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_4@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car vous les suivez déjà.</string>
+			<key>one</key>
+			<string>Le site suggéré %@ n’a pas été ajouté, car vous le suivez déjà.</string>
+			<key>other</key>
+			<string>%@ site suggéré n’a pas été ajouté, car vous le suivez déjà.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because your plan has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_5@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car votre forfait ne permet pas d’ajouter d’autres sites.</string>
+			<key>one</key>
+			<string>Le site suggéré %@ n’a pas été ajouté, car votre forfait ne permet pas d’ajouter d’autres sites.</string>
+			<key>other</key>
+			<string>%@ sites suggérés n’ont pas été ajoutés, car votre forfait ne permet pas d’ajouter d’autres sites.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites will be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_will_be_left_out@</string>
+		<key>reorganize_suggested_sites_will_be_left_out</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ sites suggérés seront exclus.</string>
+			<key>one</key>
+			<string>%@ site suggéré sera exclu.</string>
+			<key>other</key>
+			<string>%@ sites suggérés seront exclus.</string>
 		</dict>
 	</dict>
 	<key>%@ unread stories</key>
@@ -650,6 +1370,24 @@
 			<string>Ajouter %1$@ flux au dossier « %2$@ »</string>
 		</dict>
 	</dict>
+	<key>Add these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_add_these_sites@</string>
+		<key>reorganize_add_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Ajouter ces %@ sites</string>
+			<key>one</key>
+			<string>Ajouter ce site %@</string>
+			<key>other</key>
+			<string>Ajouter ces %@ sites</string>
+		</dict>
+	</dict>
 	<key>Added %1$@ feeds to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -722,6 +1460,60 @@
 			<string>Un classificateur d’images sur ce site utilise environ %2$@ crédits par mois</string>
 		</dict>
 	</dict>
+	<key>Apply %@ changes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes_2@</string>
+		<key>reorganize_apply_changes_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Appliquer les modifications de %@</string>
+			<key>one</key>
+			<string>Appliquer %@ modification</string>
+			<key>other</key>
+			<string>Appliquer %@ modifications</string>
+		</dict>
+	</dict>
+	<key>Apply %@ changes?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes@</string>
+		<key>reorganize_apply_changes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Appliquer %@ modifications ?</string>
+			<key>one</key>
+			<string>Appliquer %@ modification ?</string>
+			<key>other</key>
+			<string>Appliquer les modifications de %@ ?</string>
+		</dict>
+	</dict>
+	<key>Arriving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_arriving@</string>
+		<key>reorganize_arriving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Arrivant %@</string>
+			<key>one</key>
+			<string>Arrivée de %@</string>
+			<key>other</key>
+			<string>Arrivée %@</string>
+		</dict>
+	</dict>
 	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -774,6 +1566,24 @@
 			<string>Supprimer %@ site ?</string>
 			<key>other</key>
 			<string>Supprimer %@ sites ?</string>
+		</dict>
+	</dict>
+	<key>Failing to fetch %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_failing_to_fetch@</string>
+		<key>reorganize_failing_to_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Échec de la récupération de %@</string>
+			<key>one</key>
+			<string>Échec de la récupération de %@</string>
+			<key>other</key>
+			<string>Échec de la récupération de %@</string>
 		</dict>
 	</dict>
 	<key>Followers label</key>
@@ -830,6 +1640,24 @@
 			<string>%@ flux correspondant à votre description trouvés</string>
 		</dict>
 	</dict>
+	<key>Get a proposed set of folders for your %@ sites, then approve or reject each change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_get_a_proposed_set_of_folders@</string>
+		<key>reorganize_get_a_proposed_set_of_folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Obtenez une proposition de classement pour vos %@ sites, puis approuvez ou rejetez chaque modification.</string>
+			<key>one</key>
+			<string>Obtenir une proposition de dossiers pour votre site %@, puis approuver ou refuser chaque modification.</string>
+			<key>other</key>
+			<string>Obtenez une proposition de dossiers pour vos %@ sites, puis approuvez ou refusez chaque modification.</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -884,6 +1712,42 @@
 			<string>%@ sites importés</string>
 		</dict>
 	</dict>
+	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_it_been_more_than_days_so@</string>
+		<key>reorganize_it_been_more_than_days_so</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Plus de %@ jours se sont écoulés ; cette réorganisation ne peut plus être annulée.</string>
+			<key>one</key>
+			<string>Plus de %@ jour s’est écoulé ; cette réorganisation ne peut plus être annulée.</string>
+			<key>other</key>
+			<string>Plus de %@ jours se sont écoulés. Cette réorganisation ne peut donc plus être annulée.</string>
+		</dict>
+	</dict>
+	<key>Leaving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_leaving@</string>
+		<key>reorganize_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Retrait de %@</string>
+			<key>one</key>
+			<string>Quitter %@</string>
+			<key>other</key>
+			<string>Retrait de %@</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -900,6 +1764,24 @@
 			<string>Marquer %@ article comme lu</string>
 			<key>other</key>
 			<string>Marquer ces %@ articles comme lus</string>
+		</dict>
+	</dict>
+	<key>Move these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_move_these_sites@</string>
+		<key>reorganize_move_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Déplacer ces %@ sites</string>
+			<key>one</key>
+			<string>Déplacer ce site %@</string>
+			<key>other</key>
+			<string>Déplacer ces %@ sites</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -920,6 +1802,42 @@
 			<string>Mettre en sourdine %@ sites</string>
 		</dict>
 	</dict>
+	<key>No new stories %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_no_new_stories@</string>
+		<key>reorganize_no_new_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Aucun nouvel article %@</string>
+			<key>one</key>
+			<string>Aucun nouvel article %@</string>
+			<key>other</key>
+			<string>Aucun nouvel article %@</string>
+		</dict>
+	</dict>
+	<key>Offered elsewhere as copies %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_offered_elsewhere_as_copies@</string>
+		<key>reorganize_offered_elsewhere_as_copies</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Proposés ailleurs comme copies %@</string>
+			<key>one</key>
+			<string>Proposé ailleurs en copie %@</string>
+			<key>other</key>
+			<string>Proposé ailleurs en copie %@</string>
+		</dict>
+	</dict>
 	<key>Older than %@ days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -938,6 +1856,42 @@
 			<string>Plus anciens que %@ jours</string>
 		</dict>
 	</dict>
+	<key>Reading %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_reading_sites@</string>
+		<key>reorganize_reading_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Lecture de %@ sites</string>
+			<key>one</key>
+			<string>Lecture de %@ site</string>
+			<key>other</key>
+			<string>Lecture de %@ sites</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sends_the_names_addresses_and_recent@</string>
+		<key>reorganize_sends_the_names_addresses_and_recent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Envoie les noms, adresses et titres récents de %@ sites au modèle d’IA. Rien ne change tant que vous ne l’avez pas approuvé.</string>
+			<key>one</key>
+			<string>Les noms, adresses et titres récents de %@ site seront envoyés au modèle d’IA. Rien ne changera avant votre approbation.</string>
+			<key>other</key>
+			<string>Les noms, adresses et titres récents de %@ sites sont envoyés au modèle d’IA. Rien ne change tant que vous ne l’avez pas approuvé.</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -954,6 +1908,60 @@
 			<string>Article partagé</string>
 			<key>other</key>
 			<string>Articles partagés</string>
+		</dict>
+	</dict>
+	<key>Skip these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_skip_these_sites@</string>
+		<key>reorganize_skip_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Ignorer ces %@ sites</string>
+			<key>one</key>
+			<string>Ignorer ce site %@</string>
+			<key>other</key>
+			<string>Ignorer ces %@ sites</string>
+		</dict>
+	</dict>
+	<key>Split folders over %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_split_folders_over_sites@</string>
+		<key>reorganize_split_folders_over_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Répartir les dossiers de plus de %@ sites</string>
+			<key>one</key>
+			<string>Répartir les dossiers sur %@ site</string>
+			<key>other</key>
+			<string>Scinder les dossiers de plus de %@ sites</string>
+		</dict>
+	</dict>
+	<key>Stays, because %@ sites stay in it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stays_because_sites_stay_in_it@</string>
+		<key>reorganize_stays_because_sites_stay_in_it</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Conservé, car %@ sites y restent.</string>
+			<key>one</key>
+			<string>Conservé, car %@ site y reste.</string>
+			<key>other</key>
+			<string>Conservé, car %@ sites y restent.</string>
 		</dict>
 	</dict>
 	<key>Storing past %@ days</key>
@@ -992,6 +2000,42 @@
 			<string>Conservation des %@ dernières heures</string>
 		</dict>
 	</dict>
+	<key>Subscribed to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_subscribed_to_new_sites@</string>
+		<key>reorganize_subscribed_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Abonnement à %@ nouveaux sites</string>
+			<key>one</key>
+			<string>Abonné à %@ nouveau site</string>
+			<key>other</key>
+			<string>Abonnement à %@ nouveau site</string>
+		</dict>
+	</dict>
+	<key>Suggested %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested@</string>
+		<key>reorganize_suggested</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ suggéré</string>
+			<key>one</key>
+			<string>%@ suggéré</string>
+			<key>other</key>
+			<string>%@ suggérés</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1028,6 +2072,24 @@
 			<string>Texte datant d’il y a %@ heures</string>
 		</dict>
 	</dict>
+	<key>The %@ dead sites it unsubscribed you from are not brought back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_the_dead_sites_it_unsubscribed_you@</string>
+		<key>reorganize_the_dead_sites_it_unsubscribed_you</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Les %@ sites inactifs dont l’abonnement a été résilié ne sont pas rétablis.</string>
+			<key>one</key>
+			<string>Le site inactif %@ dont l’abonnement a été résilié ne sera pas rétabli.</string>
+			<key>other</key>
+			<string>Les %@ sites inactifs dont vous vous êtes désabonné ne sont pas rétablis.</string>
+		</dict>
+	</dict>
 	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1044,6 +2106,42 @@
 			<string>Le crédit de %@ de ce mois est utilisé.</string>
 			<key>other</key>
 			<string>Les %@ crédits de ce mois-ci sont épuisés.</string>
+		</dict>
+	</dict>
+	<key>Unsubscribed from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribed_from_dead_sites@</string>
+		<key>reorganize_unsubscribed_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Désabonnement de %@ sites inactifs</string>
+			<key>one</key>
+			<string>Désabonnement de %@ site inactif effectué</string>
+			<key>other</key>
+			<string>Désabonnement de %@ sites inactifs effectué</string>
+		</dict>
+	</dict>
+	<key>Unsubscribing from %@ dead sites can't be undone. Undo puts your folders back, but doesn't subscribe you again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribing_from_dead_sites_can_t@</string>
+		<key>reorganize_unsubscribing_from_dead_sites_can_t</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>La désinscription de %@ sites inactifs est irréversible. Annuler restaure vos dossiers, mais ne vous réabonne pas aux sites.</string>
+			<key>one</key>
+			<string>La désinscription du site inactif %@ est irréversible. Annuler restaure vos dossiers, mais ne vous réabonne pas.</string>
+			<key>other</key>
+			<string>Vous ne pouvez pas annuler le désabonnement de %@ sites inactifs. L’annulation restaure vos dossiers, mais ne vous réabonne pas aux sites.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1152,6 +2250,168 @@
 			<string>Vous êtes abonné à %@ site</string>
 			<key>other</key>
 			<string>Vous êtes abonné à %@ sites</string>
+		</dict>
+	</dict>
+	<key>You get %@ proposals a month. Applying one needs Premium Archive.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_get_proposals_a_month_applying@</string>
+		<key>reorganize_you_get_proposals_a_month_applying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous obtenez %@ propositions par mois. Pour en appliquer une, vous devez avoir Premium Archive.</string>
+			<key>one</key>
+			<string>Vous recevez %@ proposition par mois. Pour en appliquer une, vous devez avoir Premium Archive.</string>
+			<key>other</key>
+			<string>Vous obtenez %@ propositions par mois. Pour en appliquer une, il faut Premium Archive.</string>
+		</dict>
+	</dict>
+	<key>You subscribe to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_subscribe_to_new_sites@</string>
+		<key>reorganize_you_subscribe_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous vous abonnez à %@ nouveaux sites</string>
+			<key>one</key>
+			<string>Vous vous abonnez à %@ nouveau site</string>
+			<key>other</key>
+			<string>Vous vous abonnez à %@ nouveaux sites</string>
+		</dict>
+	</dict>
+	<key>You unsubscribe from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_unsubscribe_from_dead_sites@</string>
+		<key>reorganize_you_unsubscribe_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous vous désabonnez de %@ sites inactifs</string>
+			<key>one</key>
+			<string>Vous vous désabonnez de %@ site inactif</string>
+			<key>other</key>
+			<string>Vous vous désabonnez de %@ sites inactifs</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ proposals in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_proposals_in_the_2@</string>
+		<key>reorganize_you_ve_made_proposals_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous avez fait %2$@ propositions au cours des dernières 24 heures. La prochaine sera disponible dans %3$@.</string>
+			<key>one</key>
+			<string>Vous avez soumis %2$@ proposition au cours des dernières 24 heures. Vous pourrez en soumettre une autre le %3$@.</string>
+			<key>other</key>
+			<string>Vous avez fait %2$@ propositions au cours des dernières 24 heures. La prochaine sera disponible le %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ revisions in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_revisions_in_the_2@</string>
+		<key>reorganize_you_ve_made_revisions_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous avez effectué %2$@ modifications au cours des dernières 24 heures. La prochaine sera disponible le %3$@.</string>
+			<key>one</key>
+			<string>Vous avez effectué %2$@ révision au cours des dernières 24 heures. La prochaine sera disponible le %3$@.</string>
+			<key>other</key>
+			<string>Vous avez effectué %2$@ modifications au cours de la dernière journée. La prochaine sera disponible le %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ proposals in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_proposals_in_the@</string>
+		<key>reorganize_you_ve_made_proposals_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous avez soumis %@ propositions au cours des dernières 24 heures.</string>
+			<key>one</key>
+			<string>Vous avez créé %@ proposition au cours de la dernière journée.</string>
+			<key>other</key>
+			<string>Vous avez créé %@ propositions au cours des dernières 24 heures.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ revisions in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_revisions_in_the@</string>
+		<key>reorganize_you_ve_made_revisions_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vous avez effectué %@ modifications au cours des dernières 24 heures.</string>
+			<key>one</key>
+			<string>Vous avez effectué %@ révision au cours des dernières 24 heures.</string>
+			<key>other</key>
+			<string>Vous avez effectué %@ révisions au cours des dernières 24 heures.</string>
+		</dict>
+	</dict>
+	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_current_folders_are_saved_first@</string>
+		<key>reorganize_your_current_folders_are_saved_first</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Vos dossiers actuels sont d’abord enregistrés ; vous pouvez donc annuler cette opération pendant %@ jours.</string>
+			<key>one</key>
+			<string>Vos dossiers actuels sont d’abord enregistrés ; cette opération peut donc être annulée pendant %@ jour.</string>
+			<key>other</key>
+			<string>Vos dossiers actuels sont d’abord enregistrés ; vous pourrez donc annuler cette opération pendant %@ jours.</string>
+		</dict>
+	</dict>
+	<key>Your plan has room for %@ more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_plan_has_room_for_more@</string>
+		<key>reorganize_your_plan_has_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Votre forfait permet d’ajouter encore %@ sites.</string>
+			<key>one</key>
+			<string>Votre forfait vous permet d’ajouter %@ site supplémentaire.</string>
+			<key>other</key>
+			<string>Votre forfait vous permet d’ajouter encore %@ sites.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

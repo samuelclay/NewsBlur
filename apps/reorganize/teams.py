@@ -47,6 +47,23 @@ def with_team(user, locks, folders):
     return dict(locks or {}, team={"sites": sorted(sites), "names": sorted(names), "root": root})
 
 
+def setup_team_folder(user, folders):
+    """The team's top level folder as the setup screen of `user`'s own run shows it ("team_folder" in the setup of
+    apps/reorganize/views.py ReviewInputs), or None for an account that sees no team folder: {"name", its title in
+    their feed list, which pins it above their own folders (media/js/newsblur/common/team_feed_list.js pinned_first),
+    "sites", how many team sites they see in it}. `folders` is their stored tree. A personal run never sees a team
+    folder (with_team), so it is no row of the setup's folders, none of its sites is sent or counted, and it takes no
+    lock.
+
+    What team_overlay() in apps/team/folders.py costs, which the request has mostly paid already: nothing without
+    Premium Pro; for Premium Pro the seat lookup, which the User keeps for its request once usage.limits() or with_team()
+    made it; and for a seat holder the cache read of the team's folders, kept too once with_team() made it."""
+    overlay = team_overlay(user, folders)
+    if overlay is None:
+        return None
+    return {"name": overlay.root_title, "sites": len(overlay.feed_ids)}
+
+
 def restorable_sites(user, folders, locks):
     """The sites an undo may file in the tree it puts back (restore_folders in
     apps/reorganize/plan.py), with `folders` the stored tree now and `locks` as with_team() gives

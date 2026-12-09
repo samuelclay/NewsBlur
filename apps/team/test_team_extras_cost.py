@@ -26,9 +26,11 @@ from apps.notifications.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
+from apps.reorganize import rollout
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.tasks import ScheduleCountTagsForUser
 from apps.social.models import MActivity
+from apps.statistics.models import MStatistics
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import FIRST_USER_ID
@@ -41,7 +43,10 @@ from utils import json_functions as json
 # command later work legitimately adds for every account is added by hand to the steps that make it, such as the
 # ZMSCORE RLVa that a new save and an unsave ask for relevance (apps/relevance/signals.py note_saves_and_shares), and
 # so is a key every account's answer gains, such as the read_context of a single site's stories (apps/reader/views.py
-# load_single_feed).
+# load_single_feed) and the organize_prompt_due of both feed lists (apps/reader/views.py load_feeds and
+# load_feeds_flat, main's growth prompt into Reorganize with AI). Working that key out reads the answer's own feeds and
+# the rollout's start, once a process (apps/reorganize/rollout.py recorded_start), the one Mongo find added by hand to
+# the Archive account's first feed list (Test_TeamExtrasCostOnNoTeam.setUp).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_extras_commands.json")
 # apps/team/test_team_extras_cost.py: what each saved stories feed ran for an account on no team, on the commit before a
 # teammate's feeds listed the team's saves (Test_TeamSavedFeedsCostOnNoTeam). Written by running that test with
@@ -207,6 +212,15 @@ class Test_TeamExtrasCostOnNoTeam(ExtrasRecordingMixin, TestCase):
 
     def setUp(self):
         super().setUp()
+        # apps/team/test_team_extras_cost.py: the growth prompt into Reorganize with AI (organize_prompt_due in both
+        # feed lists) reads the rollout's recorded start once a process (apps/reorganize/rollout.py recorded_start), so
+        # each run starts where a web process does once the rollout has begun: a start recorded and not yet read. The
+        # Archive account's first feed list makes that one read, which the recording holds, and no request after it.
+        MStatistics.objects(key=rollout.START_KEY).delete()
+        rollout.record_start(rollout.today())
+        rollout.forget_start()
+        self.addCleanup(rollout.forget_start)
+        self.addCleanup(lambda: MStatistics.objects(key=rollout.START_KEY).delete())
         self.accounts = {}
         week_ago = datetime.datetime.now() - datetime.timedelta(days=7)
         for plan in ("archive", "pro"):

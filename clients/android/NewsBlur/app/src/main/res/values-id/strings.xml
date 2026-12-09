@@ -397,6 +397,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="menu_shortcuts">Pintasan…</string>
     <string name="main_menu_preferences">Preferensi</string>
     <string name="main_menu_mute_sites">Bisukan Situs</string>
+    <string name="main_menu_organize_sites">Atur Situs</string>
     <string name="main_menu_widget_sites">Situs Widget</string>
     <string name="main_menu_notifications">Notifikasi</string>
     <string name="main_menu_interactions">Interaksi</string>
@@ -1588,4 +1589,506 @@ orang-orang untuk membicarakan dunia.</string>
     <plurals name="new_stories_pill">
         <item quantity="other">%d artikel baru</item>
     </plurals>
+    <string name="organize_sites_title">Atur situs</string>
+    <string name="organize_tab_ai">Atur Ulang dengan AI</string>
+    <string name="organize_tab_manual">Atur Secara Manual</string>
+    <string name="organize_ai_checking">Memeriksa kunci folder dan usulan terbaru Anda…</string>
+    <string name="organize_ai_load_failed">Tidak dapat memuat Atur Ulang dengan AI.</string>
+    <string name="organize_ai_try_again">Coba lagi</string>
+    <string name="organize_ai_step_setup">Siapkan</string>
+    <string name="organize_ai_step_review">Tinjau</string>
+    <string name="organize_ai_step_apply">Terapkan</string>
+    <string name="organize_ai_propose">Usulkan perubahan</string>
+    <string name="organize_ai_proposing">Menyusun usulan…</string>
+    <string name="organize_ai_lock_title">Kunci folder yang harus dibiarkan oleh AI</string>
+    <string name="organize_ai_locked_folders">Folder terkunci: %1$s</string>
+    <string name="organize_ai_how_much">Seberapa banyak yang ingin diubah</string>
+    <string name="organize_ai_level_tidy">Rapikan</string>
+    <string name="organize_ai_level_tidy_text">Kelompokkan situs ke dalam folder yang sudah Anda miliki.</string>
+    <string name="organize_ai_level_reorganize">Atur Ulang</string>
+    <string name="organize_ai_level_reorganize_text">Tambahkan, ganti nama, gabungkan, jadikan subfolder, dan hapus folder.</string>
+    <string name="organize_ai_level_fresh">Mulai dari awal</string>
+    <string name="organize_ai_level_fresh_text">Usulkan susunan folder baru. Folder yang dikunci akan tetap ada.</string>
+    <string name="organize_ai_also_look_for">Cari juga</string>
+    <string name="organize_ai_find_dead">Situs tidak aktif yang berhenti menerbitkan artikel atau terus mengalami gangguan</string>
+    <string name="organize_ai_find_sites">Sarankan situs baru</string>
+    <string name="organize_ai_amount_none">Tidak ada</string>
+    <string name="organize_ai_amount_few">Beberapa</string>
+    <string name="organize_ai_amount_some">Beberapa</string>
+    <string name="organize_ai_amount_many">Banyak</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">%1$s per folder</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Ada hal yang perlu diketahui AI?</string>
+    <string name="organize_ai_instructions_hint">Kelompokkan blog pribadi bersama. Pisahkan Teknologi ke dalam folder yang lebih kecil.</string>
+    <string name="organize_ai_folder_size">Ukuran folder</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">Pisahkan folder yang berisi lebih dari %1$s situs</item>
+    </plurals>
+    <string name="organize_ai_no_split">Jangan pisahkan folder berdasarkan jumlah situsnya</string>
+    <string name="organize_ai_largest_folder">Folder terbesar Anda berisi %1$s.</string>
+    <string name="organize_ai_none_over">Tidak ada folder Anda yang kini melebihi %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">%1$s folder sekarang melebihi %2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">%1$s lagi</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">Mengirim nama, alamat, dan judul artikel terbaru dari %1$s situs ke model AI. Tidak ada yang berubah sampai Anda menyetujuinya.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Mengajukan usulan lagi akan menggantikan usulan yang sedang Anda tinjau.</string>
+    <string name="organize_ai_propose_ends_undo">Setelah Anda mengajukan usulan lagi, pengaturan ulang terakhir tidak dapat diurungkan.</string>
+    <string name="organize_ai_loading">Memuat…</string>
+    <string name="organize_ai_month_used_date">Anda sudah menggunakan proposal bulan ini. Proposal berikutnya tersedia pada %1$s.</string>
+    <string name="organize_ai_month_used">Anda sudah mendapatkan usulan bulan ini.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">Anda telah membuat %1$s usulan dalam sehari terakhir. Usulan berikutnya tersedia pada %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">Anda telah membuat %1$s usulan dalam sehari terakhir.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Semua situs berada di folder yang tidak Anda sertakan. Buka folder agar AI dapat meninjau situs-situsnya.</string>
+    <string name="organize_ai_one_a_month">Anda mendapat satu usulan per bulan. Untuk menerapkannya, Anda memerlukan Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">Anda mendapat %1$s usulan per bulan. Untuk menerapkannya, diperlukan Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Dikunci bersama folder induk</string>
+    <string name="organize_ai_locked">Terkunci</string>
+    <string name="organize_ai_locked_hint">AI tidak akan mengubah folder ini maupun situs di dalamnya.</string>
+    <string name="organize_ai_lock_this">Kunci folder ini</string>
+    <string name="organize_ai_revising_title">AI sedang merevisi proposal</string>
+    <string name="organize_ai_working_title">AI sedang meninjau situs Anda</string>
+    <string name="organize_ai_progress">Progres</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">Membaca situs %1$s</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Menerapkan perubahan Anda</string>
+    <string name="organize_ai_step_sketching">Menyusun rancangan folder</string>
+    <string name="organize_ai_step_sorting">Mengurutkan situs ke dalam folder</string>
+    <string name="organize_ai_step_dead">Memeriksa situs yang tidak aktif</string>
+    <string name="organize_ai_step_finding_sites">Mencari situs untuk ditambahkan</string>
+    <string name="organize_ai_step_choosing_sites">Memilih situs untuk setiap folder</string>
+    <string name="organize_ai_step_icons">Memilih ikon folder</string>
+    <string name="organize_ai_step_assembling">Menyusun proposal</string>
+    <string name="organize_ai_top_level">Tingkat teratas</string>
+    <string name="organize_ai_a_folder">sebuah folder</string>
+    <string name="organize_ai_view_folders">Berdasarkan folder</string>
+    <string name="organize_ai_view_list">Semua pemindahan</string>
+    <string name="organize_ai_view_preview">Pratinjau akhir</string>
+    <string name="organize_ai_filter_all">Semuanya</string>
+    <string name="organize_ai_filter_open">Perlu diputuskan</string>
+    <string name="organize_ai_filter_no">Ditolak</string>
+    <string name="organize_ai_filter_both">Di dua folder</string>
+    <string name="organize_ai_filter_suggested">Disarankan</string>
+    <string name="organize_ai_icon_new">Ikon baru</string>
+    <string name="organize_ai_icon_skipped">Ikon dilewati</string>
+    <string name="organize_ai_stale">%1$s sudah kedaluwarsa</string>
+    <string name="organize_ai_no_stories">Tidak ada artikel</string>
+    <string name="organize_ai_dead_intro">Setiap situs dimulai dengan pilihan yang disarankan.</string>
+    <string name="organize_ai_dead_sites">Feed tidak aktif</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">%1$s pelanggan</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">%1$s artikel per bulan</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Gagal mengambil</string>
+    <string name="organize_ai_group_quiet">Tidak ada artikel baru</string>
+    <string name="organize_ai_keep">Pertahankan</string>
+    <string name="organize_ai_mute">Bisukan</string>
+    <string name="organize_ai_unsubscribe">Berhenti berlangganan</string>
+    <string name="organize_ai_no_stories_since">Tidak ada artikel sejak %1$s.</string>
+    <string name="organize_ai_never_story">Situs ini belum pernah memiliki artikel.</string>
+    <string name="organize_ai_moves_legend">Situs-situs ini akan tetap berada di folder lamanya dan juga ditawarkan untuk folder baru. Pilih folder untuk masing-masing situs.</string>
+    <string name="organize_ai_route_move">Pindahkan</string>
+    <string name="organize_ai_route_both">Keduanya</string>
+    <string name="organize_ai_route_stay">Tetap</string>
+    <string name="organize_ai_new_folder">Folder baru</string>
+    <string name="organize_ai_rename_detail">“%1$s” menjadi “%2$s”</string>
+    <string name="organize_ai_renamed">Diganti nama</string>
+    <string name="organize_ai_skip_icon">Lewati ikon ini</string>
+    <string name="organize_ai_no_longer_in">Tidak lagi berada di %1$s</string>
+    <string name="organize_ai_muted">Dibisukan</string>
+    <string name="organize_ai_suggested_mark">Disarankan</string>
+    <string name="organize_ai_turn_down">Tolak perubahan ini</string>
+    <string name="organize_ai_declined_add">Dilewati</string>
+    <string name="organize_ai_declined_dead">Dipertahankan</string>
+    <string name="organize_ai_declined_move">Tetap di sini</string>
+    <string name="organize_ai_copy_from">Salin dari %1$s</string>
+    <string name="organize_ai_from">Dari %1$s</string>
+    <string name="organize_ai_tally_approved">disetujui</string>
+    <string name="organize_ai_tally_rejected">ditolak</string>
+    <string name="organize_ai_tally_open">untuk diputuskan</string>
+    <string name="organize_ai_revise_hint">Satukan blog fotografi. Pisahkan berita berdasarkan negara.</string>
+    <string name="organize_ai_revise">Revisi usulan</string>
+    <string name="organize_ai_revising">Sedang merevisi…</string>
+    <string name="organize_ai_your_decisions">Keputusan Anda</string>
+    <string name="organize_ai_filter">Filter</string>
+    <string name="organize_ai_suggested_sites">Situs yang disarankan</string>
+    <string name="organize_ai_folders_after">Folder setelahnya</string>
+    <string name="organize_ai_ask_revise">Minta AI merevisi</string>
+    <string name="organize_ai_overview">Ringkasan</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">Disarankan: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s ditandai</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Tidak ada yang cocok dengan filter ini.</string>
+    <string name="organize_ai_nothing_found">AI tidak menemukan apa pun untuk diubah.</string>
+    <string name="organize_ai_pill_chosen">Pilihan Anda</string>
+    <string name="organize_ai_show_move_in">Tampilkan pemindahan ini di %1$s</string>
+    <string name="organize_ai_pill_both">Di kedua folder</string>
+    <string name="organize_ai_do_not_put">Jangan letakkan di sini</string>
+    <string name="organize_ai_copy_offered_to">Salinan ditawarkan ke %1$s</string>
+    <string name="organize_ai_to">Ke %1$s</string>
+    <string name="organize_ai_choose_another">Pilih folder lain</string>
+    <string name="organize_ai_choose_folder_for">Pilih folder untuk %1$s</string>
+    <string name="organize_ai_proposed">Diusulkan</string>
+    <string name="organize_ai_also_in">Juga di %1$s</string>
+    <string name="organize_ai_copy_undecided">Salin yang belum diputuskan</string>
+    <string name="organize_ai_no_copy">Jangan salin</string>
+    <string name="organize_ai_keep_here">Biarkan di sini</string>
+    <string name="organize_ai_merge_reason">Dipindahkan bersama %1$s saat digabungkan.</string>
+    <string name="organize_ai_locked_keep">Foldernya dikunci agar situs-situsnya tetap berada di sana.</string>
+    <string name="organize_ai_remove_reason">Tidak ada lagi yang tersisa di folder ini setelah perubahan lainnya.</string>
+    <string name="organize_ai_op_rename">Ganti nama</string>
+    <string name="organize_ai_op_nest">Jadikan subfolder</string>
+    <string name="organize_ai_op_merge">Gabungkan</string>
+    <string name="organize_ai_op_remove">Hapus</string>
+    <string name="organize_ai_reject">Tolak</string>
+    <string name="organize_ai_inside">Di dalam %1$s</string>
+    <string name="organize_ai_goes_inside">Dimasukkan ke dalam %1$s</string>
+    <string name="organize_ai_merge_into">Ke dalam %1$s, lalu dihapus</string>
+    <string name="organize_ai_blocked_child">Tetap ada, karena folder di dalamnya tetap ada.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">Tetap, karena %1$s situs tetap berada di dalamnya.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Tidak ada yang akan dimasukkan ke folder ini, jadi folder ini tidak akan dibuat.</string>
+    <string name="organize_ai_blocked_name">Folder lain di sana sudah menggunakan nama ini.</string>
+    <string name="organize_ai_blocked_rejected">Ini memerlukan folder baru yang Anda tolak.</string>
+    <string name="organize_ai_blocked_other">Perubahan ini tidak sesuai dengan pilihan Anda yang lain.</string>
+    <string name="organize_ai_skip_site">Lewati situs ini</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">Gagal mengambil %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">Tidak ada artikel baru %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s situs</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">%1$s set dipertahankan</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">%1$s diatur untuk dibisukan</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">%1$s diatur untuk berhenti berlangganan</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">%1$s set untuk ditambahkan</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">%1$s diatur untuk dilewati</item>
+    </plurals>
+    <string name="organize_ai_no_room">Paket Anda tidak memiliki ruang untuk situs tambahan, jadi situs ini tidak akan ditambahkan.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">Paket Anda memiliki ruang untuk %1$s situs lagi.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">%1$s situs yang disarankan akan dikecualikan.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Dikecualikan. Tidak ada perubahan pada folder ini.</string>
+    <string name="organize_ai_note_keep_locked">Tidak ada yang keluar dari folder ini.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">%1$s situs lainnya di sini tidak termasuk dalam perubahan apa pun.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">Ada %1$s situs di sini, tidak satu pun termasuk dalam perubahan.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s situs</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">Tiba %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">Meninggalkan %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">Ditawarkan di tempat lain sebagai salinan %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">Pindahkan %1$s situs ini</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">Tambahkan %1$s situs ini</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">Lewati %1$s situs ini</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Terima semua</string>
+    <string name="organize_ai_bulk_reject">Tolak semua</string>
+    <string name="organize_ai_bulk_keep">Pertahankan semua di sini</string>
+    <string name="organize_ai_bulk_decline">Tolak semua salinan</string>
+    <string name="organize_ai_no_changes">Tidak ada perubahan</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Direvisi sesuai permintaan Anda: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">Masih ada %1$s yang perlu diputuskan. Apa pun yang belum diputuskan akan tetap seperti semula.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Menerapkan perubahan memerlukan Premium Archive. Keputusan Anda tersimpan dan akan tersedia di sini setelah Anda meningkatkan ke Premium Archive.</string>
+    <string name="organize_ai_upgrade">Tingkatkan ke Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">Terapkan %1$s perubahan</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">Anda telah membuat %1$s revisi dalam sehari terakhir. Revisi berikutnya tersedia pada %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">Anda telah membuat %1$s revisi dalam sehari terakhir.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">Terapkan perubahan %1$s?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">%1$s situs belum memiliki keputusan dan akan tetap seperti semula.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">Folder Anda saat ini disimpan terlebih dahulu, jadi perubahan ini dapat dibatalkan selama %1$s hari.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">%1$s situs dipindahkan ke folder lain</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$s situs ditambahkan ke folder kedua</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">%1$s folder akan ditambahkan</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s folder akan diganti namanya</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">%1$s folder dipindahkan ke dalam folder lain</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">%1$s folder akan digabungkan ke dalam folder lain</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">%1$s folder kosong akan dihapus</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">%1$s situs yang tidak aktif dibisukan</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">Anda berhenti berlangganan dari %1$s situs yang tidak aktif</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">Anda berlangganan %1$s situs baru</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s folder akan mendapat ikon baru</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Tidak ada yang berubah.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">Berhenti mengikuti %1$s situs yang tidak aktif tidak dapat dibatalkan. Pembatalan akan mengembalikan folder Anda, tetapi tidak akan membuat Anda mengikuti situs-situs tersebut lagi.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Kembali ke tinjauan</string>
+    <string name="organize_ai_applying">Menerapkan…</string>
+    <string name="organize_ai_apply_changes">Terapkan perubahan</string>
+    <string name="organize_ai_applied_on">Diterapkan pada %1$s.</string>
+    <string name="organize_ai_stopped_on">Penerapan pada %1$s terhenti di tengah jalan, sehingga beberapa folder Anda mungkin telah berubah.</string>
+    <string name="organize_ai_stopped">Penerapan terhenti di tengah jalan, sehingga beberapa folder Anda mungkin telah berubah.</string>
+    <string name="organize_ai_folders_updated">Folder diperbarui</string>
+    <string name="organize_ai_didnt_finish">Penataan ulang ini tidak selesai</string>
+    <string name="organize_ai_undo_puts_back">Urungkan untuk mengembalikan folder Anda ke keadaan semula sebelum proses dimulai.</string>
+    <string name="organize_ai_nothing_changed">Tidak ada yang berubah.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">%1$s situs dipindahkan ke folder lain</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">%1$s situs ditambahkan ke folder kedua</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">%1$s folder ditambahkan</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">%1$s folder diganti nama atau dipindahkan</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">%1$s folder digabungkan ke folder lain</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">%1$s folder kosong dihapus</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">%1$s situs yang tidak aktif dibisukan</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">Berhenti berlangganan dari %1$s situs mati</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">Berlangganan ke %1$s situs baru</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s folder mendapat ikon baru</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">%1$s situs yang disarankan tidak ditambahkan karena paket Anda tidak menyediakan ruang untuk situs tambahan.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">%1$s situs yang disarankan tidak ditambahkan karena Anda sudah mengikutinya.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">%1$s situs yang disarankan tidak ditambahkan karena tidak lagi dapat diikuti.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">%1$s situs yang disarankan tidak ditambahkan karena foldernya terkunci.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">%1$s situs yang disarankan tidak ditambahkan karena foldernya sudah tidak ada.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">%1$s perubahan tidak dapat dilakukan.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Tampilkan</string>
+    <string name="organize_ai_hide_them">Sembunyikan</string>
+    <string name="organize_ai_skipped_move">Pindahkan %1$s ke %2$s</string>
+    <string name="organize_ai_skipped_create">Tambahkan folder %1$s</string>
+    <string name="organize_ai_skipped_rename">Ganti nama “%1$s” menjadi “%2$s”</string>
+    <string name="organize_ai_skipped_nest">Masukkan %1$s ke dalam %2$s</string>
+    <string name="organize_ai_skipped_merge">Gabungkan %1$s ke dalam %2$s</string>
+    <string name="organize_ai_skipped_remove">Hapus folder %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Berhenti berlangganan dari %1$s</string>
+    <string name="organize_ai_skipped_mute">Bisukan %1$s</string>
+    <string name="organize_ai_skipped_add">Tambahkan %1$s ke %2$s</string>
+    <string name="organize_ai_skipped_other">Salah satu perubahan yang diusulkan</string>
+    <string name="organize_ai_gone_site">situs yang tidak lagi Anda ikuti</string>
+    <string name="organize_ai_reason_invalid">Usulan tersebut menjelaskannya dengan cara yang tidak dapat diterapkan.</string>
+    <string name="organize_ai_reason_folder_changed">Folder yang diperlukan telah diganti nama, dipindahkan, atau dihapus setelah usulan dibuat.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Situs tersebut sudah tidak berada di lokasi yang diperkirakan dalam usulan.</string>
+    <string name="organize_ai_reason_locked">Usulan ini melibatkan folder yang Anda kunci.</string>
+    <string name="organize_ai_reason_name_taken">Folder lain di sana sudah menggunakan nama ini.</string>
+    <string name="organize_ai_reason_would_cycle">Tindakan ini akan menempatkan folder di dalam folder itu sendiri.</string>
+    <string name="organize_ai_reason_not_empty">Folder tersebut masih berisi situs atau folder lain, jadi folder itu tetap ada.</string>
+    <string name="organize_ai_reason_folder_rejected">Folder baru diperlukan, tetapi Anda menolaknya.</string>
+    <string name="organize_ai_reason_already_subscribed">Anda sudah mengikuti situs ini.</string>
+    <string name="organize_ai_reason_other">Perubahan ini tidak dapat dilakukan.</string>
+    <string name="organize_ai_undo_until">Anda dapat membatalkan ini hingga %1$s.</string>
+    <string name="organize_ai_cannot_undo">Pengaturan ulang ini tidak dapat dibatalkan lagi.</string>
+    <string name="organize_ai_undo_start">Urungkan pengaturan ulang ini</string>
+    <string name="organize_ai_reorganize_again">Atur ulang</string>
+    <string name="organize_ai_done">Selesai</string>
+    <string name="organize_ai_undo_title">Urungkan penataan ulang ini?</string>
+    <string name="organize_ai_undo_folders_back">Folder Anda akan dikembalikan seperti sebelum penataan ulang ini.</string>
+    <string name="organize_ai_undo_new_sites_stay">Situs yang Anda langgani sejak saat itu akan tetap ada.</string>
+    <string name="organize_ai_undo_unmuted">Feed tidak aktif yang dibisukan akan dibatalkan bisukannya.</string>
+    <string name="organize_ai_undo_not_back">Situs yang Anda berhenti ikuti tidak dikembalikan.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">%1$s situs tidak aktif yang Anda berhenti langgani tidak akan dipulihkan.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Pertahankan folder baru</string>
+    <string name="organize_ai_undo">Urungkan</string>
+    <string name="organize_ai_undoing">Membatalkan…</string>
+    <string name="organize_ai_restored">Folder Anda telah dikembalikan seperti sebelum pengaturan ulang.</string>
+    <string name="organize_ai_error_archive_required">Untuk menerapkan perubahan, diperlukan Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Usulan ini belum siap diterapkan.</string>
+    <string name="organize_ai_error_apply_failed">Perubahan tidak dapat diterapkan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_not_applied">Pengaturan ulang ini tidak diterapkan, jadi tidak ada yang perlu dibatalkan.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">Sudah lebih dari %1$s hari, sehingga pengaturan ulang ini tidak dapat dibatalkan lagi.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Penataan ulang yang lebih baru telah diterapkan, sehingga penataan ulang ini tidak dapat dibatalkan lagi.</string>
+    <string name="organize_ai_error_undo_failed">Pengaturan ulang tidak dapat dibatalkan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_no_api_key">AI tidak tersedia saat ini. Silakan coba lagi nanti.</string>
+    <string name="organize_ai_error_nothing_to_organize">Tidak ada yang dapat diatur oleh AI. Buka lebih banyak folder Anda, atau pilih Atur Ulang agar AI dapat menambahkan folder.</string>
+    <string name="organize_ai_error_model_declined">AI tidak dapat menyelesaikan usulan untuk situs Anda. Silakan coba lagi.</string>
+    <string name="organize_ai_error_model_failed">AI mengalami kendala saat menjawab. Silakan coba lagi.</string>
+    <string name="organize_ai_error_run_failed">Terjadi kesalahan saat membuat usulan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_unchanged">Usulan itu tidak berubah. Coba sampaikan dengan cara lain.</string>
+    <string name="organize_ai_error_stalled">Proses usulan memakan waktu terlalu lama dan dihentikan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_already_applied">Usulan ini sudah diterapkan.</string>
+    <string name="organize_ai_error_already_running">Proposal sedang dibuat.</string>
+    <string name="organize_ai_error_daily_cap">Anda telah mencapai batas usulan hari ini.</string>
+    <string name="organize_ai_error_unknown_level">Pilih seberapa banyak perubahan yang diinginkan, lalu coba lagi.</string>
+    <string name="organize_ai_error_unknown_site_amount">Pilih jumlah situs baru yang ingin dicari, lalu coba lagi.</string>
+    <string name="organize_ai_error_unknown_folder_size">Tentukan jumlah situs yang dapat ditampung dalam sebuah folder, lalu coba lagi.</string>
+    <string name="organize_ai_error_locks_failed">Folder yang Anda kunci tidak dapat disimpan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_decisions_failed">Maaf, pilihan terakhir Anda tidak dapat disimpan. Yang ditampilkan di sini adalah pilihan yang sudah tersimpan. Silakan coba lagi.</string>
+    <string name="organize_ai_error_replaced">Usulan ini telah digantikan oleh usulan yang lebih baru.</string>
+    <string name="organize_ai_error_not_ready">Proposal ini tidak dapat diubah saat ini.</string>
+    <string name="organize_ai_error_not_found">Proposal ini tidak dapat ditemukan.</string>
+    <string name="organize_ai_error_empty_request">Jelaskan perubahan yang perlu dilakukan AI, lalu coba lagi.</string>
+    <string name="organize_ai_error_generic">Terjadi kesalahan. Silakan coba lagi.</string>
+    <string name="organize_prompt_title">Biarkan NewsBlur mengatur situs Anda</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">Dapatkan usulan kumpulan folder untuk %1$s situs Anda, lalu setujui atau tolak setiap perubahan.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Lihat usulan</string>
+    <string name="organize_prompt_later">Mungkin nanti</string>
+    <string name="organize_prompt_close">Tutup</string>
+    <string name="organize_manual_sort">Urutkan</string>
+    <string name="organize_manual_sort_name">Nama</string>
+    <string name="organize_manual_sort_subscribers">Pelanggan</string>
+    <string name="organize_manual_sort_frequency">Frekuensi</string>
+    <string name="organize_manual_sort_recency">Kebaruan</string>
+    <string name="organize_manual_sort_opens">Membuka</string>
+    <string name="organize_manual_select">Pilih</string>
+    <string name="organize_manual_select_all">Semua</string>
+    <string name="organize_manual_select_none">Tidak ada</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">%s dipilih</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Tampilkan Folder</string>
+    <string name="organize_manual_nested">Bertingkat</string>
+    <string name="organize_manual_flat">Datar</string>
+    <string name="organize_manual_top_level">Tingkat Teratas</string>
+    <string name="organize_manual_move_to_folder">Pindahkan ke folder</string>
+    <string name="organize_manual_add_folder">Tambahkan folder</string>
+    <string name="organize_manual_new_folder_hint">Nama folder baru…</string>
+    <string name="organize_manual_move">Pindahkan</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">Pindahkan %s situs</item>
+    </plurals>
+    <string name="organize_manual_moving">Memindahkan…</string>
+    <string name="organize_manual_moved">Dipindahkan!</string>
+    <string name="organize_manual_move_error">Maaf, terjadi masalah saat memindahkan feed.</string>
+    <string name="organize_manual_delete_sites">Hapus situs</string>
+    <string name="organize_manual_delete">Hapus</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">Hapus %s situs</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">Hapus %s situs?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Menghapus…</string>
+    <string name="organize_manual_deleted">Dihapus!</string>
+    <string name="organize_manual_delete_error">Maaf, terjadi masalah saat menghapus feed.</string>
+    <string name="organize_manual_jump_to_folder">Lompat ke Folder</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">%s pelanggan</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">%s artikel/bulan</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s dibuka</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s menit yang lalu</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s jam yang lalu</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s hari yang lalu</item>
+    </plurals>
+    <string name="organize_manual_never">Tidak pernah</string>
 </resources>

@@ -397,6 +397,7 @@
     <string name="menu_shortcuts">단축키…</string>
     <string name="main_menu_preferences">환경설정</string>
     <string name="main_menu_mute_sites">사이트 음소거</string>
+    <string name="main_menu_organize_sites">사이트 정리</string>
     <string name="main_menu_widget_sites">위젯 사이트</string>
     <string name="main_menu_notifications">알림</string>
     <string name="main_menu_interactions">상호작용</string>
@@ -1588,4 +1589,506 @@
     <plurals name="new_stories_pill">
         <item quantity="other">%d개의 새 스토리</item>
     </plurals>
+    <string name="organize_sites_title">사이트 정리</string>
+    <string name="organize_tab_ai">AI로 재구성</string>
+    <string name="organize_tab_manual">수동 정리</string>
+    <string name="organize_ai_checking">폴더 잠금과 최신 제안을 확인하는 중…</string>
+    <string name="organize_ai_load_failed">AI 재구성을 불러오지 못했습니다.</string>
+    <string name="organize_ai_try_again">다시 시도</string>
+    <string name="organize_ai_step_setup">설정</string>
+    <string name="organize_ai_step_review">검토</string>
+    <string name="organize_ai_step_apply">적용</string>
+    <string name="organize_ai_propose">변경 사항 제안</string>
+    <string name="organize_ai_proposing">제안 중…</string>
+    <string name="organize_ai_lock_title">AI가 변경하지 않을 폴더 잠금</string>
+    <string name="organize_ai_locked_folders">잠긴 폴더: %1$s</string>
+    <string name="organize_ai_how_much">변경 범위</string>
+    <string name="organize_ai_level_tidy">정리</string>
+    <string name="organize_ai_level_tidy_text">기존 폴더에 사이트를 정리하세요.</string>
+    <string name="organize_ai_level_reorganize">재구성</string>
+    <string name="organize_ai_level_reorganize_text">폴더를 추가, 이름 변경, 병합, 하위 폴더로 만들기 및 삭제도 할 수 있습니다.</string>
+    <string name="organize_ai_level_fresh">새로 시작</string>
+    <string name="organize_ai_level_fresh_text">새 폴더 구성을 제안합니다. 잠긴 폴더는 그대로 유지됩니다.</string>
+    <string name="organize_ai_also_look_for">추가로 찾기</string>
+    <string name="organize_ai_find_dead">게시가 중단되었거나 계속 오류가 발생하는 사이트</string>
+    <string name="organize_ai_find_sites">새 사이트 제안</string>
+    <string name="organize_ai_amount_none">없음</string>
+    <string name="organize_ai_amount_few">몇 개</string>
+    <string name="organize_ai_amount_some">일부</string>
+    <string name="organize_ai_amount_many">많음</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">폴더당 %1$s개</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">AI가 알아야 할 사항</string>
+    <string name="organize_ai_instructions_hint">개인 블로그는 함께 모으고, 기술 사이트는 더 작은 폴더로 나누세요.</string>
+    <string name="organize_ai_folder_size">폴더 크기</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">사이트 %1$s개가 넘는 폴더 분할</item>
+    </plurals>
+    <string name="organize_ai_no_split">폴더 크기를 기준으로 분할하지 않기</string>
+    <string name="organize_ai_largest_folder">가장 큰 폴더에는 %1$s개가 있습니다.</string>
+    <string name="organize_ai_none_over">이제 %1$s개를 초과하는 폴더가 없습니다.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">현재 %2$s을(를) 초과하는 폴더가 %1$s개 있습니다:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">%1$s개 더 보기</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">%1$s개 사이트의 이름, 주소 및 최근 헤드라인을 AI 모델에 전송합니다. 승인하기 전까지는 아무것도 변경되지 않습니다.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">다시 제안하면 검토 중인 제안이 대체됩니다.</string>
+    <string name="organize_ai_propose_ends_undo">다시 제안하면 마지막으로 재구성한 내용을 더 이상 실행 취소할 수 없습니다.</string>
+    <string name="organize_ai_loading">불러오는 중…</string>
+    <string name="organize_ai_month_used_date">이번 달 제안은 이미 받으셨습니다. 다음 제안은 %1$s에 이용할 수 있습니다.</string>
+    <string name="organize_ai_month_used">이번 달 제안을 이미 받았습니다.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">지난 하루 동안 %1$s개의 제안을 했습니다. 다음 제안은 %2$s에 가능합니다.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">지난 하루 동안 %1$s개의 제안을 하셨습니다.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">모든 사이트가 제외한 폴더 안에 있습니다. AI가 살펴볼 사이트가 있도록 폴더를 여세요.</string>
+    <string name="organize_ai_one_a_month">한 달에 한 번 제안할 수 있습니다. 제안을 적용하려면 프리미엄 아카이브가 필요합니다.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">한 달에 제안 %1$s개를 받을 수 있습니다. 적용하려면 프리미엄 아카이브가 필요합니다.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">상위 항목과 함께 잠김</string>
+    <string name="organize_ai_locked">잠김</string>
+    <string name="organize_ai_locked_hint">AI는 이 폴더와 폴더 안의 사이트를 변경하지 않습니다.</string>
+    <string name="organize_ai_lock_this">이 폴더 잠그기</string>
+    <string name="organize_ai_revising_title">AI가 제안을 수정하고 있습니다</string>
+    <string name="organize_ai_working_title">AI가 사이트를 살펴보고 있습니다</string>
+    <string name="organize_ai_progress">진행 상황</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">사이트 %1$s개를 읽는 중</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">변경 사항 적용 중</string>
+    <string name="organize_ai_step_sketching">폴더 구상 중</string>
+    <string name="organize_ai_step_sorting">사이트를 폴더로 분류 중</string>
+    <string name="organize_ai_step_dead">작동하지 않는 사이트 확인 중</string>
+    <string name="organize_ai_step_finding_sites">추가할 사이트 찾는 중</string>
+    <string name="organize_ai_step_choosing_sites">폴더별 사이트 선택 중</string>
+    <string name="organize_ai_step_icons">폴더 아이콘 선택 중</string>
+    <string name="organize_ai_step_assembling">제안 구성 중</string>
+    <string name="organize_ai_top_level">최상위</string>
+    <string name="organize_ai_a_folder">폴더</string>
+    <string name="organize_ai_view_folders">폴더별</string>
+    <string name="organize_ai_view_list">모든 이동</string>
+    <string name="organize_ai_view_preview">최종 미리보기</string>
+    <string name="organize_ai_filter_all">전체</string>
+    <string name="organize_ai_filter_open">결정 대기</string>
+    <string name="organize_ai_filter_no">거부됨</string>
+    <string name="organize_ai_filter_both">두 폴더 모두</string>
+    <string name="organize_ai_filter_suggested">추천</string>
+    <string name="organize_ai_icon_new">새 아이콘</string>
+    <string name="organize_ai_icon_skipped">아이콘 건너뜀</string>
+    <string name="organize_ai_stale">오래된 항목 %1$s</string>
+    <string name="organize_ai_no_stories">스토리 없음</string>
+    <string name="organize_ai_dead_intro">각 사이트에는 추천 선택 항목이 처음부터 지정되어 있습니다.</string>
+    <string name="organize_ai_dead_sites">비활성 사이트</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">구독자 %1$s명</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">월 %1$s개 스토리</item>
+    </plurals>
+    <string name="organize_ai_group_failing">가져오기 실패</string>
+    <string name="organize_ai_group_quiet">새 스토리 없음</string>
+    <string name="organize_ai_keep">유지</string>
+    <string name="organize_ai_mute">음소거</string>
+    <string name="organize_ai_unsubscribe">구독 취소</string>
+    <string name="organize_ai_no_stories_since">%1$s 이후 새 스토리가 없습니다.</string>
+    <string name="organize_ai_never_story">스토리가 게시된 적이 없습니다.</string>
+    <string name="organize_ai_moves_legend">이 사이트는 기존 폴더에 그대로 두도록 설정되어 있으며 새 폴더에도 제안되어 있습니다. 각 사이트를 어디에 둘지 선택하세요.</string>
+    <string name="organize_ai_route_move">이동</string>
+    <string name="organize_ai_route_both">둘 다</string>
+    <string name="organize_ai_route_stay">유지</string>
+    <string name="organize_ai_new_folder">새 폴더</string>
+    <string name="organize_ai_rename_detail">“%1$s”이(가) “%2$s”(으)로 변경됩니다</string>
+    <string name="organize_ai_renamed">이름 변경됨</string>
+    <string name="organize_ai_skip_icon">이 아이콘 건너뛰기</string>
+    <string name="organize_ai_no_longer_in">%1$s에서 제외</string>
+    <string name="organize_ai_muted">음소거됨</string>
+    <string name="organize_ai_suggested_mark">추천됨</string>
+    <string name="organize_ai_turn_down">이 변경 거부</string>
+    <string name="organize_ai_declined_add">건너뜀</string>
+    <string name="organize_ai_declined_dead">유지됨</string>
+    <string name="organize_ai_declined_move">그대로 유지</string>
+    <string name="organize_ai_copy_from">%1$s에서 복사</string>
+    <string name="organize_ai_from">%1$s에서</string>
+    <string name="organize_ai_tally_approved">승인됨</string>
+    <string name="organize_ai_tally_rejected">거부됨</string>
+    <string name="organize_ai_tally_open">결정하기</string>
+    <string name="organize_ai_revise_hint">사진 블로그는 함께 두세요. 뉴스는 국가별로 나누세요.</string>
+    <string name="organize_ai_revise">제안 수정</string>
+    <string name="organize_ai_revising">수정 중…</string>
+    <string name="organize_ai_your_decisions">선택 사항</string>
+    <string name="organize_ai_filter">필터</string>
+    <string name="organize_ai_suggested_sites">추천 사이트</string>
+    <string name="organize_ai_folders_after">이후 폴더</string>
+    <string name="organize_ai_ask_revise">AI에게 수정 요청</string>
+    <string name="organize_ai_overview">개요</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">추천 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s개 신고됨</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">이 필터와 일치하는 항목이 없습니다.</string>
+    <string name="organize_ai_nothing_found">AI가 변경할 내용을 찾지 못했습니다.</string>
+    <string name="organize_ai_pill_chosen">선택 항목</string>
+    <string name="organize_ai_show_move_in">%1$s에서 이 이동 표시</string>
+    <string name="organize_ai_pill_both">두 폴더 모두</string>
+    <string name="organize_ai_do_not_put">여기에 넣지 않기</string>
+    <string name="organize_ai_copy_offered_to">%1$s에 복사 제안됨</string>
+    <string name="organize_ai_to">%1$s로</string>
+    <string name="organize_ai_choose_another">다른 폴더 선택</string>
+    <string name="organize_ai_choose_folder_for">%1$s의 폴더 선택</string>
+    <string name="organize_ai_proposed">제안됨</string>
+    <string name="organize_ai_also_in">%1$s에도 있음</string>
+    <string name="organize_ai_copy_undecided">미결정 항목 복사</string>
+    <string name="organize_ai_no_copy">복사 안 함</string>
+    <string name="organize_ai_keep_here">여기에 유지</string>
+    <string name="organize_ai_merge_reason">병합하면서 %1$s와 함께 이동합니다.</string>
+    <string name="organize_ai_locked_keep">사이트를 유지하기 위해 해당 폴더가 잠겨 있습니다.</string>
+    <string name="organize_ai_remove_reason">다른 변경 사항을 적용한 뒤 이 폴더에 남는 항목이 없습니다.</string>
+    <string name="organize_ai_op_rename">이름 변경</string>
+    <string name="organize_ai_op_nest">하위 폴더로 이동</string>
+    <string name="organize_ai_op_merge">병합</string>
+    <string name="organize_ai_op_remove">삭제</string>
+    <string name="organize_ai_reject">거부</string>
+    <string name="organize_ai_inside">%1$s 안에</string>
+    <string name="organize_ai_goes_inside">%1$s 안으로 이동</string>
+    <string name="organize_ai_merge_into">%1$s에 합친 후 제거</string>
+    <string name="organize_ai_blocked_child">이 폴더 안에 유지되는 폴더가 있어 그대로 유지됩니다.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">%1$s개 사이트가 그대로 남아 있으므로 유지됩니다.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">이 폴더에 추가될 항목이 없어 폴더를 만들지 않습니다.</string>
+    <string name="organize_ai_blocked_name">이미 다른 폴더에 같은 이름이 있습니다.</string>
+    <string name="organize_ai_blocked_rejected">거부한 새 폴더가 필요합니다.</string>
+    <string name="organize_ai_blocked_other">이 변경사항은 다른 선택사항과 맞지 않습니다.</string>
+    <string name="organize_ai_skip_site">이 사이트 건너뛰기</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">%1$s개 가져오기 실패</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">%1$s 새 스토리 없음</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s개 사이트</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">%1$s개 유지하도록 설정</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">%1$s 음소거로 설정됨</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">%1$s 구독 취소로 설정됨</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">추가할 %1$s개 세트</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">%1$s개 건너뛰기로 설정</item>
+    </plurals>
+    <string name="organize_ai_no_room">요금제의 사이트 추가 한도에 도달하여 이 사이트들은 추가되지 않습니다.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">현재 요금제에서 사이트를 %1$s개 더 추가할 수 있습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">추천 사이트 %1$s개는 제외됩니다.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">제외했습니다. 이 폴더는 변경되지 않습니다.</string>
+    <string name="organize_ai_note_keep_locked">이 폴더에서는 아무것도 이동하지 않습니다.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">%1$s개의 다른 사이트는 변경 대상에 포함되지 않습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">여기에 사이트 %1$s개가 있으며, 변경 대상은 없습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s개 사이트</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">%1$s 도착 중</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">%1$s 나가는 중</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">다른 곳에서 사본으로 제공됨 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">이 사이트 %1$s개 이동</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">이 %1$s개 사이트 추가</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">사이트 %1$s개 건너뛰기</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">모두 수락</string>
+    <string name="organize_ai_bulk_reject">모두 거부</string>
+    <string name="organize_ai_bulk_keep">모두 여기 유지</string>
+    <string name="organize_ai_bulk_decline">모든 사본 거절</string>
+    <string name="organize_ai_no_changes">변경 사항 없음</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">요청에 따라 수정했습니다: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">아직 결정할 항목이 %1$s개 있습니다. 결정하지 않은 항목은 현재 상태로 유지됩니다.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">변경 사항을 적용하려면 프리미엄 아카이브가 필요합니다. 결정 사항은 저장되며 업그레이드 후에도 여기에서 확인할 수 있습니다.</string>
+    <string name="organize_ai_upgrade">프리미엄 아카이브로 업그레이드</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">변경 사항 %1$s개 적용</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">지난 하루 동안 %1$s회 수정했습니다. 다음 수정은 %2$s에 할 수 있습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">지난 하루 동안 %1$s회 수정했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">%1$s 변경 사항을 적용할까요?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">결정되지 않아 현재 상태로 유지되는 사이트가 %1$s개 있습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">먼저 현재 폴더를 저장하므로 %1$s일 동안 되돌릴 수 있습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">%1$s개의 사이트가 다른 폴더로 이동합니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$s개 사이트가 두 번째 폴더에 추가됩니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">%1$s개 폴더 추가</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s개 폴더의 이름이 변경됩니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">폴더 %1$s개가 다른 폴더 안으로 이동합니다.</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">폴더 %1$s개를 다른 폴더에 병합</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">%1$s개의 빈 폴더가 삭제됩니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">비활성 사이트 %1$s개가 음소거됩니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">업데이트가 중단된 사이트 %1$s개를 구독 취소합니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">새 사이트 %1$s개를 구독합니다</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s개의 폴더 아이콘이 변경됩니다</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">변경 사항이 없습니다.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">비활성 사이트 %1$s개 구독을 취소하면 되돌릴 수 없습니다. 실행 취소하면 폴더는 복원되지만 다시 구독되지는 않습니다.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">검토로 돌아가기</string>
+    <string name="organize_ai_applying">적용 중…</string>
+    <string name="organize_ai_apply_changes">변경 사항 적용</string>
+    <string name="organize_ai_applied_on">%1$s에 적용했습니다.</string>
+    <string name="organize_ai_stopped_on">%1$s에 적용하는 도중 중단되어 일부 폴더가 변경되었을 수 있습니다.</string>
+    <string name="organize_ai_stopped">적용 작업이 중간에 중단되어 일부 폴더가 변경되었을 수 있습니다.</string>
+    <string name="organize_ai_folders_updated">폴더가 업데이트되었습니다</string>
+    <string name="organize_ai_didnt_finish">이 재구성을 완료하지 못했습니다</string>
+    <string name="organize_ai_undo_puts_back">실행 취소하면 작업을 시작하기 전의 폴더 상태로 되돌아갑니다.</string>
+    <string name="organize_ai_nothing_changed">변경된 내용이 없습니다.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">사이트 %1$s개를 다른 폴더로 이동했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">사이트 %1$s개를 두 번째 폴더에 추가</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">폴더 %1$s개 추가</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">%1$s개의 폴더 이름이 변경되거나 이동되었습니다</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">다른 폴더에 병합된 폴더 %1$s개</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">빈 폴더 %1$s개 삭제</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">%1$s개의 비활성 사이트를 음소거했습니다</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">업데이트가 중단된 사이트 %1$s개를 구독 취소했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">새 사이트 %1$s개를 구독했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s개 폴더의 아이콘이 변경되었습니다</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">요금제에서 사이트를 더 추가할 수 없어 제안된 사이트 %1$s개를 추가하지 못했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">이미 팔로우 중인 사이트이므로 추천 사이트 %1$s개를 추가하지 않았습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">구독할 수 없게 된 사이트 %1$s개는 추가되지 않았습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">추천 사이트 %1$s개를 추가하지 못했습니다. 해당 폴더가 잠겨 있습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">폴더가 삭제되어 제안된 사이트 %1$s개를 추가하지 못했습니다.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">%1$s개의 변경 사항을 적용하지 못했습니다.</item>
+    </plurals>
+    <string name="organize_ai_show_them">표시</string>
+    <string name="organize_ai_hide_them">숨기기</string>
+    <string name="organize_ai_skipped_move">%1$s을(를) %2$s로 이동</string>
+    <string name="organize_ai_skipped_create">폴더 %1$s 추가</string>
+    <string name="organize_ai_skipped_rename">“%1$s”을(를) “%2$s”(으)로 이름 변경</string>
+    <string name="organize_ai_skipped_nest">%1$s을(를) %2$s 안에 넣기</string>
+    <string name="organize_ai_skipped_merge">%1$s을(를) %2$s에 병합</string>
+    <string name="organize_ai_skipped_remove">폴더 %1$s 제거</string>
+    <string name="organize_ai_skipped_unsubscribe">%1$s 구독 취소</string>
+    <string name="organize_ai_skipped_mute">%1$s 음소거</string>
+    <string name="organize_ai_skipped_add">%1$s을(를) %2$s에 추가</string>
+    <string name="organize_ai_skipped_other">제안된 변경사항 중 하나</string>
+    <string name="organize_ai_gone_site">더 이상 팔로우하지 않는 사이트</string>
+    <string name="organize_ai_reason_invalid">제안 내용이 적용할 수 없는 방식으로 설명되어 있습니다.</string>
+    <string name="organize_ai_reason_folder_changed">제안이 작성된 후 필요한 폴더의 이름이 변경되거나, 이동 또는 삭제되었습니다.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">사이트가 제안에서 예상한 위치에 더 이상 없습니다.</string>
+    <string name="organize_ai_reason_locked">잠근 폴더가 포함되어 있습니다.</string>
+    <string name="organize_ai_reason_name_taken">이미 같은 이름의 폴더가 있습니다.</string>
+    <string name="organize_ai_reason_would_cycle">폴더를 자기 안에 넣게 됩니다.</string>
+    <string name="organize_ai_reason_not_empty">폴더에 사이트나 다른 폴더가 남아 있어 그대로 유지했습니다.</string>
+    <string name="organize_ai_reason_folder_rejected">거부한 새 폴더가 필요합니다.</string>
+    <string name="organize_ai_reason_already_subscribed">이미 이 사이트를 팔로우하고 있습니다.</string>
+    <string name="organize_ai_reason_other">이 변경은 적용할 수 없습니다.</string>
+    <string name="organize_ai_undo_until">%1$s까지 실행 취소할 수 있습니다.</string>
+    <string name="organize_ai_cannot_undo">이 재구성은 더 이상 실행 취소할 수 없습니다.</string>
+    <string name="organize_ai_undo_start">이 재구성 실행 취소</string>
+    <string name="organize_ai_reorganize_again">다시 정리</string>
+    <string name="organize_ai_done">완료</string>
+    <string name="organize_ai_undo_title">이 재구성을 실행 취소하시겠습니까?</string>
+    <string name="organize_ai_undo_folders_back">폴더를 재정리하기 전 상태로 되돌립니다.</string>
+    <string name="organize_ai_undo_new_sites_stay">그 이후에 구독한 사이트는 그대로 유지됩니다.</string>
+    <string name="organize_ai_undo_unmuted">음소거했던 비활성 사이트의 음소거를 해제했습니다.</string>
+    <string name="organize_ai_undo_not_back">구독이 취소된 사이트는 복원되지 않습니다.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">구독이 취소된 죽은 사이트 %1$s개는 복원되지 않습니다.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">새 폴더 유지</string>
+    <string name="organize_ai_undo">실행 취소</string>
+    <string name="organize_ai_undoing">실행 취소 중…</string>
+    <string name="organize_ai_restored">폴더가 재구성 전 상태로 복원되었습니다.</string>
+    <string name="organize_ai_error_archive_required">변경 사항을 적용하려면 프리미엄 아카이브가 필요합니다.</string>
+    <string name="organize_ai_error_apply_not_ready">이 제안은 아직 적용할 준비가 되지 않았습니다.</string>
+    <string name="organize_ai_error_apply_failed">변경 사항을 적용할 수 없습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_not_applied">이 재구성은 적용되지 않았으므로 실행 취소할 내용이 없습니다.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">%1$s일이 지나 이 재구성을 더 이상 실행 취소할 수 없습니다.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">이후에 다른 정리가 적용되어 이 작업을 더 이상 실행 취소할 수 없습니다.</string>
+    <string name="organize_ai_error_undo_failed">재구성을 실행 취소할 수 없습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_no_api_key">AI를 현재 사용할 수 없습니다. 나중에 다시 시도하세요.</string>
+    <string name="organize_ai_error_nothing_to_organize">AI가 정리할 항목이 없습니다. 폴더를 더 열거나, 폴더를 추가할 수 있도록 ‘재구성’을 선택하세요.</string>
+    <string name="organize_ai_error_model_declined">AI가 사이트에 대한 제안을 완료하지 못했습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_model_failed">AI가 답변하는 데 문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_run_failed">제안을 만드는 중 문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_unchanged">제안 내용은 변경되지 않았습니다. 다른 방식으로 요청해 보세요.</string>
+    <string name="organize_ai_error_stalled">제안 처리 시간이 너무 오래 걸려 중단되었습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_already_applied">이 제안은 이미 적용되었습니다.</string>
+    <string name="organize_ai_error_already_running">이미 제안을 만드는 중입니다.</string>
+    <string name="organize_ai_error_daily_cap">오늘 제안 한도에 도달했습니다.</string>
+    <string name="organize_ai_error_unknown_level">변경 범위를 선택한 다음 다시 시도하세요.</string>
+    <string name="organize_ai_error_unknown_site_amount">검색할 새 사이트 수를 선택한 다음 다시 시도하세요.</string>
+    <string name="organize_ai_error_unknown_folder_size">폴더에 추가할 수 있는 사이트 수를 선택한 다음 다시 시도하세요.</string>
+    <string name="organize_ai_error_locks_failed">잠긴 폴더를 저장하지 못했습니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_decisions_failed">마지막 선택 사항을 저장하지 못해 현재 저장된 선택 사항을 표시합니다. 다시 시도하세요.</string>
+    <string name="organize_ai_error_replaced">이 제안은 새 제안으로 대체되었습니다.</string>
+    <string name="organize_ai_error_not_ready">지금은 이 제안을 변경할 수 없습니다.</string>
+    <string name="organize_ai_error_not_found">이 제안을 찾을 수 없습니다.</string>
+    <string name="organize_ai_error_empty_request">AI가 무엇을 변경해야 하는지 입력한 다음 다시 시도하세요.</string>
+    <string name="organize_ai_error_generic">문제가 발생했습니다. 다시 시도하세요.</string>
+    <string name="organize_prompt_title">NewsBlur에서 사이트 정리하기</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">%1$s개 사이트에 적합한 폴더 구성을 제안받고 각 변경 사항을 승인하거나 거부하세요.</item>
+    </plurals>
+    <string name="organize_prompt_cta">제안 보기</string>
+    <string name="organize_prompt_later">나중에</string>
+    <string name="organize_prompt_close">닫기</string>
+    <string name="organize_manual_sort">정렬</string>
+    <string name="organize_manual_sort_name">이름</string>
+    <string name="organize_manual_sort_subscribers">구독자</string>
+    <string name="organize_manual_sort_frequency">빈도</string>
+    <string name="organize_manual_sort_recency">최신순</string>
+    <string name="organize_manual_sort_opens">열기</string>
+    <string name="organize_manual_select">선택</string>
+    <string name="organize_manual_select_all">전체</string>
+    <string name="organize_manual_select_none">없음</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">%s개 선택됨</item>
+    </plurals>
+    <string name="organize_manual_show_folders">폴더 표시</string>
+    <string name="organize_manual_nested">중첩</string>
+    <string name="organize_manual_flat">플랫</string>
+    <string name="organize_manual_top_level">최상위</string>
+    <string name="organize_manual_move_to_folder">폴더로 이동</string>
+    <string name="organize_manual_add_folder">폴더 추가</string>
+    <string name="organize_manual_new_folder_hint">새 폴더 이름…</string>
+    <string name="organize_manual_move">이동</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">사이트 %s개 이동</item>
+    </plurals>
+    <string name="organize_manual_moving">이동 중…</string>
+    <string name="organize_manual_moved">이동했습니다!</string>
+    <string name="organize_manual_move_error">피드를 이동하는 중 문제가 발생했습니다.</string>
+    <string name="organize_manual_delete_sites">사이트 삭제</string>
+    <string name="organize_manual_delete">삭제</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">사이트 %s개 삭제</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">사이트 %s개를 삭제하시겠습니까?</item>
+    </plurals>
+    <string name="organize_manual_deleting">삭제 중…</string>
+    <string name="organize_manual_deleted">삭제했습니다!</string>
+    <string name="organize_manual_delete_error">피드를 삭제하는 중 문제가 발생했습니다.</string>
+    <string name="organize_manual_jump_to_folder">폴더로 이동</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">구독자 %s명</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">월 %s개 스토리</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s회 열기</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s분 전</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s시간 전</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s일 전</item>
+    </plurals>
+    <string name="organize_manual_never">사용 안 함</string>
 </resources>

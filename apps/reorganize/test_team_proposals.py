@@ -1049,6 +1049,23 @@ class Test_TeamProposalRuns(TeamGenerationMixin, TestCase):
 
         self.assertEqual(run_steps(), before)
 
+    def test_a_managers_setup_and_review_of_the_teams_proposal_are_the_team_folders_whoever_asks(self):
+        """The setup screen of the team's folders and the review every client draws of the team's proposal are worked
+        out on the team's folders as a run covers them (apps/reorganize/views.py TeamReviewInputs), the folders no run
+        covers locked of their own, and never on the folders of the manager who asks."""
+        self.plan_runs()
+        self.propose(self.marta)
+
+        shown = self.team_status(self.marta)
+        self.assertEqual(
+            [(row["name"], row["lock"]) for row in shown["setup"]["folders"]],
+            [("City Hall", None), ("Ledger", "own"), ("Metro", None), ("Tips", "own")],
+        )
+        review = shown["proposal"]["review"]
+        # apps/reorganize/test_team_proposals.py: harbor and stale go into Wire, and only stale is found dead.
+        self.assertEqual(review["tally"]["moved"], 2)
+        self.assertEqual([dead["feed_id"] for dead in review["dead"]], [self.stale.pk])
+
     def test_a_team_run_is_shown_only_covered_folders_as_the_team_has_them_and_suggests_no_team_site(self):
         self.plan_runs()
 

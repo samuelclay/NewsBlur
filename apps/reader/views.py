@@ -112,6 +112,7 @@ from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
 from apps.relevance.order import relevance_list
 from apps.relevance.signals import note_reads, note_saves_and_shares
+from apps.reorganize import rollout
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
@@ -877,6 +878,10 @@ def load_feeds(request):
         "folder_auto_mark_read": folder_auto_mark_read_dict,
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
+        # Whether to show the growth prompt into Reorganize with AI (apps/reorganize/rollout.py).
+        "organize_prompt_due": (
+            user.is_authenticated and rollout.prompt_due(user, rollout.active_count(feeds))
+        ),
     }
     data.update(_team_folder_keys(resolved_folders))
     if resolved_folders.team:
@@ -1096,6 +1101,8 @@ def load_feeds_flat(request):
         "folder_auto_mark_read": folder_auto_mark_read_dict,
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
+        # Whether the app should show the growth prompt into Reorganize with AI (apps/reorganize/rollout.py).
+        "organize_prompt_due": rollout.prompt_due(user, rollout.active_count(feeds)),
     }
     data.update(_team_folder_keys(resolved_folders))
     return data

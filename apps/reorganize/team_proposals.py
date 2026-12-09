@@ -237,7 +237,9 @@ def start_team_proposal(user, set_aside, **run):
     username} of whoever asked for the team's working run, or None when it is the asker's own run that works}, or
     {"code": PROPOSAL_WAITING, "waiting": the ready proposal}. None of them saves a run or counts one. The run reads
     the rest of its scope, the team's folders, what they leave out and the account holding the team's sites, when its
-    task begins (apps/reorganize/tasks.py), and asks all of these again then.
+    task begins (apps/reorganize/tasks.py), and asks all of these again then. A run started and a waiting proposal
+    also carry "scope", the TeamRunScope read here, from which the answer works out what it shows of them
+    (apps/reorganize/views.py TeamReviewInputs) without reading the team's folders again.
     """
     seat = team_run_seat(user)
     if seat is None:
@@ -255,7 +257,7 @@ def start_team_proposal(user, set_aside, **run):
         return _running(team.pk)
     waiting = current if current is not None and current.status == READY else None
     if waiting is not None and set_aside != str(waiting.id):
-        return {"code": PROPOSAL_WAITING, "waiting": waiting}
+        return {"code": PROPOSAL_WAITING, "waiting": waiting, "scope": moment.scope}
     if moment.scope.nothing_to_organize:
         return {"code": NOTHING_TO_ORGANIZE}
     verdict = usage.can_start(user)
@@ -277,6 +279,8 @@ def start_team_proposal(user, set_aside, **run):
         return _running(team.pk)
     if waiting is not None:
         _set_aside(team.pk, waiting.id, user)
+    if started["code"] == tasks.STARTED:
+        started["scope"] = moment.scope
     return started
 
 
@@ -286,7 +290,7 @@ def start_team_revision(user, seat, proposal_doc, request):
     TEAM_MOVING, NOT_ALLOWED, PROPOSAL_EXPIRED or NOTHING_TO_ORGANIZE}, and usage.ALREADY_RUNNING carries "running_by" as
     start_team_proposal() gives it. Once it starts, the team's other owners and managers are told (CHANGED). Like a
     first proposal, the revision holds the team's own locks as they are now and reads the rest of its scope when its
-    task begins.
+    task begins, and once started carries "scope" as a first proposal does.
     """
     moment = read_team(seat.team_id, user)
     team = moment.team
@@ -300,6 +304,7 @@ def start_team_revision(user, seat, proposal_doc, request):
         return _running(team.pk)
     if started["code"] == tasks.STARTED:
         tell_others(team.pk, started["proposal"].id, user, by=user)
+        started["scope"] = moment.scope
     return started
 
 
