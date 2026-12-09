@@ -247,6 +247,8 @@ Decided on 2026-12-09:
 - [x] Require single sign-on is about signing in. The addresses made with an account's secret token (its newsletter address, its feed addresses, the share extension and the widget) keep working for a covered teammate, as connected apps do
 - [x] When someone else removes a teammate from a Premium Team Enterprise team with a provider saved, the person's sessions end on every device and their connected apps are disconnected. Their secret token stays, since it is also their newsletter address and feed addresses. Leaving on one's own ends nothing
 - [x] The session length limit is any whole number of days from 1 to 365 that the owner types, or none. It covers every session of everyone with a seat, the owner included, counted from sign in
+- [x] Leaving a team on one's own closes an account that the team's single sign-on made, the same as a removal does. The Leave confirmation says so, with "Leave and close it" and Cancel
+- [x] A closed account opens again only with a seat on the team that closed it. Its person signs in through the team's provider and is asked to join first: by an email invite sent to the address the provider vouches for, or, for someone who left, by the rule a sign in follows for any seat
 
 Still open. Each has a recommendation further down under "Open decisions":
 
