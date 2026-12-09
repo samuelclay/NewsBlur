@@ -380,6 +380,89 @@ test('a removal or a leave that closed an account single sign-on made says so, a
     }
 });
 
+// team_dialog.test.js: the sentences GET /team/ carries for the Leave and Remove confirmations on a team where a seat's
+// end closes an account its single sign-on made (apps/team/sso_accounts.py) or signs the person out
+// (apps/team/sso_sessions.py).
+const LEAVING_CLOSES = 'This account was made by Harbor Dispatch\'s single sign-on, so leaving closes it. Your sites and folders are kept.';
+const REMOVAL_CLOSES = 'Their account was made by your single sign-on, so removing them also closes it. Their sites and folders are kept.';
+const REMOVAL_SIGNS_OUT = 'Removing them also signs them out of NewsBlur on every device they signed in on since NewsBlur added single sign-on, and disconnects the apps they connected to their account.';
+
+test('leaving an account the team\'s single sign-on made says it closes, in the row and under the question, and asks to leave and close it, and anyone else\'s Leave reads as before', () => {
+    const { rules, interpolate } = team_rules();
+    const leave = (keys) => {
+        const confirmation = rules.leave_confirmation(Object.assign({ id: 7, name: 'Harbor Dispatch', role: 'member' }, keys));
+        return {
+            hint: confirmation.hint,
+            question: interpolate(confirmation.question, confirmation.values),
+            sentences: plain(confirmation.sentences),
+            button: confirmation.button,
+        };
+    };
+    const as_before = {
+        hint: 'Your account goes back to its own plan right away. On the free plan, your sites are muted until you pick the 64 to keep.',
+        question: 'Leave Harbor Dispatch now?',
+        sentences: [],
+        button: 'Leave',
+    };
+
+    assert.deepEqual(leave({ leaving_closes_account: LEAVING_CLOSES }), {
+        hint: LEAVING_CLOSES,
+        question: 'Leave Harbor Dispatch now?',
+        sentences: [LEAVING_CLOSES],
+        button: 'Leave and close it',
+    });
+    assert.deepEqual(leave({ leaving_closes_account: null }), as_before);
+    // A payload from a server that sends no such key reads as one where leaving closes nothing.
+    assert.deepEqual(leave({}), as_before);
+});
+
+test('removing a teammate whose account the team\'s single sign-on made says it closes in place of its plan, the signing out sentence comes last for every teammate, and a team without either reads as before', () => {
+    const { rules, interpolate } = team_rules();
+    const casey = { user_id: 5, username: 'casey', role: 'member' };
+    const priya = { user_id: 6, username: 'priya', role: 'member' };
+    const remove = (keys, member) => {
+        const confirmation = rules.remove_confirmation(Object.assign({ id: 7, name: 'Harbor Dispatch', role: 'owner' }, keys), member);
+        assert.equal(confirmation.button, 'Remove');
+        return [interpolate(confirmation.question, confirmation.values)].concat(plain(confirmation.sentences));
+    };
+    const as_before = 'Remove priya from the team? Their account goes back to its own plan right away.';
+    const closes = { user_ids: [5], message: REMOVAL_CLOSES };
+
+    // A team where a removal signs out and closes the accounts its single sign-on made.
+    assert.deepEqual(remove({ removal_signs_out: REMOVAL_SIGNS_OUT, removal_closes_account: closes }, casey),
+        ['Remove casey from the team?', REMOVAL_CLOSES, REMOVAL_SIGNS_OUT]);
+    assert.deepEqual(remove({ removal_signs_out: REMOVAL_SIGNS_OUT, removal_closes_account: closes }, priya),
+        [as_before, REMOVAL_SIGNS_OUT]);
+    // A team where a removal signs out and no account was made by its single sign-on.
+    assert.deepEqual(remove({ removal_signs_out: REMOVAL_SIGNS_OUT, removal_closes_account: { user_ids: [], message: REMOVAL_CLOSES } }, casey),
+        ['Remove casey from the team? Their account goes back to its own plan right away.', REMOVAL_SIGNS_OUT]);
+    // A team where a removal does neither, and a payload from a server that sends neither key.
+    assert.deepEqual(remove({ removal_signs_out: null, removal_closes_account: null }, priya), [as_before]);
+    assert.deepEqual(remove({}, priya), [as_before]);
+});
+
+test('the server\'s sentences in the Leave and Remove confirmations are shown as they come, while the dialog\'s own words are translated', () => {
+    const { rules, context } = team_rules();
+    // team_dialog.test.js: a gettext that marks what it translates, and the server's sentences already in French.
+    context.gettext = text => '<' + text + '>';
+    const leaving = 'Ce compte a été créé par l\'authentification unique de Harbor Dispatch, donc partir le ferme. Vos sites et dossiers sont conservés.';
+    const closing = 'Son compte a été créé par votre authentification unique, donc le retirer le ferme aussi. Ses sites et dossiers sont conservés.';
+    const signing_out = 'Le retirer le déconnecte aussi de NewsBlur sur chaque appareil, et déconnecte les applications liées à son compte.';
+
+    const leave = rules.leave_confirmation({ id: 7, name: 'Harbor Dispatch', role: 'member', leaving_closes_account: leaving });
+    assert.equal(leave.hint, leaving);
+    assert.deepEqual(plain(leave.sentences), [leaving]);
+    assert.equal(leave.question, '<Leave %(team)s now?>');
+    assert.equal(leave.button, '<Leave and close it>');
+
+    const remove = rules.remove_confirmation({
+        id: 7, name: 'Harbor Dispatch', role: 'owner', removal_signs_out: signing_out, removal_closes_account: { user_ids: [5], message: closing },
+    }, { user_id: 5, username: 'casey', role: 'member' });
+    assert.deepEqual(plain(remove.sentences), [closing, signing_out]);
+    assert.equal(remove.question, '<Remove %(username)s from the team?>');
+    assert.equal(remove.button, '<Remove>');
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

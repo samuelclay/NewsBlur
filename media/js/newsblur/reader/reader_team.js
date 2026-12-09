@@ -965,6 +965,39 @@ _.extend(NEWSBLUR.ReaderTeam, {
         return { message: message, values: values };
     },
 
+    // reader_team.js: what the Leave row and its confirmation say. When leaving closes the viewer's account, which
+    // the team's single sign-on made (apps/team/sso_accounts.py leaving_closes_account), the server's sentence is the
+    // row's hint and follows the question, as it comes, and the button says the account closes. A payload without
+    // the key reads as one where leaving closes nothing. The question's values are set in bold by reader_team.js.
+    leave_confirmation: function (team) {
+        var closes = team.leaving_closes_account;
+        return {
+            hint: closes || gettext('Your account goes back to its own plan right away. On the free plan, your sites are muted until you pick the 64 to keep.'),
+            question: gettext('Leave %(team)s now?'),
+            values: { team: team.name },
+            sentences: closes ? [closes] : [],
+            button: closes ? gettext('Leave and close it') : gettext('Leave')
+        };
+    },
+
+    // reader_team.js: what the Remove confirmation for one teammate says. Removing a teammate whose account the
+    // team's single sign-on made closes it (apps/team/sso_accounts.py removal_closes_account), so the question
+    // leaves out their plan and the server's closing sentence follows it. On a team where a removal signs the person
+    // out (apps/team/sso_sessions.py removal_sign_out_message) that sentence comes last, for every teammate. The
+    // server's sentences are shown as they come, and a payload without the keys reads as one where a removal does
+    // neither.
+    remove_confirmation: function (team, member) {
+        var closing = team.removal_closes_account;
+        var closes = !!(closing && closing.message && _.contains(closing.user_ids || [], member.user_id));
+        return {
+            question: closes ? gettext('Remove %(username)s from the team?') :
+                gettext('Remove %(username)s from the team? Their account goes back to its own plan right away.'),
+            values: { username: member.username },
+            sentences: _.compact([closes && closing.message, team.removal_signs_out]),
+            button: gettext('Remove')
+        };
+    },
+
     // reader_team.js: a single sign-on protocol as the Security tab names it, or nothing for one this version doesn't
     // know. Protocol names stay as they are in every language.
     sso_protocol_name: function (protocol) {
@@ -1842,9 +1875,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
         var options;
         if (this.confirming == confirm_key) {
-            options = this.make_confirm(
-                this.make_sentence(gettext('Remove %(username)s from the team? Their account goes back to its own plan right away.'), { username: member.username }, ['username']),
-                'NB-team-remove-confirm', gettext('Remove'), confirm_key, { 'data-user-id': member.user_id });
+            var confirmation = NEWSBLUR.ReaderTeam.remove_confirmation(team, member);
+            options = this.make_confirm(this.make_confirmation_question(confirmation, ['username']),
+                'NB-team-remove-confirm', confirmation.button, confirm_key, { 'data-user-id': member.user_id });
         } else {
             options = $.make('div', { className: 'NB-team-member-controls' }, _.compact([
                 controls.change_role ? this.make_role_cards(member) :
@@ -1901,6 +1934,17 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             ]),
             this.make_error(key)
         ]));
+    },
+
+    // reader_team.js: a confirmation's question (NEWSBLUR.ReaderTeam.leave_confirmation, remove_confirmation) for
+    // make_confirm, with each of the server's further sentences under it as a block of its own (reader.css
+    // .NB-team-confirm-detail), laid out as text. With none, the question alone.
+    make_confirmation_question: function (confirmation, bold) {
+        var question = this.make_sentence(confirmation.question, confirmation.values, bold);
+        if (!confirmation.sentences.length) return question;
+        return [$.make('div', question)].concat(_.map(confirmation.sentences, function (sentence) {
+            return this.make_text('NB-team-confirm-detail', sentence);
+        }, this));
     },
 
     make_invite_group: function () {
@@ -2044,13 +2088,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     make_leave_group: function () {
+        var confirmation = NEWSBLUR.ReaderTeam.leave_confirmation(this.team);
         var controls = this.confirming == 'leave' ?
-            this.make_confirm(this.make_sentence(gettext('Leave %(team)s now?'), { team: this.team.name }, ['team']), 'NB-team-leave-confirm', gettext('Leave'), 'leave') :
+            this.make_confirm(this.make_confirmation_question(confirmation, ['team']), 'NB-team-leave-confirm', confirmation.button, 'leave') :
             [this.make_button('NB-team-leave', gettext('Leave the team')), this.make_error('leave')];
+        // reader_team.js: the hint is laid out as text, since the server's sentence for it names the team.
         return this.make_group(gettext('Leave'), [
-            this.make_row('NB-team-leave-row', gettext('Leave the team'),
-                gettext('Your account goes back to its own plan right away. On the free plan, your sites are muted until you pick the 64 to keep.'),
-                controls)
+            this.make_row('NB-team-leave-row', gettext('Leave the team'), [document.createTextNode(confirmation.hint)], controls)
         ]);
     },
 

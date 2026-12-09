@@ -489,6 +489,8 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Deactivating a teammate signs them out of every device at once
 - [ ] A removed teammate whose account existed before joining keeps it, and gets back in by confirming a personal email address and setting a password
 - [ ] A removed teammate whose account was created by single sign-on is locked, and can ask for an export of their private feeds
+- [x] The web's Leave and Remove confirmations say when a removal signs the person out, and when leaving or a removal closes their account
+- [ ] The iOS and Android Leave and Remove confirmations say the same
 - [ ] Session length limit for the team
 - [ ] Everything marked Enterprise only in section 17 is refused on Premium Team by the server, not only hidden
 
