@@ -373,7 +373,7 @@ NEWSBLUR.Appearance = {
                 ]
             },
             // appearance_popover.js: independent Magazine style settings (sm_*), drawn by
-            // css/reader/story_titles_magazine.css.
+            // css/reader/story_titles_magazine.css. sm_column stays intact when switching presets.
             magazine: {
                 label: gettext('Story titles'),
                 prefix: 'sm',
@@ -382,19 +382,19 @@ NEWSBLUR.Appearance = {
                     { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: { sm_layout: 'standard' } },
                     { name: 'lead', label: gettext('Lead + Stream'), group: 'newsblur', set: { sm_layout: 'lead', sm_image: 'left' } },
                     { name: 'alternating', label: gettext('Alternating'), group: 'newsblur', set: { sm_layout: 'alternating', sm_image: 'alt', sm_bar: 'rule' } },
-                    { name: 'showcase', label: gettext('Showcase'), group: 'plain', set: { sm_layout: 'showcase', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
-                    { name: 'quiet', label: gettext('Quiet Essay'), group: 'plain', set: { sm_layout: 'quiet', sm_width: 'narrow', sm_bar: 'none', sm_title: 'medium', sm_pcolor: 'light', sm_mcolor: 'lighter', sm_dot: 'off', sm_tag: 'off', sm_read: 'weight' } },
+                    { name: 'showcase', label: gettext('Showcase'), group: 'plain', set: { sm_layout: 'showcase', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
+                    { name: 'quiet', label: gettext('Quiet Essay'), group: 'plain', set: { sm_layout: 'quiet', sm_bar: 'none', sm_title: 'medium', sm_pcolor: 'light', sm_mcolor: 'lighter', sm_dot: 'off', sm_tag: 'off', sm_read: 'weight' } },
                     { name: 'digest', label: gettext('Digest Stack'), group: 'plain', set: { sm_layout: 'digest', sm_bar: 'none' } },
-                    { name: 'broadsheet', label: gettext('Broadsheet'), group: 'print', set: { sm_layout: 'broadsheet', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
-                    { name: 'review', label: gettext('Literary Review'), group: 'print', set: { sm_layout: 'review', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_title: 'regular', sm_size: 'l', sm_dot: 'off' } },
-                    { name: 'sunday', label: gettext('Sunday Supplement'), group: 'print', set: { sm_layout: 'sunday', sm_width: 'wide', sm_image: 'alt', sm_bar: 'rule', sm_size: 'l', sm_tag: 'off' } },
+                    { name: 'broadsheet', label: gettext('Broadsheet'), group: 'print', set: { sm_layout: 'broadsheet', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } },
+                    { name: 'review', label: gettext('Literary Review'), group: 'print', set: { sm_layout: 'review', sm_image: 'top', sm_bar: 'none', sm_title: 'regular', sm_size: 'l', sm_dot: 'off' } },
+                    { name: 'sunday', label: gettext('Sunday Supplement'), group: 'print', set: { sm_layout: 'sunday', sm_image: 'alt', sm_bar: 'rule', sm_size: 'l', sm_tag: 'off' } },
                     { name: 'index', label: gettext('Editorial Index'), group: 'print', set: { sm_layout: 'index', sm_bar: 'none' } },
                     { name: 'masthead', label: gettext('Masthead'), group: 'color', set: { sm_layout: 'masthead', sm_bar: 'rule', sm_size: 'l' } },
-                    { name: 'tinted', label: gettext('Tinted Spread'), group: 'color', set: { sm_layout: 'tinted', sm_width: 'wide', sm_bar: 'none', sm_tag: 'off' } },
+                    { name: 'tinted', label: gettext('Tinted Spread'), group: 'color', set: { sm_layout: 'tinted', sm_bar: 'none', sm_tag: 'off' } },
                     { name: 'pullcard', label: gettext('Color Pull-Card'), group: 'color', set: { sm_layout: 'pullcard', sm_bar: 'spine', sm_tag: 'off' } },
-                    { name: 'cover', label: gettext('Cover Story'), group: 'picture', set: { sm_layout: 'cover', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_size: 'l', sm_preview: 'medium' } },
-                    { name: 'mosaic', label: gettext('Flipboard Mosaic'), group: 'picture', set: { sm_layout: 'mosaic', sm_width: 'wide', sm_image: 'top', sm_bar: 'none', sm_preview: 'medium' } },
-                    { name: 'overlap', label: gettext('Overlapping Card'), group: 'picture', set: { sm_layout: 'overlap', sm_width: 'narrow', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } }
+                    { name: 'cover', label: gettext('Cover Story'), group: 'picture', set: { sm_layout: 'cover', sm_image: 'top', sm_bar: 'none', sm_size: 'l', sm_preview: 'medium' } },
+                    { name: 'mosaic', label: gettext('Flipboard Mosaic'), group: 'picture', set: { sm_layout: 'mosaic', sm_image: 'top', sm_bar: 'none', sm_preview: 'medium' } },
+                    { name: 'overlap', label: gettext('Overlapping Card'), group: 'picture', set: { sm_layout: 'overlap', sm_image: 'top', sm_bar: 'none', sm_size: 'l' } }
                 ],
                 preset_groups: story_preset_groups,
                 groups: [
@@ -407,8 +407,11 @@ NEWSBLUR.Appearance = {
                             ['pullcard', gettext('Color Pull-Card')], ['cover', gettext('Cover Story')], ['mosaic', gettext('Flipboard Mosaic')],
                             ['overlap', gettext('Overlapping Card')]
                         ] },
-                        { key: 'width', def: 'standard', label: gettext('Column width'), icon: 'width', options: [
-                            ['narrow', gettext('Narrow')], ['standard', gettext('Standard')], ['wide', gettext('Wide')]
+                        { key: 'column', def: 'center', keep_on_preset: true, label: gettext('Column'), icon: 'position', options: [
+                            ['left', gettext('Left'), 'position-left'],
+                            ['center', gettext('Center'), 'position-center'],
+                            ['right', gettext('Right'), 'position-right'],
+                            ['wide', gettext('Wide'), 'position-stretch']
                         ] },
                         { key: 'image', def: 'right', label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('None'), 'image-none'], ['top', gettext('Top'), 'image-top'],

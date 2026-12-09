@@ -127,7 +127,6 @@ function load_appearance_env(overrides = {}) {
             sg_author: 'off',
             sg_tag: 'off',
             sm_layout: 'broadsheet',
-            sm_width: 'wide',
             sm_image: 'top',
             sm_bar: 'none',
             sm_size: 'l',
@@ -299,4 +298,30 @@ test('taskbar Style pill displays the active view preset and open_taskbar_menu o
     env.Appearance.open_taskbar_menu(env.taskbar_el);
     assert.equal(env.created_popovers[2].kind, 'StoryOptionsPopover');
     assert.equal(env.created_popovers[2].opts.anchor, env.taskbar_el);
+});
+
+test('magazine Column setting offers left, center, right, wide and survives preset switches', () => {
+    const env = load_appearance_env({ preferences: { sm_width: 'narrow' } });
+    const column_setting = env.Appearance.settings('magazine').find((s) => s.pref === 'sm_column');
+    assert.ok(column_setting, 'magazine sm_column setting must exist');
+    assert.deepEqual(Array.from(column_setting.values), ['left', 'center', 'right', 'wide']);
+    assert.equal(column_setting.def, 'center');
+    assert.equal(column_setting.keep_on_preset, true);
+    assert.equal(
+        env.Appearance.settings('magazine').find((s) => s.pref === 'sm_width'),
+        undefined,
+        'web magazine menu should replace sm_width with sm_column'
+    );
+
+    // Changing column alignment keeps the active preset recognized (not Custom) and survives preset changes.
+    env.Appearance.choose_preset('magazine', 'broadsheet');
+    for (const col of ['left', 'center', 'right', 'wide']) {
+        env.Appearance.change('magazine', 'sm_column', col);
+        assert.equal(env.preferences.sm_column, col);
+        assert.equal(env.Appearance.current_preset('magazine')?.name, 'broadsheet');
+    }
+    env.Appearance.choose_preset('magazine', 'showcase');
+    assert.equal(env.preferences.sm_column, 'wide');
+    assert.equal(env.Appearance.current_preset('magazine')?.name, 'showcase');
+    assert.equal(env.preferences.sm_width, 'narrow', 'preset switch must not overwrite legacy/native sm_width');
 });
