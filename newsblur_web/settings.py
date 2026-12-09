@@ -416,8 +416,9 @@ REDLISTEN_BACKGROUND_IN_DEBUG = False
 # (utils/x_api.py, utils/twitter_fetcher.py) billed through usage credits (apps/analyzer/ai_credits.py).
 # Leave X_API_BEARER_TOKEN unset until configured in secrets.
 X_API_BEARER_TOKEN = None
-X_API_MONTHLY_BUDGET_CENTS = 5000  # $50/month global safety cap (10,000 post reads at $0.005 each)
-X_API_BACKGROUND_SHARE = 0.90  # Reserve 10% for reader-requested adds and refreshes
+X_API_MONTHLY_BUDGET_CENTS = 50000  # $500/month soft budget (emails admins at each $500 milestone)
+X_API_HARD_BUDGET_CAP = False  # Soft cap by default because usage billing reimburses X spend at 1.5x
+X_API_BACKGROUND_SHARE = 0.90  # Reserve 10% for reader-requested adds/refreshes when hard cap is on
 X_API_REQUESTS_PER_MINUTE = 60
 X_API_BACKGROUND_IN_DEBUG = False
 # Keep dormant legacy twitter.com/x.com feeds paused in the background until a reader

@@ -75,6 +75,8 @@ SPEND_KEY = "xapi:spend:%s"  # hash per UTC day (YYYYMMDD): <kind>_{mills,posts,
 EVENTS_KEY = "xapi:events:%s"  # hash per UTC day (YYYYMMDD): <event_name> counts for Grafana
 RATE_LIMIT_KEY = "xapi:ratelimit"  # fixed one-minute window shared by every server
 EXHAUSTED_KEY = "xapi:credits_exhausted"  # temporary cooldown after HTTP 402
+EXHAUSTED_ALERT_KEY = "xapi:credits_exhausted_alert"  # once-per-hour admin email lock on HTTP 402
+BUDGET_ALERT_KEY = "xapi:budget_alert:%s:%s"  # once-per-milestone admin email lock per (YYYYMM, step)
 CREDITS_CACHE_KEY = "xapi:credits_snapshot"  # last /2/usage/credits response JSON
 
 # Low-cardinality event names exported by apps/monitor/views/newsblur_x_api.py (utils/x_api.py).
@@ -98,6 +100,7 @@ EVENT_NAMES = (
 USAGE_TTL = 60 * 60 * 24 * 40
 SPEND_TTL = 60 * 60 * 24 * 40
 EXHAUSTED_COOLDOWN_SECONDS = 60 * 10
+EXHAUSTED_ALERT_THROTTLE_SECONDS = 60 * 60
 CREDITS_CACHE_TTL = 60 * 60 * 24
 
 
@@ -260,8 +263,11 @@ class XApiBudget:
         return EVENTS_KEY % (day or self.now()).strftime("%Y%m%d")
 
     def monthly_limit_mills(self):
-        cents = int(getattr(settings, "X_API_MONTHLY_BUDGET_CENTS", 5000) or 0)
+        cents = int(getattr(settings, "X_API_MONTHLY_BUDGET_CENTS", 50000) or 0)
         return max(0, cents * MILLS_PER_CENT)
+
+    def hard_budget_cap_enabled(self):
+        return bool(getattr(settings, "X_API_HARD_BUDGET_CAP", False))
 
     def usage(self, month=None):
         data = self.r.hgetall(self.usage_key(month)) or {}
@@ -296,6 +302,90 @@ class XApiBudget:
 
     def mark_credits_exhausted(self, cooldown_seconds=EXHAUSTED_COOLDOWN_SECONDS):
         self.r.set(EXHAUSTED_KEY, str(int(time.time())), ex=cooldown_seconds)
+        self._maybe_notify_credits_exhausted()
+
+    def _maybe_notify_credits_exhausted(self):
+        """Email admins at most once per hour when X returns HTTP 402 CreditsDepleted (utils/x_api.py)."""
+        try:
+            if not self.r.set(EXHAUSTED_ALERT_KEY, "1", nx=True, ex=EXHAUSTED_ALERT_THROTTLE_SECONDS):
+                return
+            from django.core.mail import mail_admins
+
+            usage = self.usage()
+            spend_usd = usage["mills"] / float(MILLS_PER_CENT * 100)
+            subject = "X API prepaid credits exhausted (HTTP 402)"
+            message = (
+                "X API v2 returned HTTP 402 (CreditsDepleted). X feed fetches are cooling down for "
+                "%s minutes.\n\n"
+                "Current month wholesale spend tracked by NewsBlur: $%.2f (%s posts, %s lookups, %s requests).\n"
+                "Top up your prepaid balance or enable auto-recharge in the X Developer Console.\n\n"
+                "This alert is throttled to once per hour."
+                % (
+                    EXHAUSTED_COOLDOWN_SECONDS // 60,
+                    spend_usd,
+                    usage["posts"],
+                    usage["users"],
+                    usage["requests"],
+                )
+            )
+            mail_admins(subject, message, fail_silently=True)
+        except Exception as e:
+            logging.debug(" ***> Couldn't send X API 402 admin alert email: %s" % e)
+
+    def _maybe_notify_soft_budget(self, month, counters):
+        """Email admins once per soft-budget milestone ($500, $1,000, ...) per UTC month (utils/x_api.py)."""
+        soft_mills = self.monthly_limit_mills()
+        if soft_mills <= 0:
+            return
+        mills_used = int((counters or {}).get("mills") or 0)
+        if mills_used < soft_mills:
+            return
+        milestone = mills_used // soft_mills
+        alert_key = BUDGET_ALERT_KEY % (month, milestone)
+        try:
+            if not self.r.set(alert_key, "1", nx=True, ex=USAGE_TTL):
+                return
+            from django.core.mail import mail_admins
+
+            spend_usd = mills_used / float(MILLS_PER_CENT * 100)
+            milestone_usd = (milestone * soft_mills) / float(MILLS_PER_CENT * 100)
+            soft_usd = soft_mills / float(MILLS_PER_CENT * 100)
+            posts_used = int((counters or {}).get("posts") or 0)
+            users_used = int((counters or {}).get("users") or 0)
+            requests_used = int((counters or {}).get("requests") or 0)
+            projected_mills, _ = self.projected_month()
+            projected_usd = projected_mills / float(MILLS_PER_CENT * 100)
+            subject = "X API monthly spend crossed $%.0f ($%.2f so far in %s)" % (
+                milestone_usd,
+                spend_usd,
+                month,
+            )
+            message = (
+                "NewsBlur wholesale X API v2 spend crossed the $%.0f soft-budget milestone "
+                "(step %d x $%.0f/month) in %s.\n\n"
+                "Wholesale spend so far: $%.2f\n"
+                "Projected month-end spend: $%.2f\n"
+                "Billable reads so far: %s posts, %s lookups, %s requests\n"
+                "Hard cap enforced: %s\n\n"
+                "X feeds are continuing to run because usage billing reimburses X spend at 1.5x. "
+                "Make sure your X Developer Console prepaid balance covers this pace, or set "
+                "X_API_HARD_BUDGET_CAP = True in newsblur_web/settings.py to hard-stop."
+                % (
+                    milestone_usd,
+                    milestone,
+                    soft_usd,
+                    month,
+                    spend_usd,
+                    projected_usd,
+                    posts_used,
+                    users_used,
+                    requests_used,
+                    self.hard_budget_cap_enabled(),
+                )
+            )
+            mail_admins(subject, message, fail_silently=True)
+        except Exception as e:
+            logging.debug(" ***> Couldn't send X API soft-budget admin alert email: %s" % e)
 
     def reserve_minute_slot(self):
         limit = int(getattr(settings, "X_API_REQUESTS_PER_MINUTE", 60) or 0)
@@ -332,7 +422,8 @@ class XApiBudget:
         mills_used = int(counters.get("mills") or 0)
         posts_used = int(counters.get("posts") or 0)
         mills_cap, post_cap = self.caps(kind)
-        if mills_used > mills_cap or posts_used > post_cap:
+        exceeded_hard_dollars = self.hard_budget_cap_enabled() and mills_used > mills_cap
+        if exceeded_hard_dollars or posts_used > post_cap:
             rollback = self.r.pipeline(transaction=True)
             rollback.hincrby(key, "requests", -1)
             rollback.hincrby(key, "mills", -max_mills)
@@ -359,7 +450,9 @@ class XApiBudget:
         if users:
             pipe.hincrby(key, "users", users)
         pipe.expire(key, USAGE_TTL)
-        pipe.execute()
+        pipe.hgetall(key)
+        results = pipe.execute()
+        counters = results[-1] or {}
 
         self._record_spend(
             reservation.day_key,
@@ -368,6 +461,7 @@ class XApiBudget:
             posts_delta=posts_delta,
             users_delta=users,
         )
+        self._maybe_notify_soft_budget(reservation.month, counters)
 
     def _record_spend(self, day_key, kind, requests_delta=0, mills_delta=0, posts_delta=0, users_delta=0):
         pipe = self.r.pipeline(transaction=True)
