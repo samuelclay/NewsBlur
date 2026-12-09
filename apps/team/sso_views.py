@@ -13,7 +13,8 @@ The team's identity provider (apps/team/sso_connection.py) is chosen, saved and 
 after not_found, enterprise_only and not_allowed being what was sent (invalid_protocol, saml_not_ready,
 invalid_issuer, client_id_missing, invalid_client_id, invalid_client_secret, client_secret_missing,
 secrets_unavailable), what its discovery document says (apps/team/sso_oidc.py read_discovery), then under the team row
-lock the first three again and no_provider."""
+lock the first three again and no_provider. Joining at first sign in is turned on and off the same way
+(apps/team/sso_connection.py set_joining), refused with invalid_joining, then no_connection under the lock."""
 
 from django.utils.translation import gettext_lazy
 
@@ -78,7 +79,13 @@ SSO_FAILURE_MESSAGES = {
     ),
     "algorithm_unsupported": gettext_lazy("That provider signs its tokens in a way NewsBlur doesn't accept."),
     "no_provider": gettext_lazy("There's no provider to remove."),
+    # sso_views.py: turning joining at first sign in on or off (apps/team/sso_connection.py set_joining).
+    "invalid_joining": gettext_lazy("Choose whether people join at first sign in."),
+    "no_connection": gettext_lazy("Choose your provider before changing who joins."),
 }
+
+# sso_views.py: how join_on_sign_in is sent.
+JOINING_VALUES = {"true": True, "1": True, "on": True, "false": False, "0": False, "off": False}
 # sso_views.py: the sentences for an address pasted in that names no domain a team could add.
 NO_DOMAIN_MESSAGES = {
     "domain_has_at": gettext_lazy("That's an email address. Type just the part after the @, like acme.com."),
@@ -238,6 +245,23 @@ def oidc_save(request):
     )
     if reason == "issuer_mismatch":
         return _failure(reason, team_id=seat.team_id, other_issuer=other_issuer)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def joining_save(request):
+    """sso_views.py: turn joining at first sign in on or off: join_on_sign_in is true or false."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    on = JOINING_VALUES.get((request.POST.get("join_on_sign_in") or "").strip().lower())
+    if on is None:
+        return _failure("invalid_joining")
+    reason = sso_connection.set_joining(seat, on)
     if reason:
         return _failure(reason, team_id=seat.team_id)
     return _sso_response(seat)

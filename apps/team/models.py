@@ -348,6 +348,91 @@ class Team(models.Model):
         owner, every invite sent and every new join link happens under this lock."""
         return Team.objects.select_for_update().get(pk=self.pk)
 
+    def add_seat(self, user, role, via, invite=None):
+        """Give user a seat on the team in role, reusing their earlier seat row if they had one: the one join, by
+        an invite (TeamInvite.accept) or at a first sign in through the team's provider (apps/team/sso_people.py).
+        via is how they came, as Activity names it: "email", "link" or "sso". Returns a failure reason or None:
+        "already_member", "removed_by_team" for someone a manager removed (who comes back only by a newer email
+        invite, TeamInvite.returns_removed_member), "already_on_team", or "seat_limit" once the seats held reach the
+        team's maximum size. The team row lock makes the maximum hold when several people join at once."""
+        # models.py: apps/team/grants.py, apps/team/tasks.py and apps/team/folders.py import apps.profile, which
+        # imports this module.
+        from apps.team.folders import stored_root_title
+        from apps.team.grants import grant_team_pro, own_subscription
+        from apps.team.read_rows import settle_read_rows_on_commit
+        from apps.team.search_indexing import index_search_on_commit
+        from apps.team.tasks import SettleOwnPlanOnJoin
+
+        try:
+            with transaction.atomic():
+                team = self.lock()
+                member = TeamMember.objects.filter(team=team, user=user).first()
+                if member and member.status == TeamMember.STATUS_ACTIVE:
+                    return "already_member"
+                if member and not self._returns(member, invite):
+                    return "removed_by_team"
+                if TeamMember.active_membership(user):
+                    return "already_on_team"
+                if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() >= team.seat_limit:
+                    return "seat_limit"
+
+                now = datetime.datetime.now()
+                rejoin = {}
+                if not member:
+                    member = TeamMember(team=team, user=user)
+                elif member.removed_date:
+                    # models.py: the seat row is reused, so the stint it held is kept on the join for the shared
+                    # allowances to count what the team used during it (_earlier_seats).
+                    rejoin["earlier_seat"] = [member.joined_date.isoformat(), member.removed_date.isoformat()]
+                member.role = role
+                member.status = TeamMember.STATUS_ACTIVE
+                member.invited_by = invite.created_by if invite else None
+                member.joined_date = now
+                member.removed_by = None
+                member.departure = None
+                member.removed_date = None
+                # models.py: settled again on every join, since the team may have been renamed since an earlier seat.
+                member.folder_title = stored_root_title(user, team.name)
+                member.save()
+                TeamSeatStint.open_seat(team.pk, user.pk)
+                Team.bump_folders_version(team.pk)
+
+                if invite and invite.kind == TeamInvite.KIND_EMAIL:
+                    invite.accepted_by = user
+                    invite.accepted_date = now
+                    invite.save(update_fields=["accepted_by", "accepted_date"])
+                TeamActivity.log(team, user, "member_joined", role=role, via=via, **rejoin)
+                # models.py: granted in the seat's own transaction, so a seat never commits without its Pro.
+                grant = grant_team_pro(member)
+                # models.py: the team's sites the joiner sees now are indexed for search when someone who sees them,
+                # the joiner included, searches and nobody has indexed them.
+                index_search_on_commit(team.pk)
+                # models.py: and the joiner starts their own read state of each they read in a read receipts or
+                # personal folder (apps/team/read_rows.py).
+                settle_read_rows_on_commit(team)
+                # models.py: the plan the joiner pays for on their own is settled once the seat commits, and only
+                # on a join. A lapsed team coming back (apps/team/grants.py activate_team) leaves it alone. Stripe
+                # and PayPal are asked only from the task, never during the join request.
+                if own_subscription(user):
+                    transaction.on_commit(
+                        lambda: SettleOwnPlanOnJoin.delay(grant_id=grant.pk, joined_at=now.timestamp())
+                    )
+        except IntegrityError:
+            # models.py: the same account joined another team at the same moment, and the one active team
+            # constraint on TeamMember refused this join.
+            if TeamMember.active_membership(user):
+                return "already_on_team"
+            raise
+        return None
+
+    @staticmethod
+    def _returns(member, invite):
+        """Whether someone whose seat on the team ended may take one again: anyone who left, and someone a manager
+        removed only by a newer email invite (TeamInvite.returns_removed_member), never by signing in."""
+        if invite:
+            return invite.returns_removed_member(member)
+        return member.departure != TeamMember.DEPARTURE_REMOVED
+
     def rename(self, actor, name):
         """Only the owner renames the team (apps/team/views.py), and the first rename confirms the name. The team's
         top level folder takes the new name for every member, under its alternate title for a member with a
@@ -1006,81 +1091,15 @@ class TeamInvite(models.Model):
         """Join the team, reusing the user's earlier seat row if they had one. Returns a failure reason or
         None: "seat_limit" once the seats held reach the team's maximum size, whatever invite or join link is used.
         The team row lock makes the maximum and the single use of an email invite hold when several people accept at
-        once."""
-        # models.py: apps/team/grants.py, apps/team/tasks.py and apps/team/folders.py import apps.profile, which
-        # imports this module.
-        from apps.team.folders import stored_root_title
-        from apps.team.grants import grant_team_pro, own_subscription
-        from apps.team.read_rows import settle_read_rows_on_commit
-        from apps.team.search_indexing import index_search_on_commit
-        from apps.team.tasks import SettleOwnPlanOnJoin
-
-        try:
-            with transaction.atomic():
-                team = self.team.lock()
-                invite = TeamInvite.objects.select_related("team").get(pk=self.pk)
-                reason = invite.refusal_reason()
-                if reason:
-                    return reason
-
-                member = TeamMember.objects.filter(team=team, user=user).first()
-                if member and member.status == TeamMember.STATUS_ACTIVE:
-                    return "already_member"
-                if member and not invite.returns_removed_member(member):
-                    return "removed_by_team"
-                if TeamMember.active_membership(user):
-                    return "already_on_team"
-                if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() >= team.seat_limit:
-                    return "seat_limit"
-
-                now = datetime.datetime.now()
-                rejoin = {}
-                if not member:
-                    member = TeamMember(team=team, user=user)
-                elif member.removed_date:
-                    # models.py: the seat row is reused, so the stint it held is kept on the join for the shared
-                    # allowances to count what the team used during it (_earlier_seats).
-                    rejoin["earlier_seat"] = [member.joined_date.isoformat(), member.removed_date.isoformat()]
-                member.role = invite.role
-                member.status = TeamMember.STATUS_ACTIVE
-                member.invited_by = invite.created_by
-                member.joined_date = now
-                member.removed_by = None
-                member.departure = None
-                member.removed_date = None
-                # models.py: settled again on every join, since the team may have been renamed since an earlier seat.
-                member.folder_title = stored_root_title(user, team.name)
-                member.save()
-                TeamSeatStint.open_seat(team.pk, user.pk)
-                Team.bump_folders_version(team.pk)
-
-                if invite.kind == self.KIND_EMAIL:
-                    invite.accepted_by = user
-                    invite.accepted_date = now
-                    invite.save(update_fields=["accepted_by", "accepted_date"])
-                TeamActivity.log(team, user, "member_joined", role=invite.role, via=invite.kind, **rejoin)
-                # models.py: granted in the seat's own transaction, so a seat never commits without its Pro.
-                grant = grant_team_pro(member)
-                # models.py: the team's sites the joiner sees now are indexed for search when someone who sees them,
-                # the joiner included, searches and nobody has indexed them.
-                index_search_on_commit(team.pk)
-                # models.py: and the joiner starts their own read state of each they read in a read receipts or
-                # personal folder (apps/team/read_rows.py).
-                settle_read_rows_on_commit(team)
-                # models.py: the plan the joiner pays for on their own is settled once the seat commits, and only
-                # on a join. A lapsed team coming back (apps/team/grants.py activate_team) leaves it alone. Stripe
-                # and PayPal are asked only from the task, never during the join request.
-                if own_subscription(user):
-                    transaction.on_commit(
-                        lambda: SettleOwnPlanOnJoin.delay(grant_id=grant.pk, joined_at=now.timestamp())
-                    )
-        except IntegrityError:
-            # models.py: the same account joined another team at the same moment, and the one active team
-            # constraint on TeamMember refused this join.
-            if TeamMember.active_membership(user):
-                return "already_on_team"
-            raise
-        return None
+        once: the invite is read again under it, and the seat is given by Team.add_seat in the same transaction.
+        """
+        with transaction.atomic():
+            team = self.team.lock()
+            invite = TeamInvite.objects.select_related("team").get(pk=self.pk)
+            reason = invite.refusal_reason()
+            if reason:
+                return reason
+            return team.add_seat(user, invite.role, invite.kind, invite=invite)
 
     def revoke(self, actor):
         self.revoked_date = datetime.datetime.now()
@@ -1811,6 +1830,43 @@ class TeamSSOConnection(models.Model):
     def new_public_id(cls):
         alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
         return "".join(secrets.choice(alphabet) for _ in range(cls.PUBLIC_ID_LENGTH))
+
+
+class TeamIdentity(models.Model):
+    """Who a person is at a team's identity provider, linked to their NewsBlur account (apps/team/sso_people.py): the
+    provider's issuer and the subject it names them by. A sign in through the team's connection finds the account by
+    these alone, never by email. The issuer is part of the key, so a provider replaced by another never matches the
+    old subjects.
+
+    An identity is made by the first sign in that made its account (made_account), or once the owner of an account
+    that already used the email proves the account is theirs. It is ended rather than deleted (ended_date), so how an
+    account was made outlives an unlink; team_identity_one_live lets one live identity hold a subject on a team.
+    """
+
+    team = models.ForeignKey(Team, related_name="identities", on_delete=models.CASCADE)
+    # models.py: the OpenID Connect issuer or the SAML entity ID, as the connection named it at the sign in.
+    issuer = models.CharField(max_length=512)
+    subject = models.CharField(max_length=255)
+    user = models.ForeignKey(User, related_name="team_identities", on_delete=models.CASCADE)
+    # models.py: the email the provider gave at the last sign in, which follows the provider.
+    email = models.CharField(max_length=254, null=True, blank=True)
+    # models.py: whether this identity's first sign in made the account, rather than linking one that existed.
+    made_account = models.BooleanField(default=False)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    last_sign_in_date = models.DateTimeField(null=True, blank=True)
+    ended_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team", "issuer", "subject"],
+                condition=Q(ended_date__isnull=True),
+                name="team_identity_one_live",
+            ),
+        ]
+
+    def __str__(self):
+        return "Identity %s of user %s on team %s" % (self.pk, self.user_id, self.team_id)
 
 
 class TeamMove(models.Model):

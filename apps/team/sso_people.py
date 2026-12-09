@@ -1,0 +1,426 @@
+"""Who a person the team's identity provider signed in is on NewsBlur (resolve), the one answer for every door single
+sign-on has: OpenID Connect now and SAML later, the web now and the apps later. apps/team/sso_signin.py acts on what it
+answers: it signs the account in, asks the person to prove an account is theirs, asks them to join, or shows why not.
+
+resolve runs only after every check of the provider's answer passed (apps/team/sso_oidc.py), and goes in order:
+1. A live identity (apps/team/models.py TeamIdentity) for the team, the issuer and the subject: that account, signed in.
+   Someone a manager removed from the team is refused. Someone who left is signed in and not joined. Someone who never
+   held a seat here (linked while the team was full or joining was off) is signed in, and when joining is on and the
+   team has room, joins if single sign-on made their account, or is asked to join if it existed before.
+2. No identity, and the provider's email is on one of the team's verified domains (apps/team/sso_domains.py
+   verified_domain_of):
+   - no account uses the email: a new account is made, with a username from the email (username_from_email), an
+     unusable password and the provider's email, the identity is stored as having made it, and it takes its seat. With
+     the team full or joining off, no account is made.
+   - one account uses it: nothing is linked on the email. Its owner proves the account is theirs with its password
+     (apps/team/sso_signin.py link_account), and only then is the identity linked (link) and the person asked to join
+     (join).
+3. Anything else (no email, an email on no verified domain, several accounts under it): nothing is made or linked, and
+   the person is told to ask the team's owner for an invite.
+
+Every change takes an advisory lock on the team, the issuer and the subject first, then the team row lock (then the
+Profile and grant rows, through Team.add_seat), so two first sign ins of one subject make one account and one identity.
+A seat comes from Team.add_seat, the same join an invite makes, with via "sso". Activity names a person by their
+account and an email by its domain alone; no log line carries an email, a password or a token."""
+
+import datetime
+import hashlib
+import re
+import secrets
+
+from django import forms
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.db import IntegrityError
+from django.db import connection as database
+from django.db import transaction
+
+from apps.reader.forms import SignupForm
+from apps.team import sso_domains
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamIdentity,
+    TeamMember,
+    TeamSSOConnection,
+)
+from apps.team.sso_policy import is_enterprise
+from utils import log as logging
+
+VIA_SSO = "sso"
+
+SSO_LINKED = "sso_linked"
+SSO_JOIN_REFUSED = "sso_join_refused"
+
+# sso_people.py: why a sign in signs nobody in, each with its sentence in apps/team/sso_signin.py SIGN_IN_MESSAGES.
+NOT_AVAILABLE = "not_available"
+ACCOUNT_INACTIVE = "account_inactive"
+REMOVED_BY_TEAM = "removed_by_team"
+SEAT_LIMIT = "seat_limit"
+JOINING_OFF = "joining_off"
+ASK_FOR_INVITE = "ask_for_invite"
+TRY_AGAIN = "try_again"
+NO_SUBJECT = "no_subject"
+# sso_people.py: why someone signed in wasn't joined, besides SEAT_LIMIT and JOINING_OFF.
+ALREADY_ON_TEAM = "already_on_team"
+OWNS_TEAM = "owns_team"
+
+# sso_people.py: a username is at most SignupForm's 30 characters (apps/reader/forms.py), made of letters, digits and
+# underscores.
+MAX_USERNAME_LENGTH = 30
+MAX_SUBJECT_LENGTH = 255
+MAX_EMAIL_LENGTH = 254
+NOT_A_USERNAME_CHARACTER = re.compile(r"[^a-z0-9_]")
+FALLBACK_USERNAME = "reader"
+# sso_people.py: a refused join is logged once a day for one person at most.
+JOIN_REFUSED_EVERY = 24 * 60 * 60
+
+
+class Outcome:
+    """What a sign in comes to. user: the account to sign in, with notice, why they weren't joined, or offer_join, to
+    ask them to join now. prove_user: the account that uses the provider's email, which its owner must prove is theirs
+    before anything is linked; email is that address. reason: a refusal, and nobody is signed in."""
+
+    def __init__(self, user=None, reason=None, prove_user=None, notice=None, offer_join=False, email=None):
+        self.user = user
+        self.reason = reason
+        self.prove_user = prove_user
+        self.notice = notice
+        self.offer_join = offer_join
+        self.email = email
+
+    @property
+    def kind(self):
+        """How a log line names the outcome, without the person."""
+        if self.reason:
+            return "refused %s" % self.reason
+        if self.prove_user:
+            return "to prove an account"
+        if self.offer_join:
+            return "signed in, asked to join"
+        if self.notice:
+            return "signed in, not joined: %s" % self.notice
+        return "signed in"
+
+
+def issuer_of(connection):
+    """The issuer a connection's identities are keyed by: the OpenID Connect issuer, or the SAML entity ID."""
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return connection.idp_entity_id
+    return connection.oidc_issuer
+
+
+def clean_email(value):
+    """The provider's email without the spaces around it, or None for none or one too long to keep."""
+    email = (value or "").strip()
+    if not email or len(email) > MAX_EMAIL_LENGTH or "@" not in email:
+        return None
+    return email
+
+
+def resolve(connection, person, request=None):
+    """Who the person the provider signed in through connection is (see the module's docstring). person is what
+    apps/team/sso_oidc.py check_id_token answered: {"subject", "email", "name"}. request, when given, records the
+    language a new account signed up in, as every signup does. Returns an Outcome."""
+    subject = person.get("subject") or ""
+    if not subject or len(subject) > MAX_SUBJECT_LENGTH:
+        return Outcome(reason=NO_SUBJECT)
+    issuer = issuer_of(connection)
+    email = clean_email(person.get("email"))
+    if _live_identity(connection.team_id, issuer, subject) is not None:
+        return _signed_in_by_identity(connection, issuer, subject, email)
+    if email is None or sso_domains.verified_domain_of(connection.team_id, email) is None:
+        return Outcome(reason=ASK_FOR_INVITE)
+    owners = _accounts_using(email)
+    if len(owners) > 1:
+        return Outcome(reason=ASK_FOR_INVITE)
+    if owners:
+        return Outcome(prove_user=owners[0], email=email)
+    return _new_account(connection, issuer, subject, email, request)
+
+
+def link(connection, issuer, subject, email, user):
+    """Link the identity to user, an account its owner just proved is theirs with its password
+    (apps/team/sso_signin.py link_account), not as one that made the account. Then the person is signed in, and asked
+    to join when they can (offer_join), or told why not (notice). Someone a manager removed links nothing and is
+    refused. Returns an Outcome."""
+    with transaction.atomic():
+        team, current, reason = _locked(connection, issuer, subject)
+        if reason:
+            return Outcome(reason=reason)
+        if not user.is_active:
+            return Outcome(reason=ACCOUNT_INACTIVE)
+        seat = TeamMember.objects.filter(team=team, user=user).first()
+        if _removed_by_team(seat):
+            return Outcome(reason=REMOVED_BY_TEAM)
+        identity = _live_identity(team.pk, issuer, subject)
+        if identity is not None and identity.user_id != user.pk:
+            return Outcome(reason=TRY_AGAIN)
+        if identity is None:
+            TeamIdentity.objects.create(
+                team=team,
+                issuer=issuer,
+                subject=subject,
+                user=user,
+                email=email,
+                made_account=False,
+                last_sign_in_date=datetime.datetime.now(),
+            )
+            TeamActivity.log(team, user, SSO_LINKED, **_domain_details(email))
+        else:
+            _follow_provider(team, identity, email)
+        if seat and seat.status == TeamMember.STATUS_ACTIVE:
+            return Outcome(user=user)
+        notice = _join_refusal(team, current, user, issuer, subject, email)
+        return Outcome(user=user, notice=notice, offer_join=notice is None, email=email)
+
+
+def join(connection, user, issuer, subject, email):
+    """Give user, signed in and linked on the team by the identity for issuer and subject, a seat, after they chose
+    Join (apps/team/sso_signin.py join_team). Returns None, or why not: not_available, try_again (no such live
+    identity), joining_off, removed_by_team, already_on_team, owns_team or seat_limit."""
+    with transaction.atomic():
+        team, current, reason = _locked(connection, issuer, subject)
+        if reason:
+            return reason
+        identity = _live_identity(team.pk, issuer, subject)
+        if identity is None or identity.user_id != user.pk:
+            return TRY_AGAIN
+        refusal = _join_refusal(team, current, user, issuer, subject, email)
+        if refusal:
+            return refusal
+        reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
+        if reason == SEAT_LIMIT:
+            _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
+        if reason == "already_member":
+            return None
+        return _other_team_reason(user) if reason == ALREADY_ON_TEAM else reason
+
+
+def username_from_email(email):
+    """The username the owner chose for an account single sign-on makes: the email's part before the @, lowercase, cut
+    to letters, digits and underscores and to MAX_USERNAME_LENGTH, so maya@acme.com is maya and maya.ruiz@acme.com is
+    mayaruiz. When nothing is left, the domain's first label, and failing that FALLBACK_USERNAME."""
+    local, _, host = email.strip().rpartition("@")
+    base = NOT_A_USERNAME_CHARACTER.sub("", local.lower())
+    if not base:
+        base = NOT_A_USERNAME_CHARACTER.sub("", host.split(".")[0].lower())
+    return (base or FALLBACK_USERNAME)[:MAX_USERNAME_LENGTH]
+
+
+def available_username(email):
+    """username_from_email, or with digits added when an account already has it in any case: maya, maya2 to maya9,
+    then maya and six random digits, always within MAX_USERNAME_LENGTH. None when every one tried is taken."""
+    base = username_from_email(email)
+    suffixes = [""] + [str(number) for number in range(2, 10)]
+    suffixes += [str(100000 + secrets.randbelow(900000)) for _ in range(5)]
+    for suffix in suffixes:
+        candidate = base[: MAX_USERNAME_LENGTH - len(suffix)] + suffix
+        if not User.objects.filter(username__iexact=candidate).exists():
+            return candidate
+    return None
+
+
+def _signed_in_by_identity(connection, issuer, subject, email):
+    with transaction.atomic():
+        team, current, reason = _locked(connection, issuer, subject)
+        if reason:
+            return Outcome(reason=reason)
+        identity = _live_identity(team.pk, issuer, subject)
+        if identity is None:
+            return Outcome(reason=TRY_AGAIN)
+        return _by_identity(team, current, identity, issuer, subject, email)
+
+
+def _by_identity(team, current, identity, issuer, subject, email):
+    """Case 1, with the locks held: the identity's account signed in, unless a manager removed it from the team. When
+    it never held a seat here and can join now, an account single sign-on made joins; one that existed before is asked
+    first (offer_join), so its person reads what joining does to the plan they pay for before anything changes.
+    """
+    user = identity.user
+    if not user.is_active:
+        return Outcome(reason=ACCOUNT_INACTIVE)
+    seat = TeamMember.objects.filter(team=team, user=user).first()
+    if _removed_by_team(seat):
+        return Outcome(reason=REMOVED_BY_TEAM)
+    _follow_provider(team, identity, email)
+    if seat is not None:
+        # sso_people.py: on the team already, or left it on their own, which signing in never undoes.
+        return Outcome(user=user)
+    notice = _join_refusal(team, current, user, issuer, subject, email)
+    if notice is None and not identity.made_account:
+        return Outcome(user=user, offer_join=True, email=email)
+    if notice is None:
+        reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
+        if reason == SEAT_LIMIT:
+            _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
+        notice = _other_team_reason(user) if reason == ALREADY_ON_TEAM else reason
+    return Outcome(user=user, notice=notice)
+
+
+def _new_account(connection, issuer, subject, email, request):
+    """Case 2 for an email no account uses: the account made, with its identity and its seat, in one transaction, or
+    nothing at all. The username is chosen and SignupForm checked (its MX lookup included) before any lock is taken.
+    """
+    if not connection.join_on_sign_in:
+        _log_join_refused(connection.team, None, JOINING_OFF, issuer, subject, email)
+        return Outcome(reason=JOINING_OFF)
+    username = available_username(email)
+    if username is None:
+        return Outcome(reason=TRY_AGAIN)
+    form = SignupForm(data=dict(username=username, email=email, password=secrets.token_urlsafe(48)))
+    if not form.is_valid():
+        return Outcome(reason=ASK_FOR_INVITE)
+    try:
+        with transaction.atomic():
+            team, current, reason = _locked(connection, issuer, subject)
+            if reason:
+                return Outcome(reason=reason)
+            identity = _live_identity(team.pk, issuer, subject)
+            if identity is not None:
+                # sso_people.py: another sign in of this subject made the account while this one waited.
+                return _by_identity(team, current, identity, issuer, subject, email)
+            owners = _accounts_using(email)
+            if owners:
+                return (
+                    Outcome(prove_user=owners[0], email=email)
+                    if len(owners) == 1
+                    else Outcome(reason=ASK_FOR_INVITE)
+                )
+            if sso_domains.verified_domain_of(team.pk, email) is None:
+                return Outcome(reason=ASK_FOR_INVITE)
+            refusal = _join_refusal(team, current, None, issuer, subject, email)
+            if refusal:
+                return Outcome(reason=refusal)
+            user = form.save(request=request)
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+            TeamIdentity.objects.create(
+                team=team,
+                issuer=issuer,
+                subject=subject,
+                user=user,
+                email=email,
+                made_account=True,
+                last_sign_in_date=datetime.datetime.now(),
+            )
+            reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
+            if reason:
+                # sso_people.py: an account with no seat on the team would have no use, so none is kept.
+                transaction.set_rollback(True)
+                return Outcome(reason=reason)
+            logging.user(user, "~FC~SBSingle sign-on made this account on team %s" % team.pk)
+            return Outcome(user=user)
+    except (IntegrityError, forms.ValidationError):
+        # sso_people.py: the username or the email was taken at the same moment, so nothing was made.
+        return Outcome(reason=TRY_AGAIN)
+
+
+def _locked(connection, issuer, subject):
+    """(team, connection, None) with the advisory lock on the team, the issuer and the subject taken, then the team row
+    locked, the team still one that may use single sign-on and its connection still naming this issuer; or
+    (None, None, not_available)."""
+    _lock_subject(connection.team_id, issuer, subject)
+    team = Team.objects.select_for_update().filter(pk=connection.team_id).first()
+    if team is None or not is_enterprise(team):
+        return None, None, NOT_AVAILABLE
+    current = TeamSSOConnection.objects.filter(pk=connection.pk, team_id=team.pk).first()
+    if current is None or issuer_of(current) != issuer:
+        return None, None, NOT_AVAILABLE
+    return team, current, None
+
+
+def _lock_subject(team_id, issuer, subject):
+    """An advisory lock held until the transaction ends, one for each team, issuer and subject, as
+    apps/api/social_auth.py takes one for each provider and subject."""
+    name = "team-sso:%s:%s:%s" % (team_id, issuer, subject)
+    key = int.from_bytes(hashlib.sha256(name.encode("utf-8")).digest()[:8], "big", signed=True)
+    with database.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [key])
+
+
+def _live_identity(team_id, issuer, subject):
+    return (
+        TeamIdentity.objects.select_related("user")
+        .filter(team_id=team_id, issuer=issuer, subject=subject, ended_date__isnull=True)
+        .first()
+    )
+
+
+def _accounts_using(email):
+    """At most two accounts whose email is this one in any case, enough to tell one from several."""
+    return list(User.objects.filter(email__iexact=email).order_by("pk")[:2])
+
+
+def _removed_by_team(seat):
+    return (
+        seat is not None
+        and seat.status == TeamMember.STATUS_REMOVED
+        and seat.departure == TeamMember.DEPARTURE_REMOVED
+    )
+
+
+def _join_refusal(team, current, user, issuer, subject, email):
+    """Why the person can't take a seat now, or None, with the team row locked: owns_team or already_on_team for an
+    account on another team, joining_off, or seat_limit for a full team. A refused join is logged (_log_join_refused)
+    for the last two."""
+    if user is not None:
+        seat = TeamMember.active_membership(user)
+        if seat is not None and seat.team_id != team.pk:
+            return _other_team_reason(user)
+    if not current.join_on_sign_in:
+        _log_join_refused(team, user, JOINING_OFF, issuer, subject, email)
+        return JOINING_OFF
+    if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() >= team.seat_limit:
+        _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
+        return SEAT_LIMIT
+    return None
+
+
+def _other_team_reason(user):
+    seat = TeamMember.active_membership(user)
+    if seat is not None and seat.role == TeamMember.ROLE_OWNER:
+        return OWNS_TEAM
+    return ALREADY_ON_TEAM
+
+
+def _log_join_refused(team, user, reason, issuer, subject, email):
+    """sso_join_refused in Activity, at most once every JOIN_REFUSED_EVERY for one person (their team, issuer and
+    subject), so a teammate who keeps trying fills no log. The person is the actor when they have an account.
+    """
+    person = hashlib.sha256(("%s\n%s" % (issuer, subject)).encode("utf-8")).hexdigest()
+    if not cache.add("sso:join-refused:%s:%s" % (team.pk, person), 1, JOIN_REFUSED_EVERY):
+        return
+    TeamActivity.log(team, user, SSO_JOIN_REFUSED, reason=reason, **_domain_details(email))
+
+
+def _domain_details(email):
+    """How Activity names the email of a sign in: its domain encoded and as a person reads it, never the address."""
+    host = (email or "").rpartition("@")[2]
+    domain = sso_domains.encoded_domain(host) if host else None
+    if domain is None:
+        return {"domain": None, "name": None}
+    return {"domain": domain, "name": sso_domains.display_name(domain)}
+
+
+def _follow_provider(team, identity, email):
+    """What follows the provider at each sign in: the identity's email and when it last signed in. The account's own
+    email follows only for an account single sign-on made, when the new address is on one of the team's verified
+    domains and no other account uses it; an account that existed before keeps the email its person chose."""
+    identity.last_sign_in_date = datetime.datetime.now()
+    fields = ["last_sign_in_date"]
+    if email and email != identity.email:
+        identity.email = email
+        fields.append("email")
+    identity.save(update_fields=fields)
+    user = identity.user
+    if (
+        not identity.made_account
+        or not email
+        or email.lower() == (user.email or "").strip().lower()
+        or sso_domains.verified_domain_of(team.pk, email) is None
+        or User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists()
+    ):
+        return
+    user.email = email
+    user.save(update_fields=["email"])

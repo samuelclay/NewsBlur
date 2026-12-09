@@ -71,6 +71,7 @@ urlpatterns = [
     url(r"^sso/provider/?$", sso_views.provider_choose, name="team-sso-provider"),
     url(r"^sso/oidc/?$", sso_views.oidc_save, name="team-sso-oidc"),
     url(r"^sso/remove/?$", sso_views.provider_remove, name="team-sso-remove"),
+    url(r"^sso/joining/?$", sso_views.joining_save, name="team-sso-joining"),
     url(r"^folders/?$", views.folders, name="team-folders"),
     url(r"^folders/create/?$", views.create_folder, name="team-folders-create"),
     url(r"^folders/rename/?$", views.rename_folder, name="team-folders-rename"),

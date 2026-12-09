@@ -213,6 +213,10 @@ class SSOOidcMixin(TeamClientMixin):
     member; Bayport Courier, another Enterprise team; and Tidewater, a team on Premium Team. The owner's browser is
     self.owner_browser, signed in."""
 
+    # apps/team/test_team_sso_oidc.py: the id block a test module gives its accounts, teams and connections; another
+    # module reusing this mixin (apps/team/test_team_sso_people.py) names its own.
+    test_ids = SSO_OIDC_TEST_IDS
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -223,7 +227,7 @@ class SSOOidcMixin(TeamClientMixin):
         # apps/team/test_team_sso_oidc.py: a sequence keeps its place through a test's rollback, so it goes back to
         # where it was for the tests that follow.
         with connection.cursor() as cursor:
-            for table, first_id in SSO_OIDC_TEST_IDS:
+            for table, first_id in self.test_ids:
                 cursor.execute("SELECT pg_get_serial_sequence(%s, 'id')", [table])
                 sequence = cursor.fetchone()[0]
                 cursor.execute("SELECT last_value, is_called FROM %s" % sequence)
@@ -873,13 +877,13 @@ class Test_TeamSSOSignInState(SSOOidcMixin, TestCase):
         )
         self.assertEqual(self.provider.fetched(ISSUER + "/token"), [])
 
-    def test_a_sign_in_for_any_purpose_but_a_test_is_refused(self):
-        self.assertEqual(self.page_reason(self.start(purpose="signin")), "unknown_purpose")
+    def test_a_sign_in_for_a_purpose_this_server_doesnt_know_is_refused(self):
+        self.assertEqual(self.page_reason(self.start(purpose="connect_account")), "unknown_purpose")
         state = social_auth.remember(
             "sso-state",
             {
                 "protocol": "oidc",
-                "purpose": "signin",
+                "purpose": "connect_account",
                 "connection_id": self.connection.pk,
                 "public_id": self.connection.public_id,
             },

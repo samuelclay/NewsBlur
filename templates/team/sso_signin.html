@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_signin.html: why a sign in through a team's provider signed nobody in, or, once someone
+is signed in, why they weren't joined to the team (apps/team/sso_signin.py). Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Sign in with single sign-on" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-signin" data-reason="{{ reason|default:'' }}">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% if signed_in %}{% trans "You're signed in" %}{% else %}{% trans "Sign in with single sign-on" %}{% endif %}</h1>
+        <p class="NB-static-card-tagline" role="status">{{ message }}</p>
+        {% if continue_url %}<a class="NB-static-card-submit NB-sso-continue" href="{{ continue_url }}">{% trans "Continue" %}</a>{% endif %}
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}

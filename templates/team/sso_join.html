@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_join.html: the join step after someone proved an account is theirs at a sign in
+through a team's provider (apps/team/sso_signin.py), in the join screen's own words
+(media/js/newsblur/reader/reader_team_join.js): what the team can see, what stays theirs, and what happens to the plan
+they pay for. Nobody joins until they press Join. Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-join" data-reason="">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% blocktrans %}Join {{ team }}{% endblocktrans %}</h1>
+        <p class="NB-static-card-tagline" role="status">{% blocktrans %}You're signed in as {{ username }}.{% endblocktrans %}</p>
+        <h2>{% trans "What joining means" %}</h2>
+        <p><strong>{% trans "Premium Pro" %}</strong> {% trans "Your seat comes with Premium Pro. The team shares one Premium Pro allowance: 10,000 sites and 10 hours of Listen a week between you." %}</p>
+        <p><strong>{% trans "Team folders" %}</strong> {% trans "The team's folders appear at the top of your feed list, above your own." %}</p>
+        <p><strong>{% trans "Shared reading" %}</strong> {% trans "Reading in team folders is shared. A story anyone reads there is read for everyone, and teammates can see who read it. A site that is in a team folder is shared wherever it sits in your feed list." %}</p>
+        <h2>{% trans "What stays yours" %}</h2>
+        <p><strong>{% trans "Your own sites" %}</strong> {% trans "Your own sites, folders, training, saved stories and reading stay private. Nobody on the team sees them, and nothing is copied into or out of your account." %}</p>
+        <p><strong>{% trans "Leaving" %}</strong> {% trans "You can leave whenever you like, and your account goes back to its own plan right away." %}</p>
+        {% if own_plan_message %}
+        <h2>{% trans "The plan you pay for" %}</h2>
+        <p class="NB-sso-join-own-plan">{{ own_plan_message }}</p>
+        {% endif %}
+        <form method="post" action="{% url 'sso-join' %}">
+            {% csrf_token %}
+            <input type="hidden" name="join" value="{{ join }}" />
+            <button type="submit" class="NB-static-card-submit">{% blocktrans %}Join {{ team }}{% endblocktrans %}</button>
+        </form>
+        <a class="NB-static-card-altlink" href="{{ continue_url }}">{% trans "Not now" %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}

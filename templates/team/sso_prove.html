@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_prove.html: a sign in through a team's provider whose email an account already uses
+(apps/team/sso_signin.py). Nothing is linked until the account's own password proves it is this person's. The email
+shown is the one the provider gave for the person signing in. Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Is this your NewsBlur account?" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-prove" data-reason="{{ reason|default:'' }}">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% trans "Is this your NewsBlur account?" %}</h1>
+        <p class="NB-static-card-tagline">{% blocktrans %}An account named {{ username }} already uses {{ email }}. Prove it's yours to use it with {{ team }}'s single sign-on.{% endblocktrans %}</p>
+        {% if has_password %}
+        {% if reason == 'wrong_password' %}<p class="NB-sso-prove-error" role="alert">{% blocktrans %}That isn't the password for {{ username }}. Try again.{% endblocktrans %}</p>{% endif %}
+        <form method="post" action="{% url 'sso-link' %}">
+            {% csrf_token %}
+            <input type="hidden" name="link" value="{{ link }}" />
+            <input type="hidden" name="username" value="{{ username }}" autocomplete="username" />
+            <div class="NB-static-card-field">
+                <label for="sso-password">{% trans "NewsBlur password" %}</label>
+                <input id="sso-password" name="password" type="password" autocomplete="current-password" required autofocus />
+            </div>
+            <button type="submit" class="NB-static-card-submit">{% trans "Use my password" %}</button>
+        </form>
+        {% else %}
+        <p role="status">{% blocktrans %}{{ username }} has no password yet. Set one with Forgot password, then sign in with single sign-on again.{% endblocktrans %}</p>
+        {% endif %}
+        <a class="NB-static-card-altlink" href="{% url 'profile-forgot-password' %}">{% trans "Forgot password?" %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}

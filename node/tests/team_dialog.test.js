@@ -272,6 +272,36 @@ test('a team\'s single sign-on provider\'s entries each read as a sentence namin
     }
 });
 
+test('people signing in through the team\'s provider read as who joined, linked or couldn\'t join, naming someone with no account by their email\'s domain alone', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, more, actor) => {
+        // apps/team/sso_people.py _domain_details: an email is named by its domain alone.
+        const details = Object.assign({ domain: 'xn--bcher-kva.de', name: 'bücher.de' }, more);
+        const sentence = rules.activity_message({ action: action, actor: actor === undefined ? 'maya' : actor, details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        // apps/team/models.py Team.add_seat logs member_joined with how the person came.
+        [text('member_joined', { role: 'member', via: 'sso' }), 'maya joined with single sign-on'],
+        [text('member_joined', { role: 'member', via: 'link' }), 'maya joined with the join link'],
+        [text('member_joined', { role: 'member', via: 'email' }), 'maya joined from an email invite'],
+        [text('sso_linked'), 'maya linked their account to single sign-on'],
+        [text('sso_join_refused', { reason: 'seat_limit' }), 'maya couldn\'t join because the team is full'],
+        [text('sso_join_refused', { reason: 'seat_limit' }, null), 'Someone from bücher.de couldn\'t join because the team is full'],
+        [text('sso_join_refused', { reason: 'seat_limit', domain: null, name: null }, null), 'Someone couldn\'t join because the team is full'],
+        [text('sso_join_refused', { reason: 'joining_off' }),
+            'maya signed in with single sign-on but didn\'t join, since joining at first sign in is off'],
+        [text('sso_join_refused', { reason: 'joining_off' }, null),
+            'Someone from bücher.de signed in with single sign-on but didn\'t join, since joining at first sign in is off'],
+        [text('sso_join_refused', { reason: 'joining_off', name: null }, null),
+            'Someone signed in with single sign-on but didn\'t join, since joining at first sign in is off'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
+    }
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

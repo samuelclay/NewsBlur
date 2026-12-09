@@ -1,38 +1,67 @@
-"""Signing in through a team's identity provider, at /sso/ (apps/team/sso_urls.py). So far the one purpose is test: the
-team's owner, signed in, opens /sso/start/<public_id>?purpose=test from the Security tab in a new window, signs in at
-their provider, and sees what NewsBlur received. A test signs nobody in, makes no account, links nothing and gives no
-seat: it only records its outcome on the connection (apps/team/sso_connection.py record_test).
+"""Signing in through a team's identity provider, at /sso/ (apps/team/sso_urls.py), for one of two purposes:
+- test: the team's owner, signed in, opens /sso/start/<public_id>?purpose=test from the Security tab in a new window,
+  signs in at their provider, and sees what NewsBlur received. A test signs nobody in, makes no account, links nothing
+  and gives no seat: it only records its outcome on the connection (apps/team/sso_connection.py record_test).
+- signin: anyone, signed in or not, opens /sso/start/<public_id>?purpose=signin&next=<path>. Once the provider's answer
+  passes every check, apps/team/sso_people.py resolve says who the person is, and this module acts on it: it signs the
+  account in (apps/profile/session_index.py sign_in, as "sso" with the team's id) and goes on to next, or asks the
+  person to prove an account that uses their email is theirs with its password (link_account), or asks them to join
+  (join_team), or shows why not. next is kept only when it is a path on this site.
 
 The flow is OpenID Connect's authorization code flow with PKCE (apps/team/sso_oidc.py), carried as
 apps/profile/web_social_auth.py carries Apple and Google: start keeps the state (with the nonce, the PKCE verifier and
 the challenge of a verifier kept in the browser's session) for ten minutes, one use, through apps/api/social_auth.py
 remember and consume; the provider's callback takes the state once and answers 303 to finish, a same site GET that
-has the session; finish checks the browser's verifier and that the same owner is still signed in before the code is
-exchanged and the id token checked. Every step is rate limited as social_auth is, and every refusal shows its
-sentence with its reason word."""
+has the session; finish checks the browser's verifier, and for a test that the same owner is still signed in, before
+the code is exchanged and the id token checked. A pending link to prove lives ten minutes too, in the browser that
+made it, and is taken once. Every step is rate limited as social_auth is, and every refusal shows its sentence with
+its reason word."""
 
 import hashlib
 import secrets
+import time
 from urllib.parse import urlencode
 
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.api import social_auth
-from apps.team import channel_secrets, sso_connection, sso_oidc
+from apps.profile.session_index import sign_in
+from apps.team import channel_secrets, sso_connection, sso_oidc, sso_people
+from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
-from apps.team.sso_policy import ENTERPRISE_ONLY, enterprise_refusal
+from apps.team.sso_policy import ENTERPRISE_ONLY, enterprise_refusal, is_enterprise
 from apps.team.views import FAILURE_MESSAGES
 from utils import log as logging
 
 PURPOSE_TEST = "test"
+PURPOSE_SIGNIN = "signin"
+PURPOSES = (PURPOSE_TEST, PURPOSE_SIGNIN)
+SIGN_IN_METHOD = "sso"
 VERIFIER_SESSION_KEY = "sso_verifier"
+# sso_signin.py: the purpose of the sign in this browser started last, which chooses only the words a refusal is shown
+# in when its own record is gone, never what is allowed.
+PURPOSE_SESSION_KEY = "sso_purpose"
+LINK_VERIFIER_SESSION_KEY = "sso_link_verifier"
 STATE_KIND = "sso-state"
 RETURN_KIND = "sso-return"
+LINK_KIND = "sso-link"
+JOIN_KIND = "sso-join"
+MAX_NEXT_LENGTH = 2048
+# sso_signin.py: wrong passwords on a pending link end it after WRONG_PER_LINK, and one account takes at most
+# WRONG_PER_ACCOUNT through single sign-on in WRONG_ACCOUNT_WINDOW seconds, besides social_auth's limit per address.
+WRONG_PER_LINK = 5
+WRONG_PER_ACCOUNT = 10
+WRONG_ACCOUNT_WINDOW = 60 * 60
+WRONG_PASSWORD = "wrong_password"
 
 # sso_signin.py: what someone sees when a step of the sign in refuses, besides not_found and not_allowed
 # (apps/team/views.py FAILURE_MESSAGES), enterprise_only (apps/team/sso_policy.py) and the test's outcomes
@@ -67,39 +96,93 @@ REFUSAL_STATUS = {
     "not_allowed": 403,
     ENTERPRISE_ONLY: 403,
     "account_changed": 403,
+    "too_many_tries": 429,
+    sso_people.REMOVED_BY_TEAM: 403,
+    sso_people.ACCOUNT_INACTIVE: 403,
+}
+
+# sso_signin.py: what a teammate signing in sees when a step refuses, or once signed in, why they weren't joined.
+# %(team)s is the team's name, %(owner)s its owner's username and %(other_team)s the team the person is already on.
+SIGN_IN_MESSAGES = {
+    "rate_limited": PAGE_MESSAGES["rate_limited"],
+    "connection_not_found": PAGE_MESSAGES["connection_not_found"],
+    "unknown_purpose": PAGE_MESSAGES["unknown_purpose"],
+    "not_available": gettext_lazy("This team's single sign-on isn't available right now. Try again later."),
+    "no_state": gettext_lazy(
+        "Your provider sent you back without this sign in's details. Try signing in again."
+    ),
+    "sign_in_expired": gettext_lazy("This sign in expired or was already used. Try signing in again."),
+    "other_browser": gettext_lazy(
+        "This sign in was started in another browser, or it expired. Try signing in again."
+    ),
+    "account_changed": gettext_lazy("You're signed in to a different account now. Try signing in again."),
+    "provider_changed": gettext_lazy(
+        "Your team's single sign-on settings changed during this sign in. Try signing in again."
+    ),
+    "provider_refused": gettext_lazy("Your provider didn't sign you in."),
+    "check_failed": gettext_lazy(
+        "Your provider's answer couldn't be checked, so you weren't signed in. Try again, or ask your team's "
+        "owner to check its single sign-on settings."
+    ),
+    sso_people.NO_SUBJECT: gettext_lazy("Your provider didn't say who you are, so you weren't signed in."),
+    "link_expired": gettext_lazy("This step expired or was already used. Sign in with single sign-on again."),
+    "too_many_tries": gettext_lazy(
+        "That was too many wrong passwords. Wait a while, then sign in with single sign-on again."
+    ),
+    sso_people.TRY_AGAIN: gettext_lazy("Something changed while you were signing in. Try signing in again."),
+    sso_people.ACCOUNT_INACTIVE: gettext_lazy(
+        "This NewsBlur account is turned off. Write to NewsBlur support."
+    ),
+    sso_people.REMOVED_BY_TEAM: gettext_lazy(
+        "You were removed from %(team)s. Ask its owner to invite you again."
+    ),
+    sso_people.SEAT_LIMIT: gettext_lazy("%(team)s's team is full. Ask %(owner)s, its owner, to make room."),
+    sso_people.JOINING_OFF: gettext_lazy(
+        "%(team)s doesn't add people when they sign in. Ask %(owner)s, its owner, for an invite."
+    ),
+    sso_people.ASK_FOR_INVITE: gettext_lazy(
+        "To use %(team)s's single sign-on, ask %(owner)s, its owner, for an invite."
+    ),
+    sso_people.ALREADY_ON_TEAM: gettext_lazy("You're on %(other_team)s's team. Leave it to join %(team)s."),
+    sso_people.OWNS_TEAM: gettext_lazy("You own %(other_team)s's team, so you can't join another."),
 }
 
 
 @never_cache
 @require_GET
 def start(request, public_id):
-    """sso_signin.py: /sso/start/<public_id>?purpose=test, for the signed in owner of that team: keep the state and
-    send the browser to the provider."""
+    """sso_signin.py: /sso/start/<public_id>?purpose=test, for the signed in owner of that team, or
+    ?purpose=signin&next=<path>, for anyone: keep the state and send the browser to the provider."""
+    purpose = request.GET.get("purpose")
     if social_auth.rate_limited(request):
-        return _refusal(request, "rate_limited")
-    if request.GET.get("purpose") != PURPOSE_TEST:
+        return _refusal(request, "rate_limited", purpose=purpose)
+    if purpose not in PURPOSES:
         return _refusal(request, "unknown_purpose")
-    if not social_auth.has_account_session(request):
-        return _refusal(request, "signed_out")
+    if purpose == PURPOSE_TEST and not social_auth.has_account_session(request):
+        return _refusal(request, "signed_out", purpose=purpose)
     connection = TeamSSOConnection.objects.select_related("team").filter(public_id=public_id).first()
     if connection is None:
-        return _refusal(request, "connection_not_found")
-    reason = _owner_refusal(request, connection)
-    if reason:
-        return _refusal(request, reason, connection=connection)
-    if not _ready(connection):
-        return _refusal(request, "not_set_up")
-    if channel_secrets.open_sealed(connection.oidc_client_secret) is None:
-        return _refusal(request, "secrets_unavailable")
+        return _refusal(request, "connection_not_found", purpose=purpose)
+    if purpose == PURPOSE_TEST:
+        reason = _owner_refusal(request, connection)
+        if reason:
+            return _refusal(request, reason, connection=connection, purpose=purpose)
+        if not _ready(connection):
+            return _refusal(request, "not_set_up", purpose=purpose)
+        if channel_secrets.open_sealed(connection.oidc_client_secret) is None:
+            return _refusal(request, "secrets_unavailable", purpose=purpose)
+    elif not _available(connection):
+        return _refusal(request, "not_available", purpose=purpose)
     verifier = secrets.token_urlsafe(32)
     request.session[VERIFIER_SESSION_KEY] = verifier
+    request.session[PURPOSE_SESSION_KEY] = purpose
     code_verifier, code_challenge = sso_oidc.pkce_pair()
     nonce = secrets.token_urlsafe(32)
     state = social_auth.remember(
         STATE_KIND,
         {
             "protocol": TeamSSOConnection.PROTOCOL_OIDC,
-            "purpose": PURPOSE_TEST,
+            "purpose": purpose,
             "connection_id": connection.pk,
             "public_id": connection.public_id,
             "team_id": connection.team_id,
@@ -107,6 +190,7 @@ def start(request, public_id):
             "client_id": connection.oidc_client_id,
             "user_id": request.user.pk,
             "session_key": request.session.session_key,
+            "next": _safe_next(request, request.GET.get("next")),
             "nonce": nonce,
             "code_verifier": code_verifier,
             "challenge": _challenge_of(verifier),
@@ -138,7 +222,7 @@ def oidc_callback(request):
     context = social_auth.consume(STATE_KIND, token)
     if not context or context.get("protocol") != TeamSSOConnection.PROTOCOL_OIDC:
         return _refusal(request, "sign_in_expired")
-    if context.get("purpose") != PURPOSE_TEST:
+    if context.get("purpose") not in PURPOSES:
         return _refusal(request, "unknown_purpose")
     result = social_auth.remember(
         RETURN_KIND,
@@ -158,7 +242,8 @@ def oidc_callback(request):
 @require_GET
 def finish(request):
     """sso_signin.py: /sso/finish, in the browser that started the sign in: for a test, the outcome as a page, kept on
-    the connection. Nobody is signed in and the session's account never changes."""
+    the connection, and nobody is signed in or the session's account changed; for a sign in, what
+    apps/team/sso_people.py resolve said, acted on (_finish_sign_in)."""
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited")
     context = social_auth.consume(RETURN_KIND, request.GET.get("result", ""))
@@ -170,26 +255,28 @@ def finish(request):
     ):
         return _refusal(request, "other_browser")
     request.session.pop(VERIFIER_SESSION_KEY, None)
+    if context.get("purpose") == PURPOSE_SIGNIN:
+        return _finish_sign_in(request, context)
     if context.get("purpose") != PURPOSE_TEST:
         return _refusal(request, "unknown_purpose")
     if not social_auth.matches_account_session(request, context):
-        return _refusal(request, "account_changed")
+        return _refusal(request, "account_changed", purpose=PURPOSE_TEST)
     connection = (
         TeamSSOConnection.objects.select_related("team")
         .filter(pk=context["connection_id"], public_id=context["public_id"])
         .first()
     )
     if connection is None:
-        return _refusal(request, "connection_not_found")
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_TEST)
     reason = _owner_refusal(request, connection)
     if reason:
-        return _refusal(request, reason, connection=connection)
+        return _refusal(request, reason, connection=connection, purpose=PURPOSE_TEST)
     if (
         not _ready(connection)
         or connection.oidc_issuer != context["issuer"]
         or connection.oidc_client_id != context["client_id"]
     ):
-        return _refusal(request, "provider_changed")
+        return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
     person, reason = _signed_in_person(connection, context)
     sso_connection.record_test(
         connection.pk,
@@ -212,6 +299,274 @@ def finish(request):
         email=person["email"],
         name=person["name"],
     )
+
+
+def _finish_sign_in(request, context):
+    """A sign in whose provider answered in this browser: once the answer passes every check, who the person is
+    (apps/team/sso_people.py resolve), acted on (_act_on). The connection must still be its team's, on a team that
+    may use single sign-on, with the provider the sign in started with."""
+    connection = (
+        TeamSSOConnection.objects.select_related("team", "team__owner")
+        .filter(pk=context["connection_id"], public_id=context["public_id"])
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+    if not is_enterprise(connection.team) or not _ready(connection):
+        return _refusal(request, "not_available", purpose=PURPOSE_SIGNIN)
+    if connection.oidc_issuer != context["issuer"] or connection.oidc_client_id != context["client_id"]:
+        return _refusal(request, "provider_changed", purpose=PURPOSE_SIGNIN)
+    person, reason = _signed_in_person(connection, context)
+    if reason:
+        logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, reason))
+        return _refusal(request, reason, purpose=PURPOSE_SIGNIN)
+    outcome = sso_people.resolve(connection, person, request)
+    logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
+    issuer = sso_people.issuer_of(connection)
+    return _act_on(request, connection, outcome, issuer, person["subject"], context.get("next"))
+
+
+@never_cache
+@require_POST
+def link_account(request):
+    """sso_signin.py: /sso/link, the password that proves the account a pending link names is this person's. The
+    pending link is the one this browser was given (its verifier is in this session), at most ten minutes old, for the
+    account it was made for and no other, and taken once, when the password is right. A wrong password links nothing
+    and shows the page again; WRONG_PER_LINK of them end the pending link."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    token = request.POST.get("link", "")
+    pending = _pending_link(request, token)
+    if pending is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    user = User.objects.filter(pk=pending["user_id"]).first()
+    if user is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if _too_many_wrong(token, user.pk):
+        cache.delete(_link_key(token))
+        return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
+    password = request.POST.get("password", "")
+    proven = authenticate(username=user.username, password=password) if password else None
+    if proven is None or proven.pk != user.pk:
+        _count_wrong(token, user.pk)
+        logging.user(request, "~FRSingle sign-on for team %s: wrong password" % pending["team_id"])
+        if _too_many_wrong(token, user.pk):
+            cache.delete(_link_key(token))
+            return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
+        return _prove_page(request, token, user, pending, reason=WRONG_PASSWORD)
+    if social_auth.consume(LINK_KIND, token) is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    request.session.pop(LINK_VERIFIER_SESSION_KEY, None)
+    connection = (
+        TeamSSOConnection.objects.select_related("team", "team__owner")
+        .filter(pk=pending["connection_id"], public_id=pending["public_id"])
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+    outcome = sso_people.link(connection, pending["issuer"], pending["subject"], pending["email"], user)
+    logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
+    return _act_on(request, connection, outcome, pending["issuer"], pending["subject"], pending["next"])
+
+
+@never_cache
+@require_POST
+def join_team(request):
+    """sso_signin.py: /sso/join, Join on the join step, for the account a sign in just signed in, in the same session.
+    The join step's record is taken once. Joined, the browser goes on to next; refused, the person, still signed in,
+    is told why."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    context = social_auth.consume(JOIN_KIND, request.POST.get("join", ""))
+    if not context:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if not social_auth.matches_account_session(request, context):
+        return _refusal(request, "account_changed", purpose=PURPOSE_SIGNIN)
+    connection = (
+        TeamSSOConnection.objects.select_related("team", "team__owner")
+        .filter(pk=context["connection_id"], public_id=context["public_id"])
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+    reason = sso_people.join(
+        connection, request.user, context["issuer"], context["subject"], context["email"]
+    )
+    logging.user(request, "~FCSingle sign-on join for team %s: %s" % (connection.team_id, reason or "joined"))
+    if reason:
+        return _notice_page(request, connection.team, request.user, reason, context["next"])
+    return HttpResponseRedirect(context["next"])
+
+
+def _act_on(request, connection, outcome, issuer, subject, next_url):
+    """What a sign in comes to (apps/team/sso_people.py Outcome), as the browser sees it: a refusal page with nobody
+    signed in; the page that asks for the password of the account using the person's email; or the account signed
+    in, then the join step, why they weren't joined, or next."""
+    next_url = next_url or reverse("index")
+    if outcome.reason:
+        return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team)
+    if outcome.prove_user is not None:
+        verifier = secrets.token_urlsafe(32)
+        request.session[LINK_VERIFIER_SESSION_KEY] = verifier
+        pending = {
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "team_id": connection.team_id,
+            "team_name": connection.team.name,
+            "issuer": issuer,
+            "subject": subject,
+            "email": outcome.email,
+            "user_id": outcome.prove_user.pk,
+            "next": next_url,
+            "challenge": _challenge_of(verifier),
+            "made": time.time(),
+        }
+        token = social_auth.remember(LINK_KIND, pending)
+        return _prove_page(request, token, outcome.prove_user, pending)
+    sign_in(request, outcome.user, SIGN_IN_METHOD, team_id=connection.team_id)
+    if outcome.offer_join:
+        if not request.session.session_key:
+            request.session.save()
+        join = social_auth.remember(
+            JOIN_KIND,
+            {
+                "connection_id": connection.pk,
+                "public_id": connection.public_id,
+                "issuer": issuer,
+                "subject": subject,
+                "email": outcome.email,
+                "user_id": outcome.user.pk,
+                "session_key": request.session.session_key,
+                "next": next_url,
+            },
+        )
+        return _render(
+            request,
+            "team/sso_join.html",
+            team=connection.team.name,
+            username=outcome.user.username,
+            own_plan_message=own_plan_on_join(outcome.user)["message"],
+            join=join,
+            continue_url=next_url,
+        )
+    if outcome.notice:
+        return _notice_page(request, connection.team, outcome.user, outcome.notice, next_url)
+    return HttpResponseRedirect(next_url)
+
+
+def _prove_page(request, token, user, pending, reason=None):
+    return _render(
+        request,
+        "team/sso_prove.html",
+        status=400 if reason else 200,
+        reason=reason,
+        link=token,
+        username=user.username,
+        email=pending["email"],
+        team=pending["team_name"],
+        has_password=user.has_usable_password(),
+    )
+
+
+def _notice_page(request, team, user, reason, next_url):
+    """Someone signed in who wasn't joined to the team, told why, with Continue to next."""
+    return _render(
+        request,
+        "team/sso_signin.html",
+        signed_in=True,
+        reason=reason,
+        message=_sign_in_message(reason, team, user),
+        continue_url=next_url,
+    )
+
+
+def _pending_link(request, token):
+    """The pending link token names, when this browser was given it and it is at most ten minutes old, else None. It
+    is read here and taken only once the password is right (link_account)."""
+    if not token or len(token) > 128:
+        return None
+    pending = cache.get(_link_key(token))
+    verifier = request.session.get(LINK_VERIFIER_SESSION_KEY, "")
+    if not pending or not verifier:
+        return None
+    if not secrets.compare_digest(pending.get("challenge", ""), _challenge_of(verifier)):
+        return None
+    if time.time() - pending.get("made", 0) > social_auth.TTL:
+        return None
+    return pending
+
+
+def _link_key(token):
+    """Where apps/api/social_auth.py remember keeps a pending link."""
+    return "social:%s:%s" % (LINK_KIND, token)
+
+
+def _wrong_keys(token, user_id):
+    return (
+        ("social:sso-link-wrong:%s" % hashlib.sha256(token.encode("utf-8")).hexdigest(), social_auth.TTL),
+        ("social:sso-link-wrong-account:%s" % user_id, WRONG_ACCOUNT_WINDOW),
+    )
+
+
+def _count_wrong(token, user_id):
+    for key, window in _wrong_keys(token, user_id):
+        if cache.add(key, 1, window):
+            continue
+        try:
+            cache.incr(key)
+        except ValueError:
+            # sso_signin.py: the window ended between add and incr.
+            cache.add(key, 1, window)
+
+
+def _too_many_wrong(token, user_id):
+    (link_key, _), (account_key, _) = _wrong_keys(token, user_id)
+    return (cache.get(link_key) or 0) >= WRONG_PER_LINK or (cache.get(account_key) or 0) >= WRONG_PER_ACCOUNT
+
+
+def _safe_next(request, value):
+    """Where a sign in goes once it is done: next when it is a path on this site, else the reader."""
+    value = (value or "").strip()
+    if (
+        value.startswith("/")
+        and len(value) <= MAX_NEXT_LENGTH
+        and url_has_allowed_host_and_scheme(
+            value, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        )
+    ):
+        return value
+    return reverse("index")
+
+
+def _available(connection):
+    """Whether teammates can sign in through the connection now: a team that may use single sign-on, a provider
+    saved, and its client secret one this server can open."""
+    return (
+        is_enterprise(connection.team)
+        and _ready(connection)
+        and channel_secrets.open_sealed(connection.oidc_client_secret) is not None
+    )
+
+
+def _sign_in_message(reason, team=None, user=None):
+    """The sentence a teammate signing in reads for reason, with the team, its owner and the team user is on named."""
+    message = SIGN_IN_MESSAGES.get(reason)
+    if message is None and reason in sso_connection.TEST_MESSAGES:
+        message = SIGN_IN_MESSAGES["check_failed"]
+    if message is None:
+        message = (
+            PAGE_MESSAGES.get(reason)
+            or FAILURE_MESSAGES.get(reason)
+            or SIGN_IN_MESSAGES[sso_people.TRY_AGAIN]
+        )
+    other = TeamMember.active_membership(user) if user is not None and user.is_authenticated else None
+    owner = team.owner.username if team is not None and team.owner_id else ""
+    values = {
+        "team": team.name if team is not None else "",
+        "owner": owner or (team.name if team is not None else ""),
+        "other_team": other.team.name if other is not None else "",
+    }
+    return str(message) % values
 
 
 def _signed_in_person(connection, context):
@@ -267,7 +622,16 @@ def _challenge_of(verifier):
     return hashlib.sha256(verifier.encode("utf-8")).hexdigest()
 
 
-def _refusal(request, reason, connection=None):
+def _refusal(request, reason, connection=None, purpose=None, team=None):
+    """The page for a refused step, in the words of its purpose: a sign in's (sso_signin.html) or a test's
+    (sso_result.html). When the step's own record is gone, the purpose this browser started last chooses the words.
+    """
+    if purpose not in PURPOSES:
+        purpose = request.session.get(PURPOSE_SESSION_KEY)
+    status = REFUSAL_STATUS.get(reason, 400)
+    if purpose == PURPOSE_SIGNIN:
+        message = _sign_in_message(reason, team)
+        return _render(request, "team/sso_signin.html", status=status, reason=reason, message=message)
     if reason == ENTERPRISE_ONLY:
         message = enterprise_refusal(connection.team)["message"]
     elif reason in PAGE_MESSAGES:
@@ -276,10 +640,14 @@ def _refusal(request, reason, connection=None):
         message = sso_connection.TEST_MESSAGES[reason]
     else:
         message = FAILURE_MESSAGES[reason]
-    return _page(request, status=REFUSAL_STATUS.get(reason, 400), reason=reason, message=str(message))
+    return _page(request, status=status, reason=reason, message=str(message))
 
 
 def _page(request, status=200, **context):
-    response = render(request, "team/sso_result.html", context, status=status)
+    return _render(request, "team/sso_result.html", status=status, **context)
+
+
+def _render(request, template, status=200, **context):
+    response = render(request, template, context, status=status)
     response["Referrer-Policy"] = "no-referrer"
     return response

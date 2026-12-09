@@ -318,6 +318,9 @@ _.extend(NEWSBLUR.ReaderTeam, {
             case 'member_joined':
                 if (details.via == 'link') {
                     message = gettext('%(actor)s joined with the join link');
+                } else if (details.via == 'sso') {
+                    // reader_team.js: a first sign in through the team's provider (apps/team/sso_people.py).
+                    message = gettext('%(actor)s joined with single sign-on');
                 } else if (details.role == 'manager') {
                     message = gettext('%(actor)s joined from an email invite, as a manager');
                 } else {
@@ -886,6 +889,30 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = details.issuer_host ?
                     gettext('NewsBlur could check the single sign-on settings at %(host)s again') :
                     gettext('NewsBlur could check the single sign-on provider\'s settings again');
+                break;
+            // reader_team.js: people signing in through the team's provider (apps/team/sso_people.py). The person is
+            // the actor once they have an account; someone with none yet is named by their email's domain alone.
+            case 'sso_linked':
+                message = gettext('%(actor)s linked their account to single sign-on');
+                break;
+            case 'sso_join_refused':
+                var refused_name = details.name;
+                if (details.reason == 'joining_off') {
+                    if (entry.actor) {
+                        message = gettext('%(actor)s signed in with single sign-on but didn\'t join, since joining at first sign in is off');
+                    } else if (refused_name) {
+                        message = gettext('Someone from %(name)s signed in with single sign-on but didn\'t join, since joining at first sign in is off');
+                    } else {
+                        message = gettext('Someone signed in with single sign-on but didn\'t join, since joining at first sign in is off');
+                    }
+                } else if (entry.actor) {
+                    message = gettext('%(actor)s couldn\'t join because the team is full');
+                } else if (refused_name) {
+                    message = gettext('Someone from %(name)s couldn\'t join because the team is full');
+                } else {
+                    message = gettext('Someone couldn\'t join because the team is full');
+                }
+                values = entry.actor ? { actor: actor } : (refused_name ? { name: refused_name } : {});
                 break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');

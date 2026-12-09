@@ -52,13 +52,16 @@ const invite = { team_name: 'Harbor Dispatch', member_count: 5, inviter: 'maya',
 const preview = extra => ({ code: 1, invite: Object.assign({}, invite, extra) });
 
 // team_join.test.js: every reason apps/team/views.py invite_preview and accept_invite can refuse an invite with,
-// read from the server: TeamInvite.refusal_reason and TeamInvite.accept in apps/team/models.py.
+// read from the server: TeamInvite.refusal_reason and TeamInvite.accept in apps/team/models.py, and Team.add_seat,
+// the seat accept gives.
 function server_refusals() {
     const source = read('apps/team/models.py');
     const invite_class = source.slice(source.indexOf('class TeamInvite('), source.indexOf('class TeamActivity('));
-    const method = name => invite_class.slice(invite_class.indexOf('def ' + name + '('), invite_class.indexOf('\n    def ', invite_class.indexOf('def ' + name + '(') + 1));
+    const team_class = source.slice(source.indexOf('class Team('), source.indexOf('class TeamMember('));
+    const method_of = (code, name) => code.slice(code.indexOf('def ' + name + '('), code.indexOf('\n    def ', code.indexOf('def ' + name + '(') + 1));
+    const method = name => method_of(invite_class, name);
     const reasons = new Set();
-    for (const body of [method('refusal_reason'), method('accept')]) {
+    for (const body of [method('refusal_reason'), method('accept'), method_of(team_class, 'add_seat')]) {
         for (const match of body.matchAll(/return "(\w+)"/g)) reasons.add(match[1]);
     }
     // apps/team/views.py invite_preview and accept_invite answer an unknown token with invite_not_found.

@@ -107,6 +107,31 @@ def domains_listing(team, seat):
     }
 
 
+def encoded_domain(text):
+    """text as a domain is kept (lowercase, IDNA encoded), or None for one that isn't a domain a team could hold."""
+    return _encoded(text)
+
+
+def verified_domain_of(team_id, email):
+    """The team's domain an email address is on when that domain counts for single sign-on now
+    (apps/team/sso_people.py): verified, and if its record went missing, still inside LOSE_AFTER of failing_since,
+    though the daily check hasn't taken the verification away yet. A domain that lost its verification, one still
+    waiting for its record and another team's never count. None for those, and for no email or one that names no
+    domain. One query."""
+    local, at, host = (email or "").strip().rpartition("@")
+    if not at or not local:
+        return None
+    domain = _encoded(host)
+    if domain is None:
+        return None
+    row = TeamDomain.objects.filter(team_id=team_id, domain=domain, verified_date__isnull=False).first()
+    if row is None:
+        return None
+    if row.failing_since and datetime.datetime.now() - row.failing_since >= TeamDomain.LOSE_AFTER:
+        return None
+    return row
+
+
 def domain_state(row):
     """waiting: added, its record not found yet, or never verified; verified; failing: verified, its record missing
     since failing_since; lost: its record went missing for LOSE_AFTER, so it is no longer verified."""

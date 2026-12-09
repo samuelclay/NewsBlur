@@ -8,7 +8,8 @@ when they sign out (user_logged_out), and read only by end_sessions, so a reques
 nothing for it. Sessions made before this list existed are not in it.
 
 Every door that signs a person in does it through sign_in, naming how: `password`, `signup`, `apple`, `google`,
-`autologin` or `staff`. Django's login called any other way is listed as `other`.
+`autologin`, `staff`, or `sso` with the team's id (apps/team/sso_signin.py). Django's login called any other way is
+listed as `other`.
 """
 
 import time

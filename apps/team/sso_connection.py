@@ -14,12 +14,13 @@ import secrets
 from django.contrib.sites.models import Site
 from django.db import transaction
 from django.urls import reverse
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from apps.notifications.checkups import DATE_FORMAT
 from apps.team import channel_secrets, sso_oidc
 from apps.team.models import Team, TeamActivity, TeamMember, TeamSSOConnection
 from apps.team.notify_feedlist import person
+from apps.team.rates import dollars
 from apps.team.sso_policy import ENTERPRISE_ONLY, is_enterprise
 from utils import log as logging
 
@@ -104,14 +105,32 @@ def test_url(public_id):
 
 
 def provider_listing(team, seat):
-    """The provider group of the Security tab as the seat reads it (apps/team/sso_views.py _sso_response): provider is
-    None until the owner chooses a protocol. One query, and nothing is written."""
+    """The provider and joining groups of the Security tab as the seat reads them (apps/team/sso_views.py
+    _sso_response): provider is None until the owner chooses a protocol. One query for the connection, the team's rates
+    for the owner's joining amounts, and nothing is written."""
     connection = TeamSSOConnection.objects.filter(team_id=team.pk).select_related("tested_by").first()
     owner = seat.role == TeamMember.ROLE_OWNER
     return {
         "provider": _provider_answer(connection, owner) if connection else None,
         "client_secrets_available": channel_secrets.available(),
+        "joining": _joining_answer(team, connection, owner),
     }
+
+
+def set_joining(member, on):
+    """Turn joining at first sign in on or off for the team (TeamSSOConnection.join_on_sign_in). None, or a reason:
+    no_connection before a protocol is chosen, or the owner refusals (_locked_owner)."""
+    with transaction.atomic():
+        team, seat, reason = _locked_owner(member)
+        if reason:
+            return reason
+        connection = TeamSSOConnection.objects.filter(team=team).first()
+        if connection is None:
+            return "no_connection"
+        if connection.join_on_sign_in != on:
+            connection.join_on_sign_in = on
+            connection.save(update_fields=["join_on_sign_in"])
+    return None
 
 
 def choose_protocol(member, protocol):
@@ -403,6 +422,60 @@ def _provider_answer(connection, owner):
         "test": _test_answer(connection),
         "test_url": test_url(connection.public_id) if owner and _has_provider(connection) else None,
     }
+
+
+def _joining_answer(team, connection, owner):
+    """Joining at first sign in as the Security tab shows it: whether it is on (on by default, before there is a
+    connection too), the team's maximum size, and for the owner alone, who pays, what each teammate who reads adds this
+    month and the most a month can cost, read from the team's rates as the Billing tab reads them
+    (Team.rates_this_month, Team.most_a_month_cents), with the sentences that say so. A comp costs nothing."""
+    # sso_connection.py: apps/team/client_billing.py imports apps/team/tasks.py's chain, which imports this module.
+    from apps.team.client_billing import CURRENCY
+
+    answer = {
+        "join_on_sign_in": connection.join_on_sign_in if connection else True,
+        "seat_limit": team.seat_limit,
+        "comped": team.is_comped,
+        "currency": CURRENCY,
+        "teammate_cents": None,
+        "most_a_month_cents": None,
+        "message": None,
+        "confirm_message": None,
+    }
+    if not owner:
+        return answer
+    if team.is_comped:
+        answer.update(
+            teammate_cents=0,
+            most_a_month_cents=0,
+            message=gettext("The team's plan is free, so people who join when they sign in cost nothing."),
+            confirm_message=gettext("Let people join at first sign in?"),
+        )
+        return answer
+    teammate_cents = team.rates_this_month().teammate_cents
+    most_cents = team.most_a_month_cents()
+    values = {"teammate": dollars(teammate_cents), "most": dollars(most_cents), "count": team.seat_limit}
+    answer.update(
+        teammate_cents=teammate_cents,
+        most_a_month_cents=most_cents,
+        message=ngettext(
+            "Each one who reads a story in a month adds $%(teammate)s to that month, for the part of the month they "
+            "were on the team. Your team's maximum size is %(count)s, so a month costs at most $%(most)s.",
+            "Each one who reads a story in a month adds $%(teammate)s to that month, for the part of the month they "
+            "were on the team. Your team's maximum size is %(count)s, so a month costs at most $%(most)s.",
+            team.seat_limit,
+        )
+        % values,
+        confirm_message=ngettext(
+            "Let people join at first sign in? Each new teammate who reads adds $%(teammate)s a month. A month costs "
+            "at most $%(most)s at your maximum size of %(count)s.",
+            "Let people join at first sign in? Each new teammate who reads adds $%(teammate)s a month. A month costs "
+            "at most $%(most)s at your maximum size of %(count)s.",
+            team.seat_limit,
+        )
+        % values,
+    )
+    return answer
 
 
 def _test_answer(connection):
