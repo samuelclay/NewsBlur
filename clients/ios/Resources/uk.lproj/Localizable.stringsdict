@@ -42,6 +42,26 @@
 			<string>Використано кредитів: %2$@; перевищення ліміту вашого плану на %3$@ із %4$@</string>
 		</dict>
 	</dict>
+	<key>%2$@ folders are over %3$@ now:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_folders_are_over_now@</string>
+		<key>reorganize_folders_are_over_now</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Тепер %2$@ папок мають понад %3$@:</string>
+			<key>many</key>
+			<string>Кількість папок перевищує %3$@ (%2$@):</string>
+			<key>one</key>
+			<string>%2$@ папка тепер перевищує %3$@:</string>
+			<key>other</key>
+			<string>%2$@ папок тепер перевищують %3$@:</string>
+		</dict>
+	</dict>
 	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -60,6 +80,26 @@
 			<string>Використано %2$@ із %3$@ кредиту</string>
 			<key>other</key>
 			<string>Використано %2$@ із %3$@ кредитів</string>
+		</dict>
+	</dict>
+	<key>%2$@ → %3$@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_sites_2@</string>
+		<key>reorganize_sites_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ → %3$@ сайти</string>
+			<key>many</key>
+			<string>Сайти: %2$@ → %3$@</string>
+			<key>one</key>
+			<string>%2$@ → сайт %3$@</string>
+			<key>other</key>
+			<string>%2$@ → %3$@ сайтів</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -100,6 +140,26 @@
 			<string>%@ категорія на вибір</string>
 			<key>other</key>
 			<string>Доступно категорій на вибір: %@</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be made.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_changes_couldn_t_be_made@</string>
+		<key>reorganize_changes_couldn_t_be_made</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Не вдалося внести %@ зміни.</string>
+			<key>many</key>
+			<string>Не вдалося виконати %@ змін.</string>
+			<key>one</key>
+			<string>Не вдалося внести %@ зміну.</string>
+			<key>other</key>
+			<string>Не вдалося внести зміни: %@.</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -180,6 +240,86 @@
 			<string>%@ день</string>
 			<key>other</key>
 			<string>%@ днів</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites are muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_are_muted@</string>
+		<key>reorganize_dead_sites_are_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ непрацюючі сайти вимкнено</string>
+			<key>many</key>
+			<string>%@ неактивних сайтів буде вимкнено</string>
+			<key>one</key>
+			<string>Вимкнено %@ неактивний сайт</string>
+			<key>other</key>
+			<string>Вимкнено сайтів, які не оновлювалися: %@</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_muted@</string>
+		<key>reorganize_dead_sites_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Вимкнено %@ неактивні сайти</string>
+			<key>many</key>
+			<string>Вимкнено %@ неактивних сайтів</string>
+			<key>one</key>
+			<string>Вимкнено %@ неактивний сайт</string>
+			<key>other</key>
+			<string>Вимкнено %@ неактивних сайтів</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders are removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_are_removed@</string>
+		<key>reorganize_empty_folders_are_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Видалено %@ порожні папки</string>
+			<key>many</key>
+			<string>%@ порожніх папок буде видалено</string>
+			<key>one</key>
+			<string>Видалено %@ порожню папку</string>
+			<key>other</key>
+			<string>Видалено %@ порожніх папок</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_removed@</string>
+		<key>reorganize_empty_folders_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Видалено %@ порожні папки</string>
+			<key>many</key>
+			<string>Видалено порожніх папок: %@</string>
+			<key>one</key>
+			<string>Видалено %@ порожню папку</string>
+			<key>other</key>
+			<string>Видалено порожніх папок: %@</string>
 		</dict>
 	</dict>
 	<key>%@ feeds</key>
@@ -302,6 +442,26 @@
 			<string>Стрічок наразі: %@</string>
 		</dict>
 	</dict>
+	<key>%@ flagged</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_flagged@</string>
+		<key>reorganize_flagged</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Позначено %@</string>
+			<key>many</key>
+			<string>Позначено: %@</string>
+			<key>one</key>
+			<string>Позначено: %@</string>
+			<key>other</key>
+			<string>Позначено: %@</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -320,6 +480,186 @@
 			<string>%@ стаття у фокусі</string>
 			<key>other</key>
 			<string>%@ статті у фокусі</string>
+		</dict>
+	</dict>
+	<key>%@ folders added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_added@</string>
+		<key>reorganize_folders_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Додано %@ папки</string>
+			<key>many</key>
+			<string>Додано %@ папок</string>
+			<key>one</key>
+			<string>Додано %@ папку</string>
+			<key>other</key>
+			<string>Додано %@ папок</string>
+		</dict>
+	</dict>
+	<key>%@ folders are added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_added@</string>
+		<key>reorganize_folders_are_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Додано %@ папки</string>
+			<key>many</key>
+			<string>Додано %@ папок</string>
+			<key>one</key>
+			<string>Додано %@ папку</string>
+			<key>other</key>
+			<string>Додано %@ папок</string>
+		</dict>
+	</dict>
+	<key>%@ folders are merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_merged_into_others@</string>
+		<key>reorganize_folders_are_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ папки об’єднано з іншими</string>
+			<key>many</key>
+			<string>%@ папок об’єднано з іншими</string>
+			<key>one</key>
+			<string>%@ папку об’єднано з іншою</string>
+			<key>other</key>
+			<string>%@ папок об’єднано з іншими</string>
+		</dict>
+	</dict>
+	<key>%@ folders are renamed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_renamed@</string>
+		<key>reorganize_folders_are_renamed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Перейменовано папок: %@</string>
+			<key>many</key>
+			<string>%@ папок перейменовано</string>
+			<key>one</key>
+			<string>Перейменовано %@ папку</string>
+			<key>other</key>
+			<string>Перейменовано %@ папок</string>
+		</dict>
+	</dict>
+	<key>%@ folders get a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_get_a_new_icon@</string>
+		<key>reorganize_folders_get_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ папки отримають нову піктограму</string>
+			<key>many</key>
+			<string>У папок %@ з’явиться новий значок</string>
+			<key>one</key>
+			<string>%@ папці призначено нову піктограму</string>
+			<key>other</key>
+			<string>Для %@ папок установлено новий значок</string>
+		</dict>
+	</dict>
+	<key>%@ folders got a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_got_a_new_icon@</string>
+		<key>reorganize_folders_got_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>У папок %@ з’явився новий значок</string>
+			<key>many</key>
+			<string>%@ папок отримали нову піктограму</string>
+			<key>one</key>
+			<string>Для %@ папки змінено значок</string>
+			<key>other</key>
+			<string>%@ папок отримали нову піктограму</string>
+		</dict>
+	</dict>
+	<key>%@ folders merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_merged_into_others@</string>
+		<key>reorganize_folders_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Папки %@ об’єднано з іншими</string>
+			<key>many</key>
+			<string>%@ папок об’єднано з іншими</string>
+			<key>one</key>
+			<string>%@ папку об’єднано з іншою</string>
+			<key>other</key>
+			<string>%@ папок об’єднано з іншими</string>
+		</dict>
+	</dict>
+	<key>%@ folders move inside others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_move_inside_others@</string>
+		<key>reorganize_folders_move_inside_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ папок переміщено всередину інших</string>
+			<key>many</key>
+			<string>%@ папок переміщено всередину інших</string>
+			<key>one</key>
+			<string>Папку переміщено всередину іншої: %@</string>
+			<key>other</key>
+			<string>%@ папок переміщуються всередину інших</string>
+		</dict>
+	</dict>
+	<key>%@ folders renamed or moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_renamed_or_moved@</string>
+		<key>reorganize_folders_renamed_or_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Перейменовано або переміщено %@ папки</string>
+			<key>many</key>
+			<string>Перейменовано або переміщено папок: %@</string>
+			<key>one</key>
+			<string>Папку перейменовано або переміщено: %@</string>
+			<key>other</key>
+			<string>%@ папок перейменовано або переміщено</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -402,6 +742,26 @@
 			<string>Залишилося хвилин цього місяця: %@</string>
 		</dict>
 	</dict>
+	<key>%@ more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_more@</string>
+		<key>reorganize_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ще %@</string>
+			<key>many</key>
+			<string>Ще %@</string>
+			<key>one</key>
+			<string>Ще %@</string>
+			<key>other</key>
+			<string>Ще: %@</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -440,6 +800,46 @@
 			<string>%@ відкриття</string>
 			<key>other</key>
 			<string>%@ відкриттів</string>
+		</dict>
+	</dict>
+	<key>%@ other sites here are not part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_other_sites_here_are_not_part@</string>
+		<key>reorganize_other_sites_here_are_not_part</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Інші сайти тут, %@, не беруть участі в жодних змінах.</string>
+			<key>many</key>
+			<string>Інші сайти (%@) тут не беруть участі в жодній зміні.</string>
+			<key>one</key>
+			<string>Тут є ще %@ сайт, який не бере участі в змінах.</string>
+			<key>other</key>
+			<string>Інші %@ сайтів тут не стосуються жодних змін.</string>
+		</dict>
+	</dict>
+	<key>%@ per folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_per_folder@</string>
+		<key>reorganize_per_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ на папку</string>
+			<key>many</key>
+			<string>%@ на папку</string>
+			<key>one</key>
+			<string>%@ на папку</string>
+			<key>other</key>
+			<string>%@ на папку</string>
 		</dict>
 	</dict>
 	<key>%@ public comments</key>
@@ -482,6 +882,106 @@
 			<string>%@ пошукових запитів</string>
 		</dict>
 	</dict>
+	<key>%@ set to add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_add@</string>
+		<key>reorganize_set_to_add</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Додати %@</string>
+			<key>many</key>
+			<string>Позначено для додавання: %@</string>
+			<key>one</key>
+			<string>%@ призначено для додавання</string>
+			<key>other</key>
+			<string>%@ набір для додавання</string>
+		</dict>
+	</dict>
+	<key>%@ set to keep</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_keep@</string>
+		<key>reorganize_set_to_keep</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ набір для збереження</string>
+			<key>many</key>
+			<string>%@ позначено як залишені</string>
+			<key>one</key>
+			<string>%@ залишити</string>
+			<key>other</key>
+			<string>%@ позначено для збереження</string>
+		</dict>
+	</dict>
+	<key>%@ set to mute</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_mute@</string>
+		<key>reorganize_set_to_mute</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ вимкнено</string>
+			<key>many</key>
+			<string>%@ вимкнено</string>
+			<key>one</key>
+			<string>%@ сайт вимкнено</string>
+			<key>other</key>
+			<string>%@ набір для вимкнення</string>
+		</dict>
+	</dict>
+	<key>%@ set to skip</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_skip@</string>
+		<key>reorganize_set_to_skip</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ позначено, щоб пропустити</string>
+			<key>many</key>
+			<string>%@ позначено для пропуску</string>
+			<key>one</key>
+			<string>Позначено для пропуску: %@</string>
+			<key>other</key>
+			<string>%@ позначено для пропуску</string>
+		</dict>
+	</dict>
+	<key>%@ set to unsubscribe</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_unsubscribe@</string>
+		<key>reorganize_set_to_unsubscribe</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Позначено для скасування підписки: %@</string>
+			<key>many</key>
+			<string>%@ позначено для відписки</string>
+			<key>one</key>
+			<string>%@ набір позначено для скасування підписки</string>
+			<key>other</key>
+			<string>Позначено для скасування підписки: %@</string>
+		</dict>
+	</dict>
 	<key>%@ shares</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -500,6 +1000,146 @@
 			<string>%@ поширення</string>
 			<key>other</key>
 			<string>%@ поширень</string>
+		</dict>
+	</dict>
+	<key>%@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites@</string>
+		<key>reorganize_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ сайтів</string>
+			<key>many</key>
+			<string>%@ сайтів</string>
+			<key>one</key>
+			<string>%@ сайт</string>
+			<key>other</key>
+			<string>%@ сайтів</string>
+		</dict>
+	</dict>
+	<key>%@ sites added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_added_to_a_second_folder@</string>
+		<key>reorganize_sites_added_to_a_second_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ сайтів додано до другої папки</string>
+			<key>many</key>
+			<string>%@ сайтів додано до другої папки</string>
+			<key>one</key>
+			<string>%@ сайт додано до другої папки</string>
+			<key>other</key>
+			<string>%@ сайтів додано до другої папки</string>
+		</dict>
+	</dict>
+	<key>%@ sites are added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_are_added_to_a_second@</string>
+		<key>reorganize_sites_are_added_to_a_second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ сайти додано до другої папки</string>
+			<key>many</key>
+			<string>%@ сайтів буде додано до другої папки</string>
+			<key>one</key>
+			<string>%@ сайт додано до другої папки</string>
+			<key>other</key>
+			<string>%@ сайтів додано до другої папки</string>
+		</dict>
+	</dict>
+	<key>%@ sites here, none part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_here_none_part_of_any@</string>
+		<key>reorganize_sites_here_none_part_of_any</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Тут %@ сайтів, і жоден із них не входить до жодної зміни.</string>
+			<key>many</key>
+			<string>Тут є сайти %@, жоден із них не бере участі в жодній зміні.</string>
+			<key>one</key>
+			<string>Тут є сайт %@, який не стосується жодних змін.</string>
+			<key>other</key>
+			<string>Тут %@ сайтів, і жоден із них не входить до жодної зміни.</string>
+		</dict>
+	</dict>
+	<key>%@ sites move to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_move_to_another_folder@</string>
+		<key>reorganize_sites_move_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ сайтів переміщено до іншої папки</string>
+			<key>many</key>
+			<string>%@ сайтів переміститься до іншої папки</string>
+			<key>one</key>
+			<string>%@ сайт переміщується в іншу папку</string>
+			<key>other</key>
+			<string>%@ сайтів буде переміщено в іншу папку</string>
+		</dict>
+	</dict>
+	<key>%@ sites moved to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_moved_to_another_folder@</string>
+		<key>reorganize_sites_moved_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ сайтів переміщено до іншої папки</string>
+			<key>many</key>
+			<string>%@ сайтів переміщено до іншої папки</string>
+			<key>one</key>
+			<string>%@ сайт переміщено до іншої папки</string>
+			<key>other</key>
+			<string>%@ сайтів переміщено до іншої папки</string>
+		</dict>
+	</dict>
+	<key>%@ sites still have no decision and stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_still_have_no_decision_and@</string>
+		<key>reorganize_sites_still_have_no_decision_and</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Для %@ сайтів рішення ще не прийнято — вони залишаться без змін.</string>
+			<key>many</key>
+			<string>Щодо %@ сайтів рішення ще не прийнято, тому вони залишаться без змін.</string>
+			<key>one</key>
+			<string>%@ сайт залишається без рішення й лишається як є.</string>
+			<key>other</key>
+			<string>Щодо %@ сайтів ще не ухвалено рішення, тож вони залишаться без змін.</string>
 		</dict>
 	</dict>
 	<key>%@ sources</key>
@@ -522,6 +1162,26 @@
 			<string>%@ джерел</string>
 		</dict>
 	</dict>
+	<key>%@ still to decide. Anything left undecided stays as it is.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_still_to_decide_anything_left_undecided@</string>
+		<key>reorganize_still_to_decide_anything_left_undecided</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ще потрібно вирішити щодо %@. Усе, щодо чого рішення не буде прийнято, залишиться без змін.</string>
+			<key>many</key>
+			<string>Ще потрібно вирішити: %@. Усе, щодо чого не буде ухвалено рішення, залишиться без змін.</string>
+			<key>one</key>
+			<string>Ще потрібно вирішити: %@. Усе, щодо чого рішення не буде ухвалено, залишиться без змін.</string>
+			<key>other</key>
+			<string>Ще потрібно вирішити щодо %@. Усе, щодо чого рішення не буде прийнято, залишиться без змін.</string>
+		</dict>
+	</dict>
 	<key>%@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -540,6 +1200,26 @@
 			<string>%@ стаття</string>
 			<key>other</key>
 			<string>%@ статей</string>
+		</dict>
+	</dict>
+	<key>%@ stories a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stories_a_month@</string>
+		<key>reorganize_stories_a_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ статей на місяць</string>
+			<key>many</key>
+			<string>%@ статей на місяць</string>
+			<key>one</key>
+			<string>%@ статтю на місяць</string>
+			<key>other</key>
+			<string>%@ статей на місяць</string>
 		</dict>
 	</dict>
 	<key>%@ stories left</key>
@@ -620,6 +1300,126 @@
 			<string>%@ підписник</string>
 			<key>other</key>
 			<string>%@ підписників</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are gone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ запропонованих сайтів не додано, бо їхніх папок більше немає.</string>
+			<key>many</key>
+			<string>Запропоновані сайти (%@) не додано, бо їхніх папок більше немає.</string>
+			<key>one</key>
+			<string>Рекомендований сайт не додано: папки для нього більше немає (%@).</string>
+			<key>other</key>
+			<string>%@ рекомендованих сайтів не додано, оскільки їхніх папок більше немає.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are locked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_2@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Рекомендовані сайти: %@ — не додано, оскільки їхні папки заблоковано.</string>
+			<key>many</key>
+			<string>%@ запропонованих сайтів не додано, бо їхні папки заблоковані.</string>
+			<key>one</key>
+			<string>Рекомендований сайт %@ не додано, оскільки його папку заблоковано.</string>
+			<key>other</key>
+			<string>Сайти (%@) не додано, оскільки їхні папки заблоковано.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because they can no longer be subscribed to.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_3@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ рекомендованих сайтів не додано, оскільки на них уже не можна підписатися.</string>
+			<key>many</key>
+			<string>%@ запропонованих сайтів не додано, бо на них більше не можна підписатися.</string>
+			<key>one</key>
+			<string>Рекомендований сайт %@ не додано, оскільки на нього вже не можна підписатися.</string>
+			<key>other</key>
+			<string>Пропоновані сайти (%@) не додано, оскільки на них більше не можна підписатися.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because you already follow them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_4@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ рекомендованих сайтів не додано, оскільки ви вже за ними стежите.</string>
+			<key>many</key>
+			<string>%@ запропонованих сайтів не додано, бо ви вже стежите за ними.</string>
+			<key>one</key>
+			<string>%@ рекомендований сайт не додано, бо ви вже стежите за ним.</string>
+			<key>other</key>
+			<string>%@ запропонованих сайтів не додано, бо ви вже на них підписані.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because your plan has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_5@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Запропоновані сайти %@ не додано, бо ваш план не дозволяє підписатися на більше сайтів.</string>
+			<key>many</key>
+			<string>%@ запропонованих сайтів не додано, оскільки ваш план не дозволяє додати більше сайтів.</string>
+			<key>one</key>
+			<string>%@ рекомендований сайт не додано, бо у вашому плані немає місця для нових сайтів.</string>
+			<key>other</key>
+			<string>Сайти (%@) не додано, оскільки у вашому плані немає місця для інших сайтів.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites will be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_will_be_left_out@</string>
+		<key>reorganize_suggested_sites_will_be_left_out</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ запропонованих сайтів буде пропущено.</string>
+			<key>many</key>
+			<string>%@ запропонованих сайтів буде виключено.</string>
+			<key>one</key>
+			<string>%@ запропонований сайт буде виключено.</string>
+			<key>other</key>
+			<string>%@ запропонованих сайтів буде виключено.</string>
 		</dict>
 	</dict>
 	<key>%@ unread stories</key>
@@ -722,6 +1522,26 @@
 			<string>Додати %1$@ стрічок до папки «%2$@»</string>
 		</dict>
 	</dict>
+	<key>Add these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_add_these_sites@</string>
+		<key>reorganize_add_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Додати ці %@ сайти</string>
+			<key>many</key>
+			<string>Додати ці сайти: %@</string>
+			<key>one</key>
+			<string>Додати цей сайт %@</string>
+			<key>other</key>
+			<string>Додати ці %@ сайти</string>
+		</dict>
+	</dict>
 	<key>Added %1$@ feeds to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -802,6 +1622,66 @@
 			<string>Класифікатор зображень на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
 		</dict>
 	</dict>
+	<key>Apply %@ changes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes_2@</string>
+		<key>reorganize_apply_changes_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Застосувати зміни: %@</string>
+			<key>many</key>
+			<string>Застосувати зміни: %@</string>
+			<key>one</key>
+			<string>Застосувати %@ зміну</string>
+			<key>other</key>
+			<string>Застосувати %@ змін</string>
+		</dict>
+	</dict>
+	<key>Apply %@ changes?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes@</string>
+		<key>reorganize_apply_changes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Застосувати %@ змін?</string>
+			<key>many</key>
+			<string>Застосувати %@ змін?</string>
+			<key>one</key>
+			<string>Застосувати зміну: %@?</string>
+			<key>other</key>
+			<string>Застосувати %@ змін?</string>
+		</dict>
+	</dict>
+	<key>Arriving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_arriving@</string>
+		<key>reorganize_arriving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Переміщуються: %@</string>
+			<key>many</key>
+			<string>Надходить %@</string>
+			<key>one</key>
+			<string>Надходить %@</string>
+			<key>other</key>
+			<string>Надходить %@</string>
+		</dict>
+	</dict>
 	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -860,6 +1740,26 @@
 			<string>Видалити %@ сайт?</string>
 			<key>other</key>
 			<string>Видалити %@ сайтів?</string>
+		</dict>
+	</dict>
+	<key>Failing to fetch %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_failing_to_fetch@</string>
+		<key>reorganize_failing_to_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Не вдалося завантажити: %@</string>
+			<key>many</key>
+			<string>Не вдалося отримати %@</string>
+			<key>one</key>
+			<string>Не вдалося отримати дані сайту %@</string>
+			<key>other</key>
+			<string>Не вдалося завантажити %@</string>
 		</dict>
 	</dict>
 	<key>Followers label</key>
@@ -922,6 +1822,26 @@
 			<string>За вашим описом знайдено %@ стрічок</string>
 		</dict>
 	</dict>
+	<key>Get a proposed set of folders for your %@ sites, then approve or reject each change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_get_a_proposed_set_of_folders@</string>
+		<key>reorganize_get_a_proposed_set_of_folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Отримайте пропозицію щодо папок для %@ ваших сайтів, а потім схваліть або відхиліть кожну зміну.</string>
+			<key>many</key>
+			<string>Отримайте пропозицію щодо структури папок для ваших %@ сайтів, а потім схваліть або відхиліть кожну зміну.</string>
+			<key>one</key>
+			<string>Отримайте пропозицію щодо папок для сайту %@, а потім схваліть або відхиліть кожну зміну.</string>
+			<key>other</key>
+			<string>Отримайте запропонований набір папок для ваших сайтів (%@), а потім схваліть або відхиліть кожну зміну.</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -982,6 +1902,46 @@
 			<string>Імпортовано сайтів: %@</string>
 		</dict>
 	</dict>
+	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_it_been_more_than_days_so@</string>
+		<key>reorganize_it_been_more_than_days_so</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Минуло понад %@ днів, тож цю реорганізацію вже не можна скасувати.</string>
+			<key>many</key>
+			<string>Минуло понад %@ днів, тому цю реорганізацію вже не можна скасувати.</string>
+			<key>one</key>
+			<string>Минуло понад %@ день, тому цю реорганізацію вже не можна скасувати.</string>
+			<key>other</key>
+			<string>Минуло понад %@ днів, тому цю реорганізацію вже не можна скасувати.</string>
+		</dict>
+	</dict>
+	<key>Leaving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_leaving@</string>
+		<key>reorganize_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Вилучення %@</string>
+			<key>many</key>
+			<string>Залишити %@</string>
+			<key>one</key>
+			<string>Залишити %@</string>
+			<key>other</key>
+			<string>Залишаються: %@</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1000,6 +1960,26 @@
 			<string>Позначити %@ статтю як прочитану</string>
 			<key>other</key>
 			<string>Позначити ці %@ статей як прочитані</string>
+		</dict>
+	</dict>
+	<key>Move these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_move_these_sites@</string>
+		<key>reorganize_move_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Перемістити ці %@ сайти</string>
+			<key>many</key>
+			<string>Перемістити ці %@ сайтів</string>
+			<key>one</key>
+			<string>Перемістити цей сайт %@</string>
+			<key>other</key>
+			<string>Перемістити ці сайти: %@</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -1022,6 +2002,46 @@
 			<string>Ігнорувати %@ сайтів</string>
 		</dict>
 	</dict>
+	<key>No new stories %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_no_new_stories@</string>
+		<key>reorganize_no_new_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Немає нових статей %@</string>
+			<key>many</key>
+			<string>Немає нових статей: %@</string>
+			<key>one</key>
+			<string>Немає нових статей %@</string>
+			<key>other</key>
+			<string>Немає нових статей %@</string>
+		</dict>
+	</dict>
+	<key>Offered elsewhere as copies %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_offered_elsewhere_as_copies@</string>
+		<key>reorganize_offered_elsewhere_as_copies</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Запропоновано в інших місцях як копії: %@</string>
+			<key>many</key>
+			<string>Також запропоновано як копії %@</string>
+			<key>one</key>
+			<string>Запропоновано як копію в іншій папці: %@</string>
+			<key>other</key>
+			<string>Запропоновано як копії в інших папках: %@</string>
+		</dict>
+	</dict>
 	<key>Older than %@ days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1042,6 +2062,46 @@
 			<string>Старші за %@ днів</string>
 		</dict>
 	</dict>
+	<key>Reading %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_reading_sites@</string>
+		<key>reorganize_reading_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Завантаження сайтів: %@</string>
+			<key>many</key>
+			<string>Читаєте сайти: %@</string>
+			<key>one</key>
+			<string>Читаємо сайт %@</string>
+			<key>other</key>
+			<string>Читання даних %@ сайтів</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sends_the_names_addresses_and_recent@</string>
+		<key>reorganize_sends_the_names_addresses_and_recent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Надсилає назви, адреси та останні заголовки %@ сайтів моделі ШІ. Нічого не зміниться, доки ви не підтвердите.</string>
+			<key>many</key>
+			<string>Назви, адреси та останні заголовки %@ сайтів буде надіслано моделі ШІ. Зміни не буде внесено, доки ви їх не схвалите.</string>
+			<key>one</key>
+			<string>Назви, адреси та останні заголовки %@ сайту буде надіслано моделі ШІ. Нічого не зміниться, доки ви не схвалите пропозицію.</string>
+			<key>other</key>
+			<string>Моделі ШІ буде надіслано назви, адреси та останні заголовки статей із %@ сайтів. Нічого не зміниться, доки ви не підтвердите дію.</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1060,6 +2120,66 @@
 			<string>Поширена стаття</string>
 			<key>other</key>
 			<string>Поширені статті</string>
+		</dict>
+	</dict>
+	<key>Skip these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_skip_these_sites@</string>
+		<key>reorganize_skip_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Пропустити ці %@ сайти</string>
+			<key>many</key>
+			<string>Пропустити ці %@ сайтів</string>
+			<key>one</key>
+			<string>Пропустити цей сайт %@</string>
+			<key>other</key>
+			<string>Пропустити ці сайти (%@)</string>
+		</dict>
+	</dict>
+	<key>Split folders over %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_split_folders_over_sites@</string>
+		<key>reorganize_split_folders_over_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Розділити папки, у яких понад %@ сайти</string>
+			<key>many</key>
+			<string>Розділити папки з понад %@ сайтами</string>
+			<key>one</key>
+			<string>Розділити папки, у яких понад %@ сайт</string>
+			<key>other</key>
+			<string>Розділити папки, у яких понад %@ сайтів</string>
+		</dict>
+	</dict>
+	<key>Stays, because %@ sites stay in it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stays_because_sites_stay_in_it@</string>
+		<key>reorganize_stays_because_sites_stay_in_it</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Залишається, оскільки в ній залишаються %@ сайти.</string>
+			<key>many</key>
+			<string>Залишається, оскільки в ній залишаються %@ сайтів.</string>
+			<key>one</key>
+			<string>Залишиться, бо в цій папці залишається %@ сайт.</string>
+			<key>other</key>
+			<string>Залишається, оскільки в ній залишаються сайти: %@</string>
 		</dict>
 	</dict>
 	<key>Storing past %@ days</key>
@@ -1102,6 +2222,46 @@
 			<string>Зберігання за останні %@ годин</string>
 		</dict>
 	</dict>
+	<key>Subscribed to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_subscribed_to_new_sites@</string>
+		<key>reorganize_subscribed_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ви підписалися на нові сайти: %@</string>
+			<key>many</key>
+			<string>Ви підписалися на %@ нових сайтів</string>
+			<key>one</key>
+			<string>Ви підписалися на %@ новий сайт</string>
+			<key>other</key>
+			<string>Ви підписалися на %@ нових сайтів</string>
+		</dict>
+	</dict>
+	<key>Suggested %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested@</string>
+		<key>reorganize_suggested</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Рекомендовано: %@</string>
+			<key>many</key>
+			<string>Рекомендовано: %@</string>
+			<key>one</key>
+			<string>Рекомендовано: %@</string>
+			<key>other</key>
+			<string>Запропоновано %@</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1142,6 +2302,26 @@
 			<string>Текст за %@ год тому</string>
 		</dict>
 	</dict>
+	<key>The %@ dead sites it unsubscribed you from are not brought back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_the_dead_sites_it_unsubscribed_you@</string>
+		<key>reorganize_the_dead_sites_it_unsubscribed_you</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ неактивних сайтів, від яких вас відписали, не буде відновлено.</string>
+			<key>many</key>
+			<string>%@ вимкнених сайтів, від яких вас відписали, не буде відновлено.</string>
+			<key>one</key>
+			<string>Сайт %@, який не оновлювався й від якого вас відписали, не буде відновлено.</string>
+			<key>other</key>
+			<string>%@ неактивних сайтів, від яких вас відписали, не буде відновлено.</string>
+		</dict>
+	</dict>
 	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1160,6 +2340,46 @@
 			<string>Кредит за цей місяць (%@) використано.</string>
 			<key>other</key>
 			<string>Використано %@ кредитів за цей місяць.</string>
+		</dict>
+	</dict>
+	<key>Unsubscribed from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribed_from_dead_sites@</string>
+		<key>reorganize_unsubscribed_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ви відписалися від %@ неактивних сайтів</string>
+			<key>many</key>
+			<string>Відписано від неактивних сайтів: %@</string>
+			<key>one</key>
+			<string>Ви відписалися від мертвого сайту %@</string>
+			<key>other</key>
+			<string>Скасовано підписку на %@ неактивних сайтів</string>
+		</dict>
+	</dict>
+	<key>Unsubscribing from %@ dead sites can't be undone. Undo puts your folders back, but doesn't subscribe you again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribing_from_dead_sites_can_t@</string>
+		<key>reorganize_unsubscribing_from_dead_sites_can_t</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Відписатися від %@ неактивних сайтів неможливо скасувати. Скасування поверне ваші папки, але не підпише вас на ці сайти знову.</string>
+			<key>many</key>
+			<string>Відписку від %@ неактивних сайтів неможливо скасувати. Скасування поверне ваші папки, але не підпише вас знову на сайти.</string>
+			<key>one</key>
+			<string>Відписку від %@ неактивного сайту не можна скасувати. Скасування дії відновить ваші папки, але не підпише вас на сайт знову.</string>
+			<key>other</key>
+			<string>Відписку від %@ сайтів, які не оновлювалися, не можна скасувати. Скасування поверне ваші папки, але не підпише вас на ці сайти знову.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1280,6 +2500,186 @@
 			<string>Ви підписані на %@ сайт</string>
 			<key>other</key>
 			<string>Ви підписані на %@ сайтів</string>
+		</dict>
+	</dict>
+	<key>You get %@ proposals a month. Applying one needs Premium Archive.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_get_proposals_a_month_applying@</string>
+		<key>reorganize_you_get_proposals_a_month_applying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ви отримуєте %@ пропозицій на місяць. Щоб застосувати пропозицію, потрібен Premium Archive.</string>
+			<key>many</key>
+			<string>Ви отримуєте %@ пропозицій на місяць. Щоб застосувати пропозицію, потрібен Premium Archive.</string>
+			<key>one</key>
+			<string>Ви отримуєте %@ пропозицію на місяць. Щоб застосувати її, потрібен Premium Archive.</string>
+			<key>other</key>
+			<string>Ви отримуєте %@ пропозицій на місяць. Щоб застосувати пропозицію, потрібна підписка Premium Archive.</string>
+		</dict>
+	</dict>
+	<key>You subscribe to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_subscribe_to_new_sites@</string>
+		<key>reorganize_you_subscribe_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ви підписуєтеся на нові сайти: %@</string>
+			<key>many</key>
+			<string>Ви підписуєтеся на %@ нових сайтів</string>
+			<key>one</key>
+			<string>Ви підписуєтеся на %@ новий сайт</string>
+			<key>other</key>
+			<string>Ви підписуєтеся на %@ нових сайтів</string>
+		</dict>
+	</dict>
+	<key>You unsubscribe from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_unsubscribe_from_dead_sites@</string>
+		<key>reorganize_you_unsubscribe_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ви відпишетеся від %@ неактивних сайтів</string>
+			<key>many</key>
+			<string>Ви відписуєтеся від мертвих сайтів: %@</string>
+			<key>one</key>
+			<string>Ви відписуєтеся від %@ неактивного сайту</string>
+			<key>other</key>
+			<string>Ви відпишетеся від %@ неактивних сайтів</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ proposals in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_proposals_in_the_2@</string>
+		<key>reorganize_you_ve_made_proposals_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>За останню добу ви подали пропозицій: %2$@. Наступну можна буде подати %3$@.</string>
+			<key>many</key>
+			<string>За останню добу ви надіслали %2$@ пропозицій. Наступну можна буде надіслати %3$@.</string>
+			<key>one</key>
+			<string>За останню добу ви подали %2$@ пропозицію. Наступну можна буде подати %3$@.</string>
+			<key>other</key>
+			<string>За останню добу ви подали %2$@ пропозицій. Наступну можна буде подати %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ revisions in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_revisions_in_the_2@</string>
+		<key>reorganize_you_ve_made_revisions_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>За останню добу ви зробили %2$@ правок. Наступна буде доступна %3$@.</string>
+			<key>many</key>
+			<string>За останню добу ви внесли %2$@ змін. Наступну можна буде внести %3$@.</string>
+			<key>one</key>
+			<string>За останню добу ви внесли %2$@ зміну. Наступну можна внести %3$@.</string>
+			<key>other</key>
+			<string>За останню добу ви внесли %2$@ змін. Наступну можна буде внести %3$@.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ proposals in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_proposals_in_the@</string>
+		<key>reorganize_you_ve_made_proposals_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>За останню добу ви подали %@ пропозиції.</string>
+			<key>many</key>
+			<string>За останню добу ви подали %@ пропозицій.</string>
+			<key>one</key>
+			<string>За останню добу ви створили %@ пропозицію.</string>
+			<key>other</key>
+			<string>За останню добу ви зробили %@ пропозицій.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ revisions in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_revisions_in_the@</string>
+		<key>reorganize_you_ve_made_revisions_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>За останню добу ви внесли %@ змін.</string>
+			<key>many</key>
+			<string>За останню добу ви внесли %@ змін.</string>
+			<key>one</key>
+			<string>За останню добу ви внесли %@ зміну.</string>
+			<key>other</key>
+			<string>За останню добу ви внесли %@ змін.</string>
+		</dict>
+	</dict>
+	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_current_folders_are_saved_first@</string>
+		<key>reorganize_your_current_folders_are_saved_first</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Спочатку збережуться ваші поточні папки, тож протягом %@ днів це можна буде скасувати.</string>
+			<key>many</key>
+			<string>Спершу буде збережено ваші поточні папки, тож зміни можна буде скасувати протягом %@ днів.</string>
+			<key>one</key>
+			<string>Спершу збережено ваші поточні папки, тому цю дію можна скасувати протягом %@ дня.</string>
+			<key>other</key>
+			<string>Спершу буде збережено ваші поточні папки, тож протягом %@ днів зміни можна буде скасувати.</string>
+		</dict>
+	</dict>
+	<key>Your plan has room for %@ more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_plan_has_room_for_more@</string>
+		<key>reorganize_your_plan_has_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>У вашому плані є місце ще для %@ сайтів.</string>
+			<key>many</key>
+			<string>У вашому тарифі є місце ще для %@ сайтів.</string>
+			<key>one</key>
+			<string>У вашому плані є місце ще для %@ сайту.</string>
+			<key>other</key>
+			<string>У вашому тарифному плані є місце ще для сайтів: %@.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

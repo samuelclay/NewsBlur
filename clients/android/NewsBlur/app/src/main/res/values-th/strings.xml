@@ -397,6 +397,7 @@
     <string name="menu_shortcuts">แป้นพิมพ์ลัด…</string>
     <string name="main_menu_preferences">การตั้งค่า</string>
     <string name="main_menu_mute_sites">ปิดเสียงเว็บไซต์</string>
+    <string name="main_menu_organize_sites">จัดระเบียบเว็บไซต์</string>
     <string name="main_menu_widget_sites">เว็บไซต์สำหรับวิดเจ็ต</string>
     <string name="main_menu_notifications">การแจ้งเตือน</string>
     <string name="main_menu_interactions">การโต้ตอบ</string>
@@ -1588,4 +1589,506 @@
     <plurals name="new_stories_pill">
         <item quantity="other">บทความใหม่ %d รายการ</item>
     </plurals>
+    <string name="organize_sites_title">จัดระเบียบเว็บไซต์</string>
+    <string name="organize_tab_ai">จัดระเบียบใหม่ด้วย AI</string>
+    <string name="organize_tab_manual">จัดระเบียบด้วยตนเอง</string>
+    <string name="organize_ai_checking">กำลังตรวจสอบการล็อกโฟลเดอร์และข้อเสนอล่าสุด…</string>
+    <string name="organize_ai_load_failed">โหลดการจัดระเบียบใหม่ด้วย AI ไม่สำเร็จ</string>
+    <string name="organize_ai_try_again">ลองอีกครั้ง</string>
+    <string name="organize_ai_step_setup">ตั้งค่า</string>
+    <string name="organize_ai_step_review">ตรวจสอบ</string>
+    <string name="organize_ai_step_apply">นำไปใช้</string>
+    <string name="organize_ai_propose">เสนอการเปลี่ยนแปลง</string>
+    <string name="organize_ai_proposing">กำลังจัดทำข้อเสนอ…</string>
+    <string name="organize_ai_lock_title">ล็อกโฟลเดอร์ที่ AI ไม่ควรแตะต้อง</string>
+    <string name="organize_ai_locked_folders">โฟลเดอร์ที่ล็อกไว้: %1$s</string>
+    <string name="organize_ai_how_much">ต้องการเปลี่ยนแปลงมากน้อยเพียงใด</string>
+    <string name="organize_ai_level_tidy">จัดให้เป็นระเบียบ</string>
+    <string name="organize_ai_level_tidy_text">จัดเว็บไซต์ลงในโฟลเดอร์ที่มีอยู่แล้ว</string>
+    <string name="organize_ai_level_reorganize">จัดระเบียบใหม่</string>
+    <string name="organize_ai_level_reorganize_text">เพิ่ม เปลี่ยนชื่อ รวม ซ้อน และนำโฟลเดอร์ออกได้ด้วย</string>
+    <string name="organize_ai_level_fresh">เริ่มใหม่ทั้งหมด</string>
+    <string name="organize_ai_level_fresh_text">เสนอชุดโฟลเดอร์ใหม่ โดยโฟลเดอร์ที่ล็อกไว้จะยังคงอยู่</string>
+    <string name="organize_ai_also_look_for">ค้นหาเพิ่มเติม</string>
+    <string name="organize_ai_find_dead">ค้นหาเว็บไซต์ที่หยุดเผยแพร่หรือมีข้อผิดพลาดอยู่เรื่อยๆ</string>
+    <string name="organize_ai_find_sites">แนะนำเว็บไซต์ใหม่</string>
+    <string name="organize_ai_amount_none">ไม่มี</string>
+    <string name="organize_ai_amount_few">ไม่กี่รายการ</string>
+    <string name="organize_ai_amount_some">บางส่วน</string>
+    <string name="organize_ai_amount_many">หลายรายการ</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">%1$s ต่อโฟลเดอร์</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">มีอะไรที่ AI ควรรู้บ้าง</string>
+    <string name="organize_ai_instructions_hint">รวมบล็อกส่วนตัวไว้ด้วยกัน แยกหมวดเทคโนโลยีเป็นโฟลเดอร์ย่อย</string>
+    <string name="organize_ai_folder_size">ขนาดโฟลเดอร์</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">แยกโฟลเดอร์ที่มีเว็บไซต์เกิน %1$s แห่ง</item>
+    </plurals>
+    <string name="organize_ai_no_split">อย่าแยกโฟลเดอร์ตามจำนวนเว็บไซต์</string>
+    <string name="organize_ai_largest_folder">โฟลเดอร์ที่ใหญ่ที่สุดมี %1$s แห่ง</string>
+    <string name="organize_ai_none_over">ตอนนี้ไม่มีโฟลเดอร์ใดเกิน %1$s แล้ว</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">โฟลเดอร์ %1$s โฟลเดอร์มีรายการเกิน %2$s แล้ว:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">อีก %1$s รายการ</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">ส่งชื่อ ที่อยู่ และพาดหัวข่าวล่าสุดของเว็บไซต์ %1$s แห่งไปยังโมเดล AI ไม่มีการเปลี่ยนแปลงใดๆ จนกว่าคุณจะอนุมัติ</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">การเสนอใหม่จะแทนที่ข้อเสนอที่กำลังตรวจสอบอยู่</string>
+    <string name="organize_ai_propose_ends_undo">เมื่อเสนออีกครั้ง จะไม่สามารถเลิกทำการจัดระเบียบครั้งล่าสุดได้</string>
+    <string name="organize_ai_loading">กำลังโหลด…</string>
+    <string name="organize_ai_month_used_date">คุณได้รับข้อเสนอประจำเดือนนี้แล้ว ข้อเสนอครั้งถัดไปจะพร้อมใช้งานในวันที่ %1$s</string>
+    <string name="organize_ai_month_used">คุณได้รับข้อเสนอประจำเดือนนี้แล้ว</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">คุณส่งข้อเสนอไปแล้ว %1$s รายการในวันล่าสุด ข้อเสนอถัดไปจะส่งได้ในวันที่ %2$s</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">คุณส่งข้อเสนอไปแล้ว %1$s รายการใน 24 ชั่วโมงที่ผ่านมา</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">เว็บไซต์ทั้งหมดอยู่ในโฟลเดอร์ที่คุณไม่ได้เลือก เปิดโฟลเดอร์เพื่อให้ AI ตรวจดูเว็บไซต์ได้</string>
+    <string name="organize_ai_one_a_month">คุณส่งข้อเสนอได้เดือนละ 1 รายการ การนำข้อเสนอไปใช้ต้องมี Premium Archive</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">รับข้อเสนอ %1$s รายการต่อเดือน การนำไปใช้ต้องใช้ Premium Archive</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">ล็อกไว้พร้อมกับโฟลเดอร์หลัก</string>
+    <string name="organize_ai_locked">ล็อกแล้ว</string>
+    <string name="organize_ai_locked_hint">AI จะไม่แตะต้องโฟลเดอร์นี้และเว็บไซต์ในโฟลเดอร์</string>
+    <string name="organize_ai_lock_this">ล็อกโฟลเดอร์นี้</string>
+    <string name="organize_ai_revising_title">AI กำลังปรับปรุงข้อเสนอ</string>
+    <string name="organize_ai_working_title">AI กำลังตรวจดูเว็บไซต์ของคุณ</string>
+    <string name="organize_ai_progress">ความคืบหน้า</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">กำลังอ่านเว็บไซต์ %1$s แห่ง</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">กำลังดำเนินการเปลี่ยนแปลง</string>
+    <string name="organize_ai_step_sketching">กำลังร่างโฟลเดอร์</string>
+    <string name="organize_ai_step_sorting">กำลังจัดเว็บไซต์ลงในโฟลเดอร์</string>
+    <string name="organize_ai_step_dead">กำลังตรวจหาเว็บไซต์ที่ใช้งานไม่ได้</string>
+    <string name="organize_ai_step_finding_sites">กำลังค้นหาเว็บไซต์เพื่อเพิ่ม</string>
+    <string name="organize_ai_step_choosing_sites">กำลังเลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์</string>
+    <string name="organize_ai_step_icons">กำลังเลือกไอคอนโฟลเดอร์</string>
+    <string name="organize_ai_step_assembling">กำลังจัดทำข้อเสนอ</string>
+    <string name="organize_ai_top_level">ระดับบนสุด</string>
+    <string name="organize_ai_a_folder">โฟลเดอร์</string>
+    <string name="organize_ai_view_folders">ตามโฟลเดอร์</string>
+    <string name="organize_ai_view_list">การย้ายทั้งหมด</string>
+    <string name="organize_ai_view_preview">ตัวอย่างสุดท้าย</string>
+    <string name="organize_ai_filter_all">ทั้งหมด</string>
+    <string name="organize_ai_filter_open">รอตัดสินใจ</string>
+    <string name="organize_ai_filter_no">ปฏิเสธ</string>
+    <string name="organize_ai_filter_both">ในสองโฟลเดอร์</string>
+    <string name="organize_ai_filter_suggested">แนะนำ</string>
+    <string name="organize_ai_icon_new">ไอคอนใหม่</string>
+    <string name="organize_ai_icon_skipped">ข้ามไอคอนแล้ว</string>
+    <string name="organize_ai_stale">%1$s ไม่มีการอัปเดต</string>
+    <string name="organize_ai_no_stories">ไม่มีบทความ</string>
+    <string name="organize_ai_dead_intro">แต่ละเว็บไซต์มีตัวเลือกแนะนำให้ตั้งต้น</string>
+    <string name="organize_ai_dead_sites">เว็บไซต์ที่ไม่ทำงาน</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">ผู้ติดตาม %1$s ราย</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">%1$s บทความต่อเดือน</item>
+    </plurals>
+    <string name="organize_ai_group_failing">ดึงข้อมูลไม่สำเร็จ</string>
+    <string name="organize_ai_group_quiet">ไม่มีบทความใหม่</string>
+    <string name="organize_ai_keep">เก็บไว้</string>
+    <string name="organize_ai_mute">ปิดเสียง</string>
+    <string name="organize_ai_unsubscribe">ยกเลิกการสมัครรับ</string>
+    <string name="organize_ai_no_stories_since">ไม่มีบทความตั้งแต่ %1$s</string>
+    <string name="organize_ai_never_story">ไม่เคยมีบทความ</string>
+    <string name="organize_ai_moves_legend">เว็บไซต์เหล่านี้จะยังอยู่ในโฟลเดอร์เดิม และยังถูกเสนอให้ย้ายไปโฟลเดอร์ใหม่ด้วย เลือกตำแหน่งที่ต้องการให้แต่ละเว็บไซต์อยู่</string>
+    <string name="organize_ai_route_move">ย้าย</string>
+    <string name="organize_ai_route_both">ทั้งสองอย่าง</string>
+    <string name="organize_ai_route_stay">คงไว้ที่เดิม</string>
+    <string name="organize_ai_new_folder">โฟลเดอร์ใหม่</string>
+    <string name="organize_ai_rename_detail">“%1$s” จะเปลี่ยนเป็น “%2$s”</string>
+    <string name="organize_ai_renamed">เปลี่ยนชื่อแล้ว</string>
+    <string name="organize_ai_skip_icon">ข้ามไอคอนนี้</string>
+    <string name="organize_ai_no_longer_in">ไม่อยู่ใน %1$s อีกต่อไป</string>
+    <string name="organize_ai_muted">ปิดเสียงแล้ว</string>
+    <string name="organize_ai_suggested_mark">แนะนำ</string>
+    <string name="organize_ai_turn_down">ปฏิเสธการเปลี่ยนแปลงนี้</string>
+    <string name="organize_ai_declined_add">ข้ามแล้ว</string>
+    <string name="organize_ai_declined_dead">เก็บไว้แล้ว</string>
+    <string name="organize_ai_declined_move">คงไว้ที่เดิม</string>
+    <string name="organize_ai_copy_from">คัดลอกจาก %1$s</string>
+    <string name="organize_ai_from">จาก %1$s</string>
+    <string name="organize_ai_tally_approved">อนุมัติแล้ว</string>
+    <string name="organize_ai_tally_rejected">ปฏิเสธแล้ว</string>
+    <string name="organize_ai_tally_open">รอตัดสินใจ</string>
+    <string name="organize_ai_revise_hint">รวมบล็อกภาพถ่ายไว้ด้วยกัน แยกข่าวตามประเทศ</string>
+    <string name="organize_ai_revise">แก้ไขข้อเสนอ</string>
+    <string name="organize_ai_revising">กำลังปรับแก้…</string>
+    <string name="organize_ai_your_decisions">การตัดสินใจของคุณ</string>
+    <string name="organize_ai_filter">ตัวกรอง</string>
+    <string name="organize_ai_suggested_sites">เว็บไซต์ที่แนะนำ</string>
+    <string name="organize_ai_folders_after">โฟลเดอร์หลังการเปลี่ยนแปลง</string>
+    <string name="organize_ai_ask_revise">ขอให้ AI แก้ไข</string>
+    <string name="organize_ai_overview">ภาพรวม</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">แนะนำ %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">ทำเครื่องหมาย %1$s รายการ</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">ไม่มีรายการที่ตรงกับตัวกรองนี้</string>
+    <string name="organize_ai_nothing_found">AI ไม่พบสิ่งที่ต้องเปลี่ยนแปลง</string>
+    <string name="organize_ai_pill_chosen">ตัวเลือกของคุณ</string>
+    <string name="organize_ai_show_move_in">แสดงการย้ายนี้ใน %1$s</string>
+    <string name="organize_ai_pill_both">อยู่ในทั้งสองโฟลเดอร์</string>
+    <string name="organize_ai_do_not_put">อย่าวางไว้ที่นี่</string>
+    <string name="organize_ai_copy_offered_to">คัดลอกไปยัง %1$s</string>
+    <string name="organize_ai_to">ไปยัง %1$s</string>
+    <string name="organize_ai_choose_another">เลือกโฟลเดอร์อื่น</string>
+    <string name="organize_ai_choose_folder_for">เลือกโฟลเดอร์สำหรับ %1$s</string>
+    <string name="organize_ai_proposed">เสนอแล้ว</string>
+    <string name="organize_ai_also_in">อยู่ใน %1$s ด้วย</string>
+    <string name="organize_ai_copy_undecided">คัดลอกรายการที่ยังไม่ได้ตัดสินใจ</string>
+    <string name="organize_ai_no_copy">ไม่คัดลอก</string>
+    <string name="organize_ai_keep_here">เก็บไว้ที่นี่</string>
+    <string name="organize_ai_merge_reason">ย้ายตาม %1$s ขณะรวมเข้าด้วยกัน</string>
+    <string name="organize_ai_locked_keep">โฟลเดอร์นี้ถูกล็อกไว้เพื่อเก็บเว็บไซต์ไว้</string>
+    <string name="organize_ai_remove_reason">ไม่มีอะไรเหลืออยู่ในโฟลเดอร์นี้หลังจากการเปลี่ยนแปลงอื่นๆ</string>
+    <string name="organize_ai_op_rename">เปลี่ยนชื่อ</string>
+    <string name="organize_ai_op_nest">ซ้อนในโฟลเดอร์</string>
+    <string name="organize_ai_op_merge">รวม</string>
+    <string name="organize_ai_op_remove">นำออก</string>
+    <string name="organize_ai_reject">ปฏิเสธ</string>
+    <string name="organize_ai_inside">ภายใน %1$s</string>
+    <string name="organize_ai_goes_inside">ย้ายเข้าใน %1$s</string>
+    <string name="organize_ai_merge_into">ย้ายเข้า %1$s แล้วนำออก</string>
+    <string name="organize_ai_blocked_child">ยังคงอยู่ เพราะมีโฟลเดอร์ย่อยอยู่ภายใน</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">คงไว้ เพราะมีเว็บไซต์ %1$s แห่งที่ยังอยู่ในโฟลเดอร์นี้</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">ไม่มีสิ่งใดจะอยู่ในโฟลเดอร์นี้ จึงจะไม่สร้างโฟลเดอร์</string>
+    <string name="organize_ai_blocked_name">มีโฟลเดอร์อื่นใช้ชื่อนี้อยู่แล้ว</string>
+    <string name="organize_ai_blocked_rejected">ต้องสร้างโฟลเดอร์ใหม่ที่คุณปฏิเสธ</string>
+    <string name="organize_ai_blocked_other">การเปลี่ยนแปลงนี้ไม่สอดคล้องกับตัวเลือกอื่นของคุณ</string>
+    <string name="organize_ai_skip_site">ข้ามเว็บไซต์นี้</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">ดึงข้อมูลไม่สำเร็จ %1$s รายการ</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">ไม่มีบทความใหม่ %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">เว็บไซต์ %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">ตั้งค่า %1$s ให้เก็บไว้</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">ตั้งค่า %1$s ให้ปิดเสียง</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">ตั้งค่า %1$s ให้เลิกสมัครรับข้อมูล</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">ชุด %1$s ชุดที่จะเพิ่ม</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">ตั้งค่า %1$s ให้ข้าม</item>
+    </plurals>
+    <string name="organize_ai_no_room">แพ็กเกจของคุณไม่มีพื้นที่สำหรับเพิ่มเว็บไซต์ จึงจะไม่เพิ่มเว็บไซต์เหล่านี้</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">แพ็กเกจของคุณรองรับเว็บไซต์เพิ่มได้อีก %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">เว็บไซต์ที่แนะนำ %1$s แห่งจะไม่รวมอยู่ด้วย</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">ไม่นำมารวม ไม่มีการเปลี่ยนแปลงใดๆ ในโฟลเดอร์นี้</string>
+    <string name="organize_ai_note_keep_locked">ไม่มีอะไรถูกย้ายออกจากโฟลเดอร์นี้</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">เว็บไซต์อื่นอีก %1$s แห่งที่นี่ไม่ได้รับผลจากการเปลี่ยนแปลงใดๆ</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">มีเว็บไซต์ %1$s แห่งที่นี่ ซึ่งไม่เกี่ยวข้องกับการเปลี่ยนแปลงใดๆ</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s เว็บไซต์</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">กำลังมาถึง %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">กำลังออกจาก %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">นำเสนอเป็นสำเนาที่อื่น %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">ย้ายเว็บไซต์ %1$s เหล่านี้</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">เพิ่มเว็บไซต์ %1$s แห่งนี้</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">ข้ามเว็บไซต์ %1$s แห่งนี้</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">ยอมรับทั้งหมด</string>
+    <string name="organize_ai_bulk_reject">ปฏิเสธทั้งหมด</string>
+    <string name="organize_ai_bulk_keep">เก็บทั้งหมดไว้ที่นี่</string>
+    <string name="organize_ai_bulk_decline">ปฏิเสธสำเนาทั้งหมด</string>
+    <string name="organize_ai_no_changes">ไม่มีการเปลี่ยนแปลง</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">ปรับแก้ตามที่ขอ: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">ยังเหลือ %1$s รายการที่ต้องตัดสินใจ รายการที่ยังไม่ได้ตัดสินใจจะคงเดิม</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">การใช้การเปลี่ยนแปลงต้องมี Premium Archive การตัดสินใจของคุณบันทึกไว้แล้ว และจะปรากฏที่นี่หลังอัปเกรด</string>
+    <string name="organize_ai_upgrade">อัปเกรดเป็น Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">ใช้การเปลี่ยนแปลง %1$s รายการ</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">คุณแก้ไขไปแล้ว %1$s ครั้งในช่วง 1 วันที่ผ่านมา ครั้งถัดไปจะใช้ได้ในวันที่ %2$s</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">คุณแก้ไขไปแล้ว %1$s ครั้งในวันที่ผ่านมา</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">ใช้การเปลี่ยนแปลง %1$s หรือไม่</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">เว็บไซต์ %1$s แห่งยังไม่ได้ตัดสินใจ และจะคงไว้ตามเดิม</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">บันทึกโฟลเดอร์ปัจจุบันไว้ก่อน จึงสามารถเลิกทำได้ภายใน %1$s วัน</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">ย้ายเว็บไซต์ %1$s รายการไปยังโฟลเดอร์อื่น</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">เพิ่มเว็บไซต์ %1$s ไปยังโฟลเดอร์ที่สอง</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">เพิ่มโฟลเดอร์ %1$s รายการ</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">เปลี่ยนชื่อโฟลเดอร์ %1$s รายการ</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">ย้ายโฟลเดอร์ %1$s โฟลเดอร์ไปไว้ในโฟลเดอร์อื่น</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">รวมโฟลเดอร์ %1$s รายการเข้ากับโฟลเดอร์อื่น</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">นำโฟลเดอร์ว่าง %1$s รายการออก</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">ปิดเสียงเว็บไซต์ที่ไม่มีการใช้งาน %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">ยกเลิกการติดตามเว็บไซต์ที่ไม่มีการอัปเดต %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">คุณสมัครรับข้อมูลจากเว็บไซต์ใหม่ %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">โฟลเดอร์ %1$s โฟลเดอร์จะได้รับไอคอนใหม่</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">ไม่มีการเปลี่ยนแปลง</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">เลิกสมัครรับข้อมูลจากเว็บไซต์ที่ไม่มีการอัปเดต %1$s แห่งแล้วจะย้อนกลับไม่ได้ การเลิกทำจะคืนโฟลเดอร์ให้ แต่จะไม่สมัครรับข้อมูลจากเว็บไซต์เหล่านั้นอีก</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">กลับไปตรวจสอบ</string>
+    <string name="organize_ai_applying">กำลังนำไปใช้…</string>
+    <string name="organize_ai_apply_changes">ใช้การเปลี่ยนแปลง</string>
+    <string name="organize_ai_applied_on">นำไปใช้เมื่อ %1$s</string>
+    <string name="organize_ai_stopped_on">การจัดการ %1$s หยุดกลางคัน โฟลเดอร์บางส่วนของคุณจึงอาจเปลี่ยนแปลงแล้ว</string>
+    <string name="organize_ai_stopped">การนำไปใช้หยุดลงกลางคัน โฟลเดอร์บางส่วนของคุณจึงอาจเปลี่ยนแปลงไป</string>
+    <string name="organize_ai_folders_updated">อัปเดตโฟลเดอร์แล้ว</string>
+    <string name="organize_ai_didnt_finish">จัดระเบียบใหม่ไม่เสร็จสิ้น</string>
+    <string name="organize_ai_undo_puts_back">เลิกทำเพื่อคืนโฟลเดอร์กลับสู่สภาพก่อนเริ่ม</string>
+    <string name="organize_ai_nothing_changed">ไม่มีการเปลี่ยนแปลง</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">ย้ายเว็บไซต์ %1$s แห่งไปยังโฟลเดอร์อื่นแล้ว</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">เพิ่มเว็บไซต์ %1$s แห่งลงในโฟลเดอร์ที่สอง</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">เพิ่มโฟลเดอร์ %1$s โฟลเดอร์</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">เปลี่ยนชื่อหรือย้ายโฟลเดอร์ %1$s โฟลเดอร์</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">รวมโฟลเดอร์ %1$s รายการเข้ากับโฟลเดอร์อื่นแล้ว</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">นำโฟลเดอร์ว่างออกแล้ว %1$s โฟลเดอร์</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">ปิดเสียงเว็บไซต์ที่ไม่ทำงาน %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">ยกเลิกการสมัครรับข้อมูลจากเว็บไซต์ที่ไม่อัปเดต %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">สมัครรับข้อมูลเว็บไซต์ใหม่แล้ว %1$s แห่ง</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">เปลี่ยนไอคอนให้ %1$s โฟลเดอร์</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %1$s แห่ง เนื่องจากแพ็กเกจของคุณไม่มีพื้นที่สำหรับเว็บไซต์เพิ่ม</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %1$s แห่ง เพราะคุณติดตามเว็บไซต์เหล่านั้นอยู่แล้ว</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %1$s แห่ง เนื่องจากไม่สามารถสมัครรับข้อมูลได้อีกต่อไป</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %1$s แห่ง เนื่องจากโฟลเดอร์ถูกล็อก</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %1$s แห่ง เนื่องจากไม่มีโฟลเดอร์เหล่านั้นแล้ว</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">ไม่สามารถดำเนินการเปลี่ยนแปลง %1$s รายการได้</item>
+    </plurals>
+    <string name="organize_ai_show_them">แสดงรายการเหล่านั้น</string>
+    <string name="organize_ai_hide_them">ซ่อนรายการเหล่านี้</string>
+    <string name="organize_ai_skipped_move">ย้าย %1$s ไปยัง %2$s</string>
+    <string name="organize_ai_skipped_create">เพิ่มโฟลเดอร์ %1$s</string>
+    <string name="organize_ai_skipped_rename">เปลี่ยนชื่อ “%1$s” เป็น “%2$s”</string>
+    <string name="organize_ai_skipped_nest">วาง %1$s ไว้ใน %2$s</string>
+    <string name="organize_ai_skipped_merge">รวม %1$s เข้ากับ %2$s</string>
+    <string name="organize_ai_skipped_remove">นำโฟลเดอร์ %1$s ออก</string>
+    <string name="organize_ai_skipped_unsubscribe">ยกเลิกการสมัครรับข้อมูลจาก %1$s</string>
+    <string name="organize_ai_skipped_mute">ปิดเสียง %1$s</string>
+    <string name="organize_ai_skipped_add">เพิ่ม %1$s ไปยัง %2$s</string>
+    <string name="organize_ai_skipped_other">การเปลี่ยนแปลงที่เสนอรายการหนึ่ง</string>
+    <string name="organize_ai_gone_site">เว็บไซต์ที่คุณเลิกติดตามแล้ว</string>
+    <string name="organize_ai_reason_invalid">ข้อเสนออธิบายรายการนี้ในรูปแบบที่นำไปใช้ไม่ได้</string>
+    <string name="organize_ai_reason_folder_changed">โฟลเดอร์ที่จำเป็นถูกเปลี่ยนชื่อ ย้าย หรือลบหลังจากสร้างข้อเสนอแล้ว</string>
+    <string name="organize_ai_reason_feed_not_in_folder">เว็บไซต์ไม่ได้อยู่ในตำแหน่งที่ข้อเสนอคาดไว้อีกต่อไป</string>
+    <string name="organize_ai_reason_locked">มีโฟลเดอร์ที่คุณล็อกไว้เกี่ยวข้อง</string>
+    <string name="organize_ai_reason_name_taken">มีโฟลเดอร์อื่นใช้ชื่อนี้อยู่แล้ว</string>
+    <string name="organize_ai_reason_would_cycle">การดำเนินการนี้จะทำให้โฟลเดอร์อยู่ภายในตัวเอง</string>
+    <string name="organize_ai_reason_not_empty">โฟลเดอร์ยังมีเว็บไซต์หรือโฟลเดอร์อยู่ จึงยังคงโฟลเดอร์นี้ไว้</string>
+    <string name="organize_ai_reason_folder_rejected">ต้องใช้โฟลเดอร์ใหม่ที่คุณปฏิเสธ</string>
+    <string name="organize_ai_reason_already_subscribed">คุณติดตามเว็บไซต์นี้อยู่แล้ว</string>
+    <string name="organize_ai_reason_other">ทำการเปลี่ยนแปลงนี้ไม่ได้</string>
+    <string name="organize_ai_undo_until">คุณยกเลิกได้จนถึง %1$s</string>
+    <string name="organize_ai_cannot_undo">ไม่สามารถยกเลิกการจัดระเบียบนี้ได้อีก</string>
+    <string name="organize_ai_undo_start">เลิกทำการจัดระเบียบใหม่นี้</string>
+    <string name="organize_ai_reorganize_again">จัดระเบียบอีกครั้ง</string>
+    <string name="organize_ai_done">เสร็จสิ้น</string>
+    <string name="organize_ai_undo_title">ย้อนกลับการจัดระเบียบนี้ไหม</string>
+    <string name="organize_ai_undo_folders_back">คืนโฟลเดอร์กลับไปเป็นเหมือนก่อนจัดระเบียบใหม่</string>
+    <string name="organize_ai_undo_new_sites_stay">เว็บไซต์ที่คุณสมัครรับข้อมูลหลังจากนั้นจะยังคงอยู่</string>
+    <string name="organize_ai_undo_unmuted">เปิดเสียงเว็บไซต์ที่ไม่ทำงานซึ่งถูกปิดเสียงไว้แล้ว</string>
+    <string name="organize_ai_undo_not_back">เว็บไซต์ที่ยกเลิกการสมัครรับจะไม่ถูกเพิ่มกลับ</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">เว็บไซต์ที่ไม่ทำงาน %1$s แห่งซึ่งยกเลิกการสมัครรับข้อมูลให้แล้วจะไม่ถูกนำกลับมา</item>
+    </plurals>
+    <string name="organize_ai_keep_new">เก็บโฟลเดอร์ใหม่ไว้</string>
+    <string name="organize_ai_undo">เลิกทำ</string>
+    <string name="organize_ai_undoing">กำลังเลิกทำ…</string>
+    <string name="organize_ai_restored">โฟลเดอร์กลับไปเป็นเหมือนก่อนจัดระเบียบแล้ว</string>
+    <string name="organize_ai_error_archive_required">การนำการเปลี่ยนแปลงไปใช้ต้องใช้ Premium Archive</string>
+    <string name="organize_ai_error_apply_not_ready">ข้อเสนอนี้ยังไม่พร้อมให้นำไปใช้</string>
+    <string name="organize_ai_error_apply_failed">ใช้การเปลี่ยนแปลงไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_not_applied">ยังไม่มีการใช้การจัดระเบียบใหม่นี้ จึงไม่มีอะไรให้เลิกทำ</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">ผ่านมาเกิน %1$s วันแล้ว จึงไม่สามารถเลิกทำการจัดระเบียบใหม่นี้ได้อีก</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">มีการนำการจัดระเบียบครั้งหลังมาใช้แล้ว จึงไม่สามารถย้อนกลับรายการนี้ได้อีก</string>
+    <string name="organize_ai_error_undo_failed">เลิกทำการจัดระเบียบใหม่ไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_no_api_key">AI ยังไม่พร้อมใช้งานในขณะนี้ โปรดลองอีกครั้งภายหลัง</string>
+    <string name="organize_ai_error_nothing_to_organize">ไม่มีอะไรให้ AI จัดระเบียบ เปิดโฟลเดอร์เพิ่มเติม หรือเลือกจัดระเบียบใหม่เพื่อให้เพิ่มโฟลเดอร์ได้</string>
+    <string name="organize_ai_error_model_declined">AI สร้างข้อเสนอสำหรับเว็บไซต์ของคุณไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_model_failed">AI ตอบกลับขัดข้อง โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_run_failed">เกิดข้อผิดพลาดขณะสร้างข้อเสนอ โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_unchanged">ข้อเสนอนี้ไม่มีการเปลี่ยนแปลง ลองอธิบายด้วยวิธีอื่น</string>
+    <string name="organize_ai_error_stalled">ข้อเสนอใช้เวลานานเกินไปจึงหยุดทำงาน โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_already_applied">ข้อเสนอนี้ถูกนำไปใช้แล้ว</string>
+    <string name="organize_ai_error_already_running">กำลังจัดทำข้อเสนออยู่แล้ว</string>
+    <string name="organize_ai_error_daily_cap">ถึงขีดจำกัดข้อเสนอของวันนี้แล้ว</string>
+    <string name="organize_ai_error_unknown_level">เลือกระดับการเปลี่ยนแปลง แล้วลองอีกครั้ง</string>
+    <string name="organize_ai_error_unknown_site_amount">เลือกรอบค้นหาเว็บไซต์ใหม่จำนวนเท่าใด แล้วลองอีกครั้ง</string>
+    <string name="organize_ai_error_unknown_folder_size">เลือกจำนวนเว็บไซต์ที่โฟลเดอร์จะเก็บได้ แล้วลองอีกครั้ง</string>
+    <string name="organize_ai_error_locks_failed">บันทึกโฟลเดอร์ที่ล็อกไว้ไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_decisions_failed">บันทึกตัวเลือกครั้งล่าสุดไม่ได้ จึงแสดงตัวเลือกที่บันทึกไว้แล้ว โปรดลองอีกครั้ง</string>
+    <string name="organize_ai_error_replaced">ข้อเสนอนี้ถูกแทนที่ด้วยข้อเสนอใหม่กว่า</string>
+    <string name="organize_ai_error_not_ready">ยังไม่สามารถเปลี่ยนแปลงข้อเสนอนี้ได้</string>
+    <string name="organize_ai_error_not_found">ไม่พบข้อเสนอนี้</string>
+    <string name="organize_ai_error_empty_request">ระบุให้ AI ทราบว่าต้องการเปลี่ยนอะไร แล้วลองอีกครั้ง</string>
+    <string name="organize_ai_error_generic">เกิดข้อผิดพลาด โปรดลองอีกครั้ง</string>
+    <string name="organize_prompt_title">ให้ NewsBlur จัดระเบียบเว็บไซต์ของคุณ</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">รับชุดโฟลเดอร์ที่เสนอสำหรับเว็บไซต์ %1$s แล้วอนุมัติหรือปฏิเสธการเปลี่ยนแปลงแต่ละรายการ</item>
+    </plurals>
+    <string name="organize_prompt_cta">ดูข้อเสนอ</string>
+    <string name="organize_prompt_later">ไว้ทีหลัง</string>
+    <string name="organize_prompt_close">ปิด</string>
+    <string name="organize_manual_sort">เรียงลำดับ</string>
+    <string name="organize_manual_sort_name">ชื่อ</string>
+    <string name="organize_manual_sort_subscribers">ผู้ติดตาม</string>
+    <string name="organize_manual_sort_frequency">ความถี่</string>
+    <string name="organize_manual_sort_recency">ความใหม่</string>
+    <string name="organize_manual_sort_opens">เปิด</string>
+    <string name="organize_manual_select">เลือก</string>
+    <string name="organize_manual_select_all">ทั้งหมด</string>
+    <string name="organize_manual_select_none">ไม่มี</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">เลือกแล้ว %s รายการ</item>
+    </plurals>
+    <string name="organize_manual_show_folders">แสดงโฟลเดอร์</string>
+    <string name="organize_manual_nested">ซ้อนในโฟลเดอร์</string>
+    <string name="organize_manual_flat">แบบแบน</string>
+    <string name="organize_manual_top_level">ระดับบนสุด</string>
+    <string name="organize_manual_move_to_folder">ย้ายไปยังโฟลเดอร์</string>
+    <string name="organize_manual_add_folder">เพิ่มโฟลเดอร์</string>
+    <string name="organize_manual_new_folder_hint">ชื่อโฟลเดอร์ใหม่…</string>
+    <string name="organize_manual_move">ย้าย</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">ย้ายเว็บไซต์ %s แห่ง</item>
+    </plurals>
+    <string name="organize_manual_moving">กำลังย้าย…</string>
+    <string name="organize_manual_moved">ย้ายแล้ว!</string>
+    <string name="organize_manual_move_error">ขออภัย เกิดปัญหาขณะย้ายฟีด</string>
+    <string name="organize_manual_delete_sites">ลบเว็บไซต์</string>
+    <string name="organize_manual_delete">ลบ</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">ลบเว็บไซต์ %s แห่ง</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">ลบเว็บไซต์ %s แห่งหรือไม่</item>
+    </plurals>
+    <string name="organize_manual_deleting">กำลังลบ…</string>
+    <string name="organize_manual_deleted">ลบแล้ว!</string>
+    <string name="organize_manual_delete_error">ขออภัย เกิดปัญหาขณะลบฟีด</string>
+    <string name="organize_manual_jump_to_folder">ไปยังโฟลเดอร์</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">ผู้ติดตาม %s ราย</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">%s บทความ/เดือน</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">เปิด %s ครั้ง</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s นาทีที่แล้ว</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s ชั่วโมงที่แล้ว</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s วันที่แล้ว</item>
+    </plurals>
+    <string name="organize_manual_never">ไม่เลย</string>
 </resources>

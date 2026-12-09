@@ -1569,6 +1569,8 @@ static BOOL NBBoolPreferenceValue(id value) {
             // offline cache, and only after the feed list is rebuilt for the reload that a language change triggers.
             [NBLocalization syncProfile:results[@"user_profile"]];
             if (requestGeneration == self.feedListRequestGeneration) [[OnboardingFeedLoading shared] refreshDidFinish];
+            // FeedsObjCViewController.m offers Reorganize with AI (ReorganizeViewController.swift) when the server says it's due.
+            [ReorganizePrompt considerShowingWithResults:results appDelegate:self.appDelegate];
         });
     });
 

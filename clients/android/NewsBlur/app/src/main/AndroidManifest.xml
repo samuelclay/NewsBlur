@@ -877,6 +877,10 @@
             android:name=".activity.DiscoverSitesActivity"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".activity.OrganizeSitesActivity"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity android:name=".activity.ReadingPlaceholder" />
 
         <!-- FeedListDrawer.kt sits beside story titles in the tablet browsing layout. -->

@@ -391,6 +391,7 @@ people together to talk about the world.</string>
     <string name="menu_shortcuts">Shortcuts…</string>
     <string name="main_menu_preferences">Preferences</string>
     <string name="main_menu_mute_sites">Mute Sites</string>
+    <string name="main_menu_organize_sites">Organize Sites</string>
     <string name="main_menu_widget_sites">Widget Sites</string>
     <string name="main_menu_notifications">Notifications</string>
     <string name="main_menu_interactions">Interactions</string>
@@ -1949,4 +1950,650 @@ people together to talk about the world.</string>
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>
     </plurals>
+    <!-- OrganizeSitesScreen.kt: Organize Sites, with the web dialog's two tabs (reader_organizer.js). -->
+    <string name="organize_sites_title">Organize sites</string>
+    <string name="organize_tab_ai">Reorganize with AI</string>
+    <string name="organize_tab_manual">Manually Organize</string>
+    <!-- Reorganize with AI (organize/ai): the web's words from reader_organizer_ai.js. Every %1$s count is already formatted with thousands separators. -->
+    <string name="organize_ai_checking">Checking your folder locks and latest proposal…</string>
+    <string name="organize_ai_load_failed">Couldn\'t load Reorganize with AI.</string>
+    <string name="organize_ai_try_again">Try again</string>
+    <!-- The three steps of Reorganize with AI, shown as numbered buttons. -->
+    <string name="organize_ai_step_setup">Set up</string>
+    <string name="organize_ai_step_review">Review</string>
+    <string name="organize_ai_step_apply">Apply</string>
+    <string name="organize_ai_propose">Propose changes</string>
+    <string name="organize_ai_proposing">Proposing…</string>
+    <string name="organize_ai_lock_title">Lock the folders the AI should leave alone</string>
+    <!-- A row on the phone setup screen that opens the folder list, followed by how many folders are locked. -->
+    <string name="organize_ai_locked_folders">Locked folders: %1$s</string>
+    <string name="organize_ai_how_much">How much to change</string>
+    <string name="organize_ai_level_tidy">Tidy</string>
+    <string name="organize_ai_level_tidy_text">File sites into the folders you already have.</string>
+    <string name="organize_ai_level_reorganize">Reorganize</string>
+    <string name="organize_ai_level_reorganize_text">Also add, rename, merge, nest and remove folders.</string>
+    <string name="organize_ai_level_fresh">Start fresh</string>
+    <string name="organize_ai_level_fresh_text">Propose a new set of folders. Locked folders still stay.</string>
+    <string name="organize_ai_also_look_for">Also look for</string>
+    <string name="organize_ai_find_dead">Dead sites that stopped publishing or keep failing</string>
+    <string name="organize_ai_find_sites">Suggest new sites</string>
+    <!-- How many new sites to suggest for each folder: none at all. -->
+    <string name="organize_ai_amount_none">None</string>
+    <!-- How many new sites to suggest for each folder: the fewest. -->
+    <string name="organize_ai_amount_few">A few</string>
+    <!-- How many new sites to suggest for each folder: a middling number. -->
+    <string name="organize_ai_amount_some">Some</string>
+    <!-- How many new sites to suggest for each folder: the most. -->
+    <string name="organize_ai_amount_many">Many</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">%1$s per folder</item>
+        <item quantity="other">%1$s per folder</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Anything the AI should know</string>
+    <string name="organize_ai_instructions_hint">Keep personal blogs together. Split Tech into smaller folders.</string>
+    <!-- The slider for how many sites a folder can hold before the AI splits it. -->
+    <string name="organize_ai_folder_size">Folder size</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">Split folders over %1$s site</item>
+        <item quantity="other">Split folders over %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_no_split">Don\'t split folders for their size</string>
+    <!-- Under the folder size slider when folders have no size limit; %1$s is the folder, its name then how many sites are in it. -->
+    <string name="organize_ai_largest_folder">Your largest folder is %1$s.</string>
+    <!-- Under the folder size slider: no folder holds more sites than the size, %1$s a number of sites. -->
+    <string name="organize_ai_none_over">None of your folders is over %1$s now.</string>
+    <!-- Under the folder size slider: how many folders hold more sites than the size (%2$s, a number of sites), before their names. -->
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">%1$s folder is over %2$s now:</item>
+        <item quantity="other">%1$s folders are over %2$s now:</item>
+    </plurals>
+    <!-- The last item of a list of folders, after the folders it names: how many more there are. -->
+    <plurals name="organize_ai_more">
+        <item quantity="one">%1$s more</item>
+        <item quantity="other">%1$s more</item>
+    </plurals>
+    <!-- A folder in a list: its name, then how many sites are directly in it. -->
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <!-- Two sentences or a heading and its list, side by side, like "1 folder is over 60 now:" and "Newsletters (242)". -->
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">Sends the names, addresses and recent headlines of %1$s site to the AI model. Nothing changes until you approve it.</item>
+        <item quantity="other">Sends the names, addresses and recent headlines of %1$s sites to the AI model. Nothing changes until you approve it.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Proposing again replaces the proposal you are reviewing.</string>
+    <string name="organize_ai_propose_ends_undo">Once you propose again, your last reorganization can no longer be undone.</string>
+    <string name="organize_ai_loading">Loading…</string>
+    <string name="organize_ai_month_used_date">You\'ve had this month\'s proposal. The next one is available on %1$s.</string>
+    <string name="organize_ai_month_used">You\'ve had this month\'s proposal.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">You\'ve made %1$s proposal in the last day. The next one is available on %2$s.</item>
+        <item quantity="other">You\'ve made %1$s proposals in the last day. The next one is available on %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">You\'ve made %1$s proposal in the last day.</item>
+        <item quantity="other">You\'ve made %1$s proposals in the last day.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Every site is in a folder you left out. Open a folder so the AI has sites to look at.</string>
+    <string name="organize_ai_one_a_month">You get one proposal a month. Applying one needs Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">You get %1$s proposal a month. Applying one needs Premium Archive.</item>
+        <item quantity="other">You get %1$s proposals a month. Applying one needs Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Locked with parent</string>
+    <!-- The state of a folder, an adjective on its lock toggle button. -->
+    <string name="organize_ai_locked">Locked</string>
+    <string name="organize_ai_locked_hint">The AI leaves this folder and its sites alone.</string>
+    <string name="organize_ai_lock_this">Lock this folder</string>
+    <string name="organize_ai_revising_title">AI is revising the proposal</string>
+    <string name="organize_ai_working_title">AI is looking through your sites</string>
+    <string name="organize_ai_progress">Progress</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">Reading %1$s site</item>
+        <item quantity="other">Reading %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Making your change</string>
+    <string name="organize_ai_step_sketching">Sketching folders</string>
+    <string name="organize_ai_step_sorting">Sorting sites into folders</string>
+    <string name="organize_ai_step_dead">Checking for dead sites</string>
+    <string name="organize_ai_step_finding_sites">Finding sites to add</string>
+    <string name="organize_ai_step_choosing_sites">Choosing sites for each folder</string>
+    <string name="organize_ai_step_icons">Choosing folder icons</string>
+    <string name="organize_ai_step_assembling">Putting the proposal together</string>
+    <string name="organize_ai_top_level">Top level</string>
+    <!-- Names a folder the proposal no longer knows, inside a sentence like "Move Daring Fireball to a folder". -->
+    <string name="organize_ai_a_folder">a folder</string>
+    <string name="organize_ai_view_folders">By folder</string>
+    <string name="organize_ai_view_list">All moves</string>
+    <!-- A view of the review that shows every folder and site as they will be after applying. -->
+    <string name="organize_ai_view_preview">Final preview</string>
+    <string name="organize_ai_filter_all">Everything</string>
+    <!-- A filter of the review: the changes still waiting for a decision. -->
+    <string name="organize_ai_filter_open">To decide</string>
+    <!-- A filter of the review: the changes the reader turned down. -->
+    <string name="organize_ai_filter_no">Rejected</string>
+    <!-- A filter of the review: the sites that would end up in two folders. -->
+    <string name="organize_ai_filter_both">In two folders</string>
+    <!-- A filter of the review: the new sites suggested for the reader\'s folders. -->
+    <string name="organize_ai_filter_suggested">Suggested</string>
+    <!-- A mark on a folder that has no icon, which the AI gives one. -->
+    <string name="organize_ai_icon_new">New icon</string>
+    <!-- A mark on a folder whose new icon the reader turned down, so it keeps no icon. -->
+    <string name="organize_ai_icon_skipped">Icon skipped</string>
+    <!-- A mark on a site that stopped publishing: %1$s is the month of its latest story, like "Jun 2019". -->
+    <string name="organize_ai_stale">Stale %1$s</string>
+    <string name="organize_ai_no_stories">No stories</string>
+    <string name="organize_ai_dead_intro">Each site starts with a suggested choice.</string>
+    <string name="organize_ai_dead_sites">Dead sites</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s subscriber</item>
+        <item quantity="other">%1$s subscribers</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">%1$s story a month</item>
+        <item quantity="other">%1$s stories a month</item>
+    </plurals>
+    <!-- The name of a group of sites whose feeds fail to load. -->
+    <string name="organize_ai_group_failing">Failing to fetch</string>
+    <!-- The name of a group of sites that have stopped publishing. -->
+    <string name="organize_ai_group_quiet">No new stories</string>
+    <string name="organize_ai_keep">Keep</string>
+    <string name="organize_ai_mute">Mute</string>
+    <string name="organize_ai_unsubscribe">Unsubscribe</string>
+    <string name="organize_ai_no_stories_since">No stories since %1$s.</string>
+    <string name="organize_ai_never_story">It has never had a story.</string>
+    <string name="organize_ai_moves_legend">These sites are set to stay in their old folder and are also offered to a new one. Pick where each should live.</string>
+    <string name="organize_ai_route_move">Move</string>
+    <string name="organize_ai_route_both">Both</string>
+    <string name="organize_ai_route_stay">Stay</string>
+    <string name="organize_ai_new_folder">New folder</string>
+    <string name="organize_ai_rename_detail">“%1$s” becomes “%2$s”</string>
+    <string name="organize_ai_renamed">Renamed</string>
+    <string name="organize_ai_skip_icon">Skip this icon</string>
+    <!-- A mark on a site in the preview of the folders after applying, whose extra copy in the named folder is taken away. -->
+    <string name="organize_ai_no_longer_in">No longer in %1$s</string>
+    <string name="organize_ai_muted">Muted</string>
+    <!-- A mark on a site the AI suggested adding, in the preview of the folders after applying. -->
+    <string name="organize_ai_suggested_mark">Suggested</string>
+    <!-- A button on a site in the preview of the folders after applying: turns down the change that brings or marks it. -->
+    <string name="organize_ai_turn_down">Turn down this change</string>
+    <!-- A state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added. -->
+    <string name="organize_ai_declined_add">Skipped</string>
+    <!-- A state shown on a site in the preview of the folders after applying: the reader turned down muting this dead site, so it stays as it is. -->
+    <string name="organize_ai_declined_dead">Kept</string>
+    <!-- A state shown on a site in the preview of the folders after applying: the reader turned down its move, so it stays in this folder. -->
+    <string name="organize_ai_declined_move">Staying</string>
+    <string name="organize_ai_copy_from">Copy from %1$s</string>
+    <string name="organize_ai_from">From %1$s</string>
+    <!-- Under a count in the review\'s summary: how many changes the reader approved. -->
+    <string name="organize_ai_tally_approved">approved</string>
+    <!-- Under a count in the review\'s summary: how many changes the reader rejected. -->
+    <string name="organize_ai_tally_rejected">rejected</string>
+    <!-- Under a count in the review\'s summary: how many changes still wait for a decision. -->
+    <string name="organize_ai_tally_open">to decide</string>
+    <string name="organize_ai_revise_hint">Keep the photo blogs together. Split News by country.</string>
+    <string name="organize_ai_revise">Revise proposal</string>
+    <string name="organize_ai_revising">Revising…</string>
+    <string name="organize_ai_your_decisions">Your decisions</string>
+    <string name="organize_ai_filter">Filter</string>
+    <string name="organize_ai_suggested_sites">Suggested sites</string>
+    <string name="organize_ai_folders_after">Folders after</string>
+    <string name="organize_ai_ask_revise">Ask AI to revise</string>
+    <!-- The button on a phone\'s review that opens the decisions, filters, dead sites, suggested sites, folders after and revise box. -->
+    <string name="organize_ai_overview">Overview</string>
+    <!-- A short heading over the new sites suggested for a folder, then how many there are. -->
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">Suggested %1$s</item>
+        <item quantity="other">Suggested %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s flagged</item>
+        <item quantity="other">%1$s flagged</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Nothing matches this filter.</string>
+    <string name="organize_ai_nothing_found">The AI found nothing to change.</string>
+    <!-- A mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed. -->
+    <string name="organize_ai_pill_chosen">Your choice</string>
+    <string name="organize_ai_show_move_in">Show this move in %1$s</string>
+    <string name="organize_ai_pill_both">In both folders</string>
+    <string name="organize_ai_do_not_put">Do not put it here</string>
+    <string name="organize_ai_copy_offered_to">Copy offered to %1$s</string>
+    <string name="organize_ai_to">To %1$s</string>
+    <string name="organize_ai_choose_another">Choose another folder</string>
+    <string name="organize_ai_choose_folder_for">Choose a folder for %1$s</string>
+    <!-- A mark in the list of folders a site can be sent to: the folder the AI proposed for it. -->
+    <string name="organize_ai_proposed">Proposed</string>
+    <string name="organize_ai_also_in">Also in %1$s</string>
+    <string name="organize_ai_copy_undecided">Copy undecided</string>
+    <string name="organize_ai_no_copy">No copy</string>
+    <string name="organize_ai_keep_here">Keep it here</string>
+    <string name="organize_ai_merge_reason">Moves with %1$s as it merges.</string>
+    <string name="organize_ai_locked_keep">Its folder is locked to keep its sites.</string>
+    <string name="organize_ai_remove_reason">Nothing is left in this folder after the other changes.</string>
+    <string name="organize_ai_op_rename">Rename</string>
+    <string name="organize_ai_op_nest">Nest</string>
+    <string name="organize_ai_op_merge">Merge</string>
+    <string name="organize_ai_op_remove">Remove</string>
+    <string name="organize_ai_reject">Reject</string>
+    <string name="organize_ai_inside">Inside %1$s</string>
+    <string name="organize_ai_goes_inside">Goes inside %1$s</string>
+    <string name="organize_ai_merge_into">Into %1$s, then removed</string>
+    <string name="organize_ai_blocked_child">Stays, because a folder inside it stays.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">Stays, because %1$s site stays in it.</item>
+        <item quantity="other">Stays, because %1$s sites stay in it.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Nothing goes into this folder, so it won\'t be made.</string>
+    <string name="organize_ai_blocked_name">Another folder there already has this name.</string>
+    <string name="organize_ai_blocked_rejected">It needs a new folder you rejected.</string>
+    <string name="organize_ai_blocked_other">This change doesn\'t fit with your other choices.</string>
+    <string name="organize_ai_skip_site">Skip this site</string>
+    <!-- A short heading: the name of a group of sites whose feeds fail to load, then how many there are. -->
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">Failing to fetch %1$s</item>
+        <item quantity="other">Failing to fetch %1$s</item>
+    </plurals>
+    <!-- A short heading: the name of a group of sites that have stopped publishing, then how many there are. -->
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">No new stories %1$s</item>
+        <item quantity="other">No new stories %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
+    <!-- How many sites are currently chosen to be kept, a short status shown before anything is applied. -->
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s set to keep</item>
+        <item quantity="other">%1$s set to keep</item>
+    </plurals>
+    <!-- How many sites are currently chosen to be muted, a short status shown before anything is applied. -->
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s set to mute</item>
+        <item quantity="other">%1$s set to mute</item>
+    </plurals>
+    <!-- How many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied. -->
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s set to unsubscribe</item>
+        <item quantity="other">%1$s set to unsubscribe</item>
+    </plurals>
+    <!-- How many suggested sites are currently chosen to be added, a short status shown before anything is applied. -->
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">%1$s set to add</item>
+        <item quantity="other">%1$s set to add</item>
+    </plurals>
+    <!-- How many suggested sites are currently chosen to be left out, a short status shown before anything is applied. -->
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s set to skip</item>
+        <item quantity="other">%1$s set to skip</item>
+    </plurals>
+    <string name="organize_ai_no_room">Your plan has no room for more sites, so these won\'t be added.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">Your plan has room for %1$s more site.</item>
+        <item quantity="other">Your plan has room for %1$s more sites.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">%1$s suggested site will be left out.</item>
+        <item quantity="other">%1$s suggested sites will be left out.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Left out. Nothing in this folder changes.</string>
+    <string name="organize_ai_note_keep_locked">Nothing leaves this folder.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">%1$s other site here is not part of any change.</item>
+        <item quantity="other">%1$s other sites here are not part of any change.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">%1$s site here, none part of any change.</item>
+        <item quantity="other">%1$s sites here, none part of any change.</item>
+    </plurals>
+    <!-- A folder\'s count of sites before and after the changes: %1$s before, %2$s after, which picks the plural. -->
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s site</item>
+        <item quantity="other">%1$s → %2$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">Arriving %1$s</item>
+        <item quantity="other">Arriving %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">Leaving %1$s</item>
+        <item quantity="other">Leaving %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">Offered elsewhere as a copy %1$s</item>
+        <item quantity="other">Offered elsewhere as copies %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">Move this %1$s site</item>
+        <item quantity="other">Move these %1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">Add this %1$s site</item>
+        <item quantity="other">Add these %1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">Skip this %1$s site</item>
+        <item quantity="other">Skip these %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Accept all</string>
+    <string name="organize_ai_bulk_reject">Reject all</string>
+    <string name="organize_ai_bulk_keep">Keep all here</string>
+    <string name="organize_ai_bulk_decline">Decline all copies</string>
+    <string name="organize_ai_no_changes">No changes</string>
+    <!-- How many sites arrive in a folder, in the list of folders after the changes. -->
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <!-- How many sites leave a folder, in the list of folders after the changes. -->
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Revised as you asked: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">%1$s still to decide. Anything left undecided stays as it is.</item>
+        <item quantity="other">%1$s still to decide. Anything left undecided stays as it is.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade.</string>
+    <string name="organize_ai_upgrade">Upgrade to Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">Apply %1$s change</item>
+        <item quantity="other">Apply %1$s changes</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">You\'ve made %1$s revision in the last day. The next one is available on %2$s.</item>
+        <item quantity="other">You\'ve made %1$s revisions in the last day. The next one is available on %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">You\'ve made %1$s revision in the last day.</item>
+        <item quantity="other">You\'ve made %1$s revisions in the last day.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">Apply %1$s change?</item>
+        <item quantity="other">Apply %1$s changes?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">%1$s site still has no decision and stays as it is.</item>
+        <item quantity="other">%1$s sites still have no decision and stay as they are.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">Your current folders are saved first, so this can be undone for %1$s day.</item>
+        <item quantity="other">Your current folders are saved first, so this can be undone for %1$s days.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s site moves to another folder</item>
+        <item quantity="other">%1$s sites move to another folder</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">%1$s site is added to a second folder</item>
+        <item quantity="other">%1$s sites are added to a second folder</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">%1$s folder is added</item>
+        <item quantity="other">%1$s folders are added</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">%1$s folder is renamed</item>
+        <item quantity="other">%1$s folders are renamed</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s folder moves inside another</item>
+        <item quantity="other">%1$s folders move inside others</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s folder is merged into another</item>
+        <item quantity="other">%1$s folders are merged into others</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">%1$s empty folder is removed</item>
+        <item quantity="other">%1$s empty folders are removed</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s dead site is muted</item>
+        <item quantity="other">%1$s dead sites are muted</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">You unsubscribe from %1$s dead site</item>
+        <item quantity="other">You unsubscribe from %1$s dead sites</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">You subscribe to %1$s new site</item>
+        <item quantity="other">You subscribe to %1$s new sites</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">%1$s folder gets a new icon</item>
+        <item quantity="other">%1$s folders get a new icon</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Nothing changes.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">Unsubscribing from %1$s dead site can\'t be undone. Undo puts your folders back, but doesn\'t subscribe you again.</item>
+        <item quantity="other">Unsubscribing from %1$s dead sites can\'t be undone. Undo puts your folders back, but doesn\'t subscribe you again.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Back to review</string>
+    <string name="organize_ai_applying">Applying…</string>
+    <string name="organize_ai_apply_changes">Apply changes</string>
+    <string name="organize_ai_applied_on">Applied on %1$s.</string>
+    <string name="organize_ai_stopped_on">Applying it on %1$s stopped partway, so some of your folders may have changed.</string>
+    <string name="organize_ai_stopped">Applying it stopped partway, so some of your folders may have changed.</string>
+    <string name="organize_ai_folders_updated">Folders updated</string>
+    <string name="organize_ai_didnt_finish">This reorganization didn\'t finish</string>
+    <string name="organize_ai_undo_puts_back">Undo puts your folders back as they were before it started.</string>
+    <string name="organize_ai_nothing_changed">Nothing changed.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s site moved to another folder</item>
+        <item quantity="other">%1$s sites moved to another folder</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">%1$s site added to a second folder</item>
+        <item quantity="other">%1$s sites added to a second folder</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">%1$s folder added</item>
+        <item quantity="other">%1$s folders added</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">%1$s folder renamed or moved</item>
+        <item quantity="other">%1$s folders renamed or moved</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">%1$s folder merged into another</item>
+        <item quantity="other">%1$s folders merged into others</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">%1$s empty folder removed</item>
+        <item quantity="other">%1$s empty folders removed</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">%1$s dead site muted</item>
+        <item quantity="other">%1$s dead sites muted</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">Unsubscribed from %1$s dead site</item>
+        <item quantity="other">Unsubscribed from %1$s dead sites</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">Subscribed to %1$s new site</item>
+        <item quantity="other">Subscribed to %1$s new sites</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">%1$s folder got a new icon</item>
+        <item quantity="other">%1$s folders got a new icon</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">%1$s suggested site wasn\'t added because your plan has no room for more sites.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because your plan has no room for more sites.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">%1$s suggested site wasn\'t added because you already follow it.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because you already follow them.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">%1$s suggested site wasn\'t added because it can no longer be subscribed to.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because they can no longer be subscribed to.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s suggested site wasn\'t added because its folder is locked.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because their folders are locked.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">%1$s suggested site wasn\'t added because its folder is gone.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because their folders are gone.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">%1$s change couldn\'t be made.</item>
+        <item quantity="other">%1$s changes couldn\'t be made.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Show them</string>
+    <string name="organize_ai_hide_them">Hide them</string>
+    <string name="organize_ai_skipped_move">Move %1$s to %2$s</string>
+    <string name="organize_ai_skipped_create">Add the folder %1$s</string>
+    <string name="organize_ai_skipped_rename">Rename “%1$s” to “%2$s”</string>
+    <string name="organize_ai_skipped_nest">Put %1$s inside %2$s</string>
+    <string name="organize_ai_skipped_merge">Merge %1$s into %2$s</string>
+    <string name="organize_ai_skipped_remove">Remove the folder %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Unsubscribe from %1$s</string>
+    <string name="organize_ai_skipped_mute">Mute %1$s</string>
+    <string name="organize_ai_skipped_add">Add %1$s to %2$s</string>
+    <string name="organize_ai_skipped_other">One of the proposed changes</string>
+    <!-- Names a site inside a sentence like "Mute a site you no longer follow". -->
+    <string name="organize_ai_gone_site">a site you no longer follow</string>
+    <string name="organize_ai_reason_invalid">The proposal described it in a way that couldn\'t be applied.</string>
+    <string name="organize_ai_reason_folder_changed">A folder it needs was renamed, moved or deleted after the proposal was made.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">The site was no longer where the proposal expected it.</string>
+    <string name="organize_ai_reason_locked">It involves a folder you locked.</string>
+    <string name="organize_ai_reason_name_taken">Another folder there already has this name.</string>
+    <string name="organize_ai_reason_would_cycle">It would have put a folder inside itself.</string>
+    <string name="organize_ai_reason_not_empty">The folder still had sites or folders in it, so it stayed.</string>
+    <string name="organize_ai_reason_folder_rejected">It needs a new folder you rejected.</string>
+    <string name="organize_ai_reason_already_subscribed">You already follow this site.</string>
+    <string name="organize_ai_reason_other">This change couldn\'t be made.</string>
+    <string name="organize_ai_undo_until">You can undo this until %1$s.</string>
+    <string name="organize_ai_cannot_undo">This reorganization can no longer be undone.</string>
+    <string name="organize_ai_undo_start">Undo this reorganization</string>
+    <string name="organize_ai_reorganize_again">Reorganize again</string>
+    <string name="organize_ai_done">Done</string>
+    <string name="organize_ai_undo_title">Undo this reorganization?</string>
+    <string name="organize_ai_undo_folders_back">Your folders go back to how they were before this reorganization.</string>
+    <string name="organize_ai_undo_new_sites_stay">Sites you\'ve subscribed to since then stay.</string>
+    <string name="organize_ai_undo_unmuted">Dead sites it muted are unmuted.</string>
+    <string name="organize_ai_undo_not_back">Sites it unsubscribed you from are not brought back.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">The %1$s dead site it unsubscribed you from is not brought back.</item>
+        <item quantity="other">The %1$s dead sites it unsubscribed you from are not brought back.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Keep the new folders</string>
+    <string name="organize_ai_undo">Undo</string>
+    <string name="organize_ai_undoing">Undoing…</string>
+    <string name="organize_ai_restored">Your folders are back to how they were before the reorganization.</string>
+    <string name="organize_ai_error_archive_required">Applying changes needs Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">This proposal isn\'t ready to apply.</string>
+    <string name="organize_ai_error_apply_failed">The changes couldn\'t be applied. Please try again.</string>
+    <string name="organize_ai_error_not_applied">This reorganization isn\'t applied, so there\'s nothing to undo.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">It\'s been more than %1$s day, so this reorganization can no longer be undone.</item>
+        <item quantity="other">It\'s been more than %1$s days, so this reorganization can no longer be undone.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">A later reorganization was applied, so this one can no longer be undone.</string>
+    <string name="organize_ai_error_undo_failed">The reorganization couldn\'t be undone. Please try again.</string>
+    <string name="organize_ai_error_no_api_key">The AI isn\'t available right now. Please try again later.</string>
+    <string name="organize_ai_error_nothing_to_organize">There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders.</string>
+    <string name="organize_ai_error_model_declined">The AI couldn\'t finish a proposal for your sites. Please try again.</string>
+    <string name="organize_ai_error_model_failed">The AI had trouble answering. Please try again.</string>
+    <string name="organize_ai_error_run_failed">Something went wrong while making the proposal. Please try again.</string>
+    <string name="organize_ai_error_unchanged">That didn\'t change the proposal. Try saying it another way.</string>
+    <string name="organize_ai_error_stalled">The proposal took too long and was stopped. Please try again.</string>
+    <string name="organize_ai_error_already_applied">This proposal has already been applied.</string>
+    <string name="organize_ai_error_already_running">A proposal is already being made.</string>
+    <string name="organize_ai_error_daily_cap">You\'ve reached today\'s limit on proposals.</string>
+    <string name="organize_ai_error_unknown_level">Choose how much to change, then try again.</string>
+    <string name="organize_ai_error_unknown_site_amount">Choose how many new sites to look for, then try again.</string>
+    <string name="organize_ai_error_unknown_folder_size">Choose how many sites a folder can hold, then try again.</string>
+    <string name="organize_ai_error_locks_failed">Your locked folders couldn\'t be saved. Please try again.</string>
+    <string name="organize_ai_error_decisions_failed">Your last choice couldn\'t be saved, so this shows the choices that are saved. Please try again.</string>
+    <string name="organize_ai_error_replaced">This proposal was replaced by a newer one.</string>
+    <string name="organize_ai_error_not_ready">This proposal can\'t be changed right now.</string>
+    <string name="organize_ai_error_not_found">This proposal couldn\'t be found.</string>
+    <string name="organize_ai_error_empty_request">Say what the AI should change, then try again.</string>
+    <string name="organize_ai_error_generic">Something went wrong. Please try again.</string>
+    <!-- OrganizePromptDialog.kt: the growth prompt that invites a reader with 20 or more sites into Reorganize with AI (reader_growth_prompts.js). -->
+    <string name="organize_prompt_title">Let NewsBlur organize your sites</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">Get a proposed set of folders for your %1$s site, then approve or reject each change.</item>
+        <item quantity="other">Get a proposed set of folders for your %1$s sites, then approve or reject each change.</item>
+    </plurals>
+    <string name="organize_prompt_cta">See a proposal</string>
+    <string name="organize_prompt_later">Maybe later</string>
+    <string name="organize_prompt_close">Close</string>
+    <!-- ManualOrganizeTab.kt, ManualOrganizeControls.kt and ManualOrganizeList.kt: the Manually Organize tab of Organize Sites, worded as the web dialog's (reader_organizer.js). -->
+    <string name="organize_manual_sort">Sort</string>
+    <string name="organize_manual_sort_name">Name</string>
+    <string name="organize_manual_sort_subscribers">Subscribers</string>
+    <string name="organize_manual_sort_frequency">Frequency</string>
+    <string name="organize_manual_sort_recency">Recency</string>
+    <!-- Sorts sites by how often the reader opened them. -->
+    <string name="organize_manual_sort_opens">Opens</string>
+    <!-- Title of the select actions, replaced by organize_manual_selected once a site is picked. -->
+    <string name="organize_manual_select">Select</string>
+    <!-- Picks every site. -->
+    <string name="organize_manual_select_all">All</string>
+    <!-- Picks no site. -->
+    <string name="organize_manual_select_none">None</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s selected</item>
+        <item quantity="other">%s selected</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Show Folders</string>
+    <!-- Lists sites inside their folders. -->
+    <string name="organize_manual_nested">Nested</string>
+    <!-- Lists every site once, without folders. -->
+    <string name="organize_manual_flat">Flat</string>
+    <string name="organize_manual_top_level">Top Level</string>
+    <string name="organize_manual_move_to_folder">Move to folder</string>
+    <string name="organize_manual_add_folder">Add folder</string>
+    <string name="organize_manual_new_folder_hint">New folder name…</string>
+    <string name="organize_manual_move">Move</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">Move %s site</item>
+        <item quantity="other">Move %s sites</item>
+    </plurals>
+    <string name="organize_manual_moving">Moving…</string>
+    <string name="organize_manual_moved">Moved!</string>
+    <string name="organize_manual_move_error">Sorry, there was a problem moving feeds.</string>
+    <string name="organize_manual_delete_sites">Delete sites</string>
+    <string name="organize_manual_delete">Delete</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">Delete %s site</item>
+        <item quantity="other">Delete %s sites</item>
+    </plurals>
+    <!-- Title of the dialog that asks before deleting the picked sites. -->
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">Delete %s site?</item>
+        <item quantity="other">Delete %s sites?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Deleting…</string>
+    <string name="organize_manual_deleted">Deleted!</string>
+    <string name="organize_manual_delete_error">Sorry, there was a problem deleting feeds.</string>
+    <string name="organize_manual_jump_to_folder">Jump to Folder</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s subscriber</item>
+        <item quantity="other">%s subscribers</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s story/month</item>
+        <item quantity="other">%s stories/month</item>
+    </plurals>
+    <!-- How many times the reader opened a site. -->
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s open</item>
+        <item quantity="other">%s opens</item>
+    </plurals>
+    <!-- When a site's last story came out. -->
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">%s minute ago</item>
+        <item quantity="other">%s minutes ago</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">%s hour ago</item>
+        <item quantity="other">%s hours ago</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">%s day ago</item>
+        <item quantity="other">%s days ago</item>
+    </plurals>
+    <!-- A site that has never had a story. -->
+    <string name="organize_manual_never">Never</string>
 </resources>

@@ -1554,6 +1554,12 @@ import XCTest
             add(attachment)
         }
         attachPanes("Landscape before Next: third article open and fourth title partly visible")
+        // StoryDetailLoadingTests.swift gives the open article keyboard focus, as StoryPagesObjCViewController.m's
+        // viewDidAppear: and every settled page do in the app. Otherwise Next's becomeFirstResponder is the first focus
+        // change, and the keyboard input work it sets off has landed on CI runners before the first frame of either
+        // animation, so both jumped straight to their ends.
+        XCTAssertTrue(pages.becomeFirstResponder())
+        XCTAssertTrue(pages.currentPage.isFirstResponder)
         titles.start()
         motion.start()
         // StoryDetailLoadingTests.swift starts Next only once the captured setup geometry draws in a steady run of frames.

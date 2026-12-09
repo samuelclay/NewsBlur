@@ -400,6 +400,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="menu_shortcuts">Tastenkürzel…</string>
     <string name="main_menu_preferences">Einstellungen</string>
     <string name="main_menu_mute_sites">Websites stummschalten</string>
+    <string name="main_menu_organize_sites">Websites organisieren</string>
     <string name="main_menu_widget_sites">Widget-Websites</string>
     <string name="main_menu_notifications">Benachrichtigungen</string>
     <string name="main_menu_interactions">Interaktionen</string>
@@ -1637,4 +1638,587 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
         <item quantity="one">%d neuer Artikel</item>
         <item quantity="other">%d neue Artikel</item>
     </plurals>
+    <string name="organize_sites_title">Websites organisieren</string>
+    <string name="organize_tab_ai">Mit KI neu organisieren</string>
+    <string name="organize_tab_manual">Manuell organisieren</string>
+    <string name="organize_ai_checking">Deine Ordnersperren und der neueste Vorschlag werden geprüft…</string>
+    <string name="organize_ai_load_failed">„Mit KI neu organisieren“ konnte nicht geladen werden.</string>
+    <string name="organize_ai_try_again">Erneut versuchen</string>
+    <string name="organize_ai_step_setup">Einrichten</string>
+    <string name="organize_ai_step_review">Überprüfen</string>
+    <string name="organize_ai_step_apply">Anwenden</string>
+    <string name="organize_ai_propose">Änderungen vorschlagen</string>
+    <string name="organize_ai_proposing">Wird vorgeschlagen…</string>
+    <string name="organize_ai_lock_title">Ordner sperren, die die KI nicht ändern soll</string>
+    <string name="organize_ai_locked_folders">Gesperrte Ordner: %1$s</string>
+    <string name="organize_ai_how_much">Wie viel ändern</string>
+    <string name="organize_ai_level_tidy">Aufräumen</string>
+    <string name="organize_ai_level_tidy_text">Ordne Websites in deine vorhandenen Ordner ein.</string>
+    <string name="organize_ai_level_reorganize">Neu organisieren</string>
+    <string name="organize_ai_level_reorganize_text">Außerdem Ordner hinzufügen, umbenennen, zusammenführen, verschachteln und entfernen.</string>
+    <string name="organize_ai_level_fresh">Ganz von vorn beginnen</string>
+    <string name="organize_ai_level_fresh_text">Schlage eine neue Ordnerstruktur vor. Gesperrte Ordner bleiben erhalten.</string>
+    <string name="organize_ai_also_look_for">Außerdem suchen nach</string>
+    <string name="organize_ai_find_dead">Inaktive Websites, die nicht mehr veröffentlichen oder ständig fehlschlagen</string>
+    <string name="organize_ai_find_sites">Neue Websites vorschlagen</string>
+    <string name="organize_ai_amount_none">Keine</string>
+    <string name="organize_ai_amount_few">Einige</string>
+    <string name="organize_ai_amount_some">Einige</string>
+    <string name="organize_ai_amount_many">Viele</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">%1$s pro Ordner</item>
+        <item quantity="other">%1$s pro Ordner</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Was die KI wissen sollte</string>
+    <string name="organize_ai_instructions_hint">Persönliche Blogs zusammenhalten. Den Bereich Technik in kleinere Ordner aufteilen.</string>
+    <string name="organize_ai_folder_size">Ordnergröße</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">Ordner mit mehr als %1$s Website aufteilen</item>
+        <item quantity="other">Ordner mit mehr als %1$s Websites aufteilen</item>
+    </plurals>
+    <string name="organize_ai_no_split">Ordner nicht wegen ihrer Größe aufteilen</string>
+    <string name="organize_ai_largest_folder">Dein größter Ordner ist %1$s.</string>
+    <string name="organize_ai_none_over">Keiner deiner Ordner überschreitet jetzt %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">Der Ordner %1$s befindet sich jetzt über %2$s:</item>
+        <item quantity="other">%1$s Ordner liegen jetzt über %2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="one">%1$s mehr</item>
+        <item quantity="other">%1$s weitere</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">Die Namen, Adressen und aktuellen Überschriften von %1$s Website werden an das KI-Modell gesendet. Es ändert sich nichts, bis du es genehmigst.</item>
+        <item quantity="other">Die Namen, Adressen und aktuellen Schlagzeilen von %1$s Websites werden an das KI-Modell gesendet. Es wird nichts geändert, bis du zustimmst.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Wenn du erneut einen Vorschlag erstellst, wird der Vorschlag ersetzt, den du gerade prüfst.</string>
+    <string name="organize_ai_propose_ends_undo">Sobald du erneut einen Vorschlag erstellst, kannst du die letzte Neuordnung nicht mehr rückgängig machen.</string>
+    <string name="organize_ai_loading">Wird geladen…</string>
+    <string name="organize_ai_month_used_date">Du hast den Vorschlag für diesen Monat bereits erhalten. Der nächste ist am %1$s verfügbar.</string>
+    <string name="organize_ai_month_used">Du hast den Vorschlag für diesen Monat bereits erhalten.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">Du hast in den letzten 24 Stunden %1$s Vorschlag erstellt. Der nächste ist am %2$s verfügbar.</item>
+        <item quantity="other">Du hast in den letzten 24 Stunden %1$s Vorschläge gemacht. Der nächste ist am %2$s verfügbar.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">Du hast in den letzten 24 Stunden %1$s Vorschlag erstellt.</item>
+        <item quantity="other">Du hast in den letzten 24 Stunden %1$s Vorschläge gemacht.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Alle Websites befinden sich in einem Ordner, den du ausgelassen hast. Öffne einen Ordner, damit die KI Websites ansehen kann.</string>
+    <string name="organize_ai_one_a_month">Du erhältst einen Vorschlag pro Monat. Zum Übernehmen ist Premium Archive erforderlich.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">Du erhältst %1$s Vorschlag pro Monat. Für die Anwendung ist Premium Archive erforderlich.</item>
+        <item quantity="other">Du erhältst %1$s Vorschläge pro Monat. Zum Anwenden ist Premium Archive erforderlich.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Durch übergeordneten Ordner gesperrt</string>
+    <string name="organize_ai_locked">Gesperrt</string>
+    <string name="organize_ai_locked_hint">Die KI lässt diesen Ordner und seine Websites unverändert.</string>
+    <string name="organize_ai_lock_this">Diesen Ordner sperren</string>
+    <string name="organize_ai_revising_title">Die KI überarbeitet den Vorschlag</string>
+    <string name="organize_ai_working_title">Die KI sieht sich deine Websites an</string>
+    <string name="organize_ai_progress">Fortschritt</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">%1$s Website wird gelesen</item>
+        <item quantity="other">Websites werden gelesen: %1$s</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Änderung wird vorgenommen</string>
+    <string name="organize_ai_step_sketching">Ordner entwerfen</string>
+    <string name="organize_ai_step_sorting">Websites auf Ordner verteilen</string>
+    <string name="organize_ai_step_dead">Nach inaktiven Websites suchen</string>
+    <string name="organize_ai_step_finding_sites">Websites zum Hinzufügen suchen</string>
+    <string name="organize_ai_step_choosing_sites">Websites für jeden Ordner auswählen</string>
+    <string name="organize_ai_step_icons">Ordnersymbole werden ausgewählt</string>
+    <string name="organize_ai_step_assembling">Vorschlag wird zusammengestellt</string>
+    <string name="organize_ai_top_level">Oberste Ebene</string>
+    <string name="organize_ai_a_folder">ein Ordner</string>
+    <string name="organize_ai_view_folders">Nach Ordner</string>
+    <string name="organize_ai_view_list">Alle Verschiebungen</string>
+    <string name="organize_ai_view_preview">Endgültige Vorschau</string>
+    <string name="organize_ai_filter_all">Alles</string>
+    <string name="organize_ai_filter_open">Noch zu entscheiden</string>
+    <string name="organize_ai_filter_no">Abgelehnt</string>
+    <string name="organize_ai_filter_both">In zwei Ordnern</string>
+    <string name="organize_ai_filter_suggested">Vorgeschlagen</string>
+    <string name="organize_ai_icon_new">Neues Symbol</string>
+    <string name="organize_ai_icon_skipped">Symbol übersprungen</string>
+    <string name="organize_ai_stale">Veraltet: %1$s</string>
+    <string name="organize_ai_no_stories">Keine Artikel</string>
+    <string name="organize_ai_dead_intro">Für jede Website ist bereits eine Auswahl vorgeschlagen.</string>
+    <string name="organize_ai_dead_sites">Inaktive Websites</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s Abonnent</item>
+        <item quantity="other">%1$s Abonnenten</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">%1$s Artikel pro Monat</item>
+        <item quantity="other">%1$s Artikel pro Monat</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Konnte nicht abgerufen werden</string>
+    <string name="organize_ai_group_quiet">Keine neuen Artikel</string>
+    <string name="organize_ai_keep">Behalten</string>
+    <string name="organize_ai_mute">Stummschalten</string>
+    <string name="organize_ai_unsubscribe">Abonnement kündigen</string>
+    <string name="organize_ai_no_stories_since">Keine Artikel seit %1$s.</string>
+    <string name="organize_ai_never_story">Dort gab es noch nie einen Artikel.</string>
+    <string name="organize_ai_moves_legend">Diese Websites bleiben in ihrem bisherigen Ordner und werden zusätzlich einem neuen Ordner angeboten. Wähle aus, wo jede Website abgelegt werden soll.</string>
+    <string name="organize_ai_route_move">Verschieben</string>
+    <string name="organize_ai_route_both">Beides</string>
+    <string name="organize_ai_route_stay">Beibehalten</string>
+    <string name="organize_ai_new_folder">Neuer Ordner</string>
+    <string name="organize_ai_rename_detail">„%1$s“ wird zu „%2$s“</string>
+    <string name="organize_ai_renamed">Umbenannt</string>
+    <string name="organize_ai_skip_icon">Dieses Symbol überspringen</string>
+    <string name="organize_ai_no_longer_in">Nicht mehr in %1$s</string>
+    <string name="organize_ai_muted">Stummgeschaltet</string>
+    <string name="organize_ai_suggested_mark">Vorgeschlagen</string>
+    <string name="organize_ai_turn_down">Diese Änderung ablehnen</string>
+    <string name="organize_ai_declined_add">Übersprungen</string>
+    <string name="organize_ai_declined_dead">Beibehalten</string>
+    <string name="organize_ai_declined_move">Wird beibehalten</string>
+    <string name="organize_ai_copy_from">Kopieren von %1$s</string>
+    <string name="organize_ai_from">Aus %1$s</string>
+    <string name="organize_ai_tally_approved">genehmigt</string>
+    <string name="organize_ai_tally_rejected">abgelehnt</string>
+    <string name="organize_ai_tally_open">zu entscheiden</string>
+    <string name="organize_ai_revise_hint">Fotoblogs zusammenlassen. Nachrichten nach Ländern aufteilen.</string>
+    <string name="organize_ai_revise">Vorschlag überarbeiten</string>
+    <string name="organize_ai_revising">Wird überarbeitet…</string>
+    <string name="organize_ai_your_decisions">Deine Entscheidungen</string>
+    <string name="organize_ai_filter">Filtern</string>
+    <string name="organize_ai_suggested_sites">Vorgeschlagene Websites</string>
+    <string name="organize_ai_folders_after">Ordner danach</string>
+    <string name="organize_ai_ask_revise">KI um Überarbeitung bitten</string>
+    <string name="organize_ai_overview">Übersicht</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">Vorgeschlagen: %1$s</item>
+        <item quantity="other">%1$s vorgeschlagen</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s markiert</item>
+        <item quantity="other">%1$s markiert</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Auf diesen Filter trifft nichts zu.</string>
+    <string name="organize_ai_nothing_found">Die KI hat keine Änderungen gefunden.</string>
+    <string name="organize_ai_pill_chosen">Deine Auswahl</string>
+    <string name="organize_ai_show_move_in">Diese Verschiebung in %1$s anzeigen</string>
+    <string name="organize_ai_pill_both">In beiden Ordnern</string>
+    <string name="organize_ai_do_not_put">Hier nicht ablegen</string>
+    <string name="organize_ai_copy_offered_to">Kopie angeboten für %1$s</string>
+    <string name="organize_ai_to">An %1$s</string>
+    <string name="organize_ai_choose_another">Anderen Ordner auswählen</string>
+    <string name="organize_ai_choose_folder_for">Wähle einen Ordner für %1$s</string>
+    <string name="organize_ai_proposed">Vorgeschlagen</string>
+    <string name="organize_ai_also_in">Auch in %1$s</string>
+    <string name="organize_ai_copy_undecided">Unentschiedenes kopieren</string>
+    <string name="organize_ai_no_copy">Nicht kopieren</string>
+    <string name="organize_ai_keep_here">Hier behalten</string>
+    <string name="organize_ai_merge_reason">Wird beim Zusammenführen mit %1$s verschoben.</string>
+    <string name="organize_ai_locked_keep">Der Ordner ist gesperrt, damit seine Websites darin bleiben.</string>
+    <string name="organize_ai_remove_reason">Nach den anderen Änderungen bleibt nichts in diesem Ordner übrig.</string>
+    <string name="organize_ai_op_rename">Umbenennen</string>
+    <string name="organize_ai_op_nest">Verschachteln</string>
+    <string name="organize_ai_op_merge">Zusammenführen</string>
+    <string name="organize_ai_op_remove">Entfernen</string>
+    <string name="organize_ai_reject">Ablehnen</string>
+    <string name="organize_ai_inside">In %1$s</string>
+    <string name="organize_ai_goes_inside">Kommt in %1$s</string>
+    <string name="organize_ai_merge_into">In %1$s verschieben und dann entfernen</string>
+    <string name="organize_ai_blocked_child">Bleibt bestehen, weil ein darin enthaltener Ordner bestehen bleibt.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">Bleibt bestehen, weil der Ordner die Website %1$s enthält.</item>
+        <item quantity="other">Bleibt, da %1$s Websites darin bleiben.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Dieser Ordner bleibt leer und wird deshalb nicht erstellt.</string>
+    <string name="organize_ai_blocked_name">Ein anderer Ordner hat bereits diesen Namen.</string>
+    <string name="organize_ai_blocked_rejected">Dafür ist ein neuer Ordner nötig, den du abgelehnt hast.</string>
+    <string name="organize_ai_blocked_other">Diese Änderung passt nicht zu deinen anderen Entscheidungen.</string>
+    <string name="organize_ai_skip_site">Diese Website überspringen</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">%1$s konnte nicht abgerufen werden</item>
+        <item quantity="other">%1$s konnten nicht abgerufen werden</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">Keine neuen Artikel %1$s</item>
+        <item quantity="other">Keine neuen Artikel %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">%1$s Website</item>
+        <item quantity="other">%1$s Websites</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s zum Beibehalten festgelegt</item>
+        <item quantity="other">%1$s zur Beibehaltung ausgewählt</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s stummgeschaltet</item>
+        <item quantity="other">%1$s stummschalten</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s zum Abbestellen vorgemerkt</item>
+        <item quantity="other">%1$s zum Abbestellen vorgemerkt</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">%1$s zum Hinzufügen ausgewählt</item>
+        <item quantity="other">%1$s hinzuzufügende Gruppe</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s zum Überspringen festgelegt</item>
+        <item quantity="other">%1$s zum Überspringen festlegen</item>
+    </plurals>
+    <string name="organize_ai_no_room">Dein Tarif bietet keinen Platz für weitere Websites. Diese werden daher nicht hinzugefügt.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">Dein Tarif bietet Platz für %1$s weitere Website.</item>
+        <item quantity="other">Dein Tarif bietet Platz für %1$s weitere Websites.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">%1$s vorgeschlagene Website wird ausgelassen.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites werden ausgelassen.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Ausgelassen. In diesem Ordner wird nichts geändert.</string>
+    <string name="organize_ai_note_keep_locked">Nichts wird aus diesem Ordner entfernt.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">%1$s weitere Website hier ist von keiner Änderung betroffen.</item>
+        <item quantity="other">Die %1$s anderen Websites hier sind von keiner Änderung betroffen.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">%1$s Website hier, keine davon Teil einer Änderung.</item>
+        <item quantity="other">%1$s weitere Websites hier, keine davon ist von einer Änderung betroffen.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s Website</item>
+        <item quantity="other">%1$s → %2$s Websites</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">%1$s kommen hinzu</item>
+        <item quantity="other">%1$s neu hinzukommend</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">%1$s wird verlassen</item>
+        <item quantity="other">%1$s wird verlassen</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">Andernorts als Kopie angeboten %1$s</item>
+        <item quantity="other">Andernorts als Kopien angeboten: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">Diese %1$s Website verschieben</item>
+        <item quantity="other">Diese %1$s Websites verschieben</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">Diese %1$s Website hinzufügen</item>
+        <item quantity="other">Diese %1$s Websites hinzufügen</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">Diese %1$s Website überspringen</item>
+        <item quantity="other">Diese %1$s Websites überspringen</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Alle akzeptieren</string>
+    <string name="organize_ai_bulk_reject">Alle ablehnen</string>
+    <string name="organize_ai_bulk_keep">Alle hier beibehalten</string>
+    <string name="organize_ai_bulk_decline">Alle Kopien ablehnen</string>
+    <string name="organize_ai_no_changes">Keine Änderungen</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Wie gewünscht überarbeitet: „%1$s“</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">Noch %1$s zu entscheiden. Alles, was unentschieden bleibt, bleibt unverändert.</item>
+        <item quantity="other">Noch %1$s zu entscheiden. Alles, was offenbleibt, bleibt unverändert.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Zum Anwenden der Änderungen ist Premium Archive erforderlich. Deine Entscheidungen werden gespeichert und sind nach dem Upgrade weiterhin verfügbar.</string>
+    <string name="organize_ai_upgrade">Auf Premium Archive upgraden</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">%1$s Änderung übernehmen</item>
+        <item quantity="other">%1$s Änderungen anwenden</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">Du hast in den letzten 24 Stunden %1$s Änderung vorgenommen. Die nächste ist am %2$s verfügbar.</item>
+        <item quantity="other">Du hast in den letzten 24 Stunden %1$s Änderungen vorgenommen. Die nächste ist am %2$s verfügbar.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">Du hast in den letzten 24 Stunden %1$s Überarbeitung vorgenommen.</item>
+        <item quantity="other">Du hast im letzten Tag %1$s Änderungen vorgenommen.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">Änderung %1$s anwenden?</item>
+        <item quantity="other">%1$s Änderungen anwenden?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">%1$s Website hat noch keine Entscheidung und bleibt unverändert.</item>
+        <item quantity="other">Für %1$s Websites steht noch keine Entscheidung fest; sie bleiben unverändert.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">Deine aktuellen Ordner werden zuerst gespeichert. Daher kannst du diese Änderung %1$s Tag lang rückgängig machen.</item>
+        <item quantity="other">Deine aktuellen Ordner werden zuerst gespeichert. So kannst du die Änderungen innerhalb von %1$s Tagen rückgängig machen.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s Website wird in einen anderen Ordner verschoben</item>
+        <item quantity="other">%1$s Websites werden in einen anderen Ordner verschoben</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">%1$s Website wird einem zweiten Ordner hinzugefügt</item>
+        <item quantity="other">%1$s Websites werden einem zweiten Ordner hinzugefügt</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">%1$s Ordner wird hinzugefügt</item>
+        <item quantity="other">%1$s Ordner werden hinzugefügt</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">%1$s Ordner wird umbenannt</item>
+        <item quantity="other">%1$s Ordner werden umbenannt</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s Ordner wird in einen anderen verschoben</item>
+        <item quantity="other">%1$s Ordner werden in andere Ordner verschoben</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s Ordner wird mit einem anderen zusammengeführt</item>
+        <item quantity="other">%1$s Ordner werden mit anderen zusammengeführt</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">%1$s leerer Ordner wird entfernt</item>
+        <item quantity="other">%1$s leere Ordner werden entfernt</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s inaktive Website wird stummgeschaltet</item>
+        <item quantity="other">%1$s inaktive Websites werden stummgeschaltet</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">Du kündigst das Abonnement für %1$s nicht erreichbare Website.</item>
+        <item quantity="other">Du kündigst das Abo von %1$s nicht erreichbaren Websites</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">Du abonnierst %1$s neue Website</item>
+        <item quantity="other">Du abonnierst %1$s neue Websites</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">Der Ordner %1$s erhält ein neues Symbol</item>
+        <item quantity="other">%1$s Ordner erhalten ein neues Symbol</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Es ändert sich nichts.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">Das Abonnement von %1$s nicht mehr aktiven Website kann nicht rückgängig gemacht werden. Beim Rückgängigmachen werden deine Ordner wiederhergestellt, aber du abonnierst die Website nicht erneut.</item>
+        <item quantity="other">Das Abonnement von %1$s toten Websites zu kündigen, kann nicht rückgängig gemacht werden. Beim Rückgängigmachen werden deine Ordner wiederhergestellt, aber die Websites werden nicht erneut abonniert.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Zurück zur Prüfung</string>
+    <string name="organize_ai_applying">Wird angewendet…</string>
+    <string name="organize_ai_apply_changes">Änderungen übernehmen</string>
+    <string name="organize_ai_applied_on">Angewendet am %1$s.</string>
+    <string name="organize_ai_stopped_on">Die Anwendung auf %1$s wurde vorzeitig abgebrochen. Daher haben sich möglicherweise einige deiner Ordner geändert.</string>
+    <string name="organize_ai_stopped">Die Anwendung wurde vorzeitig abgebrochen. Einige deiner Ordner könnten sich geändert haben.</string>
+    <string name="organize_ai_folders_updated">Ordner aktualisiert</string>
+    <string name="organize_ai_didnt_finish">Diese Neuorganisation wurde nicht abgeschlossen</string>
+    <string name="organize_ai_undo_puts_back">Mit „Rückgängig“ werden deine Ordner in den Zustand zurückversetzt, den sie vor Beginn hatten.</string>
+    <string name="organize_ai_nothing_changed">Es hat sich nichts geändert.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s Website in einen anderen Ordner verschoben</item>
+        <item quantity="other">%1$s Websites in einen anderen Ordner verschoben</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">%1$s Website einem zweiten Ordner hinzugefügt</item>
+        <item quantity="other">%1$s Websites einem zweiten Ordner hinzugefügt</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">%1$s Ordner hinzugefügt</item>
+        <item quantity="other">%1$s Ordner hinzugefügt</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">Ordner %1$s umbenannt oder verschoben</item>
+        <item quantity="other">%1$s Ordner umbenannt oder verschoben</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">Ordner %1$s mit einem anderen zusammengeführt</item>
+        <item quantity="other">%1$s Ordner mit anderen zusammengeführt</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">Leerer Ordner %1$s entfernt</item>
+        <item quantity="other">%1$s leere Ordner entfernt</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">%1$s inaktive Website stummgeschaltet</item>
+        <item quantity="other">%1$s inaktive Websites stummgeschaltet</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">Abo der %1$s nicht erreichbaren Website gekündigt</item>
+        <item quantity="other">%1$s inaktive Websites abbestellt</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">%1$s neue Website abonniert</item>
+        <item quantity="other">%1$s neue Websites abonniert</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">Der Ordner %1$s hat ein neues Symbol erhalten</item>
+        <item quantity="other">%1$s Ordner haben ein neues Symbol erhalten</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">%1$s vorgeschlagene Website wurde nicht hinzugefügt, weil dein Tarif keinen Platz für weitere Websites bietet.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites wurden nicht hinzugefügt, weil dein Abo keinen Platz für weitere Websites bietet.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">%1$s vorgeschlagene Website wurde nicht hinzugefügt, weil du ihr bereits folgst.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites wurden nicht hinzugefügt, weil du ihnen bereits folgst.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">Die vorgeschlagene Website %1$s wurde nicht hinzugefügt, weil sie nicht mehr abonniert werden kann.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites wurden nicht hinzugefügt, da sie nicht mehr abonniert werden können.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s vorgeschlagene Website wurde nicht hinzugefügt, weil ihr Ordner gesperrt ist.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites wurden nicht hinzugefügt, weil ihre Ordner gesperrt sind.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">Die vorgeschlagene Website %1$s wurde nicht hinzugefügt, weil ihr Ordner nicht mehr vorhanden ist.</item>
+        <item quantity="other">%1$s vorgeschlagene Websites wurden nicht hinzugefügt, weil ihre Ordner nicht mehr vorhanden sind.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">%1$s Änderung konnte nicht vorgenommen werden.</item>
+        <item quantity="other">%1$s Änderungen konnten nicht vorgenommen werden.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Anzeigen</string>
+    <string name="organize_ai_hide_them">Sie ausblenden</string>
+    <string name="organize_ai_skipped_move">%1$s nach %2$s verschieben</string>
+    <string name="organize_ai_skipped_create">Ordner %1$s hinzufügen</string>
+    <string name="organize_ai_skipped_rename">„%1$s“ in „%2$s“ umbenennen</string>
+    <string name="organize_ai_skipped_nest">%1$s in %2$s verschieben</string>
+    <string name="organize_ai_skipped_merge">%1$s mit %2$s zusammenführen</string>
+    <string name="organize_ai_skipped_remove">Ordner %1$s entfernen</string>
+    <string name="organize_ai_skipped_unsubscribe">Von %1$s abmelden</string>
+    <string name="organize_ai_skipped_mute">%1$s stummschalten</string>
+    <string name="organize_ai_skipped_add">Füge %1$s zu %2$s hinzu</string>
+    <string name="organize_ai_skipped_other">Eine der vorgeschlagenen Änderungen</string>
+    <string name="organize_ai_gone_site">eine Website, der du nicht mehr folgst</string>
+    <string name="organize_ai_reason_invalid">Der Vorschlag beschrieb es so, dass es nicht umgesetzt werden konnte.</string>
+    <string name="organize_ai_reason_folder_changed">Ein benötigter Ordner wurde nach Erstellung des Vorschlags umbenannt, verschoben oder gelöscht.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Die Website befand sich nicht mehr an der vom Vorschlag erwarteten Stelle.</string>
+    <string name="organize_ai_reason_locked">Dabei ist ein Ordner betroffen, den du gesperrt hast.</string>
+    <string name="organize_ai_reason_name_taken">Ein anderer Ordner dort hat bereits diesen Namen.</string>
+    <string name="organize_ai_reason_would_cycle">Dadurch wäre ein Ordner in sich selbst verschoben worden.</string>
+    <string name="organize_ai_reason_not_empty">Der Ordner enthielt noch Websites oder Ordner und blieb deshalb bestehen.</string>
+    <string name="organize_ai_reason_folder_rejected">Dafür ist ein neuer Ordner nötig, den du abgelehnt hast.</string>
+    <string name="organize_ai_reason_already_subscribed">Du folgst dieser Website bereits.</string>
+    <string name="organize_ai_reason_other">Diese Änderung konnte nicht vorgenommen werden.</string>
+    <string name="organize_ai_undo_until">Du kannst dies bis %1$s rückgängig machen.</string>
+    <string name="organize_ai_cannot_undo">Diese Neuordnung kann nicht mehr rückgängig gemacht werden.</string>
+    <string name="organize_ai_undo_start">Diese Neuorganisation rückgängig machen</string>
+    <string name="organize_ai_reorganize_again">Erneut organisieren</string>
+    <string name="organize_ai_done">Fertig</string>
+    <string name="organize_ai_undo_title">Diese Neuordnung rückgängig machen?</string>
+    <string name="organize_ai_undo_folders_back">Deine Ordner werden auf den Stand vor der Neuorganisation zurückgesetzt.</string>
+    <string name="organize_ai_undo_new_sites_stay">Websites, die du seitdem abonniert hast, bleiben erhalten.</string>
+    <string name="organize_ai_undo_unmuted">Stummgeschaltete inaktive Websites sind jetzt wieder nicht stummgeschaltet.</string>
+    <string name="organize_ai_undo_not_back">Websites, deren Abonnement gekündigt wurde, werden nicht wieder hinzugefügt.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">Die %1$s nicht erreichbare Website, deren Abo gekündigt wurde, wird nicht wieder hinzugefügt.</item>
+        <item quantity="other">Die %1$s inaktiven Websites, deren Abonnement gekündigt wurde, werden nicht wiederhergestellt.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Neue Ordner beibehalten</string>
+    <string name="organize_ai_undo">Rückgängig</string>
+    <string name="organize_ai_undoing">Wird rückgängig gemacht…</string>
+    <string name="organize_ai_restored">Deine Ordner sind wieder so angeordnet wie vor der Neuordnung.</string>
+    <string name="organize_ai_error_archive_required">Zum Anwenden der Änderungen ist Premium Archive erforderlich.</string>
+    <string name="organize_ai_error_apply_not_ready">Dieser Vorschlag ist noch nicht bereit zur Anwendung.</string>
+    <string name="organize_ai_error_apply_failed">Die Änderungen konnten nicht angewendet werden. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_not_applied">Diese Neuordnung wurde nicht angewendet. Es gibt also nichts rückgängig zu machen.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">Es ist mehr als %1$s Tag vergangen. Daher kann diese Neuorganisation nicht mehr rückgängig gemacht werden.</item>
+        <item quantity="other">Es sind mehr als %1$s Tage vergangen. Diese Neuordnung kann nicht mehr rückgängig gemacht werden.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Eine spätere Neuorganisation wurde übernommen. Daher kann diese nicht mehr rückgängig gemacht werden.</string>
+    <string name="organize_ai_error_undo_failed">Die Neuorganisation konnte nicht rückgängig gemacht werden. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_no_api_key">Die KI ist gerade nicht verfügbar. Bitte versuche es später noch einmal.</string>
+    <string name="organize_ai_error_nothing_to_organize">Die KI hatte nichts zu organisieren. Öffne weitere Ordner oder wähle „Neu organisieren“, damit sie Ordner hinzufügen kann.</string>
+    <string name="organize_ai_error_model_declined">Die KI konnte keinen Vorschlag für deine Websites erstellen. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_model_failed">Die KI hatte Schwierigkeiten beim Antworten. Bitte versuche es noch einmal.</string>
+    <string name="organize_ai_error_run_failed">Beim Erstellen des Vorschlags ist ein Fehler aufgetreten. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_unchanged">Das hat den Vorschlag nicht geändert. Formuliere es anders.</string>
+    <string name="organize_ai_error_stalled">Die Erstellung des Vorschlags hat zu lange gedauert und wurde abgebrochen. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_already_applied">Dieser Vorschlag wurde bereits angewendet.</string>
+    <string name="organize_ai_error_already_running">Es wird bereits ein Vorschlag erstellt.</string>
+    <string name="organize_ai_error_daily_cap">Du hast das heutige Limit für Vorschläge erreicht.</string>
+    <string name="organize_ai_error_unknown_level">Wähle aus, wie viel geändert werden soll, und versuche es erneut.</string>
+    <string name="organize_ai_error_unknown_site_amount">Wähle aus, nach wie vielen neuen Websites gesucht werden soll, und versuche es dann noch einmal.</string>
+    <string name="organize_ai_error_unknown_folder_size">Wähle aus, wie viele Websites in einen Ordner passen, und versuche es dann erneut.</string>
+    <string name="organize_ai_error_locks_failed">Deine gesperrten Ordner konnten nicht gespeichert werden. Bitte versuche es noch einmal.</string>
+    <string name="organize_ai_error_decisions_failed">Deine letzte Auswahl konnte nicht gespeichert werden. Hier werden daher die gespeicherten Auswahlen angezeigt. Bitte versuche es erneut.</string>
+    <string name="organize_ai_error_replaced">Dieser Vorschlag wurde durch einen neueren ersetzt.</string>
+    <string name="organize_ai_error_not_ready">Dieser Vorschlag kann gerade nicht geändert werden.</string>
+    <string name="organize_ai_error_not_found">Dieser Vorschlag wurde nicht gefunden.</string>
+    <string name="organize_ai_error_empty_request">Sag der KI, was sie ändern soll, und versuch es dann noch einmal.</string>
+    <string name="organize_ai_error_generic">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
+    <string name="organize_prompt_title">Lass NewsBlur deine Websites organisieren</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">Lass dir eine Ordnerstruktur für deine %1$s Website vorschlagen und bestätige oder verwirf jede Änderung.</item>
+        <item quantity="other">Lass dir eine vorgeschlagene Ordnerstruktur für deine %1$s Websites erstellen und nimm dann jede Änderung an oder lehne sie ab.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Vorschlag ansehen</string>
+    <string name="organize_prompt_later">Vielleicht später</string>
+    <string name="organize_prompt_close">Schließen</string>
+    <string name="organize_manual_sort">Sortieren</string>
+    <string name="organize_manual_sort_name">Name</string>
+    <string name="organize_manual_sort_subscribers">Abonnenten</string>
+    <string name="organize_manual_sort_frequency">Häufigkeit</string>
+    <string name="organize_manual_sort_recency">Aktualität</string>
+    <string name="organize_manual_sort_opens">Öffnungen</string>
+    <string name="organize_manual_select">Auswählen</string>
+    <string name="organize_manual_select_all">Alle</string>
+    <string name="organize_manual_select_none">Keine</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s ausgewählt</item>
+        <item quantity="other">%s ausgewählt</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Ordner anzeigen</string>
+    <string name="organize_manual_nested">Verschachtelt</string>
+    <string name="organize_manual_flat">Flach</string>
+    <string name="organize_manual_top_level">Oberste Ebene</string>
+    <string name="organize_manual_move_to_folder">In Ordner verschieben</string>
+    <string name="organize_manual_add_folder">Ordner hinzufügen</string>
+    <string name="organize_manual_new_folder_hint">Neuer Ordnername…</string>
+    <string name="organize_manual_move">Verschieben</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">%s Website verschieben</item>
+        <item quantity="other">%s Websites verschieben</item>
+    </plurals>
+    <string name="organize_manual_moving">Wird verschoben…</string>
+    <string name="organize_manual_moved">Verschoben!</string>
+    <string name="organize_manual_move_error">Beim Verschieben der Feeds ist ein Fehler aufgetreten.</string>
+    <string name="organize_manual_delete_sites">Websites löschen</string>
+    <string name="organize_manual_delete">Löschen</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">%s Website löschen</item>
+        <item quantity="other">%s Websites löschen</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">%s Website löschen?</item>
+        <item quantity="other">%s Websites löschen?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Wird gelöscht…</string>
+    <string name="organize_manual_deleted">Gelöscht!</string>
+    <string name="organize_manual_delete_error">Beim Löschen der Feeds ist ein Fehler aufgetreten.</string>
+    <string name="organize_manual_jump_to_folder">Zum Ordner springen</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s Abonnent</item>
+        <item quantity="other">%s Abonnenten</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s Artikel/Monat</item>
+        <item quantity="other">%s Artikel/Monat</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s geöffnet</item>
+        <item quantity="other">%s wird geöffnet</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">vor %s Minute</item>
+        <item quantity="other">vor %s Minuten</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">vor %s Stunde</item>
+        <item quantity="other">vor %s Stunden</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">vor %s Tag</item>
+        <item quantity="other">vor %s Tagen</item>
+    </plurals>
+    <string name="organize_manual_never">Nie</string>
 </resources>

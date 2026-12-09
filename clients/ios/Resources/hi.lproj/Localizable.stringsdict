@@ -34,6 +34,22 @@
 			<string>%2$@ क्रेडिट इस्तेमाल हुए, आपके प्लान के %4$@ से %3$@ ज़्यादा</string>
 		</dict>
 	</dict>
+	<key>%2$@ folders are over %3$@ now:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_folders_are_over_now@</string>
+		<key>reorganize_folders_are_over_now</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ फ़ोल्डर अब %3$@ से ज़्यादा में है:</string>
+			<key>other</key>
+			<string>%2$@ फ़ोल्डर अब %3$@ के अंतर्गत हैं:</string>
+		</dict>
+	</dict>
 	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -48,6 +64,22 @@
 			<string>%3$@ क्रेडिट में से %2$@ क्रेडिट इस्तेमाल हुआ</string>
 			<key>other</key>
 			<string>%3$@ में से %2$@ क्रेडिट इस्तेमाल हुए</string>
+		</dict>
+	</dict>
+	<key>%2$@ → %3$@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_sites_2@</string>
+		<key>reorganize_sites_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ → %3$@ साइट</string>
+			<key>other</key>
+			<string>%2$@ → %3$@ साइटें</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -80,6 +112,22 @@
 			<string>चुनने के लिए %@ श्रेणी</string>
 			<key>other</key>
 			<string>चुनने के लिए %@ श्रेणियाँ</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be made.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_changes_couldn_t_be_made@</string>
+		<key>reorganize_changes_couldn_t_be_made</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ बदलाव नहीं किया जा सका।</string>
+			<key>other</key>
+			<string>%@ बदलाव नहीं किए जा सके।</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -144,6 +192,70 @@
 			<string>%@ दिन</string>
 			<key>other</key>
 			<string>%@ दिन</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites are muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_are_muted@</string>
+		<key>reorganize_dead_sites_are_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ मृत साइट म्यूट है</string>
+			<key>other</key>
+			<string>%@ निष्क्रिय साइटें म्यूट की गई हैं</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_dead_sites_muted@</string>
+		<key>reorganize_dead_sites_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ निष्क्रिय साइट म्यूट की गई</string>
+			<key>other</key>
+			<string>%@ बंद साइटें म्यूट की गईं</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders are removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_are_removed@</string>
+		<key>reorganize_empty_folders_are_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ खाली फ़ोल्डर हटा दिया गया</string>
+			<key>other</key>
+			<string>%@ खाली फ़ोल्डर हटाए जाते हैं</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_empty_folders_removed@</string>
+		<key>reorganize_empty_folders_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ खाली फ़ोल्डर हटाया गया</string>
+			<key>other</key>
+			<string>%@ खाली फ़ोल्डर हटाए गए</string>
 		</dict>
 	</dict>
 	<key>%@ feeds</key>
@@ -242,6 +354,22 @@
 			<string>अब तक %@ फ़ीड</string>
 		</dict>
 	</dict>
+	<key>%@ flagged</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_flagged@</string>
+		<key>reorganize_flagged</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़्लैग किया गया</string>
+			<key>other</key>
+			<string>%@ फ़्लैग किया गया</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -256,6 +384,150 @@
 			<string>%@ फ़ोकस लेख</string>
 			<key>other</key>
 			<string>%@ फ़ोकस लेख</string>
+		</dict>
+	</dict>
+	<key>%@ folders added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_added@</string>
+		<key>reorganize_folders_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर जोड़ा गया</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डर जोड़े गए</string>
+		</dict>
+	</dict>
+	<key>%@ folders are added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_added@</string>
+		<key>reorganize_folders_are_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर जोड़ा गया</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डर जोड़े जाते हैं</string>
+		</dict>
+	</dict>
+	<key>%@ folders are merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_merged_into_others@</string>
+		<key>reorganize_folders_are_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर का दूसरे फ़ोल्डर में विलय किया गया है</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डर दूसरे फ़ोल्डरों में मिला दिए गए</string>
+		</dict>
+	</dict>
+	<key>%@ folders are renamed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_are_renamed@</string>
+		<key>reorganize_folders_are_renamed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर का नाम बदल दिया गया है</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डरों के नाम बदले गए</string>
+		</dict>
+	</dict>
+	<key>%@ folders get a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_get_a_new_icon@</string>
+		<key>reorganize_folders_get_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर को नया आइकन मिलेगा</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डरों को नया आइकन मिलेगा</string>
+		</dict>
+	</dict>
+	<key>%@ folders got a new icon</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_got_a_new_icon@</string>
+		<key>reorganize_folders_got_a_new_icon</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर को नया आइकन मिला</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डरों को नया आइकन मिला</string>
+		</dict>
+	</dict>
+	<key>%@ folders merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_merged_into_others@</string>
+		<key>reorganize_folders_merged_into_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर दूसरे फ़ोल्डर में मिल जाता है</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डर दूसरे फ़ोल्डरों में मिला दिए गए</string>
+		</dict>
+	</dict>
+	<key>%@ folders move inside others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_move_inside_others@</string>
+		<key>reorganize_folders_move_inside_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर दूसरे फ़ोल्डर के अंदर जाता है</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डर दूसरे फ़ोल्डरों के अंदर चले जाएँगे</string>
+		</dict>
+	</dict>
+	<key>%@ folders renamed or moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_folders_renamed_or_moved@</string>
+		<key>reorganize_folders_renamed_or_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ोल्डर का नाम बदला गया या उसे स्थानांतरित किया गया</string>
+			<key>other</key>
+			<string>%@ फ़ोल्डरों का नाम बदला गया या उन्हें स्थानांतरित किया गया</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -322,6 +594,22 @@
 			<string>इस महीने %@ मिनट शेष</string>
 		</dict>
 	</dict>
+	<key>%@ more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_more@</string>
+		<key>reorganize_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ और</string>
+			<key>other</key>
+			<string>और %@</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -352,6 +640,38 @@
 			<string>%@ बार खुला</string>
 			<key>other</key>
 			<string>%@ बार खुला</string>
+		</dict>
+	</dict>
+	<key>%@ other sites here are not part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_other_sites_here_are_not_part@</string>
+		<key>reorganize_other_sites_here_are_not_part</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>यहाँ की %@ अन्य साइटें किसी भी बदलाव का हिस्सा नहीं हैं।</string>
+			<key>other</key>
+			<string>यहाँ की %@ अन्य साइटें किसी भी बदलाव का हिस्सा नहीं हैं।</string>
+		</dict>
+	</dict>
+	<key>%@ per folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_per_folder@</string>
+		<key>reorganize_per_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>प्रति फ़ोल्डर %@</string>
+			<key>other</key>
+			<string>हर फ़ोल्डर में %@</string>
 		</dict>
 	</dict>
 	<key>%@ public comments</key>
@@ -386,6 +706,86 @@
 			<string>%@ खोजें</string>
 		</dict>
 	</dict>
+	<key>%@ set to add</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_add@</string>
+		<key>reorganize_set_to_add</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ जोड़ने के लिए सेट की गई</string>
+			<key>other</key>
+			<string>जोड़ने के लिए %@ चुने गए</string>
+		</dict>
+	</dict>
+	<key>%@ set to keep</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_keep@</string>
+		<key>reorganize_set_to_keep</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ को बनाए रखने के लिए सेट किया गया</string>
+			<key>other</key>
+			<string>%@ को रखने के लिए सेट किया गया</string>
+		</dict>
+	</dict>
+	<key>%@ set to mute</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_mute@</string>
+		<key>reorganize_set_to_mute</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ म्यूट करने के लिए सेट</string>
+			<key>other</key>
+			<string>%@ म्यूट करने के लिए तय</string>
+		</dict>
+	</dict>
+	<key>%@ set to skip</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_skip@</string>
+		<key>reorganize_set_to_skip</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ को छोड़ने के लिए सेट किया गया</string>
+			<key>other</key>
+			<string>%@ छोड़ने के लिए सेट की गईं</string>
+		</dict>
+	</dict>
+	<key>%@ set to unsubscribe</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_set_to_unsubscribe@</string>
+		<key>reorganize_set_to_unsubscribe</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>सदस्यता छोड़ने के लिए %@ सेट किया गया</string>
+			<key>other</key>
+			<string>%@ को सदस्यता छोड़ने पर सेट किया गया</string>
+		</dict>
+	</dict>
 	<key>%@ shares</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -400,6 +800,118 @@
 			<string>%@ शेयर</string>
 			<key>other</key>
 			<string>%@ शेयर</string>
+		</dict>
+	</dict>
+	<key>%@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites@</string>
+		<key>reorganize_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट</string>
+			<key>other</key>
+			<string>%@ साइटें</string>
+		</dict>
+	</dict>
+	<key>%@ sites added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_added_to_a_second_folder@</string>
+		<key>reorganize_sites_added_to_a_second_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट दूसरे फ़ोल्डर में जोड़ी गई</string>
+			<key>other</key>
+			<string>%@ साइटें दूसरे फ़ोल्डर में जोड़ी गईं</string>
+		</dict>
+	</dict>
+	<key>%@ sites are added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_are_added_to_a_second@</string>
+		<key>reorganize_sites_are_added_to_a_second</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट दूसरे फ़ोल्डर में भी जोड़ी गई</string>
+			<key>other</key>
+			<string>%@ साइटें दूसरे फ़ोल्डर में जोड़ी गई हैं</string>
+		</dict>
+	</dict>
+	<key>%@ sites here, none part of any change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_here_none_part_of_any@</string>
+		<key>reorganize_sites_here_none_part_of_any</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>यहाँ %@ साइट है, जो किसी भी बदलाव का हिस्सा नहीं है।</string>
+			<key>other</key>
+			<string>यहाँ %@ साइटें हैं, जिनमें से कोई भी किसी बदलाव का हिस्सा नहीं है।</string>
+		</dict>
+	</dict>
+	<key>%@ sites move to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_move_to_another_folder@</string>
+		<key>reorganize_sites_move_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट दूसरे फ़ोल्डर में चली जाती है</string>
+			<key>other</key>
+			<string>%@ साइटें दूसरे फ़ोल्डर में चली जाएँगी</string>
+		</dict>
+	</dict>
+	<key>%@ sites moved to another folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_moved_to_another_folder@</string>
+		<key>reorganize_sites_moved_to_another_folder</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट दूसरे फ़ोल्डर में ले जाई गई</string>
+			<key>other</key>
+			<string>%@ साइटें दूसरे फ़ोल्डर में ले जाई गईं</string>
+		</dict>
+	</dict>
+	<key>%@ sites still have no decision and stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sites_still_have_no_decision_and@</string>
+		<key>reorganize_sites_still_have_no_decision_and</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट पर अब भी कोई निर्णय नहीं हुआ है और वह जैसी है वैसी ही रहेगी।</string>
+			<key>other</key>
+			<string>%@ साइटों के लिए अभी कोई निर्णय नहीं हुआ है; वे जैसी हैं वैसी ही रहेंगी।</string>
 		</dict>
 	</dict>
 	<key>%@ sources</key>
@@ -418,6 +930,22 @@
 			<string>%@ स्रोत</string>
 		</dict>
 	</dict>
+	<key>%@ still to decide. Anything left undecided stays as it is.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_still_to_decide_anything_left_undecided@</string>
+		<key>reorganize_still_to_decide_anything_left_undecided</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ का फ़ैसला अभी करना बाकी है। जिनका फ़ैसला नहीं होगा, वे वैसे ही रहेंगे।</string>
+			<key>other</key>
+			<string>%@ का निर्णय लेना अभी बाकी है। जिन चीज़ों पर निर्णय नहीं लिया जाएगा, वे जैसी हैं वैसी ही रहेंगी।</string>
+		</dict>
+	</dict>
 	<key>%@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -432,6 +960,22 @@
 			<string>%@ लेख</string>
 			<key>other</key>
 			<string>%@ लेख</string>
+		</dict>
+	</dict>
+	<key>%@ stories a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stories_a_month@</string>
+		<key>reorganize_stories_a_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ लेख प्रति माह</string>
+			<key>other</key>
+			<string>हर महीने %@ लेख</string>
 		</dict>
 	</dict>
 	<key>%@ stories left</key>
@@ -496,6 +1040,102 @@
 			<string>%@ सदस्य</string>
 			<key>other</key>
 			<string>%@ सदस्य</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are gone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर मौजूद नहीं है।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर मौजूद नहीं हैं।</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because their folders are locked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_2@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर लॉक है।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर लॉक हैं।</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because they can no longer be subscribed to.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_3@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट नहीं जोड़ी गई, क्योंकि अब उसकी सदस्यता नहीं ली जा सकती।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि अब उनकी सदस्यता नहीं ली जा सकती।</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because you already follow them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_4@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट नहीं जोड़ी गई, क्योंकि आप पहले से उसे फ़ॉलो करते हैं।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि आप पहले से उन्हें फ़ॉलो कर रहे हैं।</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because your plan has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_weren_t_added_because_5@</string>
+		<key>reorganize_suggested_sites_weren_t_added_because_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट नहीं जोड़ी गई, क्योंकि आपके प्लान में और साइटों के लिए जगह नहीं है।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि आपके प्लान में और साइटों के लिए जगह नहीं है।</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites will be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested_sites_will_be_left_out@</string>
+		<key>reorganize_suggested_sites_will_be_left_out</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ सुझाई गई साइट को शामिल नहीं किया जाएगा।</string>
+			<key>other</key>
+			<string>%@ सुझाई गई साइटों को शामिल नहीं किया जाएगा।</string>
 		</dict>
 	</dict>
 	<key>%@ unread stories</key>
@@ -578,6 +1218,22 @@
 			<string>“%2$@” फ़ोल्डर में %1$@ फ़ीड जोड़ें</string>
 		</dict>
 	</dict>
+	<key>Add these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_add_these_sites@</string>
+		<key>reorganize_add_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>यह %@ साइट जोड़ें</string>
+			<key>other</key>
+			<string>ये %@ साइटें जोड़ें</string>
+		</dict>
+	</dict>
 	<key>Added %1$@ feeds to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -642,6 +1298,54 @@
 			<string>इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
 		</dict>
 	</dict>
+	<key>Apply %@ changes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes_2@</string>
+		<key>reorganize_apply_changes_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ बदलाव लागू करें</string>
+			<key>other</key>
+			<string>%@ बदलाव लागू करें</string>
+		</dict>
+	</dict>
+	<key>Apply %@ changes?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_apply_changes@</string>
+		<key>reorganize_apply_changes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ बदलाव लागू करें?</string>
+			<key>other</key>
+			<string>%@ बदलाव लागू करें?</string>
+		</dict>
+	</dict>
+	<key>Arriving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_arriving@</string>
+		<key>reorganize_arriving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ आ रही हैं</string>
+			<key>other</key>
+			<string>%@ को आ रही हैं</string>
+		</dict>
+	</dict>
 	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -688,6 +1392,22 @@
 			<string>क्या %@ साइट हटाएँ?</string>
 			<key>other</key>
 			<string>क्या %@ साइटें हटाएँ?</string>
+		</dict>
+	</dict>
+	<key>Failing to fetch %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_failing_to_fetch@</string>
+		<key>reorganize_failing_to_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ फ़ेच नहीं हो सका</string>
+			<key>other</key>
+			<string>%@ लाने में विफल</string>
 		</dict>
 	</dict>
 	<key>Followers label</key>
@@ -738,6 +1458,22 @@
 			<string>आपके विवरण से मेल खाने वाली %@ फ़ीड मिलीं</string>
 		</dict>
 	</dict>
+	<key>Get a proposed set of folders for your %@ sites, then approve or reject each change.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_get_a_proposed_set_of_folders@</string>
+		<key>reorganize_get_a_proposed_set_of_folders</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>अपनी %@ साइट के लिए सुझाए गए फ़ोल्डरों का सेट पाएँ, फिर हर बदलाव को स्वीकार या अस्वीकार करें।</string>
+			<key>other</key>
+			<string>अपनी %@ साइटों के लिए प्रस्तावित फ़ोल्डर व्यवस्था पाएँ, फिर हर बदलाव को मंज़ूर या अस्वीकार करें।</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -786,6 +1522,38 @@
 			<string>%@ साइटें आयात की गईं</string>
 		</dict>
 	</dict>
+	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_it_been_more_than_days_so@</string>
+		<key>reorganize_it_been_more_than_days_so</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ दिन से ज़्यादा हो चुके हैं, इसलिए अब इस पुनर्गठन को पहले जैसा नहीं किया जा सकता।</string>
+			<key>other</key>
+			<string>%@ दिनों से अधिक हो गए हैं, इसलिए अब इस पुनर्गठन को पूर्ववत नहीं किया जा सकता।</string>
+		</dict>
+	</dict>
+	<key>Leaving %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_leaving@</string>
+		<key>reorganize_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ को छोड़ा जा रहा है</string>
+			<key>other</key>
+			<string>%@ को हटाया जा रहा है</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -800,6 +1568,22 @@
 			<string>%@ लेख को पढ़ा हुआ चिह्नित करें</string>
 			<key>other</key>
 			<string>इन %@ लेखों को पढ़ा हुआ चिह्नित करें</string>
+		</dict>
+	</dict>
+	<key>Move these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_move_these_sites@</string>
+		<key>reorganize_move_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>इस %@ साइट को स्थानांतरित करें</string>
+			<key>other</key>
+			<string>इन %@ साइटों को ले जाएँ</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -818,6 +1602,38 @@
 			<string>%@ साइटें म्यूट करें</string>
 		</dict>
 	</dict>
+	<key>No new stories %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_no_new_stories@</string>
+		<key>reorganize_no_new_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>कोई नए लेख नहीं %@</string>
+			<key>other</key>
+			<string>%@ कोई नया लेख नहीं</string>
+		</dict>
+	</dict>
+	<key>Offered elsewhere as copies %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_offered_elsewhere_as_copies@</string>
+		<key>reorganize_offered_elsewhere_as_copies</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>कहीं और प्रति के रूप में दिया गया %@</string>
+			<key>other</key>
+			<string>कहीं और प्रतियों के रूप में दिया गया %@</string>
+		</dict>
+	</dict>
 	<key>Older than %@ days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -834,6 +1650,38 @@
 			<string>%@ दिनों से पुराना</string>
 		</dict>
 	</dict>
+	<key>Reading %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_reading_sites@</string>
+		<key>reorganize_reading_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट पढ़ी जा रही है</string>
+			<key>other</key>
+			<string>%@ साइटें पढ़ी जा रही हैं</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_sends_the_names_addresses_and_recent@</string>
+		<key>reorganize_sends_the_names_addresses_and_recent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट के नाम, पते और हाल के शीर्षक AI मॉडल को भेजे जाते हैं। आपकी मंज़ूरी मिलने तक कुछ भी नहीं बदलेगा।</string>
+			<key>other</key>
+			<string>यह %@ साइटों के नाम, पते और हालिया सुर्खियाँ AI मॉडल को भेजता है। आपकी मंज़ूरी तक कुछ भी नहीं बदलेगा।</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -848,6 +1696,54 @@
 			<string>साझा किया गया लेख</string>
 			<key>other</key>
 			<string>साझा किए गए लेख</string>
+		</dict>
+	</dict>
+	<key>Skip these %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_skip_these_sites@</string>
+		<key>reorganize_skip_these_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>इस %@ साइट को छोड़ें</string>
+			<key>other</key>
+			<string>इन %@ साइटों को छोड़ें</string>
+		</dict>
+	</dict>
+	<key>Split folders over %@ sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_split_folders_over_sites@</string>
+		<key>reorganize_split_folders_over_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ साइट से अधिक वाले फ़ोल्डर बाँटें</string>
+			<key>other</key>
+			<string>%@ साइटों में फैले फ़ोल्डर बाँटें</string>
+		</dict>
+	</dict>
+	<key>Stays, because %@ sites stay in it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_stays_because_sites_stay_in_it@</string>
+		<key>reorganize_stays_because_sites_stay_in_it</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>यह बना रहेगा, क्योंकि इसमें %@ साइट बनी रहती है।</string>
+			<key>other</key>
+			<string>बना रहता है, क्योंकि इसमें %@ साइटें बनी रहती हैं।</string>
 		</dict>
 	</dict>
 	<key>Storing past %@ days</key>
@@ -882,6 +1778,38 @@
 			<string>पिछले %@ घंटों का डेटा संग्रहित किया जा रहा है</string>
 		</dict>
 	</dict>
+	<key>Subscribed to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_subscribed_to_new_sites@</string>
+		<key>reorganize_subscribed_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ नई साइट की सदस्यता ली गई</string>
+			<key>other</key>
+			<string>%@ नई साइटों की सदस्यता ली गई</string>
+		</dict>
+	</dict>
+	<key>Suggested %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_suggested@</string>
+		<key>reorganize_suggested</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>सुझाया गया: %@</string>
+			<key>other</key>
+			<string>सुझाए गए %@</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -914,6 +1842,22 @@
 			<string>%@ घंटे पहले का टेक्स्ट</string>
 		</dict>
 	</dict>
+	<key>The %@ dead sites it unsubscribed you from are not brought back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_the_dead_sites_it_unsubscribed_you@</string>
+		<key>reorganize_the_dead_sites_it_unsubscribed_you</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>जिस बंद हो चुकी %@ साइट से आपकी सदस्यता समाप्त की गई थी, उसे वापस नहीं जोड़ा जाएगा।</string>
+			<key>other</key>
+			<string>जिन %@ बंद साइटों की सदस्यता छोड़ी गई थी, वे वापस नहीं लाई जाएँगी।</string>
+		</dict>
+	</dict>
 	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -928,6 +1872,38 @@
 			<string>इस महीने का %@ क्रेडिट इस्तेमाल हो गया है।</string>
 			<key>other</key>
 			<string>इस महीने के %@ क्रेडिट इस्तेमाल हो चुके हैं।</string>
+		</dict>
+	</dict>
+	<key>Unsubscribed from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribed_from_dead_sites@</string>
+		<key>reorganize_unsubscribed_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ बंद साइट की सदस्यता छोड़ दी गई</string>
+			<key>other</key>
+			<string>%@ निष्क्रिय साइटों से सदस्यता समाप्त की गई</string>
+		</dict>
+	</dict>
+	<key>Unsubscribing from %@ dead sites can't be undone. Undo puts your folders back, but doesn't subscribe you again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_unsubscribing_from_dead_sites_can_t@</string>
+		<key>reorganize_unsubscribing_from_dead_sites_can_t</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ बंद पड़ी साइट की सदस्यता छोड़ने की कार्रवाई पूर्ववत नहीं की जा सकती। पूर्ववत करने पर आपके फ़ोल्डर वापस आ जाएँगे, लेकिन आप उस साइट की फिर से सदस्यता नहीं लेंगे।</string>
+			<key>other</key>
+			<string>%@ निष्क्रिय साइटों की सदस्यता छोड़ने को पहले जैसा नहीं किया जा सकता। पहले जैसा करने पर आपके फ़ोल्डर वापस आ जाएँगे, लेकिन उन साइटों की सदस्यता फिर से नहीं ली जाएगी।</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1024,6 +2000,150 @@
 			<string>आपने %@ साइट की सदस्यता ली है</string>
 			<key>other</key>
 			<string>आपने %@ साइटों की सदस्यता ली हुई है</string>
+		</dict>
+	</dict>
+	<key>You get %@ proposals a month. Applying one needs Premium Archive.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_get_proposals_a_month_applying@</string>
+		<key>reorganize_you_get_proposals_a_month_applying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपको हर महीने %@ प्रस्ताव मिलता है। इसे लागू करने के लिए Premium Archive आवश्यक है।</string>
+			<key>other</key>
+			<string>आपको हर महीने %@ प्रस्ताव मिलते हैं। किसी प्रस्ताव को लागू करने के लिए Premium Archive आवश्यक है।</string>
+		</dict>
+	</dict>
+	<key>You subscribe to %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_subscribe_to_new_sites@</string>
+		<key>reorganize_you_subscribe_to_new_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आप %@ नई साइट की सदस्यता लेते हैं</string>
+			<key>other</key>
+			<string>आप %@ नई साइटों की सदस्यता लेते हैं</string>
+		</dict>
+	</dict>
+	<key>You unsubscribe from %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_unsubscribe_from_dead_sites@</string>
+		<key>reorganize_you_unsubscribe_from_dead_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आप %@ निष्क्रिय साइट की सदस्यता छोड़ रहे हैं</string>
+			<key>other</key>
+			<string>आप %@ निष्क्रिय साइटों से सदस्यता समाप्त करते हैं</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ proposals in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_proposals_in_the_2@</string>
+		<key>reorganize_you_ve_made_proposals_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपने पिछले दिन में %2$@ प्रस्ताव दिया है। अगला प्रस्ताव %3$@ उपलब्ध होगा।</string>
+			<key>other</key>
+			<string>आपने पिछले दिन में %2$@ प्रस्ताव दिए हैं। अगला प्रस्ताव %3$@ को उपलब्ध होगा।</string>
+		</dict>
+	</dict>
+	<key>You've made %2$@ revisions in the last day. The next one is available on %3$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_you_ve_made_revisions_in_the_2@</string>
+		<key>reorganize_you_ve_made_revisions_in_the_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपने पिछले दिन में %2$@ संशोधन किया है। अगला संशोधन %3$@ को उपलब्ध होगा।</string>
+			<key>other</key>
+			<string>आपने पिछले दिन में %2$@ संशोधन किए हैं। अगला संशोधन %3$@ को उपलब्ध होगा।</string>
+		</dict>
+	</dict>
+	<key>You've made %@ proposals in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_proposals_in_the@</string>
+		<key>reorganize_you_ve_made_proposals_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपने पिछले दिन में %@ प्रस्ताव दिया है।</string>
+			<key>other</key>
+			<string>आपने पिछले दिन में %@ प्रस्ताव दिए हैं।</string>
+		</dict>
+	</dict>
+	<key>You've made %@ revisions in the last day.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_you_ve_made_revisions_in_the@</string>
+		<key>reorganize_you_ve_made_revisions_in_the</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपने पिछले दिन में %@ संशोधन किया है।</string>
+			<key>other</key>
+			<string>आपने पिछले दिन में %@ संशोधन किए हैं।</string>
+		</dict>
+	</dict>
+	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_current_folders_are_saved_first@</string>
+		<key>reorganize_your_current_folders_are_saved_first</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपके मौजूदा फ़ोल्डर पहले सहेजे जाते हैं, इसलिए इसे %@ दिन तक पूर्ववत किया जा सकता है।</string>
+			<key>other</key>
+			<string>पहले आपके मौजूदा फ़ोल्डर सहेजे जाते हैं, ताकि इसे %@ दिनों तक पहले जैसी स्थिति में लाया जा सके।</string>
+		</dict>
+	</dict>
+	<key>Your plan has room for %@ more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_your_plan_has_room_for_more@</string>
+		<key>reorganize_your_plan_has_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>आपके प्लान में %@ और साइट के लिए जगह है।</string>
+			<key>other</key>
+			<string>आपके प्लान में %@ और साइटों के लिए जगह है।</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

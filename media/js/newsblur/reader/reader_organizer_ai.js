@@ -12,7 +12,9 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.organizer = organizer;
     this.model = NEWSBLUR.assets;
     this.limits = null;
-    this.locks = { keep: [], skip: [] };
+    // The reader's folders and their locks, as the server lists them (setup in
+    // apps/reorganize/review.py), from the latest status or lock save.
+    this.setup = null;
     this.proposal = null;
     this.form = {
         level: 'reorganize',
@@ -33,15 +35,14 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.folded_keep_locks = false;
     this.folder_rows = [];
 
-    // The review: the reader's decisions on proposal `decisions_for`, with what is still to be sent.
+    // The review of proposal `review_for` (make_review_screen), the reader's taps on it not yet sent
+    // (pending_actions, intents of apps/reorganize/intents.py), whether a save of them is on its
+    // way, and how many requests are out that answer with a review (review_busy).
     this.review = null;
-    this.decisions = null;
-    this.decisions_for = null;
-    this.pending_changes = null;
-    // The Suggested sites level the review shows (SUGGEST_LEVELS), and one chosen but not yet sent.
-    this.suggest_level = null;
-    this.pending_suggest_level = null;
+    this.review_for = null;
+    this.pending_actions = [];
     this.saving_decisions = false;
+    this.review_requests = 0;
     this.save_waiters = [];
     this.review_view = 'folders';
     this.review_filter = 'all';
@@ -54,7 +55,6 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
 
     // Applying and undoing: the confirm screen, the requests in flight, and the applied screen's state.
     this.confirming = false;
-    this.confirm_plan = null;
     this.applying = false;
     this.undoing = false;
     this.asking_undo = false;
@@ -95,12 +95,8 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
 
     // The levels the review's Suggested sites switch offers ("site_amount" in a proposal's summary,
     // apps/reorganize/views.py): none, or the amounts above. Every proposal holds each folder's best
-    // five, ranked, and a level keeps that many of each (review_data).
+    // five, ranked, and a level keeps that many of each (review_data in apps/reorganize/review.py).
     SUGGEST_LEVELS: ['none', 'few', 'some', 'many'],
-
-    // SUGGEST_CALLS in apps/reorganize/generate.py: how many progress reports a run makes while it
-    // picks new sites, which the progress screen needs to know where that step ends.
-    SUGGEST_CALLS: 4,
 
     // How many sites a folder may hold before the AI splits it (max_folder_sites in
     // apps/reorganize/views.py propose): min to max in steps of step, or 0 for no limit, and fallback
@@ -111,19 +107,9 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // they don't fit its rows (fill_folder_size_context).
     FOLDER_SIZE_NAMES: 3,
 
-    // The progress reports every revision makes in apps/reorganize/generate.py: "sites", "revise",
-    // "icons" and "proposal". One that can look for new sites makes more (revision_steps), and the
-    // progress screen uses that count as the total until the first report brings the real one.
-    REVISION_STEPS: 4,
-
     // How long after a revision failed (the summary's "failed_revision" in apps/reorganize/views.py)
     // a reopened dialog still says why and puts its request back in the box. Later, it opens clean.
     RECENT_FAILURE_MINUTES: 10,
-
-    // The skip reasons of apps/reorganize/plan.py and apply.py that the applied screen counts in a
-    // line of its own for suggested sites (skipped_add_lines). A suggested site skipped for any other
-    // reason is listed with the other changes that couldn't be made.
-    COUNTED_ADD_SKIPS: ['site_limit', 'already_subscribed', 'unavailable', 'locked', 'folder_changed'],
 
     // The least the tab holds while it first loads (show_first_load): about the height of the setup
     // screen a reader without a proposal lands on, in English, so a first open doesn't grow when that
@@ -160,1075 +146,6 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
 //
 // A tree is the reader's folders as [{path, feed_ids}] in stored order: the top level first with an
 // empty path, then every folder, with the feeds directly in it.
-
-NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
-
-    var ROOT_KEY = 'root';
-    var OP_TYPES = ['create', 'rename', 'nest', 'merge', 'remove'];
-    var DEAD_ACTIONS = ['keep', 'mute', 'unsubscribe'];
-    var RESERVED_FOLDER_NAMES = ['global', 'infrequent', 'blurblogs', 'read', 'all', 'everything',
-        'starred', 'searches', 'river_blurblog'];
-
-    // Reasons a change does not happen, as plan.py names them, and "empty" for a new folder that
-    // would end up with nothing in it.
-    var INVALID = 'invalid';
-    var FOLDER_CHANGED = 'folder_changed';
-    var FEED_NOT_IN_FOLDER = 'feed_not_in_folder';
-    var LOCKED = 'locked';
-    var NAME_TAKEN = 'name_taken';
-    var WOULD_CYCLE = 'would_cycle';
-    var NOT_EMPTY = 'not_empty';
-    var FOLDER_REJECTED = 'folder_rejected';
-    var ALREADY_SUBSCRIBED = 'already_subscribed';
-    var EMPTY = 'empty';
-    // SECTIONS in plan.py, and those of them a reader can turn an item of down (REJECTABLE_SECTIONS
-    // in apps/reorganize/decisions.py).
-    var SECTIONS = ['ops', 'moves', 'dead', 'adds', 'icons'];
-    var REJECTABLE_SECTIONS = ['ops', 'adds', 'icons'];
-    // ICON_SETS and how an icon's name and color are written, as is_icon() in plan.py takes them.
-    var ICON_SETS = ['lucide', 'heroicons-solid'];
-    var ICON_NAME_PATTERN = /^[a-z0-9-]+$/;
-    var ICON_COLOR_PATTERN = /^#[0-9a-f]{6}$/;
-
-    var as_dict = function (value) {
-        return value && _.isObject(value) && !_.isArray(value) ? value : {};
-    };
-
-    var is_feed_id = function (value) {
-        return typeof value == 'number' && Math.floor(value) === value;
-    };
-
-    var is_existing_key = function (key) {
-        return _.isString(key) && /^e\d+$/.test(key);
-    };
-
-    var is_new_key = function (key) {
-        return _.isString(key) && /^n\d+$/.test(key);
-    };
-
-    var is_valid_path = function (path) {
-        return _.isArray(path) && path.length > 0 && _.all(path, _.isString);
-    };
-
-    var clean_folder_name = function (name) {
-        if (!_.isString(name)) return null;
-        name = name.trim();
-        if (!name || name.indexOf('river:') != -1 || name.indexOf(' - ') != -1 || name.toLowerCase() == 'top level') {
-            return null;
-        }
-        return _.contains(RESERVED_FOLDER_NAMES, name) ? null : name;
-    };
-
-    // is_icon() in apps/reorganize/plan.py: whether an icon entry names a folder and is written the way
-    // a folder icon is saved.
-    var is_icon = function (entry) {
-        return _.isString(entry.folder) && _.contains(ICON_SETS, entry.set) &&
-            _.isString(entry.icon) && ICON_NAME_PATTERN.test(entry.icon) &&
-            _.isString(entry.color) && ICON_COLOR_PATTERN.test(entry.color);
-    };
-
-    // The entries of a proposal section that have a string id, first occurrence only.
-    var entries = function (proposal, section) {
-        var seen = {};
-        return _.filter(_.isArray(as_dict(proposal)[section]) ? proposal[section] : [], function (entry) {
-            if (!_.isObject(entry) || !_.isString(entry.id) || _.has(seen, entry.id)) return false;
-            seen[entry.id] = true;
-            return true;
-        });
-    };
-
-    var lock_for = function (path, locks) {
-        path = path || [];
-        if (!path.length) return null;
-        var covers = function (locked_path) {
-            return is_valid_path(locked_path) && locked_path.length <= path.length &&
-                _.isEqual(path.slice(0, locked_path.length), locked_path);
-        };
-        locks = as_dict(locks);
-        if (_.any(_.isArray(locks.skip) ? locks.skip : [], covers)) return 'skip';
-        if (_.any(_.isArray(locks.keep) ? locks.keep : [], covers)) return 'keep';
-        return null;
-    };
-
-    var recorded_path = function (folder_entries, key) {
-        if (is_existing_key(key)) {
-            var path = as_dict(folder_entries[key]).path;
-            if (is_valid_path(path)) return path.slice();
-        }
-        return [];
-    };
-
-    // removes_copy() in apps/reorganize/plan.py: a move that only takes away a site's extra copy, and
-    // adds it to no folder.
-    var removes_copy = function (entry) {
-        return entry.removes_copy === true;
-    };
-
-    // chosen_folder() in plan.py: the key of the folder the reader chose for a move instead of the
-    // proposal's (its decision's "to"), or null to go where the proposal says. A removal of an extra
-    // copy adds its site nowhere, so a choice there means nothing and is ignored.
-    var chosen_folder = function (entry, decision) {
-        var key = as_dict(decision).to;
-        return _.isString(key) && !removes_copy(entry) ? key : null;
-    };
-
-    // _choosable_folders() in apps/reorganize/decisions.py: whether `key` can be stored as a move's
-    // "to": a key of the proposal's folder map or the top level's, and never for a removal of an
-    // extra copy.
-    var is_choosable_key = function (proposal, entry, key) {
-        if (!_.isString(key) || removes_copy(entry)) return false;
-        return key == ROOT_KEY || _.has(as_dict(as_dict(proposal).folders), key);
-    };
-
-    // Folder keys an approved remove or merge takes away, which a reader's choice of folder cannot
-    // send a site to (resolve_decisions() in plan.py).
-    var taken_away_folders = function (proposal, ops_approved) {
-        var taken = {};
-        _.each(entries(proposal, 'ops'), function (entry) {
-            if ((entry.type == 'remove' || entry.type == 'merge') && ops_approved[entry.id]) taken[entry.folder] = true;
-        });
-        return taken;
-    };
-
-    // Whether a move whose reader chose `key` stays where it is, as resolve_decisions() in plan.py
-    // has it: the folder is its own source, a new folder whose create was turned down, one an
-    // approved remove or merge takes away, or a locked one, or one made inside a locked one.
-    var chosen_folder_refused = function (entry, key, rejected_folders, taken_away, folder_entries, locks) {
-        return key == entry.from || !!rejected_folders[key] || !!taken_away[key] ||
-            lock_for(made_in(folder_entries, key), locks) !== null;
-    };
-
-    var move_outcome = function (arrive, leave, source_lock) {
-        if (arrive === false || source_lock == 'skip') return 'stay';
-        // A copy only ever happens on an explicit accept.
-        if (leave === false || source_lock == 'keep') return arrive === true ? 'both' : 'ask';
-        return 'move';
-    };
-
-    // The reader's choice, else the entry's suggestion, so a suggested unsubscribe starts selected
-    // just as a suggested mute does.
-    var dead_action = function (entry, decision) {
-        if (_.contains(DEAD_ACTIONS, decision)) return decision;
-        return entry.suggest == 'mute' || entry.suggest == 'unsubscribe' ? entry.suggest : null;
-    };
-
-    // New folder keys whose create, or the create of a new folder around them, is rejected or missing.
-    var rejected_new_folders = function (proposal, ops_approved) {
-        var create_ids = {};
-        _.each(entries(proposal, 'ops'), function (entry) {
-            if (entry.type == 'create' && !_.has(create_ids, entry.folder)) create_ids[entry.folder] = entry.id;
-        });
-        var new_entries = {};
-        _.each(as_dict(proposal.folders), function (entry, key) {
-            if (is_new_key(key)) new_entries[key] = entry;
-        });
-
-        var rejected = {};
-        _.each(_.keys(new_entries), function (key) {
-            var current = key;
-            var seen = {};
-            while (is_new_key(current) && !seen[current]) {
-                seen[current] = true;
-                var op_id = create_ids[current];
-                if (op_id === undefined || ops_approved[op_id] === false) {
-                    rejected[key] = true;
-                    break;
-                }
-                current = as_dict(new_entries[current]).parent;
-            }
-        });
-        return rejected;
-    };
-
-    var feeds_in_locked_folders = function (tree, locks) {
-        var feeds = {};
-        _.each(tree, function (folder) {
-            if (folder.path.length && lock_for(folder.path, locks)) {
-                _.each(folder.feed_ids, function (feed_id) { feeds[feed_id] = true; });
-            }
-        });
-        return feeds;
-    };
-
-    // The recorded path of the existing folder `key` names, or for a new folder the existing folder it
-    // would be made in, through any new folders around it: _made_in() in plan.py. [] for the top
-    // level or an unknown key.
-    var made_in = function (folder_entries, key) {
-        var seen = {};
-        while (is_new_key(key) && !seen[key]) {
-            seen[key] = true;
-            key = as_dict(folder_entries[key]).parent;
-        }
-        return recorded_path(folder_entries, key);
-    };
-
-    // _add_outcome() in plan.py: false when the reader turned the suggested site down, null when it
-    // cannot be added (its folder is a new one whose create, or the create of a new folder around it,
-    // is rejected or missing, or its folder is locked, or is a new one that would be made inside a
-    // locked folder), and true otherwise.
-    var add_outcome = function (entry, decision, rejected_folders, folder_entries, locks) {
-        if (decision === false) return false;
-        var key = entry.to;
-        if (_.isString(key) && rejected_folders[key]) return null;
-        if (lock_for(made_in(folder_entries, key), locks) !== null) return null;
-        return true;
-    };
-
-    // resolve_decisions() in apps/reorganize/plan.py: moves resolve to "move", "both", "ask" (nothing
-    // until a copy is accepted) or "stay", ops and icons to whether they are approved, dead sites to
-    // "keep", "mute", "unsubscribe" or null, and suggested sites as add_outcome() says.
-    var resolve = function (proposal, decisions, tree, locks) {
-        proposal = as_dict(proposal);
-        decisions = as_dict(decisions);
-        var op_decisions = as_dict(decisions.ops);
-        var move_decisions = as_dict(decisions.moves);
-        var dead_decisions = as_dict(decisions.dead);
-        var add_decisions = as_dict(decisions.adds);
-        var icon_decisions = as_dict(decisions.icons);
-        var folder_entries = as_dict(proposal.folders);
-
-        var ops = {};
-        _.each(entries(proposal, 'ops'), function (entry) {
-            ops[entry.id] = op_decisions[entry.id] !== false;
-        });
-        var rejected_folders = rejected_new_folders(proposal, ops);
-        var taken_away = taken_away_folders(proposal, ops);
-
-        var moves = {};
-        _.each(entries(proposal, 'moves'), function (entry) {
-            var decision = as_dict(move_decisions[entry.id]);
-            var chosen = chosen_folder(entry, decision);
-            if (chosen !== null) {
-                if (chosen_folder_refused(entry, chosen, rejected_folders, taken_away, folder_entries, locks)) {
-                    moves[entry.id] = 'stay';
-                    return;
-                }
-            } else if (_.isString(entry.to) && rejected_folders[entry.to] && !removes_copy(entry)) {
-                // A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
-                moves[entry.id] = 'stay';
-                return;
-            }
-            var source_lock = lock_for(recorded_path(folder_entries, entry.from), locks);
-            moves[entry.id] = move_outcome(decision.arrive, decision.leave, source_lock);
-        });
-
-        var locked_feeds = feeds_in_locked_folders(tree, locks);
-        var dead = {};
-        _.each(entries(proposal, 'dead'), function (entry) {
-            dead[entry.id] = locked_feeds[entry.feed_id] ? null : dead_action(entry, dead_decisions[entry.id]);
-        });
-
-        var adds = {};
-        _.each(entries(proposal, 'adds'), function (entry) {
-            adds[entry.id] = add_outcome(entry, add_decisions[entry.id], rejected_folders, folder_entries, locks);
-        });
-
-        var icons = {};
-        _.each(entries(proposal, 'icons'), function (entry) {
-            icons[entry.id] = icon_decisions[entry.id] !== false;
-        });
-
-        return { moves: moves, ops: ops, dead: dead, adds: adds, icons: icons };
-    };
-
-    // merge_decisions() in apps/reorganize/decisions.py: `changes` holds only what changed. A move
-    // side set to null clears it, as does a move's "to" (the folder the reader chose for it) set to
-    // null or to the folder the proposal already sends the site to, an op, a suggested site or an
-    // icon set to null or true clears its rejection, and a dead site set to null clears its choice.
-    // Ids that are not in the proposal are dropped.
-    var merge_decisions = function (stored, changes, proposal) {
-        var ids = {};
-        var merged = { ops: {}, moves: {}, dead: {}, adds: {}, icons: {} };
-        _.each(SECTIONS, function (section) {
-            ids[section] = {};
-            _.each(entries(proposal, section), function (entry) { ids[section][entry.id] = true; });
-        });
-
-        // A move's "to" must name a folder the reader can choose for it (is_choosable_key) other than
-        // the one the proposal sends the site to, which is no choice (_move_folders() in decisions.py).
-        var move_entries = {};
-        _.each(entries(proposal, 'moves'), function (entry) { move_entries[entry.id] = entry; });
-        var proposed = function (entry_id) {
-            var entry = move_entries[entry_id];
-            return entry && !removes_copy(entry) && _.isString(entry.to) ? entry.to : null;
-        };
-        var choosable = function (entry_id, key) {
-            return key !== proposed(entry_id) && is_choosable_key(proposal, move_entries[entry_id], key);
-        };
-
-        _.each(merged, function (entries_out, section) {
-            _.each(as_dict(as_dict(stored)[section]), function (value, entry_id) {
-                if (ids[section][entry_id]) set_choice(entries_out, section, entry_id, value, choosable);
-            });
-        });
-        _.each(merged, function (entries_out, section) {
-            _.each(as_dict(as_dict(changes)[section]), function (change, entry_id) {
-                if (ids[section][entry_id]) change_choice(entries_out, section, entry_id, change, choosable, proposed);
-            });
-        });
-        return merged;
-    };
-
-    var set_choice = function (entries_out, section, entry_id, value, choosable) {
-        if (section == 'moves') {
-            var sides = {};
-            _.each(['arrive', 'leave'], function (side) {
-                if (_.isBoolean(as_dict(value)[side])) sides[side] = value[side];
-            });
-            if (choosable(entry_id, as_dict(value).to)) sides.to = value.to;
-            if (_.size(sides)) entries_out[entry_id] = sides;
-        } else if (_.contains(REJECTABLE_SECTIONS, section)) {
-            if (value === false) entries_out[entry_id] = false;
-        } else if (_.contains(DEAD_ACTIONS, value)) {
-            entries_out[entry_id] = value;
-        }
-    };
-
-    var change_choice = function (entries_out, section, entry_id, change, choosable, proposed) {
-        if (section == 'moves') {
-            if (!_.isObject(change) || _.isArray(change)) return;
-            var sides = _.extend({}, entries_out[entry_id]);
-            _.each(['arrive', 'leave'], function (side) {
-                if (!_.has(change, side)) return;
-                if (change[side] === null) {
-                    delete sides[side];
-                } else if (_.isBoolean(change[side])) {
-                    sides[side] = change[side];
-                }
-            });
-            if (_.has(change, 'to')) {
-                // The proposal's own folder is no choice at all, so naming it clears one as null does.
-                if (change.to === null || (proposed(entry_id) !== null && change.to === proposed(entry_id))) {
-                    delete sides.to;
-                } else if (choosable(entry_id, change.to)) {
-                    sides.to = change.to;
-                }
-            }
-            if (_.size(sides)) {
-                entries_out[entry_id] = sides;
-            } else {
-                delete entries_out[entry_id];
-            }
-        } else if (_.contains(REJECTABLE_SECTIONS, section)) {
-            if (change === false) {
-                entries_out[entry_id] = false;
-            } else if (change === null || change === true) {
-                delete entries_out[entry_id];
-            }
-        } else if (change === null) {
-            delete entries_out[entry_id];
-        } else if (_.contains(DEAD_ACTIONS, change)) {
-            entries_out[entry_id] = change;
-        }
-    };
-
-    // One folder of the tree plan() works on, as _Folder in plan.py.
-    var Node = function (name, id) {
-        this.id = id;
-        this.name = name;
-        this.parent = null;
-        this.feeds = [];
-        this.children = [];
-        this.dropped_path = null;
-    };
-
-    Node.prototype = {
-        path: function () {
-            var names = [];
-            for (var folder = this; folder.parent; folder = folder.parent) names.unshift(folder.name);
-            return names;
-        },
-        top: function () {
-            var folder = this;
-            while (folder.parent) folder = folder.parent;
-            return folder;
-        },
-        is_within: function (other) {
-            for (var folder = this; folder; folder = folder.parent) {
-                if (folder === other) return true;
-            }
-            return false;
-        },
-        is_empty: function () {
-            return !this.feeds.length && !this.children.length;
-        },
-        subfolder_named: function (name, ignore_case, excluding) {
-            return _.find(this.children, function (child) {
-                return child !== excluding && (child.name == name ||
-                    (ignore_case && child.name.toLowerCase() == name.toLowerCase()));
-            }) || null;
-        },
-        append: function (child) {
-            child.parent = this;
-            this.children.push(child);
-        },
-        detach: function () {
-            this.parent.children = _.without(this.parent.children, this);
-            this.parent = null;
-        },
-        walk: function (callback) {
-            callback(this);
-            _.each(this.children, function (child) { child.walk(callback); });
-        }
-    };
-
-    // What applying `proposal` with `decisions` under `locks` does to `tree`, following _Applier in
-    // apps/reorganize/plan.py step by step. Returns:
-    //   resolved: resolve()'s answer
-    //   moves:   {id: {outcome, offered, happens}}
-    //   ops:     {id: {approved, offered, happens, reason}}
-    //   dead:    {id: {action, offered}}
-    //   adds:    {id: {approved, offered, happens, reason}} for suggested sites, `approved` as
-    //            resolve() gives it (true, false, or null when the site can't be added) and `reason`
-    //            why one that isn't turned down isn't added, as plan.py skips it
-    //   icons:   {id: {approved, offered, happens}} for the icons of folders that have none
-    //   folders: [{id, key, name_before, name_after, place, before, after, arrivals, exists, fate, lock,
-    //            feeds, arrived, added}]
-    //            for the top level, every folder and every new folder, where `id` is
-    //            JSON.stringify(original path) or the new folder's key, `place` its path after the
-    //            changes (or where it was when it went), and `fate` null, "merged", "removed",
-    //            "rejected" or "unplaced". A new folder with nothing in it is never made, so its fate
-    //            is "unplaced". `feeds` are the feed ids the folder holds after the changes, in stored
-    //            order, `arrived` those of them a move or copy put there, and `added` the suggested
-    //            sites added to it.
-    //   folder_ids: {proposal folder key: id}
-    // `offered` is false for an item the locks or the folders as they are now rule out, which the
-    // review leaves off the screen: moves out of a folder left out, moves and changes involving a
-    // locked folder, and dead sites in a locked folder.
-    var plan = function (proposal, decisions, tree, locks) {
-        proposal = as_dict(proposal);
-        decisions = as_dict(decisions);
-        var folder_entries = as_dict(proposal.folders);
-        var resolved = resolve(proposal, decisions, tree, locks);
-        var move_decisions = as_dict(decisions.moves);
-        var dead_decisions = as_dict(decisions.dead);
-
-        // The tree, merging same-named sibling folders as plan.py's _load_items does.
-        var root = new Node(null, '[]');
-        var originals = [];
-        var find = function (path) {
-            var folder = root;
-            for (var i = 0; i < path.length && folder; i++) folder = folder.subfolder_named(path[i]);
-            return folder;
-        };
-        // Each folder's sites as a set too, while they are as loaded, so a top level holding most of
-        // the reader's sites isn't searched once per site (_load_items, and the moves below).
-        var loaded_feeds = {};
-        _.each(tree, function (entry) {
-            var folder = root;
-            _.each(entry.path, function (name) {
-                var child = folder.subfolder_named(name);
-                if (!child) {
-                    child = new Node(name, JSON.stringify(folder.path().concat([name])));
-                    folder.append(child);
-                    originals.push(child);
-                }
-                folder = child;
-            });
-            var placed = loaded_feeds[folder.id] || (loaded_feeds[folder.id] = new Set());
-            _.each(entry.feed_ids, function (feed_id) {
-                if (placed.has(feed_id)) return;
-                placed.add(feed_id);
-                folder.feeds.push(feed_id);
-            });
-        });
-        // Whether a folder holds a site as loaded. A folder made by a create holds none.
-        var holds_loaded = function (folder, feed_id) {
-            return _.has(loaded_feeds, folder.id) && loaded_feeds[folder.id].has(feed_id);
-        };
-
-        var info = {};
-        var feeds_before = {};
-        var locked = {};
-        root.walk(function (folder) {
-            var path = folder.path();
-            info[folder.id] = { path: path, feeds: folder.feeds.slice(), lock: lock_for(path, locks) };
-            if (info[folder.id].lock) locked[folder.id] = info[folder.id].lock;
-            _.each(folder.feeds, function (feed_id) { feeds_before[feed_id] = true; });
-        });
-        var is_locked = function (folder) { return _.has(locked, folder.id); };
-        var holds_lock = function (folder) {
-            return _.any(originals, function (other) { return is_locked(other) && other.is_within(folder); });
-        };
-        var attached = function (folder) { return folder.top() === root; };
-
-        var validated = function (section) {
-            var seen = {};
-            return _.filter(_.isArray(proposal[section]) ? proposal[section] : [], function (entry) {
-                if (!_.isObject(entry) || !_.isString(entry.id)) return false;
-                if (_.has(seen, entry.id) || (section == 'ops' && !_.contains(OP_TYPES, entry.type))) return false;
-                seen[entry.id] = true;
-                return true;
-            });
-        };
-        var section_entries = {
-            ops: validated('ops'), moves: validated('moves'), dead: validated('dead'), adds: validated('adds'),
-            icons: validated('icons')
-        };
-        var op_result = {};
-        var skip = function (entry, reason) { op_result[entry.id] = reason; };
-
-        var existing = {};
-        _.each(folder_entries, function (entry, key) {
-            if (!is_existing_key(key)) return;
-            var path = as_dict(entry).path;
-            if (!is_valid_path(path)) {
-                existing[key] = [null, INVALID];
-            } else {
-                var folder = find(path);
-                existing[key] = folder ? [folder, null] : [null, FOLDER_CHANGED];
-            }
-        });
-        var new_folders = {};
-        var node_for = function (key) {
-            var found;
-            if (key == ROOT_KEY) return [root, null];
-            if (is_existing_key(key) && _.has(existing, key)) {
-                found = existing[key];
-            } else if (is_new_key(key) && _.has(new_folders, key)) {
-                found = new_folders[key];
-            } else {
-                return [null, INVALID];
-            }
-            if (found[0] && !attached(found[0])) return [null, FOLDER_CHANGED];
-            return found;
-        };
-        var existing_node = function (key) {
-            return is_existing_key(key) ? node_for(key) : [null, INVALID];
-        };
-
-        // Creates
-        var create_ops = {};
-        var created = [];
-        _.each(section_entries.ops, function (entry) {
-            if (entry.type != 'create') return;
-            var key = entry.folder;
-            if (!is_new_key(key) || _.has(create_ops, key) || !_.isObject(folder_entries[key])) {
-                skip(entry, INVALID);
-            } else {
-                create_ops[key] = entry;
-            }
-        });
-        var place_new_folder = function (key, visiting) {
-            var entry = folder_entries[key];
-            var name = clean_folder_name(entry.name);
-            if (name === null) return [null, INVALID];
-            var parent_key = entry.parent;
-            if (is_new_key(parent_key) && visiting[parent_key]) return [null, WOULD_CYCLE];
-            var parent_found = is_new_key(parent_key) ? create(parent_key, visiting) : node_for(parent_key);
-            var parent = parent_found[0];
-            if (!parent) return [null, parent_found[1]];
-            if (is_locked(parent)) return [null, LOCKED];
-            var sibling = parent.subfolder_named(name, true);
-            if (sibling) return [sibling, null];
-            var folder = new Node(name, key);
-            parent.append(folder);
-            created.push([key, folder]);
-            return [folder, null];
-        };
-        var create = function (key, visiting) {
-            if (_.has(new_folders, key)) return new_folders[key];
-            var entry = create_ops[key];
-            var outcome;
-            if (!entry) {
-                outcome = [null, INVALID];
-            } else if (resolved.ops[entry.id] === false) {
-                outcome = [null, FOLDER_REJECTED];
-            } else {
-                var inner = _.clone(visiting);
-                inner[key] = true;
-                outcome = place_new_folder(key, inner);
-                if (!outcome[0]) skip(entry, outcome[1]);
-            }
-            new_folders[key] = outcome;
-            return outcome;
-        };
-        _.each(_.keys(create_ops), function (key) { create(key, {}); });
-
-        // Moves: every placement leaves before any arrives. A removal of an extra copy takes its site
-        // out of its source and adds it to no folder, so its "to" is never looked up (_apply_moves in
-        // plan.py).
-        var move_results = {};
-        var planned = [];
-        var placements = {};
-        _.each(section_entries.moves, function (entry) {
-            var feed_id = entry.feed_id;
-            var removes = removes_copy(entry);
-            // A move goes to the folder the reader chose for it, when they chose one (chosen_folder).
-            var chosen = chosen_folder(entry, move_decisions[entry.id]);
-            var source_found = node_for(entry.from);
-            var source = source_found[0];
-            move_results[entry.id] = false;
-            if (!is_feed_id(feed_id) || is_new_key(entry.from) || source_found[1] == INVALID) return;
-            var destination_found = removes ? [null, null] : node_for(chosen === null ? entry.to : chosen);
-            var destination = destination_found[0];
-            var outcome = resolved.moves[entry.id];
-            // A folder the reader chose that the apply cannot use leaves the site where it is.
-            if (chosen !== null && (outcome == 'move' || outcome == 'both') && (!destination || is_locked(destination))) return;
-            if (destination_found[1] == INVALID && chosen === null) return;
-            if (outcome != 'move' && outcome != 'both') return;
-            if (!source || (!destination && !removes)) return;
-            if (source === destination || placements[feed_id + ':' + source.id]) return;
-            if (!holds_loaded(source, feed_id)) return;
-            if ((destination && is_locked(destination)) || (outcome == 'move' && is_locked(source))) return;
-            placements[feed_id + ':' + source.id] = true;
-            planned.push({ id: entry.id, feed_id: feed_id, source: source, destination: destination, outcome: outcome, removes: removes });
-        });
-        // _without_removals_leaving_sites_nowhere() in plan.py: a removal is dropped, in proposal
-        // order, when its site would be in no folder once every planned move has left and arrived.
-        // The folders holding each such site,
-        // the folders its planned moves leave and whether any of them arrives somewhere are gathered
-        // once, so each removal only looks at its own site. A dropped removal no longer leaves its
-        // source, which the next removal of the same site sees. Each (site, source) is planned at
-        // most once, so a source names one leave.
-        var removals = _.filter(planned, function (placement) { return placement.removes && placement.outcome == 'move'; });
-        if (removals.length) {
-            var guarded = {};
-            _.each(removals, function (placement) {
-                guarded[placement.feed_id] = { holders: [], leaves: {}, arrives: false };
-            });
-            root.walk(function (folder) {
-                _.each(folder.feeds, function (feed_id) {
-                    if (_.has(guarded, feed_id)) guarded[feed_id].holders.push(folder.id);
-                });
-            });
-            _.each(planned, function (placement) {
-                var site = guarded[placement.feed_id];
-                if (!site) return;
-                if (placement.outcome == 'move') site.leaves[placement.source.id] = true;
-                if (!placement.removes && (placement.outcome == 'move' || placement.outcome == 'both')) site.arrives = true;
-            });
-            var dropped = {};
-            _.each(removals, function (placement) {
-                var site = guarded[placement.feed_id];
-                var kept = site.arrives || _.any(site.holders, function (folder_id) { return !site.leaves[folder_id]; });
-                if (kept) return;
-                dropped[placement.id] = true;
-                delete site.leaves[placement.source.id];
-            });
-            planned = _.reject(planned, function (placement) { return _.has(dropped, placement.id); });
-        }
-        // Every site a folder lets go leaves it in one pass over that folder.
-        var leaving = {};
-        _.each(planned, function (placement) {
-            if (placement.outcome != 'move') return;
-            var source = placement.source;
-            (leaving[source.id] || (leaving[source.id] = { folder: source, feeds: new Set() })).feeds.add(placement.feed_id);
-        });
-        _.each(leaving, function (leave) {
-            leave.folder.feeds = _.reject(leave.folder.feeds, function (feed_id) { return leave.feeds.has(feed_id); });
-        });
-        var arrivals = {};
-        _.each(planned, function (placement) {
-            if (placement.removes) {
-                move_results[placement.id] = placement.outcome == 'move';
-                return;
-            }
-            var already_there = _.contains(placement.destination.feeds, placement.feed_id);
-            if (!already_there) {
-                placement.destination.feeds.push(placement.feed_id);
-                arrivals[placement.destination.id] = (arrivals[placement.destination.id] || []).concat([placement.feed_id]);
-            }
-            move_results[placement.id] = placement.outcome == 'move' || !already_there;
-        });
-
-        // Dead sites
-        var seen_dead = {};
-        var unsubscribed = {};
-        _.each(section_entries.dead, function (entry) {
-            var feed_id = entry.feed_id;
-            if (!is_feed_id(feed_id) || seen_dead[feed_id]) return;
-            seen_dead[feed_id] = true;
-            var action = resolved.dead[entry.id];
-            var wanted = dead_action(entry, dead_decisions[entry.id]);
-            if ((wanted == 'mute' || wanted == 'unsubscribe') && (!feeds_before[feed_id] || action === null)) return;
-            if (action == 'unsubscribe') {
-                root.walk(function (folder) { folder.feeds = _.without(folder.feeds, feed_id); });
-                unsubscribed[feed_id] = true;
-            }
-        });
-
-        var approved_ops = function (type) {
-            return _.filter(section_entries.ops, function (entry) {
-                return entry.type == type && resolved.ops[entry.id] !== false;
-            });
-        };
-        var happened = {};
-        var drop = function (folder) {
-            folder.dropped_path = folder.path();
-            folder.detach();
-        };
-
-        _.each(approved_ops('rename'), function (entry) {
-            var found = existing_node(entry.folder);
-            var folder = found[0];
-            var name = clean_folder_name(entry.name);
-            if (!folder) return skip(entry, found[1]);
-            if (name === null) return skip(entry, INVALID);
-            if (holds_lock(folder)) return skip(entry, LOCKED);
-            if (name == folder.name) return;
-            if (folder.parent.subfolder_named(name, true, folder)) return skip(entry, NAME_TAKEN);
-            folder.name = name;
-            happened[entry.id] = true;
-        });
-
-        _.each(approved_ops('nest'), function (entry) {
-            var found = existing_node(entry.folder);
-            var parent_found = node_for(entry.parent);
-            var folder = found[0];
-            var parent = parent_found[0];
-            if (!folder || !parent) return skip(entry, found[1] || parent_found[1]);
-            if (holds_lock(folder) || is_locked(parent)) return skip(entry, LOCKED);
-            if (parent.is_within(folder)) return skip(entry, WOULD_CYCLE);
-            if (parent === folder.parent) return;
-            if (parent.subfolder_named(folder.name, true)) return skip(entry, NAME_TAKEN);
-            folder.detach();
-            parent.append(folder);
-            happened[entry.id] = true;
-        });
-
-        var merged = {};
-        _.each(approved_ops('merge'), function (entry) {
-            var found = existing_node(entry.folder);
-            var into_found = node_for(entry.into);
-            var folder = found[0];
-            var into = into_found[0];
-            if (!folder || !into) return skip(entry, found[1] || into_found[1]);
-            if (into === folder) return skip(entry, INVALID);
-            if (holds_lock(folder) || is_locked(into)) return skip(entry, LOCKED);
-            if (into.is_within(folder)) return skip(entry, WOULD_CYCLE);
-            if (folder.feeds.length) return skip(entry, NOT_EMPTY);
-            var names = _.map(folder.children, function (child) { return child.name.toLowerCase(); });
-            var clash = _.uniq(names).length != names.length || _.any(names, function (child_name) {
-                return into.subfolder_named(child_name, true, folder);
-            });
-            if (clash) return skip(entry, NAME_TAKEN);
-            _.each(folder.children.slice(), function (child) {
-                child.detach();
-                into.append(child);
-            });
-            merged[folder.id] = true;
-            happened[entry.id] = true;
-            drop(folder);
-        });
-
-        // Suggested sites: after merges, so a site added to a folder never keeps it from merging away,
-        // and before empty new folders go, so a new folder kept for its suggested sites alone stays
-        // (_apply_adds in plan.py). A site turned down, or whose new folder was, is left out without a
-        // reason; anything else that can't be added gets one.
-        var add_results = {};
-        var add_reasons = {};
-        var added = {};
-        var seen_add_feeds = {};
-        _.each(section_entries.adds, function (entry) {
-            var feed_id = entry.feed_id;
-            var key = entry.to;
-            var found = node_for(key);
-            var destination = found[0];
-            var reason = found[1];
-            if (!is_feed_id(feed_id) || seen_add_feeds[feed_id] || key == ROOT_KEY || reason == INVALID) {
-                add_reasons[entry.id] = INVALID;
-                return;
-            }
-            seen_add_feeds[feed_id] = true;
-            var outcome = resolved.adds[entry.id];
-            if (outcome === false || (outcome === null && reason == FOLDER_REJECTED)) return;
-            if (outcome === null || (destination && is_locked(destination))) {
-                add_reasons[entry.id] = LOCKED;
-            } else if (!destination) {
-                add_reasons[entry.id] = reason;
-            } else if (feeds_before[feed_id]) {
-                add_reasons[entry.id] = ALREADY_SUBSCRIBED;
-            } else {
-                destination.feeds.push(feed_id);
-                add_results[entry.id] = true;
-                added[destination.id] = (added[destination.id] || []).concat([feed_id]);
-            }
-        });
-
-        var deepest_first = function (pairs) {
-            return _.sortBy(pairs, function (pair) { return -pair[1].path().length; });
-        };
-        var prune_empty_new_folders = function () {
-            _.each(deepest_first(created), function (pair) {
-                if (attached(pair[1]) && pair[1].is_empty()) drop(pair[1]);
-            });
-        };
-        prune_empty_new_folders();
-
-        var removed = {};
-        var candidates = [];
-        _.each(approved_ops('remove'), function (entry) {
-            var found = existing_node(entry.folder);
-            if (!found[0]) return skip(entry, found[1]);
-            candidates.push([entry, found[0]]);
-        });
-        _.each(deepest_first(candidates), function (pair) {
-            var entry = pair[0];
-            var folder = pair[1];
-            if (!attached(folder)) return skip(entry, FOLDER_CHANGED);
-            if (holds_lock(folder)) return skip(entry, LOCKED);
-            if (!folder.is_empty()) return skip(entry, NOT_EMPTY);
-            removed[folder.id] = true;
-            happened[entry.id] = true;
-            drop(folder);
-        });
-        prune_empty_new_folders();
-
-        _.each(created, function (pair) {
-            var entry = create_ops[pair[0]];
-            if (attached(pair[1])) {
-                happened[entry.id] = true;
-            } else if (!_.has(op_result, entry.id)) {
-                op_result[entry.id] = EMPTY;
-            }
-        });
-
-        // Icons: last, so an icon goes only to a folder the new tree has (_apply_icons in plan.py).
-        // One that names the top level, no folder of the proposal's or a folder an earlier one
-        // named, or that is not written as a folder icon is, is invalid. One whose folder isn't
-        // there, is locked or already has an icon through another key changes nothing.
-        var icon_results = {};
-        var icon_invalid = {};
-        var seen_icon_keys = {};
-        var iconed = {};
-        _.each(section_entries.icons, function (entry) {
-            var key = entry.folder;
-            var found = node_for(key);
-            var folder = found[0];
-            if (!is_icon(entry) || key == ROOT_KEY || seen_icon_keys[key] || found[1] == INVALID) {
-                icon_invalid[entry.id] = true;
-                return;
-            }
-            seen_icon_keys[key] = true;
-            if (!resolved.icons[entry.id]) return;
-            if (!folder || is_locked(folder) || iconed[folder.id]) return;
-            iconed[folder.id] = true;
-            icon_results[entry.id] = true;
-        });
-
-        // Whether each item is on offer under the locks and with the folders as they are now.
-        var start_node = function (key) {
-            if (key == ROOT_KEY) return root;
-            return (is_existing_key(key) && existing[key] && existing[key][0]) || null;
-        };
-        var placeable = function (key, visiting) {
-            visiting = visiting || {};
-            if (!is_new_key(key)) {
-                var folder = start_node(key);
-                return !!folder && !is_locked(folder);
-            }
-            var entry = folder_entries[key];
-            if (!_.isObject(entry) || visiting[key] || clean_folder_name(entry.name) === null) return false;
-            visiting[key] = true;
-            return placeable(entry.parent, visiting);
-        };
-        var offered_ops = {};
-        _.each(section_entries.ops, function (entry) {
-            var folder = start_node(entry.folder);
-            var offered;
-            if (entry.type == 'create') {
-                offered = create_ops[entry.folder] === entry && placeable(entry.folder);
-            } else {
-                offered = !!folder && folder !== root && !holds_lock(folder);
-                if (entry.type == 'nest') offered = offered && placeable(entry.parent);
-                if (entry.type == 'merge') offered = offered && placeable(entry.into);
-            }
-            offered_ops[entry.id] = offered;
-        });
-
-        var result = { resolved: resolved, moves: {}, ops: {}, dead: {}, adds: {}, icons: {}, folders: [], folder_ids: {} };
-        // A removal of an extra copy never looks at its "to", and is on offer while the site has
-        // another copy to keep, since without one plan.py skips it rather than leave the site in no
-        // folder. It is only asked once its source holds the site, so another folder holds it when
-        // more than one folder did as loaded.
-        var holder_counts = null;
-        var held_elsewhere = function (feed_id) {
-            if (!holder_counts) {
-                holder_counts = new Map();
-                _.each(loaded_feeds, function (feeds) {
-                    feeds.forEach(function (held) { holder_counts.set(held, (holder_counts.get(held) || 0) + 1); });
-                });
-            }
-            return (holder_counts.get(feed_id) || 0) > 1;
-        };
-        _.each(entries(proposal, 'moves'), function (entry) {
-            var source = start_node(entry.from);
-            var offered = is_feed_id(entry.feed_id) && !!source && locked[source.id] != 'skip' &&
-                holds_loaded(source, entry.feed_id) &&
-                (removes_copy(entry) ? held_elsewhere(entry.feed_id) :
-                    placeable(entry.to) && start_node(entry.to) !== source);
-            result.moves[entry.id] = {
-                outcome: resolved.moves[entry.id],
-                offered: offered,
-                happens: !!move_results[entry.id]
-            };
-        });
-        _.each(entries(proposal, 'ops'), function (entry) {
-            result.ops[entry.id] = {
-                approved: resolved.ops[entry.id],
-                offered: !!offered_ops[entry.id],
-                happens: !!happened[entry.id],
-                reason: op_result[entry.id] || null
-            };
-        });
-        var locked_feeds = feeds_in_locked_folders(tree, locks);
-        _.each(entries(proposal, 'dead'), function (entry) {
-            result.dead[entry.id] = {
-                action: resolved.dead[entry.id],
-                offered: is_feed_id(entry.feed_id) && !!feeds_before[entry.feed_id] && !locked_feeds[entry.feed_id]
-            };
-        });
-        // A suggested site the proposal names in a way that can't be applied isn't offered. One that
-        // can't be added for another reason is, with that reason, or with none when it is turned down
-        // or its new folder is.
-        _.each(entries(proposal, 'adds'), function (entry) {
-            result.adds[entry.id] = {
-                approved: resolved.adds[entry.id],
-                offered: add_reasons[entry.id] != INVALID,
-                happens: !!add_results[entry.id],
-                reason: add_reasons[entry.id] || null
-            };
-        });
-        // An icon is on offer while its folder could still be given one: it is written as one, and
-        // its folder isn't locked now.
-        _.each(entries(proposal, 'icons'), function (entry) {
-            result.icons[entry.id] = {
-                approved: resolved.icons[entry.id],
-                offered: !icon_invalid[entry.id] && placeable(entry.folder),
-                happens: !!icon_results[entry.id]
-            };
-        });
-
-        var describe = function (folder, id, key) {
-            var is_original = _.has(info, folder.id) && folder.id == id;
-            var is_attached = attached(folder);
-            var after = is_attached ? folder.feeds.length : 0;
-            var arriving = _.filter(arrivals[folder.id] || [], function (feed_id) { return !unsubscribed[feed_id]; }).length;
-            var fate = null;
-            if (!is_attached) fate = merged[folder.id] ? 'merged' : removed[folder.id] ? 'removed' : 'unplaced';
-            return {
-                id: id,
-                key: key || null,
-                is_new: !is_original,
-                name_before: is_original ? _.last(info[folder.id].path) || null : null,
-                name_after: folder.name,
-                place: is_attached ? folder.path() : folder.dropped_path || folder.path(),
-                before: is_original ? info[folder.id].feeds.length : 0,
-                after: after,
-                arrivals: arriving,
-                exists: is_attached,
-                fate: fate,
-                lock: is_original ? info[folder.id].lock : null,
-                feeds: is_attached ? folder.feeds.slice() : [],
-                arrived: is_attached ? _.filter(arrivals[folder.id] || [], function (feed_id) { return !unsubscribed[feed_id]; }) : [],
-                added: is_attached ? (added[folder.id] || []).slice() : []
-            };
-        };
-        var key_for_original = {};
-        _.each(existing, function (found, key) {
-            if (found[0]) {
-                result.folder_ids[key] = found[0].id;
-                if (!_.has(key_for_original, found[0].id)) key_for_original[found[0].id] = key;
-            }
-        });
-        result.folder_ids[ROOT_KEY] = root.id;
-        result.folders.push(describe(root, root.id, ROOT_KEY));
-        _.each(originals, function (folder) {
-            result.folders.push(describe(folder, folder.id, key_for_original[folder.id]));
-        });
-        _.each(folder_entries, function (entry, key) {
-            if (!is_new_key(key)) return;
-            var found = new_folders[key];
-            if (found && found[0] && found[0].id != key) {
-                // A new folder whose name an existing folder beside it already has is that folder.
-                result.folder_ids[key] = found[0].id;
-                return;
-            }
-            result.folder_ids[key] = key;
-            if (found && found[0]) {
-                result.folders.push(describe(found[0], key, key));
-            } else {
-                var parent_id = result.folder_ids[as_dict(entry).parent];
-                var parent_place = _.find(result.folders, function (folder) { return folder.id == parent_id; });
-                result.folders.push({
-                    id: key,
-                    key: key,
-                    is_new: true,
-                    name_before: null,
-                    name_after: clean_folder_name(as_dict(entry).name) || '',
-                    place: (parent_place ? parent_place.place : []).concat([clean_folder_name(as_dict(entry).name) || '']),
-                    before: 0,
-                    after: 0,
-                    arrivals: 0,
-                    exists: false,
-                    fate: found && found[1] == FOLDER_REJECTED ? 'rejected' : 'unplaced',
-                    lock: null,
-                    feeds: [],
-                    arrived: [],
-                    added: []
-                });
-            }
-        });
-        return result;
-    };
-
-    // For the review's folder chooser: a test of whether a reader can send a move to the folder
-    // `key` with the decisions as they stand, a key is_choosable_key accepts that resolve() would not
-    // make the move stay for (chosen_folder_refused).
-    var folder_choices = function (proposal, decisions, locks) {
-        proposal = as_dict(proposal);
-        var op_decisions = as_dict(as_dict(decisions).ops);
-        var ops = {};
-        _.each(entries(proposal, 'ops'), function (entry) { ops[entry.id] = op_decisions[entry.id] !== false; });
-        var rejected = rejected_new_folders(proposal, ops);
-        var taken = taken_away_folders(proposal, ops);
-        var folder_entries = as_dict(proposal.folders);
-        return function (entry, key) {
-            return is_choosable_key(proposal, entry, key) &&
-                !chosen_folder_refused(entry, key, rejected, taken, folder_entries, locks);
-        };
-    };
-
-    // Unsent changes followed by newer ones, as one change. A later value wins, including null,
-    // which clears a choice.
-    var combine_changes = function (earlier, later) {
-        earlier = earlier || {};
-        var combined = {
-            ops: _.extend({}, earlier.ops, later.ops),
-            moves: _.extend({}, earlier.moves),
-            dead: _.extend({}, earlier.dead, later.dead),
-            adds: _.extend({}, earlier.adds, later.adds),
-            icons: _.extend({}, earlier.icons, later.icons)
-        };
-        _.each(later.moves, function (sides, move_id) {
-            combined.moves[move_id] = _.extend({}, combined.moves[move_id], sides);
-        });
-        return combined;
-    };
-
-    // Folder paths in reading order: name by name with `collator`, a folder before those inside it.
-    var compare_places = function (collator, a, b) {
-        for (var i = 0; i < Math.min(a.length, b.length); i++) {
-            var order = collator.compare(a[i], b[i]);
-            if (order) return order;
-        }
-        return a.length - b.length;
-    };
-
-    return {
-        ROOT_KEY: ROOT_KEY,
-        is_new_key: is_new_key,
-        resolve: resolve,
-        plan: plan,
-        merge_decisions: merge_decisions,
-        combine_changes: combine_changes,
-        compare_places: compare_places,
-        chosen_folder: chosen_folder,
-        folder_choices: folder_choices
-    };
-
-})();
 
 NEWSBLUR.ReaderOrganizerAI.prototype = {
 
@@ -1275,35 +192,39 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (!options.quiet) {
             this.set_loading(true);
         }
+        var preview = this.wants_preview();
+        if (preview) this.loading_preview = true;
         this.model.reorganize_status(_.bind(function (data) {
+            if (preview) this.loading_preview = false;
             this.set_loading(false);
             this.update(data);
         }, this), _.bind(function () {
+            if (preview) this.loading_preview = false;
             this.set_loading(false);
             if (this.screen) {
                 this.update_polling();
             } else {
                 this.show_status_error();
             }
-        }, this));
+        }, this), preview);
     },
 
     // Takes the response of status, propose, revise, apply or undo, using whichever of limits,
-    // locks and proposal it carries.
+    // setup and proposal it carries.
     update: function (data) {
         if (this.closed) return;
         if (data.limits) this.limits = data.limits;
-        if (data.locks && !this.pending_lock_saves) {
-            this.locks = this.read_locks(data.locks);
-            // A "keep" lock from the old three-choice menu is saved back as "skip" once, so the
-            // folder is locked on the server the way the toggle shows it. Once per dialog, so a
-            // failing save, which loads the status again, never repeats itself.
-            if (_.isArray(data.locks.keep) && data.locks.keep.length && !this.folded_keep_locks) {
-                this.folded_keep_locks = true;
-                this.save_locks();
-            }
-        }
+        if (data.setup && !this.pending_lock_saves) this.setup = data.setup;
         if (_.has(data, 'proposal')) this.set_proposal(data.proposal);
+        // A "keep" lock from the old three-choice menu is saved back as "skip" once, so the folder is
+        // locked on the server the way the toggle shows it (the setup list already shows it locked),
+        // and a ready proposal's review is worked out again with it. Once per dialog, so a failing
+        // save, which loads the status again, never repeats itself.
+        var keep = data.locks && data.locks.keep;
+        if (data.setup && _.isArray(keep) && keep.length && !this.folded_keep_locks) {
+            this.folded_keep_locks = true;
+            this.save_locks(this.own_lock_paths());
+        }
         this.render();
     },
 
@@ -1311,7 +232,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var previous = this.proposal;
         var changed = !previous || !proposal || previous.id != proposal.id || previous.status != proposal.status;
         if (!changed && proposal.status == 'working') {
-            proposal.progress = this.newer_progress(previous.progress, proposal.progress);
+            // An older answer keeps the newer progress, and the steps the server worked out from it.
+            var progress = this.newer_progress(previous.progress, proposal.progress);
+            if (progress !== proposal.progress) {
+                proposal.progress = progress;
+                proposal.progress_steps = previous.progress_steps;
+            }
         }
         if (changed) {
             this.revisiting_setup = false;
@@ -1544,7 +470,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 done: data.done,
                 total: data.total
             });
-            if (this.screen == 'progress') this.update_progress();
+            if (this.screen == 'progress') {
+                this.update_progress();
+                // Which steps are done is the server's to say (progress_steps in
+                // apps/reorganize/review.py), so the checklist follows once a quiet status load
+                // brings them.
+                this.load_status({ quiet: true });
+            }
         } else if (event_type == 'ready') {
             this.load_status();
         } else if (event_type == 'error') {
@@ -1922,13 +854,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // folders as the lock list does: the sites directly in each, as they are now, leaving out locked
     // folders and those inside them, since the AI won't touch them.
     folder_size_context: function (sites, shown) {
-        var open = _.reject(this.folder_rows || [], _.bind(function (row) { return this.lock_for(row.path); }, this));
-        open = _.sortBy(open, function (row) { return -row.site_count; });
+        var open = _.reject(this.folder_rows || [], function (row) { return row.lock; });
+        open = _.sortBy(open, function (row) { return -row.sites; });
         if (!open.length) return null;
 
         var head;
         if (!sites) {
-            if (!open[0].site_count) return null;
+            if (!open[0].sites) return null;
             var largest = pgettext('under the folder size slider when folders have no size limit; the folder is its name, then how many sites are in it',
                 'Your largest folder is %(folder)s.');
             var item = this.folder_size_item(open[0]);
@@ -1941,7 +873,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             };
         }
 
-        var over = _.filter(open, function (row) { return row.site_count > sites; });
+        var over = _.filter(open, function (row) { return row.sites > sites; });
         var size_text = Inflector.commas(sites);
         if (!over.length) {
             head = interpolate(pgettext('under the folder size slider: no folder holds more sites than the size, a number of sites',
@@ -1974,7 +906,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     folder_size_item: function (row) {
         var message = pgettext('a folder in a list: its name, then how many sites are directly in it', '%(folder)s (%(count)s)');
         var name = row.path.join(' › ');
-        var count = Inflector.commas(row.site_count);
+        var count = Inflector.commas(row.sites);
         var words = function (part) { return $.make('span', { className: 'NB-organizer-ai-folder-size-item-words' }, part)[0]; };
         return {
             text: interpolate(message, { folder: name, count: count }, true),
@@ -2053,7 +985,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The propose button's state and the lines under it: what is sent, the limits, and any error.
     update_setup_notes: function () {
         if (!this.$setup_notes) return;
-        var site_count = this.count_sites();
+        var site_count = this.setup_site_count();
         var limits = this.limits || {};
         var refusal = this.propose_refusal(site_count);
         var notes = [];
@@ -2131,7 +1063,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     propose: function () {
-        if (this.proposing || this.propose_refusal(this.count_sites())) return;
+        if (this.proposing || this.propose_refusal(this.setup_site_count())) return;
         this.proposing = true;
         this.error_code = null;
         this.clear_notice();
@@ -2157,7 +1089,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 return;
             }
             // A refusal the fresh limits already explain, like this month's proposal being used, shows once.
-            this.error_code = this.propose_refusal(this.count_sites()) ? null : ((data && data.reason) || 'request_failed');
+            this.error_code = this.propose_refusal(this.setup_site_count()) ? null : ((data && data.reason) || 'request_failed');
             this.update_setup_notes();
         }, this));
     },
@@ -2166,35 +1098,41 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Locks =
     // =========
 
+    // The reader's folders as the server lists them (setup in apps/reorganize/review.py):
+    // alphabetical, each followed by the folders nested in it, with the sites directly in each and
+    // its lock.
     make_folder_list: function () {
-        this.folder_rows = this.collect_folders();
+        this.folder_rows = this.setup ? this.setup.folders : [];
+        this.folder_row_locks = {};
+        _.each(this.folder_rows, _.bind(function (row) { this.folder_row_locks[JSON.stringify(row.path)] = row.lock; }, this));
         // The list is as tall as the options beside it (reader.css .NB-organizer-ai-setup).
         return $.make('div', { className: 'NB-organizer-ai-folders' }, _.map(this.folder_rows, _.bind(this.make_folder_row, this)));
     },
 
+    // A folder whose parent is locked says so instead of offering its own toggle, since the parent's
+    // lock covers it whatever its own.
     make_folder_row: function (folder, index) {
-        var own_lock = this.own_lock(folder.path);
-        var parent_lock = this.lock_for(folder.path.slice(0, -1));
-        var lock = parent_lock || own_lock;
-        var $icon = $.favicon_el('river:' + folder.title, {
+        var parent_locked = folder.lock == 'inherited' ||
+            (folder.lock == 'own' && !!this.folder_row_locks[JSON.stringify(folder.path.slice(0, -1))]);
+        var $icon = $.favicon_el('river:' + folder.name, {
             image_class: 'NB-organizer-ai-folder-icon',
             emoji_class: 'NB-organizer-ai-folder-icon NB-folder-emoji',
             colored_class: 'NB-organizer-ai-folder-icon NB-folder-icon-colored'
         });
 
         var $row = $.make('div', {
-            className: 'NB-organizer-ai-folder' + (lock ? ' NB-organizer-ai-folder-' + lock : ''),
+            className: 'NB-organizer-ai-folder' + (folder.lock ? ' NB-organizer-ai-folder-skip' : ''),
             'data-index': index
         }, [
             $.make('span', { className: 'NB-organizer-ai-folder-icon-wrap' }, [$icon]),
-            $.make('span', { className: 'NB-organizer-ai-folder-title', dir: 'auto' }).text(folder.title),
-            $.make('span', { className: 'NB-organizer-ai-folder-count' }).text(Inflector.commas(folder.site_count)),
-            parent_lock
+            $.make('span', { className: 'NB-organizer-ai-folder-title', dir: 'auto' }).text(folder.name),
+            $.make('span', { className: 'NB-organizer-ai-folder-count' }).text(Inflector.commas(folder.sites)),
+            parent_locked
                 ? $.make('span', { className: 'NB-organizer-ai-locked-with-parent' }, [
                     $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
                     gettext('Locked with parent')
                 ])
-                : this.make_lock_toggle(!!own_lock)
+                : this.make_lock_toggle(folder.lock == 'own')
         ]);
         $row.css({ 'padding-inline-start': (8 + folder.depth * 22) + 'px' });
         return $row;
@@ -2233,128 +1171,90 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ]);
     },
 
-    // The reader's folders, alphabetical, each followed by the folders nested in it:
-    // [{title, path, depth, site_count}], where path lists folder names from the top.
-    collect_folders: function () {
-        var rows = [];
-        var lang = document.documentElement.lang || undefined;
-        var walk = function (collection, path) {
-            var folders = collection.folders().sort(function (a, b) {
-                return a.get('folder_title').localeCompare(b.get('folder_title'), lang, { sensitivity: 'base', numeric: true });
-            });
-            _.each(folders, function (folder) {
-                var folder_path = path.concat([folder.get('folder_title')]);
-                rows.push({
-                    title: folder.get('folder_title'),
-                    path: folder_path,
-                    depth: path.length,
-                    site_count: folder.folders.select(function (item) { return item.is_feed(); }).length
-                });
-                walk(folder.folders, folder_path);
-            });
-        };
-        walk(this.model.folders, []);
-        return rows;
-    },
-
-    // Sites the AI is sent, counted as apps/reorganize/derive.py does: every site with a place
-    // outside the folders left out.
-    count_sites: function () {
-        var counted = {};
-        var self = this;
-        var walk = function (collection, path) {
-            collection.each(function (item) {
-                if (item.is_feed()) {
-                    if (self.lock_for(path) != 'skip') counted[item.feed.id] = true;
-                } else if (item.is_folder()) {
-                    walk(item.folders, path.concat([item.get('folder_title')]));
-                }
-            });
-        };
-        walk(this.model.folders, []);
-        return _.size(counted);
-    },
-
-    // The lock on the folder at `path`, as lock_for in apps/reorganize/plan.py: a lock covers every
-    // folder inside it. The dialog holds only "skip" locks (read_locks).
-    lock_for: function (path) {
-        if (!path.length) return null;
-        var covers = function (locked_path) {
-            return locked_path.length <= path.length && _.isEqual(path.slice(0, locked_path.length), locked_path);
-        };
-        return _.any(this.locks.skip, covers) ? 'skip' : null;
-    },
-
-    own_lock: function (path) {
-        var is_path = function (locked_path) { return _.isEqual(locked_path, path); };
-        return _.any(this.locks.skip, is_path) ? 'skip' : null;
-    },
-
-    // The server's locks (apps/reorganize/views.py) as the dialog holds them. A folder is locked or
-    // not, and locked is the "skip" lock, so a "keep" lock saved from an earlier version of this
-    // dialog shows as locked, and update() saves it back as "skip".
-    read_locks: function (locks) {
-        locks = locks || {};
-        var skip = [];
-        _.each([].concat(_.isArray(locks.skip) ? locks.skip : [], _.isArray(locks.keep) ? locks.keep : []), function (path) {
-            if (!_.any(skip, function (seen) { return _.isEqual(seen, path); })) skip.push(path);
-        });
-        return { keep: [], skip: skip };
-    },
-
+    // The toggle flips at once; the rows inside the folder and the counts follow the server's answer
+    // (save_locks).
     toggle_lock: function (index) {
         var row = this.folder_rows[index];
         if (!row) return;
-        this.locks = this.locks_with(row.path, !this.own_lock(row.path));
-        this.refresh_folder_list();
-        this.save_locks();
+        var locked = row.lock != 'own';
+        var paths = this.lock_paths_with(row.path, locked);
+        this.set_own_lock(row.path, locked);
+        var $row = $('.NB-organizer-ai-folder[data-index="' + index + '"]', this.$folder_list);
+        var $slot = $row.find('.NB-organizer-ai-lock-slot');
+        var had_focus = $.contains($slot[0], document.activeElement);
+        var $toggle = this.make_lock_toggle(locked);
+        $slot.replaceWith($toggle);
+        $row.toggleClass('NB-organizer-ai-folder-skip', locked);
+        if (had_focus) $('button.NB-organizer-ai-lock-toggle', $toggle).focus();
+        this.save_locks(paths);
     },
 
-    // The locks with the folder at `path` locked or unlocked. Locking a folder also drops the locks
-    // inside it, since its own lock now covers them.
-    locks_with: function (path, is_locked) {
+    // The folders locked by a lock of their own, as the setup list has them: every lock the dialog
+    // saves is one of these (a folder inside a locked folder is covered by its parent's).
+    own_lock_paths: function () {
+        return _.pluck(_.where(this.setup ? this.setup.folders : [], { lock: 'own' }), 'path');
+    },
+
+    // The locks to save once the folder at `path` is locked or unlocked. Locking a folder also drops
+    // the locks inside it, since its own lock now covers them.
+    lock_paths_with: function (path, is_locked) {
         var keeps = function (locked_path) {
             var is_inside = locked_path.length >= path.length && _.isEqual(locked_path.slice(0, path.length), path);
             return is_locked ? !is_inside : !_.isEqual(locked_path, path);
         };
-        var skip = _.filter(this.locks.skip, keeps);
-        if (is_locked) skip.push(path);
-        return { keep: [], skip: skip };
+        var paths = _.filter(this.own_lock_paths(), keeps);
+        if (is_locked) paths.push(path);
+        return paths;
     },
 
-    // Locks changed, by the reader or by the server's answer: redraw whichever screen shows them.
-    refresh_locks: function () {
-        if (this.screen == 'review') {
-            this.refresh_review();
-        } else {
-            this.refresh_folder_list();
-        }
-    },
-
-    // Saves run in order, and only the answer to the latest one is shown, so quick changes never flicker.
-    save_locks: function () {
-        var save_number = ++this.lock_save_count;
-        this.pending_lock_saves += 1;
-        // Every lock the dialog saves is "skip", so the "keep" list always goes out empty.
-        this.model.reorganize_save_locks([], this.locks.skip, _.bind(function (data) {
-            this.pending_lock_saves -= 1;
-            if (this.closed || save_number != this.lock_save_count) return;
-            var had_error = this.error_code == 'locks_failed';
-            if (had_error) this.error_code = null;
-            var locks = this.read_locks(data.locks);
-            if (!_.isEqual(locks, this.locks)) {
-                this.locks = locks;
-                this.refresh_locks();
-            } else if (had_error) {
-                this.update_setup_notes();
-                this.update_review_error();
+    // The lock list as the reader just left it, until the server's answer brings the setup again:
+    // the folder at `path` locked by a lock of its own or not, and, locked, the folders inside it
+    // locked with it.
+    set_own_lock: function (path, is_locked) {
+        _.each(this.setup ? this.setup.folders : [], function (row) {
+            if (_.isEqual(row.path, path)) {
+                row.lock = is_locked ? 'own' : null;
+            } else if (is_locked && row.path.length > path.length && _.isEqual(row.path.slice(0, path.length), path)) {
+                row.lock = 'inherited';
             }
+        });
+    },
+
+    // Sites the AI is sent with the locks as they are (sites_sent in apps/reorganize/review.py).
+    setup_site_count: function () {
+        return this.setup ? this.setup.sites_sent : 0;
+    },
+
+    // Saves `skip`, the folders locked by a lock of their own, in order, and only the answer to the
+    // latest one is shown, so quick changes never flicker. With a ready proposal the answer carries
+    // its review under the new locks too (save_locks in apps/reorganize/views.py), which the review
+    // screen draws (take_review).
+    save_locks: function (skip) {
+        var save_number = ++this.lock_save_count;
+        var proposal_id = this.proposal && this.proposal.status == 'ready' ? this.proposal.id : null;
+        this.pending_lock_saves += 1;
+        if (proposal_id) this.review_requests += 1;
+        // Every lock the dialog saves is "skip", so the "keep" list always goes out empty.
+        this.model.reorganize_save_locks([], skip, _.bind(function (data) {
+            this.pending_lock_saves -= 1;
+            if (proposal_id) this.review_requests -= 1;
+            if (this.closed) return;
+            if (save_number == this.lock_save_count) {
+                if (this.error_code == 'locks_failed') this.error_code = null;
+                if (data.setup) this.setup = data.setup;
+                this.refresh_folder_list();
+            }
+            this.take_review(proposal_id, data.review);
+            this.update_review_error();
+            this.check_save_waiters();
         }, this), _.bind(function () {
             this.pending_lock_saves -= 1;
+            if (proposal_id) this.review_requests -= 1;
+            this.cancel_save_waiters();
             if (this.closed || save_number != this.lock_save_count) return;
             this.error_code = 'locks_failed';
             this.load_status();
-        }, this));
+        }, this), proposal_id, proposal_id && this.wants_preview());
     },
 
     // Rebuilt in place, keeping the scroll position and the keyboard focus on the row it was in.
@@ -2405,8 +1305,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     fill_progress: function ($screen) {
         var progress = this.proposal.progress || {};
         var done = progress.done || 0;
-        // A revision's total is known before its first report (revision_steps).
-        var total = progress.total || (this.proposal.revises ? this.revision_steps() : 0);
+        var total = progress.total || 0;
         var fraction = total ? Math.min(1, done / total) : 0;
 
         $('.NB-organizer-ai-progress-track', $screen).attr({
@@ -2415,159 +1314,94 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
         $('.NB-organizer-ai-progress-bar', $screen).css({ width: Math.max(2, Math.round(fraction * 100)) + '%' });
 
-        var current_found = false;
-        $('.NB-organizer-ai-checklist', $screen).empty().append(_.map(this.progress_steps(total), function (step) {
-            var state = 'pending';
-            if (done >= step.finished_at) {
-                state = 'done';
-            } else if (!current_found) {
-                state = 'current';
-                current_found = true;
-            }
+        // The run's steps, each done, current or still to come, as the server works them out from
+        // the run's reports (progress_steps in apps/reorganize/review.py).
+        $('.NB-organizer-ai-checklist', $screen).empty().append(_.map(this.proposal.progress_steps || [], _.bind(function (step) {
             return $.make('li', {
-                className: 'NB-organizer-ai-checklist-item NB-organizer-ai-checklist-' + state,
-                'aria-current': state == 'current' ? 'step' : null
+                className: 'NB-organizer-ai-checklist-item NB-organizer-ai-checklist-' + step.state,
+                'aria-current': step.state == 'current' ? 'step' : null
             }, [
                 $.make('span', { className: 'NB-organizer-ai-checklist-icon' }),
-                $.make('span').text(step.label)
+                $.make('span').text(this.progress_step_label(step))
             ]);
-        }));
+        }, this)));
     },
 
-    // How many reports a revision makes (revise_proposal in apps/reorganize/generate.py): "sites",
-    // "revise", "icons" and "proposal", and when the proposal it revises looked for new sites,
-    // "find_sites" once and "suggest" SUGGEST_CALLS times before the icons, whether or not the
-    // revision creates a folder to look for.
-    revision_steps: function () {
-        var counts = NEWSBLUR.ReaderOrganizerAI;
-        return counts.REVISION_STEPS + (this.proposal.find_sites ? 1 + counts.SUGGEST_CALLS : 0);
-    },
-
-    // The run's steps, as apps/reorganize/generate.py reports them: each report says work has
-    // finished and raises done, by one or, for a report that covers several, by more. The folder
-    // sketch is skipped at Tidy, and sorting counts once per batch of sites. When new sites are asked
-    // for, finding them counts once and picking them SUGGEST_CALLS times after sorting. Choosing
-    // folder icons counts once, alongside picking sites when there are any, and putting the proposal
-    // together once at the end, so each step ends a known count before the total.
-    progress_steps: function (total) {
-        var proposal = this.proposal;
-        var site_count = proposal.sites || this.count_sites();
-        var picking = NEWSBLUR.ReaderOrganizerAI.SUGGEST_CALLS;
-        var finished_at = function (reports_after) { return total ? total - reports_after : Infinity; };
-        var steps = [{
-            label: interpolate(ngettext("Reading %(count)s site", "Reading %(count)s sites", site_count),
-                { count: Inflector.commas(site_count) }, true),
-            finished_at: 1
-        }];
-        // A revision is one change to the proposal it revises, reported as "sites", "revise", "icons"
-        // and "proposal", one report each, with the two steps of looking for new sites before the
-        // icons when that proposal looked for them (revision_steps). It looks only for the folders
-        // it creates, so with none to look for those two steps finish in one report. Its summary
-        // names the proposal it revises in `revises`, so the short list shows from the first frame,
-        // before any report arrives.
-        var icons_label = gettext('Choosing folder icons');
-        if (proposal.revises) {
-            var revision_total = total || this.revision_steps();
-            steps.push({ label: gettext('Making your change'), finished_at: 2 });
-            if (proposal.find_sites) {
-                steps.push({ label: gettext('Finding sites to add'), finished_at: revision_total - picking - 2 });
-                steps.push({ label: gettext('Choosing sites for each folder'), finished_at: revision_total - 2 });
-            }
-            steps.push({ label: icons_label, finished_at: revision_total - 1 });
-            steps.push({ label: gettext('Putting the proposal together'), finished_at: revision_total });
-            return steps;
+    // A step of the run in words, by its code (progress_steps in apps/reorganize/review.py).
+    progress_step_label: function (step) {
+        if (step.step == 'reading') {
+            var count = step.count || 0;
+            return interpolate(ngettext("Reading %(count)s site", "Reading %(count)s sites", count),
+                { count: Inflector.commas(count) }, true);
         }
-        if (proposal.level != 'tidy') {
-            steps.push({ label: gettext('Sketching folders'), finished_at: 2 });
-        }
-        // The dead site check runs after the last assign batch and before the next report
-        // (generate.py), "icons" or, looking for new sites, "find_sites", so it shares that report:
-        // it shows as the current step through that stretch and both finish together.
-        if (!proposal.find_sites) {
-            steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(2) });
-            if (proposal.find_dead) {
-                steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(1) });
-            }
-            steps.push({ label: icons_label, finished_at: finished_at(1) });
-            steps.push({ label: gettext('Putting the proposal together'), finished_at: total || Infinity });
-            return steps;
-        }
-        // The icon call goes out with the calls that pick new sites, so its report comes among
-        // theirs, and the two steps finish together.
-        steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(picking + 3) });
-        if (proposal.find_dead) {
-            steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(picking + 2) });
-        }
-        steps.push({ label: gettext('Finding sites to add'), finished_at: finished_at(picking + 2) });
-        steps.push({ label: gettext('Choosing sites for each folder'), finished_at: finished_at(1) });
-        steps.push({ label: icons_label, finished_at: finished_at(1) });
-        steps.push({ label: gettext('Putting the proposal together'), finished_at: total || Infinity });
-        return steps;
+        var labels = {
+            making_change: gettext('Making your change'),
+            sketching: gettext('Sketching folders'),
+            sorting: gettext('Sorting sites into folders'),
+            dead: gettext('Checking for dead sites'),
+            finding_sites: gettext('Finding sites to add'),
+            choosing_sites: gettext('Choosing sites for each folder'),
+            icons: gettext('Choosing folder icons'),
+            assembling: gettext('Putting the proposal together')
+        };
+        return labels[step.step] || '';
     },
 
     // =================
     // = Review screen =
     // =================
 
+    // The review is worked out on the server (Review in apps/reorganize/review.py) and arrives as a
+    // ready proposal's `review`: every move, folder change, dead site and suggested site with what
+    // its rows show, the cards By folder lists, the tallies, Folders after and the Final preview.
     // Every move is listed twice, under Arriving in the folder it enters and under Leaving in the
-    // folder it leaves, and either side can stop it. The screen is built once per proposal. A click
-    // changes this.decisions, works the plan out again with NEWSBLUR.ReaderOrganizerAI.Rules,
-    // rewrites only the rows, cards and counts whose state changed, and then saves what changed.
+    // folder it leaves, and either side can stop it. The screen is built once per proposal, and each
+    // review that arrives rewrites only the rows, cards and counts whose state changed
+    // (render_review).
+    //
+    // A click flips the control it was on at once (flip_control) and queues what the reader did as
+    // an intent (apps/reorganize/intents.py). The intents go out one request at a time, all that are
+    // queued together (send_decisions), and each answer brings the review worked out again, which is
+    // drawn once nothing newer is waiting.
 
     make_review_screen: function () {
         var proposal = this.proposal;
-        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
-        if (this.decisions_for != proposal.id) {
-            this.decisions_for = proposal.id;
-            this.decisions = Rules.merge_decisions(proposal.decisions, {}, proposal.proposal);
-            this.pending_changes = null;
+        if (this.review_for != proposal.id) {
+            this.review_for = proposal.id;
+            this.pending_actions = [];
             this.review_view = 'folders';
             this.review_filter = 'all';
             this.review_error = null;
             if (proposal.revises) this.revise_text = '';
             this.restore_failed_revision(proposal);
-            this.suggest_level = this.suggest_level_from(proposal);
-            this.pending_suggest_level = null;
         }
 
-        var lang = document.documentElement.lang || undefined;
         var review = this.review = {
             proposal_id: proposal.id,
-            // Every suggestion the proposal holds, which decisions are kept against so a site turned
-            // down stays turned down when the level drops and comes back, and the ones in play at the
-            // level, which the plan and everything counted from it see.
-            all_data: this.review_data(proposal),
-            data: this.review_data(proposal, this.suggest_level),
-            tree: this.collect_tree(),
-            collator: new Intl.Collator(lang, { sensitivity: 'base', numeric: true }),
-            moves: [],
+            data: proposal.review || {},
             moves_by_id: {},
-            ops: [],
-            dead: [],
-            // Dead sites by feed id, for their stale mark on every By folder row (make_stale_mark),
-            // and those the reader kept with a control of their own while the review is open
-            // (dead_kept_by_hand).
-            dead_by_feed: {},
-            hand_kept: {},
-            adds: [],
+            ops_by_id: {},
+            dead_by_id: {},
             adds_by_id: {},
+            // Suggested sites are ones the reader doesn't follow, so each is drawn from what the
+            // proposal says of it (suggested_feeds in apps/reorganize/views.py), as a model the site
+            // helpers read.
             suggested_feeds: {},
-            // The icons the proposal gives folders that have none, at most one a folder.
-            icons: [],
-            icons_by_id: {},
-            icons_by_folder: {},
             cards: [],
             cards_by_folder: {},
             list_rows: null,
             outline_signature: null,
-            card_order: null
+            card_order: null,
+            // Whether a click flipped a control since the last review was drawn (flip_control).
+            flipped: false
         };
-        review.plan = this.compute_review_plan();
+        _.each(proposal.suggested_feeds || {}, function (description, feed_id) {
+            if (_.isObject(description)) review.suggested_feeds[feed_id] = new Backbone.Model(description);
+        });
         this.$review_list_adds = null;
-        this.collect_review_items();
 
         this.$review_list = $.make('div', { className: 'NB-organizer-ai-review-list' }, [
-            this.$review_cards = $.make('div', { className: 'NB-organizer-ai-cards' }, _.pluck(review.cards, '$el')),
+            this.$review_cards = $.make('div', { className: 'NB-organizer-ai-cards' }),
             this.$review_unchanged = $.make('div', { className: 'NB-organizer-ai-unchanged' }),
             this.$review_moves = $.make('div', { className: 'NB-organizer-ai-moves NB-hidden' }),
             this.$review_preview = $.make('div', { className: 'NB-organizer-ai-preview NB-hidden' }),
@@ -2586,260 +1420,153 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.make_review_sidebar()
         ]);
         this.watch_review_spy();
-        this.refresh_review();
+        this.render_review();
         this.update_review_error();
         return $screen;
     },
 
-    // The proposal as the review works it out. A suggested site the proposal no longer describes is
-    // left out: summary() in apps/reorganize/views.py drops one that was deleted or that subscribing
-    // would now refuse, and an apply skips it as unavailable, so counting it would show a folder
-    // with more sites than its rows.
-    //
-    // With a `level` (SUGGEST_LEVELS), only the suggestions in play at it, as apps/reorganize/views.py
-    // filters them before planning: each folder's best SITES_PER_FOLDER[level] by rank, and none at
-    // "none". A suggestion's rank is its own "rank", 1 for its folder's best, or, in a proposal stored
-    // before ranks, its place among that folder's suggestions, counted before anything is left out.
-    review_data: function (proposal, level) {
-        var data = proposal.proposal || {};
-        if (!_.isArray(data.adds)) return data;
-        var described = proposal.suggested_feeds || {};
-        var keep = level ? NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER[level] || 0 : null;
-        var places = {};
-        return _.extend({}, data, {
-            adds: _.filter(data.adds, function (entry) {
-                if (!_.isObject(entry)) return false;
-                places[entry.to] = (places[entry.to] || 0) + 1;
-                var rank = _.isNumber(entry.rank) ? entry.rank : places[entry.to];
-                if (keep !== null && rank > keep) return false;
-                return _.isObject(described[entry.feed_id]);
-            })
-        });
-    },
-
-    // The level the review opens on: the proposal's own (its summary's "site_amount", which starts
-    // at what setup chose), or Many, everything it holds, for one stored before levels.
-    suggest_level_from: function (proposal) {
-        var level = proposal && proposal.site_amount;
-        return _.contains(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, level) ? level : 'many';
-    },
-
-    // The reader's folders as NEWSBLUR.ReaderOrganizerAI.Rules reads them, from the client's own
-    // folders, so a site the client no longer has is left out.
-    collect_tree: function () {
-        var tree = [{ path: [], feed_ids: [] }];
-        var by_path = { '[]': tree[0] };
-        var walk = function (collection, path) {
-            collection.each(function (item) {
-                if (item.is_feed()) {
-                    by_path[JSON.stringify(path)].feed_ids.push(item.feed.id);
-                } else if (item.is_folder()) {
-                    var child_path = path.concat([item.get('folder_title')]);
-                    var key = JSON.stringify(child_path);
-                    if (!_.has(by_path, key)) {
-                        by_path[key] = { path: child_path, feed_ids: [] };
-                        tree.push(by_path[key]);
-                    }
-                    walk(item.folders, child_path);
-                }
-            });
-        };
-        walk(this.model.folders, []);
-        return tree;
-    },
-
-    compute_review_plan: function () {
-        var review = this.review;
-        return NEWSBLUR.ReaderOrganizerAI.Rules.plan(review.data, this.decisions, review.tree, this.locks);
-    },
-
-    // The moves, folder changes and dead sites the screen can show, each with its rows, and a card
-    // for every folder they touch. A site the client does not know is skipped.
-    collect_review_items: function () {
+    // Gives every item of the review its rows, made the first time it appears, and its state from the
+    // review on screen. An item a later review no longer has keeps its rows, hidden.
+    sync_review_items: function () {
         var review = this.review;
         var data = review.data;
-        var plan = review.plan;
-        var collator = review.collator;
-        var by_title = function (item) { return item.title; };
-        var sort_by_title = function (items) {
-            return items.sort(function (a, b) { return collator.compare(by_title(a), by_title(b)); });
+        var sync = function (items, entries, make) {
+            var seen = {};
+            _.each(_.isArray(entries) ? entries : [], function (json) {
+                if (!_.has(items, json.id)) items[json.id] = make(json);
+                items[json.id].json = json;
+                seen[json.id] = true;
+            });
+            _.each(items, function (item, id) {
+                if (!seen[id]) item.json = null;
+            });
         };
-
-        _.each(_.isArray(data.moves) ? data.moves : [], _.bind(function (entry) {
-            var feed = this.model.get_feed(entry.feed_id);
-            var source_id = plan.folder_ids[entry.from];
-            var destination_id = plan.folder_ids[entry.to];
-            // A move that only takes away a site's extra copy, off the top level or out of a folder the
-            // design drops, while another folder keeps it (apps/reorganize/derive.py): nothing arrives
-            // anywhere, and its "to" only names where the site stays, so it counts even when that
-            // folder is unknown.
-            var removes_copy = entry.removes_copy === true;
-            if (!feed || !source_id || (!destination_id && !removes_copy) || _.has(review.moves_by_id, entry.id)) return;
-            review.moves.push({
-                id: entry.id,
-                entry: entry,
-                feed: feed,
-                title: this.site_title(feed),
-                source_id: source_id,
-                destination_id: destination_id || null,
-                removes_copy: removes_copy
-            });
-            review.moves_by_id[entry.id] = _.last(review.moves);
-        }, this));
-        sort_by_title(review.moves);
-
-        _.each(_.isArray(data.ops) ? data.ops : [], function (entry) {
-            var folder_id = plan.folder_ids[entry.folder];
-            var seen = _.any(review.ops, function (op) { return op.id == entry.id; });
-            if (folder_id && plan.ops[entry.id] && !seen) review.ops.push({ id: entry.id, entry: entry, folder_id: folder_id });
-        });
-
-        _.each(_.isArray(data.dead) ? data.dead : [], _.bind(function (entry) {
-            var feed = this.model.get_feed(entry.feed_id);
-            if (feed && plan.dead[entry.id]) {
-                review.dead.push({
-                    id: entry.id,
-                    entry: entry,
-                    feed: feed,
-                    title: this.site_title(feed),
-                    group: this.dead_group(entry)
-                });
-            }
-        }, this));
-        sort_by_title(review.dead);
-        _.each(review.dead, function (dead) { review.dead_by_feed[dead.entry.feed_id] = dead; });
-
-        // Suggested sites are ones the reader doesn't follow, so each is drawn from what the proposal
-        // says of it (suggested_feeds in apps/reorganize/views.py), as a model the site helpers read.
-        // One the server no longer describes is left out. Every suggestion gets its rows whatever
-        // the level, worked out with all of them in play; those past the level hide (fill_add_row),
-        // so the level's switch only works the plan out again.
-        _.each(this.proposal.suggested_feeds || {}, function (description, feed_id) {
-            if (_.isObject(description)) review.suggested_feeds[feed_id] = new Backbone.Model(description);
-        });
-        var all_adds = review.all_data.adds;
-        var all_plan = review.all_data === data ? plan :
-            NEWSBLUR.ReaderOrganizerAI.Rules.plan(review.all_data, this.decisions, review.tree, this.locks);
-        _.each(_.isArray(all_adds) ? all_adds : [], _.bind(function (entry) {
-            var feed = review.suggested_feeds[entry.feed_id];
-            var destination_id = all_plan.folder_ids[entry.to];
-            if (!feed || !destination_id || !all_plan.adds[entry.id] || _.has(review.adds_by_id, entry.id)) return;
-            review.adds.push({
-                id: entry.id,
-                entry: entry,
-                feed: feed,
-                title: this.site_title(feed),
-                destination_id: destination_id
-            });
-            review.adds_by_id[entry.id] = _.last(review.adds);
-        }, this));
-        sort_by_title(review.adds);
-
-        // Each icon goes on its folder's card (fill_card_icon), so a folder the proposal changes in
-        // no other way gets a card for it.
-        _.each(_.isArray(data.icons) ? data.icons : [], function (entry) {
-            var folder_id = plan.folder_ids[entry.folder];
-            if (!folder_id || !plan.icons[entry.id] || _.has(review.icons_by_id, entry.id) || _.has(review.icons_by_folder, folder_id)) return;
-            var icon = { id: entry.id, entry: entry, folder_id: folder_id };
-            review.icons.push(icon);
-            review.icons_by_id[icon.id] = icon;
-            review.icons_by_folder[folder_id] = icon;
-        });
-
-        var card_for = _.bind(this.review_card_for, this);
-        _.each(review.icons, function (icon) { card_for(icon.folder_id); });
-        _.each(review.ops, _.bind(function (op) {
-            op.line = this.make_op_line(op);
-            card_for(op.folder_id).$ops.append(op.line.$el);
-        }, this));
-        // A removal of an extra copy, off the top level or out of a folder the design drops, only
-        // leaves: the folder that keeps the site gets no Arriving row, and no card of its own for it.
-        // An arriving row sits in the folder the site goes to, the one the reader chose when they chose
-        // one (move_destination_id), and follows a new choice (place_arriving_row).
-        _.each(review.moves, _.bind(function (move) {
-            move.row_in = move.removes_copy ? null : this.make_move_row(move, 'in');
+        sync(review.moves_by_id, data.moves, _.bind(function (json) {
+            var move = { id: json.id, json: json, feed: this.review_feed(json.feed_id), title: this.review_title(json.feed_id) };
+            // A removal of an extra copy, off the top level or out of a folder the design drops, only
+            // leaves: nothing arrives anywhere, so it has no Arriving row.
+            move.row_in = json['in'] ? this.make_move_row(move, 'in') : null;
             move.row_out = this.make_move_row(move, 'out');
-            if (move.row_in) {
-                var destination = card_for(this.move_destination_id(move));
-                move.row_in.card = destination;
-                destination.arriving.rows.push(move.row_in);
-                destination.arriving.$rows.append(move.row_in.$el);
-            }
-            var source = card_for(move.source_id);
-            source.leaving.rows.push(move.row_out);
-            source.leaving.$rows.append(move.row_out.$el);
+            if (review.list_rows) review.list_rows[move.id] = this.make_route_row(move);
+            return move;
         }, this));
-        _.each(review.dead, _.bind(function (dead) {
+        sync(review.ops_by_id, data.ops, _.bind(function (json) {
+            var op = { id: json.id, json: json };
+            op.line = this.make_op_line(op);
+            return op;
+        }, this));
+        sync(review.dead_by_id, data.dead, _.bind(function (json) {
+            var dead = { id: json.id, json: json, feed: this.review_feed(json.feed_id), title: this.review_title(json.feed_id) };
             dead.row = this.make_dead_row(dead);
+            return dead;
         }, this));
-        // A folder that would only be there for its suggested sites gets a card too. On a card they
-        // run best first, by the rank review_data reads, so a higher level adds rows at the bottom;
-        // All moves keeps them by title like its moves.
-        var ranks = {};
-        var places = {};
-        _.each(_.isArray((this.proposal.proposal || {}).adds) ? this.proposal.proposal.adds : [], function (entry) {
-            if (!_.isObject(entry)) return;
-            places[entry.to] = (places[entry.to] || 0) + 1;
-            if (!_.has(ranks, entry.id)) ranks[entry.id] = _.isNumber(entry.rank) ? entry.rank : places[entry.to];
-        });
-        _.each(_.sortBy(review.adds, function (add) { return ranks[add.id]; }), _.bind(function (add) {
+        sync(review.adds_by_id, data.adds, _.bind(function (json) {
+            var add = { id: json.id, json: json, feed: this.review_feed(json.feed_id), title: this.review_title(json.feed_id) };
             add.row = this.make_add_row(add, false);
-            var card = card_for(add.destination_id);
-            card.suggested.rows.push(add.row);
-            card.suggested.$rows.append(add.row.$el);
+            if (review.list_rows) add.list_row = this.make_add_row(add, true);
+            return add;
         }, this));
     },
 
-    // The card for a folder id, made the first time a row needs it. One made once the screen is up,
-    // for a folder a site was sent to, joins the list and order_review_cards puts it in its place.
+    // Puts each row on the card the review lists it on, in the review's order, and the dead sites in
+    // their groups. A row the review lists nowhere hides (fill_move_row). Arriving rows follow the
+    // folders the reader chose, which can need cards of their own.
+    place_review_rows: function () {
+        var review = this.review;
+        var data = review.data;
+        var unplace = function (row) { if (row) row.placed = false; };
+        _.each(review.moves_by_id, function (move) { unplace(move.row_in); unplace(move.row_out); });
+        _.each(review.ops_by_id, function (op) { unplace(op.line); });
+        _.each(review.adds_by_id, function (add) { unplace(add.row); });
+
+        var listed = {};
+        _.each(_.isArray(data.cards) ? data.cards : [], _.bind(function (json) {
+            var card = this.review_card_for(json.folder_id);
+            card.json = json;
+            listed[json.folder_id] = true;
+            var rows_of = function (ids, items, part) {
+                return _.compact(_.map(ids || [], function (id) { return items[id] && items[id][part]; }));
+            };
+            this.place_rows(card, card.ops, rows_of(json.ops, review.ops_by_id, 'line'));
+            this.place_rows(card, card.arriving, rows_of(json.arriving, review.moves_by_id, 'row_in'));
+            this.place_rows(card, card.suggested, rows_of(json.suggested, review.adds_by_id, 'row'));
+            this.place_rows(card, card.leaving, rows_of(json.leaving, review.moves_by_id, 'row_out'));
+        }, this));
+        _.each(review.cards, function (card) {
+            if (!listed[card.id]) card.json = null;
+        });
+
+        _.each(review.dead_sections, _.bind(function (section, group) {
+            var rows = _.compact(_.map(_.isArray(data.dead) ? data.dead : [], function (json) {
+                return json.group == group && review.dead_by_id[json.id] ? review.dead_by_id[json.id].row : null;
+            }));
+            this.place_rows(null, section, rows);
+        }, this));
+        if (review.list_rows) this.place_list_rows();
+    },
+
+    // Puts `rows` in `section` in their order, moving any that were elsewhere.
+    place_rows: function (card, section, rows) {
+        _.each(rows, function (row) {
+            row.placed = true;
+            row.card = card;
+        });
+        var order = _.pluck(rows, 'key').join(',');
+        if (order == section.order) return;
+        section.order = order;
+        section.rows = rows;
+        section.$rows.append(_.pluck(rows, '$el'));
+    },
+
+    // All moves lists every move in the review's order, by site title, and its suggested sites after.
+    place_list_rows: function () {
+        var review = this.review;
+        var data = review.data;
+        var rows = _.compact(_.map(_.isArray(data.moves) ? data.moves : [], function (json) { return review.list_rows[json.id]; }));
+        var order = _.pluck(rows, 'key').join(',');
+        if (order != review.list_order) {
+            review.list_order = order;
+            this.$review_moves_legend.after(_.pluck(rows, '$el'));
+        }
+        if (!this.$review_list_adds) return;
+        var adds = _.compact(_.map(_.isArray(data.adds) ? data.adds : [], function (json) {
+            var add = review.adds_by_id[json.id];
+            return add && add.list_row;
+        }));
+        var adds_order = _.pluck(adds, 'key').join(',');
+        if (adds_order == review.list_adds_order) return;
+        review.list_adds_order = adds_order;
+        this.$review_list_adds_rows.append(_.pluck(adds, '$el'));
+    },
+
+    // The card for a folder id, made the first time the review lists it. Cards follow the review's
+    // order (order_review_cards).
     review_card_for: function (folder_id) {
         var review = this.review;
         if (!_.has(review.cards_by_folder, folder_id)) {
             var card = this.make_card(folder_id, review.cards.length);
             review.cards.push(card);
             review.cards_by_folder[folder_id] = card;
-            if (this.$review_cards) this.$review_cards.append(card.$el);
+            this.$review_cards.append(card.$el);
         }
         return review.cards_by_folder[folder_id];
     },
 
-    // The folder id a move's site goes to: the folder the reader chose for it (its decision's "to",
-    // Rules.chosen_folder), or else the one the proposal names.
-    move_destination_id: function (move) {
-        var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move.entry, this.decisions.moves[move.id]);
-        var folder_id = chosen === null ? null : this.review.plan.folder_ids[chosen];
-        return folder_id && this.review_folder(folder_id) ? folder_id : move.destination_id;
-    },
-
-    // Whether the reader chose the folder a move's site goes to, rather than the proposal's.
-    move_redirected: function (move) {
-        return this.move_destination_id(move) != move.destination_id;
-    },
-
-    // Moves an arriving row to the card of the folder its site goes to now, kept in order by title.
-    place_arriving_row: function (move) {
-        var row = move.row_in;
-        if (!row) return;
-        var card = this.review_card_for(this.move_destination_id(move));
-        if (row.card === card) return;
-        if (row.card) row.card.arriving.rows = _.without(row.card.arriving.rows, row);
-        var collator = this.review.collator;
-        var rows = card.arriving.rows;
-        var at = 0;
-        while (at < rows.length && collator.compare(rows[at].move.title, move.title) <= 0) at++;
-        if (at < rows.length) {
-            rows[at].$el.before(row.$el);
-        } else {
-            card.arriving.$rows.append(row.$el);
-        }
-        rows.splice(at, 0, row);
-        row.card = card;
-        row.signature = null;
-    },
-
-    // A site the review shows: one the reader follows, or a suggested one (collect_review_items).
+    // A site the review shows: one the reader follows, a suggested one, or, for one this page doesn't
+    // have, a stand-in with the title the review gives it.
     review_feed: function (feed_id) {
-        return this.model.get_feed(feed_id) || this.review.suggested_feeds[feed_id] || null;
+        var feed = this.model.get_feed(feed_id) || this.review.suggested_feeds[feed_id];
+        if (feed) return feed;
+        return new Backbone.Model({ id: parseInt(feed_id, 10), feed_title: this.review_title(feed_id) });
+    },
+
+    // A site's title as the review gives it, entities and markup already read (site_title in
+    // apps/reorganize/review.py), or the page's own.
+    review_title: function (feed_id) {
+        var titles = this.review.data.titles || {};
+        if (_.isString(titles[feed_id])) return titles[feed_id];
+        var feed = this.model.get_feed(feed_id) || this.review.suggested_feeds[feed_id];
+        return feed ? this.site_title(feed) : '';
     },
 
     // Site titles can carry entities and markup. DOMParser reads them into a document that never runs
@@ -2849,16 +1576,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return new DOMParser().parseFromString(raw, 'text/html').body.textContent || raw;
     },
 
-    // The plan's record for a folder id, or for a proposal folder key.
+    // The review's record for a folder id.
     review_folder: function (folder_id) {
-        var plan = this.review.plan;
-        if (!plan.folders_by_id) plan.folders_by_id = _.object(_.pluck(plan.folders, 'id'), plan.folders);
-        return plan.folders_by_id[folder_id] || null;
+        var folders = this.review.data.folders || {};
+        return folder_id && _.has(folders, folder_id) ? folders[folder_id] : null;
     },
 
     review_folder_name: function (folder) {
         if (!folder) return '';
-        return folder.id == '[]' ? gettext('Top level') : folder.name_after;
+        return folder.id == '[]' ? gettext('Top level') : folder.name;
     },
 
     // Locks are kept by original path, which is what a folder id holds for every folder that exists now.
@@ -2873,13 +1599,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return this.review_filter == 'both' ? 'list' : this.review_view;
     },
 
-    review_filter_matches: function (outcome) {
-        var filter = this.review_filter;
-        if (filter == 'open') return outcome == 'ask';
-        if (filter == 'no') return outcome == 'stay';
-        if (filter == 'both') return outcome == 'both' || outcome == 'ask';
-        if (filter == 'suggested') return false;
-        return true;
+    // Whether an item of the review shows under the chosen filter: the review lists the filters each
+    // shows under, and none for one that isn't on offer.
+    review_shows: function (json) {
+        return !!json && _.contains(json.filters || [], this.review_filter);
     },
 
     // ===============
@@ -2914,7 +1637,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             suggested: pgettext('a filter of the review: the new sites suggested for the reader\'s folders', 'Suggested')
         };
         // The Suggested filter is there only when the proposal suggests sites.
-        var filters = this.review.adds.length ? ['all', 'open', 'no', 'both', 'suggested'] : ['all', 'open', 'no', 'both'];
+        var adds = this.review.data.adds;
+        var filters = _.isArray(adds) && adds.length ? ['all', 'open', 'no', 'both', 'suggested'] : ['all', 'open', 'no', 'both'];
         return $.make('div', {
             className: 'NB-organizer-sidebar-container NB-organizer-ai-filters',
             role: 'group',
@@ -2944,7 +1668,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     make_card: function (folder_id, index) {
         var make_section = function (side) {
-            var section = { side: side, rows: [], signature: null };
+            var section = { side: side, rows: [], order: null, signature: null };
             section.$title = $.make('span', { className: 'NB-organizer-ai-section-title' });
             section.$bulk = $.make('span', { className: 'NB-organizer-ai-section-bulk' });
             section.$rows = $.make('div', { className: 'NB-organizer-ai-section-rows' });
@@ -2954,9 +1678,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]);
             return section;
         };
+        var folder = this.review_folder(folder_id);
         var card = {
             id: folder_id,
             index: index,
+            json: null,
             arriving: make_section('arriving'),
             suggested: make_section('suggested'),
             leaving: make_section('leaving'),
@@ -2967,8 +1693,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // [dir="auto"] rule in reader.css lines it up with the page. The parent's name has a span of
         // its own, so the chevron after it follows the page's direction instead of the name's.
         // A new icon for the folder, shown in the header with its mark and ✗ (fill_card_icon).
-        card.icon = this.review.icons_by_folder[folder_id] || null;
-        card.$icon_box = this.make_folder_icon(this.review_folder(folder_id), 'NB-organizer-ai-card-icon');
+        card.icon = folder && folder.icon ? folder.icon : null;
+        card.$icon_box = this.make_folder_icon(folder, 'NB-organizer-ai-card-icon');
         if (card.icon) {
             card.$icon_mark = $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-icon-mark' });
             card.$icon_no = this.make_choice_button('no', 'icon', card.icon.id, 'false').addClass('NB-organizer-ai-icon-reject');
@@ -2979,7 +1705,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         card.$name = $.make('span', { className: 'NB-organizer-ai-card-title', dir: 'auto' });
         card.$count = $.make('span', { className: 'NB-organizer-ai-card-count' });
         card.$tools = $.make('div', { className: 'NB-organizer-ai-card-tools' });
-        card.$ops = $.make('div', { className: 'NB-organizer-ai-card-ops' });
+        card.ops = { rows: [], order: null, $rows: $.make('div', { className: 'NB-organizer-ai-card-ops' }) };
         card.$note = $.make('div', { className: 'NB-organizer-ai-card-note' });
         card.$head = $.make('div', { className: 'NB-organizer-ai-card-head' }, [
             $.make('div', { className: 'NB-organizer-ai-card-name' }, [
@@ -2994,7 +1720,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // Suggested sites come after Arriving, since both bring sites in.
         card.$el = $.make('section', { className: 'NB-organizer-ai-card', 'data-card': index }, [
             card.$head,
-            card.$ops,
+            card.ops.$rows,
             card.arriving.$el,
             card.suggested.$el,
             card.leaving.$el,
@@ -3036,27 +1762,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
     },
 
-    // What becomes of the new icon the proposal gives a folder: "new" when applying gives it,
-    // "skipped" when the reader turned it down while the folder is there to take it, or null when
-    // the folder has none on offer, or won't be there or open to take one.
-    review_icon_state: function (folder_id) {
-        var icon = this.review.icons_by_folder[folder_id];
-        var state = icon && this.review.plan.icons[icon.id];
-        if (!state || !state.offered) return null;
-        if (state.happens) return 'new';
-        var folder = this.review_folder(folder_id);
-        return state.approved === false && folder && folder.exists && !folder.lock ? 'skipped' : null;
-    },
-
     // A folder's icon as it will be: the preset the proposal gives it, in its color, drawn as the
-    // feed list draws one (make_icon_element in jquery.newsblur.js), when applying gives it
-    // (review_icon_state), and otherwise the icon it has now (make_folder_icon).
+    // feed list draws one (make_icon_element in jquery.newsblur.js), when applying gives it (its
+    // icon's state "new"), and otherwise the icon it has now (make_folder_icon).
     make_review_folder_icon: function (folder, class_name) {
-        var icon = folder && this.review.icons_by_folder[folder.id];
-        if (!icon || this.review_icon_state(folder.id) != 'new') return this.make_folder_icon(folder, class_name);
+        var icon = folder && folder.icon;
+        if (!icon || icon.state != 'new') return this.make_folder_icon(folder, class_name);
         var $icon = $.make_icon_element({
-            icon_url: NEWSBLUR.Globals.MEDIA_URL + 'img/icons/' + icon.entry.set + '/' + icon.entry.icon + '.svg',
-            icon_color: icon.entry.color,
+            icon_url: NEWSBLUR.Globals.MEDIA_URL + 'img/icons/' + icon.set + '/' + icon.icon + '.svg',
+            icon_color: icon.color,
             is_preset: true,
             image_class: class_name,
             colored_class: class_name + ' NB-folder-icon-colored'
@@ -3064,7 +1778,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
     },
 
-    // The words that mark a folder's new icon beside its ✗, by review_icon_state.
+    // The words that mark a folder's new icon beside its ✗, by its state: "new" when applying gives
+    // it, "skipped" when the reader turned it down.
     icon_mark_text: function (state) {
         return state == 'new'
             ? pgettext('a mark on a folder that has no icon, which the AI gives one', 'New icon')
@@ -3072,32 +1787,22 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // A By folder row's title, and beside it the site's stale mark when it is a dead site
-    // (make_stale_mark), followed by `$fate` when the row has one (make_move_row); just the title
-    // for any other site.
-    make_title_line: function ($title, feed_id, $fate) {
-        var $mark = this.make_stale_mark(feed_id);
+    // (make_stale_mark, from `stale`, {since}), followed by `$fate` when the row has one
+    // (make_move_row); just the title for any other site.
+    make_title_line: function ($title, stale, $fate) {
+        var $mark = this.make_stale_mark(stale);
         if (!$mark) return $title;
         return $.make('div', { className: 'NB-organizer-ai-title-line' }, [$title, $mark, $fate]);
-    },
-
-    // What applying does to a dead site, as the plan has it: "mute" or "unsubscribe", or null when
-    // it is kept, isn't on offer, or isn't a dead site.
-    dead_fate: function (feed_id) {
-        var dead = this.review.dead_by_feed[feed_id];
-        var state = dead && this.review.plan.dead[dead.id];
-        if (!state || !state.offered) return null;
-        return state.action == 'mute' || state.action == 'unsubscribe' ? state.action : null;
     },
 
     // Discover's freshness mark (make_freshness_indicator in reader_add_feed.js, with its words and
     // its NB-freshness classes, so the two read alike in every theme) for a dead site: "Stale" and
     // the month of its latest story in yellow, or "No stories" in grey for one that never had a
     // story, from apps/reorganize/sites.py's `since`. Its tooltip is the full sentence (dead_cause).
-    // Null for a site that isn't dead.
-    make_stale_mark: function (feed_id) {
-        var dead = this.review.dead_by_feed[feed_id];
-        if (!dead) return null;
-        var parts = /^(\d{4})-(\d{2})$/.exec(dead.entry.since || '');
+    // Null for a site that isn't dead (no `stale`).
+    make_stale_mark: function (stale) {
+        if (!stale) return null;
+        var parts = /^(\d{4})-(\d{2})$/.exec(stale.since || '');
         var label;
         if (parts) {
             var date = new Date(Date.UTC(parseInt(parts[1], 10), parseInt(parts[2], 10) - 1, 1));
@@ -3108,7 +1813,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         return $.make('span', {
             className: 'NB-organizer-ai-freshness ' + (parts ? 'NB-freshness-stale' : 'NB-freshness-none'),
-            title: this.dead_cause(dead.entry)
+            title: this.dead_cause(stale.since)
         }, [
             $.make('span', { className: 'NB-freshness-dot', 'aria-hidden': 'true' }),
             $.make('span', { className: 'NB-freshness-label' }, label)
@@ -3128,15 +1833,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // A site on one line: its name, the folder at the other end of the move, a pill when the row is
     // anything but a plain approved move, and its ✗, which turns the whole move down from either side
-    // (decide_move_toggle). An arriving site's reason for coming sits under its name.
+    // (the intent "toggle_move"). An arriving site's reason for coming sits under its name.
     //
     // The link to the other folder is an arrow, that folder's icon and its name, read the way All
     // moves reads a route, from the old folder to the new one: a leaving row shows "→ Tech", where
     // its site goes, and an arriving row "Tech →", where its site comes from. Its aria-label keeps
     // the sentence the words used to say ("To Tech", "Copy from Tech").
     make_move_row: function (move, side) {
-        var row = { move: move, side: side, signature: null, visible: false };
-        var other = this.review_folder(side == 'in' ? move.source_id : move.destination_id);
+        var row = { move: move, side: side, key: move.id, signature: null, visible: false, placed: false };
+        var json = move.json;
+        var other = this.review_folder(json[side].folder_id);
         var $arrow = $.make('span', { className: 'NB-organizer-ai-jump-arrow', 'aria-hidden': 'true' });
         row.$jump_name = $.make('span', { className: 'NB-organizer-ai-jump-name', dir: 'auto' });
         // The folder's icon sits in a box of its own, so a leaving row can show the folder the reader
@@ -3151,7 +1857,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // A leaving row's folder opens the folder chooser (open_folder_chooser) instead of showing the
         // other row, since the sidebar's Folders after already goes to any folder. An arriving row's
         // folder still shows the move where it leaves.
-        var chooses = side == 'out' && !move.removes_copy;
+        var chooses = side == 'out' && json.out.chooser;
         row.$jump = $.make('button', chooses ? {
             type: 'button',
             className: 'NB-organizer-ai-jump NB-organizer-ai-jump-out NB-organizer-ai-chooser-button',
@@ -3176,13 +1882,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$no]);
         // A dead site's row says after its stale mark what applying does to it, with Final
         // preview's badge (fill_move_row), so a change in the Dead sites card shows here too.
-        row.$fate = this.review.dead_by_feed[move.feed.id]
+        row.$fate = json.stale
             ? $.make('span', { className: 'NB-organizer-ai-preview-muted NB-organizer-ai-stale-fate NB-hidden' })
             : null;
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row' }, [
             this.make_site_icon(move.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title), move.feed.id, row.$fate),
+                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title), json.stale, row.$fate),
                 side == 'in' && row.$reason
             ]),
             $.make('span', { className: 'NB-organizer-ai-row-aside' }, [row.$jump, row.$pill]),
@@ -3192,12 +1898,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     make_op_line: function (op) {
-        var line = { op: op, signature: null, visible: false };
-        line.$tag = $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-' + op.entry.type });
+        var line = { op: op, key: op.id, signature: null, visible: false, placed: false };
+        line.$tag = $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-' + op.json.type });
         line.$detail = $.make('span', { className: 'NB-organizer-ai-op-detail' });
         line.$reason = $.make('span', { className: 'NB-organizer-ai-op-reason', dir: 'auto' });
         line.$note = $.make('div', { className: 'NB-organizer-ai-op-note' });
-        // Only a ✗, which toggles (decide_op), as a site row has (fill_move_row).
+        // Only a ✗, which toggles (the intent "toggle_op"), as a site row has (fill_move_row).
         line.$no = this.make_choice_button('no', 'op', op.id, 'false');
         line.$el = $.make('div', { className: 'NB-organizer-ai-op' }, [
             $.make('div', { className: 'NB-organizer-ai-op-main' }, [
@@ -3210,8 +1916,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return line;
     },
 
-    // The dead sites card: a section for each group (dead_group), its sites sorted by title. Each
-    // site keeps its own choices, so one can differ from the rest of its group.
+    // The dead sites card: a section for each group the review puts dead sites in, its sites sorted
+    // by title (place_review_rows). Each site keeps its own choices, so one can differ from the rest
+    // of its group.
     make_dead_card: function () {
         var review = this.review;
         this.$review_dead_count = $.make('span', { className: 'NB-organizer-ai-card-count' });
@@ -3219,13 +1926,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             gettext('Each site starts with a suggested choice.'));
         review.dead_sections = {};
         var $sections = _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_GROUPS, function (group) {
-            var section = { group: group };
+            var section = { group: group, rows: [], order: null };
             section.$title = $.make('span', { className: 'NB-organizer-ai-section-title' });
+            section.$rows = $.make('div', { className: 'NB-organizer-ai-section-rows' });
             section.$el = $.make('div', { className: 'NB-organizer-ai-section NB-organizer-ai-dead-section' }, [
                 $.make('div', { className: 'NB-organizer-ai-section-head' }, [section.$title]),
-                $.make('div', { className: 'NB-organizer-ai-section-rows' }, _.map(_.where(review.dead, { group: group }), function (dead) {
-                    return dead.row.$el;
-                }))
+                section.$rows
             ]);
             review.dead_sections[group] = section;
             return section.$el;
@@ -3246,7 +1952,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // (make_title_line), and its three choices. The pressed choice is quiet while it is the
     // suggested one (fill_dead_row).
     make_dead_row: function (dead) {
-        var row = { dead: dead, signature: null, visible: false, buttons: {} };
+        var row = { dead: dead, key: dead.id, signature: null, visible: false, buttons: {} };
         _.each(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, _.bind(function (action) {
             row.buttons[action] = $.make('button', {
                 type: 'button',
@@ -3260,7 +1966,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-dead-row' }, [
             this.make_site_icon(dead.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: dead.title }).text(dead.title), dead.entry.feed_id)
+                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: dead.title }).text(dead.title), { since: dead.json.since })
             ]),
             $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide', role: 'group', 'aria-label': dead.title },
                 _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, function (action) { return row.buttons[action]; }))
@@ -3275,7 +1981,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // tagline. In All moves (`in_list`) the folder it would join sits before the reason. A suggestion
     // that can't be added says why where its buttons would be (fill_add_row).
     make_add_row: function (add, in_list) {
-        var row = { add: add, in_list: in_list, signature: null, visible: false };
+        var row = { add: add, in_list: in_list, key: add.id, signature: null, visible: false, placed: false };
         var feed = add.feed;
         var link = feed.get('feed_link');
         var stats = this.add_stats(feed);
@@ -3294,7 +2000,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $.make('span', { className: 'NB-organizer-ai-route' }, [
                 $.make('span', { className: 'NB-organizer-ai-route-arrow' }),
                 $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
-                    this.make_folder_icon(this.review_folder(add.destination_id), 'NB-organizer-ai-route-icon'),
+                    this.make_folder_icon(this.review_folder(add.json.destination_id), 'NB-organizer-ai-route-icon'),
                     row.$destination = $.make('span', { className: 'NB-organizer-ai-route-to', dir: 'auto' })
                 ])
             ])
@@ -3323,12 +2029,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return parts.join(' · ');
     },
 
-    // Which group a dead site is shown in: "failing" when apps/reorganize/sites.py found its feed
-    // failing to fetch, and "quiet" for every other site, which has stopped publishing.
-    dead_group: function (entry) {
-        return entry.cause == 'failing' ? 'failing' : 'quiet';
-    },
-
     dead_group_label: function (group) {
         return group == 'failing'
             ? pgettext('the name of a group of sites whose feeds fail to load', 'Failing to fetch')
@@ -3341,8 +2041,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // Why a site was flagged, from apps/reorganize/sites.py's `since`. Its group already says
     // whether its feed is failing to fetch.
-    dead_cause: function (entry) {
-        var month = this.format_month(entry.since);
+    dead_cause: function (since) {
+        var month = this.format_month(since);
         return month
             ? interpolate(gettext('No stories since %(month)s.'), { month: month }, true)
             : gettext('It has never had a story.');
@@ -3357,103 +2057,121 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return date.toLocaleDateString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' });
     },
 
-    // The All moves view is built the first time it is shown.
+    // The All moves view is built the first time it is shown, its rows in the review's order
+    // (place_list_rows).
     build_review_list: function () {
         var review = this.review;
         if (review.list_rows) return;
         review.list_rows = {};
+        review.list_order = null;
+        review.list_adds_order = null;
         this.$review_moves_legend = $.make('div', { className: 'NB-organizer-ai-moves-legend' },
             gettext('These sites are set to stay in their old folder and are also offered to a new one. Pick where each should live.'));
-        var $rows = _.map(review.moves, _.bind(function (move) {
-            var row = { move: move, signature: null, visible: false, buttons: {} };
-            var labels = { move: gettext('Move'), both: gettext('Both'), stay: gettext('Stay') };
-            _.each(labels, function (label, route) {
-                row.buttons[route] = $.make('button', {
-                    type: 'button',
-                    className: 'NB-organizer-ai-choice-wide NB-organizer-ai-choice-' + route,
-                    'data-review': 'route',
-                    'data-id': move.id,
-                    'data-value': route,
-                    'aria-pressed': 'false'
-                }, label);
-            });
-            // Each folder carries the icon its card and the By folder links show (make_folder_icon).
-            row.$source = $.make('span', { className: 'NB-organizer-ai-route-from', dir: 'auto' });
-            row.$destination = $.make('span', { className: 'NB-organizer-ai-route-to', dir: 'auto' });
-            row.$route = $.make('span', { className: 'NB-organizer-ai-route' }, [
-                $.make('span', { className: 'NB-organizer-ai-jump-lock' }),
-                $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
-                    this.make_folder_icon(this.review_folder(move.source_id), 'NB-organizer-ai-route-icon'),
-                    row.$source
-                ]),
-                $.make('span', { className: 'NB-organizer-ai-route-arrow' }),
-                $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
-                    // In a box of its own, so it can show a folder the reader picked (fill_route_row).
-                    row.$destination_icon = $.make('span', { className: 'NB-organizer-ai-jump-icon-box' }, [
-                        this.make_folder_icon(this.review_folder(move.destination_id), 'NB-organizer-ai-route-icon')
-                    ]),
-                    row.$destination
-                ])
-            ]);
-            row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
-            // The removal of an extra copy names only the folder it leaves, the top level or a folder
-            // the design drops, with the folder that keeps the site in a pill as its leaving row has
-            // (fill_move_row). Both would leave everything as it is, the same as Stay, so it isn't
-            // offered.
-            if (move.removes_copy) {
-                row.$route.children('.NB-organizer-ai-route-arrow').remove();
-                row.$route.children('.NB-organizer-ai-route-folder').last().remove();
-                row.$pill = $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-copy' });
-            }
-            row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row', 'data-id': move.id }, [
-                this.make_site_icon(move.feed),
-                $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                    $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(move.title),
-                    $.make('div', { className: 'NB-organizer-ai-row-sub' }, [
-                        row.$route,
-                        row.$pill,
-                        row.$reason
-                    ])
-                ]),
-                $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide' }, [
-                    row.buttons.move, !move.removes_copy && row.buttons.both, row.buttons.stay
-                ])
-            ]);
-            review.list_rows[move.id] = row;
-            return row.$el;
+        this.$review_moves.append(this.$review_moves_legend);
+        _.each(review.moves_by_id, _.bind(function (move) {
+            review.list_rows[move.id] = this.make_route_row(move);
         }, this));
-        this.$review_moves.append(this.$review_moves_legend).append($rows);
         // Suggested sites aren't moves, so they follow the moves in a block of their own, each with
         // the folder it would join.
-        if (!review.adds.length) return;
+        if (!_.size(review.adds_by_id)) return;
         this.$review_list_adds_title = $.make('span', { className: 'NB-organizer-ai-section-title' });
+        this.$review_list_adds_rows = $.make('div', { className: 'NB-organizer-ai-section-rows' });
         this.$review_list_adds = $.make('div', { className: 'NB-organizer-ai-section NB-organizer-ai-section-suggested NB-organizer-ai-list-suggested' }, [
             $.make('div', { className: 'NB-organizer-ai-section-head' }, [this.$review_list_adds_title]),
-            $.make('div', { className: 'NB-organizer-ai-section-rows' }, _.map(review.adds, _.bind(function (add) {
-                add.list_row = this.make_add_row(add, true);
-                return add.list_row.$el;
-            }, this)))
+            this.$review_list_adds_rows
         ]);
+        _.each(review.adds_by_id, _.bind(function (add) {
+            add.list_row = this.make_add_row(add, true);
+        }, this));
         this.$review_moves.append(this.$review_list_adds);
     },
 
+    // A move in All moves: its site, the route from its folder to the new one, and Move, Both and Stay.
+    make_route_row: function (move) {
+        var json = move.json;
+        var row = { move: move, key: move.id, signature: null, visible: false, buttons: {} };
+        var labels = { move: gettext('Move'), both: gettext('Both'), stay: gettext('Stay') };
+        _.each(labels, function (label, route) {
+            row.buttons[route] = $.make('button', {
+                type: 'button',
+                className: 'NB-organizer-ai-choice-wide NB-organizer-ai-choice-' + route,
+                'data-review': 'route',
+                'data-id': move.id,
+                'data-value': route,
+                'aria-pressed': 'false'
+            }, label);
+        });
+        // Each folder carries the icon its card and the By folder links show (make_folder_icon).
+        row.$source = $.make('span', { className: 'NB-organizer-ai-route-from', dir: 'auto' });
+        row.$destination = $.make('span', { className: 'NB-organizer-ai-route-to', dir: 'auto' });
+        row.$route = $.make('span', { className: 'NB-organizer-ai-route' }, [
+            $.make('span', { className: 'NB-organizer-ai-jump-lock' }),
+            $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
+                this.make_folder_icon(this.review_folder(json.source_id), 'NB-organizer-ai-route-icon'),
+                row.$source
+            ]),
+            $.make('span', { className: 'NB-organizer-ai-route-arrow' }),
+            $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
+                // In a box of its own, so it can show a folder the reader picked (fill_route_row).
+                row.$destination_icon = $.make('span', { className: 'NB-organizer-ai-jump-icon-box' }, [
+                    this.make_folder_icon(this.review_folder(json.destination_id), 'NB-organizer-ai-route-icon')
+                ]),
+                row.$destination
+            ])
+        ]);
+        row.destination_icon_id = json.destination_id;
+        row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
+        // The removal of an extra copy names only the folder it leaves, the top level or a folder
+        // the design drops, with the folder that keeps the site in a pill as its leaving row has
+        // (fill_move_row). Both would leave everything as it is, the same as Stay, so it isn't
+        // offered.
+        var offers_both = _.contains(json.route.buttons, 'both');
+        if (json.removes_copy) {
+            row.$route.children('.NB-organizer-ai-route-arrow').remove();
+            row.$route.children('.NB-organizer-ai-route-folder').last().remove();
+            row.$destination_icon = null;
+            row.$pill = $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-copy' });
+        }
+        row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row', 'data-id': move.id }, [
+            this.make_site_icon(move.feed),
+            $.make('div', { className: 'NB-organizer-ai-row-main' }, [
+                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(move.title),
+                $.make('div', { className: 'NB-organizer-ai-row-sub' }, [
+                    row.$route,
+                    row.$pill,
+                    row.$reason
+                ])
+            ]),
+            $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide' }, [
+                row.buttons.move, offers_both && row.buttons.both, row.buttons.stay
+            ])
+        ]);
+        return row;
+    },
+
     // The Final preview: every folder and site as applying would leave them with the decisions as
-    // they stand, laid out like the feed list, read-only. It is drawn from the plan the screen already
-    // works out (Rules.plan's `folders`, their `feeds` and `arrived`), so whatever applying would skip
-    // shows as it is now. It is rebuilt in one pass when it shows and whenever the plan changes while
-    // it shows, and a site keeps the row it was first given in a folder.
+    // they stand, laid out like the feed list, read-only, as the review describes it (its `preview`).
+    // It is rebuilt in one pass when it shows and whenever the review changes while it shows, and a
+    // site keeps the row it was first given in a folder.
+    //
+    // A site that is part of a change carries `change`, {kind, id}, the change its ✗ turns down or,
+    // pressed, brings back (the intent "preview_change"). One whose change the reader turned down
+    // shows where it stays, the way Apply leaves it, with `declined` saying what was turned down.
     fill_review_preview: function () {
         var review = this.review;
-        var description = this.describe_preview();
-        var signature = JSON.stringify(description);
+        var preview = review.data.preview || { folders: [], foot: {} };
+        var signature = JSON.stringify(preview);
         if (signature == review.preview_signature) return;
         review.preview_signature = signature;
         review.preview_rows = review.preview_rows || {};
         review.preview_collapsed = review.preview_collapsed || {};
+        // The review lists a folder's sites by title; the preview lists them as the feed list will.
+        var site_order = this.preview_site_order();
 
         var make_branch = _.bind(function (node) {
             var collapsed = _.has(review.preview_collapsed, node.id) ? review.preview_collapsed[node.id] : node.lock == 'own';
             var folder = this.review_folder(node.id);
+            var name = node.id == '[]' ? gettext('Top level') : node.name;
             var $row = $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-preview-folder-row' + (node.icon ? ' NB-organizer-ai-preview-folder-row-icon' : ''),
@@ -3463,13 +2181,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }, [
                 $.make('span', { className: 'NB-organizer-ai-preview-chevron', 'aria-hidden': 'true' }),
                 this.make_review_folder_icon(folder, 'NB-organizer-ai-card-icon'),
-                $.make('span', { className: 'NB-organizer-ai-preview-folder-name', dir: 'auto' }).text(node.name),
+                $.make('span', { className: 'NB-organizer-ai-preview-folder-name', dir: 'auto' }).text(name),
                 node.is_new && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create' }, gettext('New folder')),
                 node.icon == 'new' && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create' }, this.icon_mark_text('new')),
                 node.icon == 'skipped' && $.make('span', { className: 'NB-organizer-ai-preview-declined' }, this.icon_mark_text('skipped')),
                 node.renamed_from && $.make('span', {
                     className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-rename',
-                    title: this.sentence_text(gettext('“%(old)s” becomes “%(new)s”'), { old: node.renamed_from, 'new': node.name })
+                    title: this.sentence_text(gettext('“%(old)s” becomes “%(new)s”'), { old: node.renamed_from, 'new': name })
                 }, gettext('Renamed')),
                 node.lock == 'own' && $.make('span', { className: 'NB-organizer-ai-preview-locked' }, [
                     $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
@@ -3479,17 +2197,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 $.make('span', { className: 'NB-organizer-ai-preview-count' }, Inflector.commas(node.count))
             ]);
             // A button can't hold another, so a new icon's ✗ sits beside the row, over its end
-            // (reader.css), turning the icon down as By folder's does (decide_preview_change).
+            // (reader.css), turning the icon down as By folder's does.
             var icon_label = gettext('Skip this icon');
             var $icon_reject = node.icon && this.make_choice_button('no', 'preview_reject', node.icon_id, 'icon')
                 .addClass('NB-organizer-ai-preview-reject NB-organizer-ai-preview-icon-reject')
                 .attr({ 'aria-pressed': node.icon == 'skipped' ? 'true' : 'false', title: icon_label, 'aria-label': icon_label });
+            var sites = (node.sites || []).slice().sort(site_order);
             return $.make('li', { className: 'NB-organizer-ai-preview-folder' + (collapsed ? ' NB-organizer-ai-preview-collapsed' : '') }, [
                 $row,
                 $icon_reject,
-                $.make('ul', { className: 'NB-organizer-ai-preview-items' }, _.map(node.sites, function (site) {
+                $.make('ul', { className: 'NB-organizer-ai-preview-items' }, _.map(sites, function (site) {
                     return site_row(node, site);
-                }).concat(_.map(node.children, make_branch)))
+                }).concat(_.map(node.children || [], make_branch)))
             ]);
         }, this);
 
@@ -3498,7 +2217,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var row = review.preview_rows[key];
             if (!row) {
                 var feed = this.review_feed(site.feed_id);
-                var title = this.site_title(feed);
+                var title = this.review_title(site.feed_id);
                 row = review.preview_rows[key] = { signature: null };
                 row.$marks = $.make('span', { className: 'NB-organizer-ai-preview-marks' });
                 // One ✗ per site that is part of a change, a toggle like By folder's (fill_move_row).
@@ -3514,11 +2233,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             if (signature != row.signature) {
                 row.signature = signature;
                 var declined = site.declined && this.preview_declined_text(site.declined);
+                var off_names = _.map(site.off || [], function (name) { return name === null ? gettext('Top level') : name; });
                 var off = site.off && [pgettext('a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is taken away',
-                    'No longer in %(folder)s'), { folder: this.list_text(site.off) }];
-                row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted)
+                    'No longer in %(folder)s'), { folder: this.list_text(off_names) }];
+                row.$el.toggleClass('NB-organizer-ai-preview-site-muted', !!site.muted)
                     // A dead site kept by hand is being kept, so its title isn't dimmed.
-                    .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined && site.declined.kind != 'dead');
+                    .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined && site.declined != 'dead');
                 row.$marks.empty().append(
                     site.muted && $.make('span', { className: 'NB-organizer-ai-preview-muted' }, gettext('Muted')),
                     site.from && this.make_preview_from(site),
@@ -3541,211 +2261,33 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             return row.$el;
         }, this);
 
+        // The confirm screen's own lines (make_confirm_screen), for what is no longer in the tree.
+        var foot = preview.foot || {};
+        var lines = _.filter([
+            [foot.unsubscribed, ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', foot.unsubscribed)],
+            [foot.merged, ngettext('%(count)s folder is merged into another', '%(count)s folders are merged into others', foot.merged)],
+            [foot.removed, ngettext('%(count)s empty folder is removed', '%(count)s empty folders are removed', foot.removed)]
+        ], function (line) { return line[0]; });
+
         // The rows a site keeps move into the new tree as it is built, before the old one is emptied.
-        var $tree = $.make('ul', { className: 'NB-organizer-ai-preview-tree' }, _.map(description.folders, make_branch));
-        var $foot = description.foot.length && $.make('p', { className: 'NB-organizer-ai-preview-foot' }, _.map(description.foot, function (line) {
-            return $.make('span', line);
+        var $tree = $.make('ul', { className: 'NB-organizer-ai-preview-tree' }, _.map(preview.folders || [], make_branch));
+        var $foot = lines.length && $.make('p', { className: 'NB-organizer-ai-preview-foot' }, _.map(lines, function (line) {
+            return $.make('span', interpolate(line[1], { count: Inflector.commas(line[0]) }, true));
         }));
         this.$review_preview.empty().append($tree, $foot);
     },
 
-    // What the Final preview shows, as plain data: the folders in the outline's order and nested as
-    // they will be, each with its sites in the feed list's order and what marks them, and the lines
-    // for what leaves the tree. The top level's own sites come first, under a row of their own.
-    //
-    // A site that is part of a change carries `change`, {kind, id}, the change its ✗ turns down
-    // (decide_preview_change); a copy kept for a site leaving more than one place carries kind
-    // "moves" with every removal's id, comma separated. One whose change the reader turned down
-    // shows where it stays, the way Apply leaves it, with `declined` saying what was turned down, so
-    // its pressed ✗ brings the change back: a move's site in the folder it stays in, a suggested site
-    // in the folder it would have joined, a muted site unmuted, and an extra copy still in the folder
-    // it was to leave.
-    describe_preview: function () {
-        var review = this.review;
-        var plan = review.plan;
-        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
-
-        // Where a site that arrives in a folder comes from, by the moves that happen; where one whose
-        // move was turned down stays; and which folder keeps a site whose extra copy goes.
-        var sources = {};
-        var declined_moves = {};
-        var removals = {};
-        _.each(review.moves, _.bind(function (move) {
-            var state = plan.moves[move.id];
-            if (!state.offered) return;
-            var feed_id = move.entry.feed_id;
-            var source_name = this.review_folder_name(this.review_folder(move.source_id));
-            // A removal of an extra copy brings its site nowhere, so it never marks where one came from.
-            // Turned down as By folder reads it (move_turned_down), so the site stays in its source.
-            var stay_key = move.source_id + ' ' + feed_id;
-            var turned_down = !state.happens && this.move_turned_down(move) && !_.has(declined_moves, stay_key);
-            if (move.removes_copy) {
-                // A site can leave more than one place for the same folder, as the top level and a
-                // folder the design drops, so each copy it keeps gathers every removal that names it.
-                var kept_in = state.happens && this.copy_kept_in(move);
-                if (kept_in) {
-                    var removal_key = kept_in.id + ' ' + feed_id;
-                    (removals[removal_key] = removals[removal_key] || []).push({ change: move.id, folder: source_name });
-                } else if (turned_down) {
-                    declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
-                }
-                return;
-            }
-            var key = this.move_destination_id(move) + ' ' + feed_id;
-            if (state.happens && (state.outcome == 'move' || state.outcome == 'both')) {
-                if (!_.has(sources, key)) sources[key] = { from: move.source_id, copy: state.outcome == 'both', change: move.id };
-                return;
-            }
-            if (turned_down) declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
-        }, this));
-        // Muted sites, and the dead sites the reader kept one by one (dead_kept_by_hand). A site kept
-        // with its group's Keep reads as the ordinary site it stays.
-        var muted = {};
-        var kept_by_hand = {};
-        _.each(review.dead, _.bind(function (dead) {
-            var state = plan.dead[dead.id];
-            if (!state.offered) return;
-            if (state.action == 'mute') muted[dead.entry.feed_id] = dead.id;
-            if (this.dead_kept_by_hand(dead)) kept_by_hand[dead.entry.feed_id] = dead.id;
-        }, this));
-        // Suggested sites added to each folder, and those turned down, by the folder they would join.
-        var added_ids = {};
-        var declined_adds = {};
-        _.each(review.adds, function (add) {
-            var state = plan.adds[add.id];
-            if (!state || !state.offered) return;
-            if (state.happens) {
-                added_ids[add.destination_id + ' ' + add.entry.feed_id] = add.id;
-            } else if (state.approved === false) {
-                (declined_adds[add.destination_id] = declined_adds[add.destination_id] || []).push(add);
-            }
-        });
-        var compare_sites = this.preview_site_order();
-
-        var folders = _.filter(plan.folders, function (folder) { return folder.exists; });
-        folders.sort(function (a, b) { return Rules.compare_places(review.collator, a.place, b.place); });
-        var roots = [];
-        var by_place = {};
-        _.each(folders, _.bind(function (folder) {
-            var arrived = {};
-            _.each(folder.arrived, function (feed_id) { arrived[feed_id] = true; });
-            var added = {};
-            _.each(folder.added, function (feed_id) { added[feed_id] = true; });
-            var sites = [];
-            _.each(folder.feeds, _.bind(function (feed_id) {
-                if (!this.review_feed(feed_id)) return;
-                var key = folder.id + ' ' + feed_id;
-                var source = arrived[feed_id] ? sources[key] : null;
-                var site = { feed_id: feed_id, from: source ? source.from : null, copy: !!(source && source.copy), muted: _.has(muted, feed_id) };
-                if (added[feed_id]) site.suggested = true;
-                // The change a site's ✗ turns down: the one that brings it here, or else the one that
-                // marks it. A site with nothing that happens to it may show one turned down instead.
-                if (source) {
-                    site.change = { kind: 'move', id: source.change };
-                } else if (added[feed_id] && added_ids[key]) {
-                    site.change = { kind: 'add', id: added_ids[key] };
-                } else if (site.muted) {
-                    site.change = { kind: 'dead', id: muted[feed_id] };
-                } else if (removals[key]) {
-                    // Every place the site leaves, under one ✗ that turns them all down
-                    // (decide_preview_change's "moves"); each then stays, pressed, where it is.
-                    var leaving = removals[key];
-                    site.change = leaving.length == 1
-                        ? { kind: 'move', id: leaving[0].change }
-                        : { kind: 'moves', id: _.pluck(leaving, 'change').join(',') };
-                    site.off = _.pluck(leaving, 'folder');
-                } else if (declined_moves[key]) {
-                    site.change = declined_moves[key].change;
-                    site.declined = { kind: 'move' };
-                } else if (_.has(kept_by_hand, feed_id)) {
-                    site.change = { kind: 'dead', id: kept_by_hand[feed_id] };
-                    site.declined = { kind: 'dead' };
-                }
-                sites.push(site);
-            }, this));
-            _.each(declined_adds[folder.id] || [], _.bind(function (add) {
-                if (_.contains(folder.feeds, add.entry.feed_id)) return;
-                sites.push({ feed_id: add.entry.feed_id, change: { kind: 'add', id: add.id }, declined: { kind: 'add' } });
-            }, this));
-            sites.sort(compare_sites);
-            var path = this.review_folder_path(folder.id);
-            var icon_state = this.review_icon_state(folder.id);
-            var node = {
-                id: folder.id,
-                name: this.review_folder_name(folder),
-                is_new: folder.is_new,
-                icon: icon_state,
-                icon_id: icon_state ? this.review.icons_by_folder[folder.id].id : null,
-                renamed_from: !folder.is_new && folder.name_before && folder.name_before != folder.name_after ? folder.name_before : null,
-                lock: !folder.lock ? null : path && path.length && this.own_lock(path) ? 'own' : 'inherited',
-                count: folder.after,
-                sites: sites,
-                children: []
-            };
-            if (!folder.place.length) {
-                if (sites.length) roots.push(node);
-                return;
-            }
-            by_place[JSON.stringify(folder.place)] = node;
-            var parent = by_place[JSON.stringify(folder.place.slice(0, -1))];
-            (parent ? parent.children : roots).push(node);
-        }, this));
-
-        // The confirm screen's own lines (make_confirm_screen), for what is no longer in the tree.
-        var tally = this.confirm_tally(plan);
-        var lines = [
-            [tally.unsubscribed, ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', tally.unsubscribed)],
-            [tally.merged, ngettext('%(count)s folder is merged into another', '%(count)s folders are merged into others', tally.merged)],
-            [tally.removed, ngettext('%(count)s empty folder is removed', '%(count)s empty folders are removed', tally.removed)]
-        ];
-        var foot = _.map(_.filter(lines, function (line) { return line[0]; }), function (line) {
-            return interpolate(line[1], { count: Inflector.commas(line[0]) }, true);
-        });
-        return { folders: roots, foot: foot };
-    },
-
-    // What a site in the Final preview had turned down, in a word beside its pressed ✗
-    // (describe_preview): a move, a copy or the removal of an extra copy leaves it staying where
-    // it is, a suggested site is skipped, and a dead site is kept as it is.
+    // What a site in the Final preview had turned down, in a word beside its pressed ✗: a move, a
+    // copy or the removal of an extra copy leaves it staying where it is, a suggested site is
+    // skipped, and a dead site is kept as it is.
     preview_declined_text: function (declined) {
-        if (declined.kind == 'add') {
+        if (declined == 'add') {
             return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added', 'Skipped');
         }
-        if (declined.kind == 'dead') {
+        if (declined == 'dead') {
             return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down muting this dead site, so it stays as it is', 'Kept');
         }
         return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down its move, so it stays in this folder', 'Staying');
-    },
-
-    // A Final preview site's ✗ (describe_preview's `change`): pressed, it brings the change back;
-    // otherwise it turns the change down, the same decisions By folder's buttons write. The site's
-    // row may move to another folder, so the focus follows it to its new ✗.
-    decide_preview_change: function (kind, id, pressed, anchor) {
-        var ids = [id];
-        if (kind == 'move') {
-            this.decide_move_toggle(id, anchor);
-        } else if (kind == 'moves') {
-            // A site leaving more than one place (describe_preview): every removal is turned down at
-            // once, and the keyboard goes on to the first place it now stays, whose ✗ brings that one back.
-            ids = _.filter(id.split(','), _.bind(function (move_id) { return !!this.review.moves_by_id[move_id]; }, this));
-            if (!ids.length) return;
-            var changes = { moves: {} };
-            _.each(ids, function (move_id) { changes.moves[move_id] = { arrive: false }; });
-            this.change_decisions(changes, anchor);
-        } else if (kind == 'add') {
-            this.decide_add(id, pressed, anchor);
-        } else if (kind == 'dead') {
-            this.decide_dead_toggle(id, anchor);
-        } else if (kind == 'icon') {
-            this.decide_icon(id, pressed, anchor);
-        } else {
-            return;
-        }
-        var $reject = this.$review_preview.find('.NB-organizer-ai-preview-reject').filter(function () {
-            return !$(this).hasClass('NB-hidden') && _.contains(ids, $(this).attr('data-id')) &&
-                (kind == 'moves' || $(this).attr('data-value') == kind);
-        }).first();
-        if ($reject.length) $reject.focus();
     },
 
     // Names as one phrase in the reader's language ("Top level and Boston"), with Intl.ListFormat
@@ -3867,7 +2409,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The Dead sites module: a row for each group with its icon, name, count and a segmented control
-    // that sets every site in the group at once (decide_dead_group). fill_dead_groups writes it.
+    // that sets every site in the group at once (the intent "dead_group"). fill_dead_groups writes it.
     make_dead_groups: function () {
         var review = this.review;
         review.dead_controls = {};
@@ -3949,51 +2491,44 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Review: refresh =
     // ===================
 
-    // Works the plan out again and rewrites whatever it changed. `anchor`, the element clicked,
-    // stays where it was on screen while cards above it come, go or reorder.
-    refresh_review: function (options) {
-        options = options || {};
+    // Draws the review on screen (this.review.data): gives each item its state, puts each row on its
+    // card, and rewrites whatever changed. The element last clicked stays where it is on screen while
+    // cards above it come, go or reorder.
+    render_review: function () {
         var review = this.review;
         if (!review || this.screen != 'review' || !this.$review_list) return;
-        var anchor = options.anchor && this.review_anchor(options.anchor);
+        var anchor = review.anchor_element && this.review_anchor(review.anchor_element);
+        review.anchor_element = null;
+        // What a click flipped may not be what the review now says, so everything is written again.
+        if (review.flipped) {
+            this.forget_review_signatures();
+            review.flipped = false;
+        }
+        var data = review.data;
         var view = this.effective_review_view();
+        this.sync_review_items();
         if (view == 'list') this.build_review_list();
+        this.place_review_rows();
 
-        review.plan = this.compute_review_plan();
-        // Arriving rows follow the folders the reader chose, which can need cards of their own.
-        _.each(review.moves, _.bind(this.place_arriving_row, this));
-        var counts = {};
-        _.each(review.cards, function (card) {
-            counts[card.index] = { arriving: 0, leaving: 0, suggested: 0, ops: 0, rejected_ops: 0, leaving_feeds: {} };
-        });
-
-        _.each(review.moves, _.bind(function (move) {
-            if (move.row_in && this.fill_move_row(move.row_in)) counts[move.row_in.card.index].arriving += 1;
-            var source_count = counts[review.cards_by_folder[move.source_id].index];
-            if (this.fill_move_row(move.row_out)) source_count.leaving += 1;
-            if (review.plan.moves[move.id].offered) source_count.leaving_feeds[move.entry.feed_id] = true;
-            if (review.list_rows) this.fill_route_row(review.list_rows[move.id]);
+        _.each(review.moves_by_id, _.bind(function (move) {
+            if (move.row_in) this.fill_move_row(move.row_in);
+            this.fill_move_row(move.row_out);
+            if (review.list_rows && review.list_rows[move.id]) this.fill_route_row(review.list_rows[move.id]);
         }, this));
-        _.each(review.ops, _.bind(function (op) {
-            if (this.fill_op_line(op.line)) {
-                var card_count = counts[review.cards_by_folder[op.folder_id].index];
-                card_count.ops += 1;
-                if (!review.plan.ops[op.id].approved) card_count.rejected_ops += 1;
-            }
-        }, this));
+        _.each(review.ops_by_id, _.bind(function (op) { this.fill_op_line(op.line); }, this));
         var dead_visible = 0;
         var dead_group_visible = { failing: 0, quiet: 0 };
-        _.each(review.dead, _.bind(function (dead) {
-            if (this.fill_dead_row(dead.row)) {
+        _.each(review.dead_by_id, _.bind(function (dead) {
+            if (this.fill_dead_row(dead.row) && _.has(dead_group_visible, dead.json.group)) {
                 dead_visible += 1;
-                dead_group_visible[dead.group] += 1;
+                dead_group_visible[dead.json.group] += 1;
             }
         }, this));
         this.fill_dead_sections(dead_group_visible);
         this.fill_dead_groups();
         var list_adds_visible = 0;
-        _.each(review.adds, _.bind(function (add) {
-            if (this.fill_add_row(add.row)) counts[review.cards_by_folder[add.destination_id].index].suggested += 1;
+        _.each(review.adds_by_id, _.bind(function (add) {
+            this.fill_add_row(add.row);
             if (add.list_row && this.fill_add_row(add.list_row)) list_adds_visible += 1;
         }, this));
         if (this.$review_list_adds) {
@@ -4005,11 +2540,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         var cards_visible = 0;
         _.each(review.cards, _.bind(function (card) {
-            if (this.fill_card(card, counts[card.index])) cards_visible += 1;
+            if (this.fill_card(card)) cards_visible += 1;
         }, this));
         this.order_review_cards();
 
-        var tally = this.review_tally();
+        var tally = data.tally || {};
         var is_list = view == 'list';
         var is_preview = view == 'preview';
         var routes_visible = is_list && (list_adds_visible > 0 || _.any(review.list_rows, function (row) { return row.visible; }));
@@ -4025,18 +2560,20 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_unchanged(view == 'folders' && this.review_filter == 'all');
 
         var nothing_shown = !is_preview && !dead_visible && (is_list ? !routes_visible : !cards_visible);
-        var has_items = review.moves.length || review.ops.length || review.dead.length || review.adds.length || review.icons.length;
+        var has_items = _.size(review.moves_by_id) || _.size(review.ops_by_id) || _.size(review.dead_by_id) ||
+            _.size(review.adds_by_id) || _.any(data.folders, function (folder) { return !!folder.icon; });
         this.$review_empty.toggleClass('NB-hidden', !nothing_shown)
             .text(has_items ? gettext('Nothing matches this filter.') : gettext('The AI found nothing to change.'));
 
         this.fill_review_toolbar();
         this.fill_review_filters(tally);
-        this.fill_suggest_module(tally);
+        this.fill_suggest_module();
         this.fill_review_tally(tally);
         this.fill_review_outline();
         this.fill_revise_box();
         this.fill_review_apply(tally);
         if (anchor) this.restore_review_anchor(anchor);
+        this.restore_preview_focus();
         // The right-hand column sets the screen's height, and it changes with the decisions (a Dead
         // sites group's mixed counts, the Apply note), so the dialog follows it.
         var height = this.$screen.outerHeight();
@@ -4045,102 +2582,120 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.mark_side_scroll();
         // Cards come, go and change height, and the view may have switched (spy_review).
         this.schedule_review_spy();
+        this.load_preview();
     },
 
-    // The server's proposal or locks arrived again for the proposal on screen. Decisions the server
-    // holds replace the screen's, unless some of the screen's are still being sent.
+    // Whether requests that answer with a review ask for its Final preview (reorganize_status in
+    // assetmodel.js): only while the review shows that view.
+    wants_preview: function () {
+        return this.screen == 'review' && !!this.review && this.effective_review_view() == 'preview';
+    },
+
+    // Brings the Final preview when the review shows it and the review on hand came without one,
+    // which the view stays empty for until it arrives. It waits for the saves on their way, since a
+    // status read beside them could answer with an older review, and a save sent once the view shows
+    // asks for the preview anyway.
+    load_preview: function () {
+        var review = this.review;
+        if (!this.wants_preview() || _.has(review.data, 'preview') || this.loading_preview || review.preview_waiting) return;
+        review.preview_waiting = true;
+        var done = _.bind(function () {
+            review.preview_waiting = false;
+            if (this.closed || this.review !== review || !this.wants_preview()) return;
+            if (!_.has(review.data, 'preview') && !this.loading_preview) this.load_status();
+        }, this);
+        this.after_saves(done, function () { review.preview_waiting = false; });
+    },
+
+    // A click flips its control before the server answers (flip_control), so what a part last drew
+    // may no longer be what is on screen. Forgetting what every part drew has the next review write
+    // all of it again.
+    forget_review_signatures: function () {
+        var review = this.review;
+        var forget = function (part) {
+            if (part) part.signature = null;
+        };
+        _.each(review.moves_by_id, function (move) {
+            forget(move.row_in);
+            forget(move.row_out);
+        });
+        _.each(review.list_rows, forget);
+        _.each(review.ops_by_id, function (op) { forget(op.line); });
+        _.each(review.dead_by_id, function (dead) { forget(dead.row); });
+        _.each(review.adds_by_id, function (add) {
+            forget(add.row);
+            forget(add.list_row);
+        });
+        _.each(review.cards, function (card) {
+            forget(card);
+            forget(card.arriving);
+            forget(card.suggested);
+            forget(card.leaving);
+            card.tools_signature = null;
+        });
+        _.each(review.dead_controls, forget);
+        forget(review.suggest_control);
+        _.each(review.preview_rows, forget);
+        review.preview_signature = null;
+        review.apply_signature = null;
+    },
+
+    // The server's proposal arrived again for the proposal on screen, as from a status load. Its
+    // review is drawn unless intents or lock saves are still on their way, whose answers bring a newer
+    // one (take_review).
     refresh_review_from_server: function () {
-        if (!this.saving_decisions && !this.pending_changes && !this.pending_suggest_level) {
-            this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.proposal.decisions, {}, this.review.all_data);
-            this.set_suggest_level(this.suggest_level_from(this.proposal));
+        if (!this.review_busy() && this.proposal.review) {
+            this.review.data = this.proposal.review;
+            this.render_review();
         }
-        this.review.tree = this.collect_tree();
-        this.refresh_review();
         this.update_review_error();
         this.update_steps();
     },
 
-    // Writes a move row and returns whether it is shown.
+    // Writes a move row from its side of the move in the review (`in` or `out`) and returns whether
+    // it is shown. A row has only its ✗, which toggles: everything starts approved, so an approved
+    // move needs no button to say so. A turned-down one has no pill: its pressed ✗ says so, and
+    // reader.css marks the row and crosses out the folder it would have gone to. The pill is kept
+    // for a site in two folders, which All moves' Both makes, the one place a copy is made.
     fill_move_row: function (row) {
-        var move = row.move;
-        var state = this.review.plan.moves[move.id];
-        var decision = this.decisions.moves[move.id] || {};
-        var source = this.review_folder(move.source_id);
-        // The folder the site goes to: the reader's choice when they made one (move_destination_id).
-        var destination_id = this.move_destination_id(move);
-        var destination = this.review_folder(destination_id);
-        if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
-        var source_name = this.review_folder_name(source);
-        var destination_name = this.review_folder_name(destination);
-        var locked_source = source.lock == 'keep';
-        var copy = locked_source || decision.leave === false;
-        var outcome = state.outcome;
-        var redirected = this.move_redirected(move);
-        var view = {
-            visible: state.offered && this.review_filter_matches(outcome),
-            outcome: outcome,
-            choices: true,
-            jump: true,
-            pill: null,
-            // Turned down (move_turned_down), on both of its rows alike.
-            no: this.move_turned_down(move),
-            redirected: redirected,
-            // A dead site's badge (dead_fate), which its group's switch and its own choices change.
-            fate: row.$fate ? this.dead_fate(move.feed.id) : null
+        var json = row.move.json;
+        var side = json && json[row.side == 'in' ? 'in' : 'out'];
+        if (!side || !row.placed) return this.hide_review_row(row);
+        var other = this.review_folder(side.folder_id);
+        var other_name = this.review_folder_name(other);
+        // The link's sentence, which says where the site comes from or goes, as a copy or not.
+        var labels = {
+            from: gettext('From %(folder)s'),
+            copy_from: gettext('Copy from %(folder)s'),
+            to: gettext('To %(folder)s'),
+            copy_offered_to: gettext('Copy offered to %(folder)s')
         };
-        // A folder the reader picked is said on both of the move's rows, unless a copy's pill says more.
-        var chosen_pill = redirected && ['chosen', pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice')];
-
-        // A row has only its ✗, which toggles: everything starts approved, so an approved move needs
-        // no button to say so. A turned-down one has no pill: its pressed ✗ says so, and reader.css
-        // marks the row and crosses out the folder it would have gone to. The pill is kept for a site
-        // in two folders, which All moves' Both makes, the one place a copy is made.
+        var jump_title = '';
         if (row.side == 'in') {
-            view.jump_name = source_name;
-            view.jump_label = this.sentence_text(copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: source_name });
-            view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: source_name }, true);
-            view.jump_locked = !!source.lock;
-            view.reason = this.move_reason(move);
-            if (outcome == 'both') view.pill = ['both', gettext('In both folders')];
-            if (!view.pill) view.pill = chosen_pill;
-            view.no_label = gettext('Do not put it here');
-        } else {
-            view.jump_name = destination_name;
-            view.jump_icon_id = destination ? destination.id : null;
-            view.jump_label = this.sentence_text(locked_source ? gettext('Copy offered to %(folder)s') : gettext('To %(folder)s'),
-                { folder: destination_name });
-            view.jump_title = move.removes_copy ? '' : gettext('Choose another folder');
-            view.jump_locked = !!destination && !!destination.lock;
-            // Every leaving row names its folder, a site that goes with its folder's merge too: the
-            // merge row says where the folder goes, and this is where the reader sends the one site
-            // somewhere else.
-            if (move.removes_copy) {
-                // Nothing arrives, so there is no row to go to: the pill says where the site stays.
-                view.jump = false;
-                var kept_in = this.copy_kept_in(move);
-                view.pill = kept_in && ['copy', [gettext('Also in %(folder)s'), { folder: this.review_folder_name(kept_in) }]];
-            } else if (locked_source) {
-                view.choices = false;
-                if (outcome == 'both') {
-                    view.pill = ['both', [gettext('Also in %(folder)s'), { folder: destination_name }]];
-                } else if (outcome == 'ask') {
-                    view.pill = ['ask', gettext('Copy undecided')];
-                } else {
-                    view.pill = ['stay', gettext('No copy')];
-                }
-            } else if (outcome == 'both') {
-                view.pill = ['both', gettext('In both folders')];
-            }
-            if (!view.pill) view.pill = chosen_pill;
-            view.no_label = gettext('Keep it here');
+            jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: other_name }, true);
+        } else if (side.chooser) {
+            jump_title = gettext('Choose another folder');
         }
-
-        // What section_bulk reads to offer only the bulk choices that would change something: bringing
-        // back changes only a turned-down move, turning down any other.
+        var view = {
+            visible: this.review_shows(json),
+            outcome: json.outcome,
+            choices: side.choices,
+            jump: side.jump,
+            jump_name: other_name,
+            jump_icon_id: side.folder_id,
+            jump_label: this.sentence_text(labels[side.label] || labels.to, { folder: other_name }),
+            jump_title: jump_title,
+            jump_locked: side.folder_locked,
+            pill: this.move_pill(json, side.pill),
+            no: side.pressed,
+            declined: side.declined,
+            redirected: json.redirected,
+            // A dead site's badge, which its group's switch and its own choices change.
+            fate: row.$fate ? json.fate : null,
+            reason: row.side == 'in' ? this.move_reason(json) : '',
+            no_label: row.side == 'in' ? gettext('Do not put it here') : gettext('Keep it here')
+        };
         row.visible = view.visible;
-        row.can_approve = view.no;
-        row.can_reject = !view.no;
-        row.can_decline = decision.arrive !== false;
         var signature = JSON.stringify(view);
         if (signature == row.signature) return row.visible;
         row.signature = signature;
@@ -4150,8 +2705,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // ✗, so a "keep"-locked folder's leaving row, which has none, says it with its pill alone.
         row.$el.toggleClass('NB-hidden', !view.visible)
             .removeClass(NEWSBLUR.ReaderOrganizerAI.OUTCOME_CLASSES)
-            .addClass('NB-organizer-ai-row-' + (outcome == 'ask' ? 'stay' : outcome))
-            .toggleClass('NB-organizer-ai-row-declined', view.no && view.choices);
+            .addClass('NB-organizer-ai-row-' + (view.outcome == 'ask' ? 'stay' : view.outcome))
+            .toggleClass('NB-organizer-ai-row-declined', view.declined);
         row.$jump.attr({ title: view.jump_title, 'aria-label': view.jump_label })
             .toggleClass('NB-organizer-ai-jump-locked', view.jump_locked)
             .toggleClass('NB-organizer-ai-chooser-chosen', view.redirected && row.side == 'out')
@@ -4162,9 +2717,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             row.$fate.toggleClass('NB-hidden', !view.fate)
                 .text(view.fate == 'mute' ? gettext('Muted') : view.fate ? this.dead_action_label(view.fate) : '');
         }
-        if (row.side == 'out' && view.jump_icon_id && view.jump_icon_id != row.jump_icon_id) {
+        if (view.jump_icon_id && view.jump_icon_id != row.jump_icon_id) {
             row.jump_icon_id = view.jump_icon_id;
-            row.$jump_icon.empty().append(this.make_folder_icon(destination, 'NB-organizer-ai-jump-icon'));
+            row.$jump_icon.empty().append(this.make_folder_icon(other, 'NB-organizer-ai-jump-icon'));
         }
         if (row.side == 'in') {
             this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
@@ -4183,35 +2738,26 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return row.visible;
     },
 
-    // Whether a leaving row goes where its folder's merge row sends every site of the folder, so a
-    // bulk choice leaves it to that row (bulk_rows). Only a merge row that is offered counts, since
-    // only one shows. A site the reader sent elsewhere (move_destination_id) isn't governed by it.
-    merge_governs: function (move, destination_id) {
-        var review = this.review;
-        destination_id = destination_id || this.move_destination_id(move);
-        return _.any(review.ops, function (op) {
-            var state = review.plan.ops[op.id];
-            return op.entry.type == 'merge' && op.folder_id == move.source_id && state && state.offered &&
-                review.plan.folder_ids[op.entry.into] == destination_id;
-        });
+    // A move row's pill by its code in the review, as [its class, its words]: a site in two folders,
+    // in a folder the reader picked, or, from a folder locked to keep its sites, a copy taken,
+    // undecided or declined. The removal of an extra copy says where the site stays.
+    move_pill: function (json, pill) {
+        if (!pill) return null;
+        if (pill.code == 'both') return ['both', gettext('In both folders')];
+        if (pill.code == 'chosen') {
+            return ['chosen', pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice')];
+        }
+        if (pill.code == 'also_in') {
+            return [json.removes_copy ? 'copy' : 'both',
+                [gettext('Also in %(folder)s'), { folder: this.review_folder_name(this.review_folder(pill.folder_id)) }]];
+        }
+        if (pill.code == 'copy_undecided') return ['ask', gettext('Copy undecided')];
+        if (pill.code == 'no_copy') return ['stay', gettext('No copy')];
+        return null;
     },
 
-    // Where a site whose extra copy is taken away, off the top level or out of a folder the design
-    // drops, has its other copy once the decisions as they stand are made: the folder the move names
-    // when the site is there, which is where it ends
-    // up with everything approved (apps/reorganize/derive.py), or else the first folder the plan
-    // leaves it in, as when the move that would have filed its folder copy is turned down. The folder
-    // the move names when no folder holds it, as when the site is unsubscribed.
-    copy_kept_in: function (move) {
-        var named = this.review_folder(move.destination_id);
-        var holds = function (folder) {
-            return !!folder && folder.exists && folder.id != move.source_id && _.contains(folder.feeds, move.entry.feed_id);
-        };
-        if (holds(named)) return named;
-        return _.find(this.review.plan.folders, holds) || named;
-    },
-
-    // A folder deleted by hand since the proposal was made takes its rows with it.
+    // A row the review no longer shows anywhere, as one of a folder deleted by hand since the
+    // proposal was made.
     hide_review_row: function (row) {
         row.visible = false;
         row.signature = null;
@@ -4219,35 +2765,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return false;
     },
 
-    // The model's reason, or for a move a merge made, which comes without one, a line of our own.
-    move_reason: function (move) {
-        // The AI's reason argues for its own folder, so it would mislead under one the reader chose.
-        if (this.move_redirected(move)) return '';
-        if (move.entry.reason) return move.entry.reason;
-        var merge = _.find(this.review.ops, function (op) {
-            return op.entry.type == 'merge' && op.entry.folder == move.entry.from;
-        });
-        if (!merge) return '';
+    // The model's reason, or for a move a merge made, which comes without one, a line of our own. The
+    // review gives none for a site sent to a folder the reader chose, since the AI's reason argues
+    // for its own folder.
+    move_reason: function (json) {
+        if (json.reason) return json.reason;
+        if (!json.merge_from) return '';
         return [gettext('Moves with %(folder)s as it merges.'),
-            { folder: this.review_folder_name(this.review_folder(move.source_id)) }];
+            { folder: this.review_folder_name(this.review_folder(json.merge_from)) }];
     },
 
     fill_route_row: function (row) {
-        var move = row.move;
-        var state = this.review.plan.moves[move.id];
-        var source = this.review_folder(move.source_id);
+        var json = row.move.json;
+        if (!json) return this.hide_review_row(row);
+        var source = this.review_folder(json.source_id);
         // All moves names the folder the reader picked, when they picked one in By folder.
-        var destination = this.review_folder(this.move_destination_id(move));
-        if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
+        var destination = this.review_folder(json.destination_id);
         var view = {
-            visible: state.offered && this.review_filter_matches(state.outcome),
-            outcome: state.outcome,
-            locked: source.lock == 'keep',
+            visible: this.review_shows(json),
+            outcome: json.outcome,
+            locked: json.route.move_disabled,
             source: this.review_folder_name(source),
             destination: this.review_folder_name(destination),
-            destination_id: destination ? destination.id : null,
-            kept_in: move.removes_copy ? this.review_folder_name(this.copy_kept_in(move)) : null,
-            reason: this.move_reason(move)
+            destination_id: json.destination_id,
+            kept_in: json.removes_copy && json.kept_in ? this.review_folder_name(this.review_folder(json.kept_in)) : null,
+            reason: this.move_reason(json),
+            pressed: json.route.pressed
         };
         row.visible = view.visible;
         var signature = JSON.stringify(view);
@@ -4271,7 +2814,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
         _.each(row.buttons, function ($button, route) {
-            $button.attr('aria-pressed', route == view.outcome ? 'true' : 'false');
+            $button.attr('aria-pressed', route == view.pressed ? 'true' : 'false');
         });
         row.buttons.move.prop('disabled', view.locked)
             .attr('title', view.locked ? gettext('Its folder is locked to keep its sites.') : null);
@@ -4279,15 +2822,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // Writes a folder change and returns whether it is shown.
     fill_op_line: function (line) {
-        var entry = line.op.entry;
-        var state = this.review.plan.ops[line.op.id];
-        var folder = this.review_folder(line.op.folder_id);
+        var json = line.op.json;
+        if (!json || !line.placed) return this.hide_review_row(line);
         var view = {
-            visible: state.offered,
-            approved: state.approved,
-            detail: this.op_detail(entry, folder),
-            reason: entry.reason || (entry.type == 'remove' ? gettext('Nothing is left in this folder after the other changes.') : ''),
-            note: state.approved && !state.happens ? this.op_blocked_sentence(entry, state.reason, folder) : ''
+            visible: this.review_shows(json),
+            approved: json.approved,
+            detail: this.op_detail(json.detail),
+            reason: json.reason || (json.type == 'remove' ? gettext('Nothing is left in this folder after the other changes.') : ''),
+            note: json.blocked ? this.op_blocked_sentence(json.blocked) : ''
         };
         line.visible = view.visible;
         var signature = JSON.stringify(view);
@@ -4302,7 +2844,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             remove: gettext('Remove')
         };
         line.$el.toggleClass('NB-hidden', !view.visible).toggleClass('NB-organizer-ai-op-rejected', !view.approved);
-        line.$tag.text(tags[entry.type] || '');
+        line.$tag.text(tags[json.type] || '');
         this.write_text(line.$detail, view.detail).toggleClass('NB-hidden', !view.detail);
         line.$reason.text(view.reason).toggleClass('NB-hidden', !view.reason);
         line.$note.text(view.note).toggleClass('NB-hidden', !view.note);
@@ -4310,51 +2852,44 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return line.visible;
     },
 
-    op_detail: function (entry, folder) {
-        var name_of = _.bind(function (key) {
-            return this.review_folder_name(this.review_folder(this.review.plan.folder_ids[key]));
-        }, this);
-        if (entry.type == 'create') {
-            var new_folder = (this.review.data.folders || {})[entry.folder] || {};
-            return new_folder.parent && new_folder.parent != NEWSBLUR.ReaderOrganizerAI.Rules.ROOT_KEY
-                ? [gettext('Inside %(folder)s'), { folder: name_of(new_folder.parent) }]
-                : '';
+    // What a folder change says besides its kind, from the review's `detail`: where a new folder is
+    // made, a rename's names, where a folder is nested or merged.
+    op_detail: function (detail) {
+        if (!detail) return '';
+        var name = this.review_folder_name(this.review_folder(detail.folder_id));
+        if (detail.code == 'inside') return [gettext('Inside %(folder)s'), { folder: name }];
+        if (detail.code == 'rename') {
+            return [gettext('“%(old)s” becomes “%(new)s”'), { old: detail.old || '', 'new': detail['new'] || '' }];
         }
-        if (entry.type == 'rename') {
-            return [gettext('“%(old)s” becomes “%(new)s”'), {
-                old: folder ? folder.name_before : '',
-                'new': entry.name || ''
-            }];
-        }
-        if (entry.type == 'nest') return [gettext('Goes inside %(folder)s'), { folder: name_of(entry.parent) }];
-        if (entry.type == 'merge') return [gettext('Into %(folder)s, then removed'), { folder: name_of(entry.into) }];
+        if (detail.code == 'nest') return [gettext('Goes inside %(folder)s'), { folder: name }];
+        if (detail.code == 'merge') return [gettext('Into %(folder)s, then removed'), { folder: name }];
         return '';
     },
 
-    // Why an approved folder change will not happen with the reader's other choices.
-    op_blocked_sentence: function (entry, reason, folder) {
-        if (reason == 'not_empty') {
-            var count = folder ? folder.after : 0;
+    // Why an approved folder change will not happen with the reader's other choices, by the review's
+    // code for it.
+    op_blocked_sentence: function (blocked) {
+        if (blocked.code == 'not_empty') {
+            var count = blocked.count || 0;
             if (!count) return gettext('Stays, because a folder inside it stays.');
             return interpolate(ngettext('Stays, because %(count)s site stays in it.', 'Stays, because %(count)s sites stay in it.', count),
                 { count: Inflector.commas(count) }, true);
         }
-        if (reason == 'empty') return gettext("Nothing goes into this folder, so it won't be made.");
-        if (reason == 'name_taken') return gettext('Another folder there already has this name.');
-        if (reason == 'folder_rejected') return gettext('It needs a new folder you rejected.');
-        if (!reason) return '';
+        if (blocked.code == 'empty') return gettext("Nothing goes into this folder, so it won't be made.");
+        if (blocked.code == 'name_taken') return gettext('Another folder there already has this name.');
+        if (blocked.code == 'folder_rejected') return gettext('It needs a new folder you rejected.');
         return gettext("This change doesn't fit with your other choices.");
     },
 
     // Writes a dead site row and returns whether it is shown. Every dead site starts with its
     // suggestion, so none is ever to decide, and a kept one counts as rejected.
     fill_dead_row: function (row) {
-        var state = this.review.plan.dead[row.dead.id];
-        var filter = this.review_filter;
+        var json = row.dead.json;
+        if (!json) return this.hide_review_row(row);
         var view = {
-            visible: state.offered && (filter == 'all' || (filter == 'no' && state.action == 'keep')),
-            action: state.action,
-            suggested: state.action == row.dead.entry.suggest
+            visible: this.review_shows(json),
+            action: json.action,
+            suggested: json.suggested_choice
         };
         row.visible = view.visible;
         var signature = JSON.stringify(view);
@@ -4371,49 +2906,34 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // Writes a suggested site's row, on its folder's card or in All moves, and returns whether it is
     // shown. Every suggestion starts approved, so none is ever to decide, and its ✗ alone toggles it.
     // One the reader turned down is crossed out with its ✗ pressed; one that can't be added has no
-    // button and says why.
+    // button and says why, in the words the applied screen uses for it (skip_reason).
     fill_add_row: function (row) {
-        var add = row.add;
-        var state = this.review.plan.adds[add.id];
-        var destination = this.review_folder(add.destination_id);
-        if (!state || !destination) return this.hide_review_row(row);
-        var filter = this.review_filter;
-        var rejected = state.approved === false;
-        var blocked = !rejected && (state.approved === null || !!state.reason);
+        var json = row.add.json;
+        if (!json || (!row.in_list && !row.placed)) return this.hide_review_row(row);
         var view = {
-            visible: state.offered && (filter == 'all' || filter == 'suggested' || (filter == 'no' && rejected)),
-            rejected: rejected,
-            blocked: blocked,
-            destination: row.in_list ? this.review_folder_name(destination) : '',
-            reason: add.entry.reason || '',
-            note: blocked ? this.add_blocked_sentence(state) : ''
+            visible: this.review_shows(json),
+            rejected: json.rejected,
+            blocked: !!json.blocked,
+            destination: row.in_list ? this.review_folder_name(this.review_folder(json.destination_id)) : '',
+            reason: json.reason || '',
+            note: json.blocked ? this.skip_reason(json.blocked.code) : ''
         };
-        // What section_bulk reads: adding all changes any turned down, skipping all any that isn't.
         row.visible = view.visible;
-        row.can_approve = rejected;
-        row.can_reject = !rejected && !blocked;
         var signature = JSON.stringify(view);
         if (signature == row.signature) return row.visible;
         row.signature = signature;
 
         row.$el.toggleClass('NB-hidden', !view.visible)
-            .toggleClass('NB-organizer-ai-row-stay', rejected)
-            .toggleClass('NB-organizer-ai-row-declined', rejected)
-            .toggleClass('NB-organizer-ai-add-blocked', blocked);
+            .toggleClass('NB-organizer-ai-row-stay', view.rejected)
+            .toggleClass('NB-organizer-ai-row-declined', view.rejected)
+            .toggleClass('NB-organizer-ai-add-blocked', view.blocked);
         if (row.$destination) row.$destination.text(view.destination);
         row.$reason.text(view.reason).toggleClass('NB-hidden', !view.reason);
         row.$note.text(view.note).toggleClass('NB-hidden', !view.note);
-        row.$choices.toggleClass('NB-hidden', blocked);
+        row.$choices.toggleClass('NB-hidden', view.blocked);
         var no_label = gettext('Skip this site');
-        row.$no.attr({ 'aria-pressed': rejected ? 'true' : 'false', title: no_label, 'aria-label': no_label });
+        row.$no.attr({ 'aria-pressed': view.rejected ? 'true' : 'false', title: no_label, 'aria-label': no_label });
         return row.visible;
-    },
-
-    // Why a suggested site can't be added: its new folder was turned down (no reason of its own), or
-    // the reason plan.py gives, in the words the applied screen uses for it (skip_reason).
-    add_blocked_sentence: function (state) {
-        if (!state.reason) return gettext('It needs a new folder you rejected.');
-        return this.skip_reason(state.reason);
     },
 
     // The card's section heads, counting the rows the filter shows, like "Leaving 9" on a folder's card.
@@ -4430,26 +2950,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
     },
 
-    // The Dead sites module, from every site of each group the review offers, whatever the filter
-    // shows: how many there are, the segment for the action they all have, or, when they differ, no
-    // segment and how they split. An empty group is left out, and the module when both are. The
-    // sentence about undo shows while any site is set to unsubscribe.
+    // The Dead sites module, from the review's dead site groups, whatever the filter shows: how many
+    // sites each has, the segment for the action they all have, or, when they differ, no segment and
+    // how they split. A group the review leaves out has no sites, and the module goes when both are.
     fill_dead_groups: function () {
         var review = this.review;
         if (!review.dead_controls) return;
-        var actions = NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS;
+        var groups = {};
+        _.each(review.data.dead_groups || [], function (entry) { groups[entry.group] = entry; });
         var any_site = false;
         _.each(review.dead_controls, function (control, group) {
-            var counts = { keep: 0, mute: 0, unsubscribe: 0 };
-            var total = 0;
-            _.each(review.dead, function (dead) {
-                var state = review.plan.dead[dead.id];
-                if (dead.group != group || !state.offered) return;
-                total += 1;
-                if (_.has(counts, state.action)) counts[state.action] += 1;
-            });
-            var used = _.filter(actions, function (action) { return counts[action]; });
-            var view = { total: total, counts: counts, pressed: used.length == 1 && counts[used[0]] == total ? used[0] : null };
+            var entry = groups[group] || {};
+            var counts = _.extend({ keep: 0, mute: 0, unsubscribe: 0 }, entry.counts);
+            var total = entry.total || 0;
+            var used = _.filter(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, function (action) { return counts[action]; });
+            var view = { total: total, counts: counts, pressed: entry.pressed || null };
             any_site = any_site || total > 0;
             var signature = JSON.stringify(view);
             if (signature == control.signature) return;
@@ -4477,30 +2992,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$review_dead_groups.toggleClass('NB-hidden', !any_site);
     },
 
-    // The Suggested sites module, from the suggestions in play at the level, whatever the filter
-    // shows: how many there are (0 at None), the level's segment pressed, and, when some of them are
+    // The Suggested sites module, from the review's `suggest`, whatever the filter shows: how many
+    // suggestions are in play (0 at None), the level's segment pressed, and, when some of them are
     // turned down, how they split, as the Dead sites module shows a group (fill_dead_groups). Hidden
     // when the proposal holds no suggestions at any level, so a proposal made without them looks as
     // it always has; at None it stays, so they can be turned back on.
-    fill_suggest_module: function (tally) {
+    fill_suggest_module: function () {
         var review = this.review;
         var control = review.suggest_control;
         if (!control) return;
-        var counts = { add: 0, skip: 0 };
-        _.each(review.adds, function (add) {
-            var state = review.plan.adds[add.id];
-            if (!state || !this.add_decidable(state)) return;
-            counts[state.approved === false ? 'skip' : 'add'] += 1;
-        }, this);
-        var total = counts.add + counts.skip;
-        var room = this.suggest_room();
+        var suggest = review.data.suggest || {};
+        var counts = _.extend({ add: 0, skip: 0 }, suggest.counts);
+        var total = suggest.total || 0;
         var view = {
-            shown: review.adds.length > 0,
+            shown: !!suggest.shown,
             total: total,
             counts: counts,
-            pressed: this.suggest_level,
-            room: room,
-            adding: tally.added
+            pressed: suggest.level,
+            room: suggest.room,
+            adding: suggest.adding
         };
         var signature = JSON.stringify(view);
         if (signature == control.signature) return;
@@ -4522,31 +3032,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         control.$split.toggleClass('NB-hidden', !counts.skip).empty().append(_.map(['add', 'skip'], function (action) {
             return $.make('span', interpolate(split[action], { count: Inflector.commas(counts[action]) }, true));
         }));
-        var room_text = this.suggest_room_sentence(room, tally.added);
+        var room_text = this.suggest_room_sentence(view.room, view.adding);
         control.$room.text(room_text).toggleClass('NB-hidden', !room_text);
     },
 
-    // How many more sites the reader's plan has room for once this apply has run, or null for no
-    // limit: the room the limits say there is now (sites_left in apps/reorganize/usage.py), and one
-    // more for each site that is still active and that the apply mutes or unsubscribes from, which
-    // is how apps/reorganize/apply.py counts it. Null too for a reader who can't apply: the plan
-    // that lets them apply has a limit of its own, so their current one is beside the point.
-    suggest_room: function () {
-        var room = this.limits && this.limits.can_apply ? this.limits.sites_left : null;
-        if (!_.isNumber(room)) return null;
-        var plan = this.review.plan;
-        _.each(this.review.dead, function (dead) {
-            var state = plan.dead[dead.id];
-            if (state.offered && (state.action == 'mute' || state.action == 'unsubscribe') && dead.feed.get('active') !== false) {
-                room += 1;
-            }
-        });
-        return room;
-    },
-
-    // One plain line when the reader's plan can't take every site set to be added, or ''.
+    // One plain line when the reader's plan can't take every site set to be added, or '': `room` is
+    // how many more sites it has room for once the apply has run (suggest_room in
+    // apps/reorganize/review.py), null for no limit.
     suggest_room_sentence: function (room, adding) {
-        if (room === null || adding <= room) return '';
+        if (!_.isNumber(room) || adding <= room) return '';
         if (!room) return gettext("Your plan has no room for more sites, so these won't be added.");
         return interpolate(ngettext('Your plan has room for %(count)s more site.', 'Your plan has room for %(count)s more sites.', room),
             { count: Inflector.commas(room) }, true) + ' ' +
@@ -4554,48 +3048,36 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 { count: Inflector.commas(adding - room) }, true);
     },
 
-    // Writes a card and returns whether it is shown.
-    fill_card: function (card, counts) {
+    // Writes a card and returns whether it is shown: the review lists the filters it shows under.
+    fill_card: function (card) {
+        var json = card.json;
         var folder = this.review_folder(card.id);
-        if (!folder) return false;
-        var filter = this.review_filter;
-        var path = this.review_folder_path(card.id);
-        var has_rows = counts.arriving || counts.leaving || counts.suggested;
-        var icon_state = card.icon ? this.review_icon_state(card.id) : null;
-        var visible = filter == 'all'
-            ? !!(has_rows || counts.ops || folder.lock || icon_state)
-            : !!(has_rows || (filter == 'no' && (counts.rejected_ops || icon_state == 'skipped')));
-        card.visible = visible;
-
-        var other_sites = folder.before - _.size(counts.leaving_feeds);
-        var note = '';
-        if (filter == 'all') {
-            if (folder.lock == 'skip') {
-                note = gettext('Left out. Nothing in this folder changes.');
-            } else if (folder.lock == 'keep') {
-                note = gettext('Nothing leaves this folder.');
-            } else if (other_sites > 0) {
-                note = interpolate(has_rows
-                    ? ngettext('%(count)s other site here is not part of any change.', '%(count)s other sites here are not part of any change.', other_sites)
-                    : ngettext('%(count)s site here, none part of any change.', '%(count)s sites here, none part of any change.', other_sites),
-                    { count: Inflector.commas(other_sites) }, true);
-            }
+        if (!json || !folder) {
+            card.visible = false;
+            card.signature = null;
+            card.$el.addClass('NB-hidden');
+            return false;
         }
-        var count_text = folder.before == folder.after
-            ? interpolate(ngettext('%(count)s site', '%(count)s sites', folder.after), { count: Inflector.commas(folder.after) }, true)
-            : interpolate(ngettext('%(before)s → %(count)s site', '%(before)s → %(count)s sites', folder.after),
-                { before: Inflector.commas(folder.before), count: Inflector.commas(folder.after) }, true);
+        var visible = _.contains(json.filters || [], this.review_filter);
+        card.visible = visible;
+        var counts = {};
+        _.each(['arriving', 'suggested', 'leaving'], function (side) {
+            counts[side] = _.filter(card[side].rows, function (row) { return row.visible; }).length;
+        });
+        var count = json.count || {};
+        var count_text = count.before == count.after
+            ? interpolate(ngettext('%(count)s site', '%(count)s sites', count.after), { count: Inflector.commas(count.after) }, true)
+            : interpolate(ngettext('%(before)s → %(count)s site', '%(before)s → %(count)s sites', count.after),
+                { before: Inflector.commas(count.before), count: Inflector.commas(count.after) }, true);
+        var icon_state = card.icon && folder.icon ? folder.icon.state : null;
         var view = {
             visible: visible,
-            parent: folder.place.length > 1 ? folder.place[folder.place.length - 2] : '',
+            parent: folder.parent_name || '',
             name: this.review_folder_name(folder),
-            gone: !!folder.fate && folder.fate != 'unplaced',
+            gone: json.gone,
             count: count_text,
-            arriving: counts.arriving,
-            suggested: counts.suggested,
-            leaving: counts.leaving,
-            copies: folder.lock == 'keep',
-            note: note,
+            // The note is about the whole folder, so it shows only under Everything.
+            note: this.review_filter == 'all' ? this.card_note(json.note) : '',
             icon: icon_state
         };
         var signature = JSON.stringify(view);
@@ -4607,19 +3089,36 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             card.$parent.toggleClass('NB-hidden', !view.parent);
             card.$name.text(view.name);
             card.$count.text(view.count);
-            card.$note.text(note).toggleClass('NB-hidden', !note);
+            card.$note.text(view.note).toggleClass('NB-hidden', !view.note);
         }
         // The sections follow their rows' states as well as their counts, since the bulk links
         // depend on what the rows are set to.
         this.fill_card_section(card, card.arriving, counts.arriving, 'arriving');
         this.fill_card_section(card, card.suggested, counts.suggested, 'suggested');
-        this.fill_card_section(card, card.leaving, counts.leaving, view.copies ? 'copies' : 'leaving');
-        this.fill_card_tools(card, path);
+        this.fill_card_section(card, card.leaving, counts.leaving, json.leaving_mode == 'copies' ? 'copies' : 'leaving');
+        this.fill_card_tools(card);
         return visible;
     },
 
-    // A card's header with its folder's new icon (review_icon_state): the folder drawn with it and
-    // marked New icon, or, turned down, drawn as it is now and marked Icon skipped with its ✗ pressed.
+    // A card's note by the review's code: a locked folder, or how many of its sites no change touches.
+    card_note: function (note) {
+        if (!note) return '';
+        if (note.code == 'skip_locked') return gettext('Left out. Nothing in this folder changes.');
+        if (note.code == 'keep_locked') return gettext('Nothing leaves this folder.');
+        var count = note.count || 0;
+        if (note.code == 'others') {
+            return interpolate(ngettext('%(count)s other site here is not part of any change.', '%(count)s other sites here are not part of any change.', count),
+                { count: Inflector.commas(count) }, true);
+        }
+        if (note.code == 'none_changed') {
+            return interpolate(ngettext('%(count)s site here, none part of any change.', '%(count)s sites here, none part of any change.', count),
+                { count: Inflector.commas(count) }, true);
+        }
+        return '';
+    },
+
+    // A card's header with its folder's new icon, by its state: the folder drawn with it and marked
+    // New icon, or, turned down, drawn as it is now and marked Icon skipped with its ✗ pressed.
     // Without one on offer, the folder is drawn as it is now and nothing is marked.
     fill_card_icon: function (card, folder, state) {
         var $box = this.make_review_folder_icon(folder, 'NB-organizer-ai-card-icon');
@@ -4632,10 +3131,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         card.$icon_no.attr({ 'aria-pressed': state == 'skipped' ? 'true' : 'false', title: label, 'aria-label': label });
     },
 
+    // A section's head: its name and how many rows the filter shows, and the bulk choices the review
+    // offers for them under the filter, each covering the rows it names.
     fill_card_section: function (card, section, count, mode) {
-        var bulk = this.section_bulk(section, mode);
+        var by_filter = (card.json.bulk_by_filter || {})[this.review_filter] || {};
+        var bulk_count = (by_filter.bulk_counts || {})[section.side] || 0;
+        var bulk = _.map((by_filter.bulk || {})[section.side] || [], _.bind(function (choice) {
+            return [choice, this.bulk_label(choice, bulk_count)];
+        }, this));
         // The links' labels belong in the signature, since a link can carry its own count.
-        var signature = JSON.stringify([mode, count, _.pluck(bulk, 1)]);
+        var signature = JSON.stringify([mode, count, bulk]);
         if (signature == section.signature) return;
         section.signature = signature;
         section.$el.toggleClass('NB-hidden', !count);
@@ -4662,71 +3167,46 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }));
     },
 
-    // The rows of a section a bulk choice covers: those the filter shows, leaving out the ones the
-    // folder's own merge row governs (merge_governs), since rejecting the merge keeps them.
-    bulk_rows: function (section) {
-        return _.filter(section.rows, function (row) {
-            if (row.add) return row.visible && (row.can_approve || row.can_reject);
-            return row.visible && !(row.side == 'out' && this.merge_governs(row.move));
-        }, this);
-    },
-
-    // Only the bulk choices that would change something (the can_ flags fill_move_row sets):
-    // approving all while a row here is rejected or undecided, and rejecting all while a row isn't
-    // rejected. Everything starts approved, so a section shows one link until the reader rejects
-    // something, and none when it has a single row.
-    section_bulk: function (section, mode) {
-        var rows = this.bulk_rows(section);
-        if (rows.length < 2) return [];
-        // Letting the sites go, adding them or skipping them says how many: every row the link covers.
-        var count = { count: Inflector.commas(rows.length) };
-        var let_go = interpolate(ngettext('Move this %(count)s site', 'Move these %(count)s sites', rows.length), count, true);
-        var add_all = interpolate(ngettext('Add this %(count)s site', 'Add these %(count)s sites', rows.length), count, true);
-        var skip_all = interpolate(ngettext('Skip this %(count)s site', 'Skip these %(count)s sites', rows.length), count, true);
-        var choices = {
-            arriving: [['accept', gettext('Accept all'), 'can_approve'], ['reject', gettext('Reject all'), 'can_reject']],
-            suggested: [['add_all', add_all, 'can_approve'], ['skip_all', skip_all, 'can_reject']],
-            leaving: [['let_go', let_go, 'can_approve'], ['keep', gettext('Keep all here'), 'can_reject']],
-            copies: [['decline', gettext('Decline all copies'), 'can_decline']]
-        }[mode];
-        return _.filter(choices, function (choice) {
-            return _.any(rows, function (row) { return row[choice[2]]; });
-        });
+    // A bulk choice's words. Letting the sites go, adding them or skipping them says how many: every
+    // row the choice covers (`count`).
+    bulk_label: function (choice, count) {
+        var values = { count: Inflector.commas(count) };
+        if (choice == 'accept') return gettext('Accept all');
+        if (choice == 'reject') return gettext('Reject all');
+        if (choice == 'add_all') return interpolate(ngettext('Add this %(count)s site', 'Add these %(count)s sites', count), values, true);
+        if (choice == 'skip_all') return interpolate(ngettext('Skip this %(count)s site', 'Skip these %(count)s sites', count), values, true);
+        if (choice == 'let_go') return interpolate(ngettext('Move this %(count)s site', 'Move these %(count)s sites', count), values, true);
+        if (choice == 'keep') return gettext('Keep all here');
+        if (choice == 'decline') return gettext('Decline all copies');
+        return '';
     },
 
     // A folder's lock: the lock toggle (make_lock_toggle), "Locked with parent" under a locked folder,
-    // and nothing for the top level or a new folder.
-    fill_card_tools: function (card, path) {
-        var own_lock = path && path.length ? this.own_lock(path) : null;
-        var parent_lock = path && path.length ? this.lock_for(path.slice(0, -1)) : null;
-        var signature = JSON.stringify([path && path.length, own_lock, parent_lock]);
+    // and nothing for the top level or a new folder. A toggle the keyboard was on keeps it.
+    fill_card_tools: function (card) {
+        var json = card.json || {};
+        var signature = JSON.stringify([json.lock_tool, json.locked]);
         if (signature == card.tools_signature) return;
         card.tools_signature = signature;
+        var had_focus = $.contains(card.$tools[0], document.activeElement);
         card.$tools.empty();
-        if (!path || !path.length) return;
-        if (parent_lock) {
+        if (json.lock_tool == 'with_parent') {
             card.$tools.append($.make('span', { className: 'NB-organizer-ai-locked-with-parent' }, [
                 $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
                 gettext('Locked with parent')
             ]));
-            return;
+        } else if (json.lock_tool == 'toggle') {
+            card.$tools.append(this.make_lock_toggle(!!json.locked, { 'data-review': 'lock', 'data-id': card.index }));
+            if (had_focus) $('button.NB-organizer-ai-lock-toggle', card.$tools).focus();
         }
-        card.$tools.append(this.make_lock_toggle(!!own_lock, { 'data-review': 'lock', 'data-id': card.index }));
     },
 
-    // Cards in the order of the folders after the changes: alphabetical, each folder followed by
-    // the folders inside it.
+    // Cards in the review's order, the order of the folders after the changes: alphabetical, each
+    // folder followed by the folders inside it. A card the review no longer lists goes last, hidden.
     order_review_cards: function () {
         var review = this.review;
-        var collator = review.collator;
-        var places = {};
-        _.each(review.cards, _.bind(function (card) {
-            var folder = this.review_folder(card.id);
-            places[card.index] = folder ? folder.place : [];
-        }, this));
-        var ordered = review.cards.slice().sort(function (a, b) {
-            return NEWSBLUR.ReaderOrganizerAI.Rules.compare_places(collator, places[a.index], places[b.index]);
-        });
+        var ordered = _.compact(_.map(review.data.cards || [], function (json) { return review.cards_by_folder[json.folder_id]; }));
+        ordered = ordered.concat(_.difference(review.cards, ordered));
         var order = _.pluck(ordered, 'index').join(',');
         if (order == review.card_order) return;
         review.card_order = order;
@@ -4736,14 +3216,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The folders no card is shown for, listed once at the end.
     fill_unchanged: function (show) {
         var review = this.review;
-        var shown = {};
-        _.each(review.cards, function (card) { if (card.visible) shown[card.id] = true; });
-        var folders = show ? _.filter(review.plan.folders, function (folder) {
-            return !folder.is_new && folder.exists && !shown[folder.id] && (folder.id != '[]' || folder.before);
-        }) : [];
-        var collator = review.collator;
-        folders.sort(function (a, b) { return NEWSBLUR.ReaderOrganizerAI.Rules.compare_places(collator, a.place, b.place); });
-        var signature = JSON.stringify(_.map(folders, function (folder) { return [folder.id, folder.name_after, folder.after]; }));
+        var folders = show ? _.compact(_.map(review.data.unchanged || [], _.bind(this.review_folder, this))) : [];
+        var signature = JSON.stringify(_.map(folders, function (folder) { return [folder.id, folder.name, folder.after]; }));
         if (signature == review.unchanged_signature) return;
         review.unchanged_signature = signature;
         this.$review_unchanged.empty().toggleClass('NB-hidden', !folders.length);
@@ -4767,8 +3241,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
     },
 
-    // The filters' counts and the chosen one. They don't apply to the Final preview, so there they
-    // stay where they are, dimmed and disabled, and the column below them doesn't move.
+    // The filters' counts, from the review's tally, and the chosen one. They don't apply to the Final
+    // preview, so there they stay where they are, dimmed and disabled, and the column below them
+    // doesn't move.
     fill_review_filters: function (tally) {
         var counts = { all: '', open: tally.open, no: tally.rejected, both: tally.two_folders, suggested: tally.suggested };
         var filter = this.review_filter;
@@ -4777,116 +3252,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         $('.NB-organizer-ai-filter', this.$review_filters).each(function () {
             var value = $(this).attr('data-value');
             $(this).attr('aria-pressed', value == filter ? 'true' : 'false').prop('disabled', inert);
-            $('.NB-organizer-ai-filter-count', this).text(counts[value] === '' ? '' : Inflector.commas(counts[value]));
+            $('.NB-organizer-ai-filter-count', this).text(counts[value] === '' ? '' : Inflector.commas(counts[value] || 0));
         });
     },
 
-    // What the decisions add up to, counting only what will happen: approved, rejected, and still
-    // to decide, which is copies on offer. A dead site always starts with its suggestion and a
-    // suggested site approved, so neither is ever to decide.
-    review_tally: function () {
-        var plan = this.review.plan;
-        var tally = { approved: 0, rejected: 0, open: 0, two_folders: 0, moved: 0, copied: 0, folders: 0, muted: 0, unsubscribed: 0, added: 0, suggested: 0, icons: 0 };
-        _.each(this.review.moves, function (move) {
-            var state = plan.moves[move.id];
-            if (!state.offered) return;
-            if (state.outcome == 'move' && state.happens) {
-                tally.approved += 1;
-                tally.moved += 1;
-            } else if (state.outcome == 'both') {
-                tally.two_folders += 1;
-                if (state.happens) {
-                    tally.approved += 1;
-                    tally.copied += 1;
-                }
-            } else if (state.outcome == 'ask') {
-                tally.open += 1;
-                tally.two_folders += 1;
-            } else if (state.outcome == 'stay') {
-                tally.rejected += 1;
-            }
-        });
-        _.each(this.review.ops, function (op) {
-            var state = plan.ops[op.id];
-            if (!state.offered) return;
-            if (!state.approved) {
-                tally.rejected += 1;
-            } else if (state.happens) {
-                tally.approved += 1;
-                tally.folders += 1;
-            }
-        });
-        _.each(this.review.dead, function (dead) {
-            var state = plan.dead[dead.id];
-            if (!state.offered) return;
-            if (state.action == 'keep') {
-                tally.rejected += 1;
-            } else if (state.action == 'mute') {
-                tally.approved += 1;
-                tally.muted += 1;
-            } else if (state.action == 'unsubscribe') {
-                tally.approved += 1;
-                tally.unsubscribed += 1;
-            }
-        });
-        // A suggested site counts as approved once it will be added, and as rejected when turned
-        // down; one that can't be added is neither. `suggested` is every one on offer, which the
-        // Suggested filter shows.
-        _.each(this.review.adds, function (add) {
-            var state = plan.adds[add.id];
-            // Past the Suggested sites level, a suggestion isn't in the review at all (review_data).
-            if (!state || !state.offered) return;
-            tally.suggested += 1;
-            if (state.approved === false) {
-                tally.rejected += 1;
-            } else if (state.happens) {
-                tally.approved += 1;
-                tally.added += 1;
-            }
-        });
-        // A new icon counts as approved once applying gives it, and as rejected when turned down
-        // while its folder is there to take it (review_icon_state).
-        _.each(this.review.icons, _.bind(function (icon) {
-            var state = this.review_icon_state(icon.folder_id);
-            if (state == 'new') {
-                tally.approved += 1;
-                tally.icons += 1;
-            } else if (state == 'skipped') {
-                tally.rejected += 1;
-            }
-        }, this));
-        return tally;
-    },
-
+    // The tally counts only what will happen: approved, rejected, and still to decide, which is
+    // copies on offer.
     fill_review_tally: function (tally) {
         var numbers = { approved: tally.approved, rejected: tally.rejected, open: tally.open };
         _.each(numbers, _.bind(function (number, kind) {
-            $('.NB-organizer-ai-tally-' + kind + ' .NB-organizer-ai-tally-number', this.$review_tally).text(Inflector.commas(number));
+            $('.NB-organizer-ai-tally-' + kind + ' .NB-organizer-ai-tally-number', this.$review_tally).text(Inflector.commas(number || 0));
         }, this));
     },
 
-    // The folders as they will be, alphabetical, with what arrives and leaves each one. A folder
-    // that goes is struck through where it was.
+    // The folders as they will be, alphabetical, with what arrives and leaves each one, from the
+    // review's outline. A folder that goes is struck through where it was.
     fill_review_outline: function () {
         var review = this.review;
-        var collator = review.collator;
-        var folders = _.filter(review.plan.folders, function (folder) {
-            return folder.exists || folder.fate == 'merged' || folder.fate == 'removed';
-        });
-        folders.sort(function (a, b) { return NEWSBLUR.ReaderOrganizerAI.Rules.compare_places(collator, a.place, b.place); });
-        // A suggested site added to a folder arrives in it like a moved one.
-        var items = _.map(folders, _.bind(function (folder) {
-            var arrivals = folder.arrivals + folder.added.length;
-            return {
-                id: folder.id,
-                name: this.review_folder_name(folder),
-                depth: Math.max(0, folder.place.length - 1),
-                arrivals: arrivals,
-                departures: folder.before + arrivals - folder.after,
-                after: folder.after,
-                gone: !folder.exists,
-                locked: !!folder.lock
-            };
+        var items = _.map(review.data.outline || [], _.bind(function (row) {
+            return _.extend({ name: this.review_folder_name(this.review_folder(row.folder_id)) }, row);
         }, this));
         var signature = JSON.stringify(items);
         if (signature == review.outline_signature) return;
@@ -4906,7 +3290,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 type: 'button',
                 className: 'NB-organizer-ai-outline-folder',
                 'data-review': 'goto',
-                'data-id': item.id,
+                'data-id': item.folder_id,
                 title: item.name
             }, [
                 $.make('span', { className: 'NB-organizer-ai-outline-name' }, [
@@ -4918,7 +3302,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ]))
             ]);
             $button.css({ 'padding-inline-start': (4 + item.depth * 12) + 'px' });
-            review.outline_rows[item.id] = $button[0];
+            review.outline_rows[item.folder_id] = $button[0];
             return $.make('li', { className: 'NB-organizer-ai-outline-item' + (item.gone ? ' NB-organizer-ai-outline-gone' : '') }, [$button]);
         }));
         // The rebuilt rows mark the folder the list is showing again (spy_review).
@@ -4946,14 +3330,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     fill_review_apply: function (tally) {
-        var signature = JSON.stringify([tally.approved, tally.open, this.limits && this.limits.can_apply]);
+        var approved = tally.approved || 0;
+        var open = tally.open || 0;
+        var signature = JSON.stringify([approved, open, this.limits && this.limits.can_apply]);
         if (signature == this.review.apply_signature) return;
         this.review.apply_signature = signature;
         // A note only while something is still to decide; with nothing left there is none, and no gap.
-        var $note = tally.open ? $.make('p', { className: 'NB-organizer-ai-note' }).text(interpolate(ngettext(
+        var $note = open ? $.make('p', { className: 'NB-organizer-ai-note' }).text(interpolate(ngettext(
             '%(count)s still to decide. Anything left undecided stays as it is.',
-            '%(count)s still to decide. Anything left undecided stays as it is.', tally.open),
-            { count: Inflector.commas(tally.open) }, true)) : null;
+            '%(count)s still to decide. Anything left undecided stays as it is.', open),
+            { count: Inflector.commas(open) }, true)) : null;
         this.$review_apply.empty();
         if (this.limits && !this.limits.can_apply) {
             this.$review_apply.append(
@@ -4967,11 +3353,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$review_apply.append(
             $.make('button', {
                 type: 'button',
-                className: 'NB-modal-submit-button NB-modal-submit-green NB-organizer-ai-apply-button' + (tally.approved ? '' : ' NB-disabled'),
+                className: 'NB-modal-submit-button NB-modal-submit-green NB-organizer-ai-apply-button' + (approved ? '' : ' NB-disabled'),
                 'data-review': 'apply',
-                disabled: tally.approved ? null : 'disabled'
-            }, interpolate(ngettext('Apply %(count)s change', 'Apply %(count)s changes', tally.approved),
-                { count: Inflector.commas(tally.approved) }, true)),
+                disabled: approved ? null : 'disabled'
+            }, interpolate(ngettext('Apply %(count)s change', 'Apply %(count)s changes', approved),
+                { count: Inflector.commas(approved) }, true)),
             $note
         );
     },
@@ -4986,28 +3372,33 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Review: decisions =
     // =====================
 
+    // A click on the review. Each choice flips its control at once (flip_control) and goes to the
+    // server as an intent (queue_intent); the answer redraws the review.
     handle_review_action: function ($target) {
         var action = $target.attr('data-review');
         var id = $target.attr('data-id');
         var value = $target.attr('data-value');
         var anchor = $target[0];
+        var pressed = $target.attr('aria-pressed') == 'true';
+        // A segment already pressed changes nothing.
+        var segment_pressed = _.contains(['route', 'dead', 'dead_group', 'suggest_level'], action) && pressed;
 
         if (action == 'move') {
-            this.decide_move_toggle(id, anchor);
+            this.decide($target, { 'do': 'toggle_move', id: id });
         } else if (action == 'route') {
-            this.decide_route(id, value, anchor);
+            if (!segment_pressed) this.decide($target, { 'do': 'route', id: id, value: value });
         } else if (action == 'op') {
-            this.decide_op(id, value == 'true', anchor);
+            this.decide($target, { 'do': 'toggle_op', id: id });
         } else if (action == 'dead') {
-            this.decide_dead(id, value, anchor);
+            if (!segment_pressed) this.decide($target, { 'do': 'dead', id: id, value: value });
         } else if (action == 'dead_group') {
-            this.decide_dead_group(id, value, anchor);
+            if (!segment_pressed) this.decide($target, { 'do': 'dead_group', group: id, value: value });
         } else if (action == 'add') {
-            this.decide_add(id, value == 'true', anchor);
+            this.decide($target, { 'do': 'toggle_add', id: id });
         } else if (action == 'icon') {
-            this.decide_icon(id, value == 'true', anchor);
+            this.decide($target, { 'do': 'toggle_icon', id: id });
         } else if (action == 'suggest_level') {
-            this.decide_suggest_level(value, anchor);
+            if (!segment_pressed) this.decide($target, { 'do': 'level', value: value });
         } else if (action == 'bulk') {
             this.decide_bulk(parseInt(id, 10), value, anchor);
         } else if (action == 'jump') {
@@ -5019,7 +3410,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (action == 'preview_folder') {
             this.toggle_preview_folder(id, anchor);
         } else if (action == 'preview_reject') {
-            this.decide_preview_change(value, id, $target.attr('aria-pressed') == 'true', anchor);
+            // The site's row may move to another folder, so the focus follows it to its new ✗
+            // (restore_preview_focus).
+            this.review.refocus = { kind: value, ids: id.split(',') };
+            this.decide($target, { 'do': 'preview_change', kind: value, id: id });
         } else if (action == 'view') {
             this.set_review_view(value);
         } else if (action == 'filter') {
@@ -5029,355 +3423,145 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (action == 'revise') {
             this.revise();
         } else if (action == 'apply') {
-            this.after_saves(_.bind(function () { this.apply_changes(this.review.plan); }, this));
+            this.after_saves(_.bind(this.apply_changes, this));
         }
     },
 
-    // What the Apply button does, once every decision has been saved, given the plan on screen: ask
-    // first, on the confirm screen.
-    apply_changes: function (plan) {
+    decide: function ($target, intent) {
+        this.flip_control($target);
+        this.queue_intent(intent, $target[0]);
+    },
+
+    // What a click shows before the server answers: the control it was on, pressed or not, and for a
+    // segment the others in its group let go. Everything else follows the answer.
+    flip_control: function ($target) {
+        var action = $target.attr('data-review');
+        this.review.flipped = true;
+        if (_.contains(['route', 'dead', 'dead_group', 'suggest_level'], action)) {
+            var $group = $target.closest('[role="group"], .NB-organizer-ai-choices');
+            $group.find('[data-review="' + action + '"]').each(function () {
+                var pressed = this === $target[0];
+                $(this).attr('aria-pressed', pressed ? 'true' : 'false');
+                if (action == 'dead_group' || action == 'suggest_level') $(this).toggleClass('NB-active', pressed);
+            });
+            return;
+        }
+        var pressed = $target.attr('aria-pressed') != 'true';
+        $target.attr('aria-pressed', pressed ? 'true' : 'false');
+        if (action == 'move' || action == 'add') $target.closest('.NB-organizer-ai-row').toggleClass('NB-organizer-ai-row-declined', pressed);
+        if (action == 'op') $target.closest('.NB-organizer-ai-op').toggleClass('NB-organizer-ai-op-rejected', pressed);
+    },
+
+    // What applying does, once every choice has been saved and drawn: ask first, on the confirm screen.
+    apply_changes: function () {
         if (this.screen != 'review' || this.applying) return;
         this.review_scroll = this.$review_list ? this.$review_list.scrollTop() : 0;
-        this.confirm_plan = plan;
         this.confirming = true;
         this.clear_notice();
         this.render();
     },
 
-    // Whether a move is turned down: its site stays where it is, because the reader turned it down,
-    // its new folder was turned down, or it was left "to decide" with a copy on offer, which an
-    // earlier version of this screen made and which applying leaves where it is. A copy made with
-    // All moves' Both is not turned down: the site arrives.
-    move_turned_down: function (move) {
-        var outcome = this.review.plan.moves[move.id].outcome;
-        return outcome == 'stay' || outcome == 'ask';
-    },
-
-    // How a turned-down move comes back: as a copy when it was a copy that was turned down, or when
-    // its source is locked with "keep", from which nothing leaves, so a copy is all it can give
-    // (move_outcome in apps/reorganize/plan.py makes anything else "ask", which changes nothing);
-    // otherwise as the move proposed. A stored proposal keeps the "keep" locks it was made with,
-    // though the dialog no longer offers them.
-    move_back_route: function (move) {
-        var decision = this.decisions.moves[move.id] || {};
-        var keep_locked = (this.review_folder(move.source_id) || {}).lock == 'keep';
-        return keep_locked || (decision.arrive === false && decision.leave === false) ? 'both' : 'move';
-    },
-
-    // A move row's ✗, on either side, and a Final preview site's for a move: it turns the move down,
-    // so the site stays where it is ({arrive: false}), or, pressed, brings it back (move_back_route),
-    // with its new folder if that was turned down too (decide_route, reopen_folder).
-    decide_move_toggle: function (move_id, anchor) {
-        var move = this.review.moves_by_id[move_id];
-        if (!move) return;
-        this.decide_route(move_id, this.move_turned_down(move) ? this.move_back_route(move) : 'stay', anchor);
-    },
-
-    decide_route: function (move_id, route, anchor) {
-        var move = this.review.moves_by_id[move_id];
-        if (!move) return;
-        var changes = { moves: {} };
-        if (route == 'move') {
-            changes.moves[move_id] = { arrive: null, leave: null };
-        } else if (route == 'both') {
-            changes.moves[move_id] = { arrive: true, leave: false };
-        } else {
-            changes.moves[move_id] = { arrive: false };
-        }
-        if (route != 'stay') {
-            this.release_refused_choice(move, changes.moves[move_id]);
-            this.reopen_folder(move, changes);
-        }
-        this.change_decisions(changes, anchor);
-    },
-
-    // A move brought back whose reader-chosen folder can no longer take it (a new folder since
-    // turned down, one now merged or removed away, or now locked: Rules.folder_choices) comes back to
-    // the proposal's folder instead, so bringing it back always does something.
-    release_refused_choice: function (move, sides) {
-        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
-        var chosen = Rules.chosen_folder(move.entry, this.decisions.moves[move.id]);
-        if (chosen !== null && !Rules.folder_choices(this.review.data, this.decisions, this.locks)(move.entry, chosen)) {
-            sides.to = null;
-        }
-        return sides;
-    },
-
-    // Accepting a site into a new folder that was rejected brings the folder back with just that
-    // site: the folder's create, and the creates of new folders around it, are approved again, and
-    // the other sites offered to those folders that had no answer are turned down. The folder is the
-    // one the site goes to with `changes`: the reader's choice when they keep one, else the proposal's.
-    reopen_folder: function (move, changes) {
-        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
-        var review = this.review;
-        var folders = review.data.folders || {};
-        var reopened = {};
-        var seen = {};
-        var chosen = Rules.chosen_folder(move.entry, _.extend({}, this.decisions.moves[move.id], changes.moves[move.id]));
-        for (var key = chosen === null ? move.entry.to : chosen; Rules.is_new_key(key) && !seen[key]; key = (folders[key] || {}).parent) {
-            seen[key] = true;
-            var create = _.find(review.ops, function (op) { return op.entry.type == 'create' && op.entry.folder == key; });
-            if (create && this.decisions.ops[create.id] === false) {
-                changes.ops = changes.ops || {};
-                changes.ops[create.id] = null;
-                reopened[key] = true;
-            }
-        }
-        if (!_.size(reopened)) return;
-        // A site the reader sent to a folder of their own choosing isn't one of those offered here.
-        _.each(review.moves, _.bind(function (other) {
-            var decision = this.decisions.moves[other.id] || {};
-            if (other === move || !reopened[other.entry.to] || _.has(decision, 'arrive') || changes.moves[other.id] ||
-                Rules.chosen_folder(other.entry, decision) !== null) return;
-            changes.moves[other.id] = { arrive: false };
-        }, this));
-    },
-
-    // Rejecting a merge keeps its sites where they are, and approving it again lets them go, since
-    // a folder only merges once it is empty.
-    decide_op: function (op_id, approve, anchor) {
-        var op = _.find(this.review.ops, function (candidate) { return candidate.id == op_id; });
-        if (!op) return;
-        var rejected = this.decisions.ops[op_id] === false;
-        var reject = !approve && !rejected;
-        var changes = { ops: {}, moves: {} };
-        changes.ops[op_id] = reject ? false : null;
-        if (op.entry.type == 'merge') {
-            _.each(this.review.moves, _.bind(function (move) {
-                if (move.entry.from != op.entry.folder || move.entry.to != op.entry.into) return;
-                var decision = this.decisions.moves[move.id] || {};
-                // A site the reader sent to another folder no longer goes with the merge.
-                var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move.entry, decision);
-                if (chosen !== null && chosen != op.entry.into) return;
-                if (reject && !_.has(decision, 'arrive')) {
-                    changes.moves[move.id] = { arrive: false };
-                } else if (!reject && (decision.arrive === false || decision.leave === false)) {
-                    changes.moves[move.id] = { arrive: null, leave: null };
-                }
-            }, this));
-        }
-        this.change_decisions(changes, anchor);
-    },
-
-    // Pressing a dead site's suggested choice, or the choice it already has, clears its decision, so
-    // it goes back to the suggestion.
-    decide_dead: function (dead_id, action, anchor) {
-        var dead = _.find(this.review.dead, function (candidate) { return candidate.id == dead_id; });
-        if (!dead) return;
-        var changes = { dead: {} };
-        var back_to_suggestion = action == dead.entry.suggest || this.decisions.dead[dead_id] == action;
-        changes.dead[dead_id] = back_to_suggestion ? null : action;
-        this.note_hand_kept(dead, changes.dead[dead_id]);
-        this.change_decisions(changes, anchor);
-    },
-
-    // A Final preview dead site's ✗: a muted site is kept by hand; a site kept by hand goes back to
-    // what the rest of its group is set to, or to its suggestion when they differ (dead_restore_action).
-    decide_dead_toggle: function (dead_id, anchor) {
-        var dead = _.find(this.review.dead, function (candidate) { return candidate.id == dead_id; });
-        if (!dead) return;
-        var action = this.review.plan.dead[dead.id].action == 'keep' ? this.dead_restore_action(dead) : 'keep';
-        var changes = { dead: {} };
-        changes.dead[dead_id] = action == dead.entry.suggest ? null : action;
-        this.note_hand_kept(dead, changes.dead[dead_id]);
-        this.change_decisions(changes, anchor);
-    },
-
-    // What a dead site kept by hand goes back to: the choice every other site of its group has, when
-    // they agree on one that isn't Keep, or else its own suggestion.
-    dead_restore_action: function (dead) {
-        var plan = this.review.plan;
-        var others = _.uniq(_.compact(_.map(this.review.dead, function (other) {
-            var state = plan.dead[other.id];
-            return other !== dead && other.group == dead.group && state.offered ? state.action : null;
-        })));
-        return others.length == 1 && others[0] != 'keep' ? others[0] : dead.entry.suggest;
-    },
-
-    // Whether a dead site set to keep was kept on its own rather than with its group's Keep, so the
-    // Final preview shows it with its ✗ pressed: kept with a control of its own while the review is
-    // open, or kept while another site of its group isn't. Stored decisions can't tell a group set
-    // to Keep site by site from one set with the switch, so a group all set to keep reads as the
-    // switch's, unless this review saw a site of it kept on its own.
-    dead_kept_by_hand: function (dead) {
-        var plan = this.review.plan;
-        if (plan.dead[dead.id].action != 'keep') return false;
-        if (this.review.hand_kept[dead.id]) return true;
-        return _.any(this.review.dead, function (other) {
-            var state = plan.dead[other.id];
-            return other.group == dead.group && state.offered && state.action != 'keep';
-        });
-    },
-
-    // Records a dead site's own decision for dead_kept_by_hand: `value` is what was saved for it,
-    // null for its suggestion, which is never Keep.
-    note_hand_kept: function (dead, value) {
-        if (value == 'keep') {
-            this.review.hand_kept[dead.id] = true;
-        } else {
-            delete this.review.hand_kept[dead.id];
-        }
-    },
-
-    // A Dead sites segment sets every site of its group the review offers to `action`, in one save.
-    // A site whose suggestion that is goes back to its suggestion, and a site that already has it is
-    // left alone, so pressing the pressed segment sends nothing. Its sites are then the switch's, not
-    // kept one by one.
-    decide_dead_group: function (group, action, anchor) {
-        var plan = this.review.plan;
-        var review = this.review;
-        var changes = { dead: {} };
-        _.each(review.dead, function (dead) {
-            var state = plan.dead[dead.id];
-            if (dead.group != group || !state.offered) return;
-            delete review.hand_kept[dead.id];
-            if (state.action == action) return;
-            changes.dead[dead.id] = action == dead.entry.suggest ? null : action;
-        });
-        if (!_.size(changes.dead)) {
-            this.refresh_review({ anchor: anchor });
-            return;
-        }
-        this.change_decisions(changes, anchor);
-    },
-
-    // A suggested site's ✓ approves it, which is where every suggestion starts, and its ✗ turns it
-    // down; pressing the ✗ of one already turned down approves it again.
-    decide_add: function (add_id, approve, anchor) {
-        if (!this.review.adds_by_id[add_id]) return;
-        var changes = { adds: {} };
-        changes.adds[add_id] = approve || this.decisions.adds[add_id] === false ? null : false;
-        this.change_decisions(changes, anchor);
-    },
-
-    // A new icon's ✗ toggles it, as a suggested site's does (decide_add). Turned down, its folder
-    // keeps no icon.
-    decide_icon: function (icon_id, approve, anchor) {
-        if (!this.review.icons_by_id[icon_id]) return;
-        var changes = { icons: {} };
-        changes.icons[icon_id] = approve || this.decisions.icons[icon_id] === false ? null : false;
-        this.change_decisions(changes, anchor);
-    },
-
-    // Whether the reader can choose for a suggested site: it is on offer, and it isn't one that can't
-    // be added anyway (fill_add_row), unless they have already turned it down.
-    add_decidable: function (state) {
-        return state.offered && (state.approved === false || (state.approved === true && !state.reason));
-    },
-
-    // A bulk choice covers the rows of that section the filter shows (bulk_rows), in one save.
+    // A bulk choice covers the rows of that section the filter shows, which the server works out
+    // from the filter. Nothing flips first: the answer shows every row it changed.
     decide_bulk: function (card_index, choice, anchor) {
         var card = this.review.cards[card_index];
         if (!card) return;
-        if (choice == 'add_all' || choice == 'skip_all') {
-            var add_changes = { adds: {} };
-            _.each(this.bulk_rows(card.suggested), function (row) {
-                add_changes.adds[row.add.id] = choice == 'skip_all' ? false : null;
-            });
-            this.change_decisions(add_changes, anchor);
-            return;
-        }
-        var section = choice == 'accept' || choice == 'reject' ? card.arriving : card.leaving;
-        var rows = this.bulk_rows(section);
-        var changes = { moves: {} };
-        // Each row as its own ✗ would have it (decide_move_toggle): "Reject all" and "Keep all here"
-        // turn down every move not yet turned down, "Accept all" and "Move these sites" bring back
-        // every one that is, and "Decline all copies" turns down the copies on offer.
-        var bring_back = choice == 'accept' || choice == 'let_go';
-        if (!bring_back && !_.contains(['reject', 'keep', 'decline'], choice)) return;
-        _.each(rows, _.bind(function (row) {
-            var move = row.move;
-            if (choice != 'decline' && this.move_turned_down(move) != bring_back) return;
-            if (!bring_back) {
-                changes.moves[move.id] = { arrive: false };
-                return;
-            }
-            changes.moves[move.id] = this.release_refused_choice(move,
-                this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null });
-            this.reopen_folder(move, changes);
-        }, this));
-        if (!_.size(changes.moves)) return;
-        this.change_decisions(changes, anchor);
+        this.queue_intent({ 'do': 'bulk', folder_id: card.id, choice: choice, filter: this.review_filter }, anchor);
     },
 
-    // The screen changes first and the save follows, so a click is never kept waiting.
-    change_decisions: function (changes, anchor) {
-        this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.decisions, changes, this.review.all_data);
-        this.pending_changes = NEWSBLUR.ReaderOrganizerAI.Rules.combine_changes(this.pending_changes, changes);
-        this.refresh_review({ anchor: anchor });
+    // Queues what the reader did, an intent of apps/reorganize/intents.py, and sends it. `anchor`, the
+    // element clicked, stays where it is on screen when the answer redraws the review.
+    queue_intent: function (intent, anchor) {
+        this.pending_actions.push(intent);
+        if (anchor) this.review.anchor_element = anchor;
         this.dismiss_revise_failure();
         this.send_decisions();
     },
 
-    // The Suggested sites switch: the level the review shows, saved with the decisions. Sites past
-    // it leave every view and count, and their own decisions are kept for when they come back.
-    decide_suggest_level: function (level, anchor) {
-        if (!_.contains(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, level) || level == this.suggest_level) return;
-        this.set_suggest_level(level);
-        this.pending_suggest_level = level;
-        this.refresh_review({ anchor: anchor });
-        this.dismiss_revise_failure();
-        this.send_decisions();
-    },
-
-    set_suggest_level: function (level) {
-        this.suggest_level = level;
-        if (this.review) this.review.data = this.review_data(this.proposal, level);
-    },
-
-    // One save at a time, sending everything changed since the last one, with the Suggested sites
-    // level when that changed. When the last answer lands, the decisions the server holds are the
-    // screen's.
+    // One save at a time, sending every intent queued since the last one, in order. The answer to the
+    // last one in flight is drawn (take_review); a failure shows the review the server holds, or loads
+    // the status when the refusal has none.
     send_decisions: function () {
-        if (this.saving_decisions || (!this.pending_changes && !this.pending_suggest_level)) return;
-        var proposal_id = this.decisions_for;
-        var changes = this.pending_changes || {};
-        var level = this.pending_suggest_level;
-        this.pending_changes = null;
-        this.pending_suggest_level = null;
+        if (this.saving_decisions || !this.pending_actions.length) return;
+        var proposal_id = this.review_for;
+        var actions = this.pending_actions;
+        this.pending_actions = [];
         this.saving_decisions = true;
-        this.model.reorganize_save_decisions(proposal_id, changes, _.bind(function (data) {
+        this.review_requests += 1;
+        this.model.reorganize_save_decisions(proposal_id, actions, _.bind(function (data) {
             this.saving_decisions = false;
-            if (this.closed || proposal_id != this.decisions_for) return;
+            this.review_requests -= 1;
+            if (this.closed || proposal_id != this.review_for) return;
             if (this.review_error) {
                 this.review_error = null;
                 this.update_review_error();
             }
-            if (this.pending_changes || this.pending_suggest_level) {
-                this.send_decisions();
-                return;
-            }
-            var saved = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(data.decisions, {}, this.review ? this.review.all_data : {});
-            if (!_.isEqual(saved, this.decisions)) {
-                this.decisions = saved;
-                this.refresh_review();
-            }
-            this.run_save_waiters();
+            if (this.proposal && this.proposal.id == proposal_id && data.decisions) this.proposal.decisions = data.decisions;
+            this.take_review(proposal_id, data.review);
+            this.send_decisions();
+            this.check_save_waiters();
         }, this), _.bind(function (data) {
             this.saving_decisions = false;
-            this.pending_changes = null;
-            this.pending_suggest_level = null;
+            this.review_requests -= 1;
+            this.pending_actions = [];
             this.cancel_save_waiters();
-            if (this.closed || proposal_id != this.decisions_for) return;
+            if (this.closed || proposal_id != this.review_for) return;
             var reason = data && data.reason;
             this.review_error = _.contains(['replaced', 'already_applied', 'not_ready', 'not_found'], reason)
                 ? reason
                 : 'decisions_failed';
             this.update_review_error();
-            this.load_status();
-        }, this), level);
+            if (data && data.review) {
+                this.take_review(proposal_id, data.review);
+            } else {
+                this.load_status();
+            }
+        }, this), this.wants_preview());
     },
 
-    // Runs `callback` once every decision has been saved, or `cancelled` if a save fails first.
+    // A review the server sent for proposal `proposal_id`, in the answer to a save. It is the
+    // proposal's review from now on, and the screen draws it once no other save is queued or on its
+    // way, since each of those answers with a newer one.
+    take_review: function (proposal_id, review) {
+        if (!review || !this.proposal || this.proposal.id != proposal_id) return;
+        this.proposal.review = review;
+        if (!this.review || this.review.proposal_id != proposal_id || this.review_busy()) return;
+        this.review.data = review;
+        this.render_review();
+    },
+
+    // Whether intents are queued, or a save that answers with a review is on its way.
+    review_busy: function () {
+        return this.pending_actions.length > 0 || this.review_requests > 0;
+    },
+
+    // After a review answer is drawn, the keyboard goes back to a Final preview ✗ that was pressed, on
+    // the site's row wherever it is now, when its old row went and took the focus with it.
+    restore_preview_focus: function () {
+        var refocus = this.review.refocus;
+        if (!refocus || this.review_busy()) return;
+        this.review.refocus = null;
+        var focused = document.activeElement;
+        if (focused && focused !== document.body && $.contains(document.documentElement, focused)) return;
+        var $reject = this.$review_preview.find('.NB-organizer-ai-preview-reject').filter(function () {
+            return !$(this).hasClass('NB-hidden') && _.contains(refocus.ids, $(this).attr('data-id')) &&
+                (refocus.kind == 'moves' || $(this).attr('data-value') == refocus.kind);
+        }).first();
+        if ($reject.length) $reject.focus();
+    },
+
+    // Runs `callback` once every choice has been saved and its answer drawn, or `cancelled` if a save
+    // fails first.
     after_saves: function (callback, cancelled) {
-        if (!this.saving_decisions && !this.pending_changes && !this.pending_suggest_level) {
+        if (!this.review_busy()) {
             callback();
             return;
         }
         this.save_waiters.push({ callback: callback, cancelled: cancelled });
     },
 
-    run_save_waiters: function () {
+    check_save_waiters: function () {
+        if (this.review_busy()) return;
         var waiters = this.save_waiters;
         this.save_waiters = [];
         _.each(waiters, function (waiter) { waiter.callback(); });
@@ -5390,16 +3574,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Locks apply as they are when the proposal is applied, so changing one here changes outcomes.
-    // The card's toggle is rebuilt and the card may move, so keyboard focus goes to the new toggle.
+    // The toggle flips at once and the review that comes back with the save (save_locks) redraws the
+    // rest. The card's toggle is rebuilt then, so keyboard focus goes to the new one (fill_card_tools).
     toggle_review_lock: function (card_index, anchor) {
         var card = this.review.cards[card_index];
         var path = card && this.review_folder_path(card.id);
         if (!path || !path.length) return;
+        var locked = $(anchor).attr('aria-pressed') != 'true';
+        var paths = this.lock_paths_with(path, locked);
+        this.set_own_lock(path, locked);
         var had_focus = anchor === document.activeElement;
-        this.locks = this.locks_with(path, !this.own_lock(path));
-        this.refresh_review({ anchor: anchor });
+        card.$tools.empty().append(this.make_lock_toggle(locked, { 'data-review': 'lock', 'data-id': card.index }));
+        card.tools_signature = null;
         if (had_focus) $('button.NB-organizer-ai-lock-toggle', card.$tools).focus();
-        this.save_locks();
+        this.review.anchor_element = card.$tools.find('button.NB-organizer-ai-lock-toggle')[0];
+        this.save_locks(paths);
     },
 
     // ======================
@@ -5411,7 +3600,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.review_view = view;
         if (this.review_filter == 'both' && view != 'preview') this.review_filter = 'all';
         this.review.spy_pin = null;
-        this.refresh_review();
+        this.render_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
     },
@@ -5420,7 +3609,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (filter == this.review_filter) return;
         this.review_filter = filter;
         this.review.spy_pin = null;
-        this.refresh_review();
+        this.render_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
     },
@@ -5430,65 +3619,27 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // ==========================
 
     // The folders a move's site can be sent to, as the reader will have them once the proposal is
-    // applied: the top level, every existing folder and new folder in the proposal's folder map that
-    // the engine would accept (Rules.folder_choices: not locked, not taken away by a merge or remove,
-    // not a new folder turned down), nested and named as they will be, plus the folder the site is
-    // in now, where choosing it keeps the site. Only keys of the folder map are offered, never ones
-    // made up from the reader's tree, so a proposal stored before the map held every folder offers
-    // fewer. Each is {key, folder, depth, name, path, is_new, proposed, here}.
+    // applied, from the review's chooser (folder_chooser_options in apps/reorganize/review.py): every
+    // folder some move can be sent to, nested and named as they will be, and the folder this move's
+    // site is in now, where choosing it keeps the site. Each is {key, folder, depth, name, path,
+    // is_new, proposed, here}.
     folder_chooser_options: function (move) {
-        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
-        var review = this.review;
-        var plan = review.plan;
-        var can_choose = Rules.folder_choices(review.data, this.decisions, this.locks);
-        var keys = [Rules.ROOT_KEY].concat(_.keys(review.data.folders || {}));
-        var seen = {};
-        var options = [];
-        _.each(keys, _.bind(function (key) {
-            var folder_id = plan.folder_ids[key];
-            var folder = folder_id ? this.review_folder(folder_id) : null;
-            if (!folder || seen[folder.id]) return;
-            var here = folder.id == move.source_id;
-            if (!here && !can_choose(move.entry, key)) return;
-            // A folder that won't be there after the apply isn't offered, except a new folder left out
-            // only for being empty, which the site would fill.
-            if (!here && !folder.exists && !(folder.is_new && this.new_folder_empty_only(key))) return;
-            seen[folder.id] = true;
-            options.push({
-                key: key,
+        var json = move.json;
+        return _.compact(_.map(this.review.data.chooser || [], _.bind(function (option) {
+            var here = option.folder_id == json.source_id;
+            var folder = this.review_folder(option.folder_id);
+            if ((!option.choosable && !here) || !folder) return null;
+            return {
+                key: option.key,
                 folder: folder,
-                depth: 0,
-                name: this.review_folder_name(folder),
+                depth: option.depth || 0,
+                name: option.name || this.review_folder_name(folder),
                 path: folder.place.length ? folder.place.join(' › ') : gettext('Top level'),
-                is_new: folder.is_new,
-                proposed: folder.id == move.destination_id,
+                is_new: option.is_new,
+                proposed: option.folder_id == json.proposed_id,
                 here: here
-            });
-        }, this));
-        options.sort(function (a, b) { return Rules.compare_places(review.collator, a.folder.place, b.folder.place); });
-        // A folder whose parent isn't offered (locked, or missing from an older proposal's map) goes
-        // under the nearest folder that is, named by the rest of its path, so no row seems to be
-        // inside a folder it isn't in. Tree order puts every folder after the ones around it.
-        var offered = {};
-        _.each(options, function (option) {
-            var place = option.folder.place;
-            var around = null;
-            for (var length = place.length - 1; length > 0 && !around; length--) {
-                around = offered[JSON.stringify(place.slice(0, length))] || null;
-            }
-            var start = around ? around.folder.place.length : 0;
-            option.depth = around ? around.depth + 1 : 0;
-            if (place.length - start > 1) option.name = place.slice(start).join(' › ');
-            offered[JSON.stringify(place)] = option;
-        });
-        return options;
-    },
-
-    // Whether a new folder is left out only because nothing would be in it (its create's reason).
-    new_folder_empty_only: function (key) {
-        var create = _.find(this.review.ops, function (op) { return op.entry.type == 'create' && op.entry.folder == key; });
-        var state = create && this.review.plan.ops[create.id];
-        return !!state && state.approved && state.reason == 'empty';
+            };
+        }, this)));
     },
 
     // A leaving row's folder: a list of the folders its site can go to (folder_chooser_options), the
@@ -5499,12 +3650,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // closes it.
     open_folder_chooser: function (move_id, button) {
         var move = this.review && this.review.moves_by_id[move_id];
-        if (!move) return;
+        if (!move || !move.json) return;
         var reopening = this.folder_chooser && this.folder_chooser.move_id == move_id;
         this.close_folder_chooser(false);
         if (reopening) return;
         var options = this.folder_chooser_options(move);
-        var current_id = this.move_turned_down(move) ? move.source_id : this.move_destination_id(move);
+        var current_id = move.json.turned_down ? move.json.source_id : move.json.destination_id;
         var chooser = this.folder_chooser = { move_id: move_id, button: button, options: options, active: 0, typed: '', typed_at: 0 };
         var proposed = pgettext('a mark in the list of folders a site can be sent to: the folder the AI proposed for it', 'Proposed');
         chooser.$options = _.map(options, _.bind(function (option, index) {
@@ -5688,26 +3839,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if ($.contains(document, button)) button.focus();
     },
 
-    // The reader's choice of folder for a move. The folder the site is in now keeps it there, the
-    // same as the move's ✗; the proposal's folder clears the choice; any other is saved as the
-    // decision's "to". A move that was turned down comes back, as a copy where it was one or its
-    // folder is locked to keep its sites (move_back_route).
+    // The reader's choice of folder for a move (the intent "choose_folder"). The leaving row shows the
+    // folder at once, or, for the folder the site is in now, which keeps it there, its ✗ pressed; the
+    // answer brings the rest, such as a move that comes back as a copy.
     choose_folder: function (move, option, anchor) {
-        var changes = { moves: {} };
-        if (option.here) {
-            changes.moves[move.id] = { arrive: false, to: null };
-        } else {
-            var sides = {};
-            if (this.move_turned_down(move)) {
-                sides = this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null };
-            }
-            // The server counts any "to" it keeps as the reader's own choice, so the proposal's folder
-            // is always sent as no choice at all (apps/reorganize/decisions.py).
-            sides.to = option.proposed || option.key == move.entry.to ? null : option.key;
-            changes.moves[move.id] = sides;
-            this.reopen_folder(move, changes);
+        var row = move.row_out;
+        this.review.flipped = true;
+        row.$no.attr('aria-pressed', option.here ? 'true' : 'false');
+        row.$el.toggleClass('NB-organizer-ai-row-declined', option.here);
+        if (!option.here) {
+            row.$jump_name.text(this.review_folder_name(option.folder));
+            row.$jump_icon.empty().append(this.make_folder_icon(option.folder, 'NB-organizer-ai-jump-icon'));
+            row.jump_icon_id = option.folder.id;
+            row.$jump.toggleClass('NB-organizer-ai-chooser-chosen', !option.proposed);
         }
-        this.change_decisions(changes, anchor);
+        this.queue_intent({ 'do': 'choose_folder', id: move.id, key: option.key }, anchor);
     },
 
     // Shows the same move in the other folder and flashes it.
@@ -5717,7 +3863,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.effective_review_view() != 'folders' || this.review_filter != 'all') {
             this.review_view = 'folders';
             this.review_filter = 'all';
-            this.refresh_review();
+            this.render_review();
         }
         var row = side == 'in' ? move.row_in : move.row_out;
         if (!row || !row.visible) return;
@@ -5746,7 +3892,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.effective_review_view() != 'folders' || this.review_filter != 'all') {
             this.review_view = 'folders';
             this.review_filter = 'all';
-            this.refresh_review();
+            this.render_review();
         }
         var card = this.review.cards_by_folder[folder_id];
         this.scroll_review_to(card && card.visible ? card.$el : this.$review_unchanged, 0);
@@ -5846,9 +3992,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (view == 'list') {
             var move = review.moves_by_id[$hit.closest('.NB-organizer-ai-route-row').attr('data-id')];
             // A removal of an extra copy only changes the folder it leaves.
-            if (move) return review.plan.moves[move.id].happens && !move.removes_copy ? this.move_destination_id(move) : move.source_id;
+            if (move && move.json) return move.json.happens && !move.json.removes_copy ? move.json.destination_id : move.json.source_id;
             var add = review.adds_by_id[$hit.closest('.NB-organizer-ai-add-row').attr('data-add')];
-            if (add) return add.destination_id;
+            if (add && add.json) return add.json.destination_id;
         } else {
             var card = review.cards[$hit.closest('.NB-organizer-ai-card').attr('data-card')];
             if (card) return card.id;
@@ -6019,10 +4165,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Confirm screen =
     // ==================
 
-    // Step 3 before anything changes: what applying the reviewed proposal does, counted as the
-    // review's tally counts it.
+    // Step 3 before anything changes: what applying the reviewed proposal does, from the review's
+    // tally, which counts each kind of change.
     make_confirm_screen: function () {
-        var tally = this.confirm_tally(this.confirm_plan || this.review.plan);
+        var review = this.proposal.review || {};
+        var tally = review.tally || {};
         var can_apply = !this.limits || this.limits.can_apply;
         var undo_days = NEWSBLUR.ReaderOrganizerAI.UNDO_DAYS;
         var lines = [
@@ -6038,7 +4185,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['add', tally.added, ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)],
             ['folder', tally.icons, ngettext('%(count)s folder gets a new icon', '%(count)s folders get a new icon', tally.icons)]
         ];
-        var room_text = this.suggest_room_sentence(this.suggest_room(), tally.added);
+        var room_text = this.suggest_room_sentence((review.suggest || {}).room, tally.added);
 
         this.$confirm_back = $.make('button', {
             type: 'button',
@@ -6076,25 +4223,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ]);
         this.fill_confirm_buttons();
         return $screen;
-    },
-
-    // The review's tally, with the folder changes that happen counted by kind.
-    confirm_tally: function (plan) {
-        var tally = this.review_tally();
-        var kinds = { create: 0, rename: 0, nest: 0, merge: 0, remove: 0 };
-        _.each(this.review.ops, function (op) {
-            var state = plan.ops[op.id];
-            if (state && state.offered && state.approved && state.happens && _.has(kinds, op.entry.type)) {
-                kinds[op.entry.type] += 1;
-            }
-        });
-        return _.extend(tally, {
-            created: kinds.create,
-            renamed: kinds.rename,
-            nested: kinds.nest,
-            merged: kinds.merge,
-            removed: kinds.remove
-        });
     },
 
     fill_confirm_buttons: function () {
@@ -6241,11 +4369,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Applied screen =
     // ==================
 
-    // What the apply did, from the proposal's `result` (apply_proposal in apps/reorganize/apply.py),
-    // and the way back. A proposal left "applying" stopped partway and has no result.
+    // What the apply did, as the summary's `applied` says (applied in apps/reorganize/review.py, from
+    // the result of apply_proposal in apps/reorganize/apply.py), and the way back. A proposal left
+    // "applying" stopped partway and has no result.
     make_applied_screen: function () {
         var proposal = this.proposal;
         var finished = proposal.status == 'applied';
+        var applied = proposal.applied || {};
         var date = proposal.applied_date && this.format_date(proposal.applied_date, true);
         var $text;
         if (finished) {
@@ -6260,7 +4390,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         this.$skipped_list = null;
         this.$applied_actions = $.make('div', { className: 'NB-organizer-ai-applied-actions' });
-        var skipped = this.split_skipped((proposal.result || {}).skipped);
         var $screen = $.make('div', { className: 'NB-organizer-ai-center NB-organizer-ai-applied' }, [
             $.make('h3', { className: 'NB-organizer-ai-center-title' }, finished
                 ? gettext('Folders updated')
@@ -6268,9 +4397,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $text,
             !finished && proposal.can_undo && $.make('p', { className: 'NB-organizer-ai-center-text' },
                 gettext('Undo puts your folders back as they were before it started.')),
-            finished && this.make_summary(this.result_lines(proposal.result || {}).concat(this.skipped_add_lines(skipped.adds)),
+            finished && this.make_summary(this.result_lines(applied.lines || {}).concat(this.skipped_add_lines(applied.skipped_adds || {})),
                 gettext('Nothing changed.')),
-            finished && this.make_skipped(skipped.others),
+            finished && this.make_skipped(applied.skipped),
             this.$applied_actions
         ]);
         this.fill_applied_actions();
@@ -6293,53 +4422,33 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ];
     },
 
-    // What the apply left out (`skipped` in apps/reorganize/plan.py), the suggested sites apart from
-    // every other kind of change, since those are counted by why. A suggested site skipped for a
-    // reason skipped_add_lines has no line for joins the other changes, where skip_reason explains
-    // it or falls back to its general sentence.
-    split_skipped: function (skipped) {
-        var adds = (this.proposal.proposal || {}).adds;
-        var add_ids = {};
-        _.each(_.isArray(adds) ? adds : [], function (entry) {
-            if (_.isObject(entry) && _.isString(entry.id)) add_ids[entry.id] = true;
-        });
-        var counted = NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS;
-        var parts = { adds: [], others: [] };
-        _.each(_.isArray(skipped) ? skipped : [], function (item) {
-            item = item || {};
-            parts[_.has(add_ids, item.id) && _.contains(counted, item.reason) ? 'adds' : 'others'].push(item);
-        });
-        return parts;
-    },
-
-    // The suggested sites an apply couldn't add, one summary line for each reason with how many, so a
-    // reader whose plan ran out of room reads that once instead of a line for every site. They follow
-    // the result's lines in the same list (make_applied_screen). split_skipped sends only the
-    // reasons in COUNTED_ADD_SKIPS here.
-    skipped_add_lines: function (skipped) {
-        var counts = _.countBy(skipped, 'reason');
-        _.each(NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS, function (reason) { counts[reason] = counts[reason] || 0; });
+    // The suggested sites an apply couldn't add, one summary line for each reason with how many
+    // (`counts`, the applied screen's `skipped_adds`), so a reader whose plan ran out of room reads
+    // that once instead of a line for every site. They follow the result's lines in the same list
+    // (make_applied_screen). A suggested site skipped for any other reason is listed with the other
+    // changes that couldn't be made.
+    skipped_add_lines: function (counts) {
+        var count = function (reason) { return _.isNumber(counts[reason]) ? counts[reason] : 0; };
         return [
-            ['skipped', counts.site_limit, ngettext(
+            ['skipped', count('site_limit'), ngettext(
                 "%(count)s suggested site wasn't added because your plan has no room for more sites.",
-                "%(count)s suggested sites weren't added because your plan has no room for more sites.", counts.site_limit)],
-            ['skipped', counts.already_subscribed, ngettext(
+                "%(count)s suggested sites weren't added because your plan has no room for more sites.", count('site_limit'))],
+            ['skipped', count('already_subscribed'), ngettext(
                 "%(count)s suggested site wasn't added because you already follow it.",
-                "%(count)s suggested sites weren't added because you already follow them.", counts.already_subscribed)],
-            ['skipped', counts.unavailable, ngettext(
+                "%(count)s suggested sites weren't added because you already follow them.", count('already_subscribed'))],
+            ['skipped', count('unavailable'), ngettext(
                 "%(count)s suggested site wasn't added because it can no longer be subscribed to.",
-                "%(count)s suggested sites weren't added because they can no longer be subscribed to.", counts.unavailable)],
-            ['skipped', counts.locked, ngettext(
+                "%(count)s suggested sites weren't added because they can no longer be subscribed to.", count('unavailable'))],
+            ['skipped', count('locked'), ngettext(
                 "%(count)s suggested site wasn't added because its folder is locked.",
-                "%(count)s suggested sites weren't added because their folders are locked.", counts.locked)],
-            ['skipped', counts.folder_changed, ngettext(
+                "%(count)s suggested sites weren't added because their folders are locked.", count('locked'))],
+            ['skipped', count('folder_changed'), ngettext(
                 "%(count)s suggested site wasn't added because its folder is gone.",
-                "%(count)s suggested sites weren't added because their folders are gone.", counts.folder_changed)]
+                "%(count)s suggested sites weren't added because their folders are gone.", count('folder_changed'))]
         ];
     },
 
-    // What the apply left out (`skipped` in apps/reorganize/plan.py), counted, with the list behind
-    // a toggle.
+    // What the apply left out, the applied screen's `skipped`, counted, with the list behind a toggle.
     make_skipped: function (skipped) {
         skipped = _.isArray(skipped) ? skipped : [];
         if (!skipped.length) return null;
@@ -6353,7 +4462,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             _.map(skipped, _.bind(function (item) {
                 item = item || {};
                 return $.make('li', { className: 'NB-organizer-ai-skipped-item' }, [
-                    this.write_text($.make('span', { className: 'NB-organizer-ai-skipped-what' }), this.skipped_title(item.id)),
+                    this.write_text($.make('span', { className: 'NB-organizer-ai-skipped-what' }), this.skipped_title(item)),
                     $.make('span', { className: 'NB-organizer-ai-skipped-why' }).text(this.skip_reason(item.reason))
                 ]);
             }, this)));
@@ -6382,69 +4491,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.organizer.resize();
     },
 
-    // A skipped item in words, found in the proposal by its id, as [message, names] or a message.
-    skipped_title: function (id) {
-        var proposal = this.proposal;
-        var data = proposal.proposal || {};
-        var find = function (section) {
-            return _.find(_.isArray(data[section]) ? data[section] : [], function (entry) {
-                return _.isObject(entry) && _.isString(id) && entry.id === id;
-            });
-        };
-        var folder = _.bind(function (key) { return this.proposal_folder_name(data, key); }, this);
-
-        var move = find('moves');
-        if (move) {
-            // The folder the apply tried: the reader's choice when they made one (Rules.chosen_folder).
-            var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move, ((proposal.decisions || {}).moves || {})[move.id]);
-            return [gettext('Move %(site)s to %(folder)s'),
-                { site: this.skipped_site_title(move.feed_id), folder: folder(chosen === null ? move.to : chosen) }];
+    // A skipped item in words, as [message, names] or a message, from what the server says it was
+    // (`what`) and the names it gives (`names`). A folder named null is the top level and one named
+    // "" a folder the proposal doesn't know; a site named null is one the reader no longer follows.
+    skipped_title: function (item) {
+        var names = item.names || {};
+        var folder = function (name) { return name === null ? gettext('Top level') : name || gettext('a folder'); };
+        var site = function (title) { return _.isString(title) ? title : gettext('a site you no longer follow'); };
+        if (item.what == 'move') return [gettext('Move %(site)s to %(folder)s'), { site: site(names.site), folder: folder(names.folder) }];
+        if (item.what == 'create') return [gettext('Add the folder %(folder)s'), { folder: folder(names.folder) }];
+        if (item.what == 'rename') {
+            return [gettext('Rename “%(old)s” to “%(new)s”'), { old: folder(names.old), 'new': _.isString(names['new']) ? names['new'] : '' }];
         }
-        var op = find('ops');
-        if (op && op.type == 'create') return [gettext('Add the folder %(folder)s'), { folder: folder(op.folder) }];
-        if (op && op.type == 'rename') {
-            return [gettext('Rename “%(old)s” to “%(new)s”'),
-                { old: folder(op.folder), 'new': _.isString(op.name) ? op.name : '' }];
-        }
-        if (op && op.type == 'nest') {
-            return [gettext('Put %(folder)s inside %(parent)s'), { folder: folder(op.folder), parent: folder(op.parent) }];
-        }
-        if (op && op.type == 'merge') {
-            return [gettext('Merge %(folder)s into %(into)s'), { folder: folder(op.folder), into: folder(op.into) }];
-        }
-        if (op && op.type == 'remove') return [gettext('Remove the folder %(folder)s'), { folder: folder(op.folder) }];
-        var dead = find('dead');
-        if (dead) {
-            var action = ((proposal.decisions || {}).dead || {})[dead.id] || dead.suggest;
-            var site = this.skipped_site_title(dead.feed_id);
-            if (action == 'unsubscribe') return [gettext('Unsubscribe from %(site)s'), { site: site }];
-            if (action == 'mute') return [gettext('Mute %(site)s'), { site: site }];
-        }
-        // A suggested site the reader doesn't follow is named from what the proposal says of it
-        // (suggested_feeds in apps/reorganize/views.py), when it still says anything.
-        var add = find('adds');
-        var described = add && (proposal.suggested_feeds || {})[add.feed_id];
-        if (_.isObject(described)) {
-            return [gettext('Add %(site)s to %(folder)s'),
-                { site: this.site_title(new Backbone.Model(described)), folder: folder(add.to) }];
-        }
+        if (item.what == 'nest') return [gettext('Put %(folder)s inside %(parent)s'), { folder: folder(names.folder), parent: folder(names.parent) }];
+        if (item.what == 'merge') return [gettext('Merge %(folder)s into %(into)s'), { folder: folder(names.folder), into: folder(names.into) }];
+        if (item.what == 'remove') return [gettext('Remove the folder %(folder)s'), { folder: folder(names.folder) }];
+        if (item.what == 'unsubscribe') return [gettext('Unsubscribe from %(site)s'), { site: site(names.site) }];
+        if (item.what == 'mute') return [gettext('Mute %(site)s'), { site: site(names.site) }];
+        if (item.what == 'add') return [gettext('Add %(site)s to %(folder)s'), { site: site(names.site), folder: folder(names.folder) }];
         return gettext('One of the proposed changes');
-    },
-
-    // A proposal's folder key in words: the top level, an existing folder by the name it had when
-    // the proposal was made, or a new folder by its proposed name.
-    proposal_folder_name: function (data, key) {
-        if (key == NEWSBLUR.ReaderOrganizerAI.Rules.ROOT_KEY) return gettext('Top level');
-        var folders = data.folders && _.isObject(data.folders) ? data.folders : {};
-        var entry = _.isString(key) && _.has(folders, key) ? folders[key] : null;
-        if (entry && _.isArray(entry.path) && entry.path.length) return String(_.last(entry.path));
-        if (entry && _.isString(entry.name)) return entry.name;
-        return gettext('a folder');
-    },
-
-    skipped_site_title: function (feed_id) {
-        var feed = this.model.get_feed(feed_id);
-        return feed ? this.site_title(feed) : gettext('a site you no longer follow');
     },
 
     // Why plan.py skipped an item, from its reason code.

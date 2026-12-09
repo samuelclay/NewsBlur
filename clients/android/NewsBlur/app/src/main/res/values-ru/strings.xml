@@ -406,6 +406,7 @@
     <string name="menu_shortcuts">Горячие клавиши…</string>
     <string name="main_menu_preferences">Настройки</string>
     <string name="main_menu_mute_sites">Отключить сайты</string>
+    <string name="main_menu_organize_sites">Упорядочить сайты</string>
     <string name="main_menu_widget_sites">Сайты для виджетов</string>
     <string name="main_menu_notifications">Уведомления</string>
     <string name="main_menu_interactions">Взаимодействия</string>
@@ -1735,4 +1736,749 @@
         <item quantity="one">%d новая статья</item>
         <item quantity="other">%d новых статей</item>
     </plurals>
+    <string name="organize_sites_title">Упорядочить сайты</string>
+    <string name="organize_tab_ai">Реорганизовать с помощью ИИ</string>
+    <string name="organize_tab_manual">Упорядочить вручную</string>
+    <string name="organize_ai_checking">Проверяем блокировки папок и последнее предложение…</string>
+    <string name="organize_ai_load_failed">Не удалось загрузить «Реорганизовать с помощью ИИ».</string>
+    <string name="organize_ai_try_again">Повторить попытку</string>
+    <string name="organize_ai_step_setup">Настройка</string>
+    <string name="organize_ai_step_review">Проверить</string>
+    <string name="organize_ai_step_apply">Применить</string>
+    <string name="organize_ai_propose">Предложить изменения</string>
+    <string name="organize_ai_proposing">Подготовка предложения…</string>
+    <string name="organize_ai_lock_title">Заблокировать папки, которые ИИ не должен изменять</string>
+    <string name="organize_ai_locked_folders">Заблокированные папки: %1$s</string>
+    <string name="organize_ai_how_much">Масштаб изменений</string>
+    <string name="organize_ai_level_tidy">Навести порядок</string>
+    <string name="organize_ai_level_tidy_text">Распределить сайты по уже существующим папкам.</string>
+    <string name="organize_ai_level_reorganize">Реорганизовать</string>
+    <string name="organize_ai_level_reorganize_text">Также добавляйте, переименовывайте, объединяйте, вкладывайте и удаляйте папки.</string>
+    <string name="organize_ai_level_fresh">Начать заново</string>
+    <string name="organize_ai_level_fresh_text">Предложить новый набор папок. Заблокированные папки останутся без изменений.</string>
+    <string name="organize_ai_also_look_for">Также искать</string>
+    <string name="organize_ai_find_dead">Неактивные сайты, которые перестали публиковать статьи или постоянно выдают ошибки</string>
+    <string name="organize_ai_find_sites">Предложить новые сайты</string>
+    <string name="organize_ai_amount_none">Нет</string>
+    <string name="organize_ai_amount_few">Несколько</string>
+    <string name="organize_ai_amount_some">Некоторые</string>
+    <string name="organize_ai_amount_many">Много</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="few">%1$s на папку</item>
+        <item quantity="many">%1$s на папку</item>
+        <item quantity="one">%1$s на папку</item>
+        <item quantity="other">%1$s на папку</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Что ещё нужно знать ИИ</string>
+    <string name="organize_ai_instructions_hint">Соберите личные блоги в одной папке. Разделите раздел «Технологии» на папки поменьше.</string>
+    <string name="organize_ai_folder_size">Размер папки</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="few">Разделить папки, в которых больше %1$s сайтов</item>
+        <item quantity="many">Разделить папки, в которых больше %1$s сайтов</item>
+        <item quantity="one">Разбить папки, в которых больше %1$s сайта</item>
+        <item quantity="other">Разделить папки, в которых больше %1$s сайтов</item>
+    </plurals>
+    <string name="organize_ai_no_split">Не разбивать папки из-за их размера</string>
+    <string name="organize_ai_largest_folder">В самой большой папке у вас %1$s.</string>
+    <string name="organize_ai_none_over">Теперь ни одна из ваших папок не превышает %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="few">Папок: %1$s, сайтов больше %2$s:</item>
+        <item quantity="many">Количество папок превышает %2$s: %1$s</item>
+        <item quantity="one">Папка %1$s теперь находится выше %2$s:</item>
+        <item quantity="other">Папок больше %2$s: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="few">ещё %1$s</item>
+        <item quantity="many">ещё %1$s</item>
+        <item quantity="one">Ещё %1$s</item>
+        <item quantity="other">Ещё %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="few">Для модели ИИ будут отправлены названия и адреса %1$s сайтов, а также последние заголовки статей. Ничего не изменится, пока вы не одобрите изменения.</item>
+        <item quantity="many">Названия, адреса и последние заголовки %1$s сайтов будут переданы модели ИИ. Ничего не изменится, пока вы не подтвердите изменения.</item>
+        <item quantity="one">Модель ИИ получит названия, адреса и недавние заголовки %1$s сайта. Ничего не изменится, пока вы не одобрите изменения.</item>
+        <item quantity="other">Названия, адреса и последние заголовки %1$s сайтов будут переданы модели ИИ. Ничего не изменится, пока вы не подтвердите изменения.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Новая заявка заменит заявку, которую вы просматриваете.</string>
+    <string name="organize_ai_propose_ends_undo">После следующего предложения изменений отменить последнюю реорганизацию будет нельзя.</string>
+    <string name="organize_ai_loading">Загрузка…</string>
+    <string name="organize_ai_month_used_date">Вы уже получили предложение на этот месяц. Следующее будет доступно %1$s.</string>
+    <string name="organize_ai_month_used">Вы уже получили предложение за этот месяц.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="few">За последние сутки вы отправили предложений: %1$s. Следующее можно отправить %2$s.</item>
+        <item quantity="many">За последние сутки вы внесли %1$s предложений. Следующее будет доступно %2$s.</item>
+        <item quantity="one">За последние сутки вы предложили %1$s вариант. Следующий будет доступен %2$s.</item>
+        <item quantity="other">За последний день вы отправили %1$s предложений. Следующее станет доступно %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="few">За последний день вы создали предложений: %1$s.</item>
+        <item quantity="many">За последние сутки вы внесли %1$s предложений.</item>
+        <item quantity="one">За последние сутки вы создали %1$s предложение.</item>
+        <item quantity="other">За последние сутки вы внесли %1$s предложений.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Все сайты находятся в папках, которые вы не включили. Откройте папку, чтобы ИИ мог просмотреть сайты.</string>
+    <string name="organize_ai_one_a_month">Вы получаете одно предложение в месяц. Для его применения нужна подписка Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="few">Вам доступно %1$s предложений в месяц. Для применения предложения нужна подписка Premium Archive.</item>
+        <item quantity="many">Вы получаете %1$s предложений в месяц. Для применения предложения нужна подписка Premium Archive.</item>
+        <item quantity="one">Вам доступно %1$s предложение в месяц. Для применения предложения нужна подписка Premium Archive.</item>
+        <item quantity="other">Вы получаете %1$s предложений в месяц. Для применения одного из них нужна подписка Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Заблокировано вместе с родительской папкой</string>
+    <string name="organize_ai_locked">Заблокировано</string>
+    <string name="organize_ai_locked_hint">ИИ не будет менять эту папку и сайты в ней.</string>
+    <string name="organize_ai_lock_this">Заблокировать эту папку</string>
+    <string name="organize_ai_revising_title">ИИ дорабатывает предложение</string>
+    <string name="organize_ai_working_title">ИИ просматривает ваши сайты</string>
+    <string name="organize_ai_progress">Ход выполнения</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="few">Чтение %1$s сайтов</item>
+        <item quantity="many">Чтение сайтов: %1$s</item>
+        <item quantity="one">Чтение сайта %1$s</item>
+        <item quantity="other">Читаем сайты: %1$s</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Внесение изменений</string>
+    <string name="organize_ai_step_sketching">Создание структуры папок</string>
+    <string name="organize_ai_step_sorting">Распределение сайтов по папкам</string>
+    <string name="organize_ai_step_dead">Поиск неработающих сайтов</string>
+    <string name="organize_ai_step_finding_sites">Поиск сайтов для добавления</string>
+    <string name="organize_ai_step_choosing_sites">Выбор сайтов для каждой папки</string>
+    <string name="organize_ai_step_icons">Выбор значков папок</string>
+    <string name="organize_ai_step_assembling">Составляем предложение</string>
+    <string name="organize_ai_top_level">В корне</string>
+    <string name="organize_ai_a_folder">папку</string>
+    <string name="organize_ai_view_folders">По папкам</string>
+    <string name="organize_ai_view_list">Все перемещения</string>
+    <string name="organize_ai_view_preview">Итоговый предварительный просмотр</string>
+    <string name="organize_ai_filter_all">Всё</string>
+    <string name="organize_ai_filter_open">Требуют решения</string>
+    <string name="organize_ai_filter_no">Отклонено</string>
+    <string name="organize_ai_filter_both">В двух папках</string>
+    <string name="organize_ai_filter_suggested">Предложенные</string>
+    <string name="organize_ai_icon_new">Новая иконка</string>
+    <string name="organize_ai_icon_skipped">Значок пропущен</string>
+    <string name="organize_ai_stale">Неактуально: %1$s</string>
+    <string name="organize_ai_no_stories">Нет статей</string>
+    <string name="organize_ai_dead_intro">Для каждого сайта предложен вариант.</string>
+    <string name="organize_ai_dead_sites">Неработающие сайты</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="few">%1$s подписчика</item>
+        <item quantity="many">Подписчиков: %1$s</item>
+        <item quantity="one">Подписчик: %1$s</item>
+        <item quantity="other">Подписчики: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="few">%1$s статей в месяц</item>
+        <item quantity="many">%1$s статей в месяц</item>
+        <item quantity="one">%1$s статья в месяц</item>
+        <item quantity="other">%1$s статей в месяц</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Не удаётся загрузить</string>
+    <string name="organize_ai_group_quiet">Новых статей нет</string>
+    <string name="organize_ai_keep">Оставить</string>
+    <string name="organize_ai_mute">Отключить</string>
+    <string name="organize_ai_unsubscribe">Отписаться</string>
+    <string name="organize_ai_no_stories_since">Нет статей с %1$s.</string>
+    <string name="organize_ai_never_story">В ней никогда не было статей.</string>
+    <string name="organize_ai_moves_legend">Эти сайты останутся в прежних папках, но также предложены для переноса в новые. Выберите папку для каждого сайта.</string>
+    <string name="organize_ai_route_move">Переместить</string>
+    <string name="organize_ai_route_both">Оба варианта</string>
+    <string name="organize_ai_route_stay">Оставить на месте</string>
+    <string name="organize_ai_new_folder">Новая папка</string>
+    <string name="organize_ai_rename_detail">«%1$s» становится «%2$s»</string>
+    <string name="organize_ai_renamed">Переименовано</string>
+    <string name="organize_ai_skip_icon">Пропустить этот значок</string>
+    <string name="organize_ai_no_longer_in">Больше не в %1$s</string>
+    <string name="organize_ai_muted">Отключённые</string>
+    <string name="organize_ai_suggested_mark">Предложено</string>
+    <string name="organize_ai_turn_down">Отклонить это изменение</string>
+    <string name="organize_ai_declined_add">Пропущено</string>
+    <string name="organize_ai_declined_dead">Оставлено</string>
+    <string name="organize_ai_declined_move">Остаётся на месте</string>
+    <string name="organize_ai_copy_from">Скопировать из %1$s</string>
+    <string name="organize_ai_from">Из %1$s</string>
+    <string name="organize_ai_tally_approved">одобрено</string>
+    <string name="organize_ai_tally_rejected">отклонено</string>
+    <string name="organize_ai_tally_open">на рассмотрении</string>
+    <string name="organize_ai_revise_hint">Соберите фотоблоги вместе. Разделите новости по странам.</string>
+    <string name="organize_ai_revise">Изменить предложение</string>
+    <string name="organize_ai_revising">Внесение изменений…</string>
+    <string name="organize_ai_your_decisions">Ваши решения</string>
+    <string name="organize_ai_filter">Фильтр</string>
+    <string name="organize_ai_suggested_sites">Предложенные сайты</string>
+    <string name="organize_ai_folders_after">Папки после изменений</string>
+    <string name="organize_ai_ask_revise">Попросить ИИ изменить предложение</string>
+    <string name="organize_ai_overview">Обзор</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="few">Предложено папок: %1$s</item>
+        <item quantity="many">Предложенные %1$s</item>
+        <item quantity="one">Предложено: %1$s</item>
+        <item quantity="other">Предложенные: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="few">Для %1$s установлена отметка</item>
+        <item quantity="many">Отмечено: %1$s</item>
+        <item quantity="one">Помечено: %1$s</item>
+        <item quantity="other">Помечено: %1$s</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">По этому фильтру ничего не найдено.</string>
+    <string name="organize_ai_nothing_found">ИИ не нашёл, что изменить.</string>
+    <string name="organize_ai_pill_chosen">Ваш выбор</string>
+    <string name="organize_ai_show_move_in">Показать это перемещение в %1$s</string>
+    <string name="organize_ai_pill_both">В обеих папках</string>
+    <string name="organize_ai_do_not_put">Не помещать сюда</string>
+    <string name="organize_ai_copy_offered_to">Предложено скопировать в %1$s</string>
+    <string name="organize_ai_to">В %1$s</string>
+    <string name="organize_ai_choose_another">Выберите другую папку</string>
+    <string name="organize_ai_choose_folder_for">Выберите папку для %1$s</string>
+    <string name="organize_ai_proposed">Предложено</string>
+    <string name="organize_ai_also_in">Также в %1$s</string>
+    <string name="organize_ai_copy_undecided">Скопировать неразобранное</string>
+    <string name="organize_ai_no_copy">Не копировать</string>
+    <string name="organize_ai_keep_here">Оставить здесь</string>
+    <string name="organize_ai_merge_reason">Перемещается вместе с %1$s при объединении.</string>
+    <string name="organize_ai_locked_keep">Папка заблокирована, чтобы сохранить в ней сайты.</string>
+    <string name="organize_ai_remove_reason">После внесения остальных изменений в этой папке ничего не останется.</string>
+    <string name="organize_ai_op_rename">Переименовать</string>
+    <string name="organize_ai_op_nest">Вложить</string>
+    <string name="organize_ai_op_merge">Объединить</string>
+    <string name="organize_ai_op_remove">Удалить</string>
+    <string name="organize_ai_reject">Отклонить</string>
+    <string name="organize_ai_inside">Внутри %1$s</string>
+    <string name="organize_ai_goes_inside">Переместить внутрь %1$s</string>
+    <string name="organize_ai_merge_into">В %1$s, затем удалить</string>
+    <string name="organize_ai_blocked_child">Останется, поскольку вложенная в неё папка останется.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="few">Остаётся на месте, потому что в ней остаются %1$s сайта.</item>
+        <item quantity="many">Остаётся на месте, потому что в ней остаются %1$s сайтов.</item>
+        <item quantity="one">Остаётся, потому что в ней есть %1$s сайт.</item>
+        <item quantity="other">Остаётся, потому что в ней остаётся %1$s сайтов.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">В эту папку ничего не попадёт, поэтому она не будет создана.</string>
+    <string name="organize_ai_blocked_name">В этой папке уже есть папка с таким названием.</string>
+    <string name="organize_ai_blocked_rejected">Для этого нужна новая папка, которую вы отклонили.</string>
+    <string name="organize_ai_blocked_other">Это изменение не сочетается с другими выбранными вами вариантами.</string>
+    <string name="organize_ai_skip_site">Пропустить этот сайт</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="few">Не удалось загрузить: %1$s</item>
+        <item quantity="many">Не удаётся загрузить %1$s</item>
+        <item quantity="one">Не удалось загрузить %1$s</item>
+        <item quantity="other">Не удалось загрузить %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="few">Нет новых статей %1$s</item>
+        <item quantity="many">Нет новых статей %1$s</item>
+        <item quantity="one">Нет новых статей %1$s</item>
+        <item quantity="other">Нет новых статей %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="few">Сайты: %1$s</item>
+        <item quantity="many">%1$s сайтов</item>
+        <item quantity="one">%1$s сайт</item>
+        <item quantity="other">%1$s сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="few">%1$s сайтов оставлены</item>
+        <item quantity="many">%1$s останутся</item>
+        <item quantity="one">%1$s оставлен</item>
+        <item quantity="other">%1$s оставлено</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="few">%1$s помечено для отключения</item>
+        <item quantity="many">Для %1$s установлено отключение</item>
+        <item quantity="one">Сайтов отключено: %1$s</item>
+        <item quantity="other">%1$s отключено</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="few">%1$s помечено для отписки</item>
+        <item quantity="many">Сайтов, которые будут отменены: %1$s</item>
+        <item quantity="one">%1$s — отписаться</item>
+        <item quantity="other">%1$s помечено для отказа от подписки</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="few">%1$s помечено для добавления</item>
+        <item quantity="many">Добавить: %1$s</item>
+        <item quantity="one">Набор для добавления: %1$s</item>
+        <item quantity="other">%1$s набор для добавления</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="few">%1$s наборов отмечено как пропущенные</item>
+        <item quantity="many">%1$s задано пропустить</item>
+        <item quantity="one">Пропустить: %1$s</item>
+        <item quantity="other">%1$s будут пропущены</item>
+    </plurals>
+    <string name="organize_ai_no_room">В вашем плане нет места для новых сайтов, поэтому эти сайты не будут добавлены.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="few">В вашем тарифе можно добавить ещё %1$s сайтов.</item>
+        <item quantity="many">В вашем плане осталось место ещё для %1$s сайтов.</item>
+        <item quantity="one">В вашем тарифе можно добавить ещё %1$s сайт.</item>
+        <item quantity="other">В вашем тарифе можно добавить ещё %1$s сайтов.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="few">Предложенные сайты %1$s останутся без изменений.</item>
+        <item quantity="many">%1$s предложенных сайтов не будут добавлены.</item>
+        <item quantity="one">%1$s предложенный сайт не будет включён.</item>
+        <item quantity="other">Предложенные сайты (%1$s) будут исключены.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Исключено. Эта папка не изменится.</string>
+    <string name="organize_ai_note_keep_locked">Из этой папки ничего не перемещается.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="few">Ещё %1$s сайтов здесь не затронуты изменениями.</item>
+        <item quantity="many">Ещё %1$s сайтов здесь не затронуты изменениями.</item>
+        <item quantity="one">Ещё один сайт (%1$s) здесь не участвует ни в каких изменениях.</item>
+        <item quantity="other">Ещё %1$s сайтов здесь не затрагиваются изменениями.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="few">Здесь %1$s сайтов; ни одно из них не затронуто изменениями.</item>
+        <item quantity="many">Здесь %1$s сайтов, ни один из них не затрагивается изменениями.</item>
+        <item quantity="one">Здесь %1$s сайт, не затронутый изменениями.</item>
+        <item quantity="other">Здесь %1$s сайтов, и ни один из них не затрагивается изменениями.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="few">%1$s → %2$s сайтов</item>
+        <item quantity="many">Сайтов: %1$s → %2$s</item>
+        <item quantity="one">%1$s → %2$s сайт</item>
+        <item quantity="other">%1$s → %2$s сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="few">Будут добавлены: %1$s</item>
+        <item quantity="many">Перемещаются %1$s</item>
+        <item quantity="one">Прибывает %1$s</item>
+        <item quantity="other">Появляются %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="few">Отписка от %1$s</item>
+        <item quantity="many">Удаление %1$s</item>
+        <item quantity="one">Покидается %1$s</item>
+        <item quantity="other">Отписка от %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="few">Предложено в другом месте как копии: %1$s</item>
+        <item quantity="many">Предложены в других местах как копии: %1$s</item>
+        <item quantity="one">Предложено в другом месте как копия: %1$s</item>
+        <item quantity="other">Предложены в других местах как копии %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="few">Переместить эти сайты: %1$s</item>
+        <item quantity="many">Переместить эти сайты: %1$s</item>
+        <item quantity="one">Переместить этот сайт %1$s</item>
+        <item quantity="other">Переместить эти сайты: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="few">Добавить эти сайты: %1$s</item>
+        <item quantity="many">Добавить эти сайты: %1$s</item>
+        <item quantity="one">Добавить этот сайт %1$s</item>
+        <item quantity="other">Добавить эти %1$s сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="few">Пропустить эти %1$s сайтов</item>
+        <item quantity="many">Пропустить эти %1$s сайтов</item>
+        <item quantity="one">Пропустить этот сайт %1$s</item>
+        <item quantity="other">Пропустить эти %1$s сайтов</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Принять все</string>
+    <string name="organize_ai_bulk_reject">Отклонить все</string>
+    <string name="organize_ai_bulk_keep">Оставить всё здесь</string>
+    <string name="organize_ai_bulk_decline">Отклонить все копии</string>
+    <string name="organize_ai_no_changes">Нет изменений</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Изменено по вашему запросу: «%1$s»</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="few">Осталось решить: %1$s. Всё, что останется нерешённым, останется без изменений.</item>
+        <item quantity="many">Осталось принять решение по %1$s. Всё, что останется без решения, не изменится.</item>
+        <item quantity="one">Осталось решить: %1$s. Всё, что останется нерешённым, останется как есть.</item>
+        <item quantity="other">Осталось решить: %1$s. Всё, что останется нерешённым, останется как есть.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Для применения изменений требуется Premium Archive. Ваши решения сохранены и останутся здесь после перехода на этот план.</string>
+    <string name="organize_ai_upgrade">Перейти на Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="few">Применить %1$s изменений</item>
+        <item quantity="many">Применить %1$s изменений</item>
+        <item quantity="one">Применить %1$s изменение</item>
+        <item quantity="other">Применить изменения: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="few">За последний день вы внесли %1$s изменений. Следующее можно внести %2$s.</item>
+        <item quantity="many">За последние сутки вы внесли %1$s изменений. Следующее будет доступно %2$s.</item>
+        <item quantity="one">За последний день вы внесли %1$s изменение. Следующее изменение будет доступно %2$s.</item>
+        <item quantity="other">За последние сутки вы внесли %1$s изменений. Следующая попытка будет доступна %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="few">За последние сутки вы внесли %1$s правок.</item>
+        <item quantity="many">За последние сутки вы внесли %1$s изменений.</item>
+        <item quantity="one">За последние сутки вы внесли %1$s изменение.</item>
+        <item quantity="other">За последний день вы внесли %1$s правок.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="few">Применить изменения %1$s?</item>
+        <item quantity="many">Применить изменения (%1$s)?</item>
+        <item quantity="one">Применить изменение %1$s?</item>
+        <item quantity="other">Применить %1$s изменений?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="few">Для сайтов %1$s решение ещё не принято — они останутся без изменений.</item>
+        <item quantity="many">Для %1$s сайтов решение ещё не принято — они останутся без изменений.</item>
+        <item quantity="one">%1$s сайт пока не получил решения и останется без изменений.</item>
+        <item quantity="other">Сайты (%1$s), по которым ещё не принято решение, останутся без изменений.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="few">Сначала будут сохранены ваши текущие папки, чтобы изменения можно было отменить в течение %1$s дней.</item>
+        <item quantity="many">Сначала будут сохранены текущие папки, поэтому вы сможете отменить это действие в течение %1$s дней.</item>
+        <item quantity="one">Сначала сохраняются текущие папки, поэтому изменения можно отменить в течение %1$s дня.</item>
+        <item quantity="other">Сначала сохраняются ваши текущие папки, поэтому изменения можно отменить в течение %1$s дней.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="few">%1$s сайтов перемещаются в другую папку</item>
+        <item quantity="many">%1$s сайтов переместятся в другую папку</item>
+        <item quantity="one">%1$s сайт будет перемещён в другую папку</item>
+        <item quantity="other">%1$s сайтов переместятся в другую папку</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="few">%1$s сайта добавляются во вторую папку</item>
+        <item quantity="many">%1$s сайтов будут добавлены во вторую папку</item>
+        <item quantity="one">%1$s сайт добавляется во вторую папку</item>
+        <item quantity="other">%1$s сайтов добавляются во вторую папку</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="few">Добавлено %1$s папки</item>
+        <item quantity="many">Добавлено папок: %1$s</item>
+        <item quantity="one">Будет добавлена %1$s папка</item>
+        <item quantity="other">Будет добавлено %1$s папок</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="few">Папки будут переименованы: %1$s</item>
+        <item quantity="many">Переименовано %1$s папок</item>
+        <item quantity="one">Папка «%1$s» будет переименована</item>
+        <item quantity="other">Переименовано папок: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="few">%1$s папки перемещаются внутрь других папок</item>
+        <item quantity="many">Папок перемещается внутрь других: %1$s</item>
+        <item quantity="one">%1$s папка перемещается внутрь другой</item>
+        <item quantity="other">%1$s папки переместятся внутрь других</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="few">Папок объединяется с другими: %1$s</item>
+        <item quantity="many">%1$s папок объединяются с другими</item>
+        <item quantity="one">%1$s папка объединяется с другой</item>
+        <item quantity="other">%1$s папок объединяются с другими</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="few">Будут удалены %1$s пустые папки</item>
+        <item quantity="many">Удалено пустых папок: %1$s</item>
+        <item quantity="one">Удаляется пустая папка: %1$s</item>
+        <item quantity="other">%1$s пустых папок удалено</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="few">%1$s неработающих сайта отключены</item>
+        <item quantity="many">%1$s неактивных сайтов будут отключены</item>
+        <item quantity="one">Будет отключён неработающий сайт: %1$s</item>
+        <item quantity="other">Отключено %1$s неработающих сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="few">Вы отпишетесь от %1$s неработающих сайтов</item>
+        <item quantity="many">Вы отпишетесь от сайтов без обновлений: %1$s</item>
+        <item quantity="one">Вы отпишетесь от %1$s неработающего сайта</item>
+        <item quantity="other">Вы отписываетесь от %1$s неработающих сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="few">Вы подпишетесь на %1$s новых сайта</item>
+        <item quantity="many">Вы подпишетесь на %1$s новых сайтов</item>
+        <item quantity="one">Вы подпишетесь на %1$s новый сайт</item>
+        <item quantity="other">Вы подписываетесь на %1$s новых сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="few">У %1$s папок появится новая иконка</item>
+        <item quantity="many">У %1$s папок появится новый значок</item>
+        <item quantity="one">Папке будет назначен новый значок: %1$s</item>
+        <item quantity="other">%1$s папкам будет назначен новый значок</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Ничего не изменится.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="few">Отписку от %1$s неработающих сайтов нельзя отменить. Отмена вернёт папки, но не подпишет вас на сайты снова.</item>
+        <item quantity="many">Отписку от %1$s неактивных сайтов нельзя отменить. Отмена восстановит папки, но не подпишет вас на сайты снова.</item>
+        <item quantity="one">Отписку от неработающего сайта %1$s нельзя отменить. Отмена восстановит ваши папки, но не подпишет вас на сайт снова.</item>
+        <item quantity="other">Отписку от %1$s неактивных сайтов нельзя отменить. Отмена восстановит папки, но не подпишет вас на сайты снова.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Вернуться к проверке</string>
+    <string name="organize_ai_applying">Применение…</string>
+    <string name="organize_ai_apply_changes">Применить изменения</string>
+    <string name="organize_ai_applied_on">Применено: %1$s.</string>
+    <string name="organize_ai_stopped_on">Применение остановилось на %1$s, поэтому некоторые папки могли измениться.</string>
+    <string name="organize_ai_stopped">Применение остановилось на середине, поэтому некоторые папки могли измениться.</string>
+    <string name="organize_ai_folders_updated">Папки обновлены</string>
+    <string name="organize_ai_didnt_finish">Эта реорганизация не завершилась</string>
+    <string name="organize_ai_undo_puts_back">Отмена вернёт папки в состояние, в котором они были до начала изменений.</string>
+    <string name="organize_ai_nothing_changed">Ничего не изменилось.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="few">%1$s сайтов перемещено в другую папку</item>
+        <item quantity="many">%1$s сайтов перемещено в другую папку</item>
+        <item quantity="one">Сайт %1$s перемещён в другую папку</item>
+        <item quantity="other">%1$s сайтов перемещено в другую папку</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="few">%1$s сайтов добавлено во вторую папку</item>
+        <item quantity="many">%1$s сайтов добавлено во вторую папку</item>
+        <item quantity="one">%1$s сайт добавлен во вторую папку</item>
+        <item quantity="other">Добавлено сайтов во вторую папку: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="few">Добавлено папок: %1$s</item>
+        <item quantity="many">Добавлено папок: %1$s</item>
+        <item quantity="one">Добавлена папка: %1$s</item>
+        <item quantity="other">Добавлено папок: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="few">Папок переименовано или перемещено: %1$s</item>
+        <item quantity="many">Переименовано или перемещено папок: %1$s</item>
+        <item quantity="one">Папка %1$s переименована или перемещена</item>
+        <item quantity="other">Переименовано или перемещено папок: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="few">%1$s папок объединено с другими</item>
+        <item quantity="many">%1$s папок объединено с другими</item>
+        <item quantity="one">Папка %1$s объединена с другой</item>
+        <item quantity="other">Папки %1$s объединены с другими</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="few">Удалено пустых папок: %1$s</item>
+        <item quantity="many">Пустых папок удалено: %1$s</item>
+        <item quantity="one">Удалена пустая папка: %1$s</item>
+        <item quantity="other">Удалено пустых папок: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="few">%1$s неработающих сайтов будут отключены</item>
+        <item quantity="many">%1$s неработающих сайтов отключено</item>
+        <item quantity="one">Отключён неработающий сайт: %1$s</item>
+        <item quantity="other">Отключено неработающих сайтов: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="few">Вы отписались от %1$s неработающих сайтов</item>
+        <item quantity="many">Вы отписались от %1$s неработающих сайтов</item>
+        <item quantity="one">Отписка от неработающего сайта %1$s</item>
+        <item quantity="other">Вы отписались от неработающих сайтов: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="few">Вы подписаны на %1$s новых сайтов</item>
+        <item quantity="many">Подписка оформлена на %1$s новых сайтов</item>
+        <item quantity="one">Вы подписаны на %1$s новый сайт</item>
+        <item quantity="other">Вы подписаны на %1$s новых сайтов</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="few">%1$s папки получили новую иконку</item>
+        <item quantity="many">Новые значки назначены папкам: %1$s</item>
+        <item quantity="one">Папке назначен новый значок: %1$s</item>
+        <item quantity="other">У %1$s папок обновлена иконка</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="few">%1$s рекомендуемых сайтов не добавлено: ваш тарифный план не позволяет добавить больше сайтов.</item>
+        <item quantity="many">Предложенные сайты (%1$s) не добавлены: в вашем тарифном плане нет места для новых сайтов.</item>
+        <item quantity="one">Предложенный сайт %1$s не добавлен: в вашем тарифе нет места для новых сайтов.</item>
+        <item quantity="other">Предложенных сайтов не добавлено: ваш план не позволяет добавить больше сайтов (%1$s).</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="few">%1$s предложенных сайтов не добавлено, потому что вы уже на них подписаны.</item>
+        <item quantity="many">Предложенные сайты (%1$s) не добавлены, потому что вы уже на них подписаны.</item>
+        <item quantity="one">%1$s предложенный сайт не добавлен, потому что вы уже на него подписаны.</item>
+        <item quantity="other">Не добавлено предложенных сайтов: %1$s, потому что вы уже на них подписаны.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="few">%1$s предложенных сайтов не добавлено, потому что на них больше нельзя подписаться.</item>
+        <item quantity="many">%1$s предложенных сайтов не добавлено, так как на них больше нельзя подписаться.</item>
+        <item quantity="one">Предложенный сайт %1$s не добавлен, потому что на него больше нельзя подписаться.</item>
+        <item quantity="other">Предложенные сайты (%1$s) не добавлены, поскольку на них больше нельзя подписаться.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="few">%1$s предложенных сайтов не добавлено, потому что их папки заблокированы.</item>
+        <item quantity="many">%1$s рекомендуемых сайта не добавлено: их папки заблокированы.</item>
+        <item quantity="one">%1$s рекомендуемый сайт не добавлен: его папка заблокирована.</item>
+        <item quantity="other">%1$s предложенных сайтов не добавлено: их папки заблокированы.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="few">%1$s предложенных сайтов не добавлено, потому что их папки больше не существуют.</item>
+        <item quantity="many">%1$s предложенных сайтов не добавлено, поскольку их папки удалены.</item>
+        <item quantity="one">Предложенный сайт %1$s не добавлен: папка удалена.</item>
+        <item quantity="other">Предложенных сайтов не добавлено: папки для них удалены (%1$s).</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="few">Не удалось внести %1$s изменения.</item>
+        <item quantity="many">Не удалось внести %1$s изменений.</item>
+        <item quantity="one">Не удалось внести %1$s изменение.</item>
+        <item quantity="other">Не удалось внести изменения: %1$s.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Показать</string>
+    <string name="organize_ai_hide_them">Скрыть их</string>
+    <string name="organize_ai_skipped_move">Переместить %1$s в %2$s</string>
+    <string name="organize_ai_skipped_create">Добавить папку %1$s</string>
+    <string name="organize_ai_skipped_rename">Переименовать «%1$s» в «%2$s»</string>
+    <string name="organize_ai_skipped_nest">Переместить %1$s в %2$s</string>
+    <string name="organize_ai_skipped_merge">Объединить %1$s с %2$s</string>
+    <string name="organize_ai_skipped_remove">Удалить папку %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Отписаться от %1$s</string>
+    <string name="organize_ai_skipped_mute">Отключить %1$s</string>
+    <string name="organize_ai_skipped_add">Добавить %1$s в %2$s</string>
+    <string name="organize_ai_skipped_other">Одно из предложенных изменений</string>
+    <string name="organize_ai_gone_site">сайт, на который вы больше не подписаны</string>
+    <string name="organize_ai_reason_invalid">Предложение было сформулировано так, что его нельзя применить.</string>
+    <string name="organize_ai_reason_folder_changed">Необходимую папку переименовали, переместили или удалили после создания предложения.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Сайт уже не находился в том месте, которое предполагало предложение.</string>
+    <string name="organize_ai_reason_locked">Это затрагивает заблокированную вами папку.</string>
+    <string name="organize_ai_reason_name_taken">В другой папке уже есть такое название.</string>
+    <string name="organize_ai_reason_would_cycle">В результате папка оказалась бы внутри самой себя.</string>
+    <string name="organize_ai_reason_not_empty">В папке остались сайты или другие папки, поэтому она сохранилась.</string>
+    <string name="organize_ai_reason_folder_rejected">Для этого нужна новая папка, которую вы отклонили.</string>
+    <string name="organize_ai_reason_already_subscribed">Вы уже подписаны на этот сайт.</string>
+    <string name="organize_ai_reason_other">Не удалось внести это изменение.</string>
+    <string name="organize_ai_undo_until">Вы можете отменить это до %1$s.</string>
+    <string name="organize_ai_cannot_undo">Отменить эту реорганизацию уже нельзя.</string>
+    <string name="organize_ai_undo_start">Отменить это изменение структуры</string>
+    <string name="organize_ai_reorganize_again">Реорганизовать ещё раз</string>
+    <string name="organize_ai_done">Готово</string>
+    <string name="organize_ai_undo_title">Отменить эту реорганизацию?</string>
+    <string name="organize_ai_undo_folders_back">Ваши папки будут восстановлены в прежнем виде.</string>
+    <string name="organize_ai_undo_new_sites_stay">Сайты, на которые вы подписались с тех пор, останутся.</string>
+    <string name="organize_ai_undo_unmuted">Отключённые неработающие сайты снова включены.</string>
+    <string name="organize_ai_undo_not_back">Сайты, от которых вы отписались, не будут восстановлены.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="few">%1$s неактивных сайтов, от которых вас отписали, не будут восстановлены.</item>
+        <item quantity="many">%1$s неработающих сайтов, от которых вы отписались, не будут восстановлены.</item>
+        <item quantity="one">%1$s неработающий сайт, от которого вас отписали, не будет восстановлен.</item>
+        <item quantity="other">Отключённые сайты (%1$s), от подписки на которые вы отказались, не будут восстановлены.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Оставить новые папки</string>
+    <string name="organize_ai_undo">Отменить</string>
+    <string name="organize_ai_undoing">Отмена…</string>
+    <string name="organize_ai_restored">Ваши папки восстановлены в прежнем виде.</string>
+    <string name="organize_ai_error_archive_required">Для применения изменений нужна подписка Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Это предложение пока нельзя применить.</string>
+    <string name="organize_ai_error_apply_failed">Не удалось применить изменения. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_not_applied">Эта реорганизация не применена, поэтому отменять нечего.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="few">Прошло больше %1$s дней, поэтому эту реорганизацию уже нельзя отменить.</item>
+        <item quantity="many">Прошло больше %1$s дней, поэтому отменить эту реорганизацию уже нельзя.</item>
+        <item quantity="one">Прошёл уже %1$s день, поэтому отменить эту реорганизацию больше нельзя.</item>
+        <item quantity="other">Прошло больше %1$s дней, поэтому отменить эту реорганизацию уже нельзя.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Была применена более поздняя реорганизация, поэтому эту уже нельзя отменить.</string>
+    <string name="organize_ai_error_undo_failed">Не удалось отменить реорганизацию. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_no_api_key">ИИ сейчас недоступен. Повторите попытку позже.</string>
+    <string name="organize_ai_error_nothing_to_organize">ИИ нечего было упорядочивать. Откройте больше папок или выберите «Реорганизовать», чтобы добавить папки.</string>
+    <string name="organize_ai_error_model_declined">ИИ не удалось подготовить предложение для ваших сайтов. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_model_failed">ИИ не смог подготовить ответ. Повторите попытку.</string>
+    <string name="organize_ai_error_run_failed">Не удалось подготовить предложение. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_unchanged">Это не изменило предложение. Попробуйте сформулировать иначе.</string>
+    <string name="organize_ai_error_stalled">Подготовка предложения заняла слишком много времени и была остановлена. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_already_applied">Это предложение уже применено.</string>
+    <string name="organize_ai_error_already_running">Предложение уже составляется.</string>
+    <string name="organize_ai_error_daily_cap">Вы достигли дневного лимита предложений.</string>
+    <string name="organize_ai_error_unknown_level">Выберите масштаб изменений и попробуйте ещё раз.</string>
+    <string name="organize_ai_error_unknown_site_amount">Выберите, сколько новых сайтов искать, и повторите попытку.</string>
+    <string name="organize_ai_error_unknown_folder_size">Выберите, сколько сайтов может быть в папке, и попробуйте ещё раз.</string>
+    <string name="organize_ai_error_locks_failed">Не удалось сохранить заблокированные папки. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_decisions_failed">Не удалось сохранить ваш последний выбор, поэтому показаны сохранённые варианты. Попробуйте ещё раз.</string>
+    <string name="organize_ai_error_replaced">Это предложение заменено более новым.</string>
+    <string name="organize_ai_error_not_ready">Сейчас это предложение нельзя изменить.</string>
+    <string name="organize_ai_error_not_found">Не удалось найти это предложение.</string>
+    <string name="organize_ai_error_empty_request">Укажите, что нужно изменить ИИ, и попробуйте ещё раз.</string>
+    <string name="organize_ai_error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="organize_prompt_title">Позвольте NewsBlur упорядочить ваши сайты</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="few">Получите предложенный набор папок для ваших %1$s сайтов, а затем одобрите или отклоните каждое изменение.</item>
+        <item quantity="many">Получите предлагаемый набор папок для ваших сайтов (%1$s), а затем одобрите или отклоните каждое изменение.</item>
+        <item quantity="one">Получите предложенную структуру папок для %1$s сайта, а затем подтвердите или отклоните каждое изменение.</item>
+        <item quantity="other">Получите предложенный набор папок для ваших сайтов: %1$s, а затем подтвердите или отклоните каждое изменение.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Посмотреть предложение</string>
+    <string name="organize_prompt_later">Может быть, позже</string>
+    <string name="organize_prompt_close">Закрыть</string>
+    <string name="organize_manual_sort">Сортировать</string>
+    <string name="organize_manual_sort_name">Название</string>
+    <string name="organize_manual_sort_subscribers">Подписчики</string>
+    <string name="organize_manual_sort_frequency">Частота</string>
+    <string name="organize_manual_sort_recency">По давности</string>
+    <string name="organize_manual_sort_opens">По числу открытий</string>
+    <string name="organize_manual_select">Выбрать</string>
+    <string name="organize_manual_select_all">Все</string>
+    <string name="organize_manual_select_none">Нет</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="few">Выбрано: %s</item>
+        <item quantity="many">Выбрано: %s</item>
+        <item quantity="one">Выбрано: %s</item>
+        <item quantity="other">Выбрано: %s</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Показать папки</string>
+    <string name="organize_manual_nested">Вложенные</string>
+    <string name="organize_manual_flat">Без вложенных папок</string>
+    <string name="organize_manual_top_level">Верхний уровень</string>
+    <string name="organize_manual_move_to_folder">Переместить в папку</string>
+    <string name="organize_manual_add_folder">Добавить папку</string>
+    <string name="organize_manual_new_folder_hint">Название новой папки…</string>
+    <string name="organize_manual_move">Переместить</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="few">Переместить %s сайта</item>
+        <item quantity="many">Переместить сайты: %s</item>
+        <item quantity="one">Переместить сайт %s</item>
+        <item quantity="other">Переместить сайты (%s)</item>
+    </plurals>
+    <string name="organize_manual_moving">Перемещение…</string>
+    <string name="organize_manual_moved">Перемещено!</string>
+    <string name="organize_manual_move_error">Не удалось переместить ленты.</string>
+    <string name="organize_manual_delete_sites">Удалить сайты</string>
+    <string name="organize_manual_delete">Удалить</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="few">Удалить сайты (%s)</item>
+        <item quantity="many">Удалить сайты: %s</item>
+        <item quantity="one">Удалить сайт %s</item>
+        <item quantity="other">Удалить сайты %s</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="few">Удалить %s сайтов?</item>
+        <item quantity="many">Удалить %s сайтов?</item>
+        <item quantity="one">Удалить сайт %s?</item>
+        <item quantity="other">Удалить сайты: %s?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Удаление…</string>
+    <string name="organize_manual_deleted">Удалено!</string>
+    <string name="organize_manual_delete_error">Не удалось удалить ленты.</string>
+    <string name="organize_manual_jump_to_folder">Перейти к папке</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="few">Подписчиков: %s</item>
+        <item quantity="many">Подписчиков: %s</item>
+        <item quantity="one">%s подписчик</item>
+        <item quantity="other">%s подписчиков</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="few">%s статей в месяц</item>
+        <item quantity="many">%s статей в месяц</item>
+        <item quantity="one">%s статья в месяц</item>
+        <item quantity="other">%s статей в месяц</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="few">Открытий: %s</item>
+        <item quantity="many">%s открытий</item>
+        <item quantity="one">Открыто: %s</item>
+        <item quantity="other">Открытий: %s</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="few">%s минут назад</item>
+        <item quantity="many">%s минут назад</item>
+        <item quantity="one">%s минуту назад</item>
+        <item quantity="other">%s минут назад</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="few">%s ч назад</item>
+        <item quantity="many">%s ч назад</item>
+        <item quantity="one">%s час назад</item>
+        <item quantity="other">%s ч назад</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="few">%s дня назад</item>
+        <item quantity="many">%s дней назад</item>
+        <item quantity="one">%s день назад</item>
+        <item quantity="other">%s дней назад</item>
+    </plurals>
+    <string name="organize_manual_never">Никогда</string>
 </resources>

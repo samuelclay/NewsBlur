@@ -397,6 +397,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="menu_shortcuts">Phím tắt…</string>
     <string name="main_menu_preferences">Tùy chọn</string>
     <string name="main_menu_mute_sites">Tắt tiếng trang web</string>
+    <string name="main_menu_organize_sites">Sắp xếp trang web</string>
     <string name="main_menu_widget_sites">Trang web cho tiện ích</string>
     <string name="main_menu_notifications">Thông báo</string>
     <string name="main_menu_interactions">Tương tác</string>
@@ -1588,4 +1589,506 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <plurals name="new_stories_pill">
         <item quantity="other">%d bài viết mới</item>
     </plurals>
+    <string name="organize_sites_title">Sắp xếp trang web</string>
+    <string name="organize_tab_ai">Sắp xếp lại bằng AI</string>
+    <string name="organize_tab_manual">Sắp xếp thủ công</string>
+    <string name="organize_ai_checking">Đang kiểm tra các thư mục đã khóa và đề xuất mới nhất của bạn…</string>
+    <string name="organize_ai_load_failed">Không thể tải tính năng Sắp xếp lại bằng AI.</string>
+    <string name="organize_ai_try_again">Thử lại</string>
+    <string name="organize_ai_step_setup">Thiết lập</string>
+    <string name="organize_ai_step_review">Xem lại</string>
+    <string name="organize_ai_step_apply">Áp dụng</string>
+    <string name="organize_ai_propose">Đề xuất thay đổi</string>
+    <string name="organize_ai_proposing">Đang tạo đề xuất…</string>
+    <string name="organize_ai_lock_title">Khóa các thư mục mà bạn muốn AI để nguyên</string>
+    <string name="organize_ai_locked_folders">Thư mục đã khóa: %1$s</string>
+    <string name="organize_ai_how_much">Mức độ thay đổi</string>
+    <string name="organize_ai_level_tidy">Sắp xếp gọn</string>
+    <string name="organize_ai_level_tidy_text">Sắp xếp các trang web vào những thư mục bạn đã có.</string>
+    <string name="organize_ai_level_reorganize">Sắp xếp lại</string>
+    <string name="organize_ai_level_reorganize_text">Đồng thời thêm, đổi tên, gộp, lồng và xóa thư mục.</string>
+    <string name="organize_ai_level_fresh">Bắt đầu lại từ đầu</string>
+    <string name="organize_ai_level_fresh_text">Đề xuất một bộ thư mục mới. Các thư mục đã khóa vẫn được giữ nguyên.</string>
+    <string name="organize_ai_also_look_for">Đồng thời tìm</string>
+    <string name="organize_ai_find_dead">Trang web ngừng đăng bài hoặc liên tục gặp lỗi</string>
+    <string name="organize_ai_find_sites">Đề xuất trang web mới</string>
+    <string name="organize_ai_amount_none">Không có</string>
+    <string name="organize_ai_amount_few">Một vài</string>
+    <string name="organize_ai_amount_some">Một số</string>
+    <string name="organize_ai_amount_many">Nhiều</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">%1$s mỗi thư mục</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Điều gì AI cần biết</string>
+    <string name="organize_ai_instructions_hint">Giữ các blog cá nhân cùng nhau. Chia mục Công nghệ thành các thư mục nhỏ hơn.</string>
+    <string name="organize_ai_folder_size">Kích thước thư mục</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">Tách các thư mục có hơn %1$s trang web</item>
+    </plurals>
+    <string name="organize_ai_no_split">Không tách thư mục dựa trên kích thước</string>
+    <string name="organize_ai_largest_folder">Thư mục lớn nhất của bạn có %1$s.</string>
+    <string name="organize_ai_none_over">Hiện không có thư mục nào vượt quá %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">%1$s thư mục hiện vượt quá %2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">thêm %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">Tên, địa chỉ và tiêu đề bài viết gần đây của %1$s trang web sẽ được gửi đến mô hình AI. Không có gì thay đổi cho đến khi bạn phê duyệt.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Đề xuất lại sẽ thay thế đề xuất bạn đang xem.</string>
+    <string name="organize_ai_propose_ends_undo">Khi bạn đề xuất lại, bạn sẽ không thể hoàn tác lần sắp xếp lại gần nhất nữa.</string>
+    <string name="organize_ai_loading">Đang tải…</string>
+    <string name="organize_ai_month_used_date">Bạn đã nhận đề xuất tháng này. Đề xuất tiếp theo có vào %1$s.</string>
+    <string name="organize_ai_month_used">Bạn đã nhận đề xuất của tháng này rồi.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">Bạn đã đưa ra %1$s đề xuất trong ngày qua. Đề xuất tiếp theo có thể thực hiện vào %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">Bạn đã đưa ra %1$s đề xuất trong ngày qua.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Tất cả trang web đều nằm trong các thư mục bạn đã bỏ qua. Hãy mở một thư mục để AI có trang web xem xét.</string>
+    <string name="organize_ai_one_a_month">Bạn nhận được một đề xuất mỗi tháng. Cần có Premium Archive để áp dụng đề xuất.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">Mỗi tháng bạn nhận được %1$s đề xuất. Cần có Premium Archive để áp dụng.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Được khóa cùng thư mục cha</string>
+    <string name="organize_ai_locked">Đã khóa</string>
+    <string name="organize_ai_locked_hint">AI sẽ không động đến thư mục này và các trang web trong đó.</string>
+    <string name="organize_ai_lock_this">Khóa thư mục này</string>
+    <string name="organize_ai_revising_title">AI đang chỉnh sửa đề xuất</string>
+    <string name="organize_ai_working_title">AI đang xem các trang web của bạn</string>
+    <string name="organize_ai_progress">Tiến độ</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">Đang đọc %1$s trang web</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Đang thực hiện thay đổi</string>
+    <string name="organize_ai_step_sketching">Đang phác thảo thư mục</string>
+    <string name="organize_ai_step_sorting">Đang sắp xếp trang web vào thư mục</string>
+    <string name="organize_ai_step_dead">Đang kiểm tra các trang web không hoạt động</string>
+    <string name="organize_ai_step_finding_sites">Đang tìm trang web để thêm</string>
+    <string name="organize_ai_step_choosing_sites">Đang chọn trang web cho từng thư mục</string>
+    <string name="organize_ai_step_icons">Đang chọn biểu tượng thư mục</string>
+    <string name="organize_ai_step_assembling">Đang tổng hợp đề xuất</string>
+    <string name="organize_ai_top_level">Cấp cao nhất</string>
+    <string name="organize_ai_a_folder">một thư mục</string>
+    <string name="organize_ai_view_folders">Theo thư mục</string>
+    <string name="organize_ai_view_list">Tất cả lần di chuyển</string>
+    <string name="organize_ai_view_preview">Xem trước lần cuối</string>
+    <string name="organize_ai_filter_all">Mọi thứ</string>
+    <string name="organize_ai_filter_open">Cần quyết định</string>
+    <string name="organize_ai_filter_no">Từ chối</string>
+    <string name="organize_ai_filter_both">Trong hai thư mục</string>
+    <string name="organize_ai_filter_suggested">Được đề xuất</string>
+    <string name="organize_ai_icon_new">Biểu tượng mới</string>
+    <string name="organize_ai_icon_skipped">Đã bỏ qua biểu tượng</string>
+    <string name="organize_ai_stale">%1$s đã cũ</string>
+    <string name="organize_ai_no_stories">Không có bài viết</string>
+    <string name="organize_ai_dead_intro">Mỗi trang web bắt đầu với một lựa chọn được đề xuất.</string>
+    <string name="organize_ai_dead_sites">Trang web không còn hoạt động</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">%1$s người đăng ký</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">%1$s bài viết mỗi tháng</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Không thể tải</string>
+    <string name="organize_ai_group_quiet">Không có bài viết mới</string>
+    <string name="organize_ai_keep">Giữ lại</string>
+    <string name="organize_ai_mute">Tắt tiếng</string>
+    <string name="organize_ai_unsubscribe">Hủy đăng ký</string>
+    <string name="organize_ai_no_stories_since">Không có bài viết nào kể từ %1$s.</string>
+    <string name="organize_ai_never_story">Trang web này chưa từng có bài viết nào.</string>
+    <string name="organize_ai_moves_legend">Các trang web này được giữ trong thư mục cũ và cũng được đề xuất chuyển sang thư mục mới. Hãy chọn thư mục cho từng trang web.</string>
+    <string name="organize_ai_route_move">Di chuyển</string>
+    <string name="organize_ai_route_both">Cả hai</string>
+    <string name="organize_ai_route_stay">Giữ nguyên</string>
+    <string name="organize_ai_new_folder">Thư mục mới</string>
+    <string name="organize_ai_rename_detail">“%1$s” đổi thành “%2$s”</string>
+    <string name="organize_ai_renamed">Đã đổi tên</string>
+    <string name="organize_ai_skip_icon">Bỏ qua biểu tượng này</string>
+    <string name="organize_ai_no_longer_in">Không còn trong %1$s</string>
+    <string name="organize_ai_muted">Đã tắt tiếng</string>
+    <string name="organize_ai_suggested_mark">Được đề xuất</string>
+    <string name="organize_ai_turn_down">Từ chối thay đổi này</string>
+    <string name="organize_ai_declined_add">Đã bỏ qua</string>
+    <string name="organize_ai_declined_dead">Đã giữ lại</string>
+    <string name="organize_ai_declined_move">Giữ nguyên</string>
+    <string name="organize_ai_copy_from">Sao chép từ %1$s</string>
+    <string name="organize_ai_from">Từ %1$s</string>
+    <string name="organize_ai_tally_approved">đã duyệt</string>
+    <string name="organize_ai_tally_rejected">đã từ chối</string>
+    <string name="organize_ai_tally_open">cần quyết định</string>
+    <string name="organize_ai_revise_hint">Giữ các blog ảnh cùng nhau. Chia Tin tức theo quốc gia.</string>
+    <string name="organize_ai_revise">Chỉnh sửa đề xuất</string>
+    <string name="organize_ai_revising">Đang chỉnh sửa…</string>
+    <string name="organize_ai_your_decisions">Các lựa chọn của bạn</string>
+    <string name="organize_ai_filter">Lọc</string>
+    <string name="organize_ai_suggested_sites">Trang web được đề xuất</string>
+    <string name="organize_ai_folders_after">Các thư mục sau khi sắp xếp</string>
+    <string name="organize_ai_ask_revise">Yêu cầu AI chỉnh sửa</string>
+    <string name="organize_ai_overview">Tổng quan</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">%1$s được đề xuất</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s được đánh dấu</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Không có mục nào khớp với bộ lọc này.</string>
+    <string name="organize_ai_nothing_found">AI không tìm thấy nội dung nào cần thay đổi.</string>
+    <string name="organize_ai_pill_chosen">Lựa chọn của bạn</string>
+    <string name="organize_ai_show_move_in">Hiển thị lần di chuyển này trong %1$s</string>
+    <string name="organize_ai_pill_both">Trong cả hai thư mục</string>
+    <string name="organize_ai_do_not_put">Không đặt ở đây</string>
+    <string name="organize_ai_copy_offered_to">Bản sao được đề xuất chuyển đến %1$s</string>
+    <string name="organize_ai_to">Đến %1$s</string>
+    <string name="organize_ai_choose_another">Chọn thư mục khác</string>
+    <string name="organize_ai_choose_folder_for">Chọn thư mục cho %1$s</string>
+    <string name="organize_ai_proposed">Đã đề xuất</string>
+    <string name="organize_ai_also_in">Cũng trong %1$s</string>
+    <string name="organize_ai_copy_undecided">Sao chép mục chưa quyết định</string>
+    <string name="organize_ai_no_copy">Không sao chép</string>
+    <string name="organize_ai_keep_here">Giữ ở đây</string>
+    <string name="organize_ai_merge_reason">Di chuyển cùng %1$s khi gộp.</string>
+    <string name="organize_ai_locked_keep">Thư mục này bị khóa để giữ nguyên các trang web bên trong.</string>
+    <string name="organize_ai_remove_reason">Sau khi áp dụng các thay đổi khác, thư mục này sẽ không còn gì.</string>
+    <string name="organize_ai_op_rename">Đổi tên</string>
+    <string name="organize_ai_op_nest">Lồng vào</string>
+    <string name="organize_ai_op_merge">Gộp</string>
+    <string name="organize_ai_op_remove">Xóa</string>
+    <string name="organize_ai_reject">Từ chối</string>
+    <string name="organize_ai_inside">Bên trong %1$s</string>
+    <string name="organize_ai_goes_inside">Nằm trong %1$s</string>
+    <string name="organize_ai_merge_into">Chuyển vào %1$s, rồi xóa</string>
+    <string name="organize_ai_blocked_child">Giữ lại vì có một thư mục bên trong cũng được giữ lại.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">Được giữ lại vì %1$s trang web vẫn nằm trong đó.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Không có gì được đưa vào thư mục này, nên thư mục sẽ không được tạo.</string>
+    <string name="organize_ai_blocked_name">Đã có thư mục khác mang tên này.</string>
+    <string name="organize_ai_blocked_rejected">Cần một thư mục mới mà bạn đã từ chối.</string>
+    <string name="organize_ai_blocked_other">Thay đổi này không phù hợp với các lựa chọn khác của bạn.</string>
+    <string name="organize_ai_skip_site">Bỏ qua trang web này</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">Không thể tải %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">Không có bài viết mới %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s trang web</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">%1$s mục được đặt thành giữ lại</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">Đặt %1$s thành tắt tiếng</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">Đặt %1$s thành hủy đăng ký</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">%1$s bộ cần thêm</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">Đã đặt %1$s thành bỏ qua</item>
+    </plurals>
+    <string name="organize_ai_no_room">Gói của bạn không còn chỗ cho trang web nào nữa, nên các trang này sẽ không được thêm.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">Gói của bạn còn chỗ cho thêm %1$s trang web.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">%1$s trang web được đề xuất sẽ bị bỏ qua.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Đã bỏ qua. Thư mục này không thay đổi.</string>
+    <string name="organize_ai_note_keep_locked">Không có gì bị chuyển khỏi thư mục này.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">%1$s trang web khác ở đây không thuộc bất kỳ thay đổi nào.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">Có %1$s trang web ở đây, không trang nào nằm trong thay đổi.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s trang web</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">Sắp đến %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">Đang rời khỏi %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">Được đề xuất ở nơi khác dưới dạng bản sao %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">Di chuyển %1$s trang web này</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">Thêm %1$s trang web này</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">Bỏ qua %1$s trang web này</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Chấp nhận tất cả</string>
+    <string name="organize_ai_bulk_reject">Từ chối tất cả</string>
+    <string name="organize_ai_bulk_keep">Giữ tất cả ở đây</string>
+    <string name="organize_ai_bulk_decline">Từ chối tất cả bản sao</string>
+    <string name="organize_ai_no_changes">Không có thay đổi</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Đã chỉnh sửa theo yêu cầu của bạn: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">Còn %1$s mục cần quyết định. Mục nào chưa quyết định sẽ được giữ nguyên.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Để áp dụng thay đổi, bạn cần Premium Archive. Các lựa chọn của bạn đã được lưu và sẽ có ở đây sau khi bạn nâng cấp.</string>
+    <string name="organize_ai_upgrade">Nâng cấp lên Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">Áp dụng %1$s thay đổi</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">Bạn đã thực hiện %1$s lần chỉnh sửa trong ngày qua. Lần tiếp theo có thể thực hiện vào %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">Bạn đã thực hiện %1$s lần chỉnh sửa trong ngày qua.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">Áp dụng các thay đổi %1$s?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">%1$s trang web vẫn chưa có quyết định và sẽ được giữ nguyên.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">Các thư mục hiện tại của bạn được lưu trước, nên bạn có thể hoàn tác trong %1$s ngày.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">%1$s trang web sẽ được chuyển sang thư mục khác</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$s trang web được thêm vào thư mục thứ hai</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">Sẽ thêm %1$s thư mục</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s thư mục sẽ được đổi tên</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">%1$s thư mục được chuyển vào bên trong thư mục khác</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">%1$s thư mục được gộp vào thư mục khác</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">Đã xóa %1$s thư mục trống</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">%1$s trang web không còn hoạt động sẽ bị tắt tiếng</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">Bạn hủy đăng ký %1$s trang web không còn hoạt động</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">Bạn đăng ký theo dõi %1$s trang web mới</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s thư mục sẽ có biểu tượng mới</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Không có gì thay đổi.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">Không thể hoàn tác việc hủy đăng ký theo dõi %1$s trang web không còn hoạt động. Thao tác hoàn tác sẽ khôi phục các thư mục của bạn nhưng không đăng ký theo dõi lại các trang web.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Quay lại phần xem xét</string>
+    <string name="organize_ai_applying">Đang áp dụng…</string>
+    <string name="organize_ai_apply_changes">Áp dụng thay đổi</string>
+    <string name="organize_ai_applied_on">Đã áp dụng vào %1$s.</string>
+    <string name="organize_ai_stopped_on">Quá trình áp dụng cho %1$s bị dừng giữa chừng, nên một số thư mục của bạn có thể đã thay đổi.</string>
+    <string name="organize_ai_stopped">Quá trình áp dụng đã dừng giữa chừng, nên một số thư mục của bạn có thể đã thay đổi.</string>
+    <string name="organize_ai_folders_updated">Đã cập nhật thư mục</string>
+    <string name="organize_ai_didnt_finish">Chưa hoàn tất việc sắp xếp lại này</string>
+    <string name="organize_ai_undo_puts_back">Hoàn tác sẽ khôi phục các thư mục về trạng thái trước khi bắt đầu.</string>
+    <string name="organize_ai_nothing_changed">Không có gì thay đổi.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">Đã chuyển %1$s trang web sang thư mục khác</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">Đã thêm %1$s trang web vào thư mục thứ hai</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">Đã thêm %1$s thư mục</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">Đã đổi tên hoặc di chuyển %1$s thư mục</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">Đã gộp %1$s thư mục vào các thư mục khác</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">Đã xóa %1$s thư mục trống</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">Đã tắt tiếng %1$s trang web không còn hoạt động</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">Đã hủy đăng ký theo dõi %1$s trang web không còn hoạt động</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">Đã đăng ký %1$s trang web mới</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s thư mục đã có biểu tượng mới</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">Không thêm %1$s trang web được đề xuất vì gói của bạn không còn chỗ cho trang web mới.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">Không thêm %1$s trang web được đề xuất vì bạn đã theo dõi các trang này.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">Không thêm %1$s trang web được đề xuất vì bạn không thể đăng ký theo dõi chúng nữa.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">Không thêm được %1$s trang web được đề xuất vì các thư mục của chúng đã bị khóa.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">Không thêm %1$s trang web được đề xuất vì thư mục của chúng không còn tồn tại.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">Không thể thực hiện %1$s thay đổi.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Hiển thị chúng</string>
+    <string name="organize_ai_hide_them">Ẩn chúng</string>
+    <string name="organize_ai_skipped_move">Chuyển %1$s đến %2$s</string>
+    <string name="organize_ai_skipped_create">Thêm thư mục %1$s</string>
+    <string name="organize_ai_skipped_rename">Đổi tên “%1$s” thành “%2$s”</string>
+    <string name="organize_ai_skipped_nest">Đặt %1$s vào trong %2$s</string>
+    <string name="organize_ai_skipped_merge">Gộp %1$s vào %2$s</string>
+    <string name="organize_ai_skipped_remove">Xóa thư mục %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Hủy đăng ký khỏi %1$s</string>
+    <string name="organize_ai_skipped_mute">Tắt tiếng %1$s</string>
+    <string name="organize_ai_skipped_add">Thêm %1$s vào %2$s</string>
+    <string name="organize_ai_skipped_other">Một trong các thay đổi được đề xuất</string>
+    <string name="organize_ai_gone_site">một trang web bạn không còn theo dõi</string>
+    <string name="organize_ai_reason_invalid">Đề xuất mô tả nội dung theo cách không thể áp dụng.</string>
+    <string name="organize_ai_reason_folder_changed">Một thư mục cần thiết đã bị đổi tên, di chuyển hoặc xóa sau khi đề xuất được tạo.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Trang web không còn ở vị trí mà đề xuất dự kiến.</string>
+    <string name="organize_ai_reason_locked">Việc này liên quan đến một thư mục bạn đã khóa.</string>
+    <string name="organize_ai_reason_name_taken">Đã có thư mục khác ở đó mang tên này.</string>
+    <string name="organize_ai_reason_would_cycle">Thao tác này sẽ đặt một thư mục bên trong chính nó.</string>
+    <string name="organize_ai_reason_not_empty">Thư mục vẫn còn trang web hoặc thư mục bên trong nên được giữ lại.</string>
+    <string name="organize_ai_reason_folder_rejected">Cần một thư mục mới mà bạn đã từ chối.</string>
+    <string name="organize_ai_reason_already_subscribed">Bạn đã theo dõi trang web này.</string>
+    <string name="organize_ai_reason_other">Không thể thực hiện thay đổi này.</string>
+    <string name="organize_ai_undo_until">Bạn có thể hoàn tác thao tác này cho đến %1$s.</string>
+    <string name="organize_ai_cannot_undo">Không thể hoàn tác việc sắp xếp lại này nữa.</string>
+    <string name="organize_ai_undo_start">Hoàn tác việc sắp xếp lại này</string>
+    <string name="organize_ai_reorganize_again">Sắp xếp lại lần nữa</string>
+    <string name="organize_ai_done">Xong</string>
+    <string name="organize_ai_undo_title">Hoàn tác việc sắp xếp lại này?</string>
+    <string name="organize_ai_undo_folders_back">Thư mục của bạn sẽ được khôi phục về trạng thái trước khi sắp xếp lại.</string>
+    <string name="organize_ai_undo_new_sites_stay">Các trang web bạn đã đăng ký theo dõi kể từ đó vẫn được giữ lại.</string>
+    <string name="organize_ai_undo_unmuted">Đã bỏ tắt tiếng các trang web không còn hoạt động bị tắt tiếng.</string>
+    <string name="organize_ai_undo_not_back">Các trang web bạn đã hủy đăng ký sẽ không được khôi phục.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">%1$s trang web ngừng hoạt động mà bạn đã hủy đăng ký sẽ không được khôi phục.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Giữ các thư mục mới</string>
+    <string name="organize_ai_undo">Hoàn tác</string>
+    <string name="organize_ai_undoing">Đang hoàn tác…</string>
+    <string name="organize_ai_restored">Các thư mục của bạn đã được khôi phục về trạng thái trước khi sắp xếp lại.</string>
+    <string name="organize_ai_error_archive_required">Cần gói Premium Archive để áp dụng thay đổi.</string>
+    <string name="organize_ai_error_apply_not_ready">Đề xuất này chưa sẵn sàng để áp dụng.</string>
+    <string name="organize_ai_error_apply_failed">Không thể áp dụng các thay đổi. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_not_applied">Chưa áp dụng cách sắp xếp này nên không có gì để hoàn tác.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">Đã quá %1$s ngày nên không thể hoàn tác cách sắp xếp này nữa.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Một lần sắp xếp lại sau đó đã được áp dụng, nên bạn không thể hoàn tác lần này nữa.</string>
+    <string name="organize_ai_error_undo_failed">Không thể hoàn tác việc sắp xếp lại. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_no_api_key">AI hiện không khả dụng. Vui lòng thử lại sau.</string>
+    <string name="organize_ai_error_nothing_to_organize">AI không có gì để sắp xếp. Hãy mở thêm thư mục hoặc chọn Sắp xếp lại để AI có thể thêm thư mục.</string>
+    <string name="organize_ai_error_model_declined">AI không thể hoàn tất đề xuất cho các trang web của bạn. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_model_failed">AI gặp sự cố khi trả lời. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_run_failed">Đã xảy ra lỗi khi tạo đề xuất. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_unchanged">Đề xuất không thay đổi. Hãy thử diễn đạt theo cách khác.</string>
+    <string name="organize_ai_error_stalled">Đề xuất mất quá nhiều thời gian nên đã bị dừng. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_already_applied">Đề xuất này đã được áp dụng.</string>
+    <string name="organize_ai_error_already_running">Đã có đề xuất đang được tạo.</string>
+    <string name="organize_ai_error_daily_cap">Bạn đã đạt giới hạn đề xuất hôm nay.</string>
+    <string name="organize_ai_error_unknown_level">Chọn mức độ thay đổi, rồi thử lại.</string>
+    <string name="organize_ai_error_unknown_site_amount">Chọn số lượng trang web mới cần tìm, rồi thử lại.</string>
+    <string name="organize_ai_error_unknown_folder_size">Chọn số trang web tối đa mà một thư mục có thể chứa, rồi thử lại.</string>
+    <string name="organize_ai_error_locks_failed">Không thể lưu các thư mục đã khóa của bạn. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_decisions_failed">Không thể lưu lựa chọn cuối cùng của bạn, nên đây là các lựa chọn đã được lưu. Vui lòng thử lại.</string>
+    <string name="organize_ai_error_replaced">Đề xuất này đã được thay thế bằng đề xuất mới hơn.</string>
+    <string name="organize_ai_error_not_ready">Hiện không thể chỉnh sửa đề xuất này.</string>
+    <string name="organize_ai_error_not_found">Không tìm thấy đề xuất này.</string>
+    <string name="organize_ai_error_empty_request">Cho biết bạn muốn AI thay đổi điều gì, rồi thử lại.</string>
+    <string name="organize_ai_error_generic">Đã xảy ra lỗi. Vui lòng thử lại.</string>
+    <string name="organize_prompt_title">Để NewsBlur sắp xếp các trang web của bạn</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">Nhận đề xuất bộ thư mục cho %1$s trang web của bạn, sau đó chấp nhận hoặc từ chối từng thay đổi.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Xem đề xuất</string>
+    <string name="organize_prompt_later">Để sau</string>
+    <string name="organize_prompt_close">Đóng</string>
+    <string name="organize_manual_sort">Sắp xếp</string>
+    <string name="organize_manual_sort_name">Tên</string>
+    <string name="organize_manual_sort_subscribers">Người đăng ký</string>
+    <string name="organize_manual_sort_frequency">Tần suất</string>
+    <string name="organize_manual_sort_recency">Độ mới</string>
+    <string name="organize_manual_sort_opens">Mở</string>
+    <string name="organize_manual_select">Chọn</string>
+    <string name="organize_manual_select_all">Tất cả</string>
+    <string name="organize_manual_select_none">Không có</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">Đã chọn %s</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Hiện thư mục</string>
+    <string name="organize_manual_nested">Lồng nhau</string>
+    <string name="organize_manual_flat">Phẳng</string>
+    <string name="organize_manual_top_level">Cấp cao nhất</string>
+    <string name="organize_manual_move_to_folder">Chuyển vào thư mục</string>
+    <string name="organize_manual_add_folder">Thêm thư mục</string>
+    <string name="organize_manual_new_folder_hint">Tên thư mục mới…</string>
+    <string name="organize_manual_move">Di chuyển</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">Di chuyển %s trang web</item>
+    </plurals>
+    <string name="organize_manual_moving">Đang di chuyển…</string>
+    <string name="organize_manual_moved">Đã chuyển!</string>
+    <string name="organize_manual_move_error">Xin lỗi, đã xảy ra sự cố khi di chuyển các nguồn cấp.</string>
+    <string name="organize_manual_delete_sites">Xóa trang web</string>
+    <string name="organize_manual_delete">Xóa</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">Xóa %s trang web</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">Xóa %s trang web?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Đang xóa…</string>
+    <string name="organize_manual_deleted">Đã xóa!</string>
+    <string name="organize_manual_delete_error">Xin lỗi, đã xảy ra lỗi khi xóa các nguồn cấp.</string>
+    <string name="organize_manual_jump_to_folder">Chuyển đến thư mục</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">%s người đăng ký</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">%s bài viết/tháng</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s lần mở</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s phút trước</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s giờ trước</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s ngày trước</item>
+    </plurals>
+    <string name="organize_manual_never">Không bao giờ</string>
 </resources>

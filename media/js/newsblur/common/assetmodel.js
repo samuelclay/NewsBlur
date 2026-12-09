@@ -2060,20 +2060,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     // Reorganize with AI (apps/reorganize/views.py), for the Organize sites dialog's AI tab in
-    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}.
+    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}. A request
+    // whose answer can carry a review asks for its Final preview with `preview`, since the preview
+    // names every site the reader follows and the dialog needs it only while it shows that view
+    // (_wants_preview in apps/reorganize/views.py).
 
-    reorganize_status: function (callback, error_callback) {
-        this.make_request('/reorganize/status', {}, callback, error_callback, {
+    reorganize_status: function (callback, error_callback, preview) {
+        this.make_request('/reorganize/status', preview ? { 'preview': 1 } : {}, callback, error_callback, {
             request_type: 'GET',
             ajax_group: 'rapid'
         });
     },
 
-    reorganize_save_locks: function (keep, skip, callback, error_callback) {
-        this.make_request('/reorganize/locks', {
+    // With `proposal_id`, a ready proposal's, the answer carries its review worked out with the new
+    // locks (save_locks in apps/reorganize/views.py).
+    reorganize_save_locks: function (keep, skip, callback, error_callback, proposal_id, preview) {
+        var data = {
             'keep': $.toJSON(keep),
             'skip': $.toJSON(skip)
-        }, callback, error_callback);
+        };
+        if (proposal_id) data.proposal_id = proposal_id;
+        if (preview) data.preview = 1;
+        this.make_request('/reorganize/locks', data, callback, error_callback);
     },
 
     // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
@@ -2090,14 +2098,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback);
     },
 
-    // `site_amount`, when given, is the review's Suggested sites level to save with the decisions.
-    reorganize_save_decisions: function (proposal_id, decisions, callback, error_callback, site_amount) {
+    // `actions` is the reader's taps on the review as intents (apps/reorganize/intents.py), in order.
+    // The answer carries the decisions they made and the review worked out again. A toggle sent twice
+    // undoes itself, so a request that fails is never sent again on its own.
+    reorganize_save_decisions: function (proposal_id, actions, callback, error_callback, preview) {
         var data = {
             'proposal_id': proposal_id,
-            'decisions': $.toJSON(decisions)
+            'actions': $.toJSON(actions)
         };
-        if (site_amount) data.site_amount = site_amount;
-        this.make_request('/reorganize/decisions', data, callback, error_callback);
+        if (preview) data.preview = 1;
+        this.make_request('/reorganize/decisions', data, callback, error_callback, {
+            retry: false
+        });
     },
 
     reorganize_revise: function (proposal_id, request, callback, error_callback) {
