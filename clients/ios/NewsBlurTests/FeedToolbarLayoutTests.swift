@@ -285,12 +285,13 @@ import WebKit
         navigation.delegate = transition
 
         for cancelled in [true, true, false] {
+            let startedBefore = transition.startedTransitions
             transition.driver = UIPercentDrivenInteractiveTransition()
             navigation.popViewController(animated: true)
             transition.driver?.update(0.2)
-            let held = expectation(description: "Hold landscape interactive Back")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { held.fulfill() }
-            wait(for: [held], timeout: 2)
+            // FeedToolbarLayoutTests.swift holds Back where UIKit has started it, however long a busy runner takes to
+            // get there, rather than for a fixed time that a stalled main thread can end before UIKit starts it.
+            turnRunLoop(until: "UIKit starts the landscape interactive Back") { transition.startedTransitions > startedBefore }
             XCTAssertNotNil(navigation.transitionCoordinator)
             XCTAssertTrue(navigation.topViewController === feeds,
                           "UIKit provisionally exposes the destination before deciding whether Back completes")
@@ -303,7 +304,7 @@ import WebKit
             let coordinator = try XCTUnwrap(navigation.transitionCoordinator)
             coordinator.animate(alongsideTransition: nil) { _ in completed.fulfill() }
             if cancelled { transition.driver?.cancel() } else { transition.driver?.finish() }
-            wait(for: [completed], timeout: 3)
+            wait(for: [completed], timeout: SimulatorTestTiming.realWorkTimeout)
             XCTAssertTrue(navigation.topViewController === (cancelled ? stories : feeds))
             XCTAssertEqual(bar.topItem?.title, cancelled ? "Engadget" : "samuel")
             XCTAssertEqual(bar.topItem?.rightBarButtonItem?.title, cancelled ? "Settings" : nil)
@@ -2802,6 +2803,17 @@ import WebKit
         capture("claypad-single-toolbar-full-labels")
 #endif
     }
+
+    /// FeedToolbarLayoutTests.swift turns the main run loop until UIKit reaches a state, at least once so that work it
+    /// queued on main before reaching it also runs. SimulatorTestTiming's bound is only a safety net.
+    private func turnRunLoop(until description: String, file: StaticString = #filePath, line: UInt = #line,
+                             _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        repeat {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        } while !condition() && Date() < deadline
+        XCTAssertTrue(condition(), description, file: file, line: line)
+    }
 }
 
 @MainActor private final class ToolbarRegularWidthDetail: DetailViewController {
@@ -3079,6 +3091,8 @@ import WebKit
 
 @MainActor private final class FeedBackHeaderTransition: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
     var driver: UIPercentDrivenInteractiveTransition?
+    /// How many transitions UIKit has started through this animator.
+    private(set) var startedTransitions = 0
     func navigationController(_ navigationController: UINavigationController,
                               animationControllerFor operation: UINavigationController.Operation,
                               from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? { self }
@@ -3086,6 +3100,7 @@ import WebKit
                               interactionControllerFor animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? { driver }
     func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval { 0.4 }
     func animateTransition(using context: UIViewControllerContextTransitioning) {
+        startedTransitions += 1
         guard let from = context.view(forKey: .from), let to = context.view(forKey: .to),
               let target = context.viewController(forKey: .to) else { context.completeTransition(false); return }
         context.containerView.insertSubview(to, belowSubview: from)
