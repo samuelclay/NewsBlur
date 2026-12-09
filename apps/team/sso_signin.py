@@ -184,6 +184,11 @@ SIGN_IN_MESSAGES = {
     sso_people.ALREADY_ON_TEAM: gettext_lazy("You're on %(other_team)s's team. Leave it to join %(team)s."),
     sso_people.OWNS_TEAM: gettext_lazy("You own %(other_team)s's team, so you can't join another."),
 }
+# sso_signin.py: the sentence someone signed in reads (_notice_page) where SIGN_IN_MESSAGES's is written for someone who
+# isn't: a sign in that can't give a seat (apps/team/sso_people.py _join_refusal) leaves them only an invite.
+SIGNED_IN_MESSAGES = {
+    sso_people.ASK_FOR_INVITE: gettext_lazy("To join %(team)s, ask %(owner)s, its owner, for an invite."),
+}
 
 
 @never_cache
@@ -511,8 +516,9 @@ def open_mailed_link(request, token):
 def link_session(request):
     """sso_signin.py: /sso/link/session, "Link to your account" for someone signed in to NewsBlur whose provider's email
     can't name an account (apps/team/sso_people.py resolve, case 3): the session is the proof. Its record is taken
-    once, in the session it was made for and for the account signed in there; the identity is then linked, and the
-    join rules follow as after a password (_link_proven)."""
+    once, in the session it was made for and for the account signed in there; the identity is then linked and the
+    person signed in (_link_proven), with the seat an invite gave them or told to ask for one: a sign in whose email
+    doesn't count on a verified domain gives no seat (apps/team/sso_people.py _join_refusal)."""
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
     context = social_auth.consume(SESSION_LINK_KIND, request.POST.get("link", ""))
@@ -662,6 +668,8 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
                 "public_id": connection.public_id,
                 "issuer": issuer,
                 "subject": subject,
+                # sso_signin.py: the email this sign in's provider vouched for, or None, which
+                # apps/team/sso_people.py join holds to the seat rule again when Join is pressed.
                 "email": outcome.email,
                 "user_id": outcome.user.pk,
                 "session_key": request.session.session_key,
@@ -794,7 +802,7 @@ def _notice_page(request, team, user, reason, next_url):
         "team/sso_signin.html",
         signed_in=True,
         reason=reason,
-        message=_sign_in_message(reason, team, user),
+        message=_sign_in_message(reason, team, user, signed_in=True),
         continue_url=next_url,
     )
 
@@ -910,9 +918,12 @@ def _available(connection):
     )
 
 
-def _sign_in_message(reason, team=None, user=None):
-    """The sentence a teammate signing in reads for reason, with the team, its owner and the team user is on named."""
-    message = SIGN_IN_MESSAGES.get(reason)
+def _sign_in_message(reason, team=None, user=None, signed_in=False):
+    """The sentence a teammate signing in reads for reason, with the team, its owner and the team user is on named;
+    SIGNED_IN_MESSAGES's when they are signed in and it has one."""
+    message = SIGNED_IN_MESSAGES.get(reason) if signed_in else None
+    if message is None:
+        message = SIGN_IN_MESSAGES.get(reason)
     if message is None and reason in sso_connection.TEST_MESSAGES:
         message = SIGN_IN_MESSAGES["check_failed"]
     if message is None:

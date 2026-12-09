@@ -5,9 +5,9 @@ answers: it signs the account in, asks the person to prove an account is theirs,
 resolve runs only after every check of the provider's answer passed (apps/team/sso_oidc.py), and goes in order:
 1. A live identity (apps/team/models.py TeamIdentity) for the team, the issuer and the subject: that account, signed in,
    whatever the provider says of the email. Someone a manager removed from the team is refused. Someone who left is
-   signed in and not joined, and asked to join again when joining is on and the team has room. Someone who never held
-   a seat here (linked while the team was full or joining was off) is signed in, and when joining is on and the team
-   has room, joins if single sign-on made their account, or is asked to join if it existed before.
+   signed in and not joined, and asked to join again when this sign in may give a seat (below). Someone who never held
+   a seat here is signed in, and when this sign in may give a seat, joins if single sign-on made their account, or is
+   asked to join if it existed before.
 2. No identity, and the provider vouches for its email (vouched_email: it didn't say the address is unverified, and
    any organization it names for the account is the email's own domain, which Google's issuer must name), which is on
    one of the team's verified domains (apps/team/sso_domains.py verified_domain_of):
@@ -21,7 +21,13 @@ resolve runs only after every check of the provider's answer passed (apps/team/s
      says which usernames those are.
 3. Anything else (no email, one the provider doesn't vouch for, an email on no verified domain): nothing is made or
    linked by itself. Someone signed in to NewsBlur in that browser may link this sign in to that account, the session
-   being the proof (apps/team/sso_signin.py link_session); anyone else is told to sign in first.
+   being the proof (apps/team/sso_signin.py link_session), and is then signed in: with the seat an invite gave them,
+   or told to ask the team's owner for an invite, since this sign in gives none. Anyone else is told to sign in first.
+
+A sign in gives a seat (a new account's, Join, or Join again) only when its email counts (vouched_email) and is on one
+of the team's verified domains, and the person may join now (on no other team, joining on, room left): _join_refusal
+decides it for every one of them, with the team row locked as the seat is given. Everyone else joins by invite
+(apps/team/models.py TeamInvite.accept).
 
 Every change takes an advisory lock on the team, the issuer and the subject first, then the team row lock (then the
 Profile and grant rows, through Team.add_seat), so two first sign ins of one subject make one account and one identity.
@@ -211,8 +217,9 @@ def is_linked(team_id, issuer, subject):
 def link(connection, issuer, subject, email, user):
     """Link the identity to user, an account its owner just proved is theirs (apps/team/sso_signin.py: its password in
     link_account, the link mailed to it in open_mailed_link, the session it is signed in with in link_session, or the
-    owner's own test sign in in link_owner), not as one that made the account. Then the person is signed in, and asked
-    to join when they can (offer_join, again for someone who left), or told why not (notice). Someone a manager
+    owner's own test sign in in link_owner), not as one that made the account. email is what vouched_email answered
+    for the sign in being linked, or None. Then the person is signed in, and asked to join when this sign in may give
+    a seat (offer_join, again for someone who left; _join_refusal), or told why not (notice). Someone a manager
     removed, or an account turned off, links nothing and is refused; so does an identity another account holds.
     Returns an Outcome."""
     with transaction.atomic():
@@ -251,8 +258,10 @@ def link(connection, issuer, subject, email, user):
 
 def join(connection, user, issuer, subject, email):
     """Give user, signed in and linked on the team by the identity for issuer and subject, a seat, after they chose
-    Join (apps/team/sso_signin.py join_team). Returns None, or why not: not_available, try_again (no such live
-    identity), joining_off, removed_by_team, already_on_team, owns_team or seat_limit."""
+    Join (apps/team/sso_signin.py join_team). email is the one the join step's record carries: what vouched_email
+    answered for the sign in that showed the step, or None, held to the rule again here (_join_refusal). Returns None,
+    or why not: not_available, try_again (no such live identity), ask_for_invite, joining_off, removed_by_team,
+    already_on_team, owns_team or seat_limit."""
     with transaction.atomic():
         team, current, reason = _locked(connection, issuer, subject)
         if reason:
@@ -299,7 +308,8 @@ def _outside(connection, email, request):
     """Case 3, the provider's email missing, not vouched for (vouched_email) or on none of the team's verified domains:
     nothing is made or linked by itself. Someone signed in to NewsBlur in this browser is offered to link this sign in
     to that account, the session being the proof (apps/team/sso_signin.py link_session), unless a manager removed
-    them from the team; anyone else is told to sign in to their account first (ask_for_invite)."""
+    them from the team; anyone else is told to sign in to their account first (ask_for_invite). Linking gives no seat:
+    such a sign in never may (_join_refusal), so only an invite's seat is theirs."""
     user = _signed_in_account(request)
     if user is None:
         return Outcome(reason=ASK_FOR_INVITE)
@@ -329,8 +339,9 @@ def _signed_in_by_identity(connection, issuer, subject, email):
 
 def _by_identity(team, current, identity, issuer, subject, email):
     """Case 1, with the locks held: the identity's account signed in, unless a manager removed it from the team. When
-    it never held a seat here and can join now, an account single sign-on made joins; one that existed before is asked
-    first (offer_join), so its person reads what joining does to the plan they pay for before anything changes.
+    it holds no seat here and this sign in may give one (_join_refusal, on this sign in's email), an account single
+    sign-on made joins; one that existed before, or someone who left, is asked first (offer_join), so its person reads
+    what joining does to the plan they pay for before anything changes.
     """
     user = identity.user
     if not user.is_active:
@@ -387,8 +398,8 @@ def _new_account(connection, issuer, subject, email, request):
                     if len(owners) == 1
                     else Outcome(choose_account=True, email=email)
                 )
-            if sso_domains.verified_domain_of(team.pk, email) is None:
-                return Outcome(reason=ASK_FOR_INVITE)
+            # sso_people.py: _join_refusal answers ask_for_invite first when the domain lost its verification while
+            # this sign in waited for the lock, so no account is made.
             refusal = _join_refusal(team, current, None, issuer, subject, email)
             if refusal:
                 return Outcome(reason=refusal)
@@ -461,9 +472,15 @@ def _removed_by_team(seat):
 
 
 def _join_refusal(team, current, user, issuer, subject, email):
-    """Why the person can't take a seat now, or None, with the team row locked: owns_team or already_on_team for an
-    account on another team, joining_off, or seat_limit for a full team. A refused join is logged (_log_join_refused)
-    for the last two."""
+    """Why this sign in can't give the person a seat now, or None, with the team row locked. The one rule for every
+    seat a sign in gives or offers (a new account in _new_account, the join step from link and _by_identity, Join
+    again, and join when Join is pressed), so it is checked again at the moment the seat is given. email is what
+    vouched_email answered for this sign in, or None. In order: ask_for_invite when that email doesn't count or is on
+    none of the team's verified domains (apps/team/sso_domains.py verified_domain_of), since anyone else joins only by
+    invite; owns_team or already_on_team for an account on another team; joining_off; seat_limit for a full team. A
+    refused join is logged (_log_join_refused) for the last two."""
+    if sso_domains.verified_domain_of(team.pk, email) is None:
+        return ASK_FOR_INVITE
     if user is not None:
         seat = TeamMember.active_membership(user)
         if seat is not None and seat.team_id != team.pk:

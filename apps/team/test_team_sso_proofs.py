@@ -21,6 +21,10 @@ Ways this can fail, listed before the code (the brief's list):
 - the owner's button: it links anyone but the owner who ran the test, in that browser; it works twice, after a later
   test, after the provider changed or was removed, or comes with a test that didn't work;
 - join again: it is offered while joining is off or the team is full, or it joins without Join;
+- a seat by sign in: a sign in whose provider email doesn't count (missing, not vouched for, or Google's issuer with no
+  organization) or is on none of the team's verified domains gives a seat, or is offered Join or Join again, when it
+  links, at a later sign in, or by a join step's record posted for it; a Join pressed after the domain lost its
+  verification gives a seat; an invited contractor linking an outside email loses or changes their seat;
 - the test's note: it stays after a later test whose email counts, after the provider changes or is removed, shows
   after a test that failed, or reads differently for a manager;
 - turning joining on or off isn't in Activity, or is there when nothing changed."""
@@ -33,6 +37,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
+from django.utils.html import escape
 
 from apps.api import social_auth
 from apps.profile.session_index import (
@@ -41,8 +46,9 @@ from apps.profile.session_index import (
     listed_sessions,
     session_server,
 )
-from apps.team.models import TeamIdentity, TeamMember, TeamSSOConnection
-from apps.team.test_team_sso_oidc import ISSUER, SUBJECT
+from apps.team import sso_people, sso_signin
+from apps.team.models import TeamDomain, TeamIdentity, TeamMember, TeamSSOConnection
+from apps.team.test_team_sso_oidc import GOOGLE_ISSUER, ISSUER, SUBJECT
 from apps.team.test_team_sso_people import (
     DOMAIN,
     OTHER_DOMAIN,
@@ -347,7 +353,10 @@ class Test_TeamSSOSignedInLinks(SSOProofsMixin, TestCase):
 
         page = self.sign_in_through(browser, email="kim@%s" % OUTSIDE_DOMAIN)
         done = self.link_by_session(browser, page)
-        self.assert_template(done, "team/sso_join.html")
+        # Linked and signed in with no seat and no Join: an email on none of the verified domains gives no seat, so
+        # the person is told to ask the owner for an invite.
+        self.assertEqual(self.page_reason(done), "ask_for_invite")
+        self.assertNotIn('name="join"', done.content.decode("utf-8"))
         self.assertEqual(self.signed_in_as(browser), contractor.pk)
         self.assertEqual(self.identities(), [(self.team.pk, SUBJECT, contractor.pk, False)])
         self.assertEqual(
@@ -381,7 +390,9 @@ class Test_TeamSSOSignedInLinks(SSOProofsMixin, TestCase):
         browser = self.client_for(bayport)
         page = self.sign_in_through(browser, sub="subject-bayport", email="reader@%s" % OUTSIDE_DOMAIN)
         done = self.link_by_session(browser, page)
-        self.assertEqual(self.page_reason(done), "already_on_team")
+        # Someone on another team is linked too, and told to ask for an invite, which an email on none of the
+        # verified domains needs whatever team its person is on.
+        self.assertEqual(self.page_reason(done), "ask_for_invite")
         self.assertNotIn('name="join"', done.content.decode("utf-8"))
         self.assertIsNone(self.seat(bayport))
         self.assertTrue(TeamIdentity.objects.filter(user=bayport, subject="subject-bayport").exists())
@@ -533,3 +544,169 @@ class Test_TeamSSOJoiningInActivity(SSOProofsMixin, TestCase):
             self.actions("sso_joining_changed"),
             [(self.owner.pk, {"join_on_sign_in": False}), (self.owner.pk, {"join_on_sign_in": True})],
         )
+
+
+@people_settings()
+class Test_TeamSSOSeatNeedsAVerifiedDomain(SSOProofsMixin, TestCase):
+    """A sign in gives a seat (by itself, by Join, or by Join again) only when its provider email counts
+    (apps/team/sso_people.py vouched_email) and is on one of the team's verified domains, checked again when the seat
+    is given. Everyone else is linked and signed in as before, and joins by invite."""
+
+    def joined(self, *users):
+        return [entry for entry in self.actions("member_joined") if entry[0] in [user.pk for user in users]]
+
+    def lose(self, domain):
+        """The domain as the daily check leaves one whose record stayed missing past its seven days."""
+        TeamDomain.objects.filter(pk=domain.pk).update(
+            verified_date=None, failing_since=datetime.datetime.now() - datetime.timedelta(days=9)
+        )
+
+    def join_by_hand(self, browser, user, issuer, subject, email):
+        """The join step's record for user's sign in, made as apps/team/sso_signin.py _act_on makes one (email is the
+        one the sign in's provider vouched for, or None), and posted to /sso/join from user's browser."""
+        join = social_auth.remember(
+            sso_signin.JOIN_KIND,
+            {
+                "connection_id": self.connection.pk,
+                "public_id": self.connection.public_id,
+                "issuer": issuer,
+                "subject": subject,
+                "email": email,
+                "user_id": user.pk,
+                "session_key": browser.session.session_key,
+                "next": "/",
+            },
+        )
+        return self.committed(lambda: browser.post("/sso/join", {"join": join}))
+
+    def assert_signed_in_without_a_seat(self, browser, page, user, why):
+        self.assertEqual(
+            (self.signed_in_as(browser), self.page_reason(page)), (user.pk, "ask_for_invite"), why
+        )
+        self.assertNotIn('name="join"', page.content.decode("utf-8"), why)
+        # Someone signed in is never told to sign in first.
+        signed_out = sso_signin._sign_in_message(sso_people.ASK_FOR_INVITE, self.team)
+        self.assertNotIn(escape(signed_out), page.content.decode("utf-8"), why)
+        seat = self.seat(user)
+        self.assertTrue(seat is None or seat.status != TeamMember.STATUS_ACTIVE, why)
+
+    def test_linking_a_sign_in_whose_email_doesnt_count_on_a_verified_domain_signs_in_and_gives_no_seat(self):
+        for name, email, claims, vouched in (
+            ("kim", "kim@%s" % OUTSIDE_DOMAIN, {}, "kim@%s" % OUTSIDE_DOMAIN),
+            ("lee", "lee@%s" % DOMAIN, {"email_verified": False}, None),
+            ("pat", "pat@%s" % DOMAIN, {"iss": GOOGLE_ISSUER}, None),
+        ):
+            issuer = claims.get("iss", ISSUER)
+            if issuer != ISSUER:
+                self.provider_at(issuer)
+            person = self.person("harbor%s" % name, email=email)
+            browser = self.client_for(person)
+            subject = "subject-%s" % name
+            offer = self.sign_in_through(browser, next_path="/", sub=subject, email=email, **claims)
+            self.assert_template(offer, "team/sso_link_session.html")
+            done = self.link_by_session(browser, offer)
+            self.assert_signed_in_without_a_seat(browser, done, person, name)
+            self.assertTrue(TeamIdentity.objects.filter(issuer=issuer, subject=subject, user=person).exists())
+            # The join step's record for this sign in, posted all the same, gives no seat.
+            refused = self.join_by_hand(browser, person, issuer, subject, vouched)
+            self.assert_signed_in_without_a_seat(browser, refused, person, name)
+            self.assertEqual(self.joined(person), [], name)
+
+    def test_a_later_sign_in_whose_email_doesnt_count_on_a_verified_domain_signs_in_and_never_joins(self):
+        existed = self.person("harborexisted", email="kim@%s" % OUTSIDE_DOMAIN)
+        made = self.person("harbormade", email="made@%s" % DOMAIN)
+        for user, made_account in ((existed, False), (made, True)):
+            TeamIdentity.objects.create(
+                team=self.team,
+                issuer=ISSUER,
+                subject="subject-%s" % user.username,
+                user=user,
+                email=user.email,
+                made_account=made_account,
+            )
+        for claims in (
+            {"email": "kim@%s" % OUTSIDE_DOMAIN},
+            {"email": "made@%s" % DOMAIN, "email_verified": False},
+            {"email": "made@%s" % DOMAIN, "hd": OUTSIDE_DOMAIN},
+            {"drop": ("email",)},
+        ):
+            for user in (existed, made):
+                browser = self.client_for(None)
+                page = self.sign_in_through(
+                    browser, next_path="/", sub="subject-%s" % user.username, **claims
+                )
+                self.assert_signed_in_without_a_seat(browser, page, user, (user.username, claims))
+        self.assertEqual(self.joined(existed, made), [])
+
+    def test_an_invited_contractor_links_their_outside_email_and_lands_in_the_seat_their_invite_gave(self):
+        contractor = self.person("harborcontractor", email="kim@%s" % OUTSIDE_DOMAIN)
+        token = self.join_link_token(self.team, self.owner)
+        self.assertEqual(self.post(contractor, "accept_invite", token=token)["code"], 1)
+        seat = self.seat(contractor)
+        browser = self.client_for(contractor)
+        offer = self.sign_in_through(browser, next_path="/?next=team", email=contractor.email)
+        done = self.link_by_session(browser, offer)
+        self.assertEqual((done.status_code, self.page_reason(done)), (302, None))
+        self.assertEqual(done["Location"], "/?next=team")
+        self.assertEqual(self.signed_in_as(browser), contractor.pk)
+        later = self.client_for(None)
+        landed = self.sign_in_through(later, next_path="/", email=contractor.email)
+        self.assertEqual((landed.status_code, self.signed_in_as(later)), (302, contractor.pk))
+        kept = self.seat(contractor)
+        self.assertEqual(
+            (kept.pk, kept.status, kept.role), (seat.pk, TeamMember.STATUS_ACTIVE, TeamMember.ROLE_MEMBER)
+        )
+        self.assertEqual([details["via"] for _, details in self.joined(contractor)], ["link"])
+
+    def test_someone_who_left_is_asked_to_join_again_only_while_their_email_counts_on_a_verified_domain(self):
+        left = self.holder("harborleft", email="left@%s" % DOMAIN)
+        TeamIdentity.objects.create(
+            team=self.team, issuer=ISSUER, subject="subject-left", user=left, email=left.email
+        )
+        self.ended_seat(left, TeamMember.DEPARTURE_LEFT)
+        browser = self.client_for(None)
+        asked = self.sign_in_through(browser, next_path="/", sub="subject-left", email=left.email)
+        self.assertIn("Join Harbor Dispatch again", asked.content.decode("utf-8"))
+        for claims in (
+            {"email": left.email, "email_verified": False},
+            {"email": "left@%s" % OUTSIDE_DOMAIN},
+            {"drop": ("email",)},
+        ):
+            later = self.client_for(None)
+            page = self.sign_in_through(later, next_path="/", sub="subject-left", **claims)
+            self.assert_signed_in_without_a_seat(later, page, left, claims)
+        # The team's domain lost its verification: Join again isn't offered, and the one shown before gives no seat.
+        self.lose(self.domain)
+        later = self.client_for(None)
+        page = self.sign_in_through(later, next_path="/", sub="subject-left", email=left.email)
+        self.assert_signed_in_without_a_seat(later, page, left, "lost")
+        self.assert_signed_in_without_a_seat(browser, self.press_join(browser, asked), left, "pressed")
+        self.assertEqual(self.seat(left).status, TeamMember.STATUS_REMOVED)
+        self.assertEqual(self.joined(left), [])
+
+    def test_no_account_is_made_when_the_domain_lost_its_verification_while_the_sign_in_went_on(self):
+        username_for = sso_people.available_username
+
+        def losing_the_domain(email):
+            # The daily check takes the domain's verification away after resolve read it, before the lock is taken.
+            self.lose(self.domain)
+            return username_for(email)
+
+        before = (User.objects.count(), self.team.active_members().count())
+        browser = self.client_for(None)
+        with patch.object(sso_people, "available_username", side_effect=losing_the_domain):
+            page = self.sign_in_through(browser, next_path="/", sub="subject-new", email="new@%s" % DOMAIN)
+        self.assertEqual((self.page_reason(page), self.signed_in_as(browser)), ("ask_for_invite", None))
+        self.assertEqual((User.objects.count(), self.team.active_members().count()), before)
+        self.assertEqual(self.identities(), [])
+
+    def test_join_gives_no_seat_once_the_domain_lost_its_verification_after_the_join_step_was_shown(self):
+        holder = self.holder()
+        browser = self.client_for(None)
+        asked = self.prove(browser, self.sign_in_through(browser, next_path="/"), PASSWORD)
+        self.assert_template(asked, "team/sso_join.html")
+        self.lose(self.domain)
+        refused = self.press_join(browser, asked)
+        self.assert_signed_in_without_a_seat(browser, refused, holder, "pressed")
+        self.assertIsNone(self.seat(holder))
+        self.assertEqual(self.joined(holder), [])
