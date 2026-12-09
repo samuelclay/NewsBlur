@@ -32,7 +32,7 @@ from django.views.decorators.http import require_POST
 
 from apps.api import social_auth
 from apps.profile.session_index import sign_in
-from apps.team import sso_find, sso_people, sso_signin
+from apps.team import sso_find, sso_people, sso_policy, sso_signin
 from utils import log as logging
 
 CHALLENGE_LENGTH = 64
@@ -50,7 +50,7 @@ MESSAGES = {
     ),
     "wrong_origin": gettext_lazy("Sign in from the NewsBlur app."),
 }
-STATUS = {"rate_limited": 429, "not_allowed": 403, "wrong_origin": 403}
+STATUS = {"rate_limited": 429, "not_allowed": 403, "wrong_origin": 403, sso_policy.SSO_REQUIRED: 403}
 
 
 @never_cache
@@ -111,13 +111,23 @@ def complete(request):
         )
         return _refused("not_allowed")
     user = User.objects.get(pk=handoff["user_id"])
+    # sso.py: an account whose own team requires single sign-on signs in only through that team's provider
+    # (apps/team/sso_policy.py), whatever changed since the landing.
+    refusal = sso_policy.sign_in_refusal(user, sso_signin.SIGN_IN_METHOD, team_id=handoff["team_id"])
+    if refusal is not None:
+        return _refused(
+            sso_policy.SSO_REQUIRED,
+            message=sso_signin.SIGN_IN_MESSAGES[sso_policy.SSO_REQUIRED] % {"team": refusal.team.name},
+        )
     sign_in(request, user, sso_signin.SIGN_IN_METHOD, team_id=handoff["team_id"])
     logging.user(request, "~FCSingle sign-on for team %s: an app finished its sign in" % handoff["team_id"])
     return JsonResponse({"code": 1, "username": user.username, "created": bool(handoff.get("created"))})
 
 
-def _refused(reason, domain=None):
-    if reason in sso_find.FIND_MESSAGES and reason != "rate_limited":
+def _refused(reason, domain=None, message=None):
+    if message is not None:
+        message = str(message)
+    elif reason in sso_find.FIND_MESSAGES and reason != "rate_limited":
         message = sso_find.find_message(reason, domain)
     else:
         message = str(MESSAGES[reason])

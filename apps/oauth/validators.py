@@ -14,6 +14,22 @@ class InactiveApplication(Exception):
 
 
 class ProApplicationValidator(RFC8252OAuth2Validator):
+    def validate_user(self, username, password, client, request, *args, **kwargs):
+        """The password grant's check of a username and password. A teammate whose team requires single sign-on
+        (apps/team/sso_policy.py) gets no new grant by password, answered as a wrong password is; grants made before
+        keep working, and a new one needs a signed in session, which for them is a single sign-on one. Only the
+        password grant asks this, so no other grant pays for it; it costs one indexed query for any account, since
+        this request loads no profile to answer from."""
+        if not super().validate_user(username, password, client, request, *args, **kwargs):
+            return False
+        # validators.py: apps/team/sso_policy.py imports apps.team.models, which this module must not load early.
+        from apps.team.sso_policy import requiring_team
+
+        if requiring_team(request.user, any_plan=True) is not None:
+            request.user = None
+            return False
+        return True
+
     def _load_application(self, client_id, request):
         application = super()._load_application(client_id, request)
         if application and not application_is_active(application):

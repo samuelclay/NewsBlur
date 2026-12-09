@@ -31,6 +31,9 @@ SSO_CHECK_RECOVERED = "sso_check_recovered"
 SSO_JOINING_CHANGED = "sso_joining_changed"
 
 SAML_NOT_READY = "saml_not_ready"
+# sso_connection.py: the provider can't be removed while the team requires single sign-on (apps/team/sso_require.py),
+# since teammates would have no way in left.
+REQUIRE_SSO_IS_ON = "require_sso_is_on"
 
 TEST_NOT_TRIED = "not_tried"
 TEST_WORKED = "worked"
@@ -255,7 +258,8 @@ def save_oidc(member, issuer, client_id, client_secret):
 
 def remove_provider(member):
     """Remove the team's provider: every provider column and the last test sign in are emptied, the client secret with
-    them. The row and its public_id stay. None, or a reason: no_provider, or the owner refusals (_locked_owner).
+    them. The row and its public_id stay. None, or a reason: no_provider, require_sso_is_on while the team requires
+    single sign-on, or the owner refusals (_locked_owner).
     """
     with transaction.atomic():
         team, seat, reason = _locked_owner(member)
@@ -264,6 +268,8 @@ def remove_provider(member):
         connection = TeamSSOConnection.objects.filter(team=team).first()
         if connection is None or not _has_provider(connection):
             return "no_provider"
+        if connection.require_sso_date is not None:
+            return REQUIRE_SSO_IS_ON
         details = _provider_details(connection)
         for field in PROVIDER_FIELDS:
             setattr(connection, field, None)

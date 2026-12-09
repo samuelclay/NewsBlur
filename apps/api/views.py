@@ -51,7 +51,7 @@ def login(request):
         errors = dict(user_agent="You must set a user agent to login.")
         logging.user(request, "~FG~BB~SK~FRBlocked ~FGAPI Login~SN~FW: %s / %s" % (user_agent, ip))
     elif request.method == "POST":
-        form = LoginForm(data=request.POST)
+        form = LoginForm(data=request.POST, from_app=True)
         if form.errors:
             errors = form.errors
         if form.is_valid():
@@ -71,7 +71,7 @@ def signup(request):
     ip = request.META.get("HTTP_X_FORWARDED_FOR", None) or request.META["REMOTE_ADDR"]
 
     if request.method == "POST":
-        form = SignupForm(data=request.POST)
+        form = SignupForm(data=request.POST, from_app=True)
         if form.errors:
             errors = form.errors
         if form.is_valid():

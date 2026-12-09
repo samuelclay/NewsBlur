@@ -31,7 +31,13 @@ from dns.resolver import NXDOMAIN, NoAnswer, Resolver
 from apps.notifications.checkups import DATE_FORMAT
 from apps.profile.models import Profile
 from apps.team import grants
-from apps.team.models import Team, TeamActivity, TeamDomain, TeamMember
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamDomain,
+    TeamMember,
+    TeamSSOConnection,
+)
 from apps.team.notify_feedlist import person
 from apps.team.public_domains import NEWSBLUR, PUBLIC, never_claimable
 from apps.team.sso_policy import ENTERPRISE_ONLY, is_enterprise
@@ -59,6 +65,10 @@ DOMAIN_VERIFIED = "domain_verified"
 DOMAIN_FAILING = "domain_failing"
 DOMAIN_UNVERIFIED = "domain_unverified"
 DOMAIN_REMOVED = "domain_removed"
+
+# sso_domains.py: the team's last domain that counts can't be removed while the team requires single sign-on
+# (apps/team/sso_require.py).
+LAST_DOMAIN = "require_sso_last_domain"
 
 EMAIL_FAILING = "failing"
 EMAIL_LOST = "lost"
@@ -210,11 +220,15 @@ def verify_domain(member, domain_id):
 
 
 def remove_domain(member, domain_id):
-    """Remove one of the team's domains, verified or not. Once removed, any team may verify it."""
+    """Remove one of the team's domains, verified or not. Once removed, any team may verify it. While the team
+    requires single sign-on (apps/team/sso_require.py), its last domain that counts (counting_domains) stays:
+    require_sso_last_domain."""
     with transaction.atomic():
         team, seat, row, reason = _locked_domain(member, domain_id)
         if reason:
             return reason
+        if _is_last_required_domain(team, row):
+            return LAST_DOMAIN
         details = _details(row)
         was_verified = row.verified_date is not None
         row.delete()
@@ -373,6 +387,15 @@ def _locked_owner(member):
     if seat.role != TeamMember.ROLE_OWNER:
         return None, None, "not_allowed"
     return team, seat, None
+
+
+def _is_last_required_domain(team, row):
+    """Whether row is the last of the team's domains that count for single sign-on while the team requires it. A
+    domain that doesn't count may always go."""
+    if not TeamSSOConnection.objects.filter(team_id=team.pk, require_sso_date__isnull=False).exists():
+        return False
+    counting = counting_domains().filter(team_id=team.pk)
+    return counting.filter(pk=row.pk).exists() and not counting.exclude(pk=row.pk).exists()
 
 
 def _locked_domain(member, domain_id):

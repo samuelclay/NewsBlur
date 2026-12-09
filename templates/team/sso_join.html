@@ -22,6 +22,8 @@ they pay for. Nobody joins until they press Join. Someone who left the team on t
         <h2>{% trans "What stays yours" %}</h2>
         <p><strong>{% trans "Your own sites" %}</strong> {% trans "Your own sites, folders, training, saved stories and reading stay private. Nobody on the team sees them, and nothing is copied into or out of your account." %}</p>
         <p><strong>{% trans "Leaving" %}</strong> {% trans "You can leave whenever you like, and your account goes back to its own plan right away." %}</p>
+        {% comment %}The team requires single sign-on (apps/team/sso_require.py): once joined, the person's password, Apple and Google sign nothing in.{% endcomment %}
+        {% if requires_sso %}<p class="NB-sso-join-required"><strong>{% trans "Single sign-on" %}</strong> {% blocktrans %}{{ team }} requires single sign-on, so once you join you sign in to NewsBlur only through its provider.{% endblocktrans %}</p>{% endif %}
         {% if own_plan_message %}
         <h2>{% trans "The plan you pay for" %}</h2>
         <p class="NB-sso-join-own-plan">{{ own_plan_message }}</p>

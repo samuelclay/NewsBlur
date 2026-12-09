@@ -14,12 +14,16 @@ after not_found, enterprise_only and not_allowed being what was sent (invalid_pr
 invalid_issuer, client_id_missing, invalid_client_id, invalid_client_secret, client_secret_missing,
 secrets_unavailable), what its discovery document says (apps/team/sso_oidc.py read_discovery), then under the team row
 lock the first three again and no_provider. Joining at first sign in is turned on and off the same way
-(apps/team/sso_connection.py set_joining), refused with invalid_joining, then no_connection under the lock."""
+(apps/team/sso_connection.py set_joining), refused with invalid_joining, then no_connection under the lock. So is
+Require single sign-on (apps/team/sso_require.py set_required), refused with invalid_require, then under the lock with
+the first of no_verified_domain, provider_not_saved, not_tested, test_email_not_counted and connection_failing; while
+it is on, removing the provider is refused with require_sso_is_on and the last verified domain with
+require_sso_last_domain."""
 
 from django.utils.translation import gettext_lazy
 
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import sso_connection, sso_domains
+from apps.team import sso_connection, sso_domains, sso_require
 from apps.team.models import Team, TeamDomain, TeamMember
 from apps.team.sso_policy import (
     ENTERPRISE_ONLY,
@@ -82,6 +86,9 @@ SSO_FAILURE_MESSAGES = {
     # sso_views.py: turning joining at first sign in on or off (apps/team/sso_connection.py set_joining).
     "invalid_joining": gettext_lazy("Choose whether people join at first sign in."),
     "no_connection": gettext_lazy("Choose your provider before changing who joins."),
+    # sso_views.py: Require single sign-on (apps/team/sso_require.py): why it can't be turned on yet, and what can't be
+    # removed while it is on.
+    **sso_require.REASON_MESSAGES,
 }
 
 # sso_views.py: how join_on_sign_in is sent.
@@ -151,6 +158,7 @@ def _sso_response(seat, **extra):
     }
     response.update(sso_domains.domains_listing(team, seat))
     response.update(sso_connection.provider_listing(team, seat))
+    response.update(sso_require.require_listing(team, seat))
     response.update(extra)
     return response
 
@@ -262,6 +270,25 @@ def joining_save(request):
     if on is None:
         return _failure("invalid_joining")
     reason = sso_connection.set_joining(seat, on)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def require_save(request):
+    """sso_views.py: turn Require single sign-on on or off (apps/team/sso_require.py set_required): on is true or
+    false. Turning on is refused with the first reason it can't be yet; once on, the answer's require_sso group says
+    how many teammates it covers."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    on = JOINING_VALUES.get((request.POST.get("on") or "").strip().lower())
+    if on is None:
+        return _failure("invalid_require")
+    reason = sso_require.set_required(seat, on)
     if reason:
         return _failure(reason, team_id=seat.team_id)
     return _sso_response(seat)

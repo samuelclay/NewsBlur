@@ -14,6 +14,7 @@ from apps.profile.models import Profile, RNewUserQueue, blank_authenticate
 from apps.profile.tasks import EmailNewUser
 from apps.reader.models import Feature
 from apps.social.models import MActivity
+from apps.team import sso_policy
 from utils import log as logging
 from utils.languages import match_language
 
@@ -36,6 +37,8 @@ class LoginForm(forms.Form):
     add = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def __init__(self, *args, **kwargs):
+        # forms.py: a sign in from one of the apps, whose refusal also says where the app keeps single sign-on.
+        self.from_app = kwargs.pop("from_app", False)
         self.user_cache = None
         super(LoginForm, self).__init__(*args, **kwargs)
 
@@ -77,6 +80,12 @@ class LoginForm(forms.Form):
             if self.user_cache is None:
                 logging.info(" ***> [%s] Bad Login" % username)
                 raise forms.ValidationError(_("Whoopsy-daisy, wrong password. Try again."))
+            # forms.py: asked only once the password proved the account, so a wrong password reads the same for every
+            # account, and only someone who knew it is told the team signs in with single sign-on.
+            refusal = sso_policy.sign_in_refusal(self.user_cache, "password")
+            if refusal is not None:
+                self.user_cache = None
+                raise forms.ValidationError(refusal.message(app=self.from_app))
         elif username and not user:
             raise forms.ValidationError(_("That username is not registered. Please try again."))
 
@@ -121,6 +130,14 @@ class SignupForm(forms.Form):
         required=False,
     )
     # error_messages={'required': 'Please enter a password.'})
+
+    def __init__(self, *args, **kwargs):
+        # forms.py: a signup from one of the apps (apps/api/views.py), whose refusal also says where the app keeps
+        # single sign-on, as LoginForm's does.
+        self.from_app = kwargs.pop("from_app", False)
+        # forms.py: the existing account clean proved by its password, which save signs in.
+        self.proven_user = None
+        super(SignupForm, self).__init__(*args, **kwargs)
 
     def clean_username(self):
         username = self.cleaned_data["username"]
@@ -173,6 +190,12 @@ class SignupForm(forms.Form):
             user_auth = authenticate(username=username, password=password)
             if not user_auth:
                 raise forms.ValidationError(_("Someone is already using that username."))
+            # forms.py: an existing username with its password signs that account in, so its team's Require single
+            # sign-on is asked here, after the password, as LoginForm asks it (apps/team/sso_policy.py).
+            refusal = sso_policy.sign_in_refusal(user_auth, "password")
+            if refusal is not None:
+                raise forms.ValidationError(refusal.message(app=self.from_app))
+            self.proven_user = user_auth
 
         return self.cleaned_data
 
@@ -183,7 +206,9 @@ class SignupForm(forms.Form):
 
         exists = User.objects.filter(username__iexact=username).count()
         if exists:
-            user_auth = authenticate(username=username, password=password)
+            # forms.py: the account clean proved, the same object its Require single sign-on was asked of, so signing
+            # it in asks nothing again (apps/profile/session_index.py sign_in).
+            user_auth = self.proven_user or authenticate(username=username, password=password)
             if not user_auth:
                 raise forms.ValidationError(_("Someone is already using that username."))
             else:

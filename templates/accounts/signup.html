@@ -41,6 +41,8 @@
         {% social_signin_buttons %}
         <form method="post" action="{% url "signup" %}">
             {% if form.errors %}
+                {% comment %}templates/accounts/signup.html: escaped, since an error can name a team, whose owner chose its name (apps/team/sso_policy.py).{% endcomment %}
+                {% autoescape on %}
                 {% if form.errors.username %}
                     <div class="NB-static-card-error">{{ form.errors.username.as_text }}</div>
                 {% else %}{% if form.errors.email %}
@@ -48,6 +50,7 @@
                 {% else %}
                     <div class="NB-static-card-error">{{ form.non_field_errors.as_text }}</div>
                 {% endif %}{% endif %}
+                {% endautoescape %}
             {% else %}{% if next %}
                 <div class="NB-static-card-error">{% trans "Please create an account to continue." %}</div>
             {% else %}{% if recaptcha_error %}

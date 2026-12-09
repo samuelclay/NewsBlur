@@ -57,7 +57,13 @@ from apps.profile.session_index import sign_in
 from apps.team import channel_secrets, grants, sso_connection, sso_oidc, sso_people
 from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
-from apps.team.sso_policy import ENTERPRISE_ONLY, enterprise_refusal, is_enterprise
+from apps.team.sso_policy import (
+    ENTERPRISE_ONLY,
+    SSO_REQUIRED,
+    enterprise_refusal,
+    is_enterprise,
+    sign_in_refusal,
+)
 from apps.team.views import FAILURE_MESSAGES
 from utils import log as logging
 from utils.languages import account_translation
@@ -158,6 +164,7 @@ REFUSAL_STATUS = {
     sso_people.REMOVED_BY_TEAM: 403,
     sso_people.ACCOUNT_INACTIVE: 403,
     OTHER_DEVICE: 403,
+    SSO_REQUIRED: 403,
 }
 
 # sso_signin.py: what a teammate signing in sees when a step refuses, or once signed in, why they weren't joined.
@@ -209,6 +216,12 @@ SIGN_IN_MESSAGES = {
     ),
     sso_people.ALREADY_ON_TEAM: gettext_lazy("You're on %(other_team)s's team. Leave it to join %(team)s."),
     sso_people.OWNS_TEAM: gettext_lazy("You own %(other_team)s's team, so you can't join another."),
+    # sso_signin.py: an account whose own team requires single sign-on, signing in through another team's provider
+    # (apps/team/sso_policy.py sign_in_refusal). %(team)s is the team that requires it.
+    SSO_REQUIRED: gettext_lazy(
+        '%(team)s requires you to sign in through its own provider. Use "Sign in with single sign-on" with your '
+        "%(team)s work email."
+    ),
 }
 # sso_signin.py: the sentence someone signed in reads (_notice_page) where SIGN_IN_MESSAGES's is written for someone who
 # isn't: a sign in that can't give a seat (apps/team/sso_people.py _join_refusal) leaves them only an invite.
@@ -470,11 +483,16 @@ def _link_chosen(request, token, pending):
     nothing tells a username that is one of them from one that isn't before the password is right: a username of
     another account, with that account's own right password, is wrong, and so is the right password of an account
     that took WRONG_PER_ACCOUNT wrong ones this hour. Wrong answers count on the pending link and, when the username
-    is one of the accounts, on that account, as for one account."""
+    is one of the accounts, on that account, as for one account.
+
+    On the page for a sign in whose email names no account, on a team that requires single sign-on (name_account), the
+    username names any account, and everything else is the same: nothing tells a username that exists from one that
+    doesn't before the password is right."""
     if _too_many_wrong(token, None):
         cache.delete(_link_key(token))
         return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
-    account = _account_using(pending["email"], request.POST.get("username", ""))
+    email = None if pending.get("name_account") else pending["email"]
+    account = _account_using(email, request.POST.get("username", ""))
     proven = _password_proves(account, request.POST.get("password", ""))
     if not proven or _too_many_wrong(token, account.pk):
         _count_wrong(token, account.pk if account else None)
@@ -692,6 +710,9 @@ def switch_account(request):
     if reason:
         return _refusal(request, reason, purpose=PURPOSE_SIGNIN, team=connection.team)
     user = User.objects.get(pk=context["target_id"])
+    refusal = sign_in_refusal(user, SIGN_IN_METHOD, team_id=connection.team_id)
+    if refusal is not None:
+        return _refusal(request, SSO_REQUIRED, purpose=PURPOSE_SIGNIN, team=refusal.team)
     outcome = sso_people.Outcome(
         user=user,
         notice=context["notice"],
@@ -719,7 +740,7 @@ def _act_on(request, connection, outcome, issuer, subject, next_url, app=None):
     carried = {"app": app}
     if outcome.reason:
         return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team, app=app)
-    if outcome.prove_user is not None or outcome.choose_account:
+    if outcome.prove_user is not None or outcome.choose_account or outcome.name_account:
         verifier = secrets.token_urlsafe(32)
         request.session[LINK_VERIFIER_SESSION_KEY] = verifier
         pending = {
@@ -731,7 +752,11 @@ def _act_on(request, connection, outcome, issuer, subject, next_url, app=None):
             "subject": subject,
             "email": outcome.email,
             "user_id": outcome.prove_user.pk if outcome.prove_user else None,
-            "choose": outcome.choose_account,
+            # sso_signin.py: the person types a username and its password (_link_chosen), among the accounts using
+            # the email (choose), or among every account when the email names none (name_account).
+            "choose": outcome.choose_account or outcome.name_account,
+            "name_account": outcome.name_account,
+            "owner_name": connection.team.owner.username if connection.team.owner_id else "",
             "next": next_url,
             "challenge": _challenge_of(verifier),
             "made": time.time(),
@@ -767,6 +792,11 @@ def _act_on(request, connection, outcome, issuer, subject, next_url, app=None):
             link=link,
             continue_url=_landing(app, reason=LANDING_CANCELLED) if app else next_url,
         )
+    # sso_signin.py: an account whose own team requires single sign-on signs in only through that team's provider
+    # (apps/team/sso_policy.py), so a sign in through this one ends here, before the browser or an app is signed in.
+    refusal = sign_in_refusal(outcome.user, SIGN_IN_METHOD, team_id=connection.team_id)
+    if refusal is not None:
+        return _refusal(request, SSO_REQUIRED, purpose=PURPOSE_SIGNIN, team=refusal.team, app=app)
     if app:
         return _hand_to_app(request, connection, outcome, issuer, subject, app)
     if social_auth.has_account_session(request) and request.user.pk != outcome.user.pk:
@@ -816,6 +846,7 @@ def _join_page(request, connection, outcome, issuer, subject, continue_url, app=
         join=join,
         again=outcome.again,
         continue_url=continue_url,
+        requires_sso=connection.require_sso_date is not None,
     )
 
 
@@ -928,7 +959,8 @@ def _prove_page(request, token, user, pending, reason=None):
     """The page that asks for proof that user, the account a pending link names, is this person's: its password, or a
     link mailed to it (mail_link), the one way in for an account with no password. With no user (an email several
     accounts use), it asks for a username and its password and names no account. The email shown is the person's own,
-    which their provider just vouched for."""
+    which their provider just vouched for. For name_account (an email that names no account, on a team that requires
+    single sign-on) it asks the same and shows no email."""
     return _render(
         request,
         "team/sso_prove.html",
@@ -936,6 +968,8 @@ def _prove_page(request, token, user, pending, reason=None):
         reason=reason,
         link=token,
         choose=user is None,
+        name_account=bool(pending.get("name_account")),
+        owner=pending.get("owner_name") or pending["team_name"],
         username=user.username if user else "",
         email=pending["email"],
         team=pending["team_name"],
@@ -957,6 +991,11 @@ def _link_proven(request, pending, user):
     )
     if connection is None:
         return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
+    # sso_signin.py: asked once the account is proven, before anything is linked: an account whose own team requires
+    # single sign-on links nothing here and signs in only through that team's provider (apps/team/sso_policy.py).
+    refusal = sign_in_refusal(user, SIGN_IN_METHOD, team_id=connection.team_id)
+    if refusal is not None:
+        return _refusal(request, SSO_REQUIRED, purpose=PURPOSE_SIGNIN, team=refusal.team, app=app)
     outcome = sso_people.link(connection, pending["issuer"], pending["subject"], pending["email"], user)
     logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
     return _act_on(
@@ -995,11 +1034,15 @@ def _stamp(value):
 
 
 def _account_using(email, username):
-    """The account named username in any case (the one named exactly so first) that uses email in any case, or None."""
+    """The account named username in any case (the one named exactly so first) that uses email in any case, or None.
+    With no email, the account named username, whatever its email."""
     username = (username or "").strip()
     if not username or len(username) > User._meta.get_field("username").max_length:
         return None
-    accounts = list(User.objects.filter(email__iexact=email, username__iexact=username).order_by("pk")[:10])
+    named = User.objects.filter(username__iexact=username)
+    if email is not None:
+        named = named.filter(email__iexact=email)
+    accounts = list(named.order_by("pk")[:10])
     exact = [account for account in accounts if account.username == username]
     return (exact or accounts or [None])[0]
 

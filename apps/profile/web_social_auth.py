@@ -288,6 +288,8 @@ def continue_signin(request):
         username=username,
         can_choose_username=can_choose_username,
         connecting=context.get("purpose") == "connect_account",
+        # web_social_auth.py: a team's Require single sign-on refused this sign in, so the page leads there.
+        sso_required=result.get("reason") == "sso_required",
     )
 
 

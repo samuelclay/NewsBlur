@@ -321,6 +321,27 @@ test('the owner turning joining at first sign in on or off reads as who and whic
     }
 });
 
+test('the owner requiring single sign-on, or stopping, reads as who, which way and for how many teammates', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, details) => {
+        // apps/team/sso_require.py set_required logs how many teammates the switch covered.
+        const sentence = rules.activity_message({ action: action, actor: 'maya', details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text('require_sso_on', { teammates: 12 }), 'maya required single sign-on for 12 teammates'],
+        [text('require_sso_on', { teammates: 1 }), 'maya required single sign-on for 1 teammate'],
+        [text('require_sso_on', { teammates: 0 }), 'maya required single sign-on for 0 teammates'],
+        // An entry without the count still reads whole.
+        [text('require_sso_on', {}), 'maya required single sign-on'],
+        [text('require_sso_off', { teammates: 12 }), 'maya stopped requiring single sign-on'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
+    }
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

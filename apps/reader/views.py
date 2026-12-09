@@ -118,6 +118,7 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
+from apps.team import sso_policy
 from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
@@ -469,7 +470,8 @@ def login(request):
     code = -1
     message = ""
     if request.method == "POST":
-        form = LoginForm(request.POST, prefix="login")
+        # views.py: the apps post api, and a refusal from Require single sign-on tells them where to find it.
+        form = LoginForm(request.POST, prefix="login", from_app=bool(request.POST.get("api")))
         if form.is_valid():
             sign_in(request, form.get_user(), "password")
             if request.POST.get("api"):
@@ -535,7 +537,10 @@ def signup(request):
     # GET: show signup form, with referrer/gift context if present
     referrer_username = request.GET.get("ref") or request.COOKIES.get("nb_referrer")
     gift_code = request.GET.get("gift") or request.COOKIES.get("nb_gift_code")
-    form = SignupForm(prefix="signup")
+    # views.py: a refused POST shows its own form again with why, a team that requires single sign-on among the
+    # reasons (apps/team/sso_policy.py), as /account/signup does.
+    if request.method != "POST":
+        form = SignupForm(prefix="signup")
 
     return {
         "form": form,
@@ -569,6 +574,19 @@ def autologin(request, username, secret):
         return HttpResponseForbidden()
 
     user = profile[0].user
+    if sso_policy.sign_in_refusal(user, "autologin") is not None:
+        # views.py: a teammate whose team requires single sign-on is signed in by nothing but it, so the link signs
+        # nobody in and sends them to it, keeping where the link was going (apps/team/sso_find.py keeps only a page
+        # of this site). A browser already signed in to the account just goes there.
+        destination = ("/?next=" + next if not next.startswith("/") else next) if next else ""
+        logging.user(user, "~FG~BB~SKAuto-Login refused: the team requires single sign-on~FW")
+        if request.user.is_authenticated and request.user.pk == user.pk:
+            return HttpResponseRedirect(destination or reverse("index"))
+        if destination:
+            return HttpResponseRedirect(
+                "%s?%s" % (reverse("sso"), urllib.parse.urlencode({"next": destination}))
+            )
+        return HttpResponseRedirect(reverse("sso"))
     user.backend = settings.AUTHENTICATION_BACKENDS[0]
     sign_in(request, user, "autologin")
     logging.user(user, "~FG~BB~SKAuto-Login. Next stop: %s~FW" % (next if next else "Homepage",))

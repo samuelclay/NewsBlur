@@ -925,6 +925,20 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s changed who joins at first sign in');
                 }
                 break;
+            // reader_team.js: the owner turning Require single sign-on on or off (apps/team/sso_require.py
+            // set_required), with how many teammates it covered then.
+            case 'require_sso_on':
+                if (details.teammates || details.teammates === 0) {
+                    message = ngettext('%(actor)s required single sign-on for %(teammates)s teammate',
+                        '%(actor)s required single sign-on for %(teammates)s teammates', details.teammates);
+                    values.teammates = details.teammates;
+                } else {
+                    message = gettext('%(actor)s required single sign-on');
+                }
+                break;
+            case 'require_sso_off':
+                message = gettext('%(actor)s stopped requiring single sign-on');
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

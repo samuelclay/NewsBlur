@@ -7,16 +7,23 @@ and password of theirs, and the page names none of them. The email shown is the 
 signing in. Everything shown is escaped.{% endcomment %}
 {% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
 {% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
-{% block title %}{% if choose %}{% trans "Which NewsBlur account is yours?" %}{% else %}{% trans "Is this your NewsBlur account?" %}{% endif %}{% endblock %}
+{% block title %}{% if name_account %}{% trans "Use your NewsBlur account" %}{% elif choose %}{% trans "Which NewsBlur account is yours?" %}{% else %}{% trans "Is this your NewsBlur account?" %}{% endif %}{% endblock %}
 {% block content %}
 {% autoescape on %}
 <div class="NB-static-card-wrapper">
     <div class="NB-static-card NB-sso-prove" data-reason="{{ reason|default:'' }}">
         <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
         {% if choose %}
+        {% if name_account %}
+        {% comment %}A sign in whose provider email names no account, on a team that requires single sign-on (apps/team/sso_people.py name_account): the person names their own account. Every wrong answer reads the same, and no email is shown.{% endcomment %}
+        <h1 class="NB-static-card-title">{% trans "Use your NewsBlur account" %}</h1>
+        <p class="NB-static-card-tagline">{% blocktrans %}{{ team }} signs in with single sign-on. Type the username and password of your NewsBlur account to use it with {{ team }}'s single sign-on from now on. If you don't have an account, ask {{ owner }}, {{ team }}'s owner, for an invite.{% endblocktrans %}</p>
+        {% if reason == 'wrong_password' %}<p class="NB-sso-prove-error" role="alert">{% trans "That username and password don't match a NewsBlur account. Try again." %}</p>{% endif %}
+        {% else %}
         <h1 class="NB-static-card-title">{% trans "Which NewsBlur account is yours?" %}</h1>
         <p class="NB-static-card-tagline">{% blocktrans %}More than one NewsBlur account uses {{ email }}. Type the username and password of the one you want to use with {{ team }}'s single sign-on.{% endblocktrans %}</p>
         {% if reason == 'wrong_password' %}<p class="NB-sso-prove-error" role="alert">{% blocktrans %}That username and password don't match an account that uses {{ email }}. Try again.{% endblocktrans %}</p>{% endif %}
+        {% endif %}
         <form method="post" action="{% url 'sso-link' %}">
             {% csrf_token %}
             <input type="hidden" name="link" value="{{ link }}" />

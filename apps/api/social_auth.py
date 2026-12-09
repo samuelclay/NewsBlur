@@ -22,6 +22,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.profile.models import SocialIdentity
 from apps.profile.session_index import sign_in
 from apps.reader.forms import SignupForm
+from apps.team import sso_policy
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from utils.ip_rate_tracker import client_address
 
@@ -51,6 +52,13 @@ def callback_target(state):
 
 def failure(message, status=400, **extra):
     return JsonResponse(dict(code=-1, message=message, **extra), status=status)
+
+
+def sso_required(refusal, ticket):
+    """The answer to a sign in that a team's Require single sign-on refuses (apps/team/sso_policy.py), reason
+    sso_required: the team's sentence, and for a sign in an app started (its ticket names a platform) the sentence
+    that says where the app keeps single sign-on."""
+    return failure(refusal.message(app="platform" in ticket), 403, reason=refusal.reason)
 
 
 def remember(kind, value):
@@ -609,6 +617,11 @@ def complete_ticket(request, ticket, verifier):
                     can_choose_username=can_choose_username,
                     ticket=remember("ticket", ticket),
                 )
+            # social_auth.py: the password proved the account; a teammate whose team requires single sign-on is
+            # refused before anything is connected, since connecting here also signs in.
+            refusal = sso_policy.sign_in_refusal(user, identity["provider"])
+            if refusal is not None:
+                return sso_required(refusal, ticket)
         else:
             username = request.POST.get("username", "").strip()
             if not username:
@@ -658,6 +671,11 @@ def complete_ticket(request, ticket, verifier):
                 return failure("That account was just connected. Please sign in again.")
     if not user.is_active:
         return failure("This account is inactive. Please contact NewsBlur support.", 403)
+    # social_auth.py: an Apple or Google account already connected to a teammate whose team requires single sign-on
+    # signs nothing in (apps/team/sso_policy.py). A new account is on no team, so it is never refused.
+    refusal = sso_policy.sign_in_refusal(user, identity["provider"])
+    if refusal is not None:
+        return sso_required(refusal, ticket)
     # social_auth.py: the provider names how the session was made (apps/profile/session_index.py), for the apps
     # (complete) and the web (apps/profile/web_social_auth.py continue_signin) alike.
     sign_in(request, user, identity["provider"])

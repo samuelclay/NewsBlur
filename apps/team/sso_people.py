@@ -22,7 +22,9 @@ resolve runs only after every check of the provider's answer passed (apps/team/s
 3. Anything else (no email, one the provider doesn't vouch for, an email on no verified domain): nothing is made or
    linked by itself. Someone signed in to NewsBlur in that browser may link this sign in to that account, the session
    being the proof (apps/team/sso_signin.py link_session), and is then signed in: with the seat an invite gave them,
-   or told to ask the team's owner for an invite, since this sign in gives none. Anyone else is told to sign in first.
+   or told to ask the team's owner for an invite, since this sign in gives none. Anyone else is told to sign in first,
+   or, on a team that requires single sign-on, where a teammate's password signs nothing in, names their account by its
+   username and proves it with its password in this sign in; that links and signs in as the session link does.
 
 A sign in gives a seat (a new account's, Join, or Join again) only when its email counts (vouched_email) and is on one
 of the team's verified domains, and the person may join now (on no other team, joining on, room left): _join_refusal
@@ -104,8 +106,10 @@ class Outcome:
     provider's email, which its owner must prove is theirs before anything is linked; email is that address.
     choose_account: several accounts use that email, and the person names theirs by its username and proves it with
     its password. session_user: the account signed in in this browser, offered to be linked when the provider's email
-    can't name one. reason: a refusal, and nobody is signed in. created: this sign in made user's account, which the
-    apps are told when they finish it (apps/api/sso.py complete)."""
+    can't name one. name_account: the provider's email can't name an account and nobody is signed in in this browser,
+    on a team that requires single sign-on, so the person names their account by its username and proves it with its
+    password. reason: a refusal, and nobody is signed in. created: this sign in made user's account, which the apps are
+    told when they finish it (apps/api/sso.py complete)."""
 
     def __init__(
         self,
@@ -119,6 +123,7 @@ class Outcome:
         session_user=None,
         again=False,
         created=False,
+        name_account=False,
     ):
         self.user = user
         self.reason = reason
@@ -130,6 +135,7 @@ class Outcome:
         self.session_user = session_user
         self.again = again
         self.created = created
+        self.name_account = name_account
 
     @property
     def kind(self):
@@ -140,6 +146,8 @@ class Outcome:
             return "to prove an account"
         if self.choose_account:
             return "to choose an account"
+        if self.name_account:
+            return "to name an account"
         if self.session_user:
             return "to link the account signed in"
         if self.offer_join:
@@ -334,9 +342,13 @@ def _outside(connection, email, request):
     """Case 3, the provider's email missing, not vouched for (vouched_email) or on none of the team's verified domains:
     nothing is made or linked by itself. Someone signed in to NewsBlur in this browser is offered to link this sign in
     to that account, the session being the proof (apps/team/sso_signin.py link_session), unless a manager removed
-    them from the team; anyone else is told to sign in to their account first (ask_for_invite). Linking gives no seat:
-    such a sign in never may (_join_refusal), so only an invite's seat is theirs."""
+    them from the team; anyone else is told to sign in to their account first (ask_for_invite). On a team that requires
+    single sign-on, where a teammate's password signs nothing in, someone not signed in names their account by its
+    username and proves it with its password instead (name_account, apps/team/sso_signin.py link_account). Linking gives
+    no seat: such a sign in never may (_join_refusal), so only an invite's seat is theirs."""
     user = _signed_in_account(request)
+    if user is None and connection.require_sso_date is not None:
+        return Outcome(name_account=True, email=email)
     if user is None:
         return Outcome(reason=ASK_FOR_INVITE)
     if _removed_by_team(TeamMember.objects.filter(team_id=connection.team_id, user=user).first()):

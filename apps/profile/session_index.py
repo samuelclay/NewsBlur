@@ -35,11 +35,35 @@ def session_server():
     return redis.Redis(connection_pool=settings.REDIS_SESSION_POOL)
 
 
+class SignInRefused(Exception):
+    """sign_in was asked to sign in an account its team requires to sign in through its own provider, by another way
+    (apps/team/sso_policy.py sign_in_refusal). Every door asks that rule itself first and answers with its own
+    sentence, so this is raised only for a door that didn't ask: the request fails and no session is made."""
+
+    def __init__(self, refusal):
+        super().__init__(refusal.reason)
+        self.refusal = refusal
+
+
 def sign_in(request, user, method, team_id=None):
     """Signs `user` in on this request with Django's login, noting how for the list (list_signed_in_session).
 
+    Before anything, the account's team's Require single sign-on is asked (apps/team/sso_policy.py
+    sign_in_refusal): a covered teammate is never signed in by a method it refuses, whichever door asked, and
+    SignInRefused is raised with nothing changed.
+
     Also notes the account this browser was signed in as, if any: Django's login replaces that session with a new one
     when it signs in someone else, and the field naming the old one goes with it."""
+    # session_index.py: apps/team/sso_policy.py imports apps.team.models, which imports this app's models.
+    from apps.team.sso_policy import sign_in_refusal
+
+    refusal = sign_in_refusal(user, method, team_id)
+    if refusal is not None:
+        logging.info(
+            " ***> ~FRSign in refused for user %s by %s: team %s requires single sign-on"
+            % (user.pk, method, refusal.team.pk)
+        )
+        raise SignInRefused(refusal)
     request.nb_sign_in = dict(
         method=method,
         team_id=team_id,

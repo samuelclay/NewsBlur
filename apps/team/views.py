@@ -28,7 +28,7 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import channel_secrets, slack_api
+from apps.team import channel_secrets, slack_api, sso_require
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -558,6 +558,9 @@ def accept_invite(request):
         return _join_refused(team_invite, reason)
     response = _team_response(user, team_invite.team_id)
     response["own_plan"] = own_plan
+    # views.py: on a team that requires single sign-on the joiner is covered from now on (apps/team/sso_require.py):
+    # this session stays, and the answer says how they sign in next time. None otherwise.
+    response["sso_message"] = sso_require.joined_message(team_invite.team, user)
     return response
 
 

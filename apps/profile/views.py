@@ -85,6 +85,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
+from apps.team import sso_policy
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team, TeamCharge
@@ -2235,7 +2236,13 @@ def forgot_password(request):
                 form.add_error("email", "No user has that email address.")
                 user = None
             if user:
-                user.profile.send_forgot_password_email()
+                # views.py: a teammate whose team requires single sign-on is sent no reset, whose link would sign
+                # them in (apps/team/sso_policy.py). The answer is the one every account's email gets, so this page
+                # tells nobody which accounts those are; it says to everyone that such teams get no reset.
+                if sso_policy.requiring_team(user) is None:
+                    user.profile.send_forgot_password_email()
+                else:
+                    logging.user(user, "~BC~FRNo password reset: the team requires single sign-on~SN")
                 return HttpResponseRedirect(reverse("index"))
         else:
             logging.user(request.user, "~BC~FRFailed forgot password: ~SB%s~SN" % request.POST.get("email"))
@@ -2499,7 +2506,9 @@ def email_optout_token(request, username, secret):
         return HttpResponseForbidden()
 
     user = profile.user
-    if request.user.pk != user.pk:
+    # views.py: a teammate whose team requires single sign-on is signed in by nothing but it
+    # (apps/team/sso_policy.py), so the link still unsubscribes them and signs nobody in.
+    if request.user.pk != user.pk and sso_policy.sign_in_refusal(user, "autologin") is None:
         user.backend = settings.AUTHENTICATION_BACKENDS[0]
         sign_in(request, user, "autologin")
         logging.user(user, "~FG~BB~SKAuto-Login via email unsubscribe link~FW")

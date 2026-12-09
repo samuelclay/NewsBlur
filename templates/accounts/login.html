@@ -33,11 +33,14 @@
         {% social_signin_buttons %}
         <form method="post" action="{% url "login" %}">
             {% if form.errors %}
+                {% comment %}templates/accounts/login.html: escaped, since an error can name a team, whose owner chose its name (apps/team/sso_policy.py).{% endcomment %}
+                {% autoescape on %}
                 <div class="NB-static-card-error">
                     {% for field, error in form.errors.items %}
                         {{ error.as_text|cut:"* " }}
                     {% endfor %}
                 </div>
+                {% endautoescape %}
             {% else %}{% if next %}
                 <div class="NB-static-card-error">{% trans "Please login to continue." %}</div>
             {% endif %}{% endif %}
