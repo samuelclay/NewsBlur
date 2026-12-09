@@ -195,10 +195,13 @@ def exchange_code(discovery, client_id, client_secret, code, redirect_uri, code_
 
 
 def check_id_token(connection_id, discovery, client_id, token, nonce):
-    """(the person, None) for an id token that passes every check, the person being {"subject", "email", "name"}; or
-    (None, reason). The checks: an algorithm in ALGORITHMS that discovery lists; the key named by kid in the provider's
-    keys (signing_key); iss equal to discovery's issuer; aud holding the client id, and azp equal to it when aud holds
-    several or azp is there at all; exp and iat with LEEWAY seconds of leeway; nonce equal to the sign in's; and sub.
+    """(the person, None) for an id token that passes every check, the person being {"subject", "email", "name", "hd"}
+    and "email_verified" when the token has that claim; or (None, reason). email_verified is passed on as the provider
+    gave it, and hd (the organization the provider says the account belongs to) when it is a string:
+    apps/team/sso_people.py vouched_email decides what they mean for the email. The checks: an algorithm in ALGORITHMS
+    that discovery lists; the key named by kid in the provider's keys (signing_key); iss equal to discovery's issuer;
+    aud holding the client id, and azp equal to it when aud holds several or azp is there at all; exp and iat with
+    LEEWAY seconds of leeway; nonce equal to the sign in's; and sub.
     """
     if not isinstance(token, str) or len(token) > MAX_TOKEN_LENGTH:
         return None, BAD_TOKEN
@@ -250,7 +253,17 @@ def check_id_token(connection_id, discovery, client_id, token, nonce):
     subject = claims.get("sub")
     if not isinstance(subject, str) or not subject:
         return None, NO_SUBJECT
-    return {"subject": subject, "email": _text(claims.get("email")), "name": _name(claims)}, None
+    person = {
+        "subject": subject,
+        "email": _text(claims.get("email")),
+        "name": _name(claims),
+        "hd": _text(claims.get("hd")),
+    }
+    if "email_verified" in claims:
+        # sso_oidc.py: kept only when the provider sent it, since one that says nothing (Microsoft Entra ID) is read
+        # differently from one that says false.
+        person["email_verified"] = claims["email_verified"]
+    return person, None
 
 
 def allowed_algorithms(discovery):

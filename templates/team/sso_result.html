@@ -21,6 +21,7 @@
             {% if name %}<dt>{% trans "Name" %}</dt>
             <dd class="NB-sso-result-name">{{ name }}</dd>{% endif %}
         </dl>
+        {% if email_note %}<p class="NB-sso-result-email-note" data-email-note="{{ email_note }}">{{ email_note_message }}</p>{% endif %}
         <p>{% trans "Nothing changed for your team. You can close this window." %}</p>
         {% else %}
         <p class="NB-static-card-tagline" role="status">{{ message }}</p>

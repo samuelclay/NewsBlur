@@ -21,6 +21,8 @@ Ways this can fail, listed before the code (the single sign-on design's section 
   a save without a secret wipes the saved one; a manager sees it or its last four;
 - the test signs someone in, makes an account, a seat or an identity, or changes the session's account; someone who
   isn't the owner starts or finishes it; the result page shows the provider's markup;
+- a test whose email people couldn't join with (the provider didn't verify it, or named no organization or another one
+  for the account) is kept as a failure, or its page doesn't say why people couldn't join with it;
 - a new issuer leaves the old test result standing; removing the provider leaves the secret behind;
 - the daily check: one failing connection stops the rest; a Premium Team's or ended team's connection is fetched; a
   failure wipes the last good settings; it logs every day instead of once."""
@@ -80,6 +82,8 @@ CLIENT_SECRET = "not-a-real-secret-made-for-tests-8f2c"
 KID = "harbor-test-key-1"
 SUBJECT = "harbor-test-subject-1"
 EMAIL = "maya@harbor.example"
+# apps/team/test_team_sso_oidc.py: Google's issuer, which signs in any Google account, a personal one included.
+GOOGLE_ISSUER = "https://accounts.google.com"
 
 
 def sso_settings(**more):
@@ -306,6 +310,15 @@ class SSOOidcMixin(TeamClientMixin):
         answer = self.save(user=team.owner, team=team)
         self.assertEqual(answer["code"], 1, answer)
         return TeamSSOConnection.objects.get(team=team)
+
+    def provider_at(self, issuer, team=None):
+        """apps/team/test_team_sso_oidc.py: the team's saved connection naming issuer in place of ISSUER, as if its
+        owner had saved that provider, with the stand in still answering at ISSUER's endpoints. A token for it says
+        iss=issuer."""
+        saved = TeamSSOConnection.objects.get(team=team or self.team)
+        TeamSSOConnection.objects.filter(pk=saved.pk).update(
+            oidc_issuer=issuer, oidc_discovery=dict(saved.oidc_discovery, issuer=issuer)
+        )
 
     def assert_refused(self, answer, reason):
         self.assertEqual(answer["code"], -1, answer)
@@ -934,6 +947,46 @@ class Test_TeamSSOTestSignsNobodyIn(SSOOidcMixin, TestCase):
         self.assertIn("&lt;b&gt;Maya&lt;/b&gt;", page)
         for markup in ("<b>Maya", '<img src="harbor"', "<i>maya"):
             self.assertNotIn(markup, page)
+
+    def email_note(self, response):
+        """The reason word and the sentence the result page gives for an email people couldn't join with, or empty
+        strings."""
+        found = re.search(
+            r'data-email-note="([^"]*)"[^>]*>([^<]*)<', response.content.decode("utf-8"), flags=re.DOTALL
+        )
+        return (found.group(1), found.group(2).strip()) if found else ("", "")
+
+    def test_a_test_whose_email_people_couldnt_join_with_still_works_and_says_why(self):
+        connection = self.saved()
+        # apps/team/test_team_sso_oidc.py: these tests sign in more often than the rate limit lets one address do in
+        # a minute, as Test_TeamSSOIdToken does.
+        self.patch(social_auth, "rate_limited", return_value=False)
+        sentences = {}
+        for issuer, claims, note in (
+            (ISSUER, {}, ""),
+            (ISSUER, {"email_verified": True, "hd": "Harbor.example"}, ""),
+            (ISSUER, {"email_verified": False}, "email_not_verified"),
+            (ISSUER, {"email_verified": "false"}, "email_not_verified"),
+            (ISSUER, {"hd": "bayport.example"}, "other_organization"),
+            (GOOGLE_ISSUER, {}, "no_organization"),
+            (GOOGLE_ISSUER, {"hd": "harbor.example"}, ""),
+        ):
+            self.provider_at(issuer)
+            finished = self.try_sign_in(lambda nonce: self.token(nonce, iss=issuer, **claims))
+            self.assertEqual((finished.status_code, self.page_reason(finished)), (200, ""), claims)
+            said, sentence = self.email_note(finished)
+            self.assertEqual(said, note, claims)
+            self.assertEqual(bool(sentence), bool(note), claims)
+            sentences.setdefault(note, set()).add(sentence)
+            row = TeamSSOConnection.objects.get(pk=connection.pk)
+            self.assertEqual(
+                (row.last_test_error, row.tested_by, row.tested_email), (None, self.owner, EMAIL)
+            )
+            self.assertEqual(self.read(self.owner)["provider"]["test"]["state"], "worked")
+        # apps/team/test_team_sso_oidc.py: each reason has a sentence of its own.
+        notes = [sentence for note, said in sentences.items() if note for sentence in said]
+        self.assertEqual(len(notes), 3)
+        self.assertEqual(len(set(notes)), 3)
 
 
 @sso_settings()

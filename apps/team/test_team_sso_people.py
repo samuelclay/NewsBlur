@@ -22,6 +22,13 @@ Ways this can fail, listed before the code (the brief's list, the worst first):
 - two first sign ins of one subject make two accounts; one sign in finished twice signs in twice;
 - a later email from the provider changes an account that existed before, or moves a made account onto an address
   another account uses or off the verified domains;
+- an email the provider says it didn't verify (email_verified false, "false", 0), or one of an account the provider
+  names no organization for on Google's issuer, or another organization than the email's domain for (hd), makes an
+  account, a seat or an identity, or names an account to prove; an email it verified or said nothing about
+  (Microsoft Entra ID sends no email_verified), or one whose hd is its own domain in another case or with spaces, no
+  longer does; another issuer with no hd is refused;
+- someone the team already knows is refused because of what the provider says of their email, or has their
+  identity's email or their made account's email moved to an address the provider didn't vouch for;
 - next leads off site; the test purpose signs someone in; one team's connection lands a person in another team;
 - accept behaves differently, or a join by invite logs a different Activity line than before;
 - a member or manager changes joining; Premium Team or an ended team changes it; its amounts are typed, not read;
@@ -37,6 +44,7 @@ from django.db import connection
 from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
+from apps.api import social_auth
 from apps.profile.models import Profile
 from apps.profile.session_index import (
     end_sessions,
@@ -57,7 +65,13 @@ from apps.team.models import (
     TeamSSOConnection,
 )
 from apps.team.tasks import SettleOwnPlanOnJoin
-from apps.team.test_team_sso_oidc import ISSUER, SUBJECT, SSOOidcMixin, sso_settings
+from apps.team.test_team_sso_oidc import (
+    GOOGLE_ISSUER,
+    ISSUER,
+    SUBJECT,
+    SSOOidcMixin,
+    sso_settings,
+)
 
 # apps/team/test_team_sso_people.py: the block of ids these tests give accounts, teams, connections, domains and
 # identities, which nobody else's tests use.
@@ -544,6 +558,132 @@ class Test_TeamSSOFollowsTheProvider(SSOPeopleMixin, TestCase):
         )
         self.assertEqual(TeamIdentity.objects.get(user=holder).email, "maya.ruiz@harbor.example")
         self.assertEqual(User.objects.get(pk=holder.pk).email, "maya@harbor.example")
+
+
+@people_settings()
+class Test_TeamSSOEmailTheProviderVouchesFor(SSOPeopleMixin, TestCase):
+    """The provider's email makes an account, names an account to prove, or becomes an account's email only when the
+    provider vouches for it (apps/team/sso_people.py vouched_email). Someone the team already knows signs in by their
+    identity whatever the provider says of their email."""
+
+    def setUp(self):
+        super().setUp()
+        # apps/team/test_team_sso_people.py: these tests sign in more often than the rate limit lets one address do in
+        # a minute, as apps/team/test_team_sso_oidc.py Test_TeamSSOIdToken does.
+        self.patch(social_auth, "rate_limited", return_value=False)
+
+    def counts(self):
+        return User.objects.count(), self.identities(), self.team.active_members().count()
+
+    def signs_in(self, page, browser):
+        """Whether the sign in signed someone in; when it didn't, it must be the ask for an invite."""
+        if self.signed_in_as(browser) is None:
+            self.assertEqual(self.page_reason(page), "ask_for_invite")
+            return False
+        return True
+
+    def test_an_email_the_provider_did_not_verify_makes_no_account_and_names_none_to_prove(self):
+        self.holder("harborholder", email="held@harbor.example")
+        before = self.counts()
+        for number, said in enumerate((False, "false", "FALSE", 0, None, ["true"])):
+            for which, email in enumerate(("maya@harbor.example", "held@harbor.example")):
+                browser = self.client_for(None)
+                page = self.sign_in_through(
+                    browser,
+                    sub="subject-unverified-%s-%s" % (number, which),
+                    email=email,
+                    email_verified=said,
+                )
+                self.assertFalse(self.signs_in(page, browser), (said, which))
+        self.assertEqual(self.counts(), before)
+
+    def test_an_email_the_provider_verified_or_said_nothing_about_makes_an_account_or_names_one_to_prove(
+        self,
+    ):
+        holder = self.holder("harborholder", email="held@harbor.example")
+        # Microsoft Entra ID sends no email_verified at all, and some providers send it as a string.
+        for number, claims in enumerate(
+            ({}, {"email_verified": True}, {"email_verified": "true"}, {"email_verified": "True"})
+        ):
+            email = "vouched%s@harbor.example" % number
+            browser = self.client_for(None)
+            done = self.sign_in_through(browser, sub="subject-vouched-%s" % number, email=email, **claims)
+            self.assertEqual(done.status_code, 302, claims)
+            made = User.objects.get(pk=self.signed_in_as(browser))
+            self.assertEqual((made.email, self.seat(made).status), (email, TeamMember.STATUS_ACTIVE))
+            page = self.sign_in_through(
+                self.client_for(None), sub="subject-held-%s" % number, email=holder.email, **claims
+            )
+            self.assert_template(page, "team/sso_prove.html")
+
+    def test_an_organization_the_provider_names_must_be_the_emails_own_domain(self):
+        users = User.objects.count()
+        for number, (hd, email, made) in enumerate(
+            (
+                ("harbor.example", "one@harbor.example", True),
+                ("HARBOR.Example", "  Two@Harbor.EXAMPLE  ", True),
+                (" harbor.example. ", "three@harbor.example", True),
+                (OTHER_DOMAIN, "four@harbor.example", False),
+                ("example", "five@harbor.example", False),
+                ("mail.harbor.example", "six@harbor.example", False),
+            )
+        ):
+            browser = self.client_for(None)
+            page = self.sign_in_through(browser, sub="subject-hd-%s" % number, email=email, hd=hd)
+            self.assertEqual(self.signs_in(page, browser), made, (hd, email))
+        self.assertEqual(User.objects.count(), users + 3)
+
+    def test_googles_issuer_counts_an_email_only_for_an_account_of_the_emails_own_organization(self):
+        self.holder("harborholder", email="held@harbor.example")
+        for turn, issuer in enumerate((GOOGLE_ISSUER, GOOGLE_ISSUER + "/")):
+            self.provider_at(issuer)
+            users = User.objects.count()
+            for number, (claims, email, made) in enumerate(
+                (
+                    # A personal Google account names no organization, whatever its address.
+                    ({}, "personal%s@harbor.example" % turn, False),
+                    ({"email_verified": True}, "held@harbor.example", False),
+                    ({"hd": OTHER_DOMAIN}, "elsewhere%s@harbor.example" % turn, False),
+                    ({"hd": DOMAIN, "email_verified": True}, "work%s@harbor.example" % turn, True),
+                )
+            ):
+                browser = self.client_for(None)
+                page = self.sign_in_through(
+                    browser, sub="subject-google-%s" % number, email=email, iss=issuer, **claims
+                )
+                self.assertEqual(self.signs_in(page, browser), made, (issuer, claims))
+            self.assertEqual(User.objects.count(), users + 1, issuer)
+
+    def test_someone_the_team_knows_signs_in_as_before_and_keeps_their_emails_whatever_the_provider_says(
+        self,
+    ):
+        made = self.holder("harbormade", email="made@harbor.example")
+        self.add_member(self.team, made)
+        TeamIdentity.objects.create(
+            team=self.team, issuer=ISSUER, subject=SUBJECT, user=made, email=made.email, made_account=True
+        )
+        for claims in ({"email_verified": False}, {"email_verified": "false"}, {"hd": OTHER_DOMAIN}):
+            browser = self.client_for(None)
+            done = self.sign_in_through(browser, next_path="/", email="moved@harbor.example", **claims)
+            self.assertEqual((done.status_code, self.signed_in_as(browser)), (302, made.pk), claims)
+            self.assertEqual(done["Location"], "/")
+        identity = TeamIdentity.objects.get(issuer=ISSUER, user=made)
+        self.assertIsNotNone(identity.last_sign_in_date)
+        self.assertEqual(identity.email, "made@harbor.example")
+        self.assertEqual(User.objects.get(pk=made.pk).email, "made@harbor.example")
+        # On Google's issuer, an account of no organization that the team already knows signs in too.
+        self.provider_at(GOOGLE_ISSUER)
+        TeamIdentity.objects.create(
+            team=self.team, issuer=GOOGLE_ISSUER, subject="subject-google", user=made, made_account=True
+        )
+        browser = self.client_for(None)
+        done = self.sign_in_through(
+            browser, next_path="/", sub="subject-google", email="moved@harbor.example", iss=GOOGLE_ISSUER
+        )
+        self.assertEqual((done.status_code, self.signed_in_as(browser)), (302, made.pk))
+        self.assertIsNone(TeamIdentity.objects.get(issuer=GOOGLE_ISSUER, user=made).email)
+        self.assertEqual(User.objects.get(pk=made.pk).email, "made@harbor.example")
+        self.assertEqual(self.seat(made).status, TeamMember.STATUS_ACTIVE)
 
 
 @people_settings()

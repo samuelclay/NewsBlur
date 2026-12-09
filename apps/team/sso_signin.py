@@ -88,6 +88,23 @@ PAGE_MESSAGES = {
     "provider_changed": gettext_lazy("Your provider's settings changed during this sign in. Try it again."),
 }
 
+# sso_signin.py: what the owner's test sign in adds when it worked but its provider doesn't vouch for the email it gave
+# (apps/team/sso_people.py vouched_email), so the owner learns at the test, not from a coworker who can't get in, why
+# people couldn't join with a sign in like it.
+TEST_EMAIL_NOTES = {
+    sso_people.EMAIL_NOT_VERIFIED: gettext_lazy(
+        "Your provider didn't mark this email as verified, so people who sign in like this can't join your team."
+    ),
+    sso_people.NO_ORGANIZATION: gettext_lazy(
+        "This account belongs to no organization at your provider, so people who sign in like this can't join "
+        "your team."
+    ),
+    sso_people.OTHER_ORGANIZATION: gettext_lazy(
+        "Your provider says this account belongs to an organization on another domain than its email, so people "
+        "who sign in like this can't join your team."
+    ),
+}
+
 REFUSAL_STATUS = {
     "rate_limited": 429,
     "signed_out": 401,
@@ -291,6 +308,9 @@ def finish(request):
     )
     if reason:
         return _page(request, reason=reason, message=sso_connection.test_message(reason), tried=True)
+    # sso_signin.py: the test still worked when the provider doesn't vouch for the email; the page says why people
+    # couldn't join with it.
+    _, email_note = sso_people.vouched_email(sso_people.issuer_of(connection), person)
     return _page(
         request,
         worked=True,
@@ -298,6 +318,8 @@ def finish(request):
         subject=person["subject"],
         email=person["email"],
         name=person["name"],
+        email_note=email_note,
+        email_note_message=TEST_EMAIL_NOTES.get(email_note),
     )
 
 

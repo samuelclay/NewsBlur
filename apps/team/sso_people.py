@@ -3,20 +3,22 @@ sign-on has: OpenID Connect now and SAML later, the web now and the apps later. 
 answers: it signs the account in, asks the person to prove an account is theirs, asks them to join, or shows why not.
 
 resolve runs only after every check of the provider's answer passed (apps/team/sso_oidc.py), and goes in order:
-1. A live identity (apps/team/models.py TeamIdentity) for the team, the issuer and the subject: that account, signed in.
-   Someone a manager removed from the team is refused. Someone who left is signed in and not joined. Someone who never
-   held a seat here (linked while the team was full or joining was off) is signed in, and when joining is on and the
-   team has room, joins if single sign-on made their account, or is asked to join if it existed before.
-2. No identity, and the provider's email is on one of the team's verified domains (apps/team/sso_domains.py
-   verified_domain_of):
+1. A live identity (apps/team/models.py TeamIdentity) for the team, the issuer and the subject: that account, signed in,
+   whatever the provider says of the email. Someone a manager removed from the team is refused. Someone who left is
+   signed in and not joined. Someone who never held a seat here (linked while the team was full or joining was off) is
+   signed in, and when joining is on and the team has room, joins if single sign-on made their account, or is asked to
+   join if it existed before.
+2. No identity, and the provider vouches for its email (vouched_email: it didn't say the address is unverified, and
+   any organization it names for the account is the email's own domain, which Google's issuer must name), which is on
+   one of the team's verified domains (apps/team/sso_domains.py verified_domain_of):
    - no account uses the email: a new account is made, with a username from the email (username_from_email), an
      unusable password and the provider's email, the identity is stored as having made it, and it takes its seat. With
      the team full or joining off, no account is made.
    - one account uses it: nothing is linked on the email. Its owner proves the account is theirs with its password
      (apps/team/sso_signin.py link_account), and only then is the identity linked (link) and the person asked to join
      (join).
-3. Anything else (no email, an email on no verified domain, several accounts under it): nothing is made or linked, and
-   the person is told to ask the team's owner for an invite.
+3. Anything else (no email, one the provider doesn't vouch for, an email on no verified domain, several accounts under
+   it): nothing is made or linked, and the person is told to ask the team's owner for an invite.
 
 Every change takes an advisory lock on the team, the issuer and the subject first, then the team row lock (then the
 Profile and grant rows, through Team.add_seat), so two first sign ins of one subject make one account and one identity.
@@ -75,6 +77,17 @@ FALLBACK_USERNAME = "reader"
 # sso_people.py: a refused join is logged once a day for one person at most.
 JOIN_REFUSED_EVERY = 24 * 60 * 60
 
+# sso_people.py: Google's issuer signs in any Google account, a personal one included, and a personal account can carry
+# an address on a team's domain. Google names the organization an account belongs to with the hd claim (its hosted
+# domain), which a personal account doesn't have, so on this issuer an email counts only for an account with one.
+GOOGLE_ISSUER = "https://accounts.google.com"
+
+# sso_people.py: why the provider's email doesn't count for a sign in (vouched_email), each with the sentence the
+# owner's test sign in shows in apps/team/sso_signin.py TEST_EMAIL_NOTES.
+EMAIL_NOT_VERIFIED = "email_not_verified"
+NO_ORGANIZATION = "no_organization"
+OTHER_ORGANIZATION = "other_organization"
+
 
 class Outcome:
     """What a sign in comes to. user: the account to sign in, with notice, why they weren't joined, or offer_join, to
@@ -118,15 +131,42 @@ def clean_email(value):
     return email
 
 
+def vouched_email(issuer, person):
+    """(the email that counts, None) when the provider signing person in through issuer vouches for its email;
+    (None, why not) when it doesn't: email_not_verified, no_organization or other_organization; (None, None) with no
+    email. The one place that knows the rule. The provider's email makes an account, names an account to prove, or
+    becomes an account's email only when:
+    - email_verified, when the provider sent it, says true (_said_true). Absent is accepted, since Microsoft Entra ID
+      never sends it;
+    - hd, when the provider sent it, is the email's own domain in any case;
+    - on Google's issuer (GOOGLE_ISSUER), there is an hd.
+    person is what apps/team/sso_oidc.py check_id_token answered."""
+    email = clean_email(person.get("email"))
+    if email is None:
+        return None, None
+    if "email_verified" in person and not _said_true(person["email_verified"]):
+        return None, EMAIL_NOT_VERIFIED
+    organization = person.get("hd")
+    if organization is not None:
+        domain = sso_domains.encoded_domain(email.rpartition("@")[2])
+        if domain is None or sso_domains.encoded_domain(organization) != domain:
+            return None, OTHER_ORGANIZATION
+    elif (issuer or "").rstrip("/") == GOOGLE_ISSUER:
+        return None, NO_ORGANIZATION
+    return email, None
+
+
 def resolve(connection, person, request=None):
     """Who the person the provider signed in through connection is (see the module's docstring). person is what
-    apps/team/sso_oidc.py check_id_token answered: {"subject", "email", "name"}. request, when given, records the
-    language a new account signed up in, as every signup does. Returns an Outcome."""
+    apps/team/sso_oidc.py check_id_token answered: {"subject", "email", "name", "hd"}, and "email_verified" when the
+    provider sent it. Only the email the provider vouches for (vouched_email) is used: an identity found by its subject
+    signs in whatever the email says, but follows only that email. request, when given, records the language a new
+    account signed up in, as every signup does. Returns an Outcome."""
     subject = person.get("subject") or ""
     if not subject or len(subject) > MAX_SUBJECT_LENGTH:
         return Outcome(reason=NO_SUBJECT)
     issuer = issuer_of(connection)
-    email = clean_email(person.get("email"))
+    email, _ = vouched_email(issuer, person)
     if _live_identity(connection.team_id, issuer, subject) is not None:
         return _signed_in_by_identity(connection, issuer, subject, email)
     if email is None or sso_domains.verified_domain_of(connection.team_id, email) is None:
@@ -260,7 +300,8 @@ def _by_identity(team, current, identity, issuer, subject, email):
 
 def _new_account(connection, issuer, subject, email, request):
     """Case 2 for an email no account uses: the account made, with its identity and its seat, in one transaction, or
-    nothing at all. The username is chosen and SignupForm checked (its MX lookup included) before any lock is taken.
+    nothing at all. email is the one the provider vouched for (vouched_email), and the same one is used under the lock.
+    The username is chosen and SignupForm checked (its MX lookup included) before any lock is taken.
     """
     if not connection.join_on_sign_in:
         _log_join_refused(connection.team, None, JOINING_OFF, issuer, subject, email)
@@ -394,6 +435,12 @@ def _log_join_refused(team, user, reason, issuer, subject, email):
     TeamActivity.log(team, user, SSO_JOIN_REFUSED, reason=reason, **_domain_details(email))
 
 
+def _said_true(value):
+    """Whether a provider's email_verified says true: JSON true, or the string "true" in any case, as some providers
+    send it. false, "false", 0, null and anything else say it isn't."""
+    return value is True or (isinstance(value, str) and value.lower() == "true")
+
+
 def _domain_details(email):
     """How Activity names the email of a sign in: its domain encoded and as a person reads it, never the address."""
     host = (email or "").rpartition("@")[2]
@@ -404,9 +451,10 @@ def _domain_details(email):
 
 
 def _follow_provider(team, identity, email):
-    """What follows the provider at each sign in: the identity's email and when it last signed in. The account's own
-    email follows only for an account single sign-on made, when the new address is on one of the team's verified
-    domains and no other account uses it; an account that existed before keeps the email its person chose."""
+    """What follows the provider at each sign in: the identity's email and when it last signed in. email is the one the
+    provider vouched for (vouched_email), or None, which changes no email. The account's own email follows only for an
+    account single sign-on made, when the new address is on one of the team's verified domains and no other account
+    uses it; an account that existed before keeps the email its person chose."""
     identity.last_sign_in_date = datetime.datetime.now()
     fields = ["last_sign_in_date"]
     if email and email != identity.email:
