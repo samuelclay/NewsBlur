@@ -342,6 +342,26 @@ test('the owner requiring single sign-on, or stopping, reads as who, which way a
     }
 });
 
+test('the owner setting how long teammates stay signed in reads as who and how long', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (details) => {
+        // apps/team/sso_sessions.py set_session_days logs the days before and after, null being no limit.
+        const sentence = rules.activity_message({ action: 'session_days_changed', actor: 'maya', details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text({ old_days: null, days: 30 }), 'maya made teammates sign in again after 30 days'],
+        [text({ old_days: 30, days: 1 }), 'maya made teammates sign in again after 1 day'],
+        [text({ old_days: 7, days: null }), 'maya stopped limiting how long teammates stay signed in'],
+        // An entry without the value still reads whole.
+        [text({}), 'maya changed how long teammates stay signed in'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
+    }
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

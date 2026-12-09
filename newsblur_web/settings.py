@@ -805,6 +805,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },
+    # Ends the sessions older than the session length limit a Premium Team Enterprise team set, for each of its
+    # teammates, the owner included (apps/team/sso_sessions.py end_long_sessions).
+    "team-end-long-sessions": {
+        "task": "team-end-long-sessions",
+        "schedule": datetime.timedelta(minutes=10),
+        "options": {"queue": "cron_queue"},
+    },
     # Reads again the settings of every single sign-on provider a Premium Team Enterprise team saved, keeping the last
     # good ones when they can't be read (apps/team/sso_connection.py).
     "team-refresh-sso-metadata": {

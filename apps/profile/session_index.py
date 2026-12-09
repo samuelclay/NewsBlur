@@ -125,8 +125,14 @@ def unlist_signed_out_session(sender, request, user, **kwargs):
 def listed_sessions(user_id, server=None):
     """{session key: {"method", "signed_in" (unix time), "team_id" (or None)}} for each session listed for the
     account."""
+    return read_listing((server or session_server()).hgetall(list_key(user_id)))
+
+
+def read_listing(fields):
+    """An account's list as HGETALL of list_key answers it, read as listed_sessions answers it, for a caller that read
+    many accounts' lists in one round trip (apps/team/sso_sessions.py end_long_sessions)."""
     listed = {}
-    for session_key, made in (server or session_server()).hgetall(list_key(user_id)).items():
+    for session_key, made in fields.items():
         method, signed_in, team_id = (made.split("|") + ["", "", ""])[:3]
         listed[session_key] = dict(
             method=method,
@@ -136,13 +142,16 @@ def listed_sessions(user_id, server=None):
     return listed
 
 
-def end_sessions(user_id, keep=None, methods=None, except_methods=None):
+def end_sessions(user_id, keep=None, methods=None, except_methods=None, signed_in_before=None):
     """Ends the sessions listed for the account: each one's stored data is deleted, so the next request carrying its
     cookie (a browser's, or an app's) is signed out, and its field leaves the list. Returns how many it ended.
 
     keep: a session key to leave signed in. methods: end only the sessions made by these methods. except_methods: end
     only the sessions NOT made by these methods (`except_methods=("sso",)` is every session single sign-on didn't
-    make). A field whose session is already gone is dropped wherever it is met, kept or not.
+    make). signed_in_before: a Unix time; end only the sessions signed in before it, so a session made after it stays
+    (the list keeps whole seconds, so one made in that same second counts as before it, and one whose time can't be
+    read counts as older than any time). A field whose session is already gone is dropped wherever it is met, kept or
+    not.
 
     Three round trips at most, whatever the number of sessions: the list, then one pipeline that ends sessions and
     asks after the ones spared, then one that drops the fields of spared sessions found gone."""
@@ -156,6 +165,7 @@ def end_sessions(user_id, keep=None, methods=None, except_methods=None):
         if session_key != keep
         and (methods is None or made["method"] in methods)
         and (except_methods is None or made["method"] not in except_methods)
+        and (signed_in_before is None or made["signed_in"] is None or made["signed_in"] < signed_in_before)
     ]
     spared = [session_key for session_key in listed if session_key not in ending]
     store = import_module(settings.SESSION_ENGINE).SessionStore()

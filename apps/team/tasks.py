@@ -39,6 +39,7 @@ from apps.team.search_indexing import index_team_sites
 from apps.team.sites import set_up_team_sites
 from apps.team.sso_connection import refresh_connections
 from apps.team.sso_domains import recheck_team_domains, send_domain_email
+from apps.team.sso_sessions import end_long_sessions, sign_out_removed
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -574,3 +575,33 @@ def EmailTeamDomainProblem(domain_id, event):
 @app.task(name="team-refresh-sso-metadata")
 def RefreshTeamSSOMetadata():
     refresh_connections()
+
+
+# tasks.py: every ten minutes. Ends the sessions of each teammate of an active Premium Team Enterprise team that set a
+# session length limit, where a session signed in longer ago than the limit (apps/team/sso_sessions.py
+# end_long_sessions). A team with no limit costs nothing.
+@app.task(name="team-end-long-sessions")
+def EndLongTeamSessions():
+    end_long_sessions()
+
+
+# tasks.py: queued by a removal that signs its teammate out (apps/team/sso_sessions.py), with the steps the session
+# server or the database failed when the removal committed and that moment, ended_at. Each step ends only what was
+# signed in or granted before ended_at, so a retry, however late, leaves a session the person signed in to since. A
+# step that fails again is retried with backoff, alone, and after the last retry staff are told by the account's id.
+@app.task(name="team-sign-out-removed-teammate", bind=True, max_retries=8)
+def SignOutRemovedTeammate(self, user_id, team_id, ended_at, steps):
+    failed = sign_out_removed(user_id, team_id, ended_at, steps)
+    if not failed:
+        return
+    if self.request.retries < self.max_retries:
+        raise self.retry(
+            kwargs=dict(user_id=user_id, team_id=team_id, ended_at=ended_at, steps=failed),
+            countdown=60 * 2**self.request.retries,
+        )
+    EmailStaffNotification.delay(
+        event_type="team_sign_out_unfinished",
+        subject="Removed teammate not fully signed out: user %s" % user_id,
+        body="User %s was removed from team %s, but after every retry these steps of signing them out didn't finish: "
+        "%s." % (user_id, team_id, ", ".join(failed)),
+    )

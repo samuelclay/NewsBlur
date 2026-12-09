@@ -658,7 +658,8 @@ class Team(models.Model):
 
     def remove_member(self, actor_membership, member):
         """Returns a failure reason or None."""
-        # models.py: apps/team/state_move.py imports this module.
+        # models.py: apps/team/state_move.py and apps/team/sso_sessions.py import this module.
+        from apps.team.sso_sessions import sign_out_removed_on_commit
         from apps.team.state_move import previous_owner_leaving
 
         with previous_owner_leaving(self.pk, member.user_id) as mark_leaving, transaction.atomic():
@@ -680,6 +681,9 @@ class Team(models.Model):
             TeamActivity.log(
                 self, actor.user, "member_removed", user_id=member.user_id, username=member.user.username
             )
+            # models.py: on an active Premium Team Enterprise team with a provider saved, the person is signed out on
+            # every device and their connected apps disconnected once this commits (apps/team/sso_sessions.py).
+            sign_out_removed_on_commit(self.pk, member.user_id)
         return None
 
     def request_transfer(self, owner_membership, new_owner_membership):
@@ -806,6 +810,9 @@ class Team(models.Model):
         return owner_billing(self)
 
     def canonical(self, membership):
+        # models.py: apps/team/sso_sessions.py imports this module.
+        from apps.team.sso_sessions import removal_sign_out_message
+
         members = list(self.active_members().order_by("joined_date"))
         photos = profile_photos([member.user_id for member in members])
         data = {
@@ -842,6 +849,9 @@ class Team(models.Model):
                 "url": join_link.join_url,
                 "created_date": join_link.created_date,
             }
+            # models.py: on a team where removing a teammate also signs them out (apps/team/sso_sessions.py), the
+            # sentence each client adds to its Remove confirmation; None elsewhere.
+            data["removal_signs_out"] = removal_sign_out_message(self)
         return data
 
     def staff_canonical(self, user_id):

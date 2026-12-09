@@ -18,12 +18,13 @@ lock the first three again and no_provider. Joining at first sign in is turned o
 Require single sign-on (apps/team/sso_require.py set_required), refused with invalid_require, then under the lock with
 the first of no_verified_domain, provider_not_saved, not_tested, test_email_not_counted and connection_failing; while
 it is on, removing the provider is refused with require_sso_is_on and the last verified domain with
-require_sso_last_domain."""
+require_sso_last_domain. How long teammates stay signed in (apps/team/sso_sessions.py set_session_days) is refused
+with invalid_session_days, then under the lock no_connection."""
 
 from django.utils.translation import gettext_lazy
 
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import sso_connection, sso_domains, sso_require
+from apps.team import sso_connection, sso_domains, sso_require, sso_sessions
 from apps.team.models import Team, TeamDomain, TeamMember
 from apps.team.sso_policy import (
     ENTERPRISE_ONLY,
@@ -159,6 +160,7 @@ def _sso_response(seat, **extra):
     response.update(sso_domains.domains_listing(team, seat))
     response.update(sso_connection.provider_listing(team, seat))
     response.update(sso_require.require_listing(team, seat))
+    response.update(sso_sessions.session_length_listing(team, seat))
     response.update(extra)
     return response
 
@@ -289,6 +291,27 @@ def require_save(request):
     if on is None:
         return _failure("invalid_require")
     reason = sso_require.set_required(seat, on)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def session_days_save(request):
+    """sso_views.py: set how long teammates stay signed in (apps/team/sso_sessions.py set_session_days): days is empty
+    for no limit, or a whole number between the smallest and largest the read gives. Nothing ends now; the sweep ends
+    what is older within ten minutes. Refused with invalid_session_days, then under the lock no_connection before a
+    protocol is chosen."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    days, reason = sso_sessions.chosen_session_days(request.POST.get("days"))
+    if not reason:
+        reason = sso_sessions.set_session_days(seat, days)
+    if reason in sso_sessions.MESSAGES:
+        return sso_sessions.refusal(reason)
     if reason:
         return _failure(reason, team_id=seat.team_id)
     return _sso_response(seat)

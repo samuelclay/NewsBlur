@@ -939,6 +939,19 @@ _.extend(NEWSBLUR.ReaderTeam, {
             case 'require_sso_off':
                 message = gettext('%(actor)s stopped requiring single sign-on');
                 break;
+            // reader_team.js: the owner setting how long teammates stay signed in (apps/team/sso_sessions.py
+            // set_session_days), logged with the days before and after, null being no limit.
+            case 'session_days_changed':
+                if (details.days) {
+                    message = ngettext('%(actor)s made teammates sign in again after %(days)s day',
+                        '%(actor)s made teammates sign in again after %(days)s days', details.days);
+                    values.days = details.days;
+                } else if (details.days === null) {
+                    message = gettext('%(actor)s stopped limiting how long teammates stay signed in');
+                } else {
+                    message = gettext('%(actor)s changed how long teammates stay signed in');
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
