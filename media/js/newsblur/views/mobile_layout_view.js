@@ -781,7 +781,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             NEWSBLUR.reader.active_story.set('selected', false);
         }
         NEWSBLUR.assets.save_phone_layout(feed_id, phone_layout);
-        NEWSBLUR.reader.switch_story_layout(NEWSBLUR.assets.view_setting(feed_id, 'layout'), true);
+        NEWSBLUR.reader.switch_story_layout(NEWSBLUR.assets.view_setting(feed_id, 'layout'), true, { skip_save: true });
         this.update_titles_bar();
     },
 

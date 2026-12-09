@@ -349,18 +349,60 @@
     color: #a5a39c;
 }
 
-/* reader.css lays the Style button out right to left, so the preset name is ordered between the
- * word and the arrow. */
-#story_taskbar .NB-taskbar-options .NB-icon {
-    order: -2;
+/* appearance_popover.css: bottom taskbar Style pill shows the active layout icon, layout name,
+ * a rule, the active preset, and the chevron (views/appearance_popover.js label_triggers). */
+#story_taskbar .NB-taskbar-options .NB-appearance-layout-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.82;
 }
 
 .NB-taskbar-options .NB-appearance-trigger-value {
-    order: -1;
-    margin-left: 5px;
+    margin-left: 1px;
     padding-left: 6px;
     border-left: 1px solid rgba(128, 128, 128, 0.35);
     opacity: 0.75;
+}
+
+/* appearance_popover.css: NewsBlur's existing story layout SVGs tinted via currentColor so they
+ * work identically in the View switcher and taskbar Style pill across every theme. */
+.NB-appearance-layout-icon {
+    flex: none;
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.NB-appearance-layout-icon-full {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-full.svg');
+    mask-image: url('/media/img/icons/nouns/layout-full.svg');
+}
+
+.NB-appearance-layout-icon-split {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-split.svg');
+    mask-image: url('/media/img/icons/nouns/layout-split.svg');
+}
+
+.NB-appearance-layout-icon-list {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-list.svg');
+    mask-image: url('/media/img/icons/nouns/layout-list.svg');
+}
+
+.NB-appearance-layout-icon-magazine {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+    mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+}
+
+.NB-appearance-layout-icon-grid {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-grid.svg');
+    mask-image: url('/media/img/icons/nouns/layout-grid.svg');
 }
 
 /* views/appearance_popover.js: a size is written at its own size, so the row reads smallest to largest,
@@ -617,19 +659,25 @@
     white-space: nowrap;
 }
 
-/* appearance_popover.css: sticky per-feed/folder View switcher at the top of the Story titles
- * menu (views/appearance_popover.js make_view_switcher). */
+/* appearance_popover.css: sticky per-feed/folder View switcher at the top of Story titles and
+ * Story menus (views/appearance_popover.js make_view_switcher). */
 .NB-appearance-view-switcher {
     position: sticky;
     top: -12px;
     z-index: 4;
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    gap: 6px;
     margin: -2px -14px 10px;
-    padding: 8px 14px 10px;
+    padding: 8px 14px 9px;
     border-bottom: 1px solid var(--ap-rule);
     background: #fff;
+}
+
+.NB-appearance-view-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .NB-appearance-view-label {
@@ -658,7 +706,7 @@
     justify-content: center;
     gap: 5px;
     min-height: 27px;
-    padding: 0 10px;
+    padding: 0 8px;
     border-radius: 7px;
     font-size: 11.5px;
     font-weight: 600;
@@ -684,18 +732,97 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
-.NB-appearance-view-option .NB-appearance-icon {
-    width: 12px;
-    height: 12px;
+.NB-appearance-view-option .NB-appearance-icon,
+.NB-appearance-view-option .NB-appearance-layout-icon {
+    width: 13px;
+    height: 13px;
     opacity: 0.72;
 }
 
-.NB-appearance-view-option.NB-active .NB-appearance-icon {
+.NB-appearance-view-option.NB-active .NB-appearance-icon,
+.NB-appearance-view-option.NB-active .NB-appearance-layout-icon {
     opacity: 1;
 }
 
+/* Per-feed/folder override caption and Preferences > Default layout link beneath View. */
+.NB-appearance-view-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-view-scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.NB-appearance-view-override {
+    padding: 1px 3px 1px 7px;
+    border-radius: 999px;
+    background: rgba(63, 111, 191, 0.11);
+    color: #2f5ca8;
+    font-weight: 600;
+}
+
+.NB-appearance-view-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: background-color 0.12s ease-out, opacity 0.12s ease-out;
+}
+
+.NB-appearance-view-reset:hover {
+    background: rgba(63, 111, 191, 0.18);
+    opacity: 1;
+}
+
+.NB-appearance-view-reset:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
+.NB-appearance-view-default-link {
+    flex: none;
+    color: var(--ap-meta);
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(128, 128, 128, 0.35);
+    text-underline-offset: 2px;
+    transition: color 0.12s ease-out, text-decoration-color 0.12s ease-out;
+}
+
+.NB-appearance-view-default-link:hover {
+    color: var(--ap-active, #3f6fbf);
+    text-decoration-color: currentColor;
+}
+
+.NB-appearance-view-default-link:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
 .NB-sepia .NB-appearance-view-switcher {
-    background: #FAF2E6;
+    background: var(--nb-sepia-0, #FAF5ED);
 }
 
 .NB-sepia .NB-appearance-view-segments {
@@ -712,12 +839,21 @@
     box-shadow: 0 1px 2px rgba(60, 42, 18, 0.16);
 }
 
-.NB-dark .NB-appearance-view-switcher {
-    background: #222a31;
+.NB-sepia .NB-appearance-view-override {
+    background: rgba(139, 98, 42, 0.13);
+    color: #6e4a18;
 }
 
-.NB-dark.NB-gray .NB-appearance-view-switcher {
-    background: #363636;
+.NB-sepia .NB-appearance-view-reset:hover {
+    background: rgba(139, 98, 42, 0.22);
+}
+
+.NB-dark .NB-appearance-view-switcher {
+    background: var(--nb-dark-surface, #222a31);
+}
+
+.NB-dark.NB-black .NB-appearance-view-switcher {
+    background: #141416;
 }
 
 .NB-dark .NB-appearance-view-segments {
@@ -736,6 +872,15 @@
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.NB-dark .NB-appearance-view-override {
+    background: rgba(79, 134, 214, 0.22);
+    color: #9dc2f5;
+}
+
+.NB-dark .NB-appearance-view-reset:hover {
+    background: rgba(79, 134, 214, 0.34);
 }
 
 /* appearance_popover.css: mobile web bottom sheet fit and phone-appropriate Grid columns. */

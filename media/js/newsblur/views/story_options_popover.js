@@ -24,25 +24,66 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     initialize: function (options) {
-        this.options = _.extend({}, this.options, options);
+        this.options = _.extend({ area: 'detail' }, this.options, options);
+        this.view_layout = this.options.view_layout || null;
         NEWSBLUR.ReaderPopover.prototype.initialize.call(this, this.options);
         this.model = NEWSBLUR.assets;
+        NEWSBLUR.Appearance.active_popover = this;
         this.render();
         NEWSBLUR.reader.$s.$taskbar_options.addClass('NB-active');
     },
 
     close: function () {
+        if (NEWSBLUR.Appearance.active_popover === this) {
+            NEWSBLUR.Appearance.active_popover = null;
+        }
         NEWSBLUR.reader.$s.$taskbar_options.removeClass('NB-active');
         NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     render: function () {
         this.$el.empty().append(NEWSBLUR.Appearance.heading('detail', this));
-        NEWSBLUR.Appearance.attach(this.$el, 'detail');
+        NEWSBLUR.Appearance.attach(this.$el, 'detail', this);
         this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
         NEWSBLUR.ReaderPopover.prototype.render.call(this);
         NEWSBLUR.Appearance.settle_width(this);
         return this;
+    },
+
+    // story_options_popover.js: keep Full/Split layout switches inside the open Story popover,
+    // and hand off List/Magazine/Grid switches to AppearancePopover at the same taskbar anchor.
+    switch_area: function (area_name, view_layout) {
+        if (!this.$popover) return;
+        this.view_layout = view_layout || null;
+        if (area_name != 'detail') {
+            var anchor = this.anchor();
+            var where = anchor && anchor.is('.NB-taskbar-options') ?
+                NEWSBLUR.Appearance.taskbar_popover_options(anchor) :
+                _.pick(this.options, 'anchor', 'placement', 'offset', 'overlay_top', 'overlay_bottom');
+            this.close(function () {
+                NEWSBLUR.AppearancePopover.create(_.extend({ area: area_name, view_layout: view_layout }, where));
+            });
+            return;
+        }
+        var $content = this.$popover.find('.popover-content');
+        this.$el.empty().append(NEWSBLUR.Appearance.heading('detail', this));
+        NEWSBLUR.Appearance.attach(this.$el, 'detail', this);
+        this.$popover.removeClass('NB-popover-scroll');
+        $content.css('max-height', '');
+        this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
+        $content.empty().append(this.$el);
+        this.$popover.width(this.options.width);
+        var $anchor = this.anchor();
+        if ($anchor && $anchor.length) {
+            if ($anchor.is('.NB-taskbar-options')) {
+                this.options.offset = NEWSBLUR.Appearance.taskbar_popover_options($anchor).offset;
+            }
+            this.$popover.align($anchor, this.options.placement, this.options.offset);
+            NEWSBLUR.utils.mirror_aligned_element(this.$popover, $anchor);
+            NEWSBLUR.Appearance.settle_width(this);
+        }
+        this.check_height();
+        NEWSBLUR.reader.$s.$taskbar_options.addClass('NB-active');
     },
 
     // ===========

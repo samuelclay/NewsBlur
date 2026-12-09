@@ -22,11 +22,21 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         var self = this;
         this.options.onOpen = _.bind(function () {
             this.resize_modal();
+            if (self.options.tab) {
+                self.switch_tab(self.options.tab);
+            }
             if (self.options.scroll_to === 'briefing') {
                 _.defer(function () {
                     var $target = self.$modal.find('.NB-preference-briefing-enabled');
                     if ($target.length) {
                         $target[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            } else if (self.options.scroll_to === 'layout') {
+                _.defer(function () {
+                    var $target = self.$modal.find('.NB-preference-layout');
+                    if ($target.length) {
+                        $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
             }

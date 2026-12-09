@@ -9875,23 +9875,26 @@ body {
 
 
 #story_taskbar .NB-taskbar-options-container {
-    flex-shrink: 1;
-    margin: 3px 12px;
+    flex-shrink: 0;
+    margin: 3px 16px 3px 12px;
 }
 
 #story_taskbar .NB-taskbar-options {
     cursor: pointer;
-    color: rgba(0, 0, 0, .5);
-    border: 1px solid rgba(0, 0, 0, .1);
+    color: rgba(0, 0, 0, .55);
+    border: 1px solid rgba(0, 0, 0, .12);
     border-radius: 16px;
     text-transform: uppercase;
     font-size: 10px;
     font-weight: bold;
-    padding: 1px 4px 1px 8px;
+    padding: 3px 6px 3px 9px;
     line-height: 14px;
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     display: flex;
-    flex-direction: row-reverse;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
 }
 
 #story_taskbar .NB-taskbar-options:hover,
@@ -9900,12 +9903,12 @@ body {
 }
 
 #story_taskbar .NB-taskbar-options .NB-icon {
-    float: right;
-    width: 16px;
+    flex: none;
+    width: 14px;
     height: 12px;
-    background: transparent url('/media/embed/icons/nouns/up.svg') no-repeat 3px 2px;
+    background: transparent url('/media/embed/icons/nouns/up.svg') no-repeat center center;
     background-size: 9px;
-    margin: 0 0 0 4px;
+    margin: 0 0 0 1px;
 }
 
 .NB-taskbar-options-popover-font-icon {

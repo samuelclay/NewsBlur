@@ -2274,18 +2274,42 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, null, null);
     },
 
-    clear_view_settings: function (view_setting_type, callback) {
+    // assetmodel.js: true when this feed/folder has an explicit layout override differing from
+    // the account's global story_layout default (shown under View in views/appearance_popover.js).
+    has_layout_override: function (feed_id) {
+        if (!feed_id) return false;
+        var feed = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        if (!feed || _.isString(feed) || !feed['l']) return false;
+        return feed['l'] != NEWSBLUR.Preferences['story_layout'];
+    },
+
+    clear_view_settings: function (view_setting_type, callback, feed_id) {
+        var key = view_setting_type ? view_setting_type.substr(0, 1) : null;
+        if (feed_id && key && NEWSBLUR.Preferences.view_settings) {
+            var current = NEWSBLUR.Preferences.view_settings[feed_id + ''];
+            if (current && !_.isString(current)) {
+                delete current[key];
+                if (view_setting_type == 'order') delete current['r'];
+            }
+        }
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ view_settings: NEWSBLUR.Preferences.view_settings, removed: feed_id ? 1 : 0 });
+            return;
+        }
         var pre_callback = _.bind(function (data) {
             if (data.view_settings) {
                 NEWSBLUR.Preferences.view_settings = data.view_settings;
             }
-            callback(data);
+            if (callback) callback(data);
         }, this);
 
-        this.make_request('/profile/clear_view_setting', {
+        var params = {
             view_setting_type: view_setting_type
-        }, pre_callback, null);
-
+        };
+        if (feed_id) {
+            params.feed_id = feed_id + '';
+        }
+        this.make_request('/profile/clear_view_setting', params, pre_callback, null);
     },
 
     collapsed_folders: function (folder_title, is_collapsed, callback) {

@@ -779,9 +779,34 @@ NEWSBLUR.Appearance = {
         NEWSBLUR.reader.apply_story_styling(reset);
     },
 
-    // appearance_popover.js: segmented View switcher placed at the top of the Story titles popover
-    // so readers can flip the active feed/folder live between Split/List, Magazine and Grid and
-    // edit each layout's independent presets in place.
+    // appearance_popover.js: display name and CSS mask icon class for each desktop story layout
+    // (backed by media/img/icons/nouns/layout-*.svg in appearance_popover.css).
+    layout_meta: function (layout) {
+        var map = {
+            full: { key: 'full', label: gettext('Full'), icon_class: 'NB-appearance-layout-icon-full' },
+            split: { key: 'split', label: gettext('Split'), icon_class: 'NB-appearance-layout-icon-split' },
+            list: { key: 'list', label: gettext('List'), icon_class: 'NB-appearance-layout-icon-list' },
+            magazine: { key: 'magazine', label: gettext('Magazine'), icon_class: 'NB-appearance-layout-icon-magazine' },
+            grid: { key: 'grid', label: gettext('Grid'), icon_class: 'NB-appearance-layout-icon-grid' }
+        };
+        return map[layout] || map.split;
+    },
+
+    // appearance_popover.js: whether active_feed is a single feed, a named folder, or another view.
+    layout_scope_caption: function (feed_id) {
+        var id = String(feed_id || '');
+        if (/^river:(?!$|all$|infrequent$|global$|blurblogs$)/.test(id)) {
+            return gettext('Saved for this folder');
+        }
+        if (/^\d+$/.test(id) || /^social:\d+$/.test(id)) {
+            return gettext('Saved for this feed');
+        }
+        return gettext('Saved for this view');
+    },
+
+    // appearance_popover.js: segmented View switcher placed at the top of Story titles (and Story
+    // on desktop web) so readers can flip the active feed/folder live between Full, Split, List,
+    // Magazine and Grid, revert per-feed/folder overrides, or jump to Preferences > Default layout.
     make_view_switcher: function (area_name, popover) {
         var self = this;
         var is_mobile = $('body').hasClass('NB-mobile');
@@ -790,38 +815,69 @@ NEWSBLUR.Appearance = {
             ['magazine', gettext('Magazine'), 'magazine'],
             ['grid', gettext('Grid'), 'grid']
         ] : [
-            ['split', gettext('Split'), 'pane-west'],
-            ['list', gettext('List'), 'list-stacked'],
-            ['magazine', gettext('Magazine'), 'magazine'],
-            ['grid', gettext('Grid'), 'grid']
+            ['full', gettext('Full')],
+            ['split', gettext('Split')],
+            ['list', gettext('List')],
+            ['magazine', gettext('Magazine')],
+            ['grid', gettext('Grid')]
         ];
-        var active_view = area_name == 'grid' ? 'grid' :
-            area_name == 'magazine' ? 'magazine' :
-            is_mobile ? 'list' :
-            ((popover && popover.view_layout) || (NEWSBLUR.reader && NEWSBLUR.reader.story_layout)) == 'list' ? 'list' : 'split';
+        var current_layout = (popover && popover.view_layout) || (NEWSBLUR.reader && NEWSBLUR.reader.story_layout) || 'split';
+        var active_view = is_mobile ?
+            (area_name == 'grid' ? 'grid' : area_name == 'magazine' ? 'magazine' : 'list') :
+            (_.contains(['full', 'split', 'list', 'magazine', 'grid'], current_layout) ? current_layout : 'split');
         var $options = $.make('div', { className: 'NB-appearance-view-segments' }, _.map(views, function (view) {
             var chosen = view[0] == active_view;
+            var icon_el = is_mobile ?
+                $(self.icon(view[2])) :
+                $.make('span', { className: 'NB-appearance-layout-icon NB-appearance-layout-icon-' + view[0], 'aria-hidden': 'true' });
             var $btn = $.make('div', {
                 className: 'NB-appearance-view-option' + (chosen ? ' NB-active' : ''),
                 role: 'button'
-            }, [$(self.icon(view[2])), $.make('span', view[1])]);
+            }, [icon_el, $.make('span', view[1])]);
             return $btn.attr({
                 'data-view': view[0],
                 'tabindex': 0,
                 'aria-pressed': chosen ? 'true' : 'false'
             });
         }));
-        var $switcher = $.make('div', { className: 'NB-appearance-view-switcher' }, [
+        var $row = $.make('div', { className: 'NB-appearance-view-row' }, [
             $.make('div', { className: 'NB-appearance-view-label' }, gettext('View')),
             $options
         ]);
-        $switcher.on('keydown', '.NB-appearance-view-option', this.press_on_key);
-        $switcher.on('click', '.NB-appearance-view-option', function (e) {
-            e.preventDefault();
-            // Prevent jquery.autohide from reading a detached option as an outside click.
-            e.stopPropagation();
-            var target_layout = $(this).attr('data-view');
-            var target_area = self.area_for_layout(target_layout);
+        var children = [$row];
+        var active_feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
+        if (!is_mobile && active_feed) {
+            var default_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
+            var default_label = this.layout_meta(default_layout).label;
+            var has_override = !!(NEWSBLUR.assets && NEWSBLUR.assets.has_layout_override && NEWSBLUR.assets.has_layout_override(active_feed));
+            var $scope;
+            if (has_override) {
+                var revert_title = interpolate(gettext('Revert to default (%(layout)s)'), { layout: default_label }, true);
+                var $reset = $.make('button', {
+                    type: 'button',
+                    className: 'NB-appearance-view-reset',
+                    title: revert_title
+                }, '\u00d7').attr('aria-label', revert_title);
+                $scope = $.make('span', { className: 'NB-appearance-view-scope NB-appearance-view-override' }, [
+                    $.make('span', this.layout_scope_caption(active_feed)),
+                    $reset
+                ]);
+            } else {
+                $scope = $.make('span', { className: 'NB-appearance-view-scope' },
+                    interpolate(gettext('Using default (%(layout)s)'), { layout: default_label }, true));
+            }
+            var $prefs_link = $.make('span', {
+                className: 'NB-appearance-view-default-link',
+                role: 'button',
+                tabindex: 0
+            }, gettext('Default layout'));
+            children.push($.make('div', { className: 'NB-appearance-view-meta' }, [$scope, $prefs_link]));
+        }
+        var $switcher = $.make('div', { className: 'NB-appearance-view-switcher' }, children);
+        var apply_layout_choice = function (target_layout, skip_save) {
+            var target_area = target_layout == 'full' ? 'detail' :
+                (target_layout == 'split' && area_name == 'detail') ? 'detail' :
+                self.area_for_layout(target_layout);
             self._switching_from_popover = true;
             try {
                 if (NEWSBLUR.reader && NEWSBLUR.reader.active_feed) {
@@ -835,16 +891,48 @@ NEWSBLUR.Appearance = {
                             NEWSBLUR.app.mobile.set_layout(target_layout);
                         }
                     } else {
-                        NEWSBLUR.reader.switch_story_layout(target_layout);
+                        NEWSBLUR.reader.switch_story_layout(target_layout, false, { skip_save: !!skip_save });
                     }
                 }
             } finally {
                 self._switching_from_popover = false;
             }
+            self.label_triggers();
             if (popover && popover.switch_area) {
                 popover.switch_area(target_area, target_layout);
             }
-            self.label_triggers();
+        };
+        $switcher.on('keydown', '.NB-appearance-view-option, .NB-appearance-view-default-link', this.press_on_key);
+        $switcher.on('click', '.NB-appearance-view-option', function (e) {
+            e.preventDefault();
+            // Prevent jquery.autohide from reading a detached option as an outside click.
+            e.stopPropagation();
+            apply_layout_choice($(this).attr('data-view'), false);
+        });
+        $switcher.on('click', '.NB-appearance-view-reset', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var feed_id = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
+            if (!feed_id) return;
+            var fallback_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
+            if (NEWSBLUR.assets && NEWSBLUR.assets.clear_view_settings) {
+                NEWSBLUR.assets.clear_view_settings('layout', null, feed_id);
+            }
+            apply_layout_choice(fallback_layout, true);
+        });
+        $switcher.on('click', '.NB-appearance-view-default-link', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var open_prefs = function () {
+                if (NEWSBLUR.reader && NEWSBLUR.reader.open_preferences_modal) {
+                    NEWSBLUR.reader.open_preferences_modal({ tab: 'feeds', scroll_to: 'layout' });
+                }
+            };
+            if (popover && popover.close) {
+                popover.close(open_prefs);
+            } else {
+                open_prefs();
+            }
         });
         return $switcher;
     },
@@ -871,7 +959,8 @@ NEWSBLUR.Appearance = {
             ]);
         };
         var $root = $.make('div', { className: 'NB-appearance NB-appearance-' + area_name });
-        if (this.is_titles_area(area_name)) {
+        var is_mobile = $('body').hasClass('NB-mobile');
+        if (this.is_titles_area(area_name) || (area_name == 'detail' && !is_mobile)) {
             $root.append(this.make_view_switcher(area_name, popover));
         }
         var preset_options = function (presets) {
@@ -1029,46 +1118,62 @@ NEWSBLUR.Appearance = {
     },
 
     // appearance_popover.js: called by reader.js switch_story_layout so the trigger pill and any
-    // open Story titles popover immediately follow taskbar or feed changes.
+    // open Story/Story titles popover immediately follow layout or feed changes.
     on_layout_change: function (story_layout) {
         this.label_triggers();
         if (this._switching_from_popover) return;
         var popover = this.active_popover;
-        if (popover && popover._open && this.is_titles_area(popover.options.area)) {
-            popover.switch_area(this.area_for_layout(story_layout), story_layout);
+        if (popover && popover._open && popover.switch_area) {
+            if (this.is_titles_area(popover.options.area)) {
+                popover.switch_area(story_layout == 'full' ? 'detail' : this.area_for_layout(story_layout), story_layout);
+            } else if (popover.options.area == 'detail') {
+                popover.switch_area('detail', story_layout);
+            }
         }
+    },
+
+    // appearance_popover.js: align the bottom taskbar Style popover flush with the right edge of
+    // .NB-taskbar-options now that the segmented layout bar is no longer to its right.
+    taskbar_popover_options: function ($anchor) {
+        $anchor = $anchor || (NEWSBLUR.reader && NEWSBLUR.reader.$s && NEWSBLUR.reader.$s.$taskbar_options) || $('.NB-taskbar-options');
+        var width = ($anchor && $anchor.outerWidth && $anchor.outerWidth()) || 140;
+        return {
+            anchor: $anchor,
+            placement: 'top right',
+            offset: { top: 12, left: -Math.max(0, width - 2) },
+            overlay_top: false,
+            overlay_bottom: true
+        };
     },
 
     label_triggers: function () {
         var self = this;
         $('.NB-appearance-trigger').each(function () { self.fill_trigger($(this)); });
-        // The taskbar's Style button (templates/reader/feeds_skeleton.xhtml) names the preset of
-        // whichever area clicking it opens (Story in Split/Full or inline reading; List/Magazine/Grid
-        // while browsing collapsed titles).
+        // The bottom taskbar's Style button (templates/reader/feeds_skeleton.xhtml) shows the
+        // current layout's icon + name alongside the active preset (e.g. Magazine · Broadsheet).
+        var layout = (NEWSBLUR.reader && NEWSBLUR.reader.story_layout) || 'split';
+        var meta = this.layout_meta(layout);
         var area_name = this.taskbar_area();
         var preset = this.current_preset(area_name);
+        var preset_label = preset ? preset.label : gettext('Custom');
+        var accessible_label = gettext('Style') + ': ' + meta.label + ' \u00b7 ' + preset_label;
         var $style = $('.NB-taskbar-options');
-        $style.find('.NB-appearance-trigger-value').remove();
-        $style.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
+        $style.empty().attr({ 'title': accessible_label, 'aria-label': accessible_label });
+        $style.append($.make('span', { className: 'NB-appearance-layout-icon ' + meta.icon_class, 'aria-hidden': 'true' }));
+        $style.append($.make('span', { className: 'NB-taskbar-style-layout' }, meta.label));
+        $style.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset_label));
+        $style.append($.make('div', { className: 'NB-icon' }));
     },
 
     // appearance_popover.js: called by reader.js open_story_options_popover. Opens Story or the
     // active titles preset menu anchored right above the bottom taskbar Style button.
     open_taskbar_menu: function ($anchor) {
-        $anchor = $anchor || (NEWSBLUR.reader && NEWSBLUR.reader.$s && NEWSBLUR.reader.$s.$taskbar_options) || $('.NB-taskbar-options');
+        var opts = this.taskbar_popover_options($anchor);
         var area_name = this.taskbar_area();
         if (area_name == 'detail') {
-            return NEWSBLUR.StoryOptionsPopover.create({
-                anchor: $anchor
-            });
+            return NEWSBLUR.StoryOptionsPopover.create(opts);
         }
-        return NEWSBLUR.AppearancePopover.create({
-            area: area_name,
-            anchor: $anchor,
-            placement: 'top right',
-            offset: { top: 12, left: -64 },
-            overlay_bottom: true
-        });
+        return NEWSBLUR.AppearancePopover.create(_.extend({ area: area_name }, opts));
     },
 
     // appearance_popover.js: how wide a menu has to be for none of its rows to wrap, measured from
@@ -1150,7 +1255,7 @@ NEWSBLUR.Appearance = {
                 // (vendor/jquery.newsblur.js align) adds the menu's own height, and this menu is
                 // already full when it is placed.
                 titles: { placement: '-bottom right', offset: { top: $button.outerHeight() + 14, left: -140 }, overlay_top: true, overlay_bottom: false },
-                detail: { placement: 'top right', offset: { top: 12, left: -64 }, overlay_top: false, overlay_bottom: true }
+                detail: this.taskbar_popover_options($button)
             }[trigger_key];
             // Resolve lazily so live header redraws during switch_story_layout keep alignment valid.
             where.anchor = function () {
@@ -1227,6 +1332,7 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
 
     initialize: function (options) {
         this.options = _.extend({}, this.options, options);
+        this.view_layout = this.options.view_layout || null;
         NEWSBLUR.ReaderPopover.prototype.initialize.call(this, this.options);
         NEWSBLUR.Appearance.active_popover = this;
         this.render();
@@ -1253,9 +1359,19 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
     },
 
     // appearance_popover.js: swap between titles, magazine and grid inside the open popover without
-    // tearing down the overlay or triggering autohide.
+    // tearing down the overlay or triggering autohide; hand off Full layout to StoryOptionsPopover.
     switch_area: function (area_name, view_layout) {
         if (!this.$popover) return;
+        if (area_name == 'detail') {
+            var $cur_anchor = this.anchor();
+            var where = NEWSBLUR.Appearance.taskbar_popover_options(
+                $cur_anchor && $cur_anchor.is('.NB-taskbar-options') ? $cur_anchor : null
+            );
+            this.close(function () {
+                NEWSBLUR.StoryOptionsPopover.create(_.extend({ view_layout: view_layout }, where));
+            });
+            return;
+        }
         this.options.area = area_name;
         this.view_layout = view_layout || null;
         var $content = this.$popover.find('.popover-content');
@@ -1272,6 +1388,9 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
             this.$popover.width(this.options.width);
             var $anchor = this.anchor();
             if ($anchor && $anchor.length) {
+                if ($anchor.is('.NB-taskbar-options')) {
+                    this.options.offset = NEWSBLUR.Appearance.taskbar_popover_options($anchor).offset;
+                }
                 this.$popover.align($anchor, this.options.placement, this.options.offset);
                 NEWSBLUR.utils.mirror_aligned_element(this.$popover, $anchor);
                 NEWSBLUR.Appearance.settle_width(this);

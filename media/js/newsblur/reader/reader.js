@@ -2462,69 +2462,22 @@
             }
 
 
-            var $split = $(".NB-task-layout-split");
-            var $list = $(".NB-task-layout-list");
-            var $grid = $(".NB-task-layout-grid");
-            var $magazine = $(".NB-task-layout-magazine");
-            var $full = $(".NB-task-layout-full");
             var story_layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
             this.$s.$story_titles[0].className = this.$s.$story_titles[0].className.replace(/ ?NB-layout-\w+/gi, '');
             this.$s.$story_titles.addClass('NB-layout-' + story_layout);
 
-            if (story_layout == 'list') {
+            if (_.contains(['list', 'grid', 'magazine'], story_layout)) {
                 $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
                 $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.addClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'grid') {
-                $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
-                $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.addClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'magazine') {
-                $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
-                $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.addClass('NB-active');
-            } else if (story_layout == 'split') {
+            } else if (_.contains(['split', 'full'], story_layout)) {
                 if (!this.flags.river_view) {
                     $('.NB-taskbar-button.task_view_page').removeClass('NB-hidden');
                     $('.NB-taskbar-button.task_view_feed').removeClass('NB-first');
                 }
                 $('.NB-taskbar-button.task_view_story').removeClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_text').removeClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.addClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'full') {
-                if (!this.flags.river_view) {
-                    $('.NB-taskbar-button.task_view_page').removeClass('NB-hidden');
-                    $('.NB-taskbar-button.task_view_feed').removeClass('NB-first');
-                }
-                $('.NB-taskbar-button.task_view_story').removeClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').removeClass('NB-last');
-                $full.addClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
             }
 
             if (_.contains(['starred', 'read'], feed_id)) {
@@ -2539,20 +2492,40 @@
         // = Story Layout =
         // ================
 
-        switch_story_layout: function (story_layout, force) {
+        switch_story_layout: function (story_layout, force, options) {
+            options = options || {};
+            var explicit_layout = story_layout;
             var feed_layout = NEWSBLUR.assets.view_setting(this.active_feed, 'layout');
             var active_layout = this.story_layout;
             var original_layout = this.story_layout;
             story_layout = story_layout || feed_layout || active_layout;
 
             // console.log(['switch_story_layout', active_layout, feed_layout, story_layout, this.active_feed, story_layout == active_layout]);
-            if (story_layout == active_layout && !force) return;
+            if (story_layout == active_layout && !force) {
+                if (NEWSBLUR.Appearance) {
+                    NEWSBLUR.Appearance.label_triggers();
+                }
+                return;
+            }
 
             this.story_layout = story_layout;
 
             if (!this.active_feed) return;
 
-            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, { 'layout': story_layout });
+            // reader.js: only persist a per-feed/folder layout override when the reader explicitly
+            // picks a layout (not when opening a feed). Picking the global default clears any
+            // existing override on this feed/folder.
+            if (explicit_layout && !options.skip_save) {
+                var default_layout = NEWSBLUR.Preferences['story_layout'];
+                var stored = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[this.active_feed + ''];
+                if (story_layout == default_layout) {
+                    if (stored && !_.isString(stored) && stored['l']) {
+                        NEWSBLUR.assets.clear_view_settings('layout', null, this.active_feed);
+                    }
+                } else {
+                    NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, { 'layout': story_layout });
+                }
+            }
 
             this.set_correct_story_view_for_feed();
             this.apply_resizable_layout({ right_side: true });
@@ -10987,26 +10960,6 @@
             $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-story-previous' }, function ($t, $p) {
                 e.preventDefault();
                 self.show_next_story(-1);
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-full' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('full');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-split' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('split');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-list' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('list');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-grid' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('grid');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-magazine' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('magazine');
             });
             $.targetIs(e, { tagSelector: '.NB-taskbar-options' }, function ($t, $p) {
                 e.preventDefault();
