@@ -57,6 +57,7 @@ from apps.rss_feeds.tasks import SchedulePremiumSetup
 from apps.team import months as team_months
 from apps.team.models import (
     Team,
+    TeamAccountLock,
     TeamProGrant,
     active_team,
     team_plan_fields,
@@ -1040,8 +1041,7 @@ class Profile(models.Model):
             start_date=now,
             end_date=self.premium_expire,
         )
-        self.user.is_active = True
-        self.user.save()
+        self.make_user_active()
 
         subs = UserSubscription.objects.filter(user=self.user)
         for sub in subs:
@@ -1124,8 +1124,7 @@ class Profile(models.Model):
         self.is_archive = False
         self.is_pro = False
         self.save()
-        self.user.is_active = True
-        self.user.save()
+        self.make_user_active()
 
         # Only auto-enable feeds if a free user is moving to premium, capped at tier limit
         if not was_premium:
@@ -1383,8 +1382,7 @@ class Profile(models.Model):
         self.is_archive = True
         self.is_premium_trial = False
         self.save()
-        self.user.is_active = True
-        self.user.save()
+        self.make_user_active()
 
         # Only auto-enable feeds if a free user is moving to premium, capped at tier limit
         if not was_premium:
@@ -1492,8 +1490,7 @@ class Profile(models.Model):
         self.is_pro = True
         self.is_premium_trial = False
         self.save()
-        self.user.is_active = True
-        self.user.save()
+        self.make_user_active()
 
         # Only auto-enable feeds if a free user is moving to premium, capped at tier limit
         if not was_premium:
@@ -1634,9 +1631,23 @@ class Profile(models.Model):
         if self.user.is_active:
             return
 
+        if not self.make_user_active():
+            return
+        self.send_new_user_queue_email()
+
+    def make_user_active(self):
+        """Turn the account on, as a payment, a trial, a staff upgrade and activate_free do, unless a team's single
+        sign-on closed it, which only a seat on that team opens again (apps/team/sso_accounts.py). An active account is
+        answered from what is loaded and pays nothing; an inactive one costs one query. Returns whether it is on.
+        """
+        if TeamAccountLock.closed_lock(self.user) is not None:
+            logging.user(
+                self.user, "~FC~SBAccount stays closed: only a seat on the team that closed it opens it"
+            )
+            return False
         self.user.is_active = True
         self.user.save()
-        self.send_new_user_queue_email()
+        return True
 
     def paypal_change_billing_details_url(self):
         return "https://paypal.com"
@@ -5427,14 +5438,27 @@ class Profile(models.Model):
                 pass
         return len(rows)
 
+    def secret_token_untold(self):
+        """Whether this account's secret token must go in no email: a team's single sign-on closed the account, which
+        holds a token nobody is told while its own waits (apps/team/sso_accounts.py). An active account pays nothing;
+        an inactive one costs one query."""
+        return TeamAccountLock.closed_lock(self.user) is not None
+
     def autologin_url(self, next=None):
+        # models.py: a closed account's emails link to the front page instead, where it signs in as any account does.
+        if self.secret_token_untold():
+            return reverse("index")
         return reverse("autologin", kwargs={"username": self.user.username, "secret": self.secret_token}) + (
             "?" + next + "=1" if next else ""
         )
 
     def email_optout_url(self):
         """Tokened two-click unsubscribe link used in email footers. Auto-logs in the
-        user, then unsubscribes on a button press (apps/profile/views.py email_optout_token)."""
+        user, then unsubscribes on a button press (apps/profile/views.py email_optout_token). None for a closed account
+        (secret_token_untold), whose footer links to the signed in page instead (templates/mail/email_base.xhtml).
+        """
+        if self.secret_token_untold():
+            return None
         return reverse(
             "profile-email-optout-token",
             kwargs={"username": self.user.username, "secret": self.secret_token},
@@ -5443,7 +5467,10 @@ class Profile(models.Model):
     def email_unsubscribe_headers(self):
         """RFC 8058 one-click unsubscribe headers so mail clients can offer their own
         unsubscribe button. Providers POST to the tokened unsubscribe URL, which
-        unsubscribes immediately (apps/profile/views.py email_optout_token)."""
+        unsubscribes immediately (apps/profile/views.py email_optout_token). None for a closed account, whose token
+        goes in no email (secret_token_untold)."""
+        if self.secret_token_untold():
+            return {}
         domain = Site.objects.get_current().domain
         return {
             "List-Unsubscribe": "<https://%s%s>" % (domain, self.email_optout_url()),

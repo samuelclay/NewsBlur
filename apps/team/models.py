@@ -353,8 +353,10 @@ class Team(models.Model):
         an invite (TeamInvite.accept) or at a first sign in through the team's provider (apps/team/sso_people.py).
         via is how they came, as Activity names it: "email", "link" or "sso". Returns a failure reason or None:
         "already_member", "removed_by_team" for someone a manager removed (who comes back only by a newer email
-        invite, TeamInvite.returns_removed_member), "already_on_team", or "seat_limit" once the seats held reach the
-        team's maximum size. The team row lock makes the maximum hold when several people join at once.
+        invite, TeamInvite.returns_removed_member), "already_on_team", "seat_limit" once the seats held reach the
+        team's maximum size, or "account_closed" for an account another team's single sign-on closed
+        (apps/team/sso_accounts.py open_at_seat, which opens one this team closed). The team row lock makes the maximum
+        hold when several people join at once.
 
         On a team that requires single sign-on, once the join commits, every listed session of a joiner it covers that
         single sign-on didn't make ends, except session_key, the session the join is made in, which stays signed in
@@ -365,6 +367,7 @@ class Team(models.Model):
         from apps.team.grants import grant_team_pro, own_subscription
         from apps.team.read_rows import settle_read_rows_on_commit
         from apps.team.search_indexing import index_search_on_commit
+        from apps.team.sso_accounts import open_at_seat
         from apps.team.sso_require import end_other_sessions_at_join
         from apps.team.tasks import SettleOwnPlanOnJoin
 
@@ -386,6 +389,12 @@ class Team(models.Model):
                     return "already_on_team"
                 if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() >= team.seat_limit:
                     return "seat_limit"
+                # models.py: an account closed when its seat on this team ended opens again here, with the seat or not
+                # at all, and nowhere else; a seat on another team is refused, since it can't open the account
+                # (apps/team/sso_accounts.py). An open account pays nothing.
+                reason = open_at_seat(team, user)
+                if reason:
+                    return reason
 
                 now = datetime.datetime.now()
                 rejoin = {}
@@ -658,7 +667,9 @@ class Team(models.Model):
 
     def remove_member(self, actor_membership, member):
         """Returns a failure reason or None."""
-        # models.py: apps/team/state_move.py and apps/team/sso_sessions.py import this module.
+        # models.py: apps/team/state_move.py, apps/team/sso_sessions.py and apps/team/sso_accounts.py import this
+        # module.
+        from apps.team.sso_accounts import close_account
         from apps.team.sso_sessions import sign_out_removed_on_commit
         from apps.team.state_move import previous_owner_leaving
 
@@ -678,8 +689,17 @@ class Team(models.Model):
             # marked now that nothing can refuse the end, before it commits (apps/team/state_move.py).
             mark_leaving()
             member.mark_removed(removed_by=actor.user, departure=TeamMember.DEPARTURE_REMOVED)
+            # models.py: an account this team's single sign-on made is closed with its seat, on a team where a
+            # removal signs the person out (apps/team/sso_accounts.py), and the Activity entry says so. The seat's team
+            # is read after the lock, so the rule answers for the team as it is now.
+            closed = close_account(member.team, member)
             TeamActivity.log(
-                self, actor.user, "member_removed", user_id=member.user_id, username=member.user.username
+                self,
+                actor.user,
+                "member_removed",
+                user_id=member.user_id,
+                username=member.user.username,
+                **closed
             )
             # models.py: on an active Premium Team Enterprise team with a provider saved, the person is signed out on
             # every device and their connected apps disconnected once this commits (apps/team/sso_sessions.py).
@@ -810,7 +830,11 @@ class Team(models.Model):
         return owner_billing(self)
 
     def canonical(self, membership):
-        # models.py: apps/team/sso_sessions.py imports this module.
+        # models.py: apps/team/sso_sessions.py and apps/team/sso_accounts.py import this module.
+        from apps.team.sso_accounts import (
+            leaving_closes_account,
+            removal_closes_account,
+        )
         from apps.team.sso_sessions import removal_sign_out_message
 
         members = list(self.active_members().order_by("joined_date"))
@@ -852,6 +876,19 @@ class Team(models.Model):
             # models.py: on a team where removing a teammate also signs them out (apps/team/sso_sessions.py), the
             # sentence each client adds to its Remove confirmation; None elsewhere.
             data["removal_signs_out"] = removal_sign_out_message(self)
+            # models.py: and which teammates' accounts this team's single sign-on made, whose removal also closes
+            # them, with the sentence for that confirmation (apps/team/sso_accounts.py); None elsewhere.
+            data["removal_closes_account"] = removal_closes_account(
+                self, [member.user_id for member in members], signs_out=data["removal_signs_out"] is not None
+            )
+        # models.py: the sentence for this viewer's own Leave confirmation when leaving closes their account
+        # (apps/team/sso_accounts.py), else None. A manager's is read from the list above, at no cost.
+        closes = data.get("removal_closes_account")
+        data["leaving_closes_account"] = leaving_closes_account(
+            self,
+            membership,
+            made_user_ids=(closes or {}).get("user_ids", []) if membership.is_manager else None,
+        )
         return data
 
     def staff_canonical(self, user_id):
@@ -1014,7 +1051,8 @@ class TeamMember(models.Model):
     def leave(self):
         """Returns a failure reason or None. The role is read again under the team row lock, so a transfer that
         makes this member the owner at the same moment can't leave the team without one."""
-        # models.py: apps/team/state_move.py imports this module.
+        # models.py: apps/team/state_move.py and apps/team/sso_accounts.py import this module.
+        from apps.team.sso_accounts import close_account
         from apps.team.state_move import previous_owner_leaving
 
         with previous_owner_leaving(self.team_id, self.user_id) as mark_leaving, transaction.atomic():
@@ -1034,7 +1072,10 @@ class TeamMember(models.Model):
             # marked now that nothing can refuse the end, before it commits (apps/team/state_move.py).
             mark_leaving()
             seat.mark_removed(removed_by=self.user, departure=self.DEPARTURE_LEFT)
-            TeamActivity.log(seat.team, self.user, "member_left")
+            # models.py: leaving closes an account this team's single sign-on made, as a removal does, and signs it
+            # out once this commits (apps/team/sso_accounts.py). This one call is the whole of it at a leave.
+            closed = close_account(seat.team, seat, sign_out=True)
+            TeamActivity.log(seat.team, self.user, "member_left", **closed)
         return None
 
     def canonical(self, photo_url=None):
@@ -1895,6 +1936,40 @@ class TeamIdentity(models.Model):
 
     def __str__(self):
         return "Identity %s of user %s on team %s" % (self.pk, self.user_id, self.team_id)
+
+
+class TeamAccountLock(models.Model):
+    """An account single sign-on made (TeamIdentity.made_account), closed when its seat on that team ended
+    (apps/team/sso_accounts.py): it is inactive, its sites and folders are kept, and it opens again only with a seat on
+    the same team. One row for an account, used again if it is closed a second time; it is closed while unlocked_date
+    is empty.
+
+    While it is closed, the account's secret token waits here (kept_secret_token) and its profile holds a fresh one
+    nobody is told, so every address made with the old token (its feed addresses, its newsletter address, the share
+    extension's, autologin and unsubscribe links) stops answering, and works again unchanged once it opens. The export
+    dates are the next piece's, for sending the person their sites."""
+
+    user = models.OneToOneField(User, related_name="team_account_lock", on_delete=models.CASCADE)
+    # models.py: the team whose single sign-on made the account and whose seat ended, kept empty once that team goes.
+    team = models.ForeignKey(Team, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    locked_date = models.DateTimeField(default=datetime.datetime.now)
+    unlocked_date = models.DateTimeField(null=True, blank=True)
+    # models.py: as long as Profile.secret_token, empty while the account is open.
+    kept_secret_token = models.CharField(max_length=12, null=True, blank=True)
+    export_requested_date = models.DateTimeField(null=True, blank=True)
+    export_sent_date = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return "Account lock of user %s from team %s" % (self.user_id, self.team_id)
+
+    @classmethod
+    def closed_lock(cls, user):
+        """The lock that keeps user's account closed, with its team, or None. Only an inactive account can be closed,
+        so an active one is answered from the account already loaded and pays nothing; an inactive one costs one
+        query."""
+        if user is None or user.is_active:
+            return None
+        return cls.objects.select_related("team").filter(user_id=user.pk, unlocked_date__isnull=True).first()
 
 
 class TeamMove(models.Model):

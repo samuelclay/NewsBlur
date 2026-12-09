@@ -327,11 +327,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s joined from an email invite');
                 }
                 break;
+            // reader_team.js: a removal or a leave that closed an account the team's single sign-on made says so
+            // (apps/team/sso_accounts.py close_account, its account_closed detail).
             case 'member_left':
-                message = gettext('%(actor)s left the team');
+                message = details.account_closed ?
+                    gettext('%(actor)s left the team and their account was closed') :
+                    gettext('%(actor)s left the team');
                 break;
             case 'member_removed':
-                message = gettext('%(actor)s removed %(username)s');
+                message = details.account_closed ?
+                    gettext('%(actor)s removed %(username)s and their account was closed') :
+                    gettext('%(actor)s removed %(username)s');
                 values = { actor: actor, username: named(details.user_id, details.username) || gettext('a teammate') };
                 break;
             case 'role_changed':

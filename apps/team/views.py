@@ -28,7 +28,7 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import channel_secrets, slack_api, sso_require
+from apps.team import channel_secrets, slack_api, sso_accounts, sso_require
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -146,6 +146,9 @@ FAILURE_MESSAGES = {
     "invite_limit": gettext_lazy("This team has sent a lot of invites today. Try again tomorrow."),
     # views.py: what someone joining a team at its maximum size is told when it has no owner to name (accept_invite).
     "seat_limit": gettext_lazy("This team is at its maximum size. Ask the team's owner to raise it."),
+    # views.py: Team.add_seat's refusal of an account another team's single sign-on closed, which only a seat on that
+    # team opens (apps/team/sso_accounts.py). Its sentence there, kept for when the closing team isn't named.
+    "account_closed": sso_accounts.CLOSED_BY_ENDED_TEAM_MESSAGE,
     # views.py: what someone inviting past the team's maximum size is told, with how many more it has room for
     # (_team_full).
     "team_full": gettext_lazy("This team is at its maximum size. The team's owner can raise it."),

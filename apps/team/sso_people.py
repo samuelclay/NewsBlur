@@ -52,11 +52,14 @@ from apps.reader.forms import SignupForm
 from apps.team import sso_domains
 from apps.team.models import (
     Team,
+    TeamAccountLock,
     TeamActivity,
     TeamIdentity,
+    TeamInvite,
     TeamMember,
     TeamSSOConnection,
 )
+from apps.team.sso_accounts import ACCOUNT_CLOSED
 from apps.team.sso_policy import is_enterprise
 from utils import log as logging
 
@@ -77,6 +80,16 @@ NO_SUBJECT = "no_subject"
 # sso_people.py: why someone signed in wasn't joined, besides SEAT_LIMIT and JOINING_OFF.
 ALREADY_ON_TEAM = "already_on_team"
 OWNS_TEAM = "owns_team"
+# sso_people.py: what TeamInvite.accept and Team.add_seat answer when the invite a closed account's Join carries no
+# longer takes its person back (revoked, used, expired, the team no longer active, or older than the removal); the
+# account stays closed and its person reads that (_join_by_invite).
+INVITE_NO_LONGER_COUNTS = (
+    "invite_revoked",
+    "invite_used",
+    "invite_expired",
+    "team_inactive",
+    REMOVED_BY_TEAM,
+)
 
 # sso_people.py: a username is at most SignupForm's 30 characters (apps/reader/forms.py), made of letters, digits and
 # underscores.
@@ -109,7 +122,10 @@ class Outcome:
     can't name one. name_account: the provider's email can't name an account and nobody is signed in in this browser,
     on a team that requires single sign-on, so the person names their account by its username and proves it with its
     password. reason: a refusal, and nobody is signed in. created: this sign in made user's account, which the apps are
-    told when they finish it (apps/api/sso.py complete)."""
+    told when they finish it (apps/api/sso.py complete). closed: the lock of an account a team's single sign-on closed
+    (apps/team/sso_accounts.py), with reason ACCOUNT_CLOSED, or with offer_join for one that may take its seat again,
+    which is offered before anything signs it in. invite: with closed and offer_join, the email invite that takes back
+    someone whose seat ended (returning_invite), which their Join accepts."""
 
     def __init__(
         self,
@@ -124,6 +140,8 @@ class Outcome:
         again=False,
         created=False,
         name_account=False,
+        closed=None,
+        invite=None,
     ):
         self.user = user
         self.reason = reason
@@ -136,12 +154,16 @@ class Outcome:
         self.again = again
         self.created = created
         self.name_account = name_account
+        self.closed = closed
+        self.invite = invite
 
     @property
     def kind(self):
         """How a log line names the outcome, without the person."""
         if self.reason:
             return "refused %s" % self.reason
+        if self.closed is not None:
+            return "closed, asked to join again"
         if self.prove_user:
             return "to prove an account"
         if self.choose_account:
@@ -230,8 +252,9 @@ def finish_refusal(team_id, issuer, subject, user_id):
     finishing its handoff (apps/api/sso.py complete) or someone choosing to switch accounts
     (apps/team/sso_signin.py switch_account). Their team may still use single sign-on with the provider that signed
     them in, the identity is still live and still user_id's, the account is active, and no manager has removed it from
-    the team since. Else not_available, try_again, account_inactive or removed_by_team. It reads only: nothing here
-    gives, offers or changes a seat."""
+    the team since. Else not_available, try_again, account_closed for an account a team's single sign-on closed
+    (apps/team/sso_accounts.py), whose person has just proved it at the provider, account_inactive or removed_by_team.
+    It reads only: nothing here gives, offers or changes a seat."""
     team = Team.objects.filter(pk=team_id).first()
     if team is None or not is_enterprise(team):
         return NOT_AVAILABLE
@@ -242,7 +265,7 @@ def finish_refusal(team_id, issuer, subject, user_id):
     if identity is None or identity.user_id != user_id:
         return TRY_AGAIN
     if not identity.user.is_active:
-        return ACCOUNT_INACTIVE
+        return ACCOUNT_CLOSED if TeamAccountLock.closed_lock(identity.user) else ACCOUNT_INACTIVE
     if _removed_by_team(TeamMember.objects.filter(team_id=team_id, user_id=user_id).first()):
         return REMOVED_BY_TEAM
     return None
@@ -290,12 +313,13 @@ def link(connection, issuer, subject, email, user):
         )
 
 
-def join(connection, user, issuer, subject, email):
+def join(connection, user, issuer, subject, email, invite_id=None):
     """Give user, signed in and linked on the team by the identity for issuer and subject, a seat, after they chose
     Join (apps/team/sso_signin.py join_team). email is the one the join step's record carries: what vouched_email
-    answered for the sign in that showed the step, or None, held to the rule again here (_join_refusal). Returns None,
-    or why not: not_available, try_again (no such live identity), ask_for_invite, joining_off, removed_by_team,
-    already_on_team, owns_team or seat_limit."""
+    answered for the sign in that showed the step, or None, held to the rule again here (_join_refusal). invite_id is
+    the record's email invite for a closed account whose seat here ended (returning_invite), accepted instead
+    (_join_by_invite). Returns None, or why not: not_available, try_again (no such live identity), ask_for_invite,
+    joining_off, removed_by_team, already_on_team, owns_team, seat_limit or account_closed."""
     with transaction.atomic():
         team, current, reason = _locked(connection, issuer, subject)
         if reason:
@@ -303,6 +327,13 @@ def join(connection, user, issuer, subject, email):
         identity = _live_identity(team.pk, issuer, subject)
         if identity is None or identity.user_id != user.pk:
             return TRY_AGAIN
+        if invite_id is not None:
+            reason = _join_by_invite(team, user, invite_id, email)
+            if reason == SEAT_LIMIT:
+                _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
+            if reason == "already_member":
+                return None
+            return _other_team_reason(user) if reason == ALREADY_ON_TEAM else reason
         refusal = _join_refusal(team, current, user, issuer, subject, email)
         if refusal:
             return refusal
@@ -386,7 +417,10 @@ def _by_identity(team, current, identity, issuer, subject, email):
     """
     user = identity.user
     if not user.is_active:
-        return Outcome(reason=ACCOUNT_INACTIVE)
+        lock = TeamAccountLock.closed_lock(user)
+        if lock is None:
+            return Outcome(reason=ACCOUNT_INACTIVE)
+        return _closed_by_identity(team, current, identity, lock, issuer, subject, email)
     seat = TeamMember.objects.filter(team=team, user=user).first()
     if _removed_by_team(seat):
         return Outcome(reason=REMOVED_BY_TEAM)
@@ -409,6 +443,77 @@ def _by_identity(team, current, identity, issuer, subject, email):
             _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
         notice = _other_team_reason(user) if reason == ALREADY_ON_TEAM else reason
     return Outcome(user=user, notice=notice)
+
+
+def _closed_by_identity(team, current, identity, lock, issuer, subject, email):
+    """Case 1 for an account a team's single sign-on closed (apps/team/sso_accounts.py), with the locks held: nothing
+    signs it in. Someone whose seat on the team that closed it ended, by leaving or by a manager's removal, is asked
+    to join again first (offer_join with closed): Join gives the seat, which opens the account (Team.add_seat), and
+    only then is a browser or an app signed in (apps/team/sso_signin.py _closed_join_page). An email invite of the
+    team's to the address this sign in vouches for, sent since their seat ended (returning_invite), is looked for
+    first: with one, they are asked, and their Join accepts it; no other seat rule applies, the invite being the
+    team's own act, so nothing is logged as a refused join. Without one, someone who left is asked when this sign in
+    may give them a seat again (_join_refusal), and someone a manager removed is not. Anyone not asked, and anyone
+    signing in through another team's provider, is told the account is closed (ACCOUNT_CLOSED): they have just
+    proved it here."""
+    user = identity.user
+    seat = TeamMember.objects.filter(team=team, user=user).first()
+    ended_here = (
+        lock.team_id == team.pk
+        and seat is not None
+        and seat.status == TeamMember.STATUS_REMOVED
+        and seat.departure in (TeamMember.DEPARTURE_LEFT, TeamMember.DEPARTURE_REMOVED)
+    )
+    invite = returning_invite(team, seat, email) if ended_here else None
+    if invite is not None:
+        returns = True
+    elif ended_here and seat.departure == TeamMember.DEPARTURE_LEFT:
+        returns = _join_refusal(team, current, user, issuer, subject, email) is None
+    else:
+        returns = False
+    if not returns:
+        return Outcome(reason=ACCOUNT_CLOSED, closed=lock)
+    _follow_provider(team, identity, email)
+    return Outcome(user=user, offer_join=True, email=email, again=True, closed=lock, invite=invite)
+
+
+def _join_by_invite(team, user, invite_id, email):
+    """Join pressed by someone whose seat ended, whose closed account's join step carries invite_id (returning_invite),
+    with the team row locked (join): the invite is still an email invite of this team addressed to email, what this
+    sign in vouched for, and TeamInvite.accept, which every invite takes, checks again that it is still live, then
+    gives the seat in its role (Team.add_seat, which checks it was sent after a removal, opens the account and marks
+    the invite accepted). An invite that no longer counts leaves the account closed, as the person is told
+    (ACCOUNT_CLOSED); add_seat's other refusals are answered as they are."""
+    invite = TeamInvite.objects.filter(pk=invite_id, team_id=team.pk, kind=TeamInvite.KIND_EMAIL).first()
+    if invite is None or not email or invite.email.strip().lower() != email.strip().lower():
+        return ACCOUNT_CLOSED
+    reason = invite.accept(user)
+    if reason in INVITE_NO_LONGER_COUNTS:
+        return ACCOUNT_CLOSED
+    return reason
+
+
+def returning_invite(team, seat, email):
+    """The email invite that takes back someone whose seat on team (seat) ended, by leaving or by a manager's removal,
+    when they sign in through its provider with their account closed, or None: an email invite (never a join link) on
+    this team, still live (TeamInvite.refusal_reason), for someone a manager removed sent after the removal
+    (TeamInvite.returns_removed_member, which any live invite meets for someone who left), and addressed, case
+    ignored, to email, what vouched_email answered for this sign in. The account's own email was never proven to be
+    the person's, so it claims nothing, and with no vouched email no invite counts. The newest of several. One query.
+    """
+    if not email:
+        return None
+    invites = TeamInvite.objects.select_related("team").filter(
+        team_id=team.pk,
+        kind=TeamInvite.KIND_EMAIL,
+        email__iexact=email,
+        accepted_date__isnull=True,
+        revoked_date__isnull=True,
+    )
+    for invite in invites.order_by("-created_date", "-pk"):
+        if invite.refusal_reason() is None and invite.returns_removed_member(seat):
+            return invite
+    return None
 
 
 def _new_account(connection, issuer, subject, email, request):

@@ -30,6 +30,18 @@ class ProApplicationValidator(RFC8252OAuth2Validator):
             return False
         return True
 
+    def validate_code(self, client_id, code, client, request, *args, **kwargs):
+        """An authorization code becomes a token only for an account that isn't closed (_closed_account)."""
+        if not super().validate_code(client_id, code, client, request, *args, **kwargs):
+            return False
+        return not _closed_account(request.user)
+
+    def validate_refresh_token(self, refresh_token, client, request, *args, **kwargs):
+        """A refresh token is refreshed only for an account that isn't closed (_closed_account)."""
+        if not super().validate_refresh_token(refresh_token, client, request, *args, **kwargs):
+            return False
+        return not _closed_account(request.user)
+
     def _load_application(self, client_id, request):
         application = super()._load_application(client_id, request)
         if application and not application_is_active(application):
@@ -50,7 +62,20 @@ class ProApplicationValidator(RFC8252OAuth2Validator):
             and not application_is_active(access_token.application)
         ):
             raise InactiveApplication()
+        # validators.py: a token of a closed account is no token at all, so it acts as nobody (_closed_account).
+        if access_token and _closed_account(access_token.user):
+            return None
         return access_token
+
+
+def _closed_account(user):
+    """Whether user's account is one a team's single sign-on closed (apps/team/sso_accounts.py): no connected app acts
+    as it, whatever token it holds, until a seat on that team opens it. The token's account is already loaded, so an
+    active one pays nothing; an inactive one costs one query."""
+    # validators.py: apps/team/models.py is loaded late, as validate_user loads apps/team/sso_policy.py.
+    from apps.team.models import TeamAccountLock
+
+    return TeamAccountLock.closed_lock(user) is not None
 
 
 class ProApplicationMiddleware(OAuth2TokenMiddleware):

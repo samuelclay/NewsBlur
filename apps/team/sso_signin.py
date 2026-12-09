@@ -55,7 +55,14 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.api import social_auth
 from apps.profile.models import Profile
 from apps.profile.session_index import sign_in
-from apps.team import channel_secrets, grants, sso_connection, sso_oidc, sso_people
+from apps.team import (
+    channel_secrets,
+    grants,
+    sso_accounts,
+    sso_connection,
+    sso_oidc,
+    sso_people,
+)
 from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
 from apps.team.sso_policy import (
@@ -179,6 +186,7 @@ REFUSAL_STATUS = {
     "too_many_tries": 429,
     sso_people.REMOVED_BY_TEAM: 403,
     sso_people.ACCOUNT_INACTIVE: 403,
+    sso_accounts.ACCOUNT_CLOSED: 403,
     OTHER_DEVICE: 403,
     SSO_REQUIRED: 403,
 }
@@ -215,6 +223,9 @@ SIGN_IN_MESSAGES = {
     sso_people.ACCOUNT_INACTIVE: gettext_lazy(
         "This NewsBlur account is turned off. Write to NewsBlur support."
     ),
+    # sso_signin.py: an account a team's single sign-on closed, read by its person who just proved it at the provider.
+    # %(team)s is the team signed in through; _refusal names the team that closed it when the sign in knows it.
+    sso_accounts.ACCOUNT_CLOSED: sso_accounts.CLOSED_MESSAGE,
     sso_people.REMOVED_BY_TEAM: gettext_lazy(
         "You were removed from %(team)s. Ask its owner to invite you again."
     ),
@@ -681,7 +692,10 @@ def join_team(request):
     if not context:
         return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
     app = context.get("app")
-    if app:
+    # sso_signin.py: a closed account's browser join step, like an app's, is for an account this browser isn't signed
+    # in to, so it is taken in the same browser session the step was shown in (_closed_join_page).
+    closed = bool(context.get("closed")) and not app
+    if app or closed:
         if not _same_browser(request, context):
             return _refusal(request, "other_browser", purpose=PURPOSE_SIGNIN, app=app)
         user = User.objects.filter(pk=context["user_id"]).first()
@@ -698,8 +712,17 @@ def join_team(request):
     )
     if connection is None:
         return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
-    reason = sso_people.join(connection, user, context["issuer"], context["subject"], context["email"])
+    reason = sso_people.join(
+        connection,
+        user,
+        context["issuer"],
+        context["subject"],
+        context["email"],
+        invite_id=context.get("invite_id"),
+    )
     logging.user(request, "~FCSingle sign-on join for team %s: %s" % (connection.team_id, reason or "joined"))
+    if closed:
+        return _after_closed_join(request, connection, user, reason, context)
     if not app:
         if reason:
             return _notice_page(request, connection.team, user, reason, context["next"])
@@ -709,6 +732,28 @@ def join_team(request):
     # sso_signin.py: joined, the browser goes to the app's scheme, which ends this app's sign in here.
     request.session.pop(APP_SESSION_KEY, None)
     return _app_redirect(_landing(app, handoff=context["handoff"]))
+
+
+def _after_closed_join(request, connection, user, reason, context):
+    """A closed account's Join in a browser (join_team). Refused, the account stays closed, this browser stays as it
+    was, and the person reads why. Joined, the seat opened the account (apps/team/sso_accounts.py open_at_seat), so
+    only now is it signed in here, asking first when this browser is signed in to another account (_switch_page), and
+    the browser goes on to next."""
+    if reason:
+        return _refusal(request, reason, purpose=PURPOSE_SIGNIN, team=connection.team, app=None)
+    # sso_signin.py: read again, since the join opened it after it was loaded.
+    user = User.objects.get(pk=user.pk)
+    if social_auth.has_account_session(request) and request.user.pk != user.pk:
+        return _switch_page(
+            request,
+            connection,
+            sso_people.Outcome(user=user),
+            context["issuer"],
+            context["subject"],
+            context["next"],
+        )
+    sign_in(request, user, SIGN_IN_METHOD, team_id=connection.team_id)
+    return HttpResponseRedirect(context["next"])
 
 
 @never_cache
@@ -797,7 +842,19 @@ def _act_on(request, connection, outcome, issuer, subject, next_url, app=None):
     next_url = next_url or reverse("index")
     carried = {"app": app}
     if outcome.reason:
-        return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team, app=app)
+        return _refusal(
+            request,
+            outcome.reason,
+            purpose=PURPOSE_SIGNIN,
+            team=connection.team,
+            app=app,
+            closed=outcome.closed,
+        )
+    if outcome.closed is not None:
+        # sso_signin.py: an account a team's single sign-on closed, whose person may take their seat again: the join
+        # step comes before anything signs in, a browser or an app, and its Join opens the account with the seat
+        # (join_team). "Not now" leaves it closed and signed in to nothing (apps/team/sso_accounts.py).
+        return _closed_join_page(request, connection, outcome, issuer, subject, next_url, app)
     if outcome.prove_user is not None or outcome.choose_account or outcome.name_account:
         verifier = secrets.token_urlsafe(32)
         request.session[LINK_VERIFIER_SESSION_KEY] = verifier
@@ -872,9 +929,25 @@ def _after_sign_in(request, connection, outcome, issuer, subject, next_url):
     return HttpResponseRedirect(next_url)
 
 
-def _join_page(request, connection, outcome, issuer, subject, continue_url, app=None, handoff=None):
+def _closed_join_page(request, connection, outcome, issuer, subject, next_url, app):
+    """The join step of an account a team's single sign-on closed (apps/team/sso_people.py Outcome.closed), before
+    anything signs it in. An app's is its usual one (_hand_to_app): its Join opens the account with the seat and its
+    handoff signs the app in, while "Not now" hands the app a handoff apps/api/sso.py complete refuses as
+    account_closed. A browser's names the account in its record, taken in this same browser session (join_team), with
+    the closed sentence above Join; Join opens the account with the seat and only then signs this browser in, and
+    "Not now" goes on to next with this browser as it was, the account closed and signed in to nothing."""
+    if app:
+        return _hand_to_app(request, connection, outcome, issuer, subject, app)
+    return _join_page(request, connection, outcome, issuer, subject, next_url, closed=outcome.closed)
+
+
+def _join_page(
+    request, connection, outcome, issuer, subject, continue_url, app=None, handoff=None, closed=None
+):
     """The join step for outcome.user, its Join taken once (join_team) in this browser's session; "Not now" goes to
-    continue_url. An app's join step carries the app and its handoff, so Join ends on the app's landing too.
+    continue_url. An app's join step carries the app and its handoff, so Join ends on the app's landing too. A closed
+    account's (closed, its lock; _closed_join_page) is marked so in the record, which join_team takes in this browser
+    session without the account signed in here, and shows the closed sentence.
     """
     if not request.session.session_key:
         request.session.save()
@@ -893,6 +966,10 @@ def _join_page(request, connection, outcome, issuer, subject, continue_url, app=
             "next": None if app else continue_url,
             "app": app,
             "handoff": handoff,
+            "closed": closed is not None,
+            # sso_signin.py: the email invite that takes back a closed account whose seat ended, which Join accepts
+            # (apps/team/sso_people.py returning_invite), or None. Only its id: Join reads it again.
+            "invite_id": outcome.invite.pk if outcome.invite is not None else None,
         },
     )
     return _render(
@@ -905,6 +982,13 @@ def _join_page(request, connection, outcome, issuer, subject, continue_url, app=
         again=outcome.again,
         continue_url=continue_url,
         requires_sso=connection.require_sso_date is not None,
+        closed_message=sso_accounts.closed_message(outcome.closed) if outcome.closed is not None else None,
+        # sso_signin.py: and joining again, its leaving would close it again (apps/team/sso_accounts.py).
+        leaving_message=(
+            sso_accounts.LEAVING_CLOSES_MESSAGE % {"team": connection.team.name}
+            if outcome.closed is not None
+            else None
+        ),
     )
 
 
@@ -1383,19 +1467,23 @@ def _challenge_of(verifier):
     return hashlib.sha256(verifier.encode("utf-8")).hexdigest()
 
 
-def _refusal(request, reason, connection=None, purpose=None, team=None, app=APP_FROM_SESSION):
+def _refusal(request, reason, connection=None, purpose=None, team=None, app=APP_FROM_SESSION, closed=None):
     """The page for a refused step, in the words of its purpose: a sign in's (sso_signin.html) or a test's
     (sso_result.html). When the step's own record is gone, the purpose this browser started last chooses the words.
     A refused app sign in also offers the way back to the app, through this server (_way_out, app_return), to a landing
     that carries only the reason word: expired for a step that expired or was used, else refused. Whose sign in it is
     comes from app, the step's own record's (None for a browser's), or, for a step with no record to read (app not
-    given), the app whose sign in is under way in this browser (_session_app).
+    given), the app whose sign in is under way in this browser (_session_app). closed is the lock of a closed account
+    (apps/team/sso_people.py Outcome.closed), whose sentence names the team that closed it.
     """
     if purpose not in PURPOSES:
         purpose = request.session.get(PURPOSE_SESSION_KEY)
     status = REFUSAL_STATUS.get(reason, 400)
     if purpose == PURPOSE_SIGNIN:
-        message = _sign_in_message(reason, team)
+        if closed is not None:
+            message = sso_accounts.closed_message(closed)
+        else:
+            message = _sign_in_message(reason, team)
         if app is APP_FROM_SESSION:
             app = _session_app(request)
         app_landing = _way_out(

@@ -24,6 +24,7 @@ from apps.team import bells, months, rates
 from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import (
     Team,
+    TeamAccountLock,
     TeamActivity,
     TeamBillingMonth,
     TeamMember,
@@ -90,7 +91,12 @@ def grant_team_pro(member, own_plan_replaced=False):
         # shared limit.
         fit_sites_on_join(member, reactivate_muted=not profile.is_premium)
         Profile.objects.filter(pk=profile.pk).update(**TeamProGrant.TIER_FLAGS[TeamProGrant.TIER_PRO])
-        User.objects.filter(pk=user.pk, is_active=False).update(is_active=True)
+        # grants.py: never an account a team's single sign-on closed, which only a seat on that team opens, in
+        # Team.add_seat before this grant (apps/team/sso_accounts.py open_at_seat). Asked in the same update, so it
+        # costs nothing more.
+        User.objects.filter(pk=user.pk, is_active=False).exclude(
+            team_account_lock__isnull=False, team_account_lock__unlocked_date__isnull=True
+        ).update(is_active=True)
 
         start_archive_backfill = not profile.is_archive
         transaction.on_commit(lambda: _set_up_pro_feeds(user, start_archive_backfill))
@@ -451,13 +457,16 @@ def _plan_context(plan, profile):
 
 def send_seat_ended_email(user, team, plan):
     """Sent once a teammate's leaving or removal has committed (apps/team/models.py TeamMember.mark_removed).
-    plan is what their account is on now."""
+    plan is what their account is on now. An account the team's single sign-on closed with the seat
+    (apps/team/sso_accounts.py) is told that instead, with its sites and folders kept, and the email carries no link
+    with its secret token (Profile.secret_token_untold)."""
     profile = Profile.objects.get(user=user)
     if not user.email:
         logging.user(user, "~FMNot sending team seat ended email, no email address")
         return
 
-    data = dict(user=user, team_name=team.name, **_plan_context(plan, profile))
+    closed = TeamAccountLock.closed_lock(user) is not None
+    data = dict(user=user, team_name=team.name, closed=closed, **_plan_context(plan, profile))
     with account_translation(profile):
         text = render_to_string("mail/email_team_seat_ended.txt", data)
         html = render_to_string("mail/email_team_seat_ended.xhtml", data)

@@ -14,14 +14,15 @@ they pay for. Nobody joins until they press Join. Someone who left the team on t
     <div class="NB-static-card NB-sso-join" data-reason="">
         <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
         <h1 class="NB-static-card-title">{% if again %}{% blocktrans %}Join {{ team }} again{% endblocktrans %}{% else %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endif %}</h1>
-        <p class="NB-static-card-tagline" role="status">{% blocktrans %}You're signed in as {{ username }}.{% endblocktrans %}</p>
+        {% comment %}An account a team's single sign-on closed (apps/team/sso_accounts.py) isn't signed in until Join gives its seat back (apps/team/sso_signin.py _closed_join_page), so it reads why instead.{% endcomment %}
+        {% if closed_message %}<p class="NB-static-card-tagline NB-sso-join-closed" role="status">{{ closed_message }}</p>{% else %}<p class="NB-static-card-tagline" role="status">{% blocktrans %}You're signed in as {{ username }}.{% endblocktrans %}</p>{% endif %}
         <h2>{% trans "What joining means" %}</h2>
         <p><strong>{% trans "Premium Pro" %}</strong> {% trans "Your seat comes with Premium Pro. The team shares one Premium Pro allowance: 10,000 sites and 10 hours of Listen a week between you." %}</p>
         <p><strong>{% trans "Team folders" %}</strong> {% trans "The team's folders appear at the top of your feed list, above your own." %}</p>
         <p><strong>{% trans "Shared reading" %}</strong> {% trans "Reading in team folders is shared. A story anyone reads there is read for everyone, and teammates can see who read it. A site that is in a team folder is shared wherever it sits in your feed list." %}</p>
         <h2>{% trans "What stays yours" %}</h2>
         <p><strong>{% trans "Your own sites" %}</strong> {% trans "Your own sites, folders, training, saved stories and reading stay private. Nobody on the team sees them, and nothing is copied into or out of your account." %}</p>
-        <p><strong>{% trans "Leaving" %}</strong> {% trans "You can leave whenever you like, and your account goes back to its own plan right away." %}</p>
+        <p><strong>{% trans "Leaving" %}</strong> {% if leaving_message %}{{ leaving_message }}{% else %}{% trans "You can leave whenever you like, and your account goes back to its own plan right away." %}{% endif %}</p>
         {% comment %}The team requires single sign-on (apps/team/sso_require.py): once joined, the person's password, Apple and Google sign nothing in.{% endcomment %}
         {% if requires_sso %}<p class="NB-sso-join-required"><strong>{% trans "Single sign-on" %}</strong> {% blocktrans %}{{ team }} requires single sign-on, so once you join you sign in to NewsBlur only through its provider.{% endblocktrans %}</p>{% endif %}
         {% if own_plan_message %}

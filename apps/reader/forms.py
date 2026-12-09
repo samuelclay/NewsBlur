@@ -15,8 +15,21 @@ from apps.profile.tasks import EmailNewUser
 from apps.reader.models import Feature
 from apps.social.models import MActivity
 from apps.team import sso_policy
+from apps.team.sso_accounts import closed_message_for
 from utils import log as logging
 from utils.languages import match_language
+
+
+def _closed_account_message(candidates, password):
+    """The closed sentence of the account among candidates (LoginForm's accounts for what was typed, a User or not)
+    whose right password was typed, when a team's single sign-on closed it (apps/team/sso_accounts.py), else None.
+    Asked only of an inactive account, which ModelBackend already refused, so an active one pays nothing."""
+    for candidate in candidates:
+        if isinstance(candidate, User) and not candidate.is_active and candidate.check_password(password):
+            message = closed_message_for(candidate)
+            if message is not None:
+                return message
+    return None
 
 
 class LoginForm(forms.Form):
@@ -78,6 +91,11 @@ class LoginForm(forms.Form):
                             username=email_user.username, password=email_user.username
                         )
             if self.user_cache is None:
+                # forms.py: the right password of an account a team's single sign-on closed reads why it signs nothing
+                # in; a wrong one, and any other inactive account, read as before.
+                closed = _closed_account_message([user, email_user], password)
+                if closed is not None:
+                    raise forms.ValidationError(closed)
                 logging.info(" ***> [%s] Bad Login" % username)
                 raise forms.ValidationError(_("Whoopsy-daisy, wrong password. Try again."))
             # forms.py: asked only once the password proved the account, so a wrong password reads the same for every

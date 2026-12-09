@@ -362,6 +362,24 @@ test('the owner setting how long teammates stay signed in reads as who and how l
     }
 });
 
+test('a removal or a leave that closed an account single sign-on made says so, and one that didn\'t reads as before', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, details) => {
+        // apps/team/sso_accounts.py close_account adds account_closed to the removal's or the leave's entry.
+        const sentence = rules.activity_message({ action: action, actor: 'maya', details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text('member_removed', { user_id: 5, username: 'casey', account_closed: true }), 'maya removed casey and their account was closed'],
+        [text('member_removed', { user_id: 5, username: 'casey' }), 'maya removed casey'],
+        [text('member_left', { account_closed: true }), 'maya left the team and their account was closed'],
+        [text('member_left', {}), 'maya left the team'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+    }
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

@@ -32,7 +32,7 @@ from django.views.decorators.http import require_POST
 
 from apps.api import social_auth
 from apps.profile.session_index import sign_in
-from apps.team import sso_find, sso_people, sso_policy, sso_signin
+from apps.team import sso_accounts, sso_find, sso_people, sso_policy, sso_signin
 from utils import log as logging
 
 CHALLENGE_LENGTH = 64
@@ -50,7 +50,13 @@ MESSAGES = {
     ),
     "wrong_origin": gettext_lazy("Sign in from the NewsBlur app."),
 }
-STATUS = {"rate_limited": 429, "not_allowed": 403, "wrong_origin": 403, sso_policy.SSO_REQUIRED: 403}
+STATUS = {
+    "rate_limited": 429,
+    "not_allowed": 403,
+    "wrong_origin": 403,
+    sso_policy.SSO_REQUIRED: 403,
+    sso_accounts.ACCOUNT_CLOSED: 403,
+}
 
 
 @never_cache
@@ -109,6 +115,15 @@ def complete(request):
             request,
             "~FRSingle sign-on for team %s: an app's handoff refused, %s" % (handoff["team_id"], reason),
         )
+        # sso.py: an account a team's single sign-on closed is told so, since its person just proved it at the
+        # provider (apps/team/sso_accounts.py); every other refusal reads as before.
+        closed = (
+            sso_accounts.closed_message_for(User.objects.filter(pk=handoff["user_id"]).first())
+            if reason == sso_accounts.ACCOUNT_CLOSED
+            else None
+        )
+        if closed is not None:
+            return _refused(sso_accounts.ACCOUNT_CLOSED, message=closed)
         return _refused("not_allowed")
     user = User.objects.get(pk=handoff["user_id"])
     # sso.py: an account whose own team requires single sign-on signs in only through that team's provider

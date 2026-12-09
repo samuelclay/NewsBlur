@@ -88,7 +88,7 @@ from apps.social.models import (
 from apps.team import sso_policy
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
-from apps.team.models import Team, TeamCharge
+from apps.team.models import Team, TeamAccountLock, TeamCharge
 from apps.team.payments import receipt_amount, team_receipt
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
@@ -2239,7 +2239,11 @@ def forgot_password(request):
                 # views.py: a teammate whose team requires single sign-on is sent no reset, whose link would sign
                 # them in (apps/team/sso_policy.py). The answer is the one every account's email gets, so this page
                 # tells nobody which accounts those are; it says to everyone that such teams get no reset.
-                if sso_policy.requiring_team(user) is None:
+                # views.py: an account a team's single sign-on closed is sent none either, since only a seat on that
+                # team opens it (apps/team/sso_accounts.py); the answer is the same one.
+                if TeamAccountLock.closed_lock(user) is not None:
+                    logging.user(user, "~BC~FRNo password reset: the account is closed~SN")
+                elif sso_policy.requiring_team(user) is None:
                     user.profile.send_forgot_password_email()
                 else:
                     logging.user(user, "~BC~FRNo password reset: the team requires single sign-on~SN")

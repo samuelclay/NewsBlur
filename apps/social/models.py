@@ -2673,6 +2673,11 @@ class MSharedStory(mongo.DynamicDocument):
                 elif not user.profile.send_emails:
                     logging.user(user, "~FMDisabled emails, skipping.")
                 continue
+            # models.py: the email's mute link carries the account's secret token, which a closed account's emails never
+            # do (apps/profile/models.py Profile.secret_token_untold), so a closed account is sent none.
+            if user.profile.secret_token_untold():
+                logging.user(user, "~FMAccount closed, skipping.")
+                continue
 
             mute_url = "http://%s%s" % (
                 Site.objects.get_current().domain,
@@ -2745,6 +2750,11 @@ class MSharedStory(mongo.DynamicDocument):
                 logging.user(original_user, "~FMNo email to send to, skipping.")
             elif not original_user.profile.send_emails:
                 logging.user(original_user, "~FMDisabled emails, skipping.")
+            return
+        # models.py: as in send_emails_for_new_reply, a closed account, whose token goes in no email, is sent none
+        # (apps/profile/models.py Profile.secret_token_untold).
+        if original_user.profile.secret_token_untold():
+            logging.user(original_user, "~FMAccount closed, skipping.")
             return
 
         story_feed = Feed.get_by_id(self.story_feed_id)
