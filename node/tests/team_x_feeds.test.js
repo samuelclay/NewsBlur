@@ -111,6 +111,46 @@ function refused_add(data, globals) {
     };
 }
 
+// team_x_feeds.test.js: the same refusal where the two other places that add a site draw it, the Add & Discover Sites
+// card (views/add_site_view.js subscribe_to_feed) and the Try feed badge (views/feed_badge_view.js error), both through
+// reader_ai_credits.js make_x_billing_action.
+function refused_on_card_and_badge(data, globals) {
+    const context = {
+        NEWSBLUR: { Globals: Object.assign({}, globals), Views: {}, reader: { flags: {} } },
+        Backbone: { View: { extend: methods => methods } },
+        gettext: text => text,
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+        document: { documentElement: { lang: 'en' }, createTextNode: text => String(text) },
+        console: { log: () => {} },
+    };
+    context.$ = Object.assign(selector => (selector && selector.tag ? selector : element('div')), { make: element });
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    for (const file of ['reader/reader_ai_credits.js', 'views/add_site_view.js', 'views/feed_badge_view.js']) {
+        vm.runInNewContext(read('media/js/newsblur/' + file), context);
+    }
+    context.NEWSBLUR.assets = { save_add_url: (url, folder, callback) => callback(data) };
+
+    const card = element('div', { className: 'NB-add-site-card' });
+    card.find = () => ({ val: () => '', remove: () => card });
+    const add = element('div', { className: 'NB-add-site-subscribe-btn' });
+    add.closest = () => card;
+    add.data = () => 'https://x.com/harbordispatch';
+    Object.create(context.NEWSBLUR.Views.AddSiteView).subscribe_to_feed({ currentTarget: add });
+
+    const badge_error = element('div');
+    const badge = Object.assign(Object.create(context.NEWSBLUR.Views.FeedBadge), {
+        $: selector => (selector == '.NB-error' ? badge_error : element('div')),
+    });
+    badge.error(data);
+
+    const drawn = $error => ({
+        message: $error.kids.filter(kid => typeof kid == 'string').join(''),
+        buttons: $error.find('NB-add-open-usage-credits').map(button => button.text()),
+        rates: $error.find('NB-add-x-billing-rates').length,
+    });
+    return { card: drawn(card.kids[0]), badge: drawn(badge_error) };
+}
+
 // team_x_feeds.test.js: the Usage credits tab as reader_account.js draws it from /profile/usage_billing_history.
 function credits_tab(state, globals) {
     const page = page_context(globals);
@@ -190,6 +230,21 @@ test.describe('Test_team_x_feeds_refused_add', () => {
         const limit = refused_add({ code: -1, message: 'Your usage credits reached your monthly limit.', requires_usage_billing: true, x_billing_reason: 'limit' }, OWNER);
         assert.deepEqual(limit.buttons, ['Change limit in Usage credits']);
         assert.equal(limit.rates.length, 1);
+    });
+
+    test("the Add & Discover Sites card and the Try feed badge show a teammate the server's message alone, and everyone else the button", () => {
+        const message = "X feeds use your team's usage credits, and your team's owner manages usage billing. Ask them to turn it on to follow X accounts.";
+        for (const reason of ['team_billing_off', 'team_limit']) {
+            const refused = refused_on_card_and_badge({ code: -1, message: message, x_billing_reason: reason }, { team_role: 'member' });
+            for (const place of [refused.card, refused.badge]) {
+                assert.deepEqual(place, { message: message, buttons: [], rates: 0 }, reason);
+            }
+        }
+        const no_team = refused_on_card_and_badge({ code: -1, message: 'Turn on usage billing to follow X accounts.', requires_usage_billing: true, x_billing_reason: 'billing_off' }, {});
+        for (const place of [no_team.card, no_team.badge]) {
+            assert.deepEqual(place.buttons, ['Open Usage credits']);
+            assert.equal(place.rates, 1);
+        }
     });
 });
 

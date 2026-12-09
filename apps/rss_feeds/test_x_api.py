@@ -124,18 +124,57 @@ class Test_XApiBudgetAndClient(TestCase):
         self.client_api = XApiClient(budget=self.budget)
 
     def test_scheduled_stops_at_background_share_while_one_off_uses_reserve(self):
-        # 1,000 mills total: SCHEDULED caps at 900, ONE_OFF can spend the last 100.
-        r1 = self.budget.reserve(SCHEDULED, max_mills=900, max_posts=180)
-        self.assertIsNotNone(r1)
-        r_denied = self.budget.reserve(SCHEDULED, max_mills=5, max_posts=1)
-        self.assertIsNone(r_denied)
-        self.assertEqual(self.budget.usage()["mills"], 900)
-        self.assertEqual(self.budget.usage()["requests"], 1)
+        # When X_API_HARD_BUDGET_CAP is enabled, 1,000 mills total caps SCHEDULED at 900 and ONE_OFF at 1,000.
+        with override_settings(X_API_HARD_BUDGET_CAP=True):
+            r1 = self.budget.reserve(SCHEDULED, max_mills=900, max_posts=180)
+            self.assertIsNotNone(r1)
+            r_denied = self.budget.reserve(SCHEDULED, max_mills=5, max_posts=1)
+            self.assertIsNone(r_denied)
+            self.assertEqual(self.budget.usage()["mills"], 900)
+            self.assertEqual(self.budget.usage()["requests"], 1)
 
-        r2 = self.budget.reserve(ONE_OFF, max_mills=100, max_posts=20)
-        self.assertIsNotNone(r2)
-        self.assertIsNone(self.budget.reserve(ONE_OFF, max_mills=5, max_posts=1))
-        self.assertEqual(self.budget.usage()["mills"], 1000)
+            r2 = self.budget.reserve(ONE_OFF, max_mills=100, max_posts=20)
+            self.assertIsNotNone(r2)
+            self.assertIsNone(self.budget.reserve(ONE_OFF, max_mills=5, max_posts=1))
+            self.assertEqual(self.budget.usage()["mills"], 1000)
+
+    def test_soft_budget_allows_spend_and_emails_admins_once_per_milestone_and_on_402(self):
+        # Default X_API_HARD_BUDGET_CAP=False keeps fetching past the $1.00 (1,000 mill) soft budget
+        # and sends one admin email per $1.00 milestone crossed (1x, 2x, ...).
+        with override_settings(X_API_MONTHLY_BUDGET_CENTS=100, X_API_HARD_BUDGET_CAP=False), patch(
+            "django.core.mail.mail_admins"
+        ) as mock_mail:
+            # First call settles at 990 mills (under $1.00) -> no email.
+            r1 = self.budget.reserve(SCHEDULED, max_mills=990, max_posts=198)
+            self.assertIsNotNone(r1)
+            self.budget.settle(SCHEDULED, r1, posts=198, users=0)
+            mock_mail.assert_not_called()
+
+            # Second call crosses $1.00 (1,010 mills) -> NOT blocked, emails once for $1 milestone.
+            r2 = self.budget.reserve(SCHEDULED, max_mills=20, max_posts=4)
+            self.assertIsNotNone(r2)
+            self.budget.settle(SCHEDULED, r2, posts=4, users=0)
+            self.assertEqual(mock_mail.call_count, 1)
+            self.assertIn("$1", mock_mail.call_args.args[0])
+
+            # Another call still in the $1..$1.99 band -> no duplicate email.
+            r3 = self.budget.reserve(SCHEDULED, max_mills=500, max_posts=100)
+            self.assertIsNotNone(r3)
+            self.budget.settle(SCHEDULED, r3, posts=100, users=0)
+            self.assertEqual(mock_mail.call_count, 1)
+
+            # Crossing $2.00 (2,010 mills) -> emails once for $2 milestone.
+            r4 = self.budget.reserve(SCHEDULED, max_mills=500, max_posts=100)
+            self.assertIsNotNone(r4)
+            self.budget.settle(SCHEDULED, r4, posts=100, users=0)
+            self.assertEqual(mock_mail.call_count, 2)
+            self.assertIn("$2", mock_mail.call_args.args[0])
+
+            # HTTP 402 triggers throttled admin email once per hour.
+            self.budget.mark_credits_exhausted()
+            self.budget.mark_credits_exhausted()
+            self.assertEqual(mock_mail.call_count, 3)
+            self.assertIn("402", mock_mail.call_args.args[0])
 
     def test_reserve_settles_against_actual_resources_including_expansions(self):
         # 2 posts + 1 expanded tweet = 3 posts (15 mills); 1 expanded user = 10 mills; media = 0.

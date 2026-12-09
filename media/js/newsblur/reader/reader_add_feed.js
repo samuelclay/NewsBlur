@@ -208,6 +208,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                     return false;
                 }
                 $add.val(ui.item.value);
+                self.update_x_pricing_hint();
                 return false;
             },
             search: function (e, ui) {
@@ -468,8 +469,14 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         var url = this.$('.NB-add-url').val();
         var folder = this.$('.NB-folders').val();
-        var team_folder = this.picked_team_folder(folder);
-        if (!team_folder && NEWSBLUR.team_feed_list.is_option_value(folder)) return this.team_folder_gone();
+        // reader_add_feed.js: common/team_feed_list.js comes before this file in the reader's bundle
+        // (newsblur_web/assets.yml). A page that loads this popover without it has no team folders to pick, so the
+        // site goes into the person's own folder, as it does for an account on no team.
+        var team_folder = null;
+        if (NEWSBLUR.team_feed_list) {
+            team_folder = this.picked_team_folder(folder);
+            if (!team_folder && NEWSBLUR.team_feed_list.is_option_value(folder)) return this.team_folder_gone();
+        }
 
         if (this.is_describable(url)) {
             this.open_describe(url);
@@ -656,33 +663,8 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $message.empty().append(document.createTextNode(
             data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened.")
         ));
-        // reader_add_feed.js: a teammate refused because of the team's usage billing is told so in the message
-        // (apps/team/x_feeds.py team_x_message) and has nothing to open: the team's owner manages usage billing.
-        var is_team_reason = _.contains(['team_billing_off', 'team_limit'], data.x_billing_reason);
-        if ((data.requires_usage_billing || data.x_billing_reason) && !is_team_reason && NEWSBLUR.AICredits) {
-            var post_credits = data.x_post_credits !== undefined ? data.x_post_credits : 750;
-            var post_usd = data.x_post_usd !== undefined ? data.x_post_usd : 0.0075;
-            var lookup_credits = data.x_lookup_credits !== undefined ? data.x_lookup_credits : 1500;
-            var lookup_usd = data.x_lookup_usd !== undefined ? data.x_lookup_usd : 0.015;
-            var label = data.x_billing_reason === 'limit' ?
-                gettext('Change limit in Usage credits') :
-                gettext('Open Usage credits');
-            $message.append($.make('div', { className: 'NB-add-x-billing-action' }, [
-                $.make('a', {
-                    href: '#',
-                    className: 'NB-add-open-usage-credits NB-modal-submit-button NB-modal-submit-green'
-                }, label),
-                $.make('span', { className: 'NB-add-x-billing-rates' }).text(interpolate(
-                    gettext("%(post_credits)s credits (%(post_usd)s)/post \u00b7 %(lookup_credits)s (%(lookup_usd)s)/30-day lookup"),
-                    {
-                        post_credits: NEWSBLUR.AICredits.format_credits(post_credits),
-                        post_usd: NEWSBLUR.AICredits.format_unit_usd(post_usd),
-                        lookup_credits: NEWSBLUR.AICredits.format_credits(lookup_credits),
-                        lookup_usd: NEWSBLUR.AICredits.format_unit_usd(lookup_usd)
-                    },
-                    true
-                ))
-            ]));
+        if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
+            $message.append(NEWSBLUR.AICredits.make_x_billing_action(data));
         }
         $error.slideDown(300);
         $submit.text(gettext('Add site'));
