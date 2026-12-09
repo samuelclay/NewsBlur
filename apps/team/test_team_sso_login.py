@@ -13,6 +13,9 @@ Ways this can fail, listed before the code:
 - a domain two teams added, one of them verified, sends the person to the other team's connection;
 - the login hint changes who signs in or is taken as their email, or reaches the provider unbounded or with a line
   break in it;
+- find's redirect carries the work email, a part of it, or either percent encoded, in an address of this site; the
+  record that carries the hint and next to start works twice, after ten minutes, or at another team's address; a made
+  up or used one fails the sign in instead of starting it without a hint; a login_hint in start's own address is read;
 - a handoff finishes twice, without the verifier, with a wrong one, with another start's, or after ten minutes; a
   wrong verifier leaves the handoff usable (it is used up, as social_auth's ticket is);
 - the landing's scheme comes from anything a later request says instead of the platform kept at the start; an unknown
@@ -20,6 +23,9 @@ Ways this can fail, listed before the code:
 - the browser the app opened is left signed in; a browser sign in turns into an app landing by a later parameter;
 - an app sign in that needed the password, a mailed link, the browser's own session or the join step ends in the
   browser, or loses its challenge on the way; an app's join step works in another browser;
+- the browser keeps an app's mark once that app's sign in has handed off, so a later web sign in's refusal offers a way
+  back to the app; a web sign in's own steps offer it while an app's sign in is under way in the same browser; an app's
+  sign in under way stops offering it on its own refusals;
 - complete signs in an account its team removed, one turned off, or one whose team lost single sign-on since landing;
 - a sign in started at the provider switches the browser's account without asking; the question's button works in
   another session or twice; staying changes anything; the same account is asked at all;
@@ -34,7 +40,7 @@ import re
 import secrets
 import time
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -59,6 +65,7 @@ from apps.team.models import (
 from apps.team.test_team_sso_oidc import ISSUER, SUBJECT
 from apps.team.test_team_sso_people import (
     DOMAIN,
+    OTHER_DOMAIN,
     PASSWORD,
     SSOPeopleMixin,
     people_settings,
@@ -244,16 +251,20 @@ class Test_TeamSSOFindByEmail(SSOLoginMixin, TestCase):
             form = asked.content.decode("utf-8").split('action="/sso/find"', 1)[1].split("</form>", 1)[0]
             kept_field = re.search(r'name="next" value="([^"]*)"', form)
             self.assertEqual(kept_field and html.unescape(kept_field.group(1)), kept, next_path)
-            found = self.client_for(None).post(
-                "/sso/find", {"email": " Reader@Shared.Example ", "next": next_path}
-            )
+            browser = self.client_for(None)
+            found = browser.post("/sso/find", {"email": " Reader@Shared.Example ", "next": next_path})
             self.assertEqual(found.status_code, 302, next_path)
             address = urlsplit(found["Location"])
             self.assertEqual(address.path, "/sso/start/%s" % bayport.public_id)
             query = parse_qs(address.query)
             self.assertEqual(query["purpose"], ["signin"])
-            self.assertEqual(query["login_hint"], ["Reader@Shared.Example"])
-            self.assertEqual(query.get("next"), [kept] if kept else None, next_path)
+            # The hint and next ride in find's record (apps/team/sso_signin.py FIND_KIND): Bayport's provider is sent
+            # the hint, and the sign in lands on next.
+            landed = self.through_provider(
+                browser, found["Location"], sub="subject-shared", email="reader@shared.example"
+            )
+            self.assertEqual(self.authorize_query["login_hint"], ["Reader@Shared.Example"])
+            self.assertEqual((landed.status_code, landed["Location"]), (302, kept or "/"), next_path)
         status, answer = self.app_start(email="reader@shared.example")
         self.assertEqual(urlsplit(answer["url"]).path, "/sso/start/%s" % bayport.public_id)
 
@@ -280,18 +291,40 @@ class Test_TeamSSOLoginHint(SSOLoginMixin, TestCase):
         self.assertEqual(started.status_code, 302, started.content[:400])
         return parse_qs(urlsplit(started["Location"]).query).get("login_hint")
 
+    def provider_hint(self, browser, address):
+        started = browser.get(address)
+        self.assertEqual(started.status_code, 302, started.content[:400])
+        return parse_qs(urlsplit(started["Location"]).query).get("login_hint")
+
+    def hint_by_each_way(self, email):
+        """The login_hint the provider is sent when email is typed on the web (/sso/find) and when an app posts it
+        (/api/sso/start), in that order; None for a way that sends none, whatever stopped it."""
+        browser = self.client_for(None)
+        found = browser.post("/sso/find", {"email": email})
+        by_web = self.provider_hint(browser, found["Location"]) if found.status_code == 302 else None
+        status, answer = self.app_start(email=email)
+        by_app = None
+        if answer["code"] == 1:
+            url = urlsplit(answer["url"])
+            by_app = self.provider_hint(self.client_for(None), url.path + "?" + url.query)
+        return [by_web, by_app]
+
     def test_the_hint_reaches_the_provider_bounded_and_never_says_who_signs_in(self):
-        self.assertEqual(
-            self.authorize_hint({"purpose": "signin", "login_hint": " kim@harbor.example "}),
-            ["kim@harbor.example"],
-        )
-        for hint in ("kim@harbor.example\nX-Other: 1", "kim@\rharbor.example", "k" * 250 + "@harbor.example"):
+        self.assertEqual(self.hint_by_each_way(" kim@harbor.example "), [["kim@harbor.example"]] * 2)
+        # A line break, a carriage return, more than 254 characters or an unprintable character never reach the
+        # provider by either way in, whichever check stops them first.
+        for email in (
+            "kim@harbor.example\nX-Other: 1",
+            "kim@\rharbor.example",
+            "k" * 250 + "@harbor.example",
+            "k\x7fim@harbor.example",
+        ):
+            self.assertEqual(self.hint_by_each_way(email), [None, None], repr(email[:30]))
+        # start reads no login_hint from its own address.
+        for hint in ("kim@harbor.example", "kim@harbor.example\nX-Other: 1"):
             self.assertIsNone(self.authorize_hint({"purpose": "signin", "login_hint": hint}), repr(hint[:30]))
         browser = self.client_for(None)
-        address = "/sso/start/%s?%s" % (
-            self.connection.public_id,
-            urlencode({"purpose": "signin", "login_hint": "kim@harbor.example"}),
-        )
+        address = browser.post("/sso/find", {"email": "kim@harbor.example"})["Location"]
         landed = self.through_provider(browser, address, email="newcomer@harbor.example")
         self.assertEqual(self.authorize_query["login_hint"], ["kim@harbor.example"])
         self.assertEqual(landed.status_code, 302)
@@ -578,6 +611,128 @@ class Test_TeamSSOStartedAtProvider(SSOLoginMixin, TestCase):
             landed = self.through_provider(browser, address)
             self.assertEqual((landed.status_code, landed["Location"]), (302, "/?next=team"))
             self.assertEqual(self.signed_in_as(browser), holder.pk)
+
+
+@people_settings()
+class Test_TeamSSOFindKeepsTheEmailOutOfAddresses(SSOLoginMixin, TestCase):
+    def find(self, email, next_path=None, browser=None):
+        """The address /sso/find sends the browser on to for email."""
+        data = {"email": email}
+        if next_path is not None:
+            data["next"] = next_path
+        found = (browser or self.client_for(None)).post("/sso/find", data)
+        self.assertEqual(found.status_code, 302, found.content[:400])
+        return found["Location"]
+
+    def started_hint(self, address, later=0):
+        """address opened in a new browser, later seconds from now by start's clock alone: a sign in must start at the
+        provider. Returns the login_hint the provider was sent, or None."""
+        with patch("apps.team.sso_signin.time") as clock:
+            clock.time.return_value = time.time() + later
+            started = self.client_for(None).get(address)
+        self.assertEqual(started.status_code, 302, started.content[:400])
+        sent = urlsplit(started["Location"])
+        self.assertEqual("%s://%s" % (sent.scheme, sent.netloc), ISSUER)
+        return parse_qs(sent.query).get("login_hint")
+
+    def test_the_work_email_is_kept_out_of_the_sites_own_addresses_and_still_reaches_the_provider(self):
+        holder = self.member_identity()
+        browser = self.client_for(None)
+        location = self.find(" Zq7.Reader+news@Harbor.Example ", "/?next=team", browser=browser)
+        address = urlsplit(location)
+        self.assertEqual(address.path, "/sso/start/%s" % self.connection.public_id)
+        self.assertEqual(sorted(parse_qs(address.query)), ["find", "purpose"])
+        written = location.lower()
+        for part in (
+            "zq7.reader+news@harbor.example",
+            "zq7.reader+news",
+            "zq7.reader",
+            "harbor.example",
+            "@",
+        ):
+            for form in (part, quote(part, safe=""), quote(quote(part, safe=""), safe="")):
+                self.assertNotIn(form.lower(), written, form)
+        # The provider is sent the hint, trimmed, and the sign in lands on next.
+        landed = self.through_provider(browser, location)
+        self.assertEqual(self.authorize_query["login_hint"], ["Zq7.Reader+news@Harbor.Example"])
+        self.assertEqual((landed.status_code, landed["Location"]), (302, "/?next=team"))
+        self.assertEqual(self.signed_in_as(browser), holder.pk)
+
+    def test_finds_record_works_once_for_ten_minutes_at_its_own_team_and_else_the_sign_in_starts_without_a_hint(
+        self,
+    ):
+        holder = self.member_identity()
+        self.saved(team=self.other_team)
+        email = "zq7reader@%s" % DOMAIN
+        location = self.find(email, "/?next=team")
+        self.assertEqual(self.started_hint(location, later=social_auth.TTL - 60), [email])
+        # Used: the sign in still starts and finishes, with no hint and without the record's next.
+        self.assertIsNone(self.started_hint(location))
+        browser = self.client_for(None)
+        landed = self.through_provider(browser, location)
+        self.assertNotIn("login_hint", self.authorize_query)
+        self.assertEqual((landed.status_code, landed["Location"]), (302, "/"))
+        self.assertEqual(self.signed_in_as(browser), holder.pk)
+        # Ten minutes on.
+        self.assertIsNone(self.started_hint(self.find(email), later=social_auth.TTL + 5))
+        # Made up.
+        made_up = {"purpose": "signin", "find": secrets.token_urlsafe(32)}
+        self.assertIsNone(
+            self.started_hint("/sso/start/%s?%s" % (self.connection.public_id, urlencode(made_up)))
+        )
+        # Found for Bayport, opened at Harbor's address.
+        bayport = urlsplit(self.find("zq7reader@%s" % OTHER_DOMAIN))
+        self.assertIsNone(self.started_hint("/sso/start/%s?%s" % (self.connection.public_id, bayport.query)))
+
+
+@people_settings()
+class Test_TeamSSOAppMarkEndsWithItsSignIn(SSOLoginMixin, TestCase):
+    def offers_the_app(self, page):
+        """Whether a refusal page offers "Return to the app"."""
+        return "NB-sso-app-return" in page.content.decode("utf-8")
+
+    def test_once_an_app_sign_in_hands_off_this_browsers_web_refusals_offer_no_way_back_to_the_app(self):
+        self.member_identity()
+        browser, _, landed = self.app_sign_in()
+        self.handoff_of(landed["Location"])
+        self.rate_limit.return_value = True
+        limited = browser.get("/sso/start/%s" % self.connection.public_id, {"purpose": "signin"})
+        self.rate_limit.return_value = False
+        refusals = [("rate_limited", limited)]
+        # A join step, a question before switching and a session link, each expired: their records are gone.
+        for path, field in (("/sso/join", "join"), ("/sso/switch", "switch"), ("/sso/link/session", "link")):
+            refusals.append(("link_expired", browser.post(path, {field: secrets.token_urlsafe(32)})))
+        for reason, page in refusals:
+            self.assertEqual(self.page_reason(page), reason)
+            self.assertFalse(self.offers_the_app(page), page.request["PATH_INFO"])
+
+    def test_an_app_sign_in_under_way_offers_the_way_back_and_this_browsers_own_sign_in_steps_never_do(self):
+        self.member_identity()
+        prover = self.holder("harborprover", email="harborprover@%s" % DOMAIN)
+        self.holder("harborappprover", email="harborappprover@%s" % DOMAIN)
+        browser = self.client_for(None)
+        # This browser's own sign ins: one proven by password that reaches its join step, then one that asks before
+        # switching accounts.
+        proving = self.sign_in_through(browser, sub="subject-prover", email=prover.email)
+        joining = self.prove(browser, proving, PASSWORD)
+        self.assert_template(joining, "team/sso_join.html")
+        switching = self.sign_in_through(browser)
+        self.assert_template(switching, "team/sso_switch.html")
+        # Another account signs in here, then an app's sign in starts in this browser and waits for a password.
+        browser.force_login(self.person("harborbob"))
+        _, _, asked = self.app_sign_in(
+            browser=browser, sub="subject-appprover", email="harborappprover@%s" % DOMAIN
+        )
+        self.assert_template(asked, "team/sso_prove.html")
+        self.rate_limit.return_value = True
+        limited = browser.post("/sso/link", {"link": self.form_value(asked, "link"), "password": PASSWORD})
+        self.rate_limit.return_value = False
+        self.assertEqual(self.page_reason(limited), "rate_limited")
+        self.assertEqual(self.landing(self.link_href(limited, "NB-sso-app-return")), {"reason": ["refused"]})
+        for path, field, page in (("/sso/join", "join", joining), ("/sso/switch", "switch", switching)):
+            refused = browser.post(path, {field: self.form_value(page, field)})
+            self.assertEqual(self.page_reason(refused), "account_changed", path)
+            self.assertFalse(self.offers_the_app(refused), path)
 
 
 @people_settings()

@@ -4,11 +4,14 @@
 The email's domain, cleaned as apps/team/sso_domains.py cleans one, is looked up among the domains that count for
 single sign-on now (sso_domains.counting_domains), on a team that may use single sign-on (apps/team/sso_policy.py
 is_enterprise) with its provider saved. Found, the browser goes to that team's sign in (apps/team/sso_signin.py start)
-with the email as the provider's login hint and next when it is a page of this site. Not found, the answer is one
+with nothing but the token of a record kept once, for ten minutes (apps/team/sso_signin.py FIND_KIND), which holds the
+email as the provider's login hint and next when it is a page of this site: the work email is kept out of this site's
+own addresses, and reaches only the provider's. Not found, the answer is one
 sentence, the same in every way whatever the reason (a domain nobody added, one added and not verified, one verified
 by a Premium Team, by a team whose plan ended, or by a team with no provider saved): the same status, no redirect, one
 query in every case, and it names only the domain the person typed."""
 
+import time
 from urllib.parse import urlencode
 
 from django.http import HttpResponseRedirect
@@ -49,8 +52,9 @@ def find_page(request):
 @never_cache
 @require_POST
 def find(request):
-    """sso_find.py: /sso/find, the work email posted from /sso. Found, the browser goes on to that team's sign in;
-    else the page again, with the one sentence for no team or the one for an email that isn't one."""
+    """sso_find.py: /sso/find, the work email posted from /sso. Found, the browser goes on to that team's sign in,
+    the email and next kept for it under a token; else the page again, with the one sentence for no team or the one for
+    an email that isn't one."""
     next_url = _kept_next(request, request.POST.get("next"))
     if social_auth.rate_limited(request):
         return _find_page(request, next_url, reason="rate_limited")
@@ -58,9 +62,16 @@ def find(request):
     connection, domain, reason = connection_for(email)
     if reason:
         return _find_page(request, next_url, reason=reason, domain=domain)
-    query = {"purpose": sso_signin.PURPOSE_SIGNIN, "login_hint": email.strip()}
-    if next_url:
-        query["next"] = next_url
+    found = social_auth.remember(
+        sso_signin.FIND_KIND,
+        {
+            "public_id": connection.public_id,
+            "login_hint": sso_signin.clean_hint(email),
+            "next": next_url,
+            "made": time.time(),
+        },
+    )
+    query = {"purpose": sso_signin.PURPOSE_SIGNIN, "find": found}
     address = reverse("sso-start", kwargs={"public_id": connection.public_id}) + "?" + urlencode(query)
     response = HttpResponseRedirect(address)
     response["Referrer-Policy"] = "no-referrer"
