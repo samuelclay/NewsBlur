@@ -23,6 +23,11 @@ Ways this can fail, listed before the code (the brief's list, the worst first):
   from another browser or after ten minutes, isn't counted, gives or offers a seat, or signs in someone a manager
   removed;
 - someone who joins a team that requires it keeps signing in with a password afterwards;
+- someone who takes a seat on a team that requires it (by an invite on the web or in an app, or at single sign-on's join
+  step in a browser or an app's sign in) keeps another session single sign-on didn't make, or loses the session they
+  joined in or one single sign-on made; a join to a team that doesn't require it, the owner's, a staff account's, or one
+  refused or rolled back signs anything out, or anything is signed out before the join commits;
+- a join to a team that doesn't require it reads or writes anything more than before;
 - a covered teammate gets a new grant from a connected app's password grant, or a grant made before stops working, or
   another grant type asks the rule;
 - a staff account holding a seat on a team that requires it is refused anywhere, Django's admin login included;
@@ -32,8 +37,10 @@ Ways this can fail, listed before the code (the brief's list, the worst first):
 import ast
 import datetime
 import hashlib
+import html
 import re
 import time
+from collections import Counter
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -44,7 +51,7 @@ from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import AnonymousUser, User
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
-from django.db import connection
+from django.db import connection, transaction
 from django.test import (
     Client,
     RequestFactory,
@@ -67,13 +74,14 @@ from apps.profile.session_index import (
     session_server,
     sign_in,
 )
-from apps.team import sso_policy, sso_signin
+from apps.team import sso_policy, sso_require, sso_signin
 from apps.team.models import (
     Team,
     TeamActivity,
     TeamDomain,
     TeamIdentity,
     TeamMember,
+    TeamProGrant,
     TeamSSOConnection,
 )
 from apps.team.sso_policy import SignInRefusal
@@ -615,6 +623,12 @@ class Test_RequireSSOThroughAnotherTeamsProvider(RequireMixin, TestCase):
         self.assertEqual(self.identities(), [])
         self.assertIsNone(self.signed_in_as(browser))
 
+    def app_way_back(self, browser, page):
+        """Where "Return to the app" on page leads, followed in browser (apps/team/sso_signin.py app_return)."""
+        found = re.search(r'class="[^"]*NB-sso-app-return[^"]*" href="([^"]*)"', page.content.decode("utf-8"))
+        self.assertIsNotNone(found)
+        return browser.get(html.unescape(found.group(1)))["Location"]
+
     def test_an_apps_sign_in_through_another_teams_provider_hands_the_app_nothing(self):
         refused_landing = "newsblur-auth://sso?reason=refused"
         # By the identity Harbor's provider already knows.
@@ -623,14 +637,14 @@ class Test_RequireSSOThroughAnotherTeamsProvider(RequireMixin, TestCase):
         )
         browser, page = self.app_sso_sign_in(sub="bayport-at-harbor")
         self.assertEqual((page.status_code, self.page_reason(page)), (403, "sso_required"))
-        self.assertIn(refused_landing, page.content.decode("utf-8"))
+        self.assertEqual(self.app_way_back(browser, page), refused_landing)
         self.assertNotIn("handoff", page.content.decode("utf-8"))
         # By the account's password, proved inside Harbor's sign in.
         browser, page = self.app_sso_sign_in()
         self.assert_template(page, "team/sso_prove.html")
         refused = self.prove(browser, page, PASSWORD)
         self.assertEqual(self.page_reason(refused), "sso_required")
-        self.assertIn(refused_landing, refused.content.decode("utf-8"))
+        self.assertEqual(self.app_way_back(browser, refused), refused_landing)
         self.assertNotIn("handoff", refused.content.decode("utf-8"))
         self.assertEqual(self.identities(), [(self.team.pk, "bayport-at-harbor", self.bayport.pk, False)])
         self.assertIsNone(self.signed_in_as(browser))
@@ -984,6 +998,205 @@ class Test_RequireSSOKeepsItsWayIn(RequireMixin, TestCase):
         self.assertIsNone(other_browser.post("/team/accept_invite", {"token": token}).json()["sso_message"])
 
 
+class JoinRolledBack(Exception):
+    """apps/team/test_team_sso_require.py: raised to roll a join back after its seat was given."""
+
+
+@require_settings()
+class Test_RequireSSOJoinEndsOtherSessions(RequireMixin, TestCase):
+    """Someone who takes a seat on a team that requires single sign-on is signed out everywhere a session single
+    sign-on didn't make is listed, once the join commits, except in the session they joined in."""
+
+    def browsers_signed_in(self, user):
+        """Two browsers signed in to user by password: the one the join is made in, and another."""
+        joining, other = self.client_for(None), self.client_for(None)
+        for browser in (joining, other):
+            self.assertEqual(self.web_login(browser, user).status_code, 302)
+        return joining, other
+
+    def accept(self, client, team=None, manager=None):
+        """POST /team/accept_invite with the team's join link, from client, then what it queued on commit."""
+        token = self.join_link_token(team or self.team, manager or self.manager)
+        return self.committed(lambda: client.post("/team/accept_invite", {"token": token})).json()
+
+    def assert_other_browser_signed_out_at_join(self, username):
+        joiner = self.person(username)
+        joining, other = self.browsers_signed_in(joiner)
+        self.assertEqual(self.accept(joining)["code"], 1)
+        self.assertEqual((self.signed_in_as(joining), self.signed_in_as(other)), (joiner.pk, None))
+
+    def test_accepting_an_invite_signs_the_joiner_out_elsewhere_and_keeps_where_it_was_accepted(self):
+        joiner = self.person("joinerweb")
+        joining, other = self.browsers_signed_in(joiner)
+        app = self.client_for(None, app=True)
+        self.assertEqual(self.app_login(app, joiner)["code"], 1)
+        TeamIdentity.objects.create(team=self.team, issuer=ISSUER, subject="joinerweb-subject", user=joiner)
+        single = self.client_for(None)
+        self.assert_template(
+            self.sign_in_through(single, next_path="/", sub="joinerweb-subject"), "team/sso_join.html"
+        )
+        self.assertEqual(self.listed(joiner), ["password", "password", "password", "sso"])
+        self.require()
+
+        joined = self.accept(joining)
+        self.assertEqual(joined["code"], 1, joined)
+        self.assertIn(self.team.name, joined["sso_message"])
+        self.assertEqual(self.signed_in_as(joining), joiner.pk)
+        self.assertEqual(self.signed_in_as(single), joiner.pk)
+        for ended in (other, app):
+            self.assertIsNone(self.signed_in_as(ended))
+        self.assertEqual(self.listed(joiner), ["password", "sso"])
+        self.assertEqual(joining.get("/reader/feeds").status_code, 200)
+        self.assertEqual(self.signed_in_as(joining), joiner.pk)
+
+    def test_an_app_that_accepts_an_invite_stays_signed_in_and_the_joiners_browser_is_signed_out(self):
+        joiner = self.person("joinerapp")
+        browser = self.client_for(None)
+        self.assertEqual(self.web_login(browser, joiner).status_code, 302)
+        app = self.client_for(None, app=True)
+        self.assertEqual(self.app_login(app, joiner)["code"], 1)
+        self.require()
+        self.assertEqual(self.accept(app)["code"], 1)
+        self.assertEqual((self.signed_in_as(app), self.signed_in_as(browser)), (joiner.pk, None))
+        self.assertEqual(self.listed(joiner), ["password"])
+
+    def test_a_join_to_a_team_that_does_not_require_it_signs_nothing_out(self):
+        joining_ways = (
+            ("Harbor with the switch off", self.team, self.manager, False, Team.PLAN_TEAM_ENTERPRISE),
+            (
+                "Harbor with the switch on and its plan Premium Team",
+                self.team,
+                self.manager,
+                True,
+                Team.PLAN_TEAM,
+            ),
+            (
+                "Tidewater, a Premium Team",
+                self.plain_team,
+                self.plain_owner,
+                False,
+                Team.PLAN_TEAM_ENTERPRISE,
+            ),
+        )
+        for index, (way, team, manager, on, harbor_plan) in enumerate(joining_ways):
+            with self.subTest(way=way):
+                self.require(on=on)
+                Team.objects.filter(pk=self.team.pk).update(plan=harbor_plan)
+                joiner = self.person("joinernot%s" % index)
+                joining, other = self.browsers_signed_in(joiner)
+                joined = self.accept(joining, team=team, manager=manager)
+                self.assertEqual((joined["code"], joined["sso_message"]), (1, None))
+                self.assertEqual(
+                    (self.signed_in_as(joining), self.signed_in_as(other)), (joiner.pk, joiner.pk)
+                )
+                self.assertEqual(self.listed(joiner), ["password", "password"])
+        # The same join to Harbor, an Enterprise team again, once it requires single sign-on signs the other browser
+        # out.
+        self.require()
+        self.assert_other_browser_signed_out_at_join("joinerrequired")
+
+    def test_the_owner_and_a_staff_account_lose_no_session_when_they_take_a_seat(self):
+        self.require()
+        # A team's owner never takes a seat by a join (theirs comes with the team, and an owner can't leave), so
+        # Harbor's owner's seat row and grant are ended here by hand, as a departure ends them; they take a seat again
+        # by Harbor's join link and are still its owner.
+        TeamMember.objects.filter(team=self.team, user=self.owner).update(
+            status=TeamMember.STATUS_REMOVED,
+            departure=TeamMember.DEPARTURE_LEFT,
+            removed_date=datetime.datetime.now(),
+        )
+        TeamProGrant.objects.filter(user=self.owner).delete()
+        staffer = self.person("joinerstaff")
+        User.objects.filter(pk=staffer.pk).update(is_staff=True)
+        for user in (self.owner, staffer):
+            with self.subTest(user=user.username):
+                joining, other = self.browsers_signed_in(user)
+                self.assertEqual(self.accept(joining)["code"], 1)
+                self.assertEqual(self.seat(user).status, TeamMember.STATUS_ACTIVE)
+                self.assertEqual((self.signed_in_as(joining), self.signed_in_as(other)), (user.pk, user.pk))
+        # Anyone else joining the same way is signed out of the other browser.
+        self.assert_other_browser_signed_out_at_join("joinermember")
+
+    def test_joining_at_single_sign_ons_join_step_signs_the_persons_password_sessions_out(self):
+        self.require()
+        joiner = self.person("joinerstep")
+        web = self.client_for(None)
+        self.assertEqual(self.web_login(web, joiner).status_code, 302)
+        app = self.client_for(None, app=True)
+        self.assertEqual(self.app_login(app, joiner)["code"], 1)
+        TeamIdentity.objects.create(team=self.team, issuer=ISSUER, subject="joinerstep-subject", user=joiner)
+        browser = self.client_for(None)
+        page = self.sign_in_through(browser, next_path="/reader/feeds", sub="joinerstep-subject")
+        self.assert_template(page, "team/sso_join.html")
+        joined = self.press_join(browser, page)
+        self.assertEqual((joined.status_code, joined["Location"]), (302, "/reader/feeds"))
+        self.assertEqual(self.seat(joiner).status, TeamMember.STATUS_ACTIVE)
+        self.assertEqual(self.signed_in_as(browser), joiner.pk)
+        for ended in (web, app):
+            self.assertIsNone(self.signed_in_as(ended))
+        self.assertEqual(self.listed(joiner), ["sso"])
+
+    def test_an_apps_join_step_signs_the_persons_password_sessions_out_and_the_app_then_signs_in(self):
+        self.require()
+        joiner = self.person("joinerappstep")
+        web = self.client_for(None)
+        self.assertEqual(self.web_login(web, joiner).status_code, 302)
+        app_by_password = self.client_for(None, app=True)
+        self.assertEqual(self.app_login(app_by_password, joiner)["code"], 1)
+        TeamIdentity.objects.create(
+            team=self.team, issuer=ISSUER, subject="joinerappstep-subject", user=joiner
+        )
+        browser, page = self.app_sso_sign_in(sub="joinerappstep-subject")
+        self.assert_template(page, "team/sso_join.html")
+        landed = self.press_join(browser, page)
+        handoff = parse_qs(urlparse(landed["Location"]).query)["handoff"][0]
+        self.assertEqual(self.seat(joiner).status, TeamMember.STATUS_ACTIVE)
+        for ended in (web, app_by_password):
+            self.assertIsNone(self.signed_in_as(ended))
+        # The browser the app opened was never signed in, and isn't now.
+        self.assertIsNone(self.signed_in_as(browser))
+        self.assertEqual(self.listed(joiner), [])
+        app = self.client_for(None, app=True)
+        finished = self.committed(
+            lambda: app.post("/api/sso/complete", {"handoff": handoff, "verifier": "app-verifier"})
+        )
+        self.assertEqual(finished.json()["code"], 1, finished.content)
+        self.assertEqual(self.signed_in_as(app), joiner.pk)
+        self.assertEqual(self.listed(joiner), ["sso"])
+
+    def test_nothing_is_signed_out_before_the_join_commits_nor_when_it_is_refused_or_rolled_back(self):
+        self.require()
+        joiner = self.person("joinerwaits")
+        joining, other = self.browsers_signed_in(joiner)
+        # Refused: Harbor is full.
+        Team.objects.filter(pk=self.team.pk).update(seat_limit=3)
+        self.assertEqual(self.accept(joining)["reason"], "seat_limit")
+        self.assertEqual(self.signed_in_as(other), joiner.pk)
+        Team.objects.filter(pk=self.team.pk).update(seat_limit=Team.DEFAULT_SEAT_LIMIT)
+        # Rolled back after the seat was given.
+        self.join_link_token(self.team, self.manager)
+        invite = self.team.live_join_link()
+        queued = len(connection.run_on_commit)
+        with self.assertRaises(JoinRolledBack):
+            with transaction.atomic():
+                self.assertIsNone(invite.accept(joiner))
+                raise JoinRolledBack()
+        for _, callback in connection.run_on_commit[queued:]:
+            callback()
+        self.assertIsNone(self.seat(joiner))
+        self.assertEqual((self.signed_in_as(joining), self.signed_in_as(other)), (joiner.pk, joiner.pk))
+        # Given and not yet committed: nothing yet. Once it commits, the other browser is signed out.
+        token = self.join_link_token(self.team, self.manager)
+        queued = len(connection.run_on_commit)
+        self.assertEqual(joining.post("/team/accept_invite", {"token": token}).json()["code"], 1)
+        self.assertEqual(self.signed_in_as(other), joiner.pk)
+        callbacks = connection.run_on_commit[queued:]
+        del connection.run_on_commit[queued:]
+        for _, callback in callbacks:
+            callback()
+        self.assertEqual((self.signed_in_as(joining), self.signed_in_as(other)), (joiner.pk, None))
+
+
 @require_settings()
 class Test_RequireSSOCost(RequireMixin, TestCase):
     """What it costs, counted in SQL and in Redis commands (leaving out what every request writes about itself, as
@@ -1095,6 +1308,63 @@ class Test_RequireSSOCost(RequireMixin, TestCase):
         self.require(on=False)
         sql_off, _ = self.record(lambda: browser.get("/reader/feeds"))
         self.assertEqual(len(sql_on), len(sql_off))
+
+    def test_a_join_costs_nothing_new_unless_its_team_requires_single_sign_on(self):
+        """An invite's join, committed, with what a join to a team that requires it does stood in for and for real.
+        Each join is the team's third of the subtest, so nothing a team's first join does once is counted."""
+        Team.objects.filter(pk__in=(self.team.pk, self.plain_team.pk)).update(seat_limit=50)
+
+        def join(team, manager, username):
+            joiner = self.person(username)
+            joining, other = self.client_for(None), self.client_for(None)
+            for browser in (joining, other):
+                self.assertEqual(self.web_login(browser, joiner).status_code, 302)
+            token = self.join_link_token(team, manager)
+            return joiner, lambda: self.committed(
+                lambda: joining.post("/team/accept_invite", {"token": token})
+            )
+
+        for index, (way, team, manager, on) in enumerate(
+            (
+                ("a Premium Team", self.plain_team, self.plain_owner, False),
+                ("an Enterprise team that doesn't require it", self.team, self.manager, False),
+                ("an Enterprise team that requires it", self.team, self.manager, True),
+            )
+        ):
+            with self.subTest(way=way):
+                self.require(on=on)
+                join(team, manager, "joincost%sfirst" % index)[1]()
+                _, before = join(team, manager, "joincost%sbefore" % index)
+                with patch.object(sso_require, "end_other_sessions_at_join"):
+                    sql_before, commands_before = self.record(before)
+                joiner, after = join(team, manager, "joincost%safter" % index)
+                sql, commands = self.record(after)
+                added = Counter(command[0] for command in commands)
+                added.subtract(Counter(command[0] for command in commands_before))
+                added = {name: count for name, count in added.items() if count}
+                seat_queries = [
+                    query for query in sql if "require_sso_date" in query and "FOR UPDATE" not in query
+                ]
+                if not on:
+                    self.assertEqual(len(sql), len(sql_before))
+                    self.assertEqual(added, {})
+                    continue
+                # A join to a team that requires it: the active seat asked again, one indexed query, then the
+                # joiner's session list read, and in one pipeline the other browser's session ended and the
+                # joining one's asked after.
+                self.assertEqual(len(sql) - len(sql_before), 1)
+                self.assertEqual(
+                    len(
+                        [
+                            query
+                            for query in seat_queries
+                            if '"team_teammember"."user_id" = %s' % joiner.pk in query
+                        ]
+                    ),
+                    1,
+                    seat_queries,
+                )
+                self.assertEqual(added, {"HGETALL": 1, "DEL": 1, "HDEL": 1, "EXISTS": 1})
 
 
 def _dotted(node):

@@ -25,7 +25,12 @@ Ways this can fail, listed before the code:
   browser, or loses its challenge on the way; an app's join step works in another browser;
 - the browser keeps an app's mark once that app's sign in has handed off, so a later web sign in's refusal offers a way
   back to the app; a web sign in's own steps offer it while an app's sign in is under way in the same browser; an app's
-  sign in under way stops offering it on its own refusals;
+  sign in under way stops offering it on its own refusals; a browser's start that is rate limited offers the way back
+  to an app whose sign in ended without a handoff, or an app's own start stops offering it;
+- an app's join step or notice, still open, loses its way back to the app when its Join is refused before its record is
+  read (rate limited, or the record gone); a way out of an app's page ("Not now", "Continue", "Cancel", "Return to the
+  app") goes to the app's scheme without passing through this site, or leaves the mark behind; Join's landing leaves
+  it; the way out reaches a scheme from anything the request says, or does anything in a browser with no mark;
 - complete signs in an account its team removed, one turned off, or one whose team lost single sign-on since landing;
 - a sign in started at the provider switches the browser's account without asking; the question's button works in
   another session or twice; staying changes anything; the same account is asked at all;
@@ -42,6 +47,7 @@ import time
 from unittest.mock import patch
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.db import connection
@@ -157,6 +163,15 @@ class SSOLoginMixin(SSOPeopleMixin):
         return query["handoff"][0]
 
     def link_href(self, page, css_class):
+        """Where a page's link leads: its href, or, for a way out of an app's page (apps/team/sso_signin.py
+        app_return), the app's landing it leads to, followed in the page's own browser."""
+        href = self.raw_href(page, css_class)
+        if href.startswith("/sso/return?"):
+            return page.client.get(href)["Location"]
+        return href
+
+    def raw_href(self, page, css_class):
+        """The href of a page's link, as the page has it."""
         content = page.content.decode("utf-8")
         found = re.search(r'class="[^"]*%s[^"]*" href="([^"]*)"' % css_class, content)
         self.assertIsNotNone(found, css_class)
@@ -733,6 +748,195 @@ class Test_TeamSSOAppMarkEndsWithItsSignIn(SSOLoginMixin, TestCase):
             refused = browser.post(path, {field: self.form_value(page, field)})
             self.assertEqual(self.page_reason(refused), "account_changed", path)
             self.assertFalse(self.offers_the_app(refused), path)
+
+    def refused_without_a_record(self, browser):
+        """A step refused before it reads a record of its own (Join on a join step whose record is gone), in browser."""
+        page = browser.post("/sso/join", {"join": secrets.token_urlsafe(32)})
+        self.assertEqual(self.page_reason(page), "link_expired")
+        return page
+
+    def way_out(self, browser, page, css_class):
+        """The way out of page to the app, which must lead through this site, followed in browser: where it lands."""
+        href = self.raw_href(page, css_class)
+        self.assertTrue(href.startswith("/sso/return?"), href)
+        landed = browser.get(href)
+        self.assertEqual(landed.status_code, 302, landed.content[:400])
+        return landed["Location"]
+
+    def test_a_browsers_rate_limited_start_offers_no_app_whose_sign_in_ended_without_a_handoff(self):
+        # An app's sign in that asks for a password, which the person leaves by closing the app's sheet: nothing the
+        # server sees, so nothing ended its mark in this browser.
+        self.holder()
+        browser, _, asked = self.app_sign_in()
+        self.assert_template(asked, "team/sso_prove.html")
+        _, answer = self.app_start()
+        self.assertEqual(answer["code"], 1, answer)
+        address = urlsplit(answer["url"])
+        self.rate_limit.return_value = True
+        app_start = browser.get(address.path + "?" + address.query)
+        browser_start = browser.get("/sso/start/%s" % self.connection.public_id, {"purpose": "signin"})
+        self.rate_limit.return_value = False
+        # An app's own start, rate limited, still offers the way back to the app.
+        self.assertEqual(self.page_reason(app_start), "rate_limited")
+        self.assertEqual(
+            self.landing(self.way_out(browser, app_start, "NB-sso-app-return")), {"reason": ["refused"]}
+        )
+        # A browser's own start offers none.
+        self.assertEqual(self.page_reason(browser_start), "rate_limited")
+        self.assertFalse(self.offers_the_app(browser_start))
+
+    def test_an_apps_join_step_refused_before_its_record_is_read_still_offers_the_way_back(self):
+        self.holder()
+        browser, _, page = self.app_sign_in()
+        asked = self.prove(browser, page, PASSWORD)
+        self.assert_template(asked, "team/sso_join.html")
+        self.rate_limit.return_value = True
+        limited = browser.post("/sso/join", {"join": self.form_value(asked, "join")})
+        self.rate_limit.return_value = False
+        # The join step's record gone, as ten minutes on or once used: one nobody kept reads the same.
+        expired = self.refused_without_a_record(browser)
+        self.assertEqual(self.page_reason(limited), "rate_limited")
+        for page, word in ((limited, "refused"), (expired, "expired")):
+            self.assertTrue(self.offers_the_app(page), word)
+            self.assertEqual(
+                self.landing(self.way_out(browser, page, "NB-sso-app-return")), {"reason": [word]}
+            )
+
+    def test_every_way_out_of_an_apps_page_passes_through_this_site_and_ends_the_mark(self):
+        holder = self.holder()
+
+        def join_step():
+            browser, verifier, page = self.app_sign_in()
+            return browser, verifier, self.prove(browser, page, PASSWORD)
+
+        def join_refused():
+            browser, verifier, page = self.app_sign_in()
+            self.assert_template(page, "team/sso_join.html")
+            full = self.team.members.filter(status=TeamMember.STATUS_ACTIVE).count()
+            Team.objects.filter(pk=self.team.pk).update(seat_limit=full)
+            refused = self.press_join(browser, page)
+            Team.objects.filter(pk=self.team.pk).update(seat_limit=Team.DEFAULT_SEAT_LIMIT)
+            self.assertEqual(self.page_reason(refused), "seat_limit")
+            return browser, verifier, refused
+
+        def notice():
+            bayport = self.person("harborbayport", email="harborbayport@%s" % OTHER_DOMAIN)
+            self.add_member(self.other_team, bayport)
+            TeamIdentity.objects.create(
+                team=self.team, issuer=ISSUER, subject="subject-bayport", user=bayport
+            )
+            return self.app_sign_in(sub="subject-bayport")
+
+        def refusal():
+            gone = self.member_identity("harborgone", subject="subject-gone")
+            TeamMember.objects.filter(team=self.team, user=gone).update(
+                status=TeamMember.STATUS_REMOVED, departure=TeamMember.DEPARTURE_REMOVED
+            )
+            return self.app_sign_in(sub="subject-gone")
+
+        def proof():
+            self.holder("harborcancel", email="harborcancel@%s" % DOMAIN)
+            return self.app_sign_in(sub="subject-cancel", email="harborcancel@%s" % DOMAIN)
+
+        def session_link():
+            browser = self.client_for(self.person("harborkim", email="kim@outside.example"))
+            browser.get("/sso")
+            return self.app_sign_in(browser=browser, sub="subject-kim", email="kim@outside.example")
+
+        for way, page_of, template, css_class, landing in (
+            (
+                '"Not now" on the join step',
+                join_step,
+                "team/sso_join.html",
+                "NB-static-card-altlink",
+                "handoff",
+            ),
+            (
+                '"Continue" once Join is refused',
+                join_refused,
+                "team/sso_signin.html",
+                "NB-sso-continue",
+                "handoff",
+            ),
+            ('"Continue" on the notice', notice, "team/sso_signin.html", "NB-sso-continue", "handoff"),
+            (
+                '"Return to the app" on a refusal',
+                refusal,
+                "team/sso_signin.html",
+                "NB-sso-app-return",
+                "refused",
+            ),
+            ('"Cancel" on the proof', proof, "team/sso_prove.html", "NB-sso-app-cancel", "cancelled"),
+            (
+                '"Not now" on the session link',
+                session_link,
+                "team/sso_link_session.html",
+                "NB-static-card-altlink",
+                "cancelled",
+            ),
+        ):
+            with self.subTest(way=way):
+                browser, verifier, page = page_of()
+                self.assert_template(page, template)
+                # While the page is open, the mark is there.
+                self.assertTrue(self.offers_the_app(self.refused_without_a_record(browser)))
+                landed = self.landing(self.way_out(browser, page, css_class))
+                if landing == "handoff":
+                    self.assertEqual(sorted(landed), ["handoff"])
+                    _, status, answer = self.complete(landed["handoff"][0], verifier)
+                    self.assertEqual(answer["code"], 1, answer)
+                else:
+                    self.assertEqual(landed, {"reason": [landing]})
+                self.assertFalse(self.offers_the_app(self.refused_without_a_record(browser)))
+        # Join, the join step's other way on, lands on the app and ends the mark too.
+        browser, verifier, page = self.app_sign_in()
+        self.assert_template(page, "team/sso_join.html")
+        self.assertTrue(self.offers_the_app(self.refused_without_a_record(browser)))
+        joined = self.press_join(browser, page)
+        _, status, answer = self.complete(self.handoff_of(joined["Location"]), verifier)
+        self.assertEqual(answer["code"], 1, answer)
+        self.assertEqual(self.seat(holder).status, TeamMember.STATUS_ACTIVE)
+        self.assertFalse(self.offers_the_app(self.refused_without_a_record(browser)))
+
+    def test_the_way_out_goes_only_to_a_scheme_kept_here_and_changes_nothing_without_a_mark(self):
+        gone = self.member_identity("harborgone", subject="subject-gone")
+        TeamMember.objects.filter(team=self.team, user=gone).update(
+            status=TeamMember.STATUS_REMOVED, departure=TeamMember.DEPARTURE_REMOVED
+        )
+        browser, _, refused = self.app_sign_in(sub="subject-gone")
+        href = self.raw_href(refused, "NB-sso-app-return")
+        self.assertTrue(href.startswith("/sso/return?"), href)
+        asked_for = {"platform": "android", "scheme": "https", "reason": "cancelled", "handoff": "made-up"}
+        landed = browser.get(href + "&" + urlencode(asked_for))
+        self.assertEqual(self.landing(landed["Location"]), {"reason": ["refused"]})
+        # A key nobody kept, in a browser an android app's sign in marked: that app's scheme, the sign in expired.
+        self.holder()
+        android, _, asked = self.app_sign_in(platform="android")
+        self.assert_template(asked, "team/sso_prove.html")
+        made_up = "/sso/return?" + urlencode({"landing": secrets.token_urlsafe(32), "platform": "ios"})
+        landed = android.get(made_up)
+        self.assertEqual(self.landing(landed["Location"], "newsblur-auth-android"), {"reason": ["expired"]})
+        self.assertFalse(self.offers_the_app(self.refused_without_a_record(android)))
+        # A browser with no mark: no landing, and no session written.
+        stranger = self.client_for(None)
+        page = stranger.get(made_up)
+        self.assertEqual((page.status_code, self.page_reason(page)), (400, "link_expired"))
+        self.assertFalse(page.has_header("Location"))
+        self.assertFalse(self.offers_the_app(page))
+        self.assertNotIn(settings.SESSION_COOKIE_NAME, page.cookies)
+        # Two apps' sign ins in one browser: the way out of the first, an android app's, keeps the mark of the second,
+        # an iOS app's started since.
+        both = self.client_for(None)
+        _, _, first = self.app_sign_in(browser=both, platform="android")
+        _, _, second = self.app_sign_in(browser=both)
+        for page in (first, second):
+            self.assert_template(page, "team/sso_prove.html")
+        landed = self.way_out(both, first, "NB-sso-app-cancel")
+        self.assertEqual(self.landing(landed, "newsblur-auth-android"), {"reason": ["cancelled"]})
+        refused = self.refused_without_a_record(both)
+        self.assertEqual(
+            self.landing(self.way_out(both, refused, "NB-sso-app-return")), {"reason": ["expired"]}
+        )
 
 
 @people_settings()

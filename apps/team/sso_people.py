@@ -306,6 +306,9 @@ def join(connection, user, issuer, subject, email):
         refusal = _join_refusal(team, current, user, issuer, subject, email)
         if refusal:
             return refusal
+        # sso_people.py: no session is named to keep. A browser's Join is pressed in the session this sign in made with
+        # single sign-on, which stays as every such session does; an app's, in a browser not signed in to the
+        # account, and the app's own session is made by single sign-on when it finishes (apps/api/sso.py complete).
         reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
         if reason == SEAT_LIMIT:
             _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
@@ -399,6 +402,8 @@ def _by_identity(team, current, identity, issuer, subject, email):
     if notice is None and not identity.made_account:
         return Outcome(user=user, offer_join=True, email=email)
     if notice is None:
+        # sso_people.py: given before this sign in signs anything in, so there is no session to keep yet; the one it
+        # makes next is single sign-on's (apps/team/sso_signin.py _act_on, or apps/api/sso.py complete for an app).
         reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
         if reason == SEAT_LIMIT:
             _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
@@ -453,6 +458,7 @@ def _new_account(connection, issuer, subject, email, request):
                 made_account=True,
                 last_sign_in_date=datetime.datetime.now(),
             )
+            # sso_people.py: an account made just now has no session to keep.
             reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
             if reason:
                 # sso_people.py: an account with no seat on the team would have no use, so none is kept.

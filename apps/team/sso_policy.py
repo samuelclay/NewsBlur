@@ -129,6 +129,16 @@ def requiring_team(user, any_plan=False):
     return team
 
 
+def requiring_team_now(user):
+    """requiring_team asked again for an account whose seat just changed (apps/team/sso_require.py, once a join has
+    committed): whatever was kept on this account object, and whatever its loaded profile says of the Premium Pro the
+    seat grants, the active seat is read again. One query (none for staff), and the new answer is kept on the object.
+    """
+    if user is not None and hasattr(user, _REQUIRING_TEAM):
+        delattr(user, _REQUIRING_TEAM)
+    return requiring_team(user, any_plan=True)
+
+
 def sign_in_refusal(user, method, team_id=None):
     """None when a door may sign user in by method (apps/profile/session_index.py names them), else a SignInRefusal.
     A covered teammate (requiring_team) is signed in only by single sign-on through the team that covers them

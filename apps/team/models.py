@@ -348,24 +348,35 @@ class Team(models.Model):
         owner, every invite sent and every new join link happens under this lock."""
         return Team.objects.select_for_update().get(pk=self.pk)
 
-    def add_seat(self, user, role, via, invite=None):
+    def add_seat(self, user, role, via, invite=None, session_key=None):
         """Give user a seat on the team in role, reusing their earlier seat row if they had one: the one join, by
         an invite (TeamInvite.accept) or at a first sign in through the team's provider (apps/team/sso_people.py).
         via is how they came, as Activity names it: "email", "link" or "sso". Returns a failure reason or None:
         "already_member", "removed_by_team" for someone a manager removed (who comes back only by a newer email
         invite, TeamInvite.returns_removed_member), "already_on_team", or "seat_limit" once the seats held reach the
-        team's maximum size. The team row lock makes the maximum hold when several people join at once."""
+        team's maximum size. The team row lock makes the maximum hold when several people join at once.
+
+        On a team that requires single sign-on, once the join commits, every listed session of a joiner it covers that
+        single sign-on didn't make ends, except session_key, the session the join is made in, which stays signed in
+        (apps/team/sso_require.py end_other_sessions_at_join). None keeps none."""
         # models.py: apps/team/grants.py, apps/team/tasks.py and apps/team/folders.py import apps.profile, which
-        # imports this module.
+        # imports this module; apps/team/sso_require.py imports this module.
         from apps.team.folders import stored_root_title
         from apps.team.grants import grant_team_pro, own_subscription
         from apps.team.read_rows import settle_read_rows_on_commit
         from apps.team.search_indexing import index_search_on_commit
+        from apps.team.sso_require import end_other_sessions_at_join
         from apps.team.tasks import SettleOwnPlanOnJoin
 
         try:
             with transaction.atomic():
-                team = self.lock()
+                # models.py: the team row locked as Team.lock locks it, with its single sign-on connection read in the
+                # same query and left unlocked, so a join learns whether the team requires single sign-on for nothing.
+                team = (
+                    Team.objects.select_for_update(of=("self",))
+                    .select_related("sso_connection")
+                    .get(pk=self.pk)
+                )
                 member = TeamMember.objects.filter(team=team, user=user).first()
                 if member and member.status == TeamMember.STATUS_ACTIVE:
                     return "already_member"
@@ -417,6 +428,9 @@ class Team(models.Model):
                     transaction.on_commit(
                         lambda: SettleOwnPlanOnJoin.delay(grant_id=grant.pk, joined_at=now.timestamp())
                     )
+                # models.py: every join gives its seat here, so this is where a joiner a team's Require single sign-on
+                # covers is signed out everywhere else, once the seat commits.
+                end_other_sessions_at_join(team, user, session_key)
         except IntegrityError:
             # models.py: the same account joined another team at the same moment, and the one active team
             # constraint on TeamMember refused this join.
@@ -1087,11 +1101,13 @@ class TeamInvite(models.Model):
             return True
         return self.kind == self.KIND_EMAIL and self.created_date > member.removed_date
 
-    def accept(self, user):
+    def accept(self, user, session_key=None):
         """Join the team, reusing the user's earlier seat row if they had one. Returns a failure reason or
         None: "seat_limit" once the seats held reach the team's maximum size, whatever invite or join link is used.
         The team row lock makes the maximum and the single use of an email invite hold when several people accept at
         once: the invite is read again under it, and the seat is given by Team.add_seat in the same transaction.
+        session_key is the session the invite is accepted in, which stays signed in on a team that requires single
+        sign-on (Team.add_seat).
         """
         with transaction.atomic():
             team = self.team.lock()
@@ -1099,7 +1115,7 @@ class TeamInvite(models.Model):
             reason = invite.refusal_reason()
             if reason:
                 return reason
-            return team.add_seat(user, invite.role, invite.kind, invite=invite)
+            return team.add_seat(user, invite.role, invite.kind, invite=invite, session_key=session_key)
 
     def revoke(self, actor):
         self.revoked_date = datetime.datetime.now()

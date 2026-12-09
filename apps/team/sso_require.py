@@ -12,7 +12,8 @@ TEST_WITHIN with an email that would count for a teammate (the connection's test
 daily check of the provider's settings. It keeps when and who, and once that has committed it ends every covered
 teammate's listed session that single sign-on didn't make (apps/profile/session_index.py end_sessions), on every
 device: sessions made before that list existed aren't in it and stay. OAuth grants are not sessions and keep working.
-Turning it off ends nothing. Both are written to Activity.
+Turning it off ends nothing. Both are written to Activity. Someone who takes a seat while it is on has the same done
+once their join commits, except in the session they joined in (end_other_sessions_at_join).
 
 While it is on, the provider can't be removed (apps/team/sso_connection.py remove_provider), nor the team's last
 domain that counts (apps/team/sso_domains.py remove_domain). Saving the provider's settings again keeps it on: a new
@@ -31,7 +32,7 @@ from apps.profile.session_index import end_sessions
 from apps.team import sso_connection, sso_domains
 from apps.team.models import TeamActivity, TeamIdentity, TeamMember, TeamSSOConnection
 from apps.team.notify_feedlist import person
-from apps.team.sso_policy import SSO_METHOD, is_enterprise
+from apps.team.sso_policy import SSO_METHOD, is_enterprise, requiring_team_now
 from utils import log as logging
 
 REQUIRE_SSO_ON = "require_sso_on"
@@ -72,7 +73,8 @@ OFF_CONFIRM_MESSAGE = gettext_lazy(
     "Stop requiring single sign-on? Teammates can sign in with their passwords again."
 )
 # sso_require.py: what someone who just took a seat on a team that requires it reads (apps/team/views.py
-# accept_invite): the session they joined in stays, and their next sign in is through the team's provider.
+# accept_invite): the session they joined in stays, their others not made with single sign-on end
+# (end_other_sessions_at_join), and their next sign in is through the team's provider.
 JOINED_MESSAGE = gettext_lazy(
     '%(team)s requires single sign-on, so from now on you sign in with "Sign in with single sign-on" and your work '
     "email."
@@ -198,13 +200,43 @@ def require_listing(team, seat):
 
 def joined_message(team, user):
     """The sentence for user, who just took a seat on team, when the team requires single sign-on and so covers them
-    from now on (apps/team/sso_policy.py requiring_team), else None. Their session stays: they are in the middle of
-    joining. One query."""
+    from now on (apps/team/sso_policy.py requiring_team), else None. The session they joined in stays: they are in the
+    middle of joining (end_other_sessions_at_join ends their others). One query."""
     if user.is_staff or team.owner_id == user.pk or not is_enterprise(team):
         return None
     if not TeamSSOConnection.objects.filter(team_id=team.pk, require_sso_date__isnull=False).exists():
         return None
     return gettext(JOINED_MESSAGE) % {"team": team.name}
+
+
+def end_other_sessions_at_join(team, user, session_key):
+    """Called by apps/team/models.py Team.add_seat, the one place every join gives a seat, in the join's transaction,
+    with the team as it locked it, its connection loaded with it. On a team whose switch is on, once the join has
+    committed and the rule (apps/team/sso_policy.py requiring_team_now) says the joiner is covered now, every listed
+    session of theirs that single sign-on didn't make ends, on every device, except session_key: the session the join
+    is made in, so the person can finish what they are doing there (None when there is none, as when a sign in gives
+    the seat before it signs anything in). Nothing is ended for a join refused or rolled back, nor for a joiner the rule
+    leaves out (the team's owner, staff).
+
+    A join to a team whose switch is off reads and writes nothing more. One to a team whose switch is on asks the rule
+    once (one query, none for staff), and for a covered joiner end_sessions' round trips (three at most)."""
+    connection = getattr(team, "sso_connection", None)
+    if connection is None or connection.require_sso_date is None:
+        return
+    team_id = team.pk
+
+    def end():
+        if requiring_team_now(user) is None:
+            return
+        try:
+            end_sessions(user.pk, keep=session_key, except_methods=(SSO_METHOD,))
+        except redis.RedisError as error:
+            logging.info(
+                " ***> ~FRSessions of user %s not ended at a join to team %s: %s"
+                % (user.pk, team_id, error.__class__.__name__)
+            )
+
+    transaction.on_commit(end)
 
 
 def _tested_lately(connection):

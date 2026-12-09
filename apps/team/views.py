@@ -553,7 +553,9 @@ def accept_invite(request):
 
     # views.py: read before joining, since the join settles the person's own plan once it commits.
     own_plan = own_plan_on_join(user)
-    reason = team_invite.accept(user)
+    # views.py: the session this is accepted in, a browser's or an app's, stays signed in on a team that requires
+    # single sign-on, where the joiner's others end once the join commits (Team.add_seat).
+    reason = team_invite.accept(user, session_key=request.session.session_key)
     if reason:
         return _join_refused(team_invite, reason)
     response = _team_response(user, team_invite.team_id)

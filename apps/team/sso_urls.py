@@ -22,4 +22,5 @@ urlpatterns = [
     url(r"^link/owner/?$", sso_signin.link_owner, name="sso-link-owner"),
     url(r"^join/?$", sso_signin.join_team, name="sso-join"),
     url(r"^switch/?$", sso_signin.switch_account, name="sso-switch"),
+    url(r"^return/?$", sso_signin.app_return, name="sso-app-return"),
 ]
