@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-07T18:37:01-05:00</updated>
+  <updated>2026-12-08T21:42:35-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -23,11 +23,11 @@ A new sound of an old instrument.
   
   <entry>
     <title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title>
-    <link href="https://blog.newsblur.com/2026/12/07/x-feeds-are-back/" rel="alternate" type="text/html" title="X (Twitter) feeds are back on NewsBlur with usage-based billing" />
-    <published>2026-12-07T12:00:00-05:00</published>
-    <updated>2026-12-07T12:00:00-05:00</updated>
-    <id>https://blog.newsblur.com/2026/12/07/x-feeds-are-back</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/12/07/x-feeds-are-back/">
+    <link href="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/" rel="alternate" type="text/html" title="X (Twitter) feeds are back on NewsBlur with usage-based billing" />
+    <published>2026-12-08T12:00:00-05:00</published>
+    <updated>2026-12-08T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/08/x-feeds-are-back</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/">
       <![CDATA[<p>X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by <a href="/2026/04/02/natural-language-text-and-image-classifiers/">natural language classifiers</a>.</p>
 
 <p>Because you only pay for the posts you fetch, X feeds are open to every NewsBlur plan, including Free, with no cap on how many X accounts you can follow.</p>
