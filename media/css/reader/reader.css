@@ -8652,8 +8652,12 @@ body {
     border-top: 1px solid #dbdbda;
 }
 
+/* reader.css: stretch horizontally and keep intrinsic height even if #story_taskbar is flex. */
 #story_taskbar .NB-taskbar-flex {
     display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    align-self: flex-start;
 }
 
 #story_taskbar .NB-taskbar {

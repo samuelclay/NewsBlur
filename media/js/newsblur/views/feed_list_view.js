@@ -75,7 +75,12 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         var feeds = NEWSBLUR.assets.feeds;
 
         this.$el.empty();
-        this.$s.$story_taskbar.css({ 'display': 'flex' });
+        // feed_list_view.js: keep #story_taskbar display:block (matching jquery.layout.js) so
+        // .NB-taskbar-flex keeps full width when feeds reset after a cached boot, and leave it
+        // untouched when rendering modal feed_chooser/feed_selector lists.
+        if (!this.options.feed_chooser && !options.feed_selector) {
+            this.$s.$story_taskbar.css({ 'display': 'block' });
+        }
         this.folder_view = new NEWSBLUR.Views.Folder({
             collection: folders,
             root: true,
