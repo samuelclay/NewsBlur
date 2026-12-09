@@ -242,6 +242,12 @@ Decided on 2026-12-08:
 - [x] A team's OpenID Connect client secret is sealed with the channel key, `TEAM_CHANNEL_KEYS`
 - [x] SAML sign in accepts encrypted assertions: NewsBlur keeps a private key in the secrets and publishes its certificate in each team's metadata
 
+Decided on 2026-12-09:
+
+- [x] Require single sign-on is about signing in. The addresses made with an account's secret token (its newsletter address, its feed addresses, the share extension and the widget) keep working for a covered teammate, as connected apps do
+- [x] When someone else removes a teammate from a Premium Team Enterprise team with a provider saved, the person's sessions end on every device and their connected apps are disconnected. Their secret token stays, since it is also their newsletter address and feed addresses. Leaving on one's own ends nothing
+- [x] The session length limit is any whole number of days from 1 to 365 that the owner types, or none. It covers every session of everyone with a seat, the owner included, counted from sign in
+
 Still open. Each has a recommendation further down under "Open decisions":
 
 None.
