@@ -580,6 +580,50 @@ import SwiftUI
         }
     }
 
+    /// Rule: changing the server clears the network manager, which ends every network operation still running, however
+    /// many there are, and leaves a manager that sends the next request (NewsBlurAppDelegate.m clearNetworkManager).
+    func test_changingTheServerEndsEveryRunningNetworkOperation_andTheNextRequestGoesOut() async throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let savedServer = UserDefaults.standard.string(forKey: "custom_domain")
+        addTeardownBlock { @MainActor in
+            app.setNetworkProtocolClassesForTesting([])
+            app.setCustomDomainPreference(savedServer)
+            app.resetNetworkManagerForTesting()
+        }
+        app.setCustomDomainForTesting(nil)
+        app.setCustomDomainPreference(nil)
+        // OnboardingTests.swift holds the old server's requests unanswered, so their operations stay running, and answers
+        // the new server at once.
+        OnboardingURLProtocol.deferredHandler = { request, completion in
+            if request.url?.host == "reader.example.test" { completion(200, ["code": 1]) }
+        }
+        app.setNetworkProtocolClassesForTesting([OnboardingURLProtocol.self])
+        app.resetNetworkManagerForTesting()
+        let oldServer = try XCTUnwrap(app.url)
+        let running = try XCTUnwrap(app.value(forKey: "networkBackgroundTasks") as? NSDictionary)
+        let before = Set(running.allKeys.compactMap { $0 as? String })
+        for path in ["/reader/feeds", "/reader/refresh_feeds"] {
+            app.get("\(oldServer)\(path)", parameters: nil as Any?, success: { _, _ in
+                XCTFail("A request held for the old server must never be answered")
+            }, failure: { _, _ in })
+        }
+        let begun = Set(running.allKeys.compactMap { $0 as? String }).subtracting(before)
+        XCTAssertEqual(begun.count, 2, "Two requests to the old server are running when the server changes")
+
+        XCTAssertTrue(OnboardingAccountModel { _, _ in }.setCustomServer("reader.example.test"))
+
+        XCTAssertTrue(begun.isDisjoint(with: running.allKeys.compactMap { $0 as? String }),
+                      "Changing the server ends every network operation that was running")
+        let answered = expectation(description: "The first request to the new server is answered")
+        app.get("\(try XCTUnwrap(app.url))/reader/feeds", parameters: nil as Any?, success: { _, _ in
+            answered.fulfill()
+        }, failure: { _, error in
+            XCTFail("The cleared manager must send the next request: \(error)")
+            answered.fulfill()
+        })
+        await fulfillment(of: [answered], timeout: SimulatorTestTiming.realWorkTimeout)
+    }
+
     func test_customServerTakesEffectForTheNextLoginAndBlankRestoresNewsBlur() async throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
         let savedServer = UserDefaults.standard.string(forKey: "custom_domain")
