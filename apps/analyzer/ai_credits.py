@@ -833,6 +833,11 @@ def x_month_summary(billed_profiles=None):
     ordered_profiles = list(profiles_by_id.values())
     if not ordered_profiles:
         return summary
+    # ai_credits.py: the teams of all these Premium Pro accounts in one query (apps/team/x_feeds.py x_payers), kept on
+    # each profile, so monthly_credits and _pause_reason below look none of them up again.
+    from apps.team.x_feeds import x_payers
+
+    x_payers(ordered_profiles)
 
     pipe = r.pipeline()
     profile_months = []

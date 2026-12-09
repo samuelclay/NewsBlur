@@ -33,11 +33,12 @@ from apps.rss_feeds.test_x_api import (
     _sample_user_body,
 )
 from apps.social.models import MActivity
-from apps.team import x_feeds
+from apps.team import credits as team_credits
+from apps.team import months, x_feeds
 from apps.team.grants import deactivate_team
-from apps.team.models import Team, TeamFolder, TeamMember
+from apps.team.models import Team, TeamFolder, TeamMember, TeamMonthlyReader
 from apps.team.sites import add_team_site
-from apps.team.tests import TeamProMixin
+from apps.team.tests import TeamProMixin, utc_time
 from utils import json_functions as json
 from utils.twitter_fetcher import (
     TwitterFetcher,
@@ -538,6 +539,100 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
         ) as queries:
             run()
         return len(queries.captured_queries), len(commands)
+
+    def x_spender(self, username, plan):
+        """apps/team/test_x_feeds.py: an account on no team with usage billing on, charged for one fetch of an X site
+        it follows, 9,000 credits."""
+        reader = self.outsider(username, plan)
+        self.billing(reader)
+        feed = self.x_site(username)
+        self.follow(reader, feed)
+        self.fetched(feed)
+        return reader
+
+    def scrape(self):
+        """apps/team/test_x_feeds.py: the queries one scrape of the X metrics makes
+        (apps/monitor/views/newsblur_x_api.py), with no team's readers in the cache (apps/team/credits.py), as once
+        they run out, and what it reports readers spent on X this month."""
+        team_credits.cache.clear()
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/monitor/x-api")
+        figures = {}
+        for line in response.content.decode().splitlines():
+            for metric in ("users_spending_x_month", "billed_x_cents", "billed_x_overage_cents"):
+                prefix = 'x_api{metric="%s"} ' % metric
+                if line.strip().startswith(prefix):
+                    figures[metric] = line.strip()[len(prefix) :]
+        return len(queries.captured_queries), figures
+
+    def test_the_x_metrics_scrape_asks_for_the_teams_of_however_many_premium_pro_accounts_at_once(self):
+        costs = {}
+        for username in ("archive1", "archive2"):
+            self.x_spender(username, "archive")
+        costs["no pro"] = self.scrape()
+
+        # apps/team/test_x_feeds.py: twelve people active on the team this month, its owner and eleven with a reader
+        # row, so it holds 120,000 credits (apps/team/credits.py active_people), more than Premium Pro's 100,000.
+        for number in range(11):
+            TeamMonthlyReader.objects.create(
+                team=self.team,
+                user_id=LAST_USER_ID - number,
+                username="reader%s" % number,
+                span_start=months.as_datetime(utc_time(2026, 12, 1)),
+                first_read_date=months.as_datetime(utc_time(2026, 12, 2, 12)),
+            )
+        self.billing(self.owner)
+        mate = self.teammate("mate")
+        self.billing(mate)
+        owners_feed = self.x_site("ownerwire")
+        mates_feed = self.x_site("matewire")
+        self.follow(self.owner, owners_feed)
+        self.follow(mate, mates_feed)
+        self.fetched(owners_feed, posts=100)
+        self.fetched(mates_feed, posts=100)
+        for number in range(2):
+            self.x_spender("pro%s" % number, "pro")
+        costs["two pro on no team"] = self.scrape()
+        for number in range(2, 6):
+            self.x_spender("pro%s" % number, "pro")
+        costs["six pro on no team"] = self.scrape()
+
+        # apps/team/test_x_feeds.py: (queries, figures). Past its own two queries, for the accounts with usage billing
+        # and their X sites, the scrape asks for the seats of all its Premium Pro accounts in one query
+        # (apps/team/x_feeds.py x_payers), the owner and the teammate with usage billing of their own among them, and
+        # for the team's people once, for its owner. Both of the team's fetches, 76,500 credits each, are counted once,
+        # under the owner, 33,000 credits past the team's 120,000. Each account on no team spent 9,000 credits, inside
+        # its plan's.
+        self.maxDiff = None
+        self.assertEqual(
+            costs,
+            {
+                "no pro": (
+                    2,
+                    {
+                        "users_spending_x_month": "2",
+                        "billed_x_cents": "18.00",
+                        "billed_x_overage_cents": "0.00",
+                    },
+                ),
+                "two pro on no team": (
+                    2 + 2,
+                    {
+                        "users_spending_x_month": "5",
+                        "billed_x_cents": "189.00",
+                        "billed_x_overage_cents": "33.00",
+                    },
+                ),
+                "six pro on no team": (
+                    2 + 2,
+                    {
+                        "users_spending_x_month": "9",
+                        "billed_x_cents": "225.00",
+                        "billed_x_overage_cents": "33.00",
+                    },
+                ),
+            },
+        )
 
     def test_a_fetch_of_an_x_feed_no_teammate_follows_costs_what_it_did(self):
         archive_feed = self.x_site("archivewire")
