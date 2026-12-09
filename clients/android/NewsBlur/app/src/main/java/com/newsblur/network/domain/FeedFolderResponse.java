@@ -47,6 +47,9 @@ public class FeedFolderResponse {
     // This month's AI credits (AiClassifierResponses.kt), null from a server without them.
     public AiCredits aiCredits;
     public boolean isStaff;
+    // FeedFolderResponse.java: whether the server wants the organize growth prompt shown (apps/reader/views.py
+    // organize_prompt_due), which OrganizePrompt.kt shows once over the feed list.
+    public boolean organizePromptDue;
 	public int starredCount;
     public Boolean storyClustering;
     public String clusterMode;
@@ -67,6 +70,9 @@ public class FeedFolderResponse {
                 asJsonObject.get("folder_paths_supported").getAsBoolean());
         if (asJsonObject.has("is_staff")) {
             this.isStaff = asJsonObject.get("is_staff").getAsBoolean();
+        }
+        if (asJsonObject.has("organize_prompt_due") && !asJsonObject.get("organize_prompt_due").isJsonNull()) {
+            this.organizePromptDue = asJsonObject.get("organize_prompt_due").getAsBoolean();
         }
         if (asJsonObject.has("share_ext_token")) {
             this.shareExtToken = asJsonObject.get("share_ext_token").getAsString();

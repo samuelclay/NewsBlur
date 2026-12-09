@@ -4,7 +4,7 @@
 
 {% block body %}{% current_domain as domain %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
 
-{% if reason == "limit" %}{% blocktrans with date=resets_on|language_date:"F j" %}Your natural language classifiers reached the ${{ monthly_limit }} monthly limit you set for usage billing, so they've stopped scoring new stories. They start again on {{ date }}.{% endblocktrans %}
+{% if reason == "limit" %}{% blocktrans with date=resets_on|language_date:"F j" %}Your usage credits reached the ${{ monthly_limit }} monthly limit you set for usage billing, so your natural language classifiers and X feeds are paused until {{ date }}.{% endblocktrans %}
 
 {% trans "You can raise or remove the limit in your account:" %} https://{{ domain }}{{ user.profile.autologin_url }}?next=ai_credits{% else %}{% blocktrans with date=resets_on|language_date:"F j" included_text=included_display count counter=included %}Your natural language classifiers used this month's {{ included_text }} credit, so they've stopped scoring new stories. They start again on {{ date }}, when your credits reset.{% plural %}Your natural language classifiers used all {{ included_text }} of this month's credits, so they've stopped scoring new stories. They start again on {{ date }}, when your credits reset.{% endblocktrans %}
 

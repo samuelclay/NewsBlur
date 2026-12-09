@@ -293,6 +293,319 @@ class Test_RedListenMonitor(TestCase):
         )
 
 
+class Test_XApiMonitor(TestCase):
+    """The /monitor/x-api Prometheus endpoint in apps/monitor/views/newsblur_x_api.py."""
+
+    def test_exports_budget_spend_by_kind_projection_and_cached_credits(self):
+        import datetime
+
+        from apps.rss_feeds.fake_redis import FakeRedis
+        from utils.x_api import XApiBudget
+
+        ten_days_left = datetime.datetime(2026, 11, 21)
+        fake_redis = FakeRedis()
+        with self.settings(X_API_MONTHLY_BUDGET_CENTS=5000, X_API_BACKGROUND_SHARE=0.90), patch(
+            "utils.x_api.utcnow", return_value=ten_days_left
+        ):
+            budget = XApiBudget(r=fake_redis)
+            fake_redis.hset(
+                budget.usage_key(), mapping={"mills": 1200, "posts": 200, "users": 20, "requests": 40}
+            )
+            fake_redis.hset(
+                budget.spend_key(),
+                mapping={
+                    "scheduled_mills": 50,
+                    "scheduled_posts": 10,
+                    "one_off_mills": 100,
+                    "one_off_posts": 20,
+                },
+            )
+            budget.save_cached_credits({"total_balance": 48.25})
+
+            with patch("apps.monitor.views.newsblur_x_api.redis.Redis", return_value=fake_redis):
+                response = self.client.get("/monitor/x-api")
+
+        body = response.content.decode()
+        lines = [line.strip() for line in body.splitlines()]
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('x_api{metric="cents_used"} 120.0', lines)
+        self.assertIn('x_api{metric="cents_limit"} 5000.0', lines)
+        self.assertIn('x_api{metric="cents_background_cap"} 4500.0', lines)
+        self.assertIn('x_api{metric="today_cents",kind="one_off"} 10.0', lines)
+        self.assertIn('x_api{metric="projected_month_cents"} 270.0', lines)
+        self.assertIn('x_api{metric="credit_balance_usd"} 48.2500', lines)
+
+        # Every x_api{metric=...} and event=... queried in newsblur_dashboard.json must be emitted.
+        import json as _json
+        import os
+        import re
+
+        dashboard_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+            "docker",
+            "grafana",
+            "dashboards",
+            "newsblur_dashboard.json",
+        )
+        with open(dashboard_path, "r", encoding="utf-8") as fh:
+            dashboard = _json.load(fh)
+        exprs = [
+            target["expr"]
+            for panel in dashboard.get("panels", [])
+            for target in panel.get("targets", [])
+            if "x_api{" in (target.get("expr") or "")
+        ]
+        self.assertGreater(len(exprs), 0)
+        selector_re = re.compile(r"x_api\{([^}]+)\}")
+        label_re = re.compile(r'([a-z_]+)="([^"]+)"')
+        for expr in exprs:
+            for selector in selector_re.findall(expr):
+                labels = dict(label_re.findall(selector))
+                expected_fragments = ['%s="%s"' % (k, v) for k, v in labels.items()]
+                self.assertTrue(
+                    any(
+                        line.startswith("x_api{") and all(frag in line for frag in expected_fragments)
+                        for line in lines
+                    ),
+                    "Grafana selector x_api{%s} missing from /monitor/x-api output" % selector,
+                )
+
+    def test_exports_event_counters_with_rolling_24h_blend(self):
+        import datetime
+        from unittest.mock import MagicMock
+
+        import requests as req_lib
+
+        from apps.rss_feeds.fake_redis import FakeRedis
+        from apps.rss_feeds.models import Feed
+        from utils.twitter_fetcher import (
+            FEED_DAY_POSTS_KEY,
+            FEED_LOCK_KEY,
+            FEED_MAX_POSTS_PER_DAY,
+            TwitterFetcher,
+        )
+        from utils.x_api import XApiBudget, XApiClient
+
+        def _resp(status, body):
+            r = MagicMock()
+            r.status_code = status
+            r.headers = {}
+            r.json.return_value = body
+            return r
+
+        midday = datetime.datetime(2026, 12, 8, 12, 0, 0)
+        yesterday = midday - datetime.timedelta(days=1)
+        fake_redis = FakeRedis()
+        with self.settings(
+            DEBUG=False,
+            X_API_BEARER_TOKEN="tok",
+            X_API_MONTHLY_BUDGET_CENTS=5000,
+            X_API_BACKGROUND_SHARE=0.90,
+            X_API_REQUESTS_PER_MINUTE=60,
+        ), patch("utils.x_api.utcnow", return_value=midday), patch(
+            "utils.twitter_fetcher.utcnow", return_value=midday
+        ):
+            budget = XApiBudget(r=fake_redis, now=midday)
+            # Yesterday had 4 upstream 429s -> at noon UTC, half (2) blends into rolling 24h.
+            budget.record_event("upstream_429", count=4, day=yesterday)
+
+            client = XApiClient(budget=budget, bearer_token="tok")
+            with patch(
+                "utils.x_api.requests.get",
+                side_effect=[
+                    _resp(429, {"title": "Too Many Requests"}),
+                    _resp(502, {"title": "Bad Gateway"}),
+                    _resp(404, {"title": "Not Found"}),
+                    _resp(200, {"errors": [{"title": "Not Found Error"}]}),
+                    req_lib.ConnectTimeout("timeout"),
+                ],
+            ):
+                client.get_user_by_username("u1")
+                client.get_user_by_username("u2")
+                client.get_user_by_username("u3")
+                client.get_user_by_username("u4")
+                client.get_user_by_username("u5")
+
+            # Local RPM cap and HTTP 402 cooldown.
+            with self.settings(X_API_REQUESTS_PER_MINUTE=1), patch.object(
+                budget, "reserve_minute_slot", return_value=False
+            ):
+                client.get_user_by_username("u_rpm")
+            with patch("utils.x_api.requests.get", return_value=_resp(402, {"detail": "CreditsDepleted"})):
+                client.get_user_by_username("u_402")
+            # Second call during 402 cooldown also records credits_exhausted_402 without HTTP.
+            client.get_user_by_username("u_402_cool")
+            fake_redis.delete("xapi:credits_exhausted")
+
+            # Budget cap denial.
+            with patch.object(budget, "reserve", return_value=None):
+                client.get_user_by_username("u_budget")
+
+            # Fetcher-level events: lock skipped, daily cap, cache miss/hit, ok_posts, 304 empty.
+            feed = Feed.objects.create(
+                feed_address="https://x.com/ev_acct", feed_title="@ev_acct on X", active_subscribers=1
+            )
+            fake_redis.set(FEED_LOCK_KEY % feed.pk, "other", ex=60)
+            TwitterFetcher(feed, client=client, r=fake_redis).fetch()
+            fake_redis.delete(FEED_LOCK_KEY % feed.pk)
+
+            with patch(
+                "utils.x_api.requests.get",
+                side_effect=[
+                    _resp(200, {"data": {"id": "77", "username": "ev_acct", "name": "Ev"}}),
+                    _resp(
+                        200, {"data": [{"id": "500", "text": "hello", "created_at": "2026-12-08T10:00:00Z"}]}
+                    ),
+                    _resp(200, {"meta": {"result_count": 0}}),
+                ],
+            ):
+                f1 = TwitterFetcher(feed, client=client, r=fake_redis)
+                self.assertIsNotNone(f1.fetch())
+                f1.commit_state()
+                f2 = TwitterFetcher(feed, client=client, r=fake_redis)
+                self.assertIsNone(f2.fetch())
+                self.assertTrue(f2.not_modified)
+
+            fake_redis.hset(
+                FEED_DAY_POSTS_KEY % (feed.pk, midday.strftime("%Y%m%d")),
+                mapping={"posts": FEED_MAX_POSTS_PER_DAY},
+            )
+            TwitterFetcher(feed, client=client, r=fake_redis).fetch()
+
+            with patch("apps.monitor.views.newsblur_x_api.redis.Redis", return_value=fake_redis):
+                response = self.client.get("/monitor/x-api")
+
+        lines = [line.strip() for line in response.content.decode().splitlines()]
+        self.assertIn('x_api{metric="today_events",event="upstream_429"} 1', lines)
+        self.assertIn('x_api{metric="last_day_events",event="upstream_429"} 3', lines)
+        self.assertIn('x_api{metric="today_events",event="local_rpm_429"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="daily_feed_cap_429"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="budget_cap"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="credits_exhausted_402"} 2', lines)
+        self.assertIn('x_api{metric="today_events",event="error_4xx"} 2', lines)
+        self.assertIn('x_api{metric="today_events",event="error_5xx"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="timeout_network"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="fetch_lock_skipped"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="profile_cache_miss"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="profile_cache_hit"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="fetch_ok_posts"} 1', lines)
+        self.assertIn('x_api{metric="today_events",event="fetch_not_modified_304"} 1', lines)
+
+    def test_exports_live_vs_legacy_feeds_plans_and_billed_revenue_including_churned_spender(self):
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import isolate_ai_credits
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.fake_redis import FakeRedis
+        from apps.rss_feeds.models import Feed
+        from utils.twitter_fetcher import FEED_STATE_KEY
+
+        isolate_ai_credits(self)
+        fake_redis = FakeRedis()
+
+        def _make_user(
+            username, premium=False, archive=False, pro=False, billing=True, stripe_id="cus_1", limit=None
+        ):
+            u = User.objects.create_user(username=username, password="pw")
+            p = u.profile
+            p.is_premium = premium
+            p.is_archive = archive
+            p.is_pro = pro
+            p.is_usage_billing = billing
+            p.stripe_id = stripe_id
+            p.usage_billing_limit = limit
+            p.save()
+            return u
+
+        # Pro sets is_archive and is_premium too; must be counted strictly under plan="pro".
+        u_pro = _make_user("xmon_pro", premium=True, archive=True, pro=True)
+        u_free = _make_user("xmon_free", limit=1)  # $1/mo cap -> 100k credits; free has 0 included
+        u_churned = _make_user("xmon_churned", premium=False)
+        u_no_stripe = _make_user("xmon_nostripe", stripe_id="")
+        u_unbilled = _make_user("xmon_unbilled", billing=False)
+        u_legacy_only = _make_user("xmon_legacy_only", premium=True)
+
+        live_shared = Feed.objects.create(
+            feed_address="https://x.com/shared_live", fetched_once=True, has_feed_exception=False
+        )
+        live_errored = Feed.objects.create(
+            feed_address="https://twitter.com/err_live", fetched_once=True, has_feed_exception=True
+        )
+        legacy_paused = Feed.objects.create(
+            feed_address="https://twitter.com/old_dormant", fetched_once=True, has_feed_exception=True
+        )
+        non_user_x = Feed.objects.create(feed_address="https://x.com/i/lists/12345", fetched_once=False)
+        rss_feed = Feed.objects.create(feed_address="https://example.com/feed.xml", fetched_once=True)
+
+        fake_redis.set(FEED_STATE_KEY % live_shared.pk, '{"enabled": true}')
+        fake_redis.set(FEED_STATE_KEY % live_errored.pk, '{"enabled": true}')
+
+        # u_pro follows live_shared + live_errored + non-user X + RSS (2 live subs).
+        UserSubscription.objects.create(user=u_pro, feed=live_shared, active=True)
+        UserSubscription.objects.create(user=u_pro, feed=live_errored, active=True)
+        UserSubscription.objects.create(user=u_pro, feed=non_user_x, active=True)
+        UserSubscription.objects.create(user=u_pro, feed=rss_feed, active=True)
+        # u_free follows live_shared (active) + muted live_errored (inactive -> excluded).
+        UserSubscription.objects.create(user=u_free, feed=live_shared, active=True)
+        UserSubscription.objects.create(user=u_free, feed=live_errored, active=False)
+        # u_no_stripe and u_unbilled excluded from billed counts.
+        UserSubscription.objects.create(user=u_no_stripe, feed=live_shared, active=True)
+        UserSubscription.objects.create(user=u_unbilled, feed=live_shared, active=True)
+        # u_legacy_only only has dormant pre-v2 Twitter feed -> legacy_paused_feeds=1, not live.
+        UserSubscription.objects.create(user=u_legacy_only, feed=legacy_paused, active=True)
+
+        # Spend X credits:
+        # - u_free: 140 posts * $0.0075 = $1.05 (105,000 credits) hits $1.00 limit (overage capped at $1.00).
+        # - u_pro: 10 posts * $0.0075 = $0.075 (7,500 credits), inside 100k included Pro allowance ($0 overage).
+        # - u_churned: 2 posts * $0.0075 = $0.015 (1,500 credits, 100% overage), then turns billing OFF.
+        with patch("apps.profile.tasks.EmailAICreditsPaused.delay"), patch(
+            "apps.profile.tasks.ChargeAICreditOverage.delay"
+        ):
+            ai_credits.spend_x(u_free.pk, live_shared.pk, posts=140, charge_id="chg_free")
+            ai_credits.spend_x(u_pro.pk, live_shared.pk, posts=10, charge_id="chg_pro")
+            ai_credits.spend_x(u_churned.pk, live_shared.pk, posts=2, lookups=1, charge_id="chg_churn")
+        u_churned.profile.is_usage_billing = False
+        u_churned.profile.save()
+
+        import redis as real_redis
+        from django.conf import settings as django_settings
+
+        orig_redis_cls = real_redis.Redis
+
+        def _route_redis(*args, **kwargs):
+            if kwargs.get("connection_pool") is django_settings.REDIS_FEED_UPDATE_POOL:
+                return fake_redis
+            return orig_redis_cls(*args, **kwargs)
+
+        with patch("apps.monitor.views.newsblur_x_api.redis.Redis", side_effect=_route_redis):
+            response = self.client.get("/monitor/x-api")
+
+        lines = [line.strip() for line in response.content.decode().splitlines()]
+        self.assertEqual(response.status_code, 200)
+        # 3 currently active usage-billing profiles with stripe_id: u_pro, u_free, u_legacy_only.
+        self.assertIn('x_api{metric="users_usage_billing_total"} 3', lines)
+        self.assertIn('x_api{metric="active_feeds"} 2', lines)
+        self.assertIn('x_api{metric="active_feeds_errored"} 1', lines)
+        self.assertIn('x_api{metric="legacy_paused_feeds"} 1', lines)
+        self.assertIn('x_api{metric="active_subscriptions"} 3', lines)
+        self.assertIn('x_api{metric="avg_subs_per_feed"} 1.50', lines)
+        self.assertIn('x_api{metric="users_with_x_feeds",plan="pro"} 1', lines)
+        self.assertIn('x_api{metric="users_with_x_feeds",plan="archive"} 0', lines)
+        self.assertIn('x_api{metric="users_with_x_feeds",plan="premium"} 0', lines)
+        self.assertIn('x_api{metric="users_with_x_feeds",plan="free"} 1', lines)
+        # All 3 spenders counted including u_churned.
+        self.assertIn('x_api{metric="users_spending_x_month"} 3', lines)
+        self.assertIn('x_api{metric="users_at_limit"} 1', lines)
+        # Gross: $1.05 + $0.075 + ($0.015 + $0.015) = $1.155 = 115.50 cents.
+        # Overage: $1.00 (capped at u_free's $1 limit) + $0 + $0.03 = $1.03 = 103.00 cents.
+        # Included/absorbed remainder: 12.50 cents.
+        self.assertIn('x_api{metric="billed_x_cents"} 115.50', lines)
+        self.assertIn('x_api{metric="billed_x_overage_cents"} 103.00', lines)
+        self.assertIn('x_api{metric="billed_x_included_cents"} 12.50', lines)
+        self.assertIn('x_api{metric="billed_x_credits"} 115500', lines)
+        self.assertIn('x_api{metric="billed_x_posts"} 152', lines)
+        self.assertIn('x_api{metric="billed_x_lookups"} 1', lines)
+
+
 # The moment the Reorganize with AI tests read the gauges at, years from any document another test
 # module writes to the shared test MongoDB, so only this class's runs fall inside its windows.
 REORGANIZE_NOW = datetime.datetime(2031, 3, 15, 12, 0)

@@ -306,7 +306,124 @@
 }
 
 .NB-ai-credits-settings .NB-preference-options {
-    max-width: 460px;
+    max-width: 480px;
+}
+
+.NB-ai-credits-breakdown {
+    margin: 12px 0 6px;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--ai-credits-track);
+    font-size: 12px;
+}
+
+.NB-ai-credits-breakdown-row,
+.NB-ai-credits-x-feed-row,
+.NB-ai-credits-rate-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 1.5;
+    padding: 3px 0;
+}
+
+.NB-ai-credits-breakdown-label,
+.NB-ai-credits-rate-label {
+    color: var(--ai-credits-ink);
+}
+
+.NB-ai-credits-breakdown-meta {
+    color: var(--ai-credits-muted);
+    font-size: 11px;
+}
+
+.NB-ai-credits-breakdown-value,
+.NB-ai-credits-rate-value {
+    color: var(--ai-credits-ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.NB-ai-credits-x-feeds {
+    list-style: none;
+    margin: 6px 0 2px;
+    padding: 6px 0 0 12px;
+    border-top: 1px dashed var(--ai-credits-track);
+    font-size: 11px;
+}
+
+.NB-ai-credits-x-feed-name {
+    color: var(--ai-credits-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-ai-credits-rates-list {
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.NB-ai-credits-rate-row + .NB-ai-credits-rate-row {
+    border-top: 1px solid var(--ai-credits-track);
+}
+
+.NB-ai-credits-cadence {
+    color: var(--ai-credits-muted);
+    font-size: 12px;
+}
+
+/* Inline X usage-billing hint & action inside Add Site popover (reader_add_feed.js) */
+.NB-add-x-hint {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #6B6D67;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-dark .NB-add-x-hint {
+    color: #9A9C9D;
+}
+
+.NB-add-x-hint a.NB-add-open-usage-credits {
+    margin-left: 6px;
+    font-weight: 600;
+    color: #2F6FB3;
+    text-decoration: none;
+}
+
+.NB-add-x-hint a.NB-add-open-usage-credits:hover {
+    text-decoration: underline;
+}
+
+.NB-dark .NB-add-x-hint a.NB-add-open-usage-credits {
+    color: #8CC4FF;
+}
+
+.NB-add-x-billing-action {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.NB-add-x-billing-action .NB-modal-submit-button {
+    float: none;
+    display: inline-block;
+    margin: 0;
+}
+
+.NB-add-x-billing-rates {
+    font-size: 11px;
+    color: #6B6D67;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-dark .NB-add-x-billing-rates {
+    color: #9A9C9D;
 }
 
 .NB-ai-credits-terms {

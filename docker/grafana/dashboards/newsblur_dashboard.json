@@ -14250,6 +14250,1333 @@
    "type": "timeseries"
   },
   {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 855
+   },
+   "id": 429,
+   "panels": [],
+   "title": "X Feeds & API Budget",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Live polling X user feeds (enabled in Redis or newly created) held by active usage-billing accounts, total billed subscriptions, errored live feeds, and dormant pre-v2 legacy Twitter feeds waiting for a refresh. From /monitor/x-api.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 856
+   },
+   "id": 430,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"active_feeds\"}",
+     "interval": "5m",
+     "legendFormat": "live X feeds",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"active_subscriptions\"}",
+     "interval": "5m",
+     "legendFormat": "billed subscriptions",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"active_feeds_errored\"}",
+     "interval": "5m",
+     "legendFormat": "errored live feeds",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"legacy_paused_feeds\"}",
+     "interval": "5m",
+     "legendFormat": "paused legacy feeds",
+     "refId": "D"
+    }
+   ],
+   "title": "Active X feeds & billed subscriptions",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Distinct usage-billing accounts (with a Stripe customer ID) following at least one live X feed by plan tier, total accounts with live X feeds, accounts billed X credits this month (including churned spenders), accounts paused at their personal spend limit, and all usage-billing accounts. From /monitor/x-api.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 856
+   },
+   "id": 431,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"users_with_x_feeds\"}",
+     "interval": "5m",
+     "legendFormat": "{{plan}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "sum(x_api{metric=\"users_with_x_feeds\"})",
+     "interval": "5m",
+     "legendFormat": "total with live X feeds",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"users_spending_x_month\"}",
+     "interval": "5m",
+     "legendFormat": "spent X credits this month",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"users_at_limit\"}",
+     "interval": "5m",
+     "legendFormat": "paused at spend limit",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"users_usage_billing_total\"}",
+     "interval": "5m",
+     "legendFormat": "all usage-billing accounts",
+     "refId": "E"
+    }
+   ],
+   "title": "Usage-billing readers for X by plan",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Rate-limit and cap hits since midnight UTC, split by cause: X API HTTP 429 (upstream), local 60 req/min limiter, per-feed 50 posts/day cap, 90%/100% monthly budget cap, and HTTP 402 prepaid credit exhaustion/cooldown. See utils/x_api.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 865
+   },
+   "id": 432,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_events\",event=\"upstream_429\"}",
+     "interval": "5m",
+     "legendFormat": "upstream X 429",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_events\",event=\"local_rpm_429\"}",
+     "interval": "5m",
+     "legendFormat": "local 60/min cap",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_events\",event=\"daily_feed_cap_429\"}",
+     "interval": "5m",
+     "legendFormat": "per-feed 50/day cap",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_events\",event=\"budget_cap\"}",
+     "interval": "5m",
+     "legendFormat": "monthly/bg budget cap",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_events\",event=\"credits_exhausted_402\"}",
+     "interval": "5m",
+     "legendFormat": "prepaid 402 exhausted",
+     "refId": "E"
+    }
+   ],
+   "title": "429s & throttles today by cause",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Rolling 24-hour throttle hits alongside HTTP 4xx (excluding 402/429, plus 200 error payloads), HTTP 5xx, and timeouts/network/unreadable-body failures. See utils/x_api.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 865
+   },
+   "id": 433,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"upstream_429\"}",
+     "interval": "5m",
+     "legendFormat": "upstream X 429",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"local_rpm_429\"}",
+     "interval": "5m",
+     "legendFormat": "local 60/min cap",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"daily_feed_cap_429\"}",
+     "interval": "5m",
+     "legendFormat": "per-feed 50/day cap",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"budget_cap\"}",
+     "interval": "5m",
+     "legendFormat": "monthly/bg budget cap",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"credits_exhausted_402\"}",
+     "interval": "5m",
+     "legendFormat": "prepaid 402 exhausted",
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"error_4xx\"}",
+     "interval": "5m",
+     "legendFormat": "HTTP 4xx",
+     "refId": "F"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"error_5xx\"}",
+     "interval": "5m",
+     "legendFormat": "HTTP 5xx",
+     "refId": "G"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"timeout_network\"}",
+     "interval": "5m",
+     "legendFormat": "timeout / network",
+     "refId": "H"
+    }
+   ],
+   "title": "429s & API errors (last 24h)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Share of X_API_MONTHLY_BUDGET_CENTS used this UTC month and projected at month end based on rolling 24h spend. Scheduled polling stops at 90%; the remaining 10% is reserved for reader one-offs. See utils/x_api.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 90
+       },
+       {
+        "color": "red",
+        "value": 100
+       }
+      ]
+     },
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 874
+   },
+   "id": 434,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * x_api{metric=\"cents_used\"} / ignoring(metric) (x_api{metric=\"cents_limit\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "spend used %",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * x_api{metric=\"posts_used\"} / ignoring(metric) (x_api{metric=\"posts_limit\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "posts used %",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * x_api{metric=\"projected_month_cents\"} / ignoring(metric) (x_api{metric=\"cents_limit\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "projected month end %",
+     "refId": "C"
+    }
+   ],
+   "title": "Month budget used & projected (90% = background cap)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Wholesale X API v2 spend this UTC month, month-end projection at rolling 24h pace, 90% background cap, 100% monthly hard cap, and cached prepaid X credit balance (when populated). From /monitor/x-api.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 874
+   },
+   "id": 435,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"cents_used\"} / 100",
+     "interval": "5m",
+     "legendFormat": "wholesale spend",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"projected_month_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "projected month end",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"cents_background_cap\"} / 100",
+     "interval": "5m",
+     "legendFormat": "90% background cap",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"cents_limit\"} / 100",
+     "interval": "5m",
+     "legendFormat": "monthly hard cap",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"credit_balance_usd\"}",
+     "interval": "5m",
+     "legendFormat": "cached prepaid balance",
+     "refId": "E"
+    }
+   ],
+   "title": "Monthly spend, budget & prepaid balance ($)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Monthly wholesale X API v2 cost compared against total reader-billed X credits value (at 1.5x per active usage-billed subscriber), split into Stripe-billable overage and credits absorbed by included monthly plan allowances. See apps/analyzer/ai_credits.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 883
+   },
+   "id": 436,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "reader-billed gross (1.5x/sub)",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_overage_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "billable Stripe overage",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_included_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "covered by plan credits",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"cents_used\"} / 100",
+     "interval": "5m",
+     "legendFormat": "wholesale X API cost",
+     "refId": "D"
+    }
+   ],
+   "title": "Wholesale X cost vs reader-billed revenue ($/mo)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Average active usage-billed subscribers per live X feed and monthly gross/cash revenue multiples over wholesale X API cost. Single-subscriber gross multiple is ~1.5x and rises linearly with shared-feed fan-out.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 883
+   },
+   "id": 437,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"avg_subs_per_feed\"}",
+     "interval": "5m",
+     "legendFormat": "avg billed subs / live feed",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_cents\"} / ignoring(metric) (x_api{metric=\"cents_used\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "gross billed / wholesale cost",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_overage_cents\"} / ignoring(metric) (x_api{metric=\"cents_used\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "cash overage / wholesale cost",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"billed_x_posts\"} / ignoring(metric) (x_api{metric=\"posts_used\"} > 0)",
+     "interval": "5m",
+     "legendFormat": "billed / fetched posts",
+     "refId": "D"
+    }
+   ],
+   "title": "Fan-out & revenue/cost multiple",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Rolling 24-hour TwitterFetcher outcomes: 200 responses with new posts, 304 empty since_id polls ($0), initial empty timelines, and concurrent fetches skipped cleanly by the per-feed Redis lock. See utils/twitter_fetcher.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 892
+   },
+   "id": 438,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"fetch_ok_posts\"}",
+     "interval": "5m",
+     "legendFormat": "200 with posts",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"fetch_not_modified_304\"}",
+     "interval": "5m",
+     "legendFormat": "304 empty poll ($0)",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"fetch_ok_empty\"}",
+     "interval": "5m",
+     "legendFormat": "200 initial empty",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"fetch_lock_skipped\"}",
+     "interval": "5m",
+     "legendFormat": "lock skipped",
+     "refId": "D"
+    }
+   ],
+   "title": "Fetch outcomes (last 24h)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Rolling 24-hour hits ($0) vs misses ($0.01 GET /2/users/by/username) on the 30-day Redis profile cache. High hit rate keeps lookup spend minimal relative to post reads. See utils/twitter_fetcher.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 892
+   },
+   "id": 439,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"profile_cache_hit\"}",
+     "interval": "5m",
+     "legendFormat": "cache hit ($0)",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_events\",event=\"profile_cache_miss\"}",
+     "interval": "5m",
+     "legendFormat": "cache miss ($0.01 lookup)",
+     "refId": "B"
+    }
+   ],
+   "title": "30-day profile cache hits vs misses (last 24h)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Wholesale X API v2 spend today (since midnight UTC) and over the rolling last 24 hours, split between scheduled background polling and reader-initiated one-off adds/refreshes.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 901
+   },
+   "id": 440,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "today {{kind}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"last_day_cents\"} / 100",
+     "interval": "5m",
+     "legendFormat": "last 24h {{kind}}",
+     "refId": "B"
+    }
+   ],
+   "title": "Wholesale spend by kind ($)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Billable post reads ($0.005 wholesale), user lookups ($0.010 wholesale), and total X API requests since midnight UTC, split by scheduled vs one_off.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "line",
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 901
+   },
+   "id": 441,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_posts\"}",
+     "interval": "5m",
+     "legendFormat": "posts {{kind}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_users\"}",
+     "interval": "5m",
+     "legendFormat": "lookups {{kind}}",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "x_api{metric=\"today_requests\"}",
+     "interval": "5m",
+     "legendFormat": "requests {{kind}}",
+     "refId": "C"
+    }
+   ],
+   "title": "Posts, lookups & requests today by kind",
+   "type": "timeseries"
+  },
+  {
    "datasource": {
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
@@ -23720,7 +25047,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 855
+    "y": 910
    },
    "panels": []
   },
@@ -23734,7 +25061,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 856,
+    "y": 911,
     "w": 24,
     "h": 9
    },
@@ -23773,7 +25100,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 865,
+    "y": 920,
     "w": 12,
     "h": 8
    },
@@ -23800,7 +25127,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 865,
+    "y": 920,
     "w": 12,
     "h": 8
    },
@@ -23827,7 +25154,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 873,
+    "y": 928,
     "w": 24,
     "h": 16
    },
@@ -23863,7 +25190,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 889,
+    "y": 944,
     "w": 24,
     "h": 16
    },
@@ -23901,7 +25228,7 @@
    "description": "Exempt apps whose owners lack Premium Pro, so they would lose access without their exemption. Requests count authenticated API calls since tracking began. Readers are estimated over the current and previous six UTC days. Apps with no recorded traffic are included.",
    "gridPos": {
     "x": 0,
-    "y": 905,
+    "y": 960,
     "w": 24,
     "h": 12
    },
@@ -23978,7 +25305,7 @@
        "app_name": "Application",
        "owner": "Owner",
        "Value #A": "Total requests",
-       "Value #B": "Readers · 7 days",
+       "Value #B": "Readers \u00b7 7 days",
        "Value #C": "Last request",
        "app_id": "App ID"
       }
@@ -24031,7 +25358,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 917
+    "y": 972
    },
    "id": 427,
    "panels": [],
@@ -24105,7 +25432,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 918
+    "y": 973
    },
    "id": 428,
    "options": {
@@ -24229,7 +25556,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 918
+    "y": 973
    },
    "id": 408,
    "options": {
@@ -24370,7 +25697,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 926
+    "y": 981
    },
    "id": 409,
    "options": {
@@ -24527,7 +25854,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 926
+    "y": 981
    },
    "id": 410,
    "options": {
@@ -24651,7 +25978,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 926
+    "y": 981
    },
    "id": 411,
    "options": {
@@ -24764,7 +26091,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 934
+    "y": 989
    },
    "id": 412,
    "options": {
@@ -24855,7 +26182,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 934
+    "y": 989
    },
    "id": 413,
    "options": {
@@ -24960,7 +26287,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 934
+    "y": 989
    },
    "id": 414,
    "options": {
@@ -25066,7 +26393,7 @@
     "h": 8,
     "w": 4,
     "x": 0,
-    "y": 942
+    "y": 997
    },
    "id": 415,
    "options": {
@@ -25156,7 +26483,7 @@
     "h": 8,
     "w": 5,
     "x": 4,
-    "y": 942
+    "y": 997
    },
    "id": 416,
    "options": {
@@ -25281,7 +26608,7 @@
     "h": 8,
     "w": 5,
     "x": 9,
-    "y": 942
+    "y": 997
    },
    "id": 417,
    "options": {
@@ -25382,7 +26709,7 @@
     "h": 8,
     "w": 5,
     "x": 14,
-    "y": 942
+    "y": 997
    },
    "id": 418,
    "options": {
@@ -25523,7 +26850,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 950
+    "y": 1005
    },
    "id": 419,
    "options": {
@@ -25625,7 +26952,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 950
+    "y": 1005
    },
    "id": 420,
    "options": {
@@ -25754,7 +27081,7 @@
     "h": 8,
     "w": 5,
     "x": 19,
-    "y": 942
+    "y": 997
    },
    "id": 421,
    "options": {
@@ -25896,7 +27223,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 959
+    "y": 1014
    },
    "id": 422,
    "options": {
@@ -25987,7 +27314,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 959
+    "y": 1014
    },
    "id": 423,
    "options": {
@@ -26089,7 +27416,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 959
+    "y": 1014
    },
    "id": 424,
    "options": {
@@ -26168,7 +27495,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 959
+    "y": 1014
    },
    "id": 425,
    "options": {
@@ -26288,7 +27615,7 @@
        }
       ]
      },
-     "unit": "suffix:¢"
+     "unit": "suffix:\u00a2"
     },
     "overrides": [
      {
@@ -26309,7 +27636,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 934
+    "y": 989
    },
    "id": 426,
    "options": {

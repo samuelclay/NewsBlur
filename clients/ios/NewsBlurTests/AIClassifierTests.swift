@@ -65,8 +65,9 @@ private func creditsJSON(_ changes: [String: Any] = [:]) -> [String: Any] {
     var json: [String: Any] = [
         "included": 10_000, "used": 2_340, "remaining": 7_660, "month": "2026-11", "resets_on": "2026-12-01",
         "is_unlimited": false, "is_billing_available": true, "is_usage_billing": false, "monthly_limit": NSNull(),
-        "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 1.0,
-        "immediate_charge_usd": 10.0, "is_paused": false, "pause_reason": NSNull(), "is_warning": false,
+        "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 5.0,
+        "immediate_charge_usd": 10.0, "first_immediate_charge_usd": 5.0, "subsequent_immediate_charge_usd": 10.0,
+        "has_completed_charge": true, "is_paused": false, "pause_reason": NSNull(), "is_warning": false,
         "credit_usd": 0.00001, "forecast": NSNull(),
     ]
     json.merge(changes) { $1 }
@@ -763,7 +764,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                            "$0.37 of a $0.40 limit is running low")
             XCTAssertEqual(billing.messages, [
                 "Usage billing is on. Credits past your 10,000 cost 1¢ per 1,000: $0.37 so far this month.",
-                "$0.37 is waiting to be charged: at the start of next month if it's at least $1, or right away at $10.",
+                "$0.37 is waiting to be charged: at the start of next month if it's at least $5, or right away at $10.",
             ])
             XCTAssertEqual(billing.button?.action, .manageBilling)
 
@@ -774,7 +775,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
             let limit = try XCTUnwrap(AICreditsNotice.make(credits(limitCredits), offersBilling: true))
             XCTAssertEqual(limit.tone, .paused)
-            XCTAssertEqual(limit.messages, ["Your natural language classifiers reached your $5.00 monthly limit and are paused until Dec 1."])
+            XCTAssertEqual(limit.messages, ["Your usage credits reached your $5.00 monthly limit. Natural language classifiers and X feeds are paused until Dec 1."])
             XCTAssertEqual(limit.button?.title, "Change limit")
 
             var opened: [Bool] = []
@@ -2161,12 +2162,49 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         }
     }
 
-    /// Rule: a plan without credits is pointed at upgrading, not usage billing, and a server that counts no credits
-    /// has nothing to bill.
-    func test_aPlanWithoutCreditsOrAServerThatCountsNoneOpensNoStripe() {
-        XCTAssertNil(makeModel(transport: RecordingAITransport(), credits: credits(freeCredits)).stripeAction)
+    /// Rule: any plan (including Free, for X feeds) can set up usage billing when available, while a server
+    /// that counts no credits or doesn't offer billing opens no Stripe session.
+    func test_freePlanCanSetUpUsageBillingWhileUnlimitedOrUnavailableCannot() {
+        XCTAssertEqual(makeModel(transport: RecordingAITransport(), credits: credits(freeCredits)).stripeAction, .setup)
         XCTAssertNil(makeModel(transport: RecordingAITransport(), credits: credits(["is_unlimited": true])).stripeAction)
         XCTAssertNil(makeModel(transport: RecordingAITransport(), credits: credits(["is_billing_available": false])).stripeAction)
+    }
+
+    func test_parsesXFeedsBreakdownPricingAndFirstChargeCadence() throws {
+        try withEnglishInterface {
+            let parsed = credits([
+                "included": 0,
+                "used": 9_000,
+                "ai_used": 0,
+                "x_used": 9_000,
+                "is_usage_billing": true,
+                "has_completed_charge": false,
+                "immediate_charge_usd": 5.0,
+                "x_feeds": [
+                    "enabled": true,
+                    "can_use": true,
+                    "used": 9_000,
+                    "used_usd": 0.09,
+                    "posts": 10,
+                    "lookups": 1,
+                    "post_credits": 750,
+                    "post_usd": 0.0075,
+                    "lookup_credits": 1_500,
+                    "lookup_usd": 0.015,
+                    "markup": 1.5,
+                    "feeds": [
+                        ["feed_id": 704, "feed_title": "@NewsBlur on X", "posts": 10, "credits": 9_000, "usd": 0.09],
+                    ],
+                ],
+            ])
+            XCTAssertEqual(parsed.usedText, "9,000 credits used")
+            XCTAssertEqual(parsed.xFeeds.postCredits, 750)
+            XCTAssertEqual(AICreditsFormat.unitMoney(parsed.xFeeds.postUSD), "$0.0075")
+            XCTAssertEqual(AICreditsFormat.unitMoney(parsed.xFeeds.lookupUSD), "$0.015")
+            XCTAssertEqual(parsed.xFeeds.feeds.first?.feedTitle, "@NewsBlur on X")
+            XCTAssertTrue(parsed.chargeScheduleText.contains("$5"))
+            XCTAssertTrue(parsed.chargeScheduleText.contains("$10"))
+        }
     }
 
     /// Rule: the trainer's Keep filters running and Turn on usage billing open the screen straight into checkout, once.
@@ -2231,12 +2269,12 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// the switch says, since the screen reads fully without Stripe.
     func test_theSettingsMenuListsAICreditsForPlansThatIncludeThem() throws {
         try withEnglishInterface {
-            XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON()).contains("Credits"))
+            XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON()).contains("Usage credits"))
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON(freeCredits.merging(["is_usage_billing": true,
                                                                                          "pause_reason": NSNull()]) { $1 }))
-                .contains("Credits"), "A free account billed for its filters sees what they cost")
-            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Credits"))
-            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(["is_unlimited": true])).contains("Credits"),
+                .contains("Usage credits"), "A free account billed for its filters or X feeds sees what they cost")
+            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Usage credits"))
+            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(["is_unlimited": true])).contains("Usage credits"),
                            "A server that counts no credits has nothing to list")
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Support Forum"),
                           "The rest of the menu is still there")

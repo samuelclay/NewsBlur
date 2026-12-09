@@ -37,6 +37,7 @@ from apps.monitor.views import (
     Users,
     UserSearches,
     WebFeedUsage,
+    XApiUsage,
 )
 from apps.oauth.usage import usage_metrics
 
@@ -77,4 +78,5 @@ urlpatterns = [
     url(r"^trending-feeds?$", TrendingFeeds.as_view(), name="trending_feeds"),
     url(r"^trending-subscriptions?$", TrendingSubscriptions.as_view(), name="trending_subscriptions"),
     url(r"^webfeed-usage?$", WebFeedUsage.as_view(), name="webfeed_usage"),
+    url(r"^x-api$", XApiUsage.as_view(), name="x_api"),
 ]

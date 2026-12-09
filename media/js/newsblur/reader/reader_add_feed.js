@@ -31,6 +31,8 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         "click .NB-add-discover-source": "close_and_open_discover_tab",
         "focus .NB-add-url": "handle_focus_add_site",
         "blur .NB-add-url": "handle_blur_add_site",
+        "input .NB-add-url": "update_x_pricing_hint",
+        "click .NB-add-open-usage-credits": "open_usage_credits",
         "change .NB-folders": "update_folder_placeholder"
     },
 
@@ -41,6 +43,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.render();
         this.handle_keystrokes();
         this.setup_autocomplete();
+        this.update_x_pricing_hint();
 
         // this.setup_chosen();
         this.focus_add_feed();
@@ -76,6 +79,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('div', { className: 'NB-loading' }),
                         $.make('div', { className: 'NB-add-url-submit' }, gettext('Add site'))
                     ]),
+                    $.make('div', { className: 'NB-add-x-hint NB-hidden' }),
                     $.make('div', { className: "NB-add-folder NB-hidden" }, [
                         $.make('div', { className: 'NB-add-folder-input-row' }, [
                             $.make('input', { type: 'text', id: 'NB-add-folder', className: 'NB-add-folder-input', name: 'new_folder_name', placeholder: gettext("New folder name...") }),
@@ -518,7 +522,61 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         }
     },
 
+    is_x_profile_input: function (raw) {
+        var value = $.trim(raw || '');
+        if (!value || value.indexOf(' ') !== -1) return false;
+        var match = value.match(/^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/?(?:\?.*)?$/i);
+        if (!match) return false;
+        var reserved = ['home', 'explore', 'search', 'notifications', 'messages', 'settings', 'i', 'intent', 'login', 'signup', 'tos', 'privacy'];
+        return _.indexOf(reserved, match[1].toLowerCase()) === -1;
+    },
+
+    update_x_pricing_hint: function () {
+        var $hint = this.$('.NB-add-x-hint');
+        if (!$hint.length || !NEWSBLUR.AICredits) return;
+        var state = NEWSBLUR.AICredits.state();
+        var url = this.$('.NB-add-url').val();
+        if (!this.is_x_profile_input(url) || !NEWSBLUR.AICredits.is_counted(state)) {
+            $hint.addClass('NB-hidden').empty();
+            return;
+        }
+        var x = NEWSBLUR.AICredits.x_feeds_info(state);
+        if (!x.enabled) {
+            $hint.addClass('NB-hidden').empty();
+            return;
+        }
+        var text = interpolate(
+            gettext("X feeds use usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."),
+            {
+                post_credits: NEWSBLUR.AICredits.format_credits(x.post_credits),
+                post_usd: NEWSBLUR.AICredits.format_unit_usd(x.post_usd),
+                lookup_credits: NEWSBLUR.AICredits.format_credits(x.lookup_credits),
+                lookup_usd: NEWSBLUR.AICredits.format_unit_usd(x.lookup_usd)
+            },
+            true
+        );
+        $hint.empty().append(document.createTextNode(text));
+        if (!state.is_usage_billing) {
+            $hint.append($.make('a', { href: '#', className: 'NB-add-open-usage-credits' }, gettext('Turn on usage billing')));
+        }
+        $hint.removeClass('NB-hidden');
+    },
+
+    open_usage_credits: function (e) {
+        if (e) e.preventDefault();
+        this.close(function () {
+            NEWSBLUR.reader.open_account_modal({ tab: 'aicredits' });
+        });
+    },
+
     handle_add_failure: function (input, data) {
+        // X usage-billing and limit errors stay inline with a link to Account > Usage credits
+        // instead of redirecting to the Web Feed tab.
+        if (data && (data.requires_usage_billing || data.x_billing_reason)) {
+            this.error(data);
+            return;
+        }
+
         // Feed limit errors should always show inline
         var add_limit = NEWSBLUR.Globals.add_feed_limit;
         var active_feeds = NEWSBLUR.assets.feeds.active().length;
@@ -544,10 +602,39 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     },
 
     error: function (data) {
+        data = data || {};
         var $submit = this.$('.NB-add-url-submit');
         var $error = this.$('.NB-error');
+        var $message = $(".NB-error-message", $error);
 
-        $(".NB-error-message", $error).text(data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened."));
+        $message.empty().append(document.createTextNode(
+            data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened.")
+        ));
+        if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
+            var post_credits = data.x_post_credits !== undefined ? data.x_post_credits : 750;
+            var post_usd = data.x_post_usd !== undefined ? data.x_post_usd : 0.0075;
+            var lookup_credits = data.x_lookup_credits !== undefined ? data.x_lookup_credits : 1500;
+            var lookup_usd = data.x_lookup_usd !== undefined ? data.x_lookup_usd : 0.015;
+            var label = data.x_billing_reason === 'limit' ?
+                gettext('Change limit in Usage credits') :
+                gettext('Open Usage credits');
+            $message.append($.make('div', { className: 'NB-add-x-billing-action' }, [
+                $.make('a', {
+                    href: '#',
+                    className: 'NB-add-open-usage-credits NB-modal-submit-button NB-modal-submit-green'
+                }, label),
+                $.make('span', { className: 'NB-add-x-billing-rates' }).text(interpolate(
+                    gettext("%(post_credits)s credits (%(post_usd)s)/post \u00b7 %(lookup_credits)s (%(lookup_usd)s)/30-day lookup"),
+                    {
+                        post_credits: NEWSBLUR.AICredits.format_credits(post_credits),
+                        post_usd: NEWSBLUR.AICredits.format_unit_usd(post_usd),
+                        lookup_credits: NEWSBLUR.AICredits.format_credits(lookup_credits),
+                        lookup_usd: NEWSBLUR.AICredits.format_unit_usd(lookup_usd)
+                    },
+                    true
+                ))
+            ]));
+        }
         $error.slideDown(300);
         $submit.text(gettext('Add site'));
         NEWSBLUR.reader.flags['reloading_feeds'] = false;

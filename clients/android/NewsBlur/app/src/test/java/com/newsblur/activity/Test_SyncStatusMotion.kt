@@ -368,6 +368,7 @@ class Test_SyncStatusMotion {
             setBinding("content", mockk<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(relaxed = true))
             set("binding", binding)
             set("setupQueue", mockk<SetupQueue>(relaxed = true))
+            set("reorganizeApi", mockk<com.newsblur.organize.ai.ReorganizeApi>(relaxed = true))
             set("keyboardManager", mockk<KeyboardManager>(relaxed = true))
             setBinding("emptyViewImage", mockk<android.widget.ImageView>(relaxed = true))
             setBinding("emptyViewText", emptyText)
