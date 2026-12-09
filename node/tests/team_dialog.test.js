@@ -302,6 +302,25 @@ test('people signing in through the team\'s provider read as who joined, linked 
     }
 });
 
+test('the owner turning joining at first sign in on or off reads as who and which way', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (details) => {
+        // apps/team/sso_connection.py set_joining logs whether joining is now on.
+        const sentence = rules.activity_message({ action: 'sso_joining_changed', actor: 'maya', details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text({ join_on_sign_in: true }), 'maya let people join at first sign in'],
+        [text({ join_on_sign_in: false }), 'maya turned off joining at first sign in'],
+        // An entry without the value still reads whole.
+        [text({}), 'maya changed who joins at first sign in'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|%\(/);
+    }
+});
+
 test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
     const { rules, interpolate } = team_rules();
     const text = (allowed, actor) => {

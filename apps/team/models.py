@@ -1796,11 +1796,13 @@ class TeamSSOConnection(models.Model):
     failing_since = models.DateTimeField(null=True, blank=True)
     check_error = models.CharField(max_length=32, null=True, blank=True)
 
-    # models.py: the owner's test sign in. tested_date, tested_by and tested_email are the last one that worked;
+    # models.py: the owner's test sign in. tested_date, tested_by and tested_email are the last one that worked, and
+    # tested_email_note why its email wouldn't count for a teammate (apps/team/sso_people.py vouched_email), or null;
     # last_test_date is the last one of any outcome, and last_test_error its reason when it didn't work.
     tested_date = models.DateTimeField(null=True, blank=True)
     tested_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
     tested_email = models.CharField(max_length=254, null=True, blank=True)
+    tested_email_note = models.CharField(max_length=32, null=True, blank=True)
     last_test_date = models.DateTimeField(null=True, blank=True)
     last_test_error = models.CharField(max_length=32, null=True, blank=True)
 

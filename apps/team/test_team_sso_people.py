@@ -301,8 +301,8 @@ class Test_TeamSSOExistingAccount(SSOPeopleMixin, TestCase):
         users = User.objects.count()
         browser = self.client_for(None)
         page = self.sign_in_through(browser)
-        self.assertEqual(self.page_reason(page), "ask_for_invite")
-        self.assertIn("oidcowner", page.content.decode("utf-8"))
+        self.assert_template(page, "team/sso_prove.html")
+        self.assertNotIn("harborholder", page.content.decode("utf-8"))
         self.assertIsNone(self.signed_in_as(browser))
         self.assertEqual((User.objects.count(), self.identities()), (users, []))
 
@@ -464,7 +464,7 @@ class Test_TeamSSOWhoMayJoin(SSOPeopleMixin, TestCase):
 
         browser = self.client_for(None)
         done = self.sign_in_through(browser, next_path="/", sub="subject-left", email=left.email)
-        self.assertEqual((done.status_code, done["Location"]), (302, "/"))
+        self.assert_template(done, "team/sso_join.html")
         self.assertEqual(self.signed_in_as(browser), left.pk)
         self.assertEqual(self.seat(left).status, TeamMember.STATUS_REMOVED)
 

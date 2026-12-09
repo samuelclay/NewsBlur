@@ -914,6 +914,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 }
                 values = entry.actor ? { actor: actor } : (refused_name ? { name: refused_name } : {});
                 break;
+            // reader_team.js: the owner turning joining at first sign in on or off (apps/team/sso_connection.py
+            // set_joining).
+            case 'sso_joining_changed':
+                if (details.join_on_sign_in === true) {
+                    message = gettext('%(actor)s let people join at first sign in');
+                } else if (details.join_on_sign_in === false) {
+                    message = gettext('%(actor)s turned off joining at first sign in');
+                } else {
+                    message = gettext('%(actor)s changed who joins at first sign in');
+                }
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};

@@ -1,7 +1,9 @@
 {% extends 'base.html' %}
 {% load i18n utils_tags %}
 {% comment %}templates/team/sso_result.html: the outcome of an owner's test sign in through the team's provider
-(apps/team/sso_signin.py), or why a step of it was refused. What the provider said is escaped like everything else.{% endcomment %}
+(apps/team/sso_signin.py), or why a step of it was refused. A test that worked for a provider id not linked yet offers
+"Use this sign in for my account" (owner_link), and its outcome is shown here too (linked). What the provider said is
+escaped like everything else.{% endcomment %}
 {% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
 {% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
 {% block title %}{% trans "Single sign-on test" %}{% endblock %}
@@ -10,8 +12,10 @@
 <div class="NB-static-card-wrapper">
     <div class="NB-static-card NB-sso-result" data-reason="{{ reason|default:'' }}">
         <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
-        <h1 class="NB-static-card-title">{% if worked %}{% trans "It worked" %}{% elif tried %}{% trans "It didn't work" %}{% else %}{% trans "Single sign-on test" %}{% endif %}</h1>
-        {% if worked %}
+        <h1 class="NB-static-card-title">{% if linked %}{% trans "Linked to your account" %}{% elif worked %}{% trans "It worked" %}{% elif tried %}{% trans "It didn't work" %}{% else %}{% trans "Single sign-on test" %}{% endif %}</h1>
+        {% if linked %}
+        <p class="NB-static-card-tagline NB-sso-result-linked" role="status">{% blocktrans %}Signing in through your provider like this now signs you in to {{ username }}. You can close this window.{% endblocktrans %}</p>
+        {% elif worked %}
         <p class="NB-static-card-tagline" role="status">{% if email %}{% blocktrans %}Your provider says you are {{ email }}.{% endblocktrans %}{% else %}{% trans "Your provider signed you in." %}{% endif %}</p>
         <dl class="NB-sso-result-details">
             <dt>{% trans "Subject" %}</dt>
@@ -23,6 +27,11 @@
         </dl>
         {% if email_note %}<p class="NB-sso-result-email-note" data-email-note="{{ email_note }}">{{ email_note_message }}</p>{% endif %}
         <p>{% trans "Nothing changed for your team. You can close this window." %}</p>
+        {% if owner_link %}<form method="post" action="{% url 'sso-link-owner' %}" class="NB-sso-result-owner-link">
+            {% csrf_token %}
+            <input type="hidden" name="link" value="{{ owner_link }}" />
+            <button type="submit" class="NB-static-card-submit">{% trans "Use this sign in for my account" %}</button>
+        </form>{% endif %}
         {% else %}
         <p class="NB-static-card-tagline" role="status">{{ message }}</p>
         {% endif %}

@@ -28,6 +28,7 @@ SSO_PROVIDER_SAVED = "sso_provider_saved"
 SSO_PROVIDER_REMOVED = "sso_provider_removed"
 SSO_CHECK_FAILING = "sso_check_failing"
 SSO_CHECK_RECOVERED = "sso_check_recovered"
+SSO_JOINING_CHANGED = "sso_joining_changed"
 
 SAML_NOT_READY = "saml_not_ready"
 
@@ -61,7 +62,31 @@ PROVIDER_FIELDS = (
     "failing_since",
     "check_error",
 )
-TEST_FIELDS = ("tested_date", "tested_by", "tested_email", "last_test_date", "last_test_error")
+TEST_FIELDS = (
+    "tested_date",
+    "tested_by",
+    "tested_email",
+    "tested_email_note",
+    "last_test_date",
+    "last_test_error",
+)
+
+# sso_connection.py: why the email of the owner's test sign in that worked wouldn't count for a teammate (the reason
+# words of apps/team/sso_people.py vouched_email), so the owner learns at the test, not from a coworker who can't get
+# in, why people couldn't join with a sign in like it. Shown on the result page and in the Security tab's last result.
+TEST_EMAIL_NOTES = {
+    "email_not_verified": gettext_lazy(
+        "Your provider didn't mark this email as verified, so people who sign in like this can't join your team."
+    ),
+    "no_organization": gettext_lazy(
+        "This account belongs to no organization at your provider, so people who sign in like this can't join "
+        "your team."
+    ),
+    "other_organization": gettext_lazy(
+        "Your provider says this account belongs to an organization on another domain than its email, so people "
+        "who sign in like this can't join your team."
+    ),
+}
 
 # sso_connection.py: why a test sign in didn't work, one sentence for each reason word of apps/team/sso_oidc.py and
 # apps/team/sso_signin.py, on the result page and in the Security tab's last result.
@@ -118,8 +143,9 @@ def provider_listing(team, seat):
 
 
 def set_joining(member, on):
-    """Turn joining at first sign in on or off for the team (TeamSSOConnection.join_on_sign_in). None, or a reason:
-    no_connection before a protocol is chosen, or the owner refusals (_locked_owner)."""
+    """Turn joining at first sign in on or off for the team (TeamSSOConnection.join_on_sign_in), written to Activity by
+    who and which way when it changes. None, or a reason: no_connection before a protocol is chosen, or the owner
+    refusals (_locked_owner)."""
     with transaction.atomic():
         team, seat, reason = _locked_owner(member)
         if reason:
@@ -130,6 +156,7 @@ def set_joining(member, on):
         if connection.join_on_sign_in != on:
             connection.join_on_sign_in = on
             connection.save(update_fields=["join_on_sign_in"])
+            TeamActivity.log(team, seat.user, SSO_JOINING_CHANGED, join_on_sign_in=on)
     return None
 
 
@@ -247,10 +274,11 @@ def remove_provider(member):
     return None
 
 
-def record_test(connection_id, issuer, client_id, user, email, reason):
+def record_test(connection_id, issuer, client_id, user, email, reason, email_note=None):
     """Keep the outcome of the owner's test sign in on the connection, under the team row lock: when it worked, by
-    whom and for which email; or when it didn't and why. Nothing is kept once the connection's provider is no longer
-    the one the test used. Returns whether it was kept."""
+    whom, for which email, and why that email wouldn't count for a teammate (email_note, a key of TEST_EMAIL_NOTES, or
+    None when it would); or when it didn't and why. Nothing is kept once the connection's provider is no longer the
+    one the test used. Returns whether it was kept."""
     connection = TeamSSOConnection.objects.filter(pk=connection_id).first()
     if connection is None:
         return False
@@ -268,6 +296,7 @@ def record_test(connection_id, issuer, client_id, user, email, reason):
             connection.tested_date = now
             connection.tested_by = user
             connection.tested_email = (email or "")[:254] or None
+            connection.tested_email_note = email_note if email_note in TEST_EMAIL_NOTES else None
         connection.save(update_fields=list(TEST_FIELDS))
     return True
 
@@ -496,7 +525,16 @@ def _test_answer(connection):
         "worked_date": _date(connection.tested_date),
         "reason": connection.last_test_error,
         "message": test_message(connection.last_test_error) if state == TEST_FAILED else None,
+        "email_note": _email_note_answer(connection.tested_email_note) if worked else None,
     }
+
+
+def _email_note_answer(note):
+    """Why the last test that worked had an email that wouldn't count for a teammate, as {"reason", "message"}, or
+    None when it would."""
+    if note not in TEST_EMAIL_NOTES:
+        return None
+    return {"reason": note, "message": str(TEST_EMAIL_NOTES[note])}
 
 
 def _check_message(connection):

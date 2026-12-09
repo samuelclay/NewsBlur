@@ -3,16 +3,17 @@
 {% comment %}templates/team/sso_join.html: the join step after someone proved an account is theirs at a sign in
 through a team's provider (apps/team/sso_signin.py), in the join screen's own words
 (media/js/newsblur/reader/reader_team_join.js): what the team can see, what stays theirs, and what happens to the plan
-they pay for. Nobody joins until they press Join. Everything shown is escaped.{% endcomment %}
+they pay for. Nobody joins until they press Join. Someone who left the team on their own is asked to join it again
+(again). Everything shown is escaped.{% endcomment %}
 {% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
 {% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
-{% block title %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endblock %}
+{% block title %}{% if again %}{% blocktrans %}Join {{ team }} again{% endblocktrans %}{% else %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endif %}{% endblock %}
 {% block content %}
 {% autoescape on %}
 <div class="NB-static-card-wrapper">
     <div class="NB-static-card NB-sso-join" data-reason="">
         <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
-        <h1 class="NB-static-card-title">{% blocktrans %}Join {{ team }}{% endblocktrans %}</h1>
+        <h1 class="NB-static-card-title">{% if again %}{% blocktrans %}Join {{ team }} again{% endblocktrans %}{% else %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endif %}</h1>
         <p class="NB-static-card-tagline" role="status">{% blocktrans %}You're signed in as {{ username }}.{% endblocktrans %}</p>
         <h2>{% trans "What joining means" %}</h2>
         <p><strong>{% trans "Premium Pro" %}</strong> {% trans "Your seat comes with Premium Pro. The team shares one Premium Pro allowance: 10,000 sites and 10 hours of Listen a week between you." %}</p>
@@ -28,7 +29,7 @@ they pay for. Nobody joins until they press Join. Everything shown is escaped.{%
         <form method="post" action="{% url 'sso-join' %}">
             {% csrf_token %}
             <input type="hidden" name="join" value="{{ join }}" />
-            <button type="submit" class="NB-static-card-submit">{% blocktrans %}Join {{ team }}{% endblocktrans %}</button>
+            <button type="submit" class="NB-static-card-submit">{% if again %}{% blocktrans %}Join {{ team }} again{% endblocktrans %}{% else %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endif %}</button>
         </form>
         <a class="NB-static-card-altlink" href="{{ continue_url }}">{% trans "Not now" %}</a>
     </div>

@@ -5,16 +5,20 @@
 - signin: anyone, signed in or not, opens /sso/start/<public_id>?purpose=signin&next=<path>. Once the provider's answer
   passes every check, apps/team/sso_people.py resolve says who the person is, and this module acts on it: it signs the
   account in (apps/profile/session_index.py sign_in, as "sso" with the team's id) and goes on to next, or asks the
-  person to prove an account that uses their email is theirs with its password (link_account), or asks them to join
-  (join_team), or shows why not. next is kept only when it is a path on this site.
+  person to prove an account that uses their email is theirs with its password (link_account) or a link mailed to the
+  account (mail_link, open_mailed_link), or, when several accounts use it, to name theirs and give its password, or
+  offers someone signed in to link the account they are signed in to (link_session), or asks them to join (join_team),
+  or shows why not. next is kept only when it is a path on this site.
+A test that worked offers its owner "Use this sign in for my account" (link_owner), which links the identity it signed
+in to the owner's own account, the session being the proof.
 
 The flow is OpenID Connect's authorization code flow with PKCE (apps/team/sso_oidc.py), carried as
 apps/profile/web_social_auth.py carries Apple and Google: start keeps the state (with the nonce, the PKCE verifier and
 the challenge of a verifier kept in the browser's session) for ten minutes, one use, through apps/api/social_auth.py
 remember and consume; the provider's callback takes the state once and answers 303 to finish, a same site GET that
 has the session; finish checks the browser's verifier, and for a test that the same owner is still signed in, before
-the code is exchanged and the id token checked. A pending link to prove lives ten minutes too, in the browser that
-made it, and is taken once. Every step is rate limited as social_auth is, and every refusal shows its sentence with
+the code is exchanged and the id token checked. A pending link to prove lives ten minutes too (thirty from the newest
+link mailed for it), in the browser that made it, and is taken once. Every step is rate limited as social_auth is, and every refusal shows its sentence with
 its reason word."""
 
 import hashlib
@@ -24,23 +28,27 @@ from urllib.parse import urlencode
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
+from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.api import social_auth
+from apps.profile.models import Profile
 from apps.profile.session_index import sign_in
-from apps.team import channel_secrets, sso_connection, sso_oidc, sso_people
+from apps.team import channel_secrets, grants, sso_connection, sso_oidc, sso_people
 from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
 from apps.team.sso_policy import ENTERPRISE_ONLY, enterprise_refusal, is_enterprise
 from apps.team.views import FAILURE_MESSAGES
 from utils import log as logging
+from utils.languages import account_translation
 
 PURPOSE_TEST = "test"
 PURPOSE_SIGNIN = "signin"
@@ -55,13 +63,30 @@ STATE_KIND = "sso-state"
 RETURN_KIND = "sso-return"
 LINK_KIND = "sso-link"
 JOIN_KIND = "sso-join"
+SESSION_LINK_KIND = "sso-link-session"
+OWNER_LINK_KIND = "sso-link-owner"
 MAX_NEXT_LENGTH = 2048
+MAX_TOKEN_LENGTH = 128
 # sso_signin.py: wrong passwords on a pending link end it after WRONG_PER_LINK, and one account takes at most
 # WRONG_PER_ACCOUNT through single sign-on in WRONG_ACCOUNT_WINDOW seconds, besides social_auth's limit per address.
 WRONG_PER_LINK = 5
 WRONG_PER_ACCOUNT = 10
 WRONG_ACCOUNT_WINDOW = 60 * 60
 WRONG_PASSWORD = "wrong_password"
+# sso_signin.py: a link mailed to prove an account (mail_link) works once, for MAIL_LINK_TTL seconds, in the browser
+# whose pending link it was made for, and keeps that pending link alive as long. At most MAILS_PER_LINK go out for
+# one pending link, and MAILS_PER_ACCOUNT in MAILS_ACCOUNT_WINDOW seconds for one account.
+MAIL_LINK_TTL = 30 * 60
+MAILS_PER_LINK = 3
+MAILS_PER_ACCOUNT = 5
+MAILS_ACCOUNT_WINDOW = 60 * 60
+# sso_signin.py: the longest a pending link can live (its ten minutes, then thirty more from each mail), which what is
+# kept for it outlives.
+PENDING_LONGEST = social_auth.TTL + MAILS_PER_LINK * MAIL_LINK_TTL
+MAIL_SENT = "mail_sent"
+TOO_MANY_MAILS = "too_many_mails"
+OTHER_DEVICE = "other_device"
+PROVE_STATUS = {WRONG_PASSWORD: 400, TOO_MANY_MAILS: 429}
 
 # sso_signin.py: what someone sees when a step of the sign in refuses, besides not_found and not_allowed
 # (apps/team/views.py FAILURE_MESSAGES), enterprise_only (apps/team/sso_policy.py) and the test's outcomes
@@ -86,22 +111,12 @@ PAGE_MESSAGES = {
         "You're signed in to a different account now. Try it again from your team's settings."
     ),
     "provider_changed": gettext_lazy("Your provider's settings changed during this sign in. Try it again."),
-}
-
-# sso_signin.py: what the owner's test sign in adds when it worked but its provider doesn't vouch for the email it gave
-# (apps/team/sso_people.py vouched_email), so the owner learns at the test, not from a coworker who can't get in, why
-# people couldn't join with a sign in like it.
-TEST_EMAIL_NOTES = {
-    sso_people.EMAIL_NOT_VERIFIED: gettext_lazy(
-        "Your provider didn't mark this email as verified, so people who sign in like this can't join your team."
+    # sso_signin.py: "Use this sign in for my account" (link_owner), once its record is gone or the identity changed.
+    "link_expired": gettext_lazy(
+        "This button expired or was already used. Try signing in again from your team's settings."
     ),
-    sso_people.NO_ORGANIZATION: gettext_lazy(
-        "This account belongs to no organization at your provider, so people who sign in like this can't join "
-        "your team."
-    ),
-    sso_people.OTHER_ORGANIZATION: gettext_lazy(
-        "Your provider says this account belongs to an organization on another domain than its email, so people "
-        "who sign in like this can't join your team."
+    sso_people.TRY_AGAIN: gettext_lazy(
+        "Another NewsBlur account uses this sign in, or something changed. Try it again from your team's settings."
     ),
 }
 
@@ -116,6 +131,7 @@ REFUSAL_STATUS = {
     "too_many_tries": 429,
     sso_people.REMOVED_BY_TEAM: 403,
     sso_people.ACCOUNT_INACTIVE: 403,
+    OTHER_DEVICE: 403,
 }
 
 # sso_signin.py: what a teammate signing in sees when a step refuses, or once signed in, why they weren't joined.
@@ -158,7 +174,12 @@ SIGN_IN_MESSAGES = {
         "%(team)s doesn't add people when they sign in. Ask %(owner)s, its owner, for an invite."
     ),
     sso_people.ASK_FOR_INVITE: gettext_lazy(
-        "To use %(team)s's single sign-on, ask %(owner)s, its owner, for an invite."
+        "If you have a NewsBlur account, sign in to it first, then try %(team)s's single sign-on again. If you don't, "
+        "ask %(owner)s, %(team)s's owner, for an invite."
+    ),
+    OTHER_DEVICE: gettext_lazy(
+        "Open this link on the device and in the browser where you started signing in with single sign-on. It "
+        "doesn't work anywhere else."
     ),
     sso_people.ALREADY_ON_TEAM: gettext_lazy("You're on %(other_team)s's team. Leave it to join %(team)s."),
     sso_people.OWNS_TEAM: gettext_lazy("You own %(other_team)s's team, so you can't join another."),
@@ -295,22 +316,25 @@ def finish(request):
     ):
         return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
     person, reason = _signed_in_person(connection, context)
-    sso_connection.record_test(
+    # sso_signin.py: the test still worked when the provider doesn't vouch for the email; the page and the Security
+    # tab say why people couldn't join with it.
+    email, email_note = (None, None)
+    if person:
+        email, email_note = sso_people.vouched_email(sso_people.issuer_of(connection), person)
+    kept = sso_connection.record_test(
         connection.pk,
         context["issuer"],
         context["client_id"],
         request.user,
         person and person["email"],
         reason,
+        email_note=email_note,
     )
     logging.user(
         request, "~FCSingle sign-on test for team %s: %s" % (connection.team_id, reason or "it worked")
     )
     if reason:
         return _page(request, reason=reason, message=sso_connection.test_message(reason), tried=True)
-    # sso_signin.py: the test still worked when the provider doesn't vouch for the email; the page says why people
-    # couldn't join with it.
-    _, email_note = sso_people.vouched_email(sso_people.issuer_of(connection), person)
     return _page(
         request,
         worked=True,
@@ -319,7 +343,8 @@ def finish(request):
         email=person["email"],
         name=person["name"],
         email_note=email_note,
-        email_note_message=TEST_EMAIL_NOTES.get(email_note),
+        email_note_message=sso_connection.TEST_EMAIL_NOTES.get(email_note),
+        owner_link=_owner_link(request, connection, context, person, email) if kept else None,
     )
 
 
@@ -352,24 +377,26 @@ def _finish_sign_in(request, context):
 @require_POST
 def link_account(request):
     """sso_signin.py: /sso/link, the password that proves the account a pending link names is this person's. The
-    pending link is the one this browser was given (its verifier is in this session), at most ten minutes old, for the
-    account it was made for and no other, and taken once, when the password is right. A wrong password links nothing
-    and shows the page again; WRONG_PER_LINK of them end the pending link."""
+    pending link is the one this browser was given (its verifier is in this session), at most ten minutes old (or
+    thirty from its newest mailed link), for the account it was made for and no other, and taken once, when the
+    password is right. A wrong password links nothing and shows the page again; WRONG_PER_LINK of them end the pending
+    link. On the page for an email several accounts use, the username typed names the account (_link_chosen).
+    """
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
     token = request.POST.get("link", "")
     pending = _pending_link(request, token)
     if pending is None:
         return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if pending.get("choose"):
+        return _link_chosen(request, token, pending)
     user = User.objects.filter(pk=pending["user_id"]).first()
     if user is None:
         return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
     if _too_many_wrong(token, user.pk):
         cache.delete(_link_key(token))
         return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
-    password = request.POST.get("password", "")
-    proven = authenticate(username=user.username, password=password) if password else None
-    if proven is None or proven.pk != user.pk:
+    if not _password_proves(user, request.POST.get("password", "")):
         _count_wrong(token, user.pk)
         logging.user(request, "~FRSingle sign-on for team %s: wrong password" % pending["team_id"])
         if _too_many_wrong(token, user.pk):
@@ -379,16 +406,166 @@ def link_account(request):
     if social_auth.consume(LINK_KIND, token) is None:
         return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
     request.session.pop(LINK_VERIFIER_SESSION_KEY, None)
+    return _link_proven(request, pending, user)
+
+
+def _link_chosen(request, token, pending):
+    """link_account on the page for an email several accounts use: the username typed, in any case, names one of the
+    accounts using that email, and its password proves it. A wrong answer reads the same whatever was typed, so
+    nothing tells a username that is one of them from one that isn't before the password is right: a username of
+    another account, with that account's own right password, is wrong, and so is the right password of an account
+    that took WRONG_PER_ACCOUNT wrong ones this hour. Wrong answers count on the pending link and, when the username
+    is one of the accounts, on that account, as for one account."""
+    if _too_many_wrong(token, None):
+        cache.delete(_link_key(token))
+        return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
+    account = _account_using(pending["email"], request.POST.get("username", ""))
+    proven = _password_proves(account, request.POST.get("password", ""))
+    if not proven or _too_many_wrong(token, account.pk):
+        _count_wrong(token, account.pk if account else None)
+        logging.user(
+            request, "~FRSingle sign-on for team %s: wrong username or password" % pending["team_id"]
+        )
+        if _too_many_wrong(token, None):
+            cache.delete(_link_key(token))
+            return _refusal(request, "too_many_tries", purpose=PURPOSE_SIGNIN)
+        return _prove_page(request, token, None, pending, reason=WRONG_PASSWORD)
+    if social_auth.consume(LINK_KIND, token) is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    request.session.pop(LINK_VERIFIER_SESSION_KEY, None)
+    return _link_proven(request, pending, account)
+
+
+@never_cache
+@require_POST
+def mail_link(request):
+    """sso_signin.py: /sso/link/mail, "Email me a link" on the page that asks for an account's password, and the one
+    way in for an account with no password. The link goes to the address on the account the pending link names, never
+    to one the provider gave or someone typed, and only while that address is still the one the pending link was made
+    for. It proves the account once, for MAIL_LINK_TTL, for this pending link alone, and only opened in this browser
+    (open_mailed_link); the pending link lives as long. At most MAILS_PER_LINK for one pending link and
+    MAILS_PER_ACCOUNT in MAILS_ACCOUNT_WINDOW for one account; past them the page says so and sends nothing.
+    """
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    token = request.POST.get("link", "")
+    pending = _pending_link(request, token)
+    if pending is None or pending.get("choose"):
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    user = User.objects.filter(pk=pending["user_id"]).first()
+    if user is None or (user.email or "").strip().lower() != pending["email"].lower():
+        return _refusal(request, sso_people.TRY_AGAIN, purpose=PURPOSE_SIGNIN)
+    if _too_many_mails(token, user.pk):
+        return _prove_page(request, token, user, pending, reason=TOO_MANY_MAILS)
+    _count_mail(token, user.pk)
+    mailed = secrets.token_urlsafe(32)
+    now = time.time()
+    cache.set(_mail_key(mailed), {"link": token, "user_id": user.pk, "made": now}, MAIL_LINK_TTL)
+    cache.set(_until_key(token), now + MAIL_LINK_TTL, PENDING_LONGEST)
+    _send_link_mail(user, pending["team_name"], mailed)
+    logging.user(
+        request, "~FCSingle sign-on for team %s: mailed a link to prove an account" % pending["team_id"]
+    )
+    return _prove_page(request, token, user, pending, reason=MAIL_SENT)
+
+
+@never_cache
+@require_GET
+def open_mailed_link(request, token):
+    """sso_signin.py: /sso/link/mail/<token>, the link mail_link sent, opened. In the browser whose pending link it was
+    made for (that pending link's verifier is in this session), within MAIL_LINK_TTL and while that pending link is
+    unused, it proves the account, once: the identity is linked and the account signed in there, as a right password
+    does. Opened in any other browser it links nothing, signs nobody in and isn't used up, and the page says to open
+    it where the sign in started."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    mailed = cache.get(_mail_key(token)) if 0 < len(token) <= MAX_TOKEN_LENGTH else None
+    if not mailed or time.time() - mailed.get("made", 0) > MAIL_LINK_TTL:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    link = mailed["link"]
+    stored = cache.get(_link_key(link))
+    if not stored:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if not _held_here(request, stored):
+        logging.user(
+            request, "~FRSingle sign-on for team %s: a mailed link opened elsewhere" % stored["team_id"]
+        )
+        return _refusal(request, OTHER_DEVICE, purpose=PURPOSE_SIGNIN)
+    pending = _pending_link(request, link)
+    if pending is None or pending.get("user_id") != mailed["user_id"]:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if not cache.add(_mail_key(token) + ":used", True, MAIL_LINK_TTL):
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    cache.delete(_mail_key(token))
+    if social_auth.consume(LINK_KIND, link) is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    request.session.pop(LINK_VERIFIER_SESSION_KEY, None)
+    user = User.objects.filter(pk=pending["user_id"]).first()
+    if user is None:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    return _link_proven(request, pending, user)
+
+
+@never_cache
+@require_POST
+def link_session(request):
+    """sso_signin.py: /sso/link/session, "Link to your account" for someone signed in to NewsBlur whose provider's email
+    can't name an account (apps/team/sso_people.py resolve, case 3): the session is the proof. Its record is taken
+    once, in the session it was made for and for the account signed in there; the identity is then linked, and the
+    join rules follow as after a password (_link_proven)."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    context = social_auth.consume(SESSION_LINK_KIND, request.POST.get("link", ""))
+    if not context:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    if not social_auth.matches_account_session(request, context):
+        return _refusal(request, "account_changed", purpose=PURPOSE_SIGNIN)
+    return _link_proven(request, context, request.user)
+
+
+@never_cache
+@require_POST
+def link_owner(request):
+    """sso_signin.py: /sso/link/owner, "Use this sign in for my account" on the result of the owner's test that worked:
+    the identity the test signed in is linked to the owner's own account, the session being the proof. Its record
+    (_owner_link) is taken once, in the session that ran the test, by the owner who ran it, while that test is still
+    the connection's last that worked with the same provider (a later test, another provider or its removal ends it).
+    It makes no seat, since the owner has one, and signs nobody in."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_TEST)
+    context = social_auth.consume(OWNER_LINK_KIND, request.POST.get("link", ""))
+    if not context:
+        return _refusal(request, "link_expired", purpose=PURPOSE_TEST)
+    if not social_auth.matches_account_session(request, context):
+        return _refusal(request, "account_changed", purpose=PURPOSE_TEST)
     connection = (
-        TeamSSOConnection.objects.select_related("team", "team__owner")
-        .filter(pk=pending["connection_id"], public_id=pending["public_id"])
+        TeamSSOConnection.objects.select_related("team")
+        .filter(pk=context["connection_id"], public_id=context["public_id"])
         .first()
     )
     if connection is None:
-        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
-    outcome = sso_people.link(connection, pending["issuer"], pending["subject"], pending["email"], user)
-    logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
-    return _act_on(request, connection, outcome, pending["issuer"], pending["subject"], pending["next"])
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_TEST)
+    reason = _owner_refusal(request, connection)
+    if reason:
+        return _refusal(request, reason, connection=connection, purpose=PURPOSE_TEST)
+    if (
+        not _ready(connection)
+        or connection.oidc_issuer != context["issuer"]
+        or connection.oidc_client_id != context["client_id"]
+    ):
+        return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
+    if _stamp(connection.tested_date) != context["tested"]:
+        # sso_signin.py: a later test ran since, so this button is no longer its last test's.
+        return _refusal(request, "link_expired", purpose=PURPOSE_TEST)
+    outcome = sso_people.link(
+        connection, context["issuer"], context["subject"], context["email"], request.user
+    )
+    logging.user(request, "~FCSingle sign-on test for team %s: %s" % (connection.team_id, outcome.kind))
+    if outcome.reason == sso_people.NOT_AVAILABLE:
+        return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
+    if outcome.reason:
+        return _refusal(request, outcome.reason, connection=connection, purpose=PURPOSE_TEST)
+    return _page(request, linked=True, username=request.user.username)
 
 
 @never_cache
@@ -422,12 +599,13 @@ def join_team(request):
 
 def _act_on(request, connection, outcome, issuer, subject, next_url):
     """What a sign in comes to (apps/team/sso_people.py Outcome), as the browser sees it: a refusal page with nobody
-    signed in; the page that asks for the password of the account using the person's email; or the account signed
+    signed in; the page that asks for proof of the account using the person's email (or, when several do, for the
+    username and password of one); the offer to link the account signed in in this browser; or the account signed
     in, then the join step, why they weren't joined, or next."""
     next_url = next_url or reverse("index")
     if outcome.reason:
         return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team)
-    if outcome.prove_user is not None:
+    if outcome.prove_user is not None or outcome.choose_account:
         verifier = secrets.token_urlsafe(32)
         request.session[LINK_VERIFIER_SESSION_KEY] = verifier
         pending = {
@@ -438,13 +616,41 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
             "issuer": issuer,
             "subject": subject,
             "email": outcome.email,
-            "user_id": outcome.prove_user.pk,
+            "user_id": outcome.prove_user.pk if outcome.prove_user else None,
+            "choose": outcome.choose_account,
             "next": next_url,
             "challenge": _challenge_of(verifier),
             "made": time.time(),
         }
-        token = social_auth.remember(LINK_KIND, pending)
+        # sso_signin.py: kept as apps/api/social_auth.py remember keeps it, for as long as mailed links could keep it
+        # alive; _pending_link holds it to its own lifetime.
+        token = secrets.token_urlsafe(32)
+        cache.set(_link_key(token), pending, PENDING_LONGEST)
         return _prove_page(request, token, outcome.prove_user, pending)
+    if outcome.session_user is not None:
+        if not request.session.session_key:
+            request.session.save()
+        link = social_auth.remember(
+            SESSION_LINK_KIND,
+            {
+                "connection_id": connection.pk,
+                "public_id": connection.public_id,
+                "issuer": issuer,
+                "subject": subject,
+                "email": outcome.email,
+                "user_id": outcome.session_user.pk,
+                "session_key": request.session.session_key,
+                "next": next_url,
+            },
+        )
+        return _render(
+            request,
+            "team/sso_link_session.html",
+            team=connection.team.name,
+            username=outcome.session_user.username,
+            link=link,
+            continue_url=next_url,
+        )
     sign_in(request, outcome.user, SIGN_IN_METHOD, team_id=connection.team_id)
     if outcome.offer_join:
         if not request.session.session_key:
@@ -469,6 +675,7 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
             username=outcome.user.username,
             own_plan_message=own_plan_on_join(outcome.user)["message"],
             join=join,
+            again=outcome.again,
             continue_url=next_url,
         )
     if outcome.notice:
@@ -477,17 +684,107 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
 
 
 def _prove_page(request, token, user, pending, reason=None):
+    """The page that asks for proof that user, the account a pending link names, is this person's: its password, or a
+    link mailed to it (mail_link), the one way in for an account with no password. With no user (an email several
+    accounts use), it asks for a username and its password and names no account. The email shown is the person's own,
+    which their provider just vouched for."""
     return _render(
         request,
         "team/sso_prove.html",
-        status=400 if reason else 200,
+        status=PROVE_STATUS.get(reason, 200),
         reason=reason,
         link=token,
-        username=user.username,
+        choose=user is None,
+        username=user.username if user else "",
         email=pending["email"],
         team=pending["team_name"],
-        has_password=user.has_usable_password(),
+        has_password=user is not None and user.has_usable_password(),
+        minutes=MAIL_LINK_TTL // 60,
     )
+
+
+def _link_proven(request, pending, user):
+    """The identity a pending link (or a session link's record) names, linked to user, an account just proven to be
+    this person's (apps/team/sso_people.py link), and acted on as a sign in."""
+    connection = (
+        TeamSSOConnection.objects.select_related("team", "team__owner")
+        .filter(pk=pending["connection_id"], public_id=pending["public_id"])
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+    outcome = sso_people.link(connection, pending["issuer"], pending["subject"], pending["email"], user)
+    logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
+    return _act_on(request, connection, outcome, pending["issuer"], pending["subject"], pending["next"])
+
+
+def _owner_link(request, connection, context, person, email):
+    """The record behind "Use this sign in for my account" on the result of the owner's test that worked (link_owner),
+    or None when the provider's id for this person is already linked. It names the test (the connection's
+    tested_date, which a later test, another provider or its removal changes), the owner who ran it and their
+    session."""
+    if sso_people.is_linked(connection.team_id, context["issuer"], person["subject"]):
+        return None
+    tested = TeamSSOConnection.objects.filter(pk=connection.pk).values_list("tested_date", flat=True).first()
+    if tested is None:
+        return None
+    return social_auth.remember(
+        OWNER_LINK_KIND,
+        {
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "issuer": context["issuer"],
+            "client_id": context["client_id"],
+            "subject": person["subject"],
+            "email": email,
+            "user_id": request.user.pk,
+            "session_key": request.session.session_key,
+            "tested": _stamp(tested),
+        },
+    )
+
+
+def _stamp(value):
+    return value.isoformat() if value else None
+
+
+def _account_using(email, username):
+    """The account named username in any case (the one named exactly so first) that uses email in any case, or None."""
+    username = (username or "").strip()
+    if not username or len(username) > User._meta.get_field("username").max_length:
+        return None
+    accounts = list(User.objects.filter(email__iexact=email, username__iexact=username).order_by("pk")[:10])
+    exact = [account for account in accounts if account.username == username]
+    return (exact or accounts or [None])[0]
+
+
+def _password_proves(user, password):
+    """Whether password is user's, checked as signing in checks it. With no account a password is still hashed once,
+    as Django's ModelBackend does for a username it doesn't know, so both answers take as long."""
+    if user is None:
+        User().set_password(password)
+        return False
+    if not password:
+        return False
+    proven = authenticate(username=user.username, password=password)
+    return proven is not None and proven.pk == user.pk
+
+
+def _send_link_mail(user, team_name, token):
+    """The mail with the link that proves user's account, to the address on the account (apps/team/grants.py _send
+    sends to user.email), in the account's language. The link is in this mail and nowhere else: not in its subject,
+    a page or a log line."""
+    profile = Profile.objects.get(user=user)
+    address = "https://%s%s" % (
+        Site.objects.get_current().domain,
+        reverse("sso-link-mail-open", kwargs={"token": token}),
+    )
+    data = {"user": user, "team_name": team_name, "link": address, "minutes": MAIL_LINK_TTL // 60}
+    with account_translation(profile):
+        text = render_to_string("mail/email_team_sso_link.txt", data)
+        html = render_to_string("mail/email_team_sso_link.xhtml", data)
+        subject = gettext("Use your NewsBlur account with %(team)s's single sign-on") % {"team": team_name}
+    grants._send(profile, subject, text, html, "team_sso_link")
 
 
 def _notice_page(request, team, user, reason, next_url):
@@ -503,35 +800,63 @@ def _notice_page(request, team, user, reason, next_url):
 
 
 def _pending_link(request, token):
-    """The pending link token names, when this browser was given it and it is at most ten minutes old, else None. It
-    is read here and taken only once the password is right (link_account)."""
-    if not token or len(token) > 128:
+    """The pending link token names, when this browser was given it and it is at most ten minutes old, or thirty
+    minutes from the newest link mailed for it (mail_link), else None. It is read here and taken only once the proof
+    is right (link_account, open_mailed_link)."""
+    if not token or len(token) > MAX_TOKEN_LENGTH:
         return None
     pending = cache.get(_link_key(token))
-    verifier = request.session.get(LINK_VERIFIER_SESSION_KEY, "")
-    if not pending or not verifier:
+    if not pending or not _held_here(request, pending):
         return None
-    if not secrets.compare_digest(pending.get("challenge", ""), _challenge_of(verifier)):
-        return None
-    if time.time() - pending.get("made", 0) > social_auth.TTL:
+    until = max(pending.get("made", 0) + social_auth.TTL, cache.get(_until_key(token)) or 0)
+    if time.time() > until:
         return None
     return pending
 
 
+def _held_here(request, pending):
+    """Whether this browser holds the pending link's verifier: it is the browser that started that sign in."""
+    verifier = request.session.get(LINK_VERIFIER_SESSION_KEY, "")
+    return bool(verifier) and secrets.compare_digest(pending.get("challenge", ""), _challenge_of(verifier))
+
+
 def _link_key(token):
-    """Where apps/api/social_auth.py remember keeps a pending link."""
+    """Where a pending link is kept, as apps/api/social_auth.py remember keeps its records, so consume takes it."""
     return "social:%s:%s" % (LINK_KIND, token)
 
 
+def _until_key(token):
+    """Until when the links mailed for a pending link keep it alive (mail_link)."""
+    return "social:sso-link-until:%s" % _digest(token)
+
+
+def _mail_key(token):
+    """Where a mailed link's record is kept, by a digest of its token, so the cache holds no usable link."""
+    return "social:sso-link-mail:%s" % _digest(token)
+
+
+def _digest(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def _wrong_keys(token, user_id):
-    return (
-        ("social:sso-link-wrong:%s" % hashlib.sha256(token.encode("utf-8")).hexdigest(), social_auth.TTL),
-        ("social:sso-link-wrong-account:%s" % user_id, WRONG_ACCOUNT_WINDOW),
-    )
+    """The counts of wrong answers on a pending link and, when there is an account, on that account."""
+    keys = [("social:sso-link-wrong:%s" % _digest(token), PENDING_LONGEST, WRONG_PER_LINK)]
+    if user_id is not None:
+        keys.append(("social:sso-link-wrong-account:%s" % user_id, WRONG_ACCOUNT_WINDOW, WRONG_PER_ACCOUNT))
+    return keys
 
 
-def _count_wrong(token, user_id):
-    for key, window in _wrong_keys(token, user_id):
+def _mail_keys(token, user_id):
+    """The counts of links mailed for a pending link and for an account."""
+    return [
+        ("social:sso-link-mails:%s" % _digest(token), PENDING_LONGEST, MAILS_PER_LINK),
+        ("social:sso-link-mails-account:%s" % user_id, MAILS_ACCOUNT_WINDOW, MAILS_PER_ACCOUNT),
+    ]
+
+
+def _count(keys):
+    for key, window, _ in keys:
         if cache.add(key, 1, window):
             continue
         try:
@@ -541,9 +866,24 @@ def _count_wrong(token, user_id):
             cache.add(key, 1, window)
 
 
+def _reached(keys):
+    return any((cache.get(key) or 0) >= limit for key, _, limit in keys)
+
+
+def _count_wrong(token, user_id):
+    _count(_wrong_keys(token, user_id))
+
+
 def _too_many_wrong(token, user_id):
-    (link_key, _), (account_key, _) = _wrong_keys(token, user_id)
-    return (cache.get(link_key) or 0) >= WRONG_PER_LINK or (cache.get(account_key) or 0) >= WRONG_PER_ACCOUNT
+    return _reached(_wrong_keys(token, user_id))
+
+
+def _count_mail(token, user_id):
+    _count(_mail_keys(token, user_id))
+
+
+def _too_many_mails(token, user_id):
+    return _reached(_mail_keys(token, user_id))
 
 
 def _safe_next(request, value):
@@ -661,7 +1001,7 @@ def _refusal(request, reason, connection=None, purpose=None, team=None):
     elif reason in sso_connection.TEST_MESSAGES:
         message = sso_connection.TEST_MESSAGES[reason]
     else:
-        message = FAILURE_MESSAGES[reason]
+        message = FAILURE_MESSAGES.get(reason) or PAGE_MESSAGES[sso_people.TRY_AGAIN]
     return _page(request, status=status, reason=reason, message=str(message))
 
 

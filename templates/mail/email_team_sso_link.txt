@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
+
+{% blocktrans with username=user.username team=team_name %}Someone signing in with {{ team }}'s single sign-on asked to use your NewsBlur account, {{ username }}. If that was you, open this link on the same device and in the same browser:{% endblocktrans %}
+
+{{ link }}
+
+{% blocktrans count minutes=minutes %}It works once, for {{ minutes }} minute. If it wasn't you, ignore this email and nothing changes.{% plural %}It works once, for {{ minutes }} minutes. If it wasn't you, ignore this email and nothing changes.{% endblocktrans %}
+
+Sam
+{% endautoescape %}

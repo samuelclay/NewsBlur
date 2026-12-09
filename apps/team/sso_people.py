@@ -5,9 +5,9 @@ answers: it signs the account in, asks the person to prove an account is theirs,
 resolve runs only after every check of the provider's answer passed (apps/team/sso_oidc.py), and goes in order:
 1. A live identity (apps/team/models.py TeamIdentity) for the team, the issuer and the subject: that account, signed in,
    whatever the provider says of the email. Someone a manager removed from the team is refused. Someone who left is
-   signed in and not joined. Someone who never held a seat here (linked while the team was full or joining was off) is
-   signed in, and when joining is on and the team has room, joins if single sign-on made their account, or is asked to
-   join if it existed before.
+   signed in and not joined, and asked to join again when joining is on and the team has room. Someone who never held
+   a seat here (linked while the team was full or joining was off) is signed in, and when joining is on and the team
+   has room, joins if single sign-on made their account, or is asked to join if it existed before.
 2. No identity, and the provider vouches for its email (vouched_email: it didn't say the address is unverified, and
    any organization it names for the account is the email's own domain, which Google's issuer must name), which is on
    one of the team's verified domains (apps/team/sso_domains.py verified_domain_of):
@@ -15,10 +15,13 @@ resolve runs only after every check of the provider's answer passed (apps/team/s
      unusable password and the provider's email, the identity is stored as having made it, and it takes its seat. With
      the team full or joining off, no account is made.
    - one account uses it: nothing is linked on the email. Its owner proves the account is theirs with its password
-     (apps/team/sso_signin.py link_account), and only then is the identity linked (link) and the person asked to join
-     (join).
-3. Anything else (no email, one the provider doesn't vouch for, an email on no verified domain, several accounts under
-   it): nothing is made or linked, and the person is told to ask the team's owner for an invite.
+     (apps/team/sso_signin.py link_account) or a link mailed to the account's own address (mail_link), and only then
+     is the identity linked (link) and the person asked to join (join).
+   - several accounts use it: the person names theirs by its username and proves it with its password, and nothing
+     says which usernames those are.
+3. Anything else (no email, one the provider doesn't vouch for, an email on no verified domain): nothing is made or
+   linked by itself. Someone signed in to NewsBlur in that browser may link this sign in to that account, the session
+   being the proof (apps/team/sso_signin.py link_session); anyone else is told to sign in first.
 
 Every change takes an advisory lock on the team, the issuer and the subject first, then the team row lock (then the
 Profile and grant rows, through Team.add_seat), so two first sign ins of one subject make one account and one identity.
@@ -91,16 +94,33 @@ OTHER_ORGANIZATION = "other_organization"
 
 class Outcome:
     """What a sign in comes to. user: the account to sign in, with notice, why they weren't joined, or offer_join, to
-    ask them to join now. prove_user: the account that uses the provider's email, which its owner must prove is theirs
-    before anything is linked; email is that address. reason: a refusal, and nobody is signed in."""
+    ask them to join now (again, for someone who left the team on their own). prove_user: the account that uses the
+    provider's email, which its owner must prove is theirs before anything is linked; email is that address.
+    choose_account: several accounts use that email, and the person names theirs by its username and proves it with
+    its password. session_user: the account signed in in this browser, offered to be linked when the provider's email
+    can't name one. reason: a refusal, and nobody is signed in."""
 
-    def __init__(self, user=None, reason=None, prove_user=None, notice=None, offer_join=False, email=None):
+    def __init__(
+        self,
+        user=None,
+        reason=None,
+        prove_user=None,
+        notice=None,
+        offer_join=False,
+        email=None,
+        choose_account=False,
+        session_user=None,
+        again=False,
+    ):
         self.user = user
         self.reason = reason
         self.prove_user = prove_user
         self.notice = notice
         self.offer_join = offer_join
         self.email = email
+        self.choose_account = choose_account
+        self.session_user = session_user
+        self.again = again
 
     @property
     def kind(self):
@@ -109,6 +129,10 @@ class Outcome:
             return "refused %s" % self.reason
         if self.prove_user:
             return "to prove an account"
+        if self.choose_account:
+            return "to choose an account"
+        if self.session_user:
+            return "to link the account signed in"
         if self.offer_join:
             return "signed in, asked to join"
         if self.notice:
@@ -170,20 +194,27 @@ def resolve(connection, person, request=None):
     if _live_identity(connection.team_id, issuer, subject) is not None:
         return _signed_in_by_identity(connection, issuer, subject, email)
     if email is None or sso_domains.verified_domain_of(connection.team_id, email) is None:
-        return Outcome(reason=ASK_FOR_INVITE)
+        return _outside(connection, email, request)
     owners = _accounts_using(email)
     if len(owners) > 1:
-        return Outcome(reason=ASK_FOR_INVITE)
+        return Outcome(choose_account=True, email=email)
     if owners:
         return Outcome(prove_user=owners[0], email=email)
     return _new_account(connection, issuer, subject, email, request)
 
 
+def is_linked(team_id, issuer, subject):
+    """Whether a live identity on the team holds this issuer and subject, for any account."""
+    return _live_identity(team_id, issuer, subject) is not None
+
+
 def link(connection, issuer, subject, email, user):
-    """Link the identity to user, an account its owner just proved is theirs with its password
-    (apps/team/sso_signin.py link_account), not as one that made the account. Then the person is signed in, and asked
-    to join when they can (offer_join), or told why not (notice). Someone a manager removed links nothing and is
-    refused. Returns an Outcome."""
+    """Link the identity to user, an account its owner just proved is theirs (apps/team/sso_signin.py: its password in
+    link_account, the link mailed to it in open_mailed_link, the session it is signed in with in link_session, or the
+    owner's own test sign in in link_owner), not as one that made the account. Then the person is signed in, and asked
+    to join when they can (offer_join, again for someone who left), or told why not (notice). Someone a manager
+    removed, or an account turned off, links nothing and is refused; so does an identity another account holds.
+    Returns an Outcome."""
     with transaction.atomic():
         team, current, reason = _locked(connection, issuer, subject)
         if reason:
@@ -212,7 +243,10 @@ def link(connection, issuer, subject, email, user):
         if seat and seat.status == TeamMember.STATUS_ACTIVE:
             return Outcome(user=user)
         notice = _join_refusal(team, current, user, issuer, subject, email)
-        return Outcome(user=user, notice=notice, offer_join=notice is None, email=email)
+        offer = notice is None
+        return Outcome(
+            user=user, notice=notice, offer_join=offer, email=email, again=offer and seat is not None
+        )
 
 
 def join(connection, user, issuer, subject, email):
@@ -261,6 +295,27 @@ def available_username(email):
     return None
 
 
+def _outside(connection, email, request):
+    """Case 3, the provider's email missing, not vouched for (vouched_email) or on none of the team's verified domains:
+    nothing is made or linked by itself. Someone signed in to NewsBlur in this browser is offered to link this sign in
+    to that account, the session being the proof (apps/team/sso_signin.py link_session), unless a manager removed
+    them from the team; anyone else is told to sign in to their account first (ask_for_invite)."""
+    user = _signed_in_account(request)
+    if user is None:
+        return Outcome(reason=ASK_FOR_INVITE)
+    if _removed_by_team(TeamMember.objects.filter(team_id=connection.team_id, user=user).first()):
+        return Outcome(reason=REMOVED_BY_TEAM)
+    return Outcome(session_user=user, email=email)
+
+
+def _signed_in_account(request):
+    """The active account signed in in request's browser, or None."""
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated or not user.is_active or not request.session.session_key:
+        return None
+    return user
+
+
 def _signed_in_by_identity(connection, issuer, subject, email):
     with transaction.atomic():
         team, current, reason = _locked(connection, issuer, subject)
@@ -284,9 +339,13 @@ def _by_identity(team, current, identity, issuer, subject, email):
     if _removed_by_team(seat):
         return Outcome(reason=REMOVED_BY_TEAM)
     _follow_provider(team, identity, email)
-    if seat is not None:
-        # sso_people.py: on the team already, or left it on their own, which signing in never undoes.
+    if seat is not None and seat.status == TeamMember.STATUS_ACTIVE:
         return Outcome(user=user)
+    if seat is not None:
+        # sso_people.py: left the team on their own, which signing in never undoes: they are asked to join again
+        # (join, after Join), or told why they can't now.
+        notice = _join_refusal(team, current, user, issuer, subject, email)
+        return Outcome(user=user, notice=notice, offer_join=notice is None, email=email, again=notice is None)
     notice = _join_refusal(team, current, user, issuer, subject, email)
     if notice is None and not identity.made_account:
         return Outcome(user=user, offer_join=True, email=email)
@@ -326,7 +385,7 @@ def _new_account(connection, issuer, subject, email, request):
                 return (
                     Outcome(prove_user=owners[0], email=email)
                     if len(owners) == 1
-                    else Outcome(reason=ASK_FOR_INVITE)
+                    else Outcome(choose_account=True, email=email)
                 )
             if sso_domains.verified_domain_of(team.pk, email) is None:
                 return Outcome(reason=ASK_FOR_INVITE)
