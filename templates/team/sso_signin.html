@@ -13,6 +13,8 @@ is signed in, why they weren't joined to the team (apps/team/sso_signin.py). Eve
         <h1 class="NB-static-card-title">{% if signed_in %}{% trans "You're signed in" %}{% else %}{% trans "Sign in with single sign-on" %}{% endif %}</h1>
         <p class="NB-static-card-tagline" role="status">{{ message }}</p>
         {% if continue_url %}<a class="NB-static-card-submit NB-sso-continue" href="{{ continue_url }}">{% trans "Continue" %}</a>{% endif %}
+        {% comment %}A refused sign in the NewsBlur app started: the way back closes the app's sign in sheet, carrying only a reason word.{% endcomment %}
+        {% if app_landing %}<a class="NB-static-card-submit NB-sso-app-return" href="{{ app_landing }}">{% trans "Return to the app" %}</a>{% endif %}
     </div>
 </div>
 {% endautoescape %}

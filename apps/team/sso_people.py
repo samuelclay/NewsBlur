@@ -104,7 +104,8 @@ class Outcome:
     provider's email, which its owner must prove is theirs before anything is linked; email is that address.
     choose_account: several accounts use that email, and the person names theirs by its username and proves it with
     its password. session_user: the account signed in in this browser, offered to be linked when the provider's email
-    can't name one. reason: a refusal, and nobody is signed in."""
+    can't name one. reason: a refusal, and nobody is signed in. created: this sign in made user's account, which the
+    apps are told when they finish it (apps/api/sso.py complete)."""
 
     def __init__(
         self,
@@ -117,6 +118,7 @@ class Outcome:
         choose_account=False,
         session_user=None,
         again=False,
+        created=False,
     ):
         self.user = user
         self.reason = reason
@@ -127,6 +129,7 @@ class Outcome:
         self.choose_account = choose_account
         self.session_user = session_user
         self.again = again
+        self.created = created
 
     @property
     def kind(self):
@@ -212,6 +215,29 @@ def resolve(connection, person, request=None):
 def is_linked(team_id, issuer, subject):
     """Whether a live identity on the team holds this issuer and subject, for any account."""
     return _live_identity(team_id, issuer, subject) is not None
+
+
+def finish_refusal(team_id, issuer, subject, user_id):
+    """None when a sign in that already said who the person is may still sign them in, a while after it did: an app
+    finishing its handoff (apps/api/sso.py complete) or someone choosing to switch accounts
+    (apps/team/sso_signin.py switch_account). Their team may still use single sign-on with the provider that signed
+    them in, the identity is still live and still user_id's, the account is active, and no manager has removed it from
+    the team since. Else not_available, try_again, account_inactive or removed_by_team. It reads only: nothing here
+    gives, offers or changes a seat."""
+    team = Team.objects.filter(pk=team_id).first()
+    if team is None or not is_enterprise(team):
+        return NOT_AVAILABLE
+    current = TeamSSOConnection.objects.filter(team_id=team_id).first()
+    if current is None or issuer_of(current) != issuer:
+        return NOT_AVAILABLE
+    identity = _live_identity(team_id, issuer, subject)
+    if identity is None or identity.user_id != user_id:
+        return TRY_AGAIN
+    if not identity.user.is_active:
+        return ACCOUNT_INACTIVE
+    if _removed_by_team(TeamMember.objects.filter(team_id=team_id, user_id=user_id).first()):
+        return REMOVED_BY_TEAM
+    return None
 
 
 def link(connection, issuer, subject, email, user):
@@ -421,7 +447,7 @@ def _new_account(connection, issuer, subject, email, request):
                 transaction.set_rollback(True)
                 return Outcome(reason=reason)
             logging.user(user, "~FC~SBSingle sign-on made this account on team %s" % team.pk)
-            return Outcome(user=user)
+            return Outcome(user=user, created=True)
     except (IntegrityError, forms.ValidationError):
         # sso_people.py: the username or the email was taken at the same moment, so nothing was made.
         return Outcome(reason=TRY_AGAIN)

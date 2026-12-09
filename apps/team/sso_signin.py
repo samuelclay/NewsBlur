@@ -12,6 +12,18 @@
 A test that worked offers its owner "Use this sign in for my account" (link_owner), which links the identity it signed
 in to the owner's own account, the session being the proof.
 
+Whatever its purpose and wherever it started, a browser's sign in never changes the account this browser is already
+signed in to without asking: when it ends with another account, the person is asked first (_switch_page,
+switch_account); signed out, or signed in to that same account, they simply land.
+
+A sign in also starts two other ways. With no purpose, /sso/start/<public_id> is the team's sign on address, which a
+provider's app launcher opens: it signs in as purpose=signin does. With app=<token>, it is the address apps/api/sso.py start gave the iOS or
+Android app, opened in the system browser the app opened: everything happens on these same pages, and where a browser
+sign in would sign this browser in (_act_on), an app sign in leaves the browser as it was and lands on the app's own
+scheme with a handoff (_hand_to_app) that only the app that started it can finish (apps/api/sso.py complete). The app's
+platform and challenge are kept at the start and carried in every record a second step reads (the pending link, the
+session link, the join step), never read from a request; next is never carried through an app sign in.
+
 The flow is OpenID Connect's authorization code flow with PKCE (apps/team/sso_oidc.py), carried as
 apps/profile/web_social_auth.py carries Apple and Google: start keeps the state (with the nonce, the PKCE verifier and
 the challenge of a verifier kept in the browser's session) for ten minutes, one use, through apps/api/social_auth.py
@@ -65,6 +77,20 @@ LINK_KIND = "sso-link"
 JOIN_KIND = "sso-join"
 SESSION_LINK_KIND = "sso-link-session"
 OWNER_LINK_KIND = "sso-link-owner"
+# sso_signin.py: an app's sign in, kept by apps/api/sso.py start until the browser the app opened takes it at start;
+# the handoff its landing carries, which apps/api/sso.py complete takes; and the question asked before a sign in
+# changes the account this browser is signed in to.
+APP_START_KIND = "sso-app-start"
+HANDOFF_KIND = "sso-handoff"
+SWITCH_KIND = "sso-switch"
+# sso_signin.py: the platform of the app sign in this browser started last, which chooses only whether a refusal page
+# whose own record is gone offers a way back to the app (_refusal), never where a handoff lands.
+APP_SESSION_KEY = "sso_app"
+LANDING_HOST = "sso"
+LANDING_REFUSED = "refused"
+LANDING_EXPIRED = "expired"
+LANDING_CANCELLED = "cancelled"
+EXPIRED_REASONS = ("no_state", "sign_in_expired", "other_browser", "link_expired")
 MAX_NEXT_LENGTH = 2048
 MAX_TOKEN_LENGTH = 128
 # sso_signin.py: wrong passwords on a pending link end it after WRONG_PER_LINK, and one account takes at most
@@ -195,17 +221,33 @@ SIGNED_IN_MESSAGES = {
 @require_GET
 def start(request, public_id):
     """sso_signin.py: /sso/start/<public_id>?purpose=test, for the signed in owner of that team, or
-    ?purpose=signin&next=<path>, for anyone: keep the state and send the browser to the provider."""
+    ?purpose=signin&next=<path>&login_hint=<email>, for anyone; with no purpose, the sign on address a provider's app
+    launcher opens, the same sign in; or ?app=<token>, an app's sign in (apps/api/sso.py start), taken once, whose
+    platform, challenge and hint come from what the app sent there and nothing else. Keep the state and send the
+    browser to the provider."""
     purpose = request.GET.get("purpose")
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited", purpose=purpose)
+    app, hint = None, None
+    if "app" in request.GET:
+        started = social_auth.consume(APP_START_KIND, request.GET.get("app", ""))
+        if not started:
+            return _refusal(request, "sign_in_expired", purpose=PURPOSE_SIGNIN)
+        app = {"platform": started["platform"], "challenge": started["challenge"]}
+        if started["public_id"] != public_id:
+            return _refusal(request, "sign_in_expired", purpose=PURPOSE_SIGNIN, app=app)
+        purpose, hint = PURPOSE_SIGNIN, started.get("login_hint")
+    else:
+        purpose = purpose or PURPOSE_SIGNIN
+        if purpose == PURPOSE_SIGNIN:
+            hint = clean_hint(request.GET.get("login_hint"))
     if purpose not in PURPOSES:
         return _refusal(request, "unknown_purpose")
     if purpose == PURPOSE_TEST and not social_auth.has_account_session(request):
         return _refusal(request, "signed_out", purpose=purpose)
     connection = TeamSSOConnection.objects.select_related("team").filter(public_id=public_id).first()
     if connection is None:
-        return _refusal(request, "connection_not_found", purpose=purpose)
+        return _refusal(request, "connection_not_found", purpose=purpose, app=app)
     if purpose == PURPOSE_TEST:
         reason = _owner_refusal(request, connection)
         if reason:
@@ -215,10 +257,14 @@ def start(request, public_id):
         if channel_secrets.open_sealed(connection.oidc_client_secret) is None:
             return _refusal(request, "secrets_unavailable", purpose=purpose)
     elif not _available(connection):
-        return _refusal(request, "not_available", purpose=purpose)
+        return _refusal(request, "not_available", purpose=purpose, app=app)
     verifier = secrets.token_urlsafe(32)
     request.session[VERIFIER_SESSION_KEY] = verifier
     request.session[PURPOSE_SESSION_KEY] = purpose
+    if app:
+        request.session[APP_SESSION_KEY] = app["platform"]
+    else:
+        request.session.pop(APP_SESSION_KEY, None)
     code_verifier, code_challenge = sso_oidc.pkce_pair()
     nonce = secrets.token_urlsafe(32)
     state = social_auth.remember(
@@ -233,10 +279,11 @@ def start(request, public_id):
             "client_id": connection.oidc_client_id,
             "user_id": request.user.pk,
             "session_key": request.session.session_key,
-            "next": _safe_next(request, request.GET.get("next")),
+            "next": None if app else _safe_next(request, request.GET.get("next")),
             "nonce": nonce,
             "code_verifier": code_verifier,
             "challenge": _challenge_of(verifier),
+            "app": app,
         },
     )
     address = sso_oidc.authorize_address(
@@ -246,6 +293,7 @@ def start(request, public_id):
         state,
         nonce,
         code_challenge,
+        login_hint=hint,
     )
     response = HttpResponseRedirect(address)
     response["Referrer-Policy"] = "no-referrer"
@@ -356,26 +404,28 @@ def finish(request):
 def _finish_sign_in(request, context):
     """A sign in whose provider answered in this browser: once the answer passes every check, who the person is
     (apps/team/sso_people.py resolve), acted on (_act_on). The connection must still be its team's, on a team that
-    may use single sign-on, with the provider the sign in started with."""
+    may use single sign-on, with the provider the sign in started with. An app's sign in carries what start kept for
+    it on to _act_on."""
+    app = context.get("app")
     connection = (
         TeamSSOConnection.objects.select_related("team", "team__owner")
         .filter(pk=context["connection_id"], public_id=context["public_id"])
         .first()
     )
     if connection is None:
-        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
     if not is_enterprise(connection.team) or not _ready(connection):
-        return _refusal(request, "not_available", purpose=PURPOSE_SIGNIN)
+        return _refusal(request, "not_available", purpose=PURPOSE_SIGNIN, app=app)
     if connection.oidc_issuer != context["issuer"] or connection.oidc_client_id != context["client_id"]:
-        return _refusal(request, "provider_changed", purpose=PURPOSE_SIGNIN)
+        return _refusal(request, "provider_changed", purpose=PURPOSE_SIGNIN, app=app)
     person, reason = _signed_in_person(connection, context)
     if reason:
         logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, reason))
-        return _refusal(request, reason, purpose=PURPOSE_SIGNIN)
+        return _refusal(request, reason, purpose=PURPOSE_SIGNIN, app=app)
     outcome = sso_people.resolve(connection, person, request)
     logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
     issuer = sso_people.issuer_of(connection)
-    return _act_on(request, connection, outcome, issuer, person["subject"], context.get("next"))
+    return _act_on(request, connection, outcome, issuer, person["subject"], context.get("next"), app=app)
 
 
 @never_cache
@@ -579,10 +629,52 @@ def link_owner(request):
 def join_team(request):
     """sso_signin.py: /sso/join, Join on the join step, for the account a sign in just signed in, in the same session.
     The join step's record is taken once. Joined, the browser goes on to next; refused, the person, still signed in,
-    is told why."""
+    is told why. An app's join step is for the account its handoff names, pressed in the browser that showed it (this
+    browser isn't signed in to that account), and goes on to the app's landing (_hand_to_app) either way."""
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
     context = social_auth.consume(JOIN_KIND, request.POST.get("join", ""))
+    if not context:
+        return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
+    app = context.get("app")
+    if app:
+        if not _same_browser(request, context):
+            return _refusal(request, "other_browser", purpose=PURPOSE_SIGNIN, app=app)
+        user = User.objects.filter(pk=context["user_id"]).first()
+        if user is None:
+            return _refusal(request, sso_people.TRY_AGAIN, purpose=PURPOSE_SIGNIN, app=app)
+    elif not social_auth.matches_account_session(request, context):
+        return _refusal(request, "account_changed", purpose=PURPOSE_SIGNIN)
+    else:
+        user = request.user
+    connection = (
+        TeamSSOConnection.objects.select_related("team", "team__owner")
+        .filter(pk=context["connection_id"], public_id=context["public_id"])
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
+    reason = sso_people.join(connection, user, context["issuer"], context["subject"], context["email"])
+    logging.user(request, "~FCSingle sign-on join for team %s: %s" % (connection.team_id, reason or "joined"))
+    next_url = _landing(app, handoff=context["handoff"]) if app else context["next"]
+    if reason:
+        return _notice_page(request, connection.team, user, reason, next_url)
+    if app:
+        return _app_redirect(next_url)
+    return HttpResponseRedirect(next_url)
+
+
+@never_cache
+@require_POST
+def switch_account(request):
+    """sso_signin.py: /sso/switch, "Sign in as <account>" on the page that asks before a sign in changes the account
+    this browser is signed in to (_switch_page). Its record is taken once, in the session it was made for, while the
+    account it names is still the one signed in there. The account the sign in ended with is then signed in here if
+    it still may be (apps/team/sso_people.py finish_refusal), and the sign in goes on as any other (_after_sign_in).
+    """
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited", purpose=PURPOSE_SIGNIN)
+    context = social_auth.consume(SWITCH_KIND, request.POST.get("switch", ""))
     if not context:
         return _refusal(request, "link_expired", purpose=PURPOSE_SIGNIN)
     if not social_auth.matches_account_session(request, context):
@@ -594,23 +686,39 @@ def join_team(request):
     )
     if connection is None:
         return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
-    reason = sso_people.join(
-        connection, request.user, context["issuer"], context["subject"], context["email"]
+    reason = sso_people.finish_refusal(
+        connection.team_id, context["issuer"], context["subject"], context["target_id"]
     )
-    logging.user(request, "~FCSingle sign-on join for team %s: %s" % (connection.team_id, reason or "joined"))
     if reason:
-        return _notice_page(request, connection.team, request.user, reason, context["next"])
-    return HttpResponseRedirect(context["next"])
+        return _refusal(request, reason, purpose=PURPOSE_SIGNIN, team=connection.team)
+    user = User.objects.get(pk=context["target_id"])
+    outcome = sso_people.Outcome(
+        user=user,
+        notice=context["notice"],
+        offer_join=context["offer_join"],
+        email=context["email"],
+        again=context["again"],
+    )
+    logging.user(request, "~FCSingle sign-on for team %s: switched accounts" % connection.team_id)
+    sign_in(request, user, SIGN_IN_METHOD, team_id=connection.team_id)
+    return _after_sign_in(
+        request, connection, outcome, context["issuer"], context["subject"], context["next"]
+    )
 
 
-def _act_on(request, connection, outcome, issuer, subject, next_url):
+def _act_on(request, connection, outcome, issuer, subject, next_url, app=None):
     """What a sign in comes to (apps/team/sso_people.py Outcome), as the browser sees it: a refusal page with nobody
     signed in; the page that asks for proof of the account using the person's email (or, when several do, for the
     username and password of one); the offer to link the account signed in in this browser; or the account signed
-    in, then the join step, why they weren't joined, or next."""
+    in, then the join step, why they weren't joined, or next. This is the one place a sign in signs this browser in,
+    and it never changes the account already signed in here without asking (_switch_page), whatever the sign in's
+    purpose or where it started. An app's sign in (app, its platform and challenge as start kept them) never signs
+    this browser in: it ends on the app's landing (_hand_to_app), and app is carried in the records of the steps
+    between (the pending link, the session link)."""
     next_url = next_url or reverse("index")
+    carried = {"app": app}
     if outcome.reason:
-        return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team)
+        return _refusal(request, outcome.reason, purpose=PURPOSE_SIGNIN, team=connection.team, app=app)
     if outcome.prove_user is not None or outcome.choose_account:
         verifier = secrets.token_urlsafe(32)
         request.session[LINK_VERIFIER_SESSION_KEY] = verifier
@@ -627,6 +735,7 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
             "next": next_url,
             "challenge": _challenge_of(verifier),
             "made": time.time(),
+            **carried,
         }
         # sso_signin.py: kept as apps/api/social_auth.py remember keeps it, for as long as mailed links could keep it
         # alive; _pending_link holds it to its own lifetime.
@@ -647,6 +756,7 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
                 "user_id": outcome.session_user.pk,
                 "session_key": request.session.session_key,
                 "next": next_url,
+                **carried,
             },
         )
         return _render(
@@ -655,40 +765,163 @@ def _act_on(request, connection, outcome, issuer, subject, next_url):
             team=connection.team.name,
             username=outcome.session_user.username,
             link=link,
-            continue_url=next_url,
+            continue_url=_landing(app, reason=LANDING_CANCELLED) if app else next_url,
         )
+    if app:
+        return _hand_to_app(request, connection, outcome, issuer, subject, app)
+    if social_auth.has_account_session(request) and request.user.pk != outcome.user.pk:
+        return _switch_page(request, connection, outcome, issuer, subject, next_url)
     sign_in(request, outcome.user, SIGN_IN_METHOD, team_id=connection.team_id)
+    return _after_sign_in(request, connection, outcome, issuer, subject, next_url)
+
+
+def _after_sign_in(request, connection, outcome, issuer, subject, next_url):
+    """A browser just signed in to outcome.user by a sign in: the join step, why they weren't joined, or next."""
     if outcome.offer_join:
-        if not request.session.session_key:
-            request.session.save()
-        join = social_auth.remember(
-            JOIN_KIND,
-            {
-                "connection_id": connection.pk,
-                "public_id": connection.public_id,
-                "issuer": issuer,
-                "subject": subject,
-                # sso_signin.py: the email this sign in's provider vouched for, or None, which
-                # apps/team/sso_people.py join holds to the seat rule again when Join is pressed.
-                "email": outcome.email,
-                "user_id": outcome.user.pk,
-                "session_key": request.session.session_key,
-                "next": next_url,
-            },
-        )
-        return _render(
-            request,
-            "team/sso_join.html",
-            team=connection.team.name,
-            username=outcome.user.username,
-            own_plan_message=own_plan_on_join(outcome.user)["message"],
-            join=join,
-            again=outcome.again,
-            continue_url=next_url,
-        )
+        return _join_page(request, connection, outcome, issuer, subject, next_url)
     if outcome.notice:
         return _notice_page(request, connection.team, outcome.user, outcome.notice, next_url)
     return HttpResponseRedirect(next_url)
+
+
+def _join_page(request, connection, outcome, issuer, subject, continue_url, app=None, handoff=None):
+    """The join step for outcome.user, its Join taken once (join_team) in this browser's session; "Not now" goes to
+    continue_url. An app's join step carries the app and its handoff, so Join ends on the app's landing too.
+    """
+    if not request.session.session_key:
+        request.session.save()
+    join = social_auth.remember(
+        JOIN_KIND,
+        {
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "issuer": issuer,
+            "subject": subject,
+            # sso_signin.py: the email this sign in's provider vouched for, or None, which
+            # apps/team/sso_people.py join holds to the seat rule again when Join is pressed.
+            "email": outcome.email,
+            "user_id": outcome.user.pk,
+            "session_key": request.session.session_key,
+            "next": None if app else continue_url,
+            "app": app,
+            "handoff": handoff,
+        },
+    )
+    return _render(
+        request,
+        "team/sso_join.html",
+        team=connection.team.name,
+        username=outcome.user.username,
+        own_plan_message=own_plan_on_join(outcome.user)["message"],
+        join=join,
+        again=outcome.again,
+        continue_url=continue_url,
+    )
+
+
+def _hand_to_app(request, connection, outcome, issuer, subject, app):
+    """An app's sign in, where a browser sign in would sign this browser in: this browser is left as it was, and the
+    sign in lands on the app's own scheme with a handoff (_landing), fresh random text that is nothing but a key to
+    its record, which apps/api/sso.py complete takes once, within ten minutes, with the verifier whose challenge the
+    app gave at the start. The join step or the notice come first, as in a browser sign in; their ways on (Join,
+    "Not now", Continue) all lead to that one landing."""
+    handoff = social_auth.remember(
+        HANDOFF_KIND,
+        {
+            "user_id": outcome.user.pk,
+            "team_id": connection.team_id,
+            "issuer": issuer,
+            "subject": subject,
+            "challenge": app["challenge"],
+            "created": outcome.created,
+            "made": time.time(),
+        },
+    )
+    landing = _landing(app, handoff=handoff)
+    if outcome.offer_join:
+        return _join_page(request, connection, outcome, issuer, subject, landing, app=app, handoff=handoff)
+    if outcome.notice:
+        return _notice_page(request, connection.team, outcome.user, outcome.notice, landing)
+    return _app_redirect(landing)
+
+
+def _switch_page(request, connection, outcome, issuer, subject, next_url):
+    """A browser's sign in, of any purpose, started anywhere, that would sign this browser in to another account than
+    the one signed in here: the person is asked first, with both named. Going on is a POST (switch_account) whose record is taken once,
+    in this session, while this account is still signed in here; staying is a link to next and changes nothing.
+    """
+    switch = social_auth.remember(
+        SWITCH_KIND,
+        {
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "issuer": issuer,
+            "subject": subject,
+            "user_id": request.user.pk,
+            "session_key": request.session.session_key,
+            "target_id": outcome.user.pk,
+            "notice": outcome.notice,
+            "offer_join": outcome.offer_join,
+            "email": outcome.email,
+            "again": outcome.again,
+            "next": next_url,
+        },
+    )
+    return _render(
+        request,
+        "team/sso_switch.html",
+        team=connection.team.name,
+        current=request.user.username,
+        username=outcome.user.username,
+        switch=switch,
+        continue_url=next_url,
+    )
+
+
+def _landing(app, handoff=None, reason=None):
+    """Where an app's sign in ends: <scheme>://sso, the scheme the platform kept at its start names
+    (apps/api/social_auth.py APP_SCHEMES), with the handoff the app finishes, or the reason it ended without one
+    (refused, expired, cancelled). None for a browser's sign in."""
+    scheme = social_auth.APP_SCHEMES.get((app or {}).get("platform"))
+    if scheme is None:
+        return None
+    query = {"handoff": handoff} if handoff else {"reason": reason}
+    return "%s://%s?%s" % (scheme, LANDING_HOST, urlencode(query))
+
+
+def _app_redirect(landing):
+    response = social_auth.AppRedirect(landing)
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def _same_browser(request, context):
+    """Whether this is the browser session a record was made in, signed in or not."""
+    key = request.session.session_key or ""
+    return bool(key) and secrets.compare_digest(context.get("session_key") or "", key)
+
+
+def _session_app(request):
+    """The app whose sign in this browser started last (start), or None: only for a refusal page whose own record is
+    gone, to offer the way back to that app."""
+    platform = request.session.get(APP_SESSION_KEY)
+    return {"platform": platform} if platform in social_auth.APP_SCHEMES else None
+
+
+def clean_hint(value):
+    """The email a person typed, as the login hint their provider may fill in (apps/team/sso_oidc.py
+    authorize_address): without the spaces around it, at most sso_people.MAX_EMAIL_LENGTH characters, with no space,
+    line break or other unprintable character inside; else None. A convenience only: nothing reads it back, and who
+    signs in comes from the provider's checked answer alone."""
+    text = (value or "").strip()
+    if (
+        not text
+        or len(text) > sso_people.MAX_EMAIL_LENGTH
+        or not text.isprintable()
+        or any(character.isspace() for character in text)
+    ):
+        return None
+    return text
 
 
 def _prove_page(request, token, user, pending, reason=None):
@@ -708,22 +941,27 @@ def _prove_page(request, token, user, pending, reason=None):
         team=pending["team_name"],
         has_password=user is not None and user.has_usable_password(),
         minutes=MAIL_LINK_TTL // 60,
+        cancel_url=_landing(pending.get("app"), reason=LANDING_CANCELLED),
     )
 
 
 def _link_proven(request, pending, user):
     """The identity a pending link (or a session link's record) names, linked to user, an account just proven to be
-    this person's (apps/team/sso_people.py link), and acted on as a sign in."""
+    this person's (apps/team/sso_people.py link), and acted on as a sign in, carrying on the app the record kept from
+    the sign in's start."""
+    app = pending.get("app")
     connection = (
         TeamSSOConnection.objects.select_related("team", "team__owner")
         .filter(pk=pending["connection_id"], public_id=pending["public_id"])
         .first()
     )
     if connection is None:
-        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN)
+        return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
     outcome = sso_people.link(connection, pending["issuer"], pending["subject"], pending["email"], user)
     logging.user(request, "~FCSingle sign-on for team %s: %s" % (connection.team_id, outcome.kind))
-    return _act_on(request, connection, outcome, pending["issuer"], pending["subject"], pending["next"])
+    return _act_on(
+        request, connection, outcome, pending["issuer"], pending["subject"], pending["next"], app=app
+    )
 
 
 def _owner_link(request, connection, context, person, email):
@@ -995,16 +1233,29 @@ def _challenge_of(verifier):
     return hashlib.sha256(verifier.encode("utf-8")).hexdigest()
 
 
-def _refusal(request, reason, connection=None, purpose=None, team=None):
+def _refusal(request, reason, connection=None, purpose=None, team=None, app=None):
     """The page for a refused step, in the words of its purpose: a sign in's (sso_signin.html) or a test's
     (sso_result.html). When the step's own record is gone, the purpose this browser started last chooses the words.
+    A refused app sign in (app, or else the app whose sign in this browser started last) also offers the way back to
+    the app, a landing that carries only the reason word: expired for a step that expired or was used, else refused.
     """
     if purpose not in PURPOSES:
         purpose = request.session.get(PURPOSE_SESSION_KEY)
     status = REFUSAL_STATUS.get(reason, 400)
     if purpose == PURPOSE_SIGNIN:
         message = _sign_in_message(reason, team)
-        return _render(request, "team/sso_signin.html", status=status, reason=reason, message=message)
+        app_landing = _landing(
+            app or _session_app(request),
+            reason=LANDING_EXPIRED if reason in EXPIRED_REASONS else LANDING_REFUSED,
+        )
+        return _render(
+            request,
+            "team/sso_signin.html",
+            status=status,
+            reason=reason,
+            message=message,
+            app_landing=app_landing,
+        )
     if reason == ENTERPRISE_ONLY:
         message = enterprise_refusal(connection.team)["message"]
     elif reason in PAGE_MESSAGES:

@@ -132,6 +132,15 @@ def verified_domain_of(team_id, email):
     return row
 
 
+def counting_domains():
+    """Every team's domains that count for single sign-on now, as verified_domain_of counts one: verified, and if its
+    record went missing, still inside LOSE_AFTER of failing_since. A query, not yet run (apps/team/sso_find.py).
+    """
+    return TeamDomain.objects.filter(verified_date__isnull=False).exclude(
+        failing_since__lte=datetime.datetime.now() - TeamDomain.LOSE_AFTER
+    )
+
+
 def domain_state(row):
     """waiting: added, its record not found yet, or never verified; verified; failing: verified, its record missing
     since failing_since; lost: its record went missing for LOSE_AFTER, so it is no longer verified."""

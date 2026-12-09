@@ -20,6 +20,7 @@ from apps.reader import views as reader_views
 from apps.social import views as social_views
 from apps.static import views as static_views
 from apps.static.sitemaps import StaticSitemap
+from apps.team import sso_find
 
 admin.autodiscover()
 
@@ -85,6 +86,8 @@ urlpatterns = [
     url(r"^categories/", include("apps.categories.urls")),
     url(r"^briefing/", include("apps.briefing.urls")),
     url(r"^team/", include("apps.team.urls")),
+    # urls.py: the page that asks for a work email to sign in with a team's single sign-on (apps/team/sso_find.py).
+    url(r"^sso/?$", sso_find.find_page, name="sso"),
     url(r"^sso/", include("apps.team.sso_urls")),
     url(r"^relevance/", include("apps.relevance.urls")),
     url(r"^_haproxychk", static_views.haproxy_check),

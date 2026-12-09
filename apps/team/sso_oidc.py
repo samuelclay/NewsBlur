@@ -146,8 +146,10 @@ def pkce_pair():
     return verifier, base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
-def authorize_address(discovery, client_id, redirect_uri, state, nonce, code_challenge):
-    """The provider's authorization endpoint with a sign in's parameters added to any it already carries."""
+def authorize_address(discovery, client_id, redirect_uri, state, nonce, code_challenge, login_hint=None):
+    """The provider's authorization endpoint with a sign in's parameters added to any it already carries. login_hint,
+    when given, is OpenID Connect's: the email the person typed, which the provider may fill in for them; who they are
+    still comes only from the provider's checked answer (apps/team/sso_signin.py clean_hint bounds it)."""
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
@@ -158,6 +160,8 @@ def authorize_address(discovery, client_id, redirect_uri, state, nonce, code_cha
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
     }
+    if login_hint:
+        params["login_hint"] = login_hint
     parts = urlsplit(discovery["authorization_endpoint"])
     query = [
         (name, value) for name, value in parse_qsl(parts.query, keep_blank_values=True) if name not in params

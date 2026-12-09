@@ -57,6 +57,8 @@ signing in. Everything shown is escaped.{% endcomment %}
         </form>
         {% endif %}
         <a class="NB-static-card-altlink" href="{% url 'profile-forgot-password' %}">{% trans "Forgot password?" %}</a>
+        {% comment %}A sign in the NewsBlur app started: giving up closes the app's sign in sheet, carrying only a reason word.{% endcomment %}
+        {% if cancel_url %}<a class="NB-static-card-altlink NB-sso-app-cancel" href="{{ cancel_url }}">{% trans "Cancel" %}</a>{% endif %}
     </div>
 </div>
 {% endautoescape %}
