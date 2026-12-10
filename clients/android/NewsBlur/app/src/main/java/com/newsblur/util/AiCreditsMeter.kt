@@ -203,11 +203,6 @@ object AiCreditsMeter {
     ): Double = if (whole <= 0) 0.0 else (value / whole).coerceIn(0.0, 1.0)
 }
 
-/**
- * AiCreditsMeter.kt: credit amounts in words. Credits are whole numbers, grouped: "12,340".
- * Classifiers spend a fraction of a credit a story, so a month can hold less than one, which
- * util/AiCreditsText.kt writes as "Less than 1" instead of "0".
- */
 /** Where one argument landed in [AiCreditsPlacedText.text], from [start] up to [end]. */
 data class AiCreditsTextRange(
     val start: Int,
@@ -220,6 +215,11 @@ data class AiCreditsPlacedText(
     val ranges: List<AiCreditsTextRange?>,
 )
 
+/**
+ * AiCreditsMeter.kt: credit amounts in words. Credits are whole numbers, grouped: "12,340".
+ * Classifiers spend a fraction of a credit a story, so a month can hold less than one, which
+ * util/AiCreditsText.kt writes as "Less than 1" instead of "0".
+ */
 object AiCreditsFormat {
     // AiCreditsMeter.kt: the Unicode private use area, which no translation contains.
     private const val MARKER = 0xE000
