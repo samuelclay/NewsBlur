@@ -16,18 +16,60 @@
 			<string>有 %1$@ 个订阅源无法添加到 %2$@。</string>
 		</dict>
 	</dict>
-	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_past_plan@</string>
-		<key>ai_credits_past_plan</key>
+		<string>%1$#@usage_credits_billed_past_plan@</string>
+		<key>usage_credits_billed_past_plan</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>已使用 %2$@ 个额度，超出套餐额度 %4$@ %3$@</string>
+			<string>%3$@ 附带了 %2$@。超出的 %4$@ 按每个 %5$@¢ 计费：%6$@。</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_amount@</string>
+		<key>usage_credits_amount</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ 个额度</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits a month for natural language classifiers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@plan_classifier_credits@</string>
+		<key>plan_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>自然语言分类器每月 %2$@ 个额度</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits this month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_this_month@</string>
+		<key>usage_credits_this_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>本月 %2$@ 个额度</string>
 		</dict>
 	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
@@ -44,18 +86,46 @@
 			<string>现在有 %2$@ 个文件夹位于 %3$@ 下：</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ credits used</key>
+	<key>%2$@ left until %3$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_used@</string>
-		<key>ai_credits_used</key>
+		<string>%1$#@usage_credits_left_until@</string>
+		<key>usage_credits_left_until</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>已使用 %2$@ / %3$@ 个额度</string>
+			<string>距离 %3$@ 还剩 %2$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ more credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_more@</string>
+		<key>usage_credits_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>额外 %2$@ 个额度</string>
+		</dict>
+	</dict>
+	<key>%2$@ of your plan's %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_used@</string>
+		<key>usage_credits_plan_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>已使用套餐 %3$@ 个额度中的 %2$@ 个</string>
 		</dict>
 	</dict>
 	<key>%2$@ → %3$@ sites</key>
@@ -1038,18 +1108,32 @@
 			<string>+ 另外 %@ 个网站</string>
 		</dict>
 	</dict>
-	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<key>1 credit per %2$@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@text_filter_monthly_credits@</string>
-		<key>text_filter_monthly_credits</key>
+		<string>%1$#@usage_credits_stories_per_credit@</string>
+		<key>usage_credits_stories_per_credit</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>此网站上的文本分类器每月大约使用 %2$@ 个额度</string>
+			<string>每 %2$@ 篇文章使用 1 个额度</string>
+		</dict>
+	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_classifier_monthly_credits@</string>
+		<key>text_classifier_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>此网站上的文本分类器每月约使用 %2$@ 个额度。</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1108,6 +1192,20 @@
 			<string>已添加 %@ 个订阅源。</string>
 		</dict>
 	</dict>
+	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_within_plan@</string>
+		<key>usage_credits_within_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>均在 %3$@ 附带的 %2$@ 额度内。目前没有产生任何费用。</string>
+		</dict>
+	</dict>
 	<key>Also published by %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1122,18 +1220,18 @@
 			<string>另有 %@ 个网站发布了此内容</string>
 		</dict>
 	</dict>
-	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@image_filter_monthly_credits@</string>
-		<key>image_filter_monthly_credits</key>
+		<string>%1$#@image_classifier_monthly_credits@</string>
+		<key>image_classifier_monthly_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>此网站上的图像分类器每月约使用 %2$@ 点数</string>
+			<string>此网站上的图像分类器每月约使用 %2$@ 个额度。</string>
 		</dict>
 	</dict>
 	<key>Apply %@ changes</key>
@@ -1178,18 +1276,18 @@
 			<string>即将添加 %@</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ credits.</key>
+	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@forecast_monthly_credits@</string>
-		<key>forecast_monthly_credits</key>
+		<string>%1$#@usage_credits_forecast@</string>
+		<key>usage_credits_forecast</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>按目前的速度，本月预计将使用约 %2$@ 个额度。</string>
+			<string>按目前的使用速度，你本月预计会使用约 %2$@ 个额度。</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1402,6 +1500,20 @@
 			<string>屏蔽 %@ 个网站</string>
 		</dict>
 	</dict>
+	<key>Natural language text and image classifiers, with %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@premium_classifier_credits@</string>
+		<key>premium_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>自然语言文本和图像分类器，每月含 %2$@ 个额度</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1442,6 +1554,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>超过 %@ 天</string>
+		</dict>
+	</dict>
+	<key>Plan: all %2$@ used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_all_used@</string>
+		<key>usage_credits_plan_all_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>套餐：已用完全部 %2$@</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -1626,20 +1752,6 @@
 			<string>已取消订阅的 %@ 个失效网站不会恢复。</string>
 		</dict>
 	</dict>
-	<key>This month's %@ credits are used.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@monthly_ai_credits_used@</string>
-		<key>monthly_ai_credits_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>other</key>
-			<string>本月的 %@ 个额度已用完。</string>
-		</dict>
-	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1724,18 +1836,18 @@
 			<string>升级到高级归档版，每月可获得 %@ 个积分。</string>
 		</dict>
 	</dict>
-	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<key>Usage billing is on. Credits past your plan's %2$@ are billed at %3$@¢ each.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@usage_billing_included_credits@</string>
-		<key>usage_billing_included_credits</key>
+		<string>%1$#@usage_billing_plan_credits@</string>
+		<key>usage_billing_plan_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>按用量计费已开启。超出你的 %2$@ 额度后，每 1,000 个积分收费 1 美分：本月至今已用 %3$@。</string>
+			<string>已启用按用量计费。超出套餐 %2$@ 的额度后，每个额度按 %3$@¢ 计费。</string>
 		</dict>
 	</dict>
 	<key>You are subscribed to %@ sites</key>

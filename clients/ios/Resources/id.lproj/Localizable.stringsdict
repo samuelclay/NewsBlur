@@ -16,18 +16,60 @@
 			<string>%1$@ feed tidak dapat ditambahkan ke %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_past_plan@</string>
-		<key>ai_credits_past_plan</key>
+		<string>%1$#@usage_credits_billed_past_plan@</string>
+		<key>usage_credits_billed_past_plan</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%2$@ kredit telah digunakan, %3$@ melebihi %4$@ dalam paket Anda</string>
+			<string>%2$@ disertakan dengan %3$@. Sisa %4$@ dikenai biaya %5$@¢ per kredit: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_amount@</string>
+		<key>usage_credits_amount</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ kredit</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits a month for natural language classifiers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@plan_classifier_credits@</string>
+		<key>plan_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ kredit per bulan untuk pengklasifikasi bahasa alami</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits this month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_this_month@</string>
+		<key>usage_credits_this_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ kredit bulan ini</string>
 		</dict>
 	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
@@ -44,18 +86,46 @@
 			<string>%2$@ folder kini berada di atas %3$@:</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ credits used</key>
+	<key>%2$@ left until %3$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_used@</string>
-		<key>ai_credits_used</key>
+		<string>%1$#@usage_credits_left_until@</string>
+		<key>usage_credits_left_until</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%2$@ dari %3$@ kredit telah digunakan</string>
+			<string>%2$@ tersisa hingga %3$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ more credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_more@</string>
+		<key>usage_credits_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ kredit tambahan</string>
+		</dict>
+	</dict>
+	<key>%2$@ of your plan's %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_used@</string>
+		<key>usage_credits_plan_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>%2$@ dari %3$@ kredit paket Anda telah digunakan</string>
 		</dict>
 	</dict>
 	<key>%2$@ → %3$@ sites</key>
@@ -1038,18 +1108,32 @@
 			<string>+ %@ situs lainnya</string>
 		</dict>
 	</dict>
-	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<key>1 credit per %2$@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@text_filter_monthly_credits@</string>
-		<key>text_filter_monthly_credits</key>
+		<string>%1$#@usage_credits_stories_per_credit@</string>
+		<key>usage_credits_stories_per_credit</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Pengklasifikasi teks di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
+			<string>1 kredit untuk setiap %2$@ artikel</string>
+		</dict>
+	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_classifier_monthly_credits@</string>
+		<key>text_classifier_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Pengklasifikasi teks di situs ini menggunakan sekitar %2$@ kredit per bulan.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1108,6 +1192,20 @@
 			<string>%@ feed ditambahkan.</string>
 		</dict>
 	</dict>
+	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_within_plan@</string>
+		<key>usage_credits_within_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Semuanya masih dalam batas %2$@ yang disertakan dengan %3$@. Belum ada biaya yang ditagihkan.</string>
+		</dict>
+	</dict>
 	<key>Also published by %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1122,18 +1220,18 @@
 			<string>Juga diterbitkan oleh %@ situs</string>
 		</dict>
 	</dict>
-	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@image_filter_monthly_credits@</string>
-		<key>image_filter_monthly_credits</key>
+		<string>%1$#@image_classifier_monthly_credits@</string>
+		<key>image_classifier_monthly_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Pengklasifikasi gambar di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
+			<string>Pengklasifikasi gambar di situs ini menggunakan sekitar %2$@ kredit per bulan.</string>
 		</dict>
 	</dict>
 	<key>Apply %@ changes</key>
@@ -1178,18 +1276,18 @@
 			<string>Akan tiba %@</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ credits.</key>
+	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@forecast_monthly_credits@</string>
-		<key>forecast_monthly_credits</key>
+		<string>%1$#@usage_credits_forecast@</string>
+		<key>usage_credits_forecast</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Dengan laju ini, penggunaan bulan ini diperkirakan sekitar %2$@ kredit.</string>
+			<string>Dengan kecepatan ini, Anda akan menggunakan sekitar %2$@ kredit bulan ini.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1402,6 +1500,20 @@
 			<string>Bisukan %@ Situs</string>
 		</dict>
 	</dict>
+	<key>Natural language text and image classifiers, with %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@premium_classifier_credits@</string>
+		<key>premium_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Pengklasifikasi teks dan gambar bahasa alami, dengan %2$@ kredit per bulan</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1442,6 +1554,20 @@
 			<string>@</string>
 			<key>other</key>
 			<string>Lebih lama dari %@ hari</string>
+		</dict>
+	</dict>
+	<key>Plan: all %2$@ used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_all_used@</string>
+		<key>usage_credits_plan_all_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>Paket: semua %2$@ telah digunakan</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -1626,20 +1752,6 @@
 			<string>%@ situs tidak aktif yang langganannya dibatalkan tidak dikembalikan.</string>
 		</dict>
 	</dict>
-	<key>This month's %@ credits are used.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@monthly_ai_credits_used@</string>
-		<key>monthly_ai_credits_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>other</key>
-			<string>Kredit bulan ini sebanyak %@ telah digunakan.</string>
-		</dict>
-	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1724,18 +1836,18 @@
 			<string>Tingkatkan ke Premium Archive untuk %@ kredit per bulan.</string>
 		</dict>
 	</dict>
-	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<key>Usage billing is on. Credits past your plan's %2$@ are billed at %3$@¢ each.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@usage_billing_included_credits@</string>
-		<key>usage_billing_included_credits</key>
+		<string>%1$#@usage_billing_plan_credits@</string>
+		<key>usage_billing_plan_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi %2$@ Anda dikenai biaya 1¢ per 1.000: sejauh ini %3$@ bulan ini.</string>
+			<string>Penagihan berdasarkan penggunaan aktif. Kredit yang melebihi batas %2$@ paket Anda dikenai biaya %3$@¢ per kredit.</string>
 		</dict>
 	</dict>
 	<key>You are subscribed to %@ sites</key>

@@ -18,20 +18,68 @@
 			<string>%1$@ Feeds konnten nicht zu %2$@ hinzugefügt werden.</string>
 		</dict>
 	</dict>
-	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_past_plan@</string>
-		<key>ai_credits_past_plan</key>
+		<string>%1$#@usage_credits_billed_past_plan@</string>
+		<key>usage_credits_billed_past_plan</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ Credits verbraucht, %3$@ über den in deinem Abo enthaltenen %4$@</string>
+			<string>%2$@ war in %3$@ enthalten. Die übrigen %4$@ werden mit %5$@¢ pro Einheit abgerechnet: %6$@.</string>
 			<key>other</key>
-			<string>%2$@ Guthabenpunkte verbraucht, %3$@ über den %4$@ deines Tarifs</string>
+			<string>%2$@ waren in %3$@ enthalten. Die übrigen %4$@ werden mit jeweils %5$@¢ berechnet: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_amount@</string>
+		<key>usage_credits_amount</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ Guthaben</string>
+			<key>other</key>
+			<string>%2$@ Guthaben</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits a month for natural language classifiers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@plan_classifier_credits@</string>
+		<key>plan_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ Guthaben pro Monat für Klassifikatoren für natürliche Sprache</string>
+			<key>other</key>
+			<string>%2$@ Credits pro Monat für Klassifikatoren für natürliche Sprache</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits this month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_this_month@</string>
+		<key>usage_credits_this_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ Guthaben diesen Monat</string>
+			<key>other</key>
+			<string>%2$@ Credits diesen Monat</string>
 		</dict>
 	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
@@ -50,20 +98,52 @@
 			<string>%2$@ Ordner befinden sich jetzt über %3$@:</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ credits used</key>
+	<key>%2$@ left until %3$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_used@</string>
-		<key>ai_credits_used</key>
+		<string>%1$#@usage_credits_left_until@</string>
+		<key>usage_credits_left_until</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ von %3$@ Credit verbraucht</string>
+			<string>%2$@ übrig bis %3$@</string>
 			<key>other</key>
-			<string>%2$@ von %3$@ Credits verbraucht</string>
+			<string>%2$@ verbleibend bis %3$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ more credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_more@</string>
+		<key>usage_credits_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ weiteres Guthaben</string>
+			<key>other</key>
+			<string>%2$@ zusätzliche Credits</string>
+		</dict>
+	</dict>
+	<key>%2$@ of your plan's %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_used@</string>
+		<key>usage_credits_plan_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ von den %3$@ Guthaben deines Tarifs verbraucht</string>
+			<key>other</key>
+			<string>%2$@ der %3$@ Credits deines Tarifs verbraucht</string>
 		</dict>
 	</dict>
 	<key>%2$@ → %3$@ sites</key>
@@ -1186,20 +1266,36 @@
 			<string>+ %@ weitere Websites</string>
 		</dict>
 	</dict>
-	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<key>1 credit per %2$@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@text_filter_monthly_credits@</string>
-		<key>text_filter_monthly_credits</key>
+		<string>%1$#@usage_credits_stories_per_credit@</string>
+		<key>usage_credits_stories_per_credit</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Ein Textklassifikator auf dieser Website verbraucht etwa %2$@ Guthabenpunkt pro Monat</string>
+			<string>1 Credit pro %2$@ Artikel</string>
 			<key>other</key>
-			<string>Ein Text-Klassifikator auf dieser Website verbraucht etwa %2$@ Credits pro Monat</string>
+			<string>1 Guthabeneinheit pro %2$@ Artikel</string>
+		</dict>
+	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_classifier_monthly_credits@</string>
+		<key>text_classifier_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Ein Textklassifikator auf dieser Website verbraucht etwa %2$@ Credit pro Monat.</string>
+			<key>other</key>
+			<string>Ein Textklassifikator auf dieser Website verbraucht etwa %2$@ Guthaben pro Monat.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1266,6 +1362,22 @@
 			<string>%@ Feeds hinzugefügt.</string>
 		</dict>
 	</dict>
+	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_within_plan@</string>
+		<key>usage_credits_within_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Alles innerhalb der %2$@, die in %3$@ enthalten sind. Bisher wurde nichts berechnet.</string>
+			<key>other</key>
+			<string>Alles innerhalb der %2$@, die mit %3$@ enthalten sind. Bisher wurde nichts berechnet.</string>
+		</dict>
+	</dict>
 	<key>Also published by %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1282,20 +1394,20 @@
 			<string>Ebenfalls veröffentlicht auf %@ Websites</string>
 		</dict>
 	</dict>
-	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@image_filter_monthly_credits@</string>
-		<key>image_filter_monthly_credits</key>
+		<string>%1$#@image_classifier_monthly_credits@</string>
+		<key>image_classifier_monthly_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Ein Bildklassifikator auf dieser Website verbraucht etwa %2$@ Guthabenpunkt pro Monat</string>
+			<string>Ein Bildklassifikator auf dieser Website verbraucht etwa %2$@ Credit pro Monat.</string>
 			<key>other</key>
-			<string>Ein Bild-Klassifikator auf dieser Website verbraucht etwa %2$@ Credits pro Monat</string>
+			<string>Ein Bildklassifikator auf dieser Website verbraucht etwa %2$@ Guthaben pro Monat.</string>
 		</dict>
 	</dict>
 	<key>Apply %@ changes</key>
@@ -1346,20 +1458,20 @@
 			<string>Eintreffend %@</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ credits.</key>
+	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@forecast_monthly_credits@</string>
-		<key>forecast_monthly_credits</key>
+		<string>%1$#@usage_credits_forecast@</string>
+		<key>usage_credits_forecast</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bei diesem Tempo werden diesen Monat voraussichtlich etwa %2$@ Credit verbraucht.</string>
+			<string>Bei diesem Tempo wirst du diesen Monat etwa %2$@ Guthaben verbrauchen.</string>
 			<key>other</key>
-			<string>Bei diesem Tempo werden diesen Monat etwa %2$@ Credits verbraucht.</string>
+			<string>Bei diesem Tempo wirst du diesen Monat etwa %2$@ Guthaben verbrauchen.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1602,6 +1714,22 @@
 			<string>%@ Websites stummschalten</string>
 		</dict>
 	</dict>
+	<key>Natural language text and image classifiers, with %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@premium_classifier_credits@</string>
+		<key>premium_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Klassifikatoren für natürliche Sprache sowie Text- und Bildklassifikatoren mit %2$@ Credit pro Monat</string>
+			<key>other</key>
+			<string>Klassifikatoren für natürliche Sprache sowie Text- und Bildklassifikatoren mit %2$@ Credits pro Monat</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1648,6 +1776,22 @@
 			<string>Älter als %@ Tag</string>
 			<key>other</key>
 			<string>Älter als %@ Tage</string>
+		</dict>
+	</dict>
+	<key>Plan: all %2$@ used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_all_used@</string>
+		<key>usage_credits_plan_all_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Tarif: Alle %2$@ aufgebraucht</string>
+			<key>other</key>
+			<string>Tarif: Alle %2$@ aufgebraucht</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -1858,22 +2002,6 @@
 			<string>Die %@ inaktiven Websites, deren Abonnement beendet wurde, werden nicht wieder hinzugefügt.</string>
 		</dict>
 	</dict>
-	<key>This month's %@ credits are used.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@monthly_ai_credits_used@</string>
-		<key>monthly_ai_credits_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>Der monatliche Credit von %@ ist aufgebraucht.</string>
-			<key>other</key>
-			<string>Die %@ Credits dieses Monats sind aufgebraucht.</string>
-		</dict>
-	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1970,20 +2098,20 @@
 			<string>Upgrade auf Premium Archive für %@ Credits pro Monat.</string>
 		</dict>
 	</dict>
-	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<key>Usage billing is on. Credits past your plan's %2$@ are billed at %3$@¢ each.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@usage_billing_included_credits@</string>
-		<key>usage_billing_included_credits</key>
+		<string>%1$#@usage_billing_plan_credits@</string>
+		<key>usage_billing_plan_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Die nutzungsabhängige Abrechnung ist aktiviert. Credits über deinem Kontingent von %2$@ kosten 1¢ pro 1.000: diesen Monat bisher %3$@.</string>
+			<string>Die nutzungsbasierte Abrechnung ist aktiviert. Credits über die in deinem Tarif enthaltenen %2$@ hinaus werden mit jeweils %3$@¢ berechnet.</string>
 			<key>other</key>
-			<string>Die nutzungsabhängige Abrechnung ist aktiviert. Credits über deinem Kontingent von %2$@ kosten 1¢ pro 1.000: diesen Monat bisher %3$@.</string>
+			<string>Die nutzungsbasierte Abrechnung ist aktiviert. Credits über die in deinem Tarif enthaltenen %2$@ hinaus werden mit jeweils %3$@¢ berechnet.</string>
 		</dict>
 	</dict>
 	<key>You are subscribed to %@ sites</key>

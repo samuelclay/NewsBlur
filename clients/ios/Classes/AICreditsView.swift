@@ -46,8 +46,9 @@ import SwiftUI
 }
 
 // MARK: - Model
+// MARK: - Model
 
-/// AICreditsView.swift's state: the month's AI credits, usage billing, its monthly limit and invoices.
+/// AICreditsView.swift's state: the month's usage credits, usage billing, its monthly limit and charges.
 @MainActor final class AICreditsModel: ObservableObject {
     enum HistoryState: Equatable {
         case notSetUp
@@ -73,7 +74,7 @@ import SwiftUI
     let api: AIClassifierAPI
     var browser: UsageBillingBrowser?
     var readCredits: () -> AICredits?
-    /// Keeps fresh credits in the profile (AIClassifiers.swift AICreditsStore), so the trainer agrees.
+    /// Keeps a response's credit keys in the profile (AIClassifiers.swift AICreditsStore), so the trainer agrees.
     var storeCredits: ([String: Any]) -> Void
     /// Reloads /reader/feeds so NewsBlurAppDelegate.m's dictUserProfile carries the new billing flags.
     var refreshProfile: () -> Void
@@ -138,12 +139,12 @@ import SwiftUI
     func fetchUsage() {
         api.fetchUsage(feedId: nil) { [weak self] usage in
             guard let self else { return }
-            guard let usage, let json = usage.creditsJSON else {
+            guard let usage, let payload = usage.creditsPayload else {
                 if self.credits == nil { self.loadFailed = true }
                 return
             }
             self.loadFailed = false
-            self.storeCredits(json)
+            self.storeCredits(payload)
             let wasBilling = self.credits?.isUsageBilling
             self.apply(usage.credits)
             if self.credits?.isUsageBilling != wasBilling { self.fetchHistory() }
@@ -164,8 +165,8 @@ import SwiftUI
             }
             self.historyState = .loaded(history)
             if let historyCredits = history.credits {
-                if let json = history.creditsJSON {
-                    self.storeCredits(json)
+                if let payload = history.creditsPayload {
+                    self.storeCredits(payload)
                 }
                 self.apply(historyCredits)
             }
@@ -187,12 +188,19 @@ import SwiftUI
         if !hasEditedLimit { limitText = Self.limitString(fresh.monthlyLimit, locale: locale) }
     }
 
+    /// This month's paid usage billing charge, once the charges have loaded.
+    var monthCharge: UsageBillingHistory.Invoice? {
+        guard case .loaded(let history) = historyState else { return nil }
+        return history.charge(inMonth: credits?.month)
+    }
+
     // MARK: Monthly limit
 
-    /// The limit is only edited here while UsageBillingFeature.swift lets the app manage usage billing; otherwise
-    /// AICreditsView.swift shows it as text.
+    /// The limit is edited here while UsageBillingFeature.swift lets the app manage usage billing, with it on or
+    /// before setting it up, so the very first month can be capped. Otherwise AICreditsView.swift shows it as text.
     var canEditLimit: Bool {
-        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true
+        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited else { return false }
+        return credits.isUsageBilling || stripeAction == .setup
     }
 
     func editLimit(_ text: String) {
@@ -206,6 +214,11 @@ import SwiftUI
     }
 
     func saveLimit() {
+        persistLimit(then: nil)
+    }
+
+    /// Saves the field's limit, then runs next once it saved.
+    private func persistLimit(then next: (() -> Void)?) {
         guard canEditLimit, !isSavingLimit else { return }
         isSavingLimit = true
         limitMessage = nil
@@ -213,21 +226,27 @@ import SwiftUI
             guard let self else { return }
             self.isSavingLimit = false
             switch result {
-            case .saved(let limit, let creditsJSON):
+            case .saved(let limit, let payload):
                 self.hasEditedLimit = false
-                if let creditsJSON, AICredits(json: creditsJSON) != nil {
-                    self.storeCredits(creditsJSON)
-                    self.apply(AICredits(json: creditsJSON))
+                if let payload, let fresh = AICredits(payload: payload) {
+                    self.storeCredits(payload)
+                    self.apply(fresh)
                 } else {
                     self.credits?.monthlyLimit = limit
                 }
                 self.limitText = Self.limitString(limit, locale: self.locale)
-                self.limitMessage = Message(text: NBLocalization.text("Saved"), isError: false)
+                self.limitMessage = Message(text: Self.savedLimitText(limit), isError: false)
+                next?()
             case .failed(let message):
                 self.limitMessage = Message(text: message ?? NBLocalization.text("Couldn't save your monthly limit. Please try again."),
                                             isError: true)
             }
         }
+    }
+
+    static func savedLimitText(_ limit: Double?) -> String {
+        guard let limit, limit > 0 else { return NBLocalization.text("Saved. No monthly limit.") }
+        return String(format: NBLocalization.text("Saved. Classifiers and X feeds pause at %@ a month."), AICreditsFormat.money(limit))
     }
 
     /// The saved limit as the field shows it: plain digits with the region's decimal separator, so "10,5" in German.
@@ -298,8 +317,19 @@ import SwiftUI
         return .setup
     }
 
+    /// Opens Stripe. A monthly limit typed before setting up usage billing is saved first, so the very first month
+    /// is capped, as media/js/newsblur/reader/reader_ai_credits.js setup_usage_billing does.
     func openStripe() {
-        guard let action = stripeAction, !isOpeningStripe else { return }
+        guard let action = stripeAction, !isOpeningStripe, !isSavingLimit else { return }
+        if action == .setup, hasEditedLimit {
+            persistLimit { [weak self] in self?.startStripe(action) }
+            return
+        }
+        startStripe(action)
+    }
+
+    private func startStripe(_ action: UsageBillingStripeAction) {
+        guard !isOpeningStripe else { return }
         isOpeningStripe = true
         stripeMessage = nil
         api.startStripe(action) { [weak self] response in
@@ -363,15 +393,15 @@ import SwiftUI
         guard canTurnOffBilling, !isTurningOff else { return }
         isTurningOff = true
         stripeMessage = nil
-        api.cancelUsageBilling { [weak self] json in
+        api.cancelUsageBilling { [weak self] payload in
             guard let self else { return }
             self.isTurningOff = false
-            guard let json, let fresh = AICredits(json: json) else {
+            guard let payload, let fresh = AICredits(payload: payload) else {
                 self.stripeMessage = Message(text: NBLocalization.text("Couldn't turn off usage billing. Please try again."), isError: true)
                 return
             }
             self.activationChecksRemaining = 0
-            self.storeCredits(json)
+            self.storeCredits(payload)
             self.apply(fresh)
             self.fetchHistory()
             self.refreshProfile()
@@ -380,7 +410,7 @@ import SwiftUI
 }
 
 extension AICredits {
-    /// Credits as they'll be once Stripe's webhook turns usage billing on: filters paused for credits run again.
+    /// Credits as they'll be once Stripe's webhook turns usage billing on: classifiers paused for credits run again.
     var assumingUsageBilling: AICredits {
         var credits = self
         credits.isUsageBilling = true
@@ -391,34 +421,47 @@ extension AICredits {
 
 // MARK: - View
 
-/// AICreditsView.swift: the month's AI credits, how fast they're going, and usage billing past them. Opened from the
-/// settings menu and the trainer's AI sections through NewsBlurAppDelegate.m showAICreditsDialogStartingSetup.
+/// AICreditsView.swift: the month's usage credits, what they cost, and usage billing past the plan's, laid out like
+/// the web's Usage credits tab (media/js/newsblur/reader/reader_ai_credits.js make_settings_panel). Opened from the
+/// settings menu and the trainer through NewsBlurAppDelegate.m showAICreditsDialogStartingSetup.
 struct AICreditsView: View {
     @ObservedObject var model: AICreditsModel
     var onDone: () -> Void
     var openURL: (URL) -> Void
 
     @State private var confirmsTurningOff = false
+    @FocusState private var isLimitFocused: Bool
+
+    /// The monthly limit field's scroll position, for the month's Change limit.
+    private static let limitFieldID = "usage-billing-limit-field"
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    creditsCard
-                    if showsBillingCard, let credits = model.credits {
-                        billingCard(credits)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if let credits = model.credits, credits.isUnlimited {
+                            section(title: NBLocalization.text("Usage credits")) {
+                                bodyText(NBLocalization.text("Natural language classifiers and X feeds run without credits on this server."))
+                            }
+                        } else {
+                            monthSection(proxy: proxy)
+                            if let credits = model.credits, let prices = credits.prices {
+                                ratesSection(credits, prices: prices)
+                            }
+                            if showsBillingSection, let credits = model.credits {
+                                billingSection(credits)
+                            }
+                            if model.credits?.isUsageBilling == true, model.historyState != .notSetUp {
+                                chargesSection
+                            }
+                        }
                     }
-                    if model.historyState != .notSetUp {
-                        invoicesCard
-                    }
-                    if let credits = model.credits, !credits.isUnlimited {
-                        howCreditsWorkCard(credits)
-                    }
+                    .padding(16)
+                    .frame(maxWidth: 640)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(16)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
             }
         }
         .background(AICreditsPalette.background.ignoresSafeArea())
@@ -444,14 +487,11 @@ struct AICreditsView: View {
 
     // MARK: This month
 
-    var creditsCard: some View {
-        card(title: NBLocalization.text("This month")) {
+    func monthSection(proxy: ScrollViewProxy) -> some View {
+        section(title: NBLocalization.text("This month"),
+                detail: NBLocalization.text("Natural language classifiers and X feeds spend the same credits.")) {
             if let credits = model.credits {
-                if credits.status == .free {
-                    freeContent
-                } else {
-                    monthContent(credits)
-                }
+                monthContent(credits, proxy: proxy)
             } else if model.loadFailed {
                 emptyText(NBLocalization.text("Couldn't load your credits."))
             } else {
@@ -460,57 +500,29 @@ struct AICreditsView: View {
         }
     }
 
-    var freeContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            bodyText(AICredits.freeText)
-            primaryButton(NBLocalization.text("Upgrade"), identifier: "ai-credits-upgrade", action: model.openUpgrade)
-        }
-    }
-
-    func monthContent(_ credits: AICredits) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let usedText = credits.usedText {
-                Text(usedText)
-                    .font(.system(size: 22, weight: .semibold).monospacedDigit())
-                    .foregroundColor(AICreditsPalette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("ai-credits-used")
-                if credits.included > 0 {
-                    AICreditsMeter(fraction: credits.usedFraction, fill: AICreditsPalette.meterFill(for: credits), height: 10)
+    func monthContent(_ credits: AICredits, proxy: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            AICreditsFigureView(figure: credits.figure, resetText: credits.resetText, explain: credits.figureExplainText,
+                                typography: .screen)
+                .accessibilityIdentifier("ai-credits-used")
+            if let meter = AICreditsMeterLayout(credits: credits) {
+                AICreditsMeterView(layout: meter, typography: .screen, isCompact: false)
+            }
+            let description = credits.description(offersBilling: UsageBillingFeature.isEnabled, inScreen: true)
+            if !description.isEmpty {
+                AICreditsDescriptionView(description: description, tone: AICreditsMeterLayout.tone(of: credits),
+                                         typography: .screen, isBusy: model.isOpeningStripe) { action in
+                    perform(action, proxy: proxy)
                 }
             }
-            if let resetText = credits.resetText {
-                Text(resetText)
-                    .font(.system(size: 13))
-                    .foregroundColor(AICreditsPalette.secondaryText)
-            }
-            if credits.used > 0 || credits.isUsageBilling || credits.xFeeds.enabled {
-                usageBreakdown(credits)
-            }
-            if !credits.isPaused {
-                let forecast = [credits.forecastText, credits.runsOutText].compactMap { $0 }
-                if !forecast.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(forecast, id: \.self) { line in
-                            Text(line)
-                                .font(.system(size: 14))
-                                .foregroundColor(credits.status == .warning ? AICreditsPalette.warningText : AICreditsPalette.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(.top, 4)
-                }
-            }
-            if credits.status == .pausedForCredits {
-                callout(credits.pausedText)
-            } else if credits.status == .pausedAtLimit {
-                callout([credits.limitReachedText])
+            if credits.used > 0 || credits.isUsageBilling {
+                breakdown(credits)
             }
             if let upgradeText = credits.upgradeText {
                 // AICreditsView.swift offers a Premium reader Premium Archive's credits, as the trainer's credits row does.
                 Button(action: model.openArchiveUpgrade) {
                     Text(upgradeText)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(AICreditsPalette.link)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -518,118 +530,153 @@ struct AICreditsView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 4)
                 .accessibilityIdentifier("ai-credits-upgrade-archive")
+            }
+            if credits.status == .free {
+                bodyText(credits.planLineText(offersBilling: UsageBillingFeature.isEnabled))
+                    .accessibilityIdentifier("ai-credits-plan-line")
+                primaryButton(NBLocalization.text("Upgrade"), identifier: "ai-credits-upgrade", action: model.openUpgrade)
             }
         }
     }
 
-    func usageBreakdown(_ credits: AICredits) -> some View {
+    /// The month's pause or warning action: usage billing starts Stripe checkout, and Change limit moves to the
+    /// limit field, as the web tab's focus_limit does.
+    func perform(_ action: AICreditsDescription.Action, proxy: ScrollViewProxy) {
+        switch action {
+        case .setUpBilling:
+            model.openStripe()
+        case .changeLimit:
+            withAnimation { proxy.scrollTo(Self.limitFieldID, anchor: .center) }
+            isLimitFocused = true
+        }
+    }
+
+    /// X feeds, each X feed, then natural language classifiers, in credits.
+    func breakdown(_ credits: AICredits) -> some View {
         let x = credits.xFeeds
-        let xValue: String = x.used > 0
-            ? String(format: NBLocalization.text("%1$@ credits (%2$@)"),
-                     AICreditsFormat.credits(x.used), AICreditsFormat.unitMoney(x.usedUSD))
-            : String(format: NBLocalization.text("%@ credits"), AICreditsFormat.credits(0))
-        var xMeta: [String] = []
-        if x.posts > 0 {
-            xMeta.append(String(format: NBLocalization.text("%@ posts"), AICreditsFormat.credits(Double(x.posts))))
-        }
-        if x.lookups > 0 {
-            xMeta.append(String(format: NBLocalization.text("%@ lookups"), AICreditsFormat.credits(Double(x.lookups))))
-        }
         return VStack(alignment: .leading, spacing: 6) {
-            Divider().padding(.vertical, 2)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(NBLocalization.text("Natural language classifiers"))
-                    .font(.system(size: 13))
-                    .foregroundColor(AICreditsPalette.text)
-                Spacer(minLength: 8)
-                Text(String(format: NBLocalization.text("%@ credits"), AICreditsFormat.credits(credits.aiUsed)))
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundColor(AICreditsPalette.text)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(NBLocalization.text("X feeds"))
-                        .font(.system(size: 13))
-                        .foregroundColor(AICreditsPalette.text)
-                    if !xMeta.isEmpty {
-                        Text(xMeta.joined(separator: ", "))
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundColor(AICreditsPalette.secondaryText)
-                    }
-                }
-                Spacer(minLength: 8)
-                Text(xValue)
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundColor(AICreditsPalette.text)
-            }
-            if !x.feeds.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(x.feeds, id: \.feedId) { feed in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(feed.feedTitle)
-                                .font(.system(size: 12))
-                                .foregroundColor(AICreditsPalette.secondaryText)
-                                .lineLimit(1)
-                            Spacer(minLength: 8)
-                            Text(String(format: NBLocalization.text("%1$@ (%2$@)"),
-                                        AICreditsFormat.credits(feed.credits),
-                                        AICreditsFormat.unitMoney(feed.usd)))
-                                .font(.system(size: 12, weight: .medium).monospacedDigit())
-                                .foregroundColor(AICreditsPalette.secondaryText)
+            Divider().padding(.bottom, 2)
+            if x.used > 0 || credits.isUsageBilling {
+                breakdownRow(NBLocalization.text("X feeds"), AICreditsFormat.creditsText(x.used))
+                if !x.feeds.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(x.feeds, id: \.feedId) { feed in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(feed.feedTitle)
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                Text(AICreditsFormat.credits(feed.credits))
+                                    .monospacedDigit()
+                            }
+                            .font(.system(size: 13))
+                            .foregroundColor(AICreditsPalette.muted)
                         }
                     }
+                    .padding(.leading, 12)
                 }
-                .padding(.leading, 12)
-                .padding(.top, 2)
             }
+            breakdownRow(NBLocalization.text("Natural language classifiers"), AICreditsFormat.creditsText(credits.aiUsed))
         }
         .accessibilityIdentifier("ai-credits-breakdown")
     }
 
-    func callout(_ lines: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                Text(line)
-                    .font(.system(size: 14, weight: index == 0 ? .semibold : .regular))
-                    .fixedSize(horizontal: false, vertical: true)
+    func breakdownRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label)
+                .font(.system(size: 14))
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+        }
+        .foregroundColor(AICreditsPalette.ink)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: What credits cost
+
+    /// The rate card: what a credit is worth, then what each thing costs. A row shows only when the server sent its
+    /// price, so an older server's month shows the rows it can fill.
+    func ratesSection(_ credits: AICredits, prices: AICredits.Prices) -> some View {
+        let x = credits.xFeeds
+        var rows: [(label: String, value: String)] = []
+        if x.enabled {
+            if let post = prices.xPostCredits {
+                rows.append((NBLocalization.text("X post"), AICreditsFormat.creditsText(post)))
+            }
+            if let media = prices.xMediaPostCredits {
+                rows.append((NBLocalization.text("X post with photos or video"), AICreditsFormat.creditsText(media)))
+            }
+            if let quoted = prices.xQuotedPostCredits {
+                rows.append((NBLocalization.text("Quoted post"),
+                             NBLocalization.plural("%2$@ more credits", count: AICreditsFormat.pluralCount(quoted),
+                                                   arguments: [AICreditsFormat.credits(quoted)])))
             }
         }
-        .foregroundColor(AICreditsPalette.pausedText)
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(AICreditsPalette.pausedBackground))
-        .padding(.top, 4)
-        .accessibilityIdentifier("ai-credits-paused")
+        if let stories = prices.textStoriesPerCredit {
+            rows.append((NBLocalization.text("Text classifier"), Self.storiesPerCredit(stories)))
+        }
+        if let stories = prices.imageStoriesPerCredit {
+            rows.append((NBLocalization.text("Image classifier"), Self.storiesPerCredit(stories)))
+        }
+        return section(title: NBLocalization.text("What credits cost"), detail: NBLocalization.text("Your plan's credits are used first.")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(String(format: NBLocalization.text("1 credit = %1$@¢, so %2$@ credits = %3$@."),
+                            AICreditsFormat.cents(prices.creditUSD),
+                            NBLocalization.formattedCount(Int((1 / prices.creditUSD).rounded())),
+                            AICreditsFormat.wholeMoney(1)))
+                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                    .foregroundColor(AICreditsPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ai-credits-rate")
+                if !rows.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                            if index > 0 { Divider() }
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(row.label)
+                                    .font(.system(size: 14))
+                                Spacer(minLength: 8)
+                                Text(row.value)
+                                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                                    .multilineTextAlignment(.trailing)
+                            }
+                            .foregroundColor(AICreditsPalette.ink)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+                if x.enabled {
+                    noteText(NBLocalization.text("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out."))
+                }
+            }
+        }
+        .accessibilityIdentifier("ai-credits-rates")
+    }
+
+    static func storiesPerCredit(_ stories: Double) -> String {
+        let count = Int(stories.rounded())
+        return NBLocalization.plural("1 credit per %2$@ stories", count: count, arguments: [NBLocalization.formattedCount(count)])
     }
 
     // MARK: Usage billing
 
     /// Readers with usage billing always see what it costs. Setting it up only shows while the app can open Stripe,
     /// so with UsageBillingFeature.swift off nothing here points anywhere to pay.
-    var showsBillingCard: Bool {
+    var showsBillingSection: Bool {
         guard let credits = model.credits, !credits.isUnlimited else { return false }
         return credits.isUsageBilling || model.stripeAction == .setup
     }
 
-    func billingCard(_ credits: AICredits) -> some View {
-        card(title: NBLocalization.text("Usage billing")) {
+    func billingSection(_ credits: AICredits) -> some View {
+        section(title: NBLocalization.text("Usage billing"),
+                status: credits.isUsageBilling ? NBLocalization.text("On") : NBLocalization.text("Off")) {
             VStack(alignment: .leading, spacing: 14) {
                 if credits.isUsageBilling {
                     billingOnContent(credits)
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        bodyText(credits.xBillingOfferText)
-                        Text(credits.chargeScheduleText)
-                            .font(.system(size: 13))
-                            .foregroundColor(AICreditsPalette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    primaryButton(NBLocalization.text("Set up usage billing"), identifier: "usage-billing-stripe",
-                                  isBusy: model.isOpeningStripe, action: model.openStripe)
+                    billingSetupContent(credits)
                 }
-
                 if let message = model.stripeMessage {
                     messageText(message)
                 }
@@ -637,36 +684,45 @@ struct AICreditsView: View {
         }
     }
 
+    func billingSetupContent(_ credits: AICredits) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // The button leads the section: a reader who arrives from the trainer came to set it up.
+            primaryButton(NBLocalization.text("Set up usage billing"), identifier: "usage-billing-stripe",
+                          isBusy: model.isOpeningStripe || model.isSavingLimit, action: model.openStripe)
+            bodyText(String(format: NBLocalization.text("Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at %@¢ a credit."),
+                            credits.creditCentsText))
+            VStack(alignment: .leading, spacing: 6) {
+                bullet(NBLocalization.text("You only pay for credits past the ones that come with your plan."))
+                if let cadence = credits.chargeCadenceText {
+                    bullet(cadence)
+                }
+                bullet(NBLocalization.text("Set a monthly limit, or turn usage billing off any time."))
+            }
+            if let cost = credits.forecastCostText {
+                bodyText(cost)
+            }
+            if model.canEditLimit {
+                limitSection
+            }
+        }
+    }
+
     func billingOnContent(_ credits: AICredits) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(credits.billingText, id: \.self) { line in
-                    bodyText(line)
+                bodyText(credits.billingOnText)
+                if let charge = model.monthCharge, let date = charge.date {
+                    bodyText(String(format: NBLocalization.text("%1$@ was charged to your card on %2$@."),
+                                    AICreditsFormat.money(charge.amount), AICreditsFormat.day(date)))
                 }
-                Text(credits.chargeScheduleText)
-                    .font(.system(size: 13))
-                    .foregroundColor(AICreditsPalette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let forecast = credits.forecastOverageText {
-                    Text(forecast)
-                        .font(.system(size: 13))
-                        .foregroundColor(AICreditsPalette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let waiting = credits.waitingText {
+                    bodyText(waiting)
+                } else if let cadence = credits.chargeCadenceText {
+                    noteText(cadence)
                 }
-            }
-
-            if let fraction = credits.limitFraction, let limit = credits.monthlyLimit {
-                VStack(alignment: .leading, spacing: 6) {
-                    AICreditsMeter(fraction: fraction, fill: AICreditsPalette.meterFill(for: credits), height: 8)
-                    Text(String(format: NBLocalization.text("%1$@ of your %2$@ monthly limit"),
-                                AICreditsFormat.money(credits.overageUSD), AICreditsFormat.money(limit)))
-                        .font(.system(size: 12).monospacedDigit())
-                        .foregroundColor(AICreditsPalette.secondaryText)
+                if let pace = credits.paceWithLimitText {
+                    noteText(pace)
                 }
-            }
-
-            if model.stripeAction == .manage {
-                secondaryButton(NBLocalization.text("Update card on Stripe"), isBusy: model.isOpeningStripe, action: model.openStripe)
             }
 
             if model.canEditLimit {
@@ -675,36 +731,48 @@ struct AICreditsView: View {
                 HStack {
                     Text(NBLocalization.text("Monthly limit"))
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(AICreditsPalette.text)
+                        .foregroundColor(AICreditsPalette.ink)
                     Spacer()
                     Text(credits.monthlyLimit.map { AICreditsFormat.money($0) } ?? NBLocalization.text("No limit"))
                         .font(.system(size: 14).monospacedDigit())
-                        .foregroundColor(AICreditsPalette.secondaryText)
+                        .foregroundColor(AICreditsPalette.muted)
                 }
                 .accessibilityElement(children: .combine)
             }
 
+            if model.stripeAction == .manage {
+                secondaryButton(NBLocalization.text("Update card on Stripe"), isBusy: model.isOpeningStripe, action: model.openStripe)
+            }
+
             if model.canTurnOffBilling {
-                Button(action: { confirmsTurningOff = true }) {
-                    HStack(spacing: 8) {
-                        if model.isTurningOff { ProgressView() }
-                        Text(NBLocalization.text("Turn off usage billing"))
-                            .font(.system(size: 14, weight: .medium))
+                VStack(alignment: .leading, spacing: 6) {
+                    Button(action: { confirmsTurningOff = true }) {
+                        HStack(spacing: 8) {
+                            if model.isTurningOff { ProgressView() }
+                            Text(NBLocalization.text("Turn off usage billing"))
+                                .font(.system(size: 14, weight: .medium))
+                        }
+                        .foregroundColor(AICreditsPalette.errorText)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
                     }
-                    .foregroundColor(AICreditsPalette.errorText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                }
-                .buttonStyle(.plain)
-                .disabled(model.isTurningOff)
-                .accessibilityIdentifier("usage-billing-turn-off")
-                .confirmationDialog(NBLocalization.text("Turn off usage billing?"), isPresented: $confirmsTurningOff,
-                                    titleVisibility: .visible) {
-                    Button(NBLocalization.text("Turn off usage billing"), role: .destructive, action: model.turnOffUsageBilling)
-                    Button(NBLocalization.text("Cancel"), role: .cancel) {}
-                } message: {
-                    Text(String(format: NBLocalization.text("Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@."),
-                                credits.minimumChargeText))
+                    .buttonStyle(.plain)
+                    .disabled(model.isTurningOff)
+                    .accessibilityIdentifier("usage-billing-turn-off")
+                    .confirmationDialog(NBLocalization.text("Turn off usage billing?"), isPresented: $confirmsTurningOff,
+                                        titleVisibility: .visible) {
+                        Button(NBLocalization.text("Turn off usage billing"), role: .destructive, action: model.turnOffUsageBilling)
+                        Button(NBLocalization.text("Cancel"), role: .cancel) {}
+                    } message: {
+                        if let minimum = credits.minimumChargeText {
+                            Text(String(format: NBLocalization.text("Turning this off pauses X feed updates and charges any unbilled balance of at least %@."),
+                                        minimum))
+                        }
+                    }
+                    if let minimum = credits.minimumChargeText {
+                        noteText(String(format: NBLocalization.text("Turning this off pauses X feed updates and charges any unbilled balance of at least %@."),
+                                        minimum))
+                    }
                 }
             }
         }
@@ -714,14 +782,15 @@ struct AICreditsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(NBLocalization.text("Monthly limit"))
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(AICreditsPalette.text)
+                .foregroundColor(AICreditsPalette.ink)
 
             HStack(spacing: 6) {
                 Text("$")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(AICreditsPalette.secondaryText)
+                    .foregroundColor(AICreditsPalette.muted)
                 TextField(NBLocalization.text("No limit"), text: Binding(get: { model.limitText }, set: { model.editLimit($0) }))
                     .keyboardType(.decimalPad)
+                    .focused($isLimitFocused)
                     .font(.system(size: 15).monospacedDigit())
                     .padding(8)
                     .frame(maxWidth: 140)
@@ -731,85 +800,39 @@ struct AICreditsView: View {
                     .accessibilityIdentifier("usage-billing-limit")
                 Spacer(minLength: 8)
                 Button(action: model.saveLimit) {
-                    Text(model.isSavingLimit ? NBLocalization.text("Saving...") : NBLocalization.text("Save"))
+                    Text(model.isSavingLimit ? NBLocalization.text("Saving...") : NBLocalization.text("Save limit"))
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AICreditsPalette.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(AICreditsPalette.green))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(AICreditsPalette.track))
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isSavingLimit)
                 .accessibilityIdentifier("usage-billing-save-limit")
             }
 
-            Text(NBLocalization.text("Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."))
-                .font(.system(size: 12))
-                .foregroundColor(AICreditsPalette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            noteText(NBLocalization.text("Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."))
 
             if let message = model.limitMessage {
                 messageText(message)
             }
         }
+        .id(Self.limitFieldID)
     }
 
-    // MARK: How credits work
+    // MARK: Charges
 
-    /// What credits cost for natural language classifiers and X feeds (1.5x wholesale API cost).
-    func howCreditsWorkCard(_ credits: AICredits) -> some View {
-        let x = credits.xFeeds
-        return card(title: NBLocalization.text("What credits cost")) {
-            VStack(alignment: .leading, spacing: 8) {
-                rateRow(NBLocalization.text("Credit rate"), NBLocalization.text("1,000 credits = $0.01"))
-                Divider()
-                rateRow(NBLocalization.text("Text classifier"), NBLocalization.text("~1.4 credits / story"))
-                Divider()
-                rateRow(NBLocalization.text("Image classifier"), NBLocalization.text("~10 credits / story"))
-                Divider()
-                rateRow(NBLocalization.text("X post read"),
-                        String(format: NBLocalization.text("%1$@ credits (%2$@)"),
-                               AICreditsFormat.credits(x.postCredits), AICreditsFormat.unitMoney(x.postUSD)))
-                Divider()
-                rateRow(NBLocalization.text("X profile lookup"),
-                        String(format: NBLocalization.text("%1$@ credits (%2$@) / 30 days"),
-                               AICreditsFormat.credits(x.lookupCredits), AICreditsFormat.unitMoney(x.lookupUSD)))
-                Divider()
-                rateRow(NBLocalization.text("Empty X check"), NBLocalization.text("0 credits ($0.00)"))
-                Text(NBLocalization.text("X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first."))
-                    .font(.system(size: 12))
-                    .foregroundColor(AICreditsPalette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
-            }
-        }
-    }
-
-    func rateRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label)
-                .font(.system(size: 14))
-                .foregroundColor(AICreditsPalette.text)
-            Spacer(minLength: 8)
-            Text(value)
-                .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                .foregroundColor(AICreditsPalette.text)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    // MARK: Invoices
-
-    var invoicesCard: some View {
-        card(title: NBLocalization.text("Usage invoices")) {
+    var chargesSection: some View {
+        section(title: NBLocalization.text("Usage billing charges")) {
             switch model.historyState {
             case .notSetUp, .loading:
                 emptyText(NBLocalization.text("Loading..."))
             case .failed:
-                emptyText(NBLocalization.text("Couldn't load your usage invoices."))
+                emptyText(NBLocalization.text("Couldn't load your usage billing charges."))
             case .loaded(let history):
                 if !history.hasInvoices {
-                    emptyText(NBLocalization.text("No usage invoices yet."))
+                    emptyText(NBLocalization.text("No usage billing charges yet."))
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         if let upcoming = history.upcomingInvoice {
@@ -825,16 +848,18 @@ struct AICreditsView: View {
         }
     }
 
+    /// A charge's date, amount and the credits it paid for. A charge from before credits were cents has no credit
+    /// count, so its Stripe line items show instead.
     func invoiceRow(_ invoice: UsageBillingHistory.Invoice) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(invoice.date.map(AICreditsFormat.invoiceDay) ?? "")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(invoice.isUpcoming ? AICreditsPalette.secondaryText : AICreditsPalette.text)
+                    .foregroundColor(invoice.isUpcoming ? AICreditsPalette.muted : AICreditsPalette.ink)
                 if invoice.isUpcoming {
                     Text(NBLocalization.text("Upcoming"))
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(AICreditsPalette.secondaryText)
+                        .foregroundColor(AICreditsPalette.muted)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(AICreditsPalette.track))
@@ -842,7 +867,7 @@ struct AICreditsView: View {
                 Spacer(minLength: 8)
                 Text(AICreditsFormat.money(invoice.amount))
                     .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                    .foregroundColor(AICreditsPalette.text)
+                    .foregroundColor(AICreditsPalette.ink)
                 // Stripe's invoice page can take a payment, so it's only linked while the app may open Stripe.
                 if UsageBillingFeature.isEnabled, let url = invoice.hostedInvoiceURL {
                     Button(NBLocalization.text("Invoice")) { openURL(url) }
@@ -851,19 +876,23 @@ struct AICreditsView: View {
                         .buttonStyle(.plain)
                 }
             }
-            ForEach(Array(invoice.lineItems.enumerated()), id: \.offset) { _, item in
-                HStack(spacing: 8) {
-                    Text(item.description)
-                        .foregroundColor(AICreditsPalette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Text("\u{00D7}\(NBLocalization.formattedCount(item.quantity))")
-                        .foregroundColor(AICreditsPalette.secondaryText)
-                    Text(AICreditsFormat.money(item.amount))
-                        .foregroundColor(AICreditsPalette.secondaryText)
+            if let credits = invoice.credits {
+                Text(AICreditsFormat.creditsText(credits))
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundColor(AICreditsPalette.muted)
+            } else {
+                ForEach(Array(invoice.lineItems.enumerated()), id: \.offset) { _, item in
+                    HStack(spacing: 8) {
+                        Text(item.description)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Text("\u{00D7}\(NBLocalization.formattedCount(item.quantity))")
+                        Text(AICreditsFormat.money(item.amount))
+                    }
+                    .foregroundColor(AICreditsPalette.muted)
+                    .font(.system(size: 12).monospacedDigit())
+                    .padding(.leading, 12)
                 }
-                .font(.system(size: 12).monospacedDigit())
-                .padding(.leading, 12)
             }
         }
         .padding(.vertical, 10)
@@ -871,12 +900,31 @@ struct AICreditsView: View {
 
     // MARK: Pieces
 
-    func card<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .textCase(.uppercase)
-                .foregroundColor(AICreditsPalette.secondaryText)
+    /// A titled card, with the web tab's sublabel under the title, or a short status such as On or Off beside it.
+    func section<Content: View>(title: String, detail: String? = nil, status: String? = nil,
+                                @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .textCase(.uppercase)
+                    .foregroundColor(AICreditsPalette.muted)
+                Spacer(minLength: 8)
+                if let status {
+                    Text(status)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(AICreditsPalette.muted)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(AICreditsPalette.track))
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 13))
+                    .foregroundColor(AICreditsPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
@@ -888,9 +936,26 @@ struct AICreditsView: View {
 
     func bodyText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 15))
-            .foregroundColor(AICreditsPalette.text)
+            .font(.system(size: 15).monospacedDigit())
+            .foregroundColor(AICreditsPalette.ink)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    func noteText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13).monospacedDigit())
+            .foregroundColor(AICreditsPalette.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    func bullet(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "\u{2022}")
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 14).monospacedDigit())
+        .foregroundColor(AICreditsPalette.ink)
     }
 
     func primaryButton(_ title: String, identifier: String, isBusy: Bool = false, action: @escaping () -> Void) -> some View {
@@ -921,10 +986,10 @@ struct AICreditsView: View {
                 Text(title)
                     .font(.system(size: 15, weight: .semibold))
             }
-            .foregroundColor(AICreditsPalette.link)
+            .foregroundColor(AICreditsPalette.ink)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
-            .background(RoundedRectangle(cornerRadius: 8).stroke(AICreditsPalette.fieldBorder, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 8).fill(AICreditsPalette.track))
         }
         .buttonStyle(.plain)
         .disabled(isBusy)
@@ -935,69 +1000,310 @@ struct AICreditsView: View {
         Text(text)
             .font(.system(size: 14))
             .italic()
-            .foregroundColor(AICreditsPalette.secondaryText)
+            .foregroundColor(AICreditsPalette.muted)
     }
 
     func messageText(_ message: AICreditsModel.Message) -> some View {
         Text(message.text)
             .font(.system(size: 13, weight: .medium))
-            .foregroundColor(message.isError ? AICreditsPalette.errorText : AICreditsPalette.green)
+            .foregroundColor(message.isError ? AICreditsPalette.errorText : AICreditsPalette.ok)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// AICreditsView.swift's meter, shared with the trainer's AI sections (TrainerAIPromptSection.swift).
-struct AICreditsMeter: View {
-    let fraction: Double
-    let fill: Color
-    var height: CGFloat = 6
+// MARK: - The month, shared with the trainer
+
+/// The fonts of the month's figure, meter captions and description: full size on AICreditsView.swift, compact in the
+/// trainer's credits row (TrainerAIPromptSection.swift).
+struct AICreditsTypography {
+    let number: Font
+    let sentence: Font
+    let body: Font
+    let title: Font
+    let caption: Font
+
+    static let screen = AICreditsTypography(number: .system(size: 26, weight: .semibold).monospacedDigit(),
+                                            sentence: .system(size: 15, weight: .semibold).monospacedDigit(),
+                                            body: .system(size: 15).monospacedDigit(),
+                                            title: .system(size: 15, weight: .semibold),
+                                            caption: .system(size: 12).monospacedDigit())
+}
+
+/// The month's figure: the credits used, set large inside their sentence, when they reset, and who pays for them.
+struct AICreditsFigureView: View {
+    let figure: AICreditsEmphasis
+    let resetText: String?
+    let explain: String?
+    let typography: AICreditsTypography
+    /// The trainer's figure opens the credits screen, so it ends in a chevron.
+    var showsChevron = false
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(AICreditsPalette.track)
-                Capsule().fill(fill)
-                    // A little use still shows, so a meter that has started never looks empty.
-                    .frame(width: fraction > 0 ? max(height, geometry.size.width * fraction) : 0)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(sentence)
+                    .foregroundColor(AICreditsPalette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let resetText {
+                    Text(resetText)
+                        .font(typography.caption)
+                        .foregroundColor(AICreditsPalette.muted)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                if showsChevron {
+                    Image(systemName: "chevron.forward")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(AICreditsPalette.muted)
+                }
             }
-            // AICreditsView.swift fills the meter from the leading edge, so it runs right to left in Arabic and Hebrew.
-            .environment(\.layoutDirection, NBLocalization.isRightToLeft ? .rightToLeft : .leftToRight)
+            .accessibilityElement(children: .combine)
+            if let explain {
+                Text(explain)
+                    .font(typography.body)
+                    .foregroundColor(AICreditsPalette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("ai-credits-explain")
+            }
         }
-        .frame(height: height)
-        .accessibilityHidden(true)
+    }
+
+    /// The sentence in its own font with the number larger, as one run of text so it wraps like a sentence.
+    var sentence: AttributedString {
+        var before = AttributedString(figure.before)
+        before.font = typography.sentence
+        var number = AttributedString(figure.emphasized)
+        number.font = typography.number
+        var after = AttributedString(figure.after)
+        after.font = typography.sentence
+        return before + number + after
     }
 }
 
-/// AICreditsView.swift's colors for the Light, Sepia, Medium and Dark themes.
+/// The budget meter (AIClassifiers.swift AICreditsMeterLayout) and its captions, which say in words what the bar
+/// draws, so VoiceOver reads the captions and skips the bar.
+struct AICreditsMeterView: View {
+    let layout: AICreditsMeterLayout
+    let typography: AICreditsTypography
+    let isCompact: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isCompact ? 4 : 6) {
+            AICreditsMeterBar(layout: layout)
+                .frame(height: isCompact ? 8 : 12)
+                .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if let planCaption = layout.planCaption {
+                    HStack(spacing: 5) {
+                        swatch(AICreditsPalette.plan)
+                        Text(planCaption)
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                }
+                Spacer(minLength: 0)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if layout.budgetCaptionHasSwatch {
+                        swatch(AICreditsPalette.tone(layout.tone))
+                    }
+                    Text(budgetCaption)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(typography.caption)
+            .foregroundColor(AICreditsPalette.muted)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ai-credits-meter")
+        }
+    }
+
+    /// The billed dollars stand out in the ink color, as the web caption's bold amount does.
+    var budgetCaption: AttributedString {
+        let caption = layout.budgetCaption
+        var amount = AttributedString(caption.emphasized)
+        amount.foregroundColor = AICreditsPalette.ink
+        amount.inlinePresentationIntent = .stronglyEmphasized
+        return AttributedString(caption.before) + amount + AttributedString(caption.after)
+    }
+
+    func swatch(_ color: Color) -> some View {
+        RoundedRectangle(cornerRadius: 2)
+            .fill(color)
+            .frame(width: 7, height: 7)
+    }
+}
+
+/// The meter's bar: the plan's stretch, then usage billing's, each filled to what's used with the pace's forecast
+/// striped past it. Without a monthly limit the billing stretch fades out instead of ending.
+struct AICreditsMeterBar: View {
+    let layout: AICreditsMeterLayout
+
+    private static let gap: CGFloat = 3
+    private static let minimumZoneWidth: CGFloat = 10
+
+    var body: some View {
+        GeometryReader { geometry in
+            let zones = [layout.plan.map { ($0, true) }, layout.billing.map { ($0, false) }].compactMap { $0 }
+            let available = geometry.size.width - Self.gap * CGFloat(max(0, zones.count - 1))
+            HStack(spacing: Self.gap) {
+                ForEach(Array(zones.enumerated()), id: \.offset) { index, entry in
+                    zoneView(entry.0, isPlan: entry.1, isFirst: index == 0, isLast: index == zones.count - 1,
+                             height: geometry.size.height)
+                        .frame(width: max(Self.minimumZoneWidth, available * entry.0.share))
+                }
+            }
+            .frame(width: geometry.size.width, alignment: .leading)
+            // AICreditsView.swift draws the bar from the left and mirrors it whole for Arabic and Hebrew.
+            .environment(\.layoutDirection, .leftToRight)
+            .scaleEffect(x: NBLocalization.isRightToLeft ? -1 : 1, y: 1)
+        }
+    }
+
+    func zoneView(_ zone: AICreditsMeterLayout.Zone, isPlan: Bool, isFirst: Bool, isLast: Bool, height: CGFloat) -> some View {
+        let fades = isLast && layout.mode == .open
+        let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 6 : 3, bottomLeadingRadius: isFirst ? 6 : 3,
+                                           bottomTrailingRadius: fades ? 0 : (isLast ? 6 : 3),
+                                           topTrailingRadius: fades ? 0 : (isLast ? 6 : 3))
+        // The plan's credits are a quiet slate once usage billing carries on past them. Alone, running out pauses
+        // classifiers, so the plan's fill takes the warning colors.
+        let color = isPlan && layout.mode != .quota ? AICreditsPalette.plan : AICreditsPalette.tone(layout.tone)
+        return GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                AICreditsPalette.track
+                if let forecast = zone.forecast, forecast > 0 {
+                    AICreditsStripes(color: color)
+                        .opacity(0.4)
+                        .frame(width: geometry.size.width * forecast)
+                }
+                if zone.fill > 0 {
+                    color.frame(width: geometry.size.width * zone.fill)
+                }
+            }
+        }
+        .clipShape(shape)
+        .mask {
+            if fades {
+                LinearGradient(stops: [.init(color: .black, location: 0.62), .init(color: .clear, location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+            } else {
+                Rectangle()
+            }
+        }
+    }
+}
+
+/// The forecast's stripes, two points on and three off at 45 degrees: a projection and not a fact.
+struct AICreditsStripes: View {
+    let color: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let step = 5 * CGFloat(2).squareRoot()
+            var path = Path()
+            var x = -size.height
+            while x < size.width + size.height {
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += step
+            }
+            context.stroke(path, with: .color(color), lineWidth: 2)
+        }
+    }
+}
+
+/// The month's pause or warning in the meter's color, its lines, and its one action with a note beside it.
+struct AICreditsDescriptionView: View {
+    let description: AICreditsDescription
+    let tone: AICreditsMeterLayout.Tone
+    let typography: AICreditsTypography
+    var isBusy = false
+    let perform: (AICreditsDescription.Action) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let title = description.title {
+                Text(title)
+                    .font(typography.title)
+                    .foregroundColor(AICreditsPalette.tone(tone))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ai-credits-paused")
+            }
+            ForEach(Array(description.lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(typography.body)
+                    .foregroundColor(AICreditsPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let action = description.action, let label = description.actionLabel {
+                VStack(alignment: .leading, spacing: 4) {
+                    Button { perform(action) } label: {
+                        HStack(spacing: 6) {
+                            if isBusy, action == .setUpBilling { ProgressView().tint(.white) }
+                            Text(label)
+                                .font(typography.title)
+                        }
+                        .foregroundColor(action == .setUpBilling ? .white : AICreditsPalette.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 6)
+                            .fill(action == .setUpBilling ? AICreditsPalette.green : AICreditsPalette.track))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("ai-credits-action")
+                    if let note = description.actionNote {
+                        Text(note)
+                            .font(typography.caption)
+                            .foregroundColor(AICreditsPalette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 6)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension AICreditsMeterLayout {
+    /// The month's tone without a meter, for a plan whose description shows on its own.
+    static func tone(of credits: AICredits) -> Tone {
+        credits.isPaused ? .out : (credits.isWarning ? .warning : .ok)
+    }
+}
+
+/// AICreditsView.swift's colors for the Light, Warm, Gray and Dark themes. The meter's colors follow
+/// media/css/reader/ai_credits.css, whose light values serve Warm and dark values serve Gray.
 enum AICreditsPalette {
     static var background: Color { Color.themed([0xF0F2ED, 0xF3E2CB, 0x2C2C2E, 0x111111]) }
     static var headerBackground: Color { Color.themed([0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222]) }
     static var card: Color { Color.themed([0xFFFFFF, 0xFAF5ED, 0x3A3A3C, 0x222222]) }
     static var text: Color { Color.themed([0x1C1C1E, 0x3C3226, 0xF2F2F7, 0xF2F2F7]) }
-    static var secondaryText: Color { Color.themed([0x6E6E73, 0x8B7B6B, 0xAEAEB2, 0x98989D]) }
     static var link: Color { Color.themed([0x2F6FB3, 0x8A5A1E, 0x8CC4FF, 0x8CC4FF]) }
     static var green: Color { Color.themed([0x5F9B4C, 0x5F9B4C, 0x4E8A3E, 0x4E8A3E]) }
-    static var amber: Color { Color.themed([0xE59A2F, 0xD98C24, 0xD9973A, 0xD9973A]) }
-    static var red: Color { Color.themed([0xD9534F, 0xC9483F, 0xD8605C, 0xD8605C]) }
-    /// Credits past the plan's, billed through usage billing.
-    static var accent: Color { Color.themed([0x5A6BD9, 0x6A62B8, 0x8C98F0, 0x8C98F0]) }
-    static var track: Color { Color.themed([0xE6E8E3, 0xE8DED0, 0x48484A, 0x333333]) }
-    static var warningText: Color { Color.themed([0x8A5A0B, 0x7F5410, 0xF0C87A, 0xF0C87A]) }
-    static var pausedText: Color { Color.themed([0x8A1F1F, 0x8A1F1F, 0xFFC2C2, 0xFFC2C2]) }
-    static var pausedBackground: Color { Color.themed([0xFDE7E7, 0xF6DCD3, 0x4F2A2A, 0x3D2020]) }
     static var errorText: Color { Color.themed([0xC62828, 0xB0352B, 0xFFA3A5, 0xFFA3A5]) }
     static var fieldBackground: Color { Color.themed([0xFFFFFF, 0xFFFBF5, 0x2C2C2E, 0x1C1C1E]) }
     static var fieldBorder: Color { Color.themed([0xC7C7CC, 0xD4C8B8, 0x555555, 0x444444]) }
 
-    /// The meter's tone over the gray track: green while credits last, amber running low, red paused. Past the plan's
-    /// credits on usage billing the bar is simply full and green, amber only near the monthly limit; the summary says
-    /// how many went past the plan.
-    static func meterFill(for credits: AICredits) -> Color {
-        switch credits.status {
-        case .pausedForCredits, .pausedAtLimit: return red
-        case .warning: return amber
-        case .usageBilling: return credits.isNearLimit ? amber : green
-        case .running, .free, .unlimited: return green
+    /// Running, running low and paused, for the meter's fill, its swatch and the pause's title.
+    static var ok: Color { Color.themed([0x34912E, 0x34912E, 0x4CAF46, 0x4CAF46]) }
+    static var warn: Color { Color.themed([0xC98A0B, 0xB07A0A, 0xE0A33A, 0xE0A33A]) }
+    static var out: Color { Color.themed([0xA90103, 0xA90103, 0xE0605C, 0xE0605C]) }
+    /// The plan's stretch of the meter once usage billing carries on past it.
+    static var plan: Color { Color.themed([0x8FA3B8, 0xB09A80, 0x7C93AB, 0x7C93AB]) }
+    static var track: Color { Color.themed([0xE6E7E2, 0xE8DED0, 0x4A4A4C, 0x3A3E40]) }
+    static var ink: Color { Color.themed([0x3F4446, 0x3C3226, 0xE2E2E4, 0xD9DADB]) }
+    static var muted: Color { Color.themed([0x8E8F88, 0x8B7B6B, 0xA3A5A6, 0x8F9293]) }
+
+    static func tone(_ tone: AICreditsMeterLayout.Tone) -> Color {
+        switch tone {
+        case .ok: return ok
+        case .warning: return warn
+        case .out: return out
         }
     }
 }
@@ -1007,7 +1313,7 @@ enum AICreditsPalette {
 /// AICreditsView.swift's controller, presented as a sheet by NewsBlurAppDelegate.m showAICreditsDialogStartingSetup.
 @objc final class AICreditsViewController: UIViewController {
     let model: AICreditsModel
-    /// The trainer's Keep filters running and Turn on usage billing go straight on to Stripe checkout.
+    /// The trainer's Keep classifiers running and Turn on usage billing go straight on to Stripe checkout.
     private let startsSetup: Bool
     private var didStartSetup = false
     private var feedsObserver: NSObjectProtocol?
