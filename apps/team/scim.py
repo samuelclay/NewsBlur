@@ -13,7 +13,8 @@ A request. The bearer token finds its team by its hash in one indexed lookup (_a
 form or an unknown one is 401 with WWW-Authenticate: Bearer; a team that is not an active Premium Team Enterprise team
 is 403; past REQUESTS_PER_MINUTE for one token, 429 with Retry-After. An address's unknown tokens are counted for the
 minute: past FAILED_LOOKUPS_PER_MINUTE, its requests are 429 with Retry-After before any lookup, except those whose
-token was accepted lately (ACCEPTED_FOR), since a provider sends every team's requests from a few shared addresses.
+token was accepted within ACCEPTED_FOR (30 days) and has failed no lookup since, since a provider sends every team's
+requests from a few shared addresses and may leave a team quiet for weeks.
 Every answer, errors included, is application/scim+json in SCIM's shapes. The views read no session, write none and
 set no cookie, and the site's own per address count, User-Agent check and ban check leave SCIM requests out
 (apps/profile/middleware.py SCIM_PATH_PREFIX). A write takes the team row lock, as every seat change and sign in does,
@@ -81,9 +82,10 @@ HINT_LENGTH = 4
 REQUESTS_PER_MINUTE = 600
 # scim.py: how many tokens in the right form that no team holds one address may send in a minute
 # (_count_failed_lookup); past it, its requests are answered 429 before any lookup, but for a token accepted within
-# ACCEPTED_FOR (_note_request marks it).
+# ACCEPTED_FOR (_note_request marks it). A provider that pushes only when something changes can leave a team quiet for
+# weeks, so the mark lasts 30 days from the last served request; a lookup the token fails takes it away at once.
 FAILED_LOOKUPS_PER_MINUTE = 60
-ACCEPTED_FOR = 60 * 60
+ACCEPTED_FOR = 30 * 24 * 60 * 60
 # scim.py: scim_last_request_date is written at most once in this long.
 LAST_REQUEST_EVERY = datetime.timedelta(minutes=1)
 MAX_BODY_BYTES = 64 * 1024
@@ -376,11 +378,11 @@ def _request(request, methods):
 def _authenticate(request):
     """(connection, None) for a request bearing a live token of an active Premium Team Enterprise team, within its
     limit, or (None, the refusal). The token is checked by its form first, before anything is read or written. Then
-    one cache read: the address's count of unknown tokens this minute, and whether this token was accepted lately. An
-    address past FAILED_LOOKUPS_PER_MINUTE is answered 429 there unless the token was; otherwise the token is found by
-    its SHA-256 in one indexed lookup (the hash is unique), compared in constant time. An unknown one is counted for
-    the address, and loses its mark if it had one. A request that passes notes when it came, at most once a minute,
-    and marks its token then."""
+    one cache read: the address's count of unknown tokens this minute, and whether this token carries its mark
+    (accepted within ACCEPTED_FOR, no lookup failed since). An address past FAILED_LOOKUPS_PER_MINUTE is answered 429
+    there unless the token carries it; otherwise the token is found by its SHA-256 in one indexed lookup (the hash is
+    unique), compared in constant time. An unknown one is counted for the address, and loses its mark if it had one.
+    A request that passes notes when it came, at most once a minute, and marks its token then."""
     header = request.META.get("HTTP_AUTHORIZATION", "")
     if not header:
         return None, _unauthorized(DETAILS["no_token"])

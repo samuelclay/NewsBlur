@@ -25,6 +25,8 @@ import datetime
 import hashlib
 import json
 import logging
+import time
+import types
 from unittest.mock import patch
 
 import redis
@@ -32,6 +34,8 @@ from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core import mail
 from django.core.cache import cache
+from django.core.cache.backends import base as cache_base
+from django.core.cache.backends import locmem as cache_locmem
 from django.db import connection
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -649,11 +653,25 @@ class Test_ScimRequests(ScimMixin, TestCase):
             self.addCleanup(patcher.stop)
         self.clock.time.return_value = A_MINUTE + seconds
 
-    def from_address(self, address, token, method="GET", body=None, **headers):
+    def from_address(self, address, token, method="GET", body=None, path="Users", **headers):
         """A request of the provider from address with token ("" for none), and the queries it cost."""
         with CaptureQueriesContext(connection) as queries:
-            response = self.scim(method, "Users", body, token=token, HTTP_X_FORWARDED_FOR=address, **headers)
+            response = self.scim(method, path, body, token=token, HTTP_X_FORWARDED_FOR=address, **headers)
         return response, len(queries)
+
+    def quiet_for(self, span):
+        """The team's directory sends nothing for span: the clock this test's cache store reads, and dates expiries by
+        (django/core/cache/backends/base.py and locmem.py), moves on by span, and the team's last request is dated
+        that long ago. scim.py's minute clock (clock_at) is left where it is."""
+        real_time = time.time
+        moved = types.SimpleNamespace(time=lambda: real_time() + span.total_seconds())
+        for module in (cache_base, cache_locmem):
+            patcher = patch.object(module, "time", moved)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        TeamSSOConnection.objects.filter(team=self.team).update(
+            scim_last_request_date=datetime.datetime.now() - span
+        )
 
     @override_settings(TEST_DEBUG=False)
     def test_no_token_costs_nothing_an_unknown_one_a_lookup_and_a_count_and_a_served_one_one_more_read(self):
@@ -712,9 +730,9 @@ class Test_ScimRequests(ScimMixin, TestCase):
         self.assertEqual((late["Retry-After"], late_queries), ("1", 0))
         self.assertEqual((next_minute[0].status_code, next_minute[1]), (401, 1))
 
-    def test_a_token_accepted_lately_is_served_where_its_address_is_past_the_limit(self):
+    def test_a_token_accepted_before_is_served_where_its_address_is_past_the_limit(self):
         """A provider sends every team's requests from a few shared addresses: a token never accepted waits there for
-        the next minute, one accepted lately reads and writes as before."""
+        the next minute, one accepted before reads and writes as before."""
         self.clock_at(15)
         bayport = self.enterprise_with_token(self.other_team)
         with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
@@ -734,6 +752,50 @@ class Test_ScimRequests(ScimMixin, TestCase):
         self.error(never_accepted, 429)
         self.assertEqual(its_queries, 0)
         self.assertEqual(next_minute.status_code, 200)
+
+    def test_a_quiet_teams_next_push_is_served_at_once_where_its_address_is_past_the_limit(self):
+        """A provider that pushes only when something changes can leave a team quiet for weeks. Its next push, here a
+        deactivation, is looked up and served at once from an address another tenant's tokens took past the limit.
+        """
+        self.clock_at(15)
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            created = self.from_address(
+                PROVIDER_ADDRESS, self.scim_token, "POST", okta_user("ana@harbor.example")
+            )[0]
+            self.quiet_for(datetime.timedelta(days=14))
+            for n in range(3):
+                self.from_address(PROVIDER_ADDRESS, unknown_token(n))
+            past = self.from_address(PROVIDER_ADDRESS, unknown_token(3))[0]
+            pushed = self.from_address(
+                PROVIDER_ADDRESS,
+                self.scim_token,
+                "PATCH",
+                patch_ops({"op": "replace", "value": {"active": False}}),
+                path="Users/%s" % self.answer(created)["id"],
+            )[0]
+
+        self.assertEqual((created.status_code, past.status_code, pushed.status_code), (201, 429, 200))
+        self.assertFalse(self.record("ana@harbor.example").active)
+
+    def test_a_token_quiet_for_longer_than_its_mark_lasts_waits_out_the_minute_then_is_marked_again(self):
+        self.clock_at(15)
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            accepted = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+            self.quiet_for(datetime.timedelta(seconds=scim.ACCEPTED_FOR) + datetime.timedelta(days=1))
+            for n in range(3):
+                self.from_address(PROVIDER_ADDRESS, unknown_token(n))
+            waits, its_queries = self.from_address(PROVIDER_ADDRESS, self.scim_token)
+            self.clock_at(60)
+            served = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+            for n in range(3, 6):
+                self.from_address(PROVIDER_ADDRESS, unknown_token(n))
+            past = self.from_address(PROVIDER_ADDRESS, unknown_token(6))[0]
+            marked_again = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+
+        self.assertEqual(accepted.status_code, 200)
+        self.error(waits, 429)
+        self.assertEqual(its_queries, 0)
+        self.assertEqual((served.status_code, past.status_code, marked_again.status_code), (200, 429, 200))
 
     def test_no_token_or_one_in_the_wrong_form_is_never_counted_or_stored(self):
         self.clock_at(15)
