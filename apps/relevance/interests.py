@@ -44,6 +44,7 @@ so it moves too. A reset forgets them (apps/relevance/reset.py)."""
 import datetime
 import json
 import secrets
+import time
 
 import anthropic
 from django.conf import settings
@@ -56,11 +57,14 @@ from apps.relevance.learned import counting_interests
 from apps.relevance.models import (
     INTEREST_ADDED,
     INTEREST_LEARNED,
+    REWRITES_KEPT_DAYS,
     MRelevanceFeedback,
     MRelevanceInterest,
     MRelevanceProfile,
     add_relevance_account,
     is_team_scope,
+    relevance_redis,
+    rewrites_key,
     team_id_of_scope,
 )
 from apps.relevance.refresh import mark_profile_used
@@ -85,6 +89,10 @@ LEARNED_CAP = 8
 INTERESTS_CAP = 24
 LABEL_CHARS = 60
 DESCRIPTION_CHARS = 200
+# interests.py: the most typed interests an account's edits have rewritten in a UTC day (_count_rewrite), on its own
+# profile and a team's together. A profile holds at most INTERESTS_CAP interests, so a person setting theirs up never
+# reaches it.
+REWRITES_PER_DAY = 50
 # interests.py: the chat model's answer, its wait and one learning's hold on the profile, longer than both.
 LEARN_MAX_TOKENS = 1200
 LEARN_TIMEOUT = 20
@@ -449,16 +457,41 @@ def _merged(stored, learned, now):
     return merged
 
 
-def _rewritten(key, text, direction):
+def _rewritten(key, text, direction, account_id):
     """The neutral description of an interest typed in a person's own words, from the rewrite describe_filter gives a
     typed classifier (apps/analyzer/jev.py), whatever the month's credits: its cost is recorded as relevance's own and
-    spends none of them (apps/analyzer/ai_credits.py spend). When no chat model is configured the text is the
-    description as typed, as describe_filter does itself."""
+    spends none of them (apps/analyzer/ai_credits.py spend). account_id is the account whose edit it is, which may have
+    REWRITES_PER_DAY of its typed interests rewritten in a UTC day (_count_rewrite). When no chat model is configured,
+    or the account's rewrites today reached that, the text is the description as typed, as describe_filter does
+    itself."""
     from apps.analyzer import jev
 
     return jev.describe_filter(
-        text, "focus" if direction > 0 else "hidden", user_id=key.account_id, feature=FEATURE
+        text,
+        "focus" if direction > 0 else "hidden",
+        user_id=key.account_id,
+        feature=FEATURE,
+        may_ask=lambda: _count_rewrite(account_id),
     )[:DESCRIPTION_CHARS]
+
+
+def _utc_day():
+    """Today's UTC day ("YYYYMMDD"), which an account's rewrites of typed interests are counted by."""
+    return time.strftime("%Y%m%d", time.gmtime())
+
+
+def _count_rewrite(account_id):
+    """Whether one more interest the account typed may be rewritten today, counted as asked for now: while the UTC
+    day's count (apps/relevance/models.py rewrites_key) stays within REWRITES_PER_DAY. Counted and read back in one
+    step, so of two edits at the same moment only one can be the last the day allows. describe_filter asks it only when
+    the chat model is about to be asked, so an edit refused, one that changes no description, and a rewrite answered
+    from the cache count nothing, and a rewrite that fails once asked counts. Past the ceiling the description stays
+    as typed, an expected outcome, so nothing is raised."""
+    key = rewrites_key(account_id, _utc_day())
+    pipeline = relevance_redis().pipeline()
+    pipeline.incr(key)
+    pipeline.expire(key, REWRITES_KEPT_DAYS * 24 * 60 * 60)
+    return pipeline.execute()[0] <= REWRITES_PER_DAY
 
 
 def visible(interest, accounts, team, pressed):
@@ -483,7 +516,8 @@ def edit_interest(user, key, accounts, action, fields, revision):
     asked for (_rewrite_saved), so an edit refused for any reason asks the chat model nothing, and one that someone
     else's edit follows while the rewrite is asked for still stands. The rewrite is the saved edit's last step and its
     best effort: whatever it raises, the edit stands as typed, the scores it changes are let go, and the edit is
-    answered as made.
+    answered as made. The person's account has at most REWRITES_PER_DAY rewrites in a UTC day (_count_rewrite); past
+    that the edit is made and answered the same, its description as typed.
     """
     now = datetime.datetime.utcnow()
     profile = (
@@ -562,7 +596,7 @@ def edit_interest(user, key, accounts, action, fields, revision):
         return "interests_changed"
     if typed is not None:
         try:
-            _rewrite_saved(key, typed)
+            _rewrite_saved(key, typed, user.pk)
         except Exception as e:
             # interests.py: the edit is saved already; a rewrite that fails, in asking or in writing what came back,
             # leaves the description as typed, and Sentry is told.
@@ -576,12 +610,12 @@ def edit_interest(user, key, accounts, action, fields, revision):
     return None
 
 
-def _rewrite_saved(key, interest):
-    """Replace the description of an interest just saved as the person typed it with its neutral rewrite (_rewritten),
-    with a new token, as long as the interest still holds that description and token: someone's later edit of it
-    stands. A rewrite that comes back as typed changes nothing."""
+def _rewrite_saved(key, interest, account_id):
+    """Replace the description of an interest just saved as the person typed it, account_id's, with its neutral rewrite
+    (_rewritten), with a new token, as long as the interest still holds that description and token: someone's later
+    edit of it stands. A rewrite that comes back as typed changes nothing."""
     text, token = interest.description, interest.token
-    description = _rewritten(key, text, interest.direction)
+    description = _rewritten(key, text, interest.direction, account_id)
     if description == text:
         return
     MRelevanceProfile._get_collection().update_one(

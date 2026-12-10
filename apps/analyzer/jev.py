@@ -105,7 +105,12 @@ def _description_cache_key(prompt_text, classifier_type, include_images):
 
 
 def describe_filter(
-    prompt_text, classifier_type="focus", include_images=False, user_id=None, feature="classifier_description"
+    prompt_text,
+    classifier_type="focus",
+    include_images=False,
+    user_id=None,
+    feature="classifier_description",
+    may_ask=None,
 ):
     """The neutral description of the stories a filter matches, e.g. "Hide anything about sports" -> "sports".
 
@@ -114,6 +119,11 @@ def describe_filter(
     typed as plain topics. feature is what the rewrite's cost is recorded as: an interest a
     reader types for Sort by relevance is rewritten the same way and recorded as relevance's
     own, and neither spends credits (apps/relevance/interests.py).
+
+    jev.py: may_ask, when given, is called only when the chat model is about to be asked, no
+    description being cached and a model configured; when it answers False the filter text
+    is used as written and nothing is asked. Sort by relevance counts an account's rewrites of
+    typed interests with it (apps/relevance/interests.py _count_rewrite).
     """
     prompt_text = (prompt_text or "").strip()
     if not prompt_text:
@@ -130,6 +140,8 @@ def describe_filter(
     from apps.ask_ai.providers import AnthropicProvider
 
     if not AnthropicProvider().is_configured():
+        return prompt_text
+    if may_ask is not None and not may_ask():
         return prompt_text
 
     subject = "images" if include_images else "stories"

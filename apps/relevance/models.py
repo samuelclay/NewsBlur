@@ -34,7 +34,8 @@ claimed (RLVj), the profiles waiting for that (RLVx) and those whose rescoring i
 apps/relevance/rescoring.py. And, named by each profile's document so they go with it when a hand over moves it, the
 sites its lists in relevance order were opened with lately (RLVh), what AI matching answered about their stories for
 its interests (RLVt) and how many stories it asked about in a day (RLVz), apps/relevance/verdicts.py and
-apps/relevance/matching.py. A profile's interests are kept on it (MRelevanceInterest, apps/relevance/interests.py)."""
+apps/relevance/matching.py. A profile's interests are kept on it (MRelevanceInterest, apps/relevance/interests.py), and,
+named by the account whose edits they were, how many typed interests were rewritten for it in a UTC day (RLVrw)."""
 
 import datetime
 import re
@@ -87,6 +88,10 @@ RESCORE_REQUESTS_KEY = "RLVx"
 QUEUING_RESCORES_KEY = "RLVy"
 # models.py: every sorted set of profiles waiting for, or having queued, a rebuild or a rescoring.
 REQUEST_KEYS = (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY, RESCORE_REQUESTS_KEY, QUEUING_RESCORES_KEY)
+# models.py: how many days an account's count of a UTC day's rewrites of typed interests (rewrites_key) is kept from
+# its last count, as long as AI matching keeps its count of a day's stories asked (apps/relevance/matching.py
+# ASKED_SECONDS).
+REWRITES_KEPT_DAYS = 2
 
 # models.py: the kinds of example a profile learns from (MRelevanceExample.kind): a press, a signal's kind, or a story
 # its training marks.
@@ -463,6 +468,23 @@ def stories_asked_key(profile_id, day):
     return "RLVz:%s:%s" % (profile_id, day)
 
 
+def rewrites_key(account_id, day):
+    """How many of the interests an account typed, on its own profile and a team's, were rewritten on one UTC day
+    ("YYYYMMDD"), held to apps/relevance/interests.py REWRITES_PER_DAY and kept REWRITES_KEPT_DAYS from its last
+    count."""
+    return "RLVrw:%s:%s" % (account_id, day)
+
+
+def rewrite_count_keys(account_id):
+    """Every key that can still hold one of the account's counts of rewrites (rewrites_key): today's and those of the
+    REWRITES_KEPT_DAYS days before it, each kept that long from its day's last count."""
+    today = datetime.datetime.utcnow().date()
+    return [
+        rewrites_key(account_id, (today - datetime.timedelta(days=days)).strftime("%Y%m%d"))
+        for days in range(REWRITES_KEPT_DAYS + 1)
+    ]
+
+
 def interest_keys(r, profile_ids):
     """Every key holding what AI matching keeps for these profile documents: their hot sites, what was answered for
     each of those sites, and the stories asked today and yesterday, read with one command a profile."""
@@ -560,7 +582,8 @@ def delete_account_relevance(user_id):
     the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
     leases of their background rankings and the mark of its day's first opening; what AI matching keeps for its
     profiles' documents, their hot sites, what was answered about those sites' stories and the stories asked lately
-    (interest_keys); and its place among the accounts that use relevance. The
+    (interest_keys); its counts of rewrites of the interests it typed (rewrite_count_keys); and its place among the
+    accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
     (presses, signals) removed.
@@ -617,6 +640,7 @@ def delete_account_relevance(user_id):
         *[ranking_lease_key(user_id, signature) for signature in lists],
         opened_key(user_id),
         *matching,
+        *rewrite_count_keys(user_id),
     )
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):

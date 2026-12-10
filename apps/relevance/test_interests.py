@@ -15,8 +15,10 @@ import secrets
 import uuid
 from unittest.mock import MagicMock, patch
 
+import anthropic
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from pymongo.collection import Collection
 
@@ -107,7 +109,8 @@ class InterestHelpers:
     """apps/relevance/test_interests.py: what every class here does: AI matching's and learning's tasks recorded and
     run in place, credits counted under keys of the test's own on a fixed day of a month (apps/analyzer/
     test_ai_credits.py), cost records kept off the shared analytics stores so spending is counted as it would be, the
-    chat model unconfigured unless a test stands it in, and what matching keeps for these tests' profiles removed.
+    chat model unconfigured unless a test stands it in, and what matching keeps for these tests' profiles and the counts
+    of their accounts' rewrites of typed interests removed.
     """
 
     def set_up_interests(self):
@@ -136,6 +139,12 @@ class InterestHelpers:
             ).scalar("id")
         ]
         keys = interest_keys(r, profile_ids)
+        # apps/relevance/test_interests.py: and what these tests' accounts' rewrites of typed interests counted on the
+        # days a count is kept (apps/relevance/models.py rewrite_count_keys).
+        accounts = User.objects.filter(pk__gte=FIRST_INTERESTS_ID, pk__lt=LAST_INTERESTS_ID).values_list(
+            "pk", flat=True
+        )
+        keys.extend(key for account_id in accounts for key in models.rewrite_count_keys(account_id))
         if keys:
             r.delete(*keys)
 
@@ -555,6 +564,35 @@ class Test_RelevanceInterestLearning(InterestsMixin, TestCase):
 class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
     first_ids = EDIT_IDS
 
+    def rewrites_on(self, day, *users):
+        """Rewrites of typed interests counted on the UTC day ("YYYYMMDD") from here on (apps/relevance/interests.py
+        _utc_day), and these accounts' counts of that day removed after the test."""
+        self.patch(interests, "_utc_day", return_value=day)
+        for user in users:
+            self.addCleanup(self.relevance_redis.delete, models.rewrites_key(user.pk, day))
+
+    @contextlib.contextmanager
+    def rewriting(self):
+        """The chat model configured and rewriting each typed text it is asked about as "neutral <text>", through the
+        rewrite a typed classifier gets (apps/analyzer/jev.py describe_filter). Yields the stand-in's create, whose
+        calls are the rewrites asked for."""
+        self.chat_configured.return_value = True
+        self.describe.side_effect = REAL_DESCRIBE_FILTER
+        with patch("apps.analyzer.jev.anthropic.Anthropic") as client:
+            create = client.return_value.messages.create
+            create.side_effect = lambda **request: self.rewritten(
+                "neutral %s" % request["messages"][0]["content"]
+            )
+            yield create
+
+    def typed(self, words, kind="focus"):
+        """words made this test's own, so no rewrite another run cached answers for them, and the rewrite cached for
+        them removed after the test."""
+        text = "%s %s" % (words, uuid.uuid4().hex[:6])
+        described = redis.Redis(connection_pool=settings.REDIS_POOL)
+        self.addCleanup(described.delete, jev._description_cache_key(text, kind, False))
+        return text
+
     def test_each_edit_changes_what_it_names_and_who_made_it_and_a_stale_one_is_refused(self):
         user, site = self.solo["archive"]
         self.story(site, "Ferry news")
@@ -800,6 +838,117 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
         self.assertNotEqual(self.stored(key)["harbor ferries"].token, token)
         self.assertEqual(self.relevance_redis.smembers(scored_sites_key(*key)), set())
         self.assertIsNotNone(self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, profile_member(*key)))
+
+    def test_typed_interests_are_rewritten_at_most_the_days_ceiling_and_past_it_kept_as_typed(self):
+        user, _ = self.solo["archive"]
+        self.patch(interests, "REWRITES_PER_DAY", new=2)
+        sentry = self.patch(interests, "capture_exception")
+        self.rewrites_on("20261210", user)
+        first, second, third, edited, next_day = (
+            self.typed(words) for words in ("Ferries", "Tides", "Lighthouses", "Pier lights", "Harbor seals")
+        )
+        with self.rewriting() as create:
+            for text in (first, second):
+                self.assertEqual(self.added(user, text)["description"], "neutral %s" % text)
+            kept_for = self.relevance_redis.ttl(models.rewrites_key(user.pk, "20261210"))
+            self.assertTrue(0 < kept_for <= models.REWRITES_KEPT_DAYS * 24 * 60 * 60, kept_for)
+
+            # apps/relevance/test_interests.py: past the day's ceiling an add and an edit of its description are made
+            # as asked, the description as typed, as on a server without a chat model, and nothing is asked.
+            past = self.edit(user, "add", text=third, direction="more", strength="2")
+            self.assertEqual(past["code"], 1, past)
+            added = next(interest for interest in past["interests"] if interest["label"] == third)
+            self.assertEqual(added["description"], third)
+            changed = self.edit(user, "edit", interest_id=added["id"], description=edited)
+            self.assertEqual(changed["code"], 1, changed)
+            self.assertEqual(self.stored(self.key(user))[third].description, edited)
+            self.assertEqual(create.call_count, 2)
+
+            # apps/relevance/test_interests.py: the next UTC day has a count of its own.
+            self.rewrites_on("20261211", user)
+            self.assertEqual(self.added(user, next_day)["description"], "neutral %s" % next_day)
+            self.assertEqual(create.call_count, 3)
+        self.assertEqual(sentry.call_count, 0)
+
+    def test_the_days_rewrites_are_counted_for_the_person_editing_on_their_own_profile_and_the_teams(self):
+        self.patch(interests, "REWRITES_PER_DAY", new=2)
+        self.rewrites_on("20261210", self.owner, self.rosa, self.tomas)
+        rosas = [self.typed(words) for words in ("Ferries", "Tides", "Lighthouses", "Gardens")]
+        tomas = self.typed("Harbor seals")
+        with self.rewriting() as create:
+            for text in rosas[:2]:
+                self.assertEqual(
+                    self.added(self.rosa, text, scope="team")["description"], "neutral %s" % text
+                )
+            # apps/relevance/test_interests.py: rosa's edits used her day's rewrites, on the team's profile and on her
+            # own alike, while tomas, changing the same team profile, has his own.
+            self.assertEqual(self.added(self.rosa, rosas[2], scope="team")["description"], rosas[2])
+            self.assertEqual(self.added(self.rosa, rosas[3])["description"], rosas[3])
+            self.assertEqual(self.added(self.tomas, tomas, scope="team")["description"], "neutral %s" % tomas)
+        self.assertEqual(create.call_count, 3)
+
+    def test_only_a_rewrite_that_asks_the_chat_model_counts_toward_the_days_ceiling(self):
+        user, _ = self.solo["archive"]
+        self.patch(interests, "REWRITES_PER_DAY", new=2)
+        self.rewrites_on("20261210", user)
+        unconfigured, cached, failing, asked, past = (
+            self.typed(words) for words in ("Harbor seals", "Ferries", "Tides", "Lighthouses", "Gardens")
+        )
+        # apps/relevance/test_interests.py: typed while no chat model is configured, its rewrite asks nothing.
+        self.describe.side_effect = REAL_DESCRIBE_FILTER
+        existing = self.added(user, unconfigured)
+        self.assertEqual(existing["description"], unconfigured)
+        redis.Redis(connection_pool=settings.REDIS_POOL).setex(
+            jev._description_cache_key(cached, "focus", False), 60, "harbor ferries"
+        )
+
+        with self.rewriting() as create:
+            # apps/relevance/test_interests.py: edits refused, edits that change no description, and a typed text
+            # whose rewrite is cached ask nothing either.
+            revision = self.interests_of(user)["revision"]
+            for answer, reason in (
+                (
+                    self.edit(user, "add", text="x" * (interests.DESCRIPTION_CHARS + 1), direction="more"),
+                    "invalid",
+                ),
+                (
+                    self.edit(user, "add", revision=revision - 1, text=asked, direction="more"),
+                    "interests_changed",
+                ),
+                (self.edit(user, "edit", interest_id=existing["id"], label="Seals"), None),
+                (self.edit(user, "pause", interest_id=existing["id"]), None),
+            ):
+                self.assertEqual(answer.get("reason"), reason, answer)
+            self.assertEqual(self.added(user, cached)["description"], "harbor ferries")
+            self.assertEqual(create.call_count, 0)
+
+            # apps/relevance/test_interests.py: a rewrite that fails once asked counts, as one that is answered does.
+            rewrite = create.side_effect
+            create.side_effect = anthropic.AnthropicError("unavailable")
+            self.assertEqual(self.added(user, failing)["description"], failing)
+            create.side_effect = rewrite
+            self.assertEqual(self.added(user, asked)["description"], "neutral %s" % asked)
+            self.assertEqual(self.added(user, past)["description"], past)
+        self.assertEqual(create.call_count, 2)
+
+    def test_deleting_an_accounts_relevance_removes_its_counts_of_rewrites(self):
+        user, _ = self.solo["archive"]
+        text = self.typed("Ferries")
+        with self.rewriting():
+            self.assertEqual(self.added(user, text)["description"], "neutral %s" % text)
+        # apps/relevance/test_interests.py: today's count, and one from each earlier day a count can still be kept.
+        today = datetime.datetime.utcnow().date()
+        counts = [
+            models.rewrites_key(user.pk, (today - datetime.timedelta(days=days)).strftime("%Y%m%d"))
+            for days in range(models.REWRITES_KEPT_DAYS + 1)
+        ]
+        self.addCleanup(self.relevance_redis.delete, *counts)
+        for key in counts[1:]:
+            self.relevance_redis.set(key, 1)
+        self.assertEqual(self.relevance_redis.exists(*counts), len(counts))
+
+        models.delete_account_relevance(user.pk)
+        self.assertEqual(self.relevance_redis.exists(*counts), 0)
 
 
 class Test_RelevanceTeamInterests(InterestsMixin, TestCase):
