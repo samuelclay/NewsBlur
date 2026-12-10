@@ -25,9 +25,9 @@ amount waits for a later month. Within a month, the reader's first invoice charg
 unbilled credits reach $5 (FIRST_IMMEDIATE_CHARGE_MILLICENTS); subsequent invoices charge right
 away at $10 (IMMEDIATE_CHARGE_MILLICENTS), keeping Stripe fees bounded while capping runaway bills.
 
-Two payloads describe a reader's month from one read of Redis (payloads): state() in credits,
-sent as usage_credits, and legacy_state() in millicents, sent as ai_credits for the iOS and
-Android builds that count 1,000 credits to the cent.
+Two payloads describe a reader's month from one read of Redis (payloads): usage_credits in
+credits, which state() also returns alone, and ai_credits in millicents for the iOS and Android
+builds that count 1,000 credits to the cent.
 """
 
 import calendar
@@ -927,7 +927,7 @@ def _credits(microdollars):
 
 
 def _millicents(microdollars):
-    """Microdollars as whole millicents, for legacy_state()."""
+    """Microdollars as whole millicents, for the ai_credits payload."""
     return int(round(microdollars / MICRODOLLARS_PER_MILLICENT))
 
 
@@ -971,8 +971,8 @@ def _x_feed_breakdown(r, user_id, month, limit=25):
 
 
 def _snapshot(profile, include_x_feeds=False):
-    """One read of the reader's month from Redis, in microdollars, that state() and legacy_state()
-    each describe in their own unit (apps/analyzer/ai_credits.py payloads)."""
+    """One read of the reader's month from Redis, in microdollars, that the usage_credits and
+    ai_credits payloads each describe in their own unit (apps/analyzer/ai_credits.py payloads)."""
     local_now = _now_local(profile)
     month = _month(local_now)
     last_day = calendar.monthrange(local_now.year, local_now.month)[1]
@@ -1155,7 +1155,7 @@ def _usage_credits(snap):
 
 
 def _legacy_ai_credits(snap):
-    """legacy_state() from a snapshot: every credit amount is a whole number of millicents, the
+    """The ai_credits payload from a snapshot: every credit amount is a whole number of millicents, the
     credit iOS and Android builds that count 1,000 credits to the cent show, with the keys and
     types they parse (clients/ios/Classes/AIClassifiers.swift, clients/android AiClassifierResponses.kt)."""
     x_micro = snap["x_micro"]
@@ -1217,12 +1217,6 @@ def state(profile, include_x_feeds=False):
     """Everything the web, iOS and Android show about a reader's usage credits this month, in
     credits (cents). Sent as usage_credits; see payloads."""
     return _usage_credits(_snapshot(profile, include_x_feeds))
-
-
-def legacy_state(profile, include_x_feeds=False):
-    """The same month in millicents, sent as ai_credits to iOS and Android builds that count
-    1,000 credits to the cent; see payloads."""
-    return _legacy_ai_credits(_snapshot(profile, include_x_feeds))
 
 
 def payloads(profile, include_x_feeds=False):

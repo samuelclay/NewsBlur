@@ -1349,7 +1349,12 @@ les gens pour parler du monde.</string>
     <string name="ai_scope_global">Tous les sites</string>
     <string name="ai_scope_folder_named">Tous les sites dans %1$s</string>
     <string name="ai_scope_requires_archive">Nécessite Premium Archive</string>
-    <string name="ai_credits_title">Crédits</string>
+    <string name="ai_credits_title">Crédits d’utilisation</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="many">%1$s crédits utilisés</item>
+        <item quantity="one">%1$s crédit utilisé</item>
+        <item quantity="other">%1$s crédits utilisés</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="many">%1$s crédits sur %2$s utilisés</item>
         <item quantity="one">%1$s crédit utilisé sur %2$s</item>
@@ -1386,7 +1391,7 @@ les gens pour parler du monde.</string>
         <item quantity="one">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s. Le crédit %2$s de ce mois-ci est utilisé.</item>
         <item quantity="other">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s. Les %2$s crédits de ce mois-ci sont épuisés.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Vos classificateurs en langage naturel ont atteint votre limite mensuelle de %1$s et sont suspendus jusqu’au %2$s.</string>
+    <string name="ai_credits_paused_limit">Vos crédits d’utilisation ont atteint votre limite mensuelle de %1$s. Les classificateurs en langage naturel et les flux X sont suspendus jusqu’au %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="many">La facturation à l’usage est activée. Les crédits au-delà de votre %1$s coûtent 1 ¢ par %2$s : %3$s utilisés depuis le début du mois.</item>
         <item quantity="one">La facturation à l’usage est activée. Les crédits au-delà de votre %1$s coûtent 1 ¢ par %2$s : %3$s utilisés depuis le début du mois.</item>
@@ -1414,20 +1419,54 @@ les gens pour parler du monde.</string>
         <item quantity="one">À ce rythme, vous utiliserez environ %1$s de votre crédit de %2$s ce mois-ci.</item>
         <item quantity="other">À ce rythme, vous utiliserez environ %1$s de vos %2$s crédits ce mois-ci.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Ce serveur ne décompte pas les crédits ; les classificateurs en langage naturel fonctionnent donc sans interruption.</string>
+    <string name="ai_credits_unlimited">Ce serveur ne décompte pas les crédits : les classificateurs en langage naturel et les flux X fonctionnent donc sans restriction.</string>
     <string name="ai_credits_load_failed">Impossible de charger vos crédits. Faites glisser vers le bas pour réessayer.</string>
+    <string name="ai_credits_breakdown_ai">Classificateurs en langage naturel</string>
+    <string name="ai_credits_breakdown_x">Flux X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="many">%1$s crédits</item>
+        <item quantity="one">%1$s crédit</item>
+        <item quantity="other">%1$s crédit</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s crédits (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="many">%1$s publications</item>
+        <item quantity="one">%1$s publication</item>
+        <item quantity="other">%1$s publications</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="many">%1$s recherches de profil</item>
+        <item quantity="one">%1$s recherche de profil</item>
+        <item quantity="other">%1$s consultations de profil</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Coût des crédits</string>
+    <string name="ai_credits_rate_credit_label">Tarif des crédits</string>
+    <string name="ai_credits_rate_credit_value">1 000 crédits = 0,01 $</string>
+    <string name="ai_credits_rate_text_label">Classificateur de texte</string>
+    <string name="ai_credits_rate_text_value">Environ 1,4 crédit par article</string>
+    <string name="ai_credits_rate_image_label">Classificateur d’images</string>
+    <string name="ai_credits_rate_image_value">~10 crédits / article</string>
+    <string name="ai_credits_rate_x_post_label">Lecture d’une publication X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s crédits (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Recherche de profil X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s crédits (%2$s) / 30 jours</string>
+    <string name="ai_credits_rate_x_empty_label">Vérification à vide de X</string>
+    <string name="ai_credits_rate_x_empty_value">0 crédit (0,00 $)</string>
+    <string name="ai_credits_rates_note">Les flux X nécessitent la facturation à l’usage avec tous les forfaits, n’ont aucune limite de flux par compte et excluent par défaut les réponses et les republications. Les crédits du forfait sont réinitialisés le 1er et utilisés en premier.</string>
     <string name="usage_billing_title">Facturation à l’usage</string>
-    <string name="usage_billing_terms">Votre carte est débitée au début de chaque mois dès que le montant atteint %1$s, ou immédiatement lorsqu’il atteint %2$s. Les montants inférieurs sont reportés aux mois suivants.</string>
+    <string name="usage_billing_x_offer">Suivez un nombre illimité de comptes X avec tous les forfaits et continuez à utiliser les classificateurs en langage naturel au-delà des crédits de votre forfait, à raison de 1¢ par %1$s.</string>
+    <string name="usage_billing_terms">Votre premier paiement est prélevé immédiatement à hauteur de %1$s ; les paiements suivants sont également prélevés immédiatement à hauteur de %2$s. Tout solde restant d’au moins %3$s est prélevé au début du mois suivant ; les montants inférieurs sont mis en attente.</string>
     <string name="usage_billing_set_up">Configurer la facturation à l’usage</string>
     <string name="usage_billing_manage">Mettre à jour la carte sur Stripe</string>
     <string name="usage_billing_cancel">Désactiver la facturation à l’utilisation</string>
-    <string name="usage_billing_cancel_confirm">Désactiver la facturation à l’usage ? Les crédits déjà utilisés au-delà des limites de votre offre vous seront facturés maintenant s’ils atteignent %1$s, et les classificateurs en langage naturel seront suspendus lorsque les crédits de ce mois-ci seront épuisés.</string>
+    <string name="usage_billing_cancel_confirm">Désactiver la facturation à l’usage ? Les mises à jour des flux X s’arrêteront et les classificateurs en langage naturel seront suspendus lorsque les crédits de ce mois seront épuisés. Les crédits dépassant ceux inclus dans votre forfait vous seront facturés immédiatement s’ils atteignent au moins %1$s.</string>
     <string name="usage_billing_cancel_keep">La garder activée</string>
     <string name="usage_billing_cancelled">La facturation à l’usage est désactivée.</string>
     <string name="usage_billing_cancel_failed">Impossible de désactiver la facturation à l’utilisation. Veuillez réessayer.</string>
     <string name="usage_billing_limit_label">Limite mensuelle</string>
     <string name="usage_billing_limit_hint">Aucune limite</string>
-    <string name="usage_billing_limit_help">Les classificateurs s’interrompent lorsque la facturation à l’usage atteint ce montant. Laissez le champ vide pour ne pas fixer de limite.</string>
+    <string name="usage_billing_limit_help">Les classificateurs et les flux X sont suspendus lorsque la facturation à l’usage atteint cette limite. Laissez le champ vide pour ne pas définir de limite.</string>
     <string name="usage_billing_limit_save">Enregistrer la limite</string>
     <string name="usage_billing_limit_saved">Limite mensuelle enregistrée</string>
     <string name="usage_billing_limit_cleared">Limite mensuelle supprimée</string>
@@ -1448,7 +1487,7 @@ les gens pour parler du monde.</string>
     <string name="usage_billing_already_active">La facturation à l’usage est déjà configurée.</string>
     <string name="usage_billing_activating">Activation de la facturation à l’usage. Cela prend quelques secondes, le temps que Stripe confirme vos informations de paiement.</string>
     <string name="usage_billing_activating_slow">Stripe confirme encore votre facturation. Faites glisser vers le bas pour vérifier à nouveau dans un instant.</string>
-    <string name="usage_billing_setup_complete">La facturation à l’usage est activée. Vos classificateurs en langage naturel continuent de fonctionner au-delà de vos crédits.</string>
+    <string name="usage_billing_setup_complete">La facturation à l’usage est activée. Vous pouvez suivre des flux X et continuer à utiliser les classificateurs en langage naturel au-delà des crédits de votre forfait.</string>
     <string name="usage_billing_no_browser">Installez un navigateur web pour configurer la facturation à l’usage.</string>
     <string name="listen_story_button">Écouter</string>
     <string name="listen_resume">Reprendre</string>

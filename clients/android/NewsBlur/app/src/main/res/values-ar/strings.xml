@@ -1424,7 +1424,15 @@
     <string name="ai_scope_global">كل المواقع</string>
     <string name="ai_scope_folder_named">كل المواقع في %1$s</string>
     <string name="ai_scope_requires_archive">يتطلب اشتراك Premium Archive</string>
-    <string name="ai_credits_title">الأرصدة</string>
+    <string name="ai_credits_title">أرصدة الاستخدام</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="few">استهلكت %1$s من الأرصدة</item>
+        <item quantity="many">استهلكت %1$s رصيدًا</item>
+        <item quantity="one">استهلاك %1$s رصيد</item>
+        <item quantity="other">تم استخدام %1$s من الرصيد</item>
+        <item quantity="two">تم استخدام %1$s رصيدين</item>
+        <item quantity="zero">لم تُستهلك أرصدة (%1$s)</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="few">تم استخدام %1$s من أصل %2$s رصيدًا</item>
         <item quantity="many">استخدمت %1$s من أصل %2$s رصيد</item>
@@ -1479,7 +1487,7 @@
         <item quantity="two">مصنّفاتك اللغوية الطبيعية متوقفة مؤقتًا حتى %1$s. استُخدمت أرصدة هذا الشهر البالغة %2$s.</item>
         <item quantity="zero">مصنّفات اللغة الطبيعية لديك متوقفة مؤقتًا حتى %1$s. استُهلكت أرصدة هذا الشهر البالغة %2$s.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">بلغت مصنّفاتك اللغوية الطبيعية الحد الشهري البالغ %1$s، وأُوقفت مؤقتًا حتى %2$s.</string>
+    <string name="ai_credits_paused_limit">بلغت أرصدة استخدامك الحد الشهري البالغ %1$s. تم إيقاف مصنّفات اللغة الطبيعية وخلاصات X مؤقتًا حتى %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="few">الفوترة حسب الاستخدام مفعّلة. تُحاسب الأرصدة التي تتجاوز %1$s بمقدار 1¢ لكل %2$s؛ وقد استهلكت حتى الآن هذا الشهر %3$s.</item>
         <item quantity="many">الفوترة حسب الاستخدام مفعّلة. تُحاسب الأرصدة التي تتجاوز %1$s بمقدار 1¢ لكل %2$s؛ وقد استهلكت حتى الآن هذا الشهر %3$s.</item>
@@ -1516,20 +1524,63 @@
         <item quantity="two">بهذا المعدل، ستستخدم نحو %1$s من رصيدك البالغ %2$s هذا الشهر.</item>
         <item quantity="zero">بهذا المعدل، ستستخدم نحو %1$s من أرصدتك البالغة %2$s هذا الشهر.</item>
     </plurals>
-    <string name="ai_credits_unlimited">لا يحتسب هذا الخادم الأرصدة، لذا تعمل مصنّفات اللغة الطبيعية دائمًا.</string>
+    <string name="ai_credits_unlimited">لا يحتسب هذا الخادم الأرصدة، لذا تعمل المصنّفات باللغة الطبيعية وخلاصات X دائمًا.</string>
     <string name="ai_credits_load_failed">تعذّر تحميل أرصدتك. اسحب لأسفل لإعادة المحاولة.</string>
+    <string name="ai_credits_breakdown_ai">المصنّفات اللغوية الطبيعية</string>
+    <string name="ai_credits_breakdown_x">خلاصات X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="few">%1$s أرصدة</item>
+        <item quantity="many">%1$s رصيد</item>
+        <item quantity="one">%1$s رصيد</item>
+        <item quantity="other">%1$s رصيد</item>
+        <item quantity="two">%1$s رصيدين</item>
+        <item quantity="zero">%1$s رصيد</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s رصيدًا (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="few">%1$s منشورات</item>
+        <item quantity="many">%1$s منشور</item>
+        <item quantity="one">منشور واحد (%1$s)</item>
+        <item quantity="other">%1$s منشور</item>
+        <item quantity="two">%1$s منشورين</item>
+        <item quantity="zero">%1$s منشور</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="few">%1$s عمليات بحث عن ملفات شخصية</item>
+        <item quantity="many">%1$s عملية بحث عن ملف شخصي</item>
+        <item quantity="one">%1$s عملية بحث عن ملف شخصي</item>
+        <item quantity="other">%1$s عملية بحث عن ملف شخصي</item>
+        <item quantity="two">%1$s عمليتا بحث عن ملف شخصي</item>
+        <item quantity="zero">%1$s عمليات بحث عن ملفات شخصية</item>
+    </plurals>
+    <string name="ai_credits_rates_title">تكلفة الأرصدة</string>
+    <string name="ai_credits_rate_credit_label">معدل الرصيد</string>
+    <string name="ai_credits_rate_credit_value">1,000 رصيد = 0.01$</string>
+    <string name="ai_credits_rate_text_label">مصنّف النصوص</string>
+    <string name="ai_credits_rate_text_value">نحو 1.4 رصيد لكل قصة</string>
+    <string name="ai_credits_rate_image_label">مصنّف الصور</string>
+    <string name="ai_credits_rate_image_value">حوالي 10 أرصدة / قصة</string>
+    <string name="ai_credits_rate_x_post_label">قراءة منشور X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s رصيد (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">تكلفة البحث عن الملفات الشخصية على X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s رصيد (%2$s) / 30 يومًا</string>
+    <string name="ai_credits_rate_x_empty_label">التحقق من X الفارغ</string>
+    <string name="ai_credits_rate_x_empty_value">0 رصيد (0.00$)</string>
+    <string name="ai_credits_rates_note">تتطلب خلاصات X تفعيل الفوترة حسب الاستخدام في أي خطة، ولا تفرض حدًا لعدد الخلاصات لكل حساب، وتستبعد الردود وإعادات النشر افتراضيًا. يُعاد تعيين أرصدة الخطة في اليوم الأول، وتُستخدم أولًا.</string>
     <string name="usage_billing_title">الفوترة حسب الاستخدام</string>
-    <string name="usage_billing_terms">تُخصم الرسوم من بطاقتك في بداية كل شهر عندما يبلغ المبلغ %1$s على الأقل، أو فور بلوغه %2$s. وتُرحّل المبالغ الأصغر إلى الأشهر التالية.</string>
+    <string name="usage_billing_x_offer">تابع عددًا غير محدود من حسابات X ضمن أي خطة، وأبقِ المصنّفات باللغة الطبيعية تعمل بعد استنفاد أرصدة خطتك مقابل 1¢ لكل %1$s.</string>
+    <string name="usage_billing_terms">يُخصم المبلغ الأول فورًا عند %1$s؛ وتُخصم المبالغ التالية فورًا عند %2$s. ويُخصم أي رصيد متبقٍ لا يقل عن %3$s في بداية الشهر المقبل؛ أما المبالغ الأقل فتنتظر.</string>
     <string name="usage_billing_set_up">إعداد الفوترة حسب الاستخدام</string>
     <string name="usage_billing_manage">تحديث البطاقة على Stripe</string>
     <string name="usage_billing_cancel">إيقاف الفوترة حسب الاستخدام</string>
-    <string name="usage_billing_cancel_confirm">هل تريد إيقاف الفوترة حسب الاستخدام؟ ستُحصّل الآن الرسوم على الأرصدة التي تجاوزت حد خطتك إذا بلغت %1$s، وستتوقف المصنّفات اللغوية الطبيعية بمجرد استهلاك أرصدة هذا الشهر.</string>
+    <string name="usage_billing_cancel_confirm">هل تريد إيقاف فوترة الاستخدام؟ ستتوقف تحديثات خلاصات X، وستتوقف المصنّفات اللغوية الطبيعية مؤقتًا بعد استخدام أرصدة هذا الشهر، وستُحصّل الآن تكلفة الأرصدة التي تتجاوز أرصدة خطتك إذا بلغت %1$s على الأقل.</string>
     <string name="usage_billing_cancel_keep">أبقِها مفعّلة</string>
     <string name="usage_billing_cancelled">الفوترة حسب الاستخدام متوقفة.</string>
     <string name="usage_billing_cancel_failed">تعذّر إيقاف فوترة الاستخدام. يُرجى المحاولة مرة أخرى.</string>
     <string name="usage_billing_limit_label">الحد الشهري</string>
     <string name="usage_billing_limit_hint">بلا حد</string>
-    <string name="usage_billing_limit_help">تتوقف المصنّفات مؤقتًا عند بلوغ حد فوترة الاستخدام. اتركه فارغًا بلا حد.</string>
+    <string name="usage_billing_limit_help">تتوقف المصنّفات وخلاصات X عند بلوغ حد الفوترة حسب الاستخدام. اتركه فارغًا لعدم وضع حد.</string>
     <string name="usage_billing_limit_save">حفظ الحد</string>
     <string name="usage_billing_limit_saved">تم حفظ الحد الشهري</string>
     <string name="usage_billing_limit_cleared">تمت إزالة الحد الشهري</string>
@@ -1553,7 +1604,7 @@
     <string name="usage_billing_already_active">الفوترة حسب الاستخدام مُعدّة بالفعل.</string>
     <string name="usage_billing_activating">جارٍ تفعيل فوترة الاستخدام. يستغرق ذلك بضع ثوانٍ بعد أن يؤكد Stripe تفاصيل الدفع.</string>
     <string name="usage_billing_activating_slow">ما زال Stripe يؤكد فوترك. اسحب لأسفل للتحقق مجددًا بعد قليل.</string>
-    <string name="usage_billing_setup_complete">الفوترة حسب الاستخدام مفعّلة. تواصل مصنّفاتك اللغوية الطبيعية العمل بعد نفاد أرصدتك.</string>
+    <string name="usage_billing_setup_complete">الفوترة حسب الاستخدام مفعّلة. يمكنك متابعة خلاصات X وإبقاء المصنّفات اللغوية الطبيعية قيد التشغيل بعد نفاد رصيدك.</string>
     <string name="usage_billing_no_browser">ثبّت متصفح ويب لإعداد الفوترة حسب الاستخدام.</string>
     <string name="listen_story_button">استمع</string>
     <string name="listen_resume">استئناف</string>

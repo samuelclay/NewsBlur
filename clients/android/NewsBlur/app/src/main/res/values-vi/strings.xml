@@ -1299,7 +1299,10 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="ai_scope_global">Mọi trang web</string>
     <string name="ai_scope_folder_named">Tất cả trang web trong %1$s</string>
     <string name="ai_scope_requires_archive">Cần gói Premium Archive</string>
-    <string name="ai_credits_title">Tín dụng</string>
+    <string name="ai_credits_title">Tín dụng sử dụng</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="other">Đã dùng %1$s tín dụng</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="other">Đã dùng %1$s/%2$s tín dụng</item>
     </plurals>
@@ -1324,7 +1327,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <plurals name="ai_credits_paused">
         <item quantity="other">Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tạm dừng cho đến %1$s. Bạn đã dùng hết %2$s tín dụng trong tháng này.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Các bộ phân loại ngôn ngữ tự nhiên của bạn đã đạt giới hạn hàng tháng %1$s và tạm dừng cho đến %2$s.</string>
+    <string name="ai_credits_paused_limit">Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng %1$s. Bộ phân loại ngôn ngữ tự nhiên và nguồn cấp X sẽ tạm dừng cho đến %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">Thanh toán theo mức sử dụng đang bật. Số tín dụng vượt quá %1$s sẽ tính phí 1¢ cho mỗi %2$s: %3$s tính đến thời điểm này trong tháng.</item>
     </plurals>
@@ -1346,20 +1349,48 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">Với tốc độ này, tháng này bạn sẽ dùng khoảng %1$s trong số %2$s tín dụng.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Máy chủ này không tính tín dụng, vì vậy bộ phân loại ngôn ngữ tự nhiên luôn chạy.</string>
+    <string name="ai_credits_unlimited">Máy chủ này không tính tín dụng, vì vậy bộ phân loại ngôn ngữ tự nhiên và nguồn cấp X luôn hoạt động.</string>
     <string name="ai_credits_load_failed">Không tải được tín dụng của bạn. Kéo xuống để thử lại.</string>
+    <string name="ai_credits_breakdown_ai">Bộ phân loại ngôn ngữ tự nhiên</string>
+    <string name="ai_credits_breakdown_x">Nguồn cấp X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="other">%1$s tín dụng</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s tín dụng (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="other">%1$s bài đăng</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="other">%1$s lần tra cứu hồ sơ</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Chi phí tín dụng</string>
+    <string name="ai_credits_rate_credit_label">Mức phí tín dụng</string>
+    <string name="ai_credits_rate_credit_value">1.000 tín dụng = $0.01</string>
+    <string name="ai_credits_rate_text_label">Bộ phân loại văn bản</string>
+    <string name="ai_credits_rate_text_value">~1,4 tín dụng / bài viết</string>
+    <string name="ai_credits_rate_image_label">Bộ phân loại hình ảnh</string>
+    <string name="ai_credits_rate_image_value">~10 tín dụng / bài viết</string>
+    <string name="ai_credits_rate_x_post_label">Lượt đọc bài đăng X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s tín dụng (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Tra cứu hồ sơ X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s tín dụng (%2$s) / 30 ngày</string>
+    <string name="ai_credits_rate_x_empty_label">Lượt kiểm tra X không có nội dung mới</string>
+    <string name="ai_credits_rate_x_empty_value">0 tín dụng ($0.00)</string>
+    <string name="ai_credits_rates_note">Nguồn cấp X yêu cầu bật thanh toán theo mức sử dụng ở mọi gói, không giới hạn số nguồn cấp trên mỗi tài khoản và mặc định loại trừ thư trả lời cùng bài đăng lại. Tín dụng trong gói được đặt lại vào ngày 1 và dùng trước.</string>
     <string name="usage_billing_title">Thanh toán theo mức sử dụng</string>
-    <string name="usage_billing_terms">Thẻ của bạn sẽ bị tính phí vào đầu mỗi tháng khi số tiền đạt ít nhất %1$s, hoặc ngay lập tức khi đạt %2$s. Các khoản nhỏ hơn sẽ được cộng dồn sang những tháng sau.</string>
+    <string name="usage_billing_x_offer">Theo dõi không giới hạn tài khoản X ở mọi gói và tiếp tục chạy bộ phân loại ngôn ngữ tự nhiên khi đã dùng hết tín dụng gói, với giá 1¢ cho mỗi %1$s.</string>
+    <string name="usage_billing_terms">Khoản phí đầu tiên được tính ngay ở mức %1$s; các khoản phí tiếp theo cũng được tính ngay ở mức %2$s. Số dư còn lại từ %3$s trở lên sẽ được tính phí vào đầu tháng sau; khoản nhỏ hơn sẽ chờ.</string>
     <string name="usage_billing_set_up">Thiết lập tính phí theo mức sử dụng</string>
     <string name="usage_billing_manage">Cập nhật thẻ trên Stripe</string>
     <string name="usage_billing_cancel">Tắt tính phí theo mức sử dụng</string>
-    <string name="usage_billing_cancel_confirm">Tắt tính phí theo mức sử dụng? Tín dụng đã vượt mức trong gói của bạn sẽ được tính phí ngay nếu đạt %1$s, và bộ phân loại ngôn ngữ tự nhiên sẽ tạm dừng khi dùng hết tín dụng tháng này.</string>
+    <string name="usage_billing_cancel_confirm">Tắt thanh toán theo mức sử dụng? Cập nhật nguồn cấp X sẽ dừng, bộ phân loại ngôn ngữ tự nhiên sẽ tạm dừng khi dùng hết tín dụng tháng này, và phần tín dụng vượt quá gói của bạn sẽ được tính phí ngay nếu đạt ít nhất %1$s.</string>
     <string name="usage_billing_cancel_keep">Tiếp tục bật</string>
     <string name="usage_billing_cancelled">Đã tắt tính phí theo mức sử dụng.</string>
     <string name="usage_billing_cancel_failed">Không thể tắt tính phí theo mức sử dụng. Vui lòng thử lại.</string>
     <string name="usage_billing_limit_label">Giới hạn hàng tháng</string>
     <string name="usage_billing_limit_hint">Không giới hạn</string>
-    <string name="usage_billing_limit_help">Bộ phân loại sẽ tạm dừng khi mức tính phí theo mức sử dụng đạt đến giới hạn này. Để trống nếu không muốn đặt giới hạn.</string>
+    <string name="usage_billing_limit_help">Bộ phân loại và nguồn cấp X sẽ tạm dừng khi mức sử dụng chạm giới hạn này. Để trống nếu không muốn đặt giới hạn.</string>
     <string name="usage_billing_limit_save">Lưu giới hạn</string>
     <string name="usage_billing_limit_saved">Đã lưu giới hạn hàng tháng</string>
     <string name="usage_billing_limit_cleared">Đã xóa giới hạn hàng tháng</string>
@@ -1378,7 +1409,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="usage_billing_already_active">Thanh toán theo mức sử dụng đã được thiết lập.</string>
     <string name="usage_billing_activating">Đang bật tính phí theo mức sử dụng. Quá trình này mất vài giây sau khi Stripe xác nhận thông tin thanh toán của bạn.</string>
     <string name="usage_billing_activating_slow">Stripe vẫn đang xác nhận thanh toán của bạn. Kéo xuống để kiểm tra lại sau một chút.</string>
-    <string name="usage_billing_setup_complete">Thanh toán theo mức sử dụng đang bật. Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tiếp tục chạy khi đã dùng hết tín dụng.</string>
+    <string name="usage_billing_setup_complete">Đã bật thanh toán theo mức sử dụng. Bạn có thể theo dõi nguồn cấp X và tiếp tục chạy bộ phân loại ngôn ngữ tự nhiên khi đã dùng hết tín dụng.</string>
     <string name="usage_billing_no_browser">Cài đặt trình duyệt web để thiết lập thanh toán theo mức sử dụng.</string>
     <string name="listen_story_button">Nghe</string>
     <string name="listen_resume">Tiếp tục</string>

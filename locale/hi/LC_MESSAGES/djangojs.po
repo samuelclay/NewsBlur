@@ -143,6 +143,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s डिस्कनेक्ट कर दिया गया।"
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(date)s को आपके कार्ड से %(amount)s का शुल्क लिया गया।"
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "अपठित दिनों की अवधि अनुकूलित करें: %(badge)s"
 
@@ -159,8 +163,26 @@ msgstr[0] "%(before)s → %(count)s साइट"
 msgstr[1] "%(before)s → %(count)s साइटें"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s का बिल बनाया गया"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr ""
+"%(billed)s का बिल बनना बाकी है: %(forecast)s तक पहुँचते ही तुरंत, या अगले महीने की शुरुआत में यदि यह कम से "
+"कम %(date)s हो।"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "आपकी %(limit)s मासिक सीमा में से %(billed)s"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "%(category)s विषय"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "आपके प्लान की सीमा से अधिक प्रत्येक क्रेडिट पर %(cents)s¢।"
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -201,6 +223,18 @@ msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s टिप्पणी"
 msgstr[1] "%(count)s टिप्पणियाँ"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s क्रेडिट"
+msgstr[1] "%(count)s क्रेडिट"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %(count)s क्रेडिट"
+msgstr[1] "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %(count)s क्रेडिट"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -362,6 +396,12 @@ msgstr[0] "%(count)s घंटे पहले"
 msgstr[1] "%(count)s घंटे पहले"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "%(date)s तक %(count)s शेष"
+msgstr[1] "%(date)s तक %(count)s शेष"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s पसंद"
@@ -409,6 +449,12 @@ msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "%(count)s अन्य"
 msgstr[1] "%(count)s अन्य"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "%(count)s और क्रेडिट"
+msgstr[1] "%(count)s और क्रेडिट"
 
 #, python-format
 msgid "%(count)s new story"
@@ -783,6 +829,16 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s ऐसे लेख हैं जो आपको पसंद हैं"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] ""
+"%(plan)s प्लान में %(included)s शामिल थे। बाकी %(over)s के लिए प्रति क्रेडिट %(cents)s¢ का बिल बनेगा: "
+"%(cost)s।"
+msgstr[1] ""
+"%(plan)s प्लान में %(included)s शामिल थे। बाकी %(over)s के लिए प्रति क्रेडिट %(cents)s¢ का बिल बनेगा: "
+"%(cost)s।"
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "%(count)s में से %(indexed)s साइट इंडेक्स की गई"
@@ -896,24 +952,16 @@ msgstr[0] "%(total)s में से %(turned_on)s साइट चालू �
 msgstr[1] "%(total)s में से %(turned_on)s साइटें चालू हैं"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"%(unbilled)s पर शुल्क लिया जाना है: अगले महीने की शुरुआत में, यदि यह कम-से-कम %(minimum)s हो, या तुरंत "
-"%(immediate)s पर।"
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "इस महीने %(used)s क्रेडिट"
+msgstr[1] "इस महीने %(used)s क्रेडिट"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s क्रेडिट इस्तेमाल हुआ, आपके प्लान में शामिल %(included)s से %(over)s ज़्यादा"
-msgstr[1] "%(used)s क्रेडिट इस्तेमाल हुए, आपके प्लान में शामिल %(included)s से %(over)s ज़्यादा"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "%(included)s में से %(used)s क्रेडिट इस्तेमाल हुआ"
-msgstr[1] "%(included)s में से %(used)s क्रेडिट इस्तेमाल हुए"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "आपके प्लान के %(included)s क्रेडिट में से %(used)s क्रेडिट इस्तेमाल हुआ"
+msgstr[1] "आपके प्लान के %(included)s क्रेडिट में से %(used)s क्रेडिट इस्तेमाल हुए"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -934,6 +982,14 @@ msgstr "%(value_1)s पहले"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s एक Premium सुविधा है"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr ""
+"%(waiting)s का शुल्क लिया जाना बाकी है: %(immediate)s तक पहुँचते ही तुरंत, या अगले महीने की शुरुआत में यदि "
+"यह कम से कम %(minimum)s हो।"
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1244,6 +1300,16 @@ msgstr "/माह"
 msgid "/year"
 msgstr "/वर्ष"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "1 क्रेडिट = %(cents)s¢, इसलिए %(credits)s क्रेडिट = %(dollar)s।"
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "%(count)s लेख पर 1 क्रेडिट"
+msgstr[1] "%(count)s लेखों पर 1 क्रेडिट"
+
 msgid "1 hour"
 msgstr "1 घंटा"
 
@@ -1256,21 +1322,8 @@ msgstr "1 वर्ष"
 msgid "10 hours"
 msgstr "10 घंटे"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने 10,000 क्रेडिट"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने 100,000 क्रेडिट"
-
 msgid "12-hour"
 msgstr "12-घंटे का"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "आपकी योजना में शामिल क्रेडिट से अधिक उपयोग पर हर 1,000 क्रेडिट के लिए 1¢, इस महीने लगभग %(cost)s।"
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "आपके प्लान में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1¢।"
 
 msgid "24-hour"
 msgstr "24 घंटे"
@@ -1324,11 +1377,6 @@ msgstr "साझा किए गए लेखों का blurblog"
 
 msgid "A clearer, closer sound"
 msgstr "और साफ़, और क़रीबी आवाज़"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr ""
-"टेक्स्ट क्लासिफ़ायर से एक लेख को प्रोसेस करने में लगभग एक क्रेडिट लगता है। इमेज क्लासिफ़ायर से एक लेख को "
-"प्रोसेस करने में लगभग 10 क्रेडिट लगते हैं।"
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1651,6 +1699,12 @@ msgid ""
 msgstr ""
 "सभी उपयोगकर्ताओं को लोकप्रिय फ़ीड पर क्लस्टर किए गए लेख दिखते हैं। Premium Archive में पूरा नियंत्रण मिलता "
 "है: टॉगल, प्रदर्शन शैलियाँ और पढ़ा हुआ चिह्नित करने की स्वचालित सुविधा।"
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "यह सब %(plan)s के साथ मिलने वाले %(included)s के भीतर है। अब तक कोई बिल नहीं बना।"
+msgstr[1] "यह सब %(plan)s के साथ मिलने वाले %(included)s के भीतर है। अब तक कोई बिल नहीं बना।"
 
 msgid "Allowed Domains"
 msgstr "अनुमत डोमेन"
@@ -2070,6 +2124,10 @@ msgstr "लेख के बगल में"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "साइकिल यात्रा और लंबी दूरी की साइकिल यात्राओं की रिपोर्टें"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "हर एक का बिल %(cents)s¢ की दर से: %(cost)s।"
+
 msgid "Bio"
 msgstr "परिचय"
 
@@ -2317,6 +2375,9 @@ msgstr "फ़ोल्डर बदलें"
 msgid "Change limit"
 msgstr "सीमा बदलें"
 
+msgid "Change limit in Usage credits"
+msgstr "उपयोग क्रेडिट में सीमा बदलें"
+
 msgid "Change password"
 msgstr "पासवर्ड बदलें"
 
@@ -2331,9 +2392,6 @@ msgstr "अपना क्रेडिट कार्ड बदलें"
 
 msgid "Change your profile above"
 msgstr "ऊपर अपनी प्रोफ़ाइल बदलें"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "महीने के अंत में, कुल राशि $1 होने पर शुल्क लिया जाएगा। इससे कम राशि अगले महीने तक प्रतीक्षा करेगी।"
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "NewsBlur उपयोगकर्ता जो लोकप्रिय साइटें जोड़ रहे हैं, उन्हें देखने के लिए बाद में फिर आएँ।"
@@ -2445,8 +2503,10 @@ msgstr "क्लासिफ़ायर के दायरे के लि�
 msgid "Classifier type"
 msgstr "क्लासिफ़ायर का प्रकार"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "इस्तेमाल की बिलिंग तय सीमा तक पहुँचने पर क्लासिफ़ायर रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।"
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"उपयोग के अनुसार बिलिंग की सीमा पहुँचने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली "
+"छोड़ें।"
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google) और Grok (SpaceXSI) के बीच कभी भी स्विच करें।"
@@ -2763,9 +2823,6 @@ msgstr "रचनात्मक"
 
 msgid "Credit"
 msgstr "श्रेय"
-
-msgid "Credits"
-msgstr "क्रेडिट"
 
 msgid "Current plan"
 msgstr "मौजूदा प्लान"
@@ -3807,6 +3864,14 @@ msgstr "फ़ॉलो करें"
 msgid "Follow %(value_1)s"
 msgstr "%(value_1)s को फ़ॉलो करें"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"किसी भी योजना पर X खाते फ़ॉलो करें और योजना के क्रेडिट समाप्त होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर "
+"चलाएँ। प्रति क्रेडिट %(cents)s¢ लगेगा।"
+
 msgid "Follow along"
 msgstr "साथ-साथ चलें"
 
@@ -4340,9 +4405,6 @@ msgstr "आइकन छोड़ दिया गया"
 msgid "Identify key people and relationships"
 msgstr "प्रमुख लोगों और संबंधों की पहचान करें"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "अगर यह एक महीने में $10 तक पहुँचता है, तो शुल्क तुरंत लिया जाएगा।"
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "अगर RSS फ़ीड नहीं मिलती, तो NewsBlur वेब फ़ीड बनाने का विकल्प देता है"
 
@@ -4367,6 +4429,9 @@ msgstr "छवि क्लासिफ़ायर"
 
 msgid "Image Preview"
 msgstr "छवि पूर्वावलोकन"
+
+msgid "Image classifier"
+msgstr "छवि क्लासिफ़ायर"
 
 msgid "Image must be smaller than 5MB"
 msgstr "तस्वीर 5MB से छोटी होनी चाहिए"
@@ -4711,6 +4776,9 @@ msgstr "बाएँ"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "छोड़ दिया गया। इस फ़ोल्डर में कुछ नहीं बदलेगा।"
+
+msgid "Less than 1"
+msgstr "1 से कम"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "NewsBlur को अपनी साइटें व्यवस्थित करने दें"
@@ -5128,6 +5196,9 @@ msgstr "और"
 msgid "More Features"
 msgstr "अधिक सुविधाएँ"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने अधिक क्रेडिट"
+
 msgid "More from Reddit"
 msgstr "Reddit से और"
 
@@ -5261,25 +5332,33 @@ msgstr "स्वाभाविक"
 msgid "Natural Language Classifier"
 msgstr "प्राकृतिक भाषा क्लासिफ़ायर"
 
+msgid "Natural language classifiers"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर और X फ़ीड बिना क्रेडिट के चलते हैं।"
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर और X फ़ीड एक ही क्रेडिट इस्तेमाल करते हैं।"
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "प्राकृतिक भाषा क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल %(tier_link)s पर चलते हैं।"
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में प्रति माह 100 "
-"क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।"
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर बिना क्रेडिट के चलते हैं।"
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर सहेजे गए हैं, लेकिन केवल Premium पर चलते हैं।"
 
 msgid "Natural language text and image classifier"
 msgstr "प्राकृतिक भाषा का टेक्स्ट और छवि क्लासिफ़ायर"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ"
+msgid "Natural language text and image classifiers"
+msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "प्राकृतिक भाषा टेक्स्ट और इमेज क्लासिफ़ायर, हर महीने %(count)s क्रेडिट के साथ"
+msgstr[1] "प्राकृतिक भाषा टेक्स्ट और इमेज क्लासिफ़ायर, हर महीने %(count)s क्रेडिट के साथ"
 
 msgid "Nature"
 msgstr "प्रकृति"
@@ -5685,6 +5764,10 @@ msgid "None"
 msgstr "कोई नहीं"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "%(date)s तक कोई क्रेडिट शेष नहीं"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "अब आपके किसी भी फ़ोल्डर में %(size)s से ज़्यादा साइटें नहीं हैं।"
@@ -5955,6 +6038,9 @@ msgstr "सब कुछ खोलें"
 msgid "Open Site"
 msgstr "साइट खोलें"
 
+msgid "Open Usage credits"
+msgstr "उपयोग क्रेडिट खोलें"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "किसी फ़ोल्डर के सभी फ़ीड एक साथ पढ़ने के लिए उसका शीर्षक खोलें। ‘सभी साइटों के लेख’ में सब कुछ एक ही धारा "
@@ -6114,15 +6200,9 @@ msgstr "पार्स हो रहा है..."
 msgid "Part of a story URL"
 msgstr "लेख के URL का एक हिस्सा"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "आपके क्रेडिट ख़त्म होने के बाद भी, क्लासिफ़ायर हर 1,000 क्रेडिट पर 1¢ की दर से चलते रहेंगे।"
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr ""
-"आपके प्लान के क्रेडिट समाप्त होने पर क्लासिफ़ायर महीने की 1 तारीख़ तक रुक जाते हैं। उपयोग-आधारित बिलिंग से "
-"वे प्रति 1,000 क्रेडिट पर 1¢ में चलते रहते हैं।"
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "योजना के क्रेडिट समाप्त होने के बाद, क्लासिफ़ायर प्रति क्रेडिट %(cents)s¢ की दर से चलते रहेंगे।"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "कोई भी URL पेस्ट करें और NewsBlur पेज से फ़ीड बना देगा, भले ही उसमें RSS न हो।"
@@ -6211,6 +6291,16 @@ msgstr "प्लान: %(tier)s। इस महीने के नए ऑड
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "प्लान: %(tier)s। इस सप्ताह नए ऑडियो के %(limit)s मिनटों में से %(used)s, रीसेट होगा %(resets)s।"
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "योजना: %(used)s में से %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "प्लान: शामिल सभी %(included)s इस्तेमाल हो गए"
+msgstr[1] "प्लान: शामिल सभी %(included)s इस्तेमाल हो गए"
 
 msgid "Platform"
 msgstr "प्लैटफ़ॉर्म"
@@ -6346,8 +6436,11 @@ msgstr "Premium का विवरण"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "प्रीमियम फ़ॉन्ट के लिए %(link_start)sप्रीमियम खाता%(link_end)s आवश्यक है"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium में प्रति माह 100 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।"
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr ""
+"Premium में हर महीने %(premium)s क्रेडिट, Premium Archive में %(archive)s और Premium Pro में %(pro)s "
+"क्रेडिट शामिल हैं।"
 
 msgid "Premium renewal"
 msgstr "Premium नवीनीकरण"
@@ -6524,6 +6617,9 @@ msgstr "कोटा पार हो गया"
 
 msgid "Quote"
 msgstr "उद्धरण"
+
+msgid "Quoted post"
+msgstr "उद्धृत पोस्ट"
 
 msgid "RSS Feed"
 msgstr "RSS फ़ीड"
@@ -7059,8 +7155,8 @@ msgid "Saved!"
 msgstr "सहेजा गया!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "सहेजा गया। क्लासिफ़ायर हर महीने %(limit)s पर रुक जाते हैं।"
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "सहेज लिया गया। क्लासिफ़ायर और X फ़ीड हर महीने %(limit)s पर रुक जाते हैं।"
 
 msgid "Saved. No monthly limit."
 msgstr "सहेजा गया। कोई मासिक सीमा नहीं।"
@@ -8316,6 +8412,9 @@ msgstr "टेक्स्ट रेगेक्स"
 msgid "Text View"
 msgstr "टेक्स्ट दृश्य"
 
+msgid "Text classifier"
+msgstr "टेक्स्ट क्लासिफ़ायर"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "टेक्स्ट क्लासिफ़ायर के लिए %(tier_link)s आवश्यक है"
@@ -8638,12 +8737,6 @@ msgstr "यह पूरे शीर्षक से मेल खाता ह
 
 msgid "This month"
 msgstr "इस महीने"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "इस महीने का %(count)s क्रेडिट इस्तेमाल हो चुका है।"
-msgstr[1] "इस महीने के %(count)s क्रेडिट इस्तेमाल हो चुके हैं।"
 
 msgid "This proposal can't be changed right now."
 msgstr "इस प्रस्ताव को अभी बदला नहीं जा सकता।"
@@ -8987,11 +9080,18 @@ msgstr[1] "कृपया इन %(count)s साइटों को चाल�
 msgid "Turn on usage billing"
 msgstr "उपयोग-आधारित बिलिंग चालू करें"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "X खातों को फ़ॉलो करने के लिए खाता > उपयोग क्रेडिट में उपयोग बिलिंग चालू करें।"
+
 msgid "Turning any page into a feed"
 msgstr "किसी भी पेज को फ़ीड में बदलना"
 
 msgid "Turning off..."
 msgstr "बंद हो रहा है…"
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "इसे बंद करने पर X फ़ीड अपडेट रुक जाएँगे और %(minimum)s या उससे अधिक की कोई भी बिना बिल की शेष राशि ली जाएगी।"
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9294,14 +9394,21 @@ msgid "Usage billing charges"
 msgstr "उपयोग-आधारित बिलिंग शुल्क"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "उपयोग के आधार पर बिलिंग चालू है। प्रत्येक क्रेडिट के लिए %(cents)s¢ का बिल लिया जाता है।"
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
 msgstr[0] ""
-"उपयोग के आधार पर बिलिंग चालू है। आपके %(count)s से ज़्यादा क्रेडिट की लागत प्रति 1,000 क्रेडिट पर 1¢ है: इस"
-" महीने अब तक %(cost)s।"
+"उपयोग के अनुसार बिलिंग चालू है। आपकी योजना में शामिल %(included)s से अधिक क्रेडिट पर हर एक के लिए "
+"%(cents)s¢ का बिल बनाया जाता है।"
 msgstr[1] ""
-"उपयोग के आधार पर बिलिंग चालू है। आपके %(count)s से ज़्यादा क्रेडिट की लागत प्रति 1,000 क्रेडिट पर 1¢ है: इस"
-" महीने अब तक %(cost)s।"
+"उपयोग के अनुसार बिलिंग चालू है। आपकी योजना में शामिल %(included)s से अधिक क्रेडिट पर हर एक के लिए "
+"%(cents)s¢ का बिल बनाया जाता है।"
+
+msgid "Usage credits"
+msgstr "उपयोग क्रेडिट"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9487,6 +9594,9 @@ msgstr "पसंद, नापसंद और छिपाएँ क्या 
 msgid "What are the main arguments?"
 msgstr "मुख्य तर्क क्या हैं?"
 
+msgid "What credits cost"
+msgstr "क्रेडिट की लागत"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "आप इस साइट के बारे में क्या %(like)s और %(dislike)s करते हैं?"
@@ -9606,6 +9716,33 @@ msgstr "सोशल मीडिया प्रोफ़ाइल, जॉब �
 
 msgid "Writing style"
 msgstr "लेखन शैली"
+
+msgid "X feeds"
+msgstr "X फ़ीड"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"किसी भी प्लान पर X फ़ीड के लिए उपयोग बिलिंग चालू होना ज़रूरी है। जिस खाते में कुछ नया नहीं है, उसे जाँचने "
+"का कोई शुल्क नहीं है; जवाब और रीट्वीट इसमें शामिल नहीं हैं।"
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"X फ़ीड उपयोग क्रेडिट इस्तेमाल करते हैं: प्रति पोस्ट %(post)s¢, फ़ोटो या वीडियो के साथ %(media)s¢, और उद्धृत"
+" पोस्ट के लिए अतिरिक्त %(quoted)s¢। जिन जाँचों में कुछ नया नहीं मिलता, वे मुफ़्त हैं।"
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "उपयोग के आधार पर बिलिंग चालू होने पर, X फ़ीड किसी भी प्लान पर काम करते हैं, Free पर भी।"
+
+msgid "X post"
+msgstr "X पोस्ट"
+
+msgid "X post with photos or video"
+msgstr "फ़ोटो या वीडियो वाला X पोस्ट"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "XPath पैटर्न लेख ब्लॉक, शीर्षक, लिंक और छवियों की पहचान करते हैं।"
@@ -9818,8 +9955,14 @@ msgstr "टिप्पणी का जवाब देने के लिए 
 msgid "You need to be logged in to share a story."
 msgstr "लेख साझा करने के लिए आपको लॉग इन करना होगा।"
 
-msgid "You only pay for credits past your plan's."
-msgstr "आप केवल अपने प्लान के क्रेडिट से अधिक उपयोग पर भुगतान करते हैं।"
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "आपसे केवल उन क्रेडिट के लिए शुल्क लिया जाता है जो आपके प्लान में शामिल क्रेडिट से अधिक हों।"
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "आपकी %(limit)s मासिक सीमा पूरी हो गई है। प्राकृतिक भाषा क्लासिफ़ायर और X फ़ीड %(date)s तक रोक दिए गए हैं।"
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9903,12 +10046,6 @@ msgstr ""
 "आप %(value_1)s साइटों की सीमा तक पहुँच चुके हैं। और साइटें जोड़ने के लिए कुछ साइटों को म्यूट करें या अपना "
 "खाता अपग्रेड करें।"
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "आपने इस महीने अपने %(included)s क्रेडिट में से %(used)s इस्तेमाल किया है।"
-msgstr[1] "आपने इस महीने अपने %(included)s क्रेडिट में से %(used)s इस्तेमाल किए हैं।"
-
 msgid "You:"
 msgstr "आप:"
 
@@ -9949,6 +10086,14 @@ msgstr "आपके खाते में सक्रिय Premium Pro ह�
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "आपके आर्काइव किए गए लेख उपलब्ध रहेंगे, लेकिन नए लेख सामान्य संग्रहण नीति के अनुसार रखे जाएंगे।"
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"कुल राशि %(immediate)s तक पहुँचने पर, या %(minimum)s तक पहुँचने वाले महीने के अंत में आपके कार्ड से शुल्क "
+"लिया जाएगा। इससे कम राशि का इंतज़ार रहेगा।"
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -10005,12 +10150,6 @@ msgstr "आपका नाम"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "%(date)s तक आपके प्राकृतिक भाषा वाले क्लासिफ़ायर रोक दिए गए हैं।"
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr ""
-"आपके प्राकृतिक भाषा वाले क्लासिफ़ायर आपकी %(limit)s की मासिक सीमा तक पहुँच गए हैं और %(date)s तक रोक दिए गए"
-" हैं।"
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए इन्हें जोड़ा नहीं जाएगा।"
 
@@ -10019,6 +10158,9 @@ msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "आपके प्लान में %(count)s और साइट के लिए जगह है।"
 msgstr[1] "आपके प्लान में %(count)s और साइटों के लिए जगह है।"
+
+msgid "Your plan's credits are used first."
+msgstr "आपके प्लान के क्रेडिट पहले इस्तेमाल होते हैं।"
 
 msgid "Your premium account is paid until:"
 msgstr "आपका प्रीमियम खाता इस तारीख तक भुगतान किया गया है:"
@@ -10187,6 +10329,9 @@ msgstr "अभी-अभी"
 
 msgid "labor unions"
 msgstr "श्रमिक संघ"
+
+msgid "less than 1"
+msgstr "1 से कम"
 
 msgid "like"
 msgstr "पसंद"

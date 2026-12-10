@@ -4,6 +4,8 @@
 " via %@" = " عبر %@";
 "\"%1$@\" in %2$@" = "«%1$@» في %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ رصيد (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ رصيد (%2$@) / 30 يومًا";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "أضاف %1$@ تعليق %2$@ على %3$@ إلى المفضلة:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "أضاف %1$@ تعليقاتك على %2$@ إلى المفضلة.";
 "%1$@ feed, %2$@" = "خلاصة %1$@، %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "تعذّر إجراء تغييرات %@.";
 "%@ comments" = "%@ تعليق";
 "%@ could not be added." = "تعذّرت إضافة %@ من الخلاصات.";
+"%@ credits" = "%@ رصيد";
+"%@ credits used" = "استهلاك %@ رصيد";
 "%@ days" = "%@ يومًا";
 "%@ dead sites are muted" = "تم كتم %@ من المواقع المتوقفة";
 "%@ dead sites muted" = "تم كتم %@ موقعًا متوقفًا";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "تبقّى %@ في هذه المعاينة";
 "%@ left this month" = "متبقٍ %@ لهذا الشهر";
 "%@ left this week" = "تبقّى %@ هذا الأسبوع";
+"%@ lookups" = "%@ عملية بحث";
 "%@ match" = "%@ تطابق";
 "%@ more" = "%@ إضافية";
 "%@ new stories" = "%@ قصة جديدة";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ أو ابحث";
 "%@ other sites here are not part of any change." = "لا تشمل أي تغييرات %@ مواقع أخرى هنا.";
 "%@ per folder" = "%@ لكل مجلد";
+"%@ posts" = "%@ منشورًا";
 "%@ public comments" = "%@ تعليقات عامة";
 "%@ searches" = "%@ من عمليات البحث";
 "%@ set to add" = "تم تعيين %@ للإضافة";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ مواقع أخرى";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 رصيدًا ($0.00)";
 "1 Widget Site" = "موقع واحد في الأداة";
 "1 hour" = "ساعة واحدة";
+"1,000 credits = $0.01" = "1,000 رصيد = $0.01";
 "1,000 stories" = "1,000 قصة";
 "10 hours" = "10 ساعات";
 "10 stories" = "10 قصص";
@@ -140,7 +148,6 @@
 "< 60/month" = "أقل من 60 شهريًا";
 "< 90/month" = "أقل من 90 شهريًا";
 "A clearer, closer sound" = "صوت أوضح وأقرب";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "يعادل الرصيد تقريبًا قصة واحدة يعالجها مصنّف نصي. يستخدم مصنّف الصور نحو 10 أرصدة لكل قصة.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "بضعة";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "أُعيدت تسمية مجلد يحتاج إليه، أو نُقل أو حُذف بعد تقديم الاقتراح.";
 "A later reorganization was applied, so this one can no longer be undone." = "طُبّق تغيير تنظيم لاحق، لذا لم يعد بالإمكان التراجع عن هذا التغيير.";
@@ -326,7 +333,7 @@
 "Choose your username" = "اختر اسم المستخدم";
 "Choosing folder icons" = "اختيار أيقونات المجلدات";
 "Choosing sites for each folder" = "اختيار المواقع لكل مجلد";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "تتوقف المصنّفات مؤقتًا عند بلوغ حد الفوترة حسب الاستخدام. اترك الحقل فارغًا لعدم وضع حد.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "تتوقف المصنّفات وخلاصات X مؤقتًا عند بلوغ هذا الحد في فوترة الاستخدام. اتركه فارغًا بلا حد.";
 "Clear" = "مسح";
 "Clear %@" = "مسح %@";
 "Clear filters" = "مسح عوامل التصفية";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "إنشاء حساب جديد بدلاً من ذلك";
 "Create account" = "إنشاء حساب";
 "Create an account" = "إنشاء حساب";
+"Credit rate" = "معدل الرصيد";
 "Credits" = "الأرصدة";
-"Credits reset on the 1st of each month and don't carry over." = "تُعاد الأرصدة إلى رصيدها الأصلي في اليوم الأول من كل شهر، ولا تُرحّل إلى الشهر التالي.";
 "Current plan" = "الخطة الحالية";
 "Custom" = "مخصص";
 "Custom Domain" = "نطاق مخصص";
@@ -464,6 +471,7 @@
 "Editorial" = "تحريري";
 "Email" = "البريد الإلكتروني";
 "Ember Orange" = "برتقالي الجمر";
+"Empty X check" = "التحقق من X الفارغ";
 "Enabled" = "مفعّل";
 "Engineers writing about how large systems fail" = "مهندسون يكتبون عن أسباب تعطل الأنظمة الكبيرة";
 "Enter URL phrase..." = "أدخل عبارة URL...";
@@ -551,6 +559,7 @@
 "Follow %@" = "تابع %@";
 "Follow User" = "متابعة المستخدم";
 "Follow along" = "تابع القراءة";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "تابع عددًا غير محدود من حسابات X ضمن أي خطة، وأبقِ المصنّفات باللغة الطبيعية تعمل بعد استنفاد أرصدة خطتك مقابل 1¢ لكل 1,000.";
 "Follow up to 1,024 sites" = "تابع ما يصل إلى 1,024 موقعًا";
 "Follow up to 10,000 sites" = "تابع ما يصل إلى 10,000 موقع";
 "Follow up to 4,096 sites" = "تابع ما يصل إلى 4,096 موقعًا";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "إخفاء أشرطة الأدوات أثناء القراءة";
 "Hides the music settings" = "إخفاء إعدادات الموسيقى";
 "Highlight the paragraph being read" = "تمييز الفقرة التي تقرؤها";
-"How credits work" = "كيف يعمل الرصيد";
 "How much emotion" = "مقدار العاطفة";
 "How much to change" = "مقدار التغيير";
 "Icon skipped" = "تم تخطي الأيقونة";
@@ -622,6 +630,7 @@
 "Image Classifier" = "مصنّف الصور";
 "Image Preview" = "معاينة الصورة";
 "Image actions" = "إجراءات الصور";
+"Image classifier" = "مصنّف الصور";
 "Images" = "الصور";
 "Images from %@ days ago" = "صور منذ %@ يومًا";
 "Images from %@ hours ago" = "الصور منذ %@ ساعة";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "سمِّ مجلدك للمتابعة";
 "Natural" = "طبيعي";
 "Natural [listen delivery]" = "طبيعي";
+"Natural language classifiers" = "مصنّفات اللغة الطبيعية";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "يتم حفظ مصنّفات اللغة الطبيعية، لكنها لا تعمل إلا على Premium. تتضمن خطة Premium 100 رصيد شهريًا، وخطة Archive 10,000، وخطة Pro 100,000.";
 "Natural language text and image classifier" = "مصنّف النصوص والصور باللغة الطبيعية";
 "Natural language text and image classifiers, with 100 credits a month" = "مصنّفات النصوص والصور باللغة الطبيعية، مع 100 رصيد شهريًا";
@@ -1400,6 +1410,7 @@
 "Text" = "نص";
 "Text Size" = "حجم النص";
 "Text View" = "عرض نصي";
+"Text classifier" = "مصنّف النصوص";
 "Text from %@ days ago" = "نص من %@ أيام مضت";
 "Text from %@ hours ago" = "نص قبل %@ ساعة";
 "Text from last hour" = "نص من الساعة الماضية";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "فوترة الاستخدام";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة 1¢ لكل 1,000 رصيد، وقد بلغت التكلفة حتى الآن هذا الشهر %@.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "الفوترة حسب الاستخدام مفعّلة. تُحاسب الأرصدة التي تتجاوز %2$@ بمقدار 1¢ لكل 1,000؛ وقد استهلكت حتى الآن هذا الشهر %3$@.";
+"Usage credits" = "أرصدة الاستخدام";
 "Usage invoices" = "فواتير الاستخدام";
 "Use %@" = "استخدم %@";
 "Use a custom server" = "استخدام خادم مخصص";
@@ -1602,6 +1614,7 @@
 "Weekly" = "أسبوعيًا";
 "Weeknight vegetarian recipes with step-by-step photos" = "وصفات نباتية لعشاء أيام الأسبوع، مع صور توضيحية لكل خطوة";
 "Welcome back" = "مرحبًا بعودتك";
+"What credits cost" = "تكلفة الرصيد";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "ما الذي 👍 %1$@ وما الذي 👎 %2$@ في هذا الموقع؟";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "ما الذي 👍 %1$@ وما الذي 👎 %2$@ في هذه القصة؟";
 "When opening a site" = "عند فتح موقع";
@@ -1616,6 +1629,10 @@
 "Working…" = "جارٍ العمل…";
 "Works on any website" = "يعمل على أي موقع";
 "Writing style" = "أسلوب الكتابة";
+"X feeds" = "خلاصات X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "تتطلب خلاصات X تفعيل الفوترة حسب الاستخدام في أي خطة، ولا تفرض حدًا لعدد الخلاصات لكل حساب، وتستبعد الردود وإعادات النشر افتراضيًا. يُعاد تعيين أرصدة الخطة في اليوم الأول، وتُستخدم أولًا.";
+"X post read" = "قراءة منشور X";
+"X profile lookup" = "البحث عن ملف X الشخصي";
 "You" = "أنت";
 "You already follow this site." = "أنت تتابع هذا الموقع بالفعل.";
 "You are subscribed to %@ sites" = "أنت مشترك في %@ موقعًا";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "أجريت %@ مراجعة خلال اليوم الماضي.";
 "You've reached today's limit on proposals." = "لقد وصلت إلى الحد اليومي للمقترحات.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "تم حذف حسابك في NewsBlur. أزل NewsBlur من «تسجيل الدخول باستخدام Apple» في إعدادات حساب Apple لإكمال فصل الحساب.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "تتوقف خلاصات X عن التحديث والمصنّفات باللغة الطبيعية عن العمل عند نفاد أرصدة هذا الشهر. تُحصّل الآن تكلفة الأرصدة التي تجاوزت حد خطتك، إذا بلغت %@ على الأقل.";
 "Your choice" = "اختيارك";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "الصوت الذي اخترته غير متاح حاليًا، لذا يقرأ %@ هذه القصة.";
 "Your current folders are saved first, so this can be undone for %@ days." = "تُحفظ مجلداتك الحالية أولًا، لذا يمكنك التراجع عن ذلك خلال %@ يومًا.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "تعذّر حفظ اختيارك الأخير، لذا تظهر هنا الاختيارات المحفوظة. يُرجى المحاولة مجددًا.";
 "Your locked folders couldn't be saved. Please try again." = "تعذّر حفظ المجلدات المقفلة. يُرجى المحاولة مرة أخرى.";
 "Your natural language classifiers are paused until %@." = "مصنّفات اللغة الطبيعية لديك متوقفة مؤقتًا حتى %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "تتوقف مصنّفات اللغة الطبيعية عند استهلاك أرصدة هذا الشهر. تُحصّل الآن رسوم الأرصدة التي تجاوزت رصيد خطتك، إذا بلغت %@ على الأقل.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "بلغت مصنّفات اللغة الطبيعية لديك الحد الشهري البالغ %1$@، وأُوقفت مؤقتًا حتى %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "لا تتيح خطتك إضافة مزيد من المواقع، لذا لن تتم إضافة هذه المواقع.";
 "Your plan has room for %@ more sites." = "تتسع باقتك لإضافة %@ موقعًا آخر.";
 "Your premium archive extra subscription includes everything above" = "يشمل اشتراكك في إضافات Premium Archive كل ما سبق";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "اشتراكك في Premium Pro نشط";
 "Your premium subscription is active" = "اشتراكك في Premium نشط";
 "Your reading list" = "قائمة القراءة";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "تُخصم الرسوم من بطاقتك المحفوظة في بداية الشهر عندما تبلغ على الأقل %1$@، أو فورًا عند بلوغ %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "تُحصّل الرسوم من بطاقتك المحفوظة فورًا بسعر %1$@ في المرة الأولى، و%2$@ بعد ذلك، أو في بداية الشهر متى بلغت %3$@ على الأقل.";
 "Your searches" = "عمليات البحث";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "بلغ رصيد الاستخدام حدك الشهري البالغ %1$@. أُوقفت المصنّفات اللغوية الطبيعية وخلاصات X حتى %2$@.";
 "You’re all set up." = "تم إعداد كل شيء.";
 "a folder" = "مجلد";
 "a site you no longer follow" = "موقع لم تعد تتابعه";
@@ -1690,6 +1707,8 @@
 "rejected" = "مرفوض";
 "to decide" = "قيد التحديد";
 "your account" = "حسابك";
+"~1.4 credits / story" = "~1.4 رصيد لكل قصة";
+"~10 credits / story" = "نحو 10 أرصدة لكل قصة";
 "“%1$@” becomes “%2$@”" = "سيصبح «%1$@» «%2$@»";
 "‹ Feeds" = "‹ الخلاصات";
 "−%@" = "−%@";

@@ -4,6 +4,8 @@
 " via %@" = " 來自 %@";
 "\"%1$@\" in %2$@" = "%2$@ 中的「%1$@」";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
+"%1$@ credits (%2$@)" = "%1$@ 點數（%2$@）";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ 點數（%2$@）／30 天";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ 將 %2$@ 在 %3$@ 的留言加上最愛：\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ 為你在 %2$@ 的留言加上最愛。";
 "%1$@ feed, %2$@" = "%1$@ 訂閱來源，%2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "無法完成 %@ 項變更。";
 "%@ comments" = "%@ 則留言";
 "%@ could not be added." = "無法新增 %@。";
+"%@ credits" = "%@ 點數";
+"%@ credits used" = "已使用 %@ 點數";
 "%@ days" = "%@ 天";
 "%@ dead sites are muted" = "%@ 個失效網站已靜音";
 "%@ dead sites muted" = "已將 %@ 個失效網站設為靜音";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "此預覽還剩 %@";
 "%@ left this month" = "本月剩餘 %@ 點";
 "%@ left this week" = "本週剩餘 %@";
+"%@ lookups" = "%@ 次查詢";
 "%@ match" = "符合 %@ 項";
 "%@ more" = "再多 %@ 個";
 "%@ new stories" = "%@ 篇新文章";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ 或搜尋";
 "%@ other sites here are not part of any change." = "這裡還有 %@ 個網站不會受到任何變更影響。";
 "%@ per folder" = "每個資料夾 %@ 個";
+"%@ posts" = "%@ 則貼文";
 "%@ public comments" = "%@ 則公開留言";
 "%@ searches" = "%@ 個搜尋";
 "%@ set to add" = "要新增 %@ 個";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ 另有 %@ 個網站";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "0 點數（$0.00）";
 "1 Widget Site" = "1 個小工具網站";
 "1 hour" = "1 小時";
+"1,000 credits = $0.01" = "1,000 點數 = $0.01";
 "1,000 stories" = "1,000 篇文章";
 "10 hours" = "10 小時";
 "10 stories" = "10 篇文章";
@@ -140,7 +148,6 @@
 "< 60/month" = "每月少於 60 篇";
 "< 90/month" = "每月少於 90 篇";
 "A clearer, closer sound" = "聲音更清晰、更貼近";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "文字分類器處理一篇文章約需 1 點。圖片分類器處理一篇文章約需 10 點。";
 "A few [how many new sites to suggest for each folder: the fewest]" = "少數";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "提案建立後，所需的資料夾已重新命名、移動或刪除。";
 "A later reorganization was applied, so this one can no longer be undone." = "已套用較晚的重新整理，因此無法復原這次整理。";
@@ -326,7 +333,7 @@
 "Choose your username" = "選擇你的使用者名稱";
 "Choosing folder icons" = "正在選擇資料夾圖示";
 "Choosing sites for each folder" = "為每個資料夾選擇網站";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "使用費用達到此金額時，分類器就會暫停。留空表示不設上限。";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "用量計費達到上限時，分類器和 X 訂閱來源會暫停。留空表示不設上限。";
 "Clear" = "清除";
 "Clear %@" = "清除 %@";
 "Clear filters" = "清除篩選條件";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "改為建立新帳戶";
 "Create account" = "建立帳戶";
 "Create an account" = "建立帳戶";
+"Credit rate" = "點數費率";
 "Credits" = "點數";
-"Credits reset on the 1st of each month and don't carry over." = "點數會在每月 1 日重設，未使用的點數不會累積。";
 "Current plan" = "目前方案";
 "Custom" = "自訂";
 "Custom Domain" = "自訂網域";
@@ -464,6 +471,7 @@
 "Editorial" = "敘事";
 "Email" = "電子郵件";
 "Ember Orange" = "餘燼橘";
+"Empty X check" = "X 空查詢";
 "Enabled" = "已啟用";
 "Engineers writing about how large systems fail" = "工程師撰文探討大型系統如何故障";
 "Enter URL phrase..." = "輸入網址詞組…";
@@ -551,6 +559,7 @@
 "Follow %@" = "追蹤 %@";
 "Follow User" = "追蹤使用者";
 "Follow along" = "跟著聽";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "任何方案都可追蹤不限數量的 X 帳戶，並在方案點數用完後繼續執行自然語言分類器，每 1,000 點數收取 1¢。";
 "Follow up to 1,024 sites" = "追蹤最多 1,024 個網站";
 "Follow up to 10,000 sites" = "追蹤最多 10,000 個網站";
 "Follow up to 4,096 sites" = "最多追蹤 4,096 個網站";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "閱讀時隱藏工具列";
 "Hides the music settings" = "隱藏音樂設定";
 "Highlight the paragraph being read" = "醒目標示正在朗讀的段落";
-"How credits work" = "點數如何運作";
 "How much emotion" = "情感表現程度";
 "How much to change" = "變更幅度";
 "Icon skipped" = "已略過圖示";
@@ -622,6 +630,7 @@
 "Image Classifier" = "圖片分類器";
 "Image Preview" = "圖片預覽";
 "Image actions" = "圖片操作";
+"Image classifier" = "圖片分類器";
 "Images" = "圖片";
 "Images from %@ days ago" = "%@ 天前的圖片";
 "Images from %@ hours ago" = "%@ 小時前的圖片";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "請為資料夾命名以繼續";
 "Natural" = "自然";
 "Natural [listen delivery]" = "自然";
+"Natural language classifiers" = "自然語言分類器";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "自然語言分類器會儲存，但只有 Premium 會執行。Premium 每月包含 100 點數，Archive 10,000 點數，Pro 100,000 點數。";
 "Natural language text and image classifier" = "自然語言文字與圖片分類器";
 "Natural language text and image classifiers, with 100 credits a month" = "自然語言文字與圖片分類器，每月 100 點數";
@@ -1400,6 +1410,7 @@
 "Text" = "文字";
 "Text Size" = "文字大小";
 "Text View" = "文字檢視";
+"Text classifier" = "文字分類器";
 "Text from %@ days ago" = "%@ 天前的文字";
 "Text from %@ hours ago" = "%@ 小時前的文字";
 "Text from last hour" = "過去一小時的文字";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "依用量計費";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "已啟用用量計費。每 1,000 點數收取 1¢：本月至今為 %@。";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "已啟用用量計費。超出你的 %2$@ 額度後，每 1,000 點需付 1¢：本月至今已用 %3$@。";
+"Usage credits" = "使用點數";
 "Usage invoices" = "用量帳單";
 "Use %@" = "使用 %@";
 "Use a custom server" = "使用自訂伺服器";
@@ -1602,6 +1614,7 @@
 "Weekly" = "每週";
 "Weeknight vegetarian recipes with step-by-step photos" = "平日晚餐的蔬食食譜，附上逐步照片";
 "Welcome back" = "歡迎回來";
+"What credits cost" = "點數費用";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "你 👍 %1$@ 和 👎 %2$@ 這個網站的哪些地方？";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "你 👍 %1$@ 和 👎 %2$@ 這篇文章的哪些地方？";
 "When opening a site" = "開啟網站時";
@@ -1616,6 +1629,10 @@
 "Working…" = "處理中…";
 "Works on any website" = "適用於任何網站";
 "Writing style" = "寫作風格";
+"X feeds" = "X 訂閱來源";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "任何方案使用 X 訂閱來源都需要按用量計費，不設每個帳戶的訂閱來源數量上限，且預設不包含回覆和轉推。方案點數會在每月 1 日重設，並優先使用。";
+"X post read" = "讀取 X 貼文";
+"X profile lookup" = "X 個人檔案查詢";
 "You" = "你";
 "You already follow this site." = "你已追蹤這個網站。";
 "You are subscribed to %@ sites" = "你已訂閱 %@ 個網站";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "你在過去一天內進行了 %@ 次修訂。";
 "You've reached today's limit on proposals." = "你已達到今天的提案上限。";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "你的 NewsBlur 帳戶已刪除。請在 Apple 帳戶設定中的「使用 Apple 登入」移除 NewsBlur，以完成解除連結。";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "本月點數用完後，你的 X 訂閱來源會停止更新，自然語言分類器也會暫停。超出方案額度的點數若達到 %@，將立即收費。";
 "Your choice" = "你的選擇";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "你選擇的語音目前無法使用，因此由 %@ 為你朗讀這篇文章。";
 "Your current folders are saved first, so this can be undone for %@ days." = "系統會先儲存你目前的資料夾，因此你可以在 %@ 天內復原。";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "無法儲存你上次的選擇，因此這裡顯示的是已儲存的選擇。請再試一次。";
 "Your locked folders couldn't be saved. Please try again." = "無法儲存你鎖定的資料夾。請再試一次。";
 "Your natural language classifiers are paused until %@." = "你的自然語言分類器將暫停至 %@。";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "本月點數用完後，你的自然語言分類器就會暫停。超出方案額度的點數若達到 %@，現在就會收費。";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "你的自然語言分類器已達每月 %1$@ 的上限，將暫停至 %2$@。";
 "Your plan has no room for more sites, so these won't be added." = "你的方案無法再新增網站，因此不會新增這些網站。";
 "Your plan has room for %@ more sites." = "你的方案還能新增 %@ 個網站。";
 "Your premium archive extra subscription includes everything above" = "你的 Premium Archive Extra 訂閱包含以上所有內容";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "你的 Premium Pro 訂閱已啟用";
 "Your premium subscription is active" = "你的 Premium 訂閱已啟用";
 "Your reading list" = "你的閱讀清單";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "儲存的信用卡會在月初扣款，若達到 %1$@ 則扣款；若達到 %2$@，則會立即扣款。";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "第一次達到 %1$@ 時，系統會立即從你儲存的信用卡扣款；之後則在達到 %2$@ 時扣款，或於月初在金額至少達到 %3$@ 時扣款。";
 "Your searches" = "你的搜尋";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "你的使用點數已達到 %1$@ 月度上限。自然語言分類器和 X 訂閱來源已暫停，直到 %2$@。";
 "You’re all set up." = "一切就緒。";
 "a folder" = "資料夾";
 "a site you no longer follow" = "你已不再追蹤的網站";
@@ -1690,6 +1707,8 @@
 "rejected" = "已拒絕";
 "to decide" = "待決定";
 "your account" = "你的帳戶";
+"~1.4 credits / story" = "約每篇文章 1.4 點數";
+"~10 credits / story" = "每篇文章約 10 點數";
 "“%1$@” becomes “%2$@”" = "「%1$@」將變成「%2$@」";
 "‹ Feeds" = "‹ 訂閱來源";
 "−%@" = "−%@";

@@ -166,17 +166,9 @@ class Profile(models.Model):
         )
 
     @property
-    def ai_credits_json(self):
-        """This month's usage credits in millicents for templates/base.html
-        NEWSBLUR.Globals.ai_credits (apps/analyzer/ai_credits.py legacy_state)."""
-        from apps.analyzer import ai_credits
-
-        return json.encode(ai_credits.legacy_state(self))
-
-    @property
     def usage_credits_json(self):
         """This month's usage credits in credits (cents), apps/analyzer/ai_credits.py state, for
-        web code that reads the usage_credits payload."""
+        templates/base.html NEWSBLUR.Globals.usage_credits."""
         from apps.analyzer import ai_credits
 
         return json.encode(ai_credits.state(self))

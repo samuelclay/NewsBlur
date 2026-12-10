@@ -4,6 +4,8 @@
 " via %@" = " via %@";
 "\"%1$@\" in %2$@" = "%2$@内の「%1$@」";
 "%1$@ (%2$@)" = "%1$@（%2$@）";
+"%1$@ credits (%2$@)" = "%1$@ クレジット（%2$@）";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ クレジット（%2$@）／30日";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@が%3$@への%2$@のコメントをお気に入りに追加しました：\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@が%2$@へのあなたのコメントをお気に入りに追加しました。";
 "%1$@ feed, %2$@" = "%1$@フィード、%2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@件の変更を適用できませんでした。";
 "%@ comments" = "コメント%@件";
 "%@ could not be added." = "%@を追加できませんでした。";
+"%@ credits" = "%@クレジット";
+"%@ credits used" = "%@ クレジットを使用";
 "%@ days" = "%@日間";
 "%@ dead sites are muted" = "%@件の配信停止サイトをミュート";
 "%@ dead sites muted" = "%@件の停止中のサイトをミュート";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "このプレビューの残り%@";
 "%@ left this month" = "今月の残り %@";
 "%@ left this week" = "今週の残り%@";
+"%@ lookups" = "%@件の検索";
 "%@ match" = "%@件一致";
 "%@ more" = "あと%@件";
 "%@ new stories" = "新着記事：%@件";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@または検索";
 "%@ other sites here are not part of any change." = "ここにある他の%@件のサイトは、変更の対象外です。";
 "%@ per folder" = "フォルダーあたり%@件";
+"%@ posts" = "%@件の投稿";
 "%@ public comments" = "公開コメント%@件";
 "%@ searches" = "%@ 件の検索";
 "%@ set to add" = "%@セットを追加";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "ほか%@サイト";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "0クレジット（$0.00）";
 "1 Widget Site" = "ウィジェットサイト 1 件";
 "1 hour" = "1時間";
+"1,000 credits = $0.01" = "1,000クレジット = $0.01";
 "1,000 stories" = "1,000件の記事";
 "10 hours" = "10時間";
 "10 stories" = "10件の記事";
@@ -140,7 +148,6 @@
 "< 60/month" = "月60件未満";
 "< 90/month" = "月90件未満";
 "A clearer, closer sound" = "よりクリアで近くに聞こえる音";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "テキスト分類器では、1クレジットで記事1件ほどを処理できます。画像分類器では、記事1件あたり約10クレジットを使用します。";
 "A few [how many new sites to suggest for each folder: the fewest]" = "少数";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "提案後に、必要なフォルダーの名前が変更されたか、移動または削除されました。";
 "A later reorganization was applied, so this one can no longer be undone." = "後から別の再編成が適用されたため、これを元に戻すことはできません。";
@@ -326,7 +333,7 @@
 "Choose your username" = "ユーザー名を選択";
 "Choosing folder icons" = "フォルダーアイコンを選択";
 "Choosing sites for each folder" = "各フォルダーに入れるサイトを選択";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "利用料金がこの上限に達すると、分類器は一時停止します。上限なしにする場合は空欄にしてください。";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "使用量課金が上限に達すると、分類器とXフィードは一時停止します。上限を設けない場合は空欄にしてください。";
 "Clear" = "クリア";
 "Clear %@" = "%@をクリア";
 "Clear filters" = "フィルターをクリア";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "代わりに新しいアカウントを作成";
 "Create account" = "アカウントを作成";
 "Create an account" = "アカウントを作成";
+"Credit rate" = "クレジット単価";
 "Credits" = "クレジット";
-"Credits reset on the 1st of each month and don't carry over." = "クレジットは毎月1日にリセットされ、繰り越されません。";
 "Current plan" = "現在のプラン";
 "Custom" = "カスタム";
 "Custom Domain" = "カスタムドメイン";
@@ -464,6 +471,7 @@
 "Editorial" = "読み物";
 "Email" = "メール";
 "Ember Orange" = "エンバーオレンジ";
+"Empty X check" = "新着なしのX確認";
 "Enabled" = "有効";
 "Engineers writing about how large systems fail" = "大規模システムの障害について書くエンジニア";
 "Enter URL phrase..." = "URLのフレーズを入力...";
@@ -551,6 +559,7 @@
 "Follow %@" = "%@をフォロー";
 "Follow User" = "ユーザーをフォロー";
 "Follow along" = "一緒に読み進める";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "どのプランでもXアカウントを無制限にフォローでき、プランのクレジットを使い切った後も自然言語分類器を実行できます。1,000件あたり1¢です。";
 "Follow up to 1,024 sites" = "最大1,024サイトをフォロー";
 "Follow up to 10,000 sites" = "最大10,000件のサイトをフォロー";
 "Follow up to 4,096 sites" = "最大4,096サイトをフォロー";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "記事を読むときにツールバーを非表示にする";
 "Hides the music settings" = "音楽の設定を非表示";
 "Highlight the paragraph being read" = "読み上げ中の段落をハイライト";
-"How credits work" = "クレジットの仕組み";
 "How much emotion" = "感情の強さ";
 "How much to change" = "変更の範囲";
 "Icon skipped" = "アイコンをスキップしました";
@@ -622,6 +630,7 @@
 "Image Classifier" = "画像分類器";
 "Image Preview" = "画像プレビュー";
 "Image actions" = "画像のアクション";
+"Image classifier" = "画像分類器";
 "Images" = "画像";
 "Images from %@ days ago" = "%@日前の画像";
 "Images from %@ hours ago" = "%@時間前の画像";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "続行するにはフォルダー名を入力してください";
 "Natural" = "自然";
 "Natural [listen delivery]" = "自然";
+"Natural language classifiers" = "自然言語分類器";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "自然言語分類器は保存されますが、プレミアムでのみ実行できます。プレミアムには月間100クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。";
 "Natural language text and image classifier" = "自然言語テキスト・画像分類器";
 "Natural language text and image classifiers, with 100 credits a month" = "自然言語によるテキスト・画像分類器。月間100クレジット";
@@ -1400,6 +1410,7 @@
 "Text" = "テキスト";
 "Text Size" = "文字サイズ";
 "Text View" = "テキスト表示";
+"Text classifier" = "テキスト分類器";
 "Text from %@ days ago" = "%@日前のテキスト";
 "Text from %@ hours ago" = "%@時間前のテキスト";
 "Text from last hour" = "過去1時間のテキスト";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "従量課金";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "従量課金は有効です。1,000クレジットあたり1¢です。今月の利用額：%@。";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "従量課金は有効です。%2$@のクレジットを超過した分は1,000クレジットあたり1¢です。今月の利用額：%3$@";
+"Usage credits" = "利用クレジット";
 "Usage invoices" = "利用明細";
 "Use %@" = "%@を使用";
 "Use a custom server" = "カスタムサーバーを使用";
@@ -1602,6 +1614,7 @@
 "Weekly" = "週ごと";
 "Weeknight vegetarian recipes with step-by-step photos" = "手順ごとの写真付き、平日の夜に作るベジタリアンレシピ";
 "Welcome back" = "おかえりなさい";
+"What credits cost" = "クレジット料金";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "このサイトで👍 %1$@するもの、👎 %2$@するものは？";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "この記事で👍 %1$@するもの、👎 %2$@するものは？";
 "When opening a site" = "サイトを開くとき";
@@ -1616,6 +1629,10 @@
 "Working…" = "処理中…";
 "Works on any website" = "あらゆるウェブサイトで利用可能";
 "Writing style" = "文体";
+"X feeds" = "Xフィード";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Xフィードはどのプランでも従量課金が必要です。アカウントごとのフィード数の上限はなく、返信とリポストはデフォルトで除外されます。プランのクレジットは毎月1日にリセットされ、最初に使用されます。";
+"X post read" = "X投稿の閲覧";
+"X profile lookup" = "Xプロフィールの検索";
 "You" = "あなた";
 "You already follow this site." = "このサイトはすでにフォローしています。";
 "You are subscribed to %@ sites" = "%@件のサイトを購読中";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "過去1日で%@件の修正を行いました。";
 "You've reached today's limit on proposals." = "本日の提案上限に達しました。";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "NewsBlurアカウントは削除されました。接続を解除するには、Apple Accountの設定で「Appleでサインイン」からNewsBlurを削除してください。";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "今月のクレジットを使い切ると、Xフィードの更新が停止し、自然言語分類器が一時停止します。プランに含まれる分を超えたクレジットは、%@以上になった時点で請求されます。";
 "Your choice" = "選択内容";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "選択した音声は現在利用できないため、%@がこの記事を読み上げています。";
 "Your current folders are saved first, so this can be undone for %@ days." = "現在のフォルダーを先に保存するため、%@日間は元に戻せます。";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "最後に選択した内容を保存できなかったため、保存済みの選択内容を表示しています。もう一度お試しください。";
 "Your locked folders couldn't be saved. Please try again." = "ロックしたフォルダーを保存できませんでした。もう一度お試しください。";
 "Your natural language classifiers are paused until %@." = "自然言語分類器は %@ まで一時停止しています。";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "今月のクレジットを使い切ると、自然言語分類器は一時停止します。プランのクレジットを超過した分は、%@ 以上になると直ちに請求されます。";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "自然言語分類器が月間上限の %1$@ に達したため、%2$@ まで一時停止しています。";
 "Your plan has no room for more sites, so these won't be added." = "ご利用のプランではサイトを追加できないため、これらのサイトは追加されません。";
 "Your plan has room for %@ more sites." = "ご利用のプランでは、あと%@件のサイトを追加できます。";
 "Your premium archive extra subscription includes everything above" = "プレミアムアーカイブ Extraのサブスクリプションには、上記のすべてが含まれます";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "プレミアムプロの購読が有効です";
 "Your premium subscription is active" = "プレミアムサブスクリプションは有効です";
 "Your reading list" = "読書リスト";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "保存したカードには、%1$@以上の場合は月初に、%2$@に達した場合はすぐに請求されます。";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "保存済みカードには、初回はすぐに %1$@、2回目以降は %2$@ に請求されます。または、月初に合計が %3$@ 以上の場合に請求されます。";
 "Your searches" = "検索履歴";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "使用量クレジットが月間上限の %1$@ に達しました。自然言語分類器とXフィードは %2$@ まで一時停止しています。";
 "You’re all set up." = "設定が完了しました。";
 "a folder" = "フォルダー";
 "a site you no longer follow" = "フォローを解除したサイト";
@@ -1690,6 +1707,8 @@
 "rejected" = "却下";
 "to decide" = "決定する";
 "your account" = "あなたのアカウント";
+"~1.4 credits / story" = "記事あたり約1.4クレジット";
+"~10 credits / story" = "記事1件あたり約10クレジット";
 "“%1$@” becomes “%2$@”" = "「%1$@」を「%2$@」に変更";
 "‹ Feeds" = "‹ フィード";
 "−%@" = "−%@";

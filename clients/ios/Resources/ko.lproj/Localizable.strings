@@ -4,6 +4,8 @@
 " via %@" = " (출처: %@)";
 "\"%1$@\" in %2$@" = "%2$@의 \"%1$@\"";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@크레딧 (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@크레딧 (%2$@) / 30일";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@님이 %3$@에서 %2$@님의 댓글에 좋아요를 표시했습니다:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@님이 %2$@에 남긴 회원님의 댓글에 좋아요를 표시했습니다.";
 "%1$@ feed, %2$@" = "%1$@ 피드, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "변경사항 %@개를 적용하지 못했습니다.";
 "%@ comments" = "댓글 %@개";
 "%@ could not be added." = "피드 %@개를 추가하지 못했습니다.";
+"%@ credits" = "%@크레딧";
+"%@ credits used" = "크레딧 %@개 사용";
 "%@ days" = "%@일";
 "%@ dead sites are muted" = "응답이 없는 사이트 %@개를 음소거했습니다.";
 "%@ dead sites muted" = "비활성 사이트 %@개를 음소거했습니다.";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "미리 보기에서 %@ 남음";
 "%@ left this month" = "이번 달 %@ 남음";
 "%@ left this week" = "이번 주에 %@ 남음";
+"%@ lookups" = "조회 %@회";
 "%@ match" = "%@개 일치";
 "%@ more" = "%@개 더";
 "%@ new stories" = "새 스토리 %@개";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ 또는 검색";
 "%@ other sites here are not part of any change." = "여기에 있는 다른 사이트 %@개는 변경 대상이 아닙니다.";
 "%@ per folder" = "폴더당 %@개";
+"%@ posts" = "%@개 게시물";
 "%@ public comments" = "공개 댓글 %@개";
 "%@ searches" = "검색 %@개";
 "%@ set to add" = "추가할 세트 %@개";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "외 %@개 사이트";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "크레딧 0개 ($0.00)";
 "1 Widget Site" = "위젯 사이트 1개";
 "1 hour" = "1시간";
+"1,000 credits = $0.01" = "크레딧 1,000개 = $0.01";
 "1,000 stories" = "스토리 1,000개";
 "10 hours" = "10시간";
 "10 stories" = "스토리 10개";
@@ -140,7 +148,6 @@
 "< 60/month" = "월 60개 미만";
 "< 90/month" = "월 90개 미만";
 "A clearer, closer sound" = "더 선명하고 가까운 소리";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "크레딧 1개로 텍스트 분류기를 통해 스토리 약 1개를 처리할 수 있습니다. 이미지 분류기는 스토리 1개당 약 10개의 크레딧을 사용합니다.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "몇 개";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "제안이 만들어진 뒤 필요한 폴더의 이름이 변경되었거나 이동 또는 삭제되었습니다.";
 "A later reorganization was applied, so this one can no longer be undone." = "이후에 다른 재구성이 적용되어 이 작업을 더 이상 실행 취소할 수 없습니다.";
@@ -326,7 +333,7 @@
 "Choose your username" = "사용자 이름 선택";
 "Choosing folder icons" = "폴더 아이콘 선택";
 "Choosing sites for each folder" = "각 폴더에 넣을 사이트 선택";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "사용량 결제가 이 한도에 도달하면 분류기가 일시 중지됩니다. 제한이 없으면 비워 두세요.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "사용량 결제가 한도에 도달하면 분류기와 X 피드가 일시 중지됩니다. 한도를 설정하지 않으려면 비워 두세요.";
 "Clear" = "지우기";
 "Clear %@" = "%@ 지우기";
 "Clear filters" = "필터 지우기";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "대신 새 계정 만들기";
 "Create account" = "계정 만들기";
 "Create an account" = "계정 만들기";
+"Credit rate" = "크레딧 요율";
 "Credits" = "크레딧";
-"Credits reset on the 1st of each month and don't carry over." = "크레딧은 매월 1일에 초기화되며 이월되지 않습니다.";
 "Current plan" = "현재 요금제";
 "Custom" = "사용자 지정";
 "Custom Domain" = "사용자 지정 도메인";
@@ -464,6 +471,7 @@
 "Editorial" = "서술형";
 "Email" = "이메일";
 "Ember Orange" = "엠버 오렌지";
+"Empty X check" = "새 항목 없는 X 확인";
 "Enabled" = "사용";
 "Engineers writing about how large systems fail" = "대규모 시스템이 실패하는 원인을 다루는 엔지니어들의 글";
 "Enter URL phrase..." = "URL 문구 입력...";
@@ -551,6 +559,7 @@
 "Follow %@" = "%@ 팔로우";
 "Follow User" = "사용자 팔로우";
 "Follow along" = "함께 듣기";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "모든 요금제에서 X 계정을 무제한으로 팔로우하고, 요금제 크레딧을 초과해도 자연어 분류기를 계속 실행하세요. 1,000개당 1¢입니다.";
 "Follow up to 1,024 sites" = "최대 1,024개 사이트 팔로우";
 "Follow up to 10,000 sites" = "최대 10,000개 사이트 팔로우";
 "Follow up to 4,096 sites" = "최대 4,096개 사이트 팔로우";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "읽는 동안 도구 모음 숨기기";
 "Hides the music settings" = "음악 설정 숨기기";
 "Highlight the paragraph being read" = "읽는 단락 강조 표시";
-"How credits work" = "크레딧 사용 방식";
 "How much emotion" = "감정 표현 정도";
 "How much to change" = "변경 범위";
 "Icon skipped" = "아이콘 건너뜀";
@@ -622,6 +630,7 @@
 "Image Classifier" = "이미지 분류기";
 "Image Preview" = "이미지 미리보기";
 "Image actions" = "이미지 작업";
+"Image classifier" = "이미지 분류기";
 "Images" = "이미지";
 "Images from %@ days ago" = "%@일 전 이미지";
 "Images from %@ hours ago" = "%@시간 전 이미지";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "계속하려면 폴더 이름을 지정하세요";
 "Natural" = "자연스러운";
 "Natural [listen delivery]" = "자연스러움";
+"Natural language classifiers" = "자연어 분류기";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다. 프리미엄에는 월 100크레딧, 아카이브 요금제에는 10,000크레딧, 프로 요금제에는 100,000크레딧이 포함됩니다.";
 "Natural language text and image classifier" = "자연어 텍스트 및 이미지 분류기";
 "Natural language text and image classifiers, with 100 credits a month" = "월 100크레딧이 제공되는 자연어 텍스트 및 이미지 분류기";
@@ -1400,6 +1410,7 @@
 "Text" = "텍스트";
 "Text Size" = "텍스트 크기";
 "Text View" = "텍스트 보기";
+"Text classifier" = "텍스트 분류기";
 "Text from %@ days ago" = "%@일 전 텍스트";
 "Text from %@ hours ago" = "%@시간 전의 텍스트";
 "Text from last hour" = "지난 1시간의 텍스트";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "사용량 과금";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "사용량 기반 결제가 켜져 있습니다. 크레딧은 1,000개당 1¢이며, 이번 달 현재까지 %@입니다.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "사용량 기준 결제가 켜져 있습니다. %2$@ 초과 크레딧은 1,000개당 1¢입니다. 이번 달 현재까지 %3$@입니다.";
+"Usage credits" = "사용 크레딧";
 "Usage invoices" = "사용량 청구서";
 "Use %@" = "%@ 사용";
 "Use a custom server" = "사용자 지정 서버 사용";
@@ -1602,6 +1614,7 @@
 "Weekly" = "매주";
 "Weeknight vegetarian recipes with step-by-step photos" = "단계별 사진이 포함된 평일 저녁 채식 요리법";
 "Welcome back" = "다시 오신 것을 환영합니다";
+"What credits cost" = "크레딧 요금";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "이 사이트에서 👍 %1$@와 👎 %2$@를 표시할 점은 무엇인가요?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "이 스토리에서 👍 %1$@와 👎 %2$@를 표시할 점은 무엇인가요?";
 "When opening a site" = "사이트를 열 때";
@@ -1616,6 +1629,10 @@
 "Working…" = "작업 중…";
 "Works on any website" = "모든 웹사이트에서 작동";
 "Writing style" = "글쓰기 스타일";
+"X feeds" = "X 피드";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "X 피드는 모든 요금제에서 사용량 기반 과금이 필요하며, 계정별 피드 한도가 없습니다. 기본적으로 답글과 리포스트는 제외됩니다. 요금제 크레딧은 매월 1일에 초기화되며 먼저 사용됩니다.";
+"X post read" = "읽은 X 게시물";
+"X profile lookup" = "X 프로필 조회";
 "You" = "나";
 "You already follow this site." = "이미 이 사이트를 팔로우하고 있습니다.";
 "You are subscribed to %@ sites" = "%@개 사이트를 구독 중입니다";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "지난 하루 동안 %@회 수정했습니다.";
 "You've reached today's limit on proposals." = "오늘 제안 한도에 도달했습니다.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "NewsBlur 계정이 삭제되었습니다. 연결을 완전히 해제하려면 Apple 계정 설정의 Apple로 로그인에서 NewsBlur를 제거하세요.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "이번 달 크레딧을 모두 사용하면 X 피드 업데이트가 중단되고 자연어 분류기가 일시 중지됩니다. 요금제 포함량을 초과한 크레딧은 합계가 %@ 이상이면 지금 청구됩니다.";
 "Your choice" = "선택 사항";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "선택한 음성을 지금 사용할 수 없어 %@이(가) 이 스토리를 읽고 있습니다.";
 "Your current folders are saved first, so this can be undone for %@ days." = "현재 폴더를 먼저 저장하므로 %@일 동안 실행 취소할 수 있습니다.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "마지막 선택 사항을 저장하지 못해 저장된 선택 사항을 표시합니다. 다시 시도하세요.";
 "Your locked folders couldn't be saved. Please try again." = "잠금 설정한 폴더를 저장하지 못했습니다. 다시 시도하세요.";
 "Your natural language classifiers are paused until %@." = "자연어 분류기가 %@까지 일시 중지되었습니다.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "이번 달 크레딧을 모두 사용하면 자연어 분류기가 일시 중지됩니다. 요금제 크레딧을 초과해 이미 발생한 사용료가 %@ 이상이면 지금 청구됩니다.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "자연어 분류기가 월간 한도 %1$@에 도달해 %2$@까지 일시 중지되었습니다.";
 "Your plan has no room for more sites, so these won't be added." = "현재 요금제로는 사이트를 더 추가할 수 없어 이 사이트들은 추가되지 않습니다.";
 "Your plan has room for %@ more sites." = "현재 요금제로 사이트를 %@개 더 추가할 수 있습니다.";
 "Your premium archive extra subscription includes everything above" = "프리미엄 아카이브 추가 구독에는 위의 모든 항목이 포함됩니다";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "프리미엄 프로 구독이 활성화되었습니다";
 "Your premium subscription is active" = "프리미엄 구독이 활성화되었습니다";
 "Your reading list" = "내 읽기 목록";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "저장된 카드로 %1$@ 이상이면 월초에 청구되고, %2$@에 도달하면 즉시 청구됩니다.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "저장된 카드에 첫 결제는 즉시 %1$@, 이후에는 %2$@ 청구됩니다. 월초에는 %3$@ 이상일 경우 청구됩니다.";
 "Your searches" = "내 검색";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "사용량 크레딧이 월간 한도 %1$@에 도달했습니다. 자연어 분류기와 X 피드는 %2$@까지 일시 중지됩니다.";
 "You’re all set up." = "설정이 완료되었습니다.";
 "a folder" = "폴더";
 "a site you no longer follow" = "더 이상 팔로우하지 않는 사이트";
@@ -1690,6 +1707,8 @@
 "rejected" = "거부됨";
 "to decide" = "결정할 항목";
 "your account" = "내 계정";
+"~1.4 credits / story" = "스토리당 약 1.4크레딧";
+"~10 credits / story" = "스토리당 약 10크레딧";
 "“%1$@” becomes “%2$@”" = "“%1$@”이(가) “%2$@”이(가) 됩니다";
 "‹ Feeds" = "‹ 피드";
 "−%@" = "−%@";

@@ -4,6 +4,8 @@
 " via %@" = " ผ่าน %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" ใน %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ เครดิต (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ เครดิต (%2$@) / 30 วัน";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ ถูกใจความคิดเห็นของ %2$@ เกี่ยวกับ %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ ถูกใจความคิดเห็นของคุณเกี่ยวกับ %2$@.";
 "%1$@ feed, %2$@" = "ฟีด %1$@ %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "ทำการเปลี่ยนแปลงไม่ได้ %@ รายการ";
 "%@ comments" = "%@ ความคิดเห็น";
 "%@ could not be added." = "เพิ่มฟีด %@ รายการไม่ได้";
+"%@ credits" = "%@ เครดิต";
+"%@ credits used" = "ใช้ไป %@ เครดิต";
 "%@ days" = "%@ วัน";
 "%@ dead sites are muted" = "ปิดเสียงเว็บไซต์ที่ใช้งานไม่ได้ %@ แห่งแล้ว";
 "%@ dead sites muted" = "ปิดเสียงเว็บไซต์ที่ใช้งานไม่ได้ %@ แห่งแล้ว";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "เหลือ %@ ในตัวอย่างนี้";
 "%@ left this month" = "เหลือ %@ หน่วยในเดือนนี้";
 "%@ left this week" = "เหลือ %@ ในสัปดาห์นี้";
+"%@ lookups" = "%@ ครั้งที่ค้นหา";
 "%@ match" = "ตรงกัน %@ รายการ";
 "%@ more" = "อีก %@ รายการ";
 "%@ new stories" = "บทความใหม่ %@ รายการ";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ หรือค้นหา";
 "%@ other sites here are not part of any change." = "เว็บไซต์อื่นอีก %@ แห่งที่นี่จะไม่ถูกเปลี่ยนแปลง";
 "%@ per folder" = "%@ ต่อโฟลเดอร์";
+"%@ posts" = "%@ โพสต์";
 "%@ public comments" = "%@ ความคิดเห็นสาธารณะ";
 "%@ searches" = "การค้นหา %@ ครั้ง";
 "%@ set to add" = "ตั้งค่า %@ รายการให้เพิ่มแล้ว";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ อีก %@ เว็บไซต์";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "0 เครดิต ($0.00)";
 "1 Widget Site" = "เว็บไซต์สำหรับวิดเจ็ต 1 แห่ง";
 "1 hour" = "1 ชั่วโมง";
+"1,000 credits = $0.01" = "1,000 เครดิต = $0.01";
 "1,000 stories" = "1,000 เรื่อง";
 "10 hours" = "10 ชั่วโมง";
 "10 stories" = "10 เรื่อง";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/เดือน";
 "< 90/month" = "< 90/เดือน";
 "A clearer, closer sound" = "เสียงชัดใสและใกล้ชิดยิ่งขึ้น";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "เครดิตหนึ่งหน่วยใช้ได้กับบทความประมาณหนึ่งรายการผ่านตัวจำแนกข้อความ ส่วนตัวจำแนกรูปภาพใช้ประมาณ 10 เครดิตต่อบทความ";
 "A few [how many new sites to suggest for each folder: the fewest]" = "ไม่กี่เว็บไซต์";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "มีการเปลี่ยนชื่อ ย้าย หรือลบโฟลเดอร์ที่จำเป็นหลังจากสร้างข้อเสนอ";
 "A later reorganization was applied, so this one can no longer be undone." = "มีการจัดระเบียบใหม่ในภายหลัง จึงเลิกทำรายการนี้ไม่ได้อีกต่อไป";
@@ -326,7 +333,7 @@
 "Choose your username" = "เลือกชื่อผู้ใช้";
 "Choosing folder icons" = "กำลังเลือกไอคอนโฟลเดอร์";
 "Choosing sites for each folder" = "เลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "ตัวจำแนกจะหยุดทำงานชั่วคราวเมื่อยอดเรียกเก็บตามการใช้งานถึงจำนวนนี้ เว้นว่างไว้หากไม่ต้องการจำกัด";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "ระบบจำแนกและฟีด X จะหยุดชั่วคราวเมื่อการเรียกเก็บเงินตามการใช้งานถึงขีดจำกัดนี้ เว้นว่างไว้หากไม่ต้องการจำกัด";
 "Clear" = "ล้าง";
 "Clear %@" = "ล้าง %@";
 "Clear filters" = "ล้างตัวกรอง";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "สร้างบัญชีใหม่แทน";
 "Create account" = "สร้างบัญชี";
 "Create an account" = "สร้างบัญชี";
+"Credit rate" = "อัตราเครดิต";
 "Credits" = "เครดิต";
-"Credits reset on the 1st of each month and don't carry over." = "เครดิตจะรีเซ็ตทุกวันที่ 1 ของเดือนและไม่ยกยอด";
 "Current plan" = "แพ็กเกจปัจจุบัน";
 "Custom" = "กำหนดเอง";
 "Custom Domain" = "โดเมนที่กำหนดเอง";
@@ -464,6 +471,7 @@
 "Editorial" = "บทบรรณาธิการ";
 "Email" = "อีเมล";
 "Ember Orange" = "สีส้มถ่านคุ";
+"Empty X check" = "การตรวจสอบ X ที่ไม่พบรายการใหม่";
 "Enabled" = "เปิดใช้งาน";
 "Engineers writing about how large systems fail" = "วิศวกรเขียนถึงสาเหตุที่ระบบขนาดใหญ่ล้มเหลว";
 "Enter URL phrase..." = "ป้อนวลี URL...";
@@ -551,6 +559,7 @@
 "Follow %@" = "ติดตาม %@";
 "Follow User" = "ติดตามผู้ใช้";
 "Follow along" = "ฟังไปพร้อมกัน";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "ติดตามบัญชี X ได้ไม่จำกัดจำนวนในทุกแผน และใช้งานตัวจำแนกภาษาธรรมชาติต่อได้เมื่อใช้เครดิตตามแผนครบแล้ว ในราคา 1¢ ต่อ 1,000";
 "Follow up to 1,024 sites" = "ติดตามได้สูงสุด 1,024 เว็บไซต์";
 "Follow up to 10,000 sites" = "ติดตามเว็บไซต์ได้สูงสุด 10,000 แห่ง";
 "Follow up to 4,096 sites" = "ติดตามเว็บไซต์ได้สูงสุด 4,096 แห่ง";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "ซ่อนแถบเครื่องมือขณะอ่าน";
 "Hides the music settings" = "ซ่อนการตั้งค่าเพลง";
 "Highlight the paragraph being read" = "ไฮไลต์ย่อหน้าที่กำลังอ่าน";
-"How credits work" = "เครดิตทำงานอย่างไร";
 "How much emotion" = "ระดับอารมณ์";
 "How much to change" = "ต้องการเปลี่ยนแปลงมากน้อยเพียงใด";
 "Icon skipped" = "ข้ามไอคอนแล้ว";
@@ -622,6 +630,7 @@
 "Image Classifier" = "ตัวจำแนกรูปภาพ";
 "Image Preview" = "ตัวอย่างรูปภาพ";
 "Image actions" = "การดำเนินการกับรูปภาพ";
+"Image classifier" = "ตัวจำแนกรูปภาพ";
 "Images" = "รูปภาพ";
 "Images from %@ days ago" = "รูปภาพจาก %@ วันที่แล้ว";
 "Images from %@ hours ago" = "รูปภาพจากเมื่อ %@ ชั่วโมงที่แล้ว";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "ตั้งชื่อโฟลเดอร์เพื่อดำเนินการต่อ";
 "Natural" = "เป็นธรรมชาติ";
 "Natural [listen delivery]" = "เป็นธรรมชาติ";
+"Natural language classifiers" = "ตัวจำแนกภาษาธรรมชาติ";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "ตัวจำแนกภาษาธรรมชาติจะถูกบันทึกไว้ แต่ทำงานได้เฉพาะบน Premium เท่านั้น Premium มี 100 เครดิตต่อเดือน, Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต";
 "Natural language text and image classifier" = "ตัวจำแนกข้อความและรูปภาพภาษาธรรมชาติ";
 "Natural language text and image classifiers, with 100 credits a month" = "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 100 เครดิตต่อเดือน";
@@ -1400,6 +1410,7 @@
 "Text" = "ข้อความ";
 "Text Size" = "ขนาดตัวอักษร";
 "Text View" = "มุมมองข้อความ";
+"Text classifier" = "ตัวจำแนกข้อความ";
 "Text from %@ days ago" = "ข้อความจาก %@ วันที่แล้ว";
 "Text from %@ hours ago" = "ข้อความเมื่อ %@ ชั่วโมงที่แล้ว";
 "Text from last hour" = "ข้อความจากชั่วโมงที่ผ่านมา";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "การเรียกเก็บเงินตามการใช้งาน";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "เปิดการเรียกเก็บเงินตามการใช้งานแล้ว ค่าเครดิตอยู่ที่ 1¢ ต่อ 1,000 เครดิต: เดือนนี้ใช้ไปแล้ว %@";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "เปิดการเรียกเก็บเงินตามการใช้งานแล้ว เครดิตที่เกิน %2$@ คิดราคา 1¢ ต่อ 1,000 เครดิต: เดือนนี้ใช้ไปแล้ว %3$@";
+"Usage credits" = "เครดิตการใช้งาน";
 "Usage invoices" = "ใบแจ้งหนี้ตามการใช้งาน";
 "Use %@" = "ใช้ %@";
 "Use a custom server" = "ใช้เซิร์ฟเวอร์กำหนดเอง";
@@ -1602,6 +1614,7 @@
 "Weekly" = "รายสัปดาห์";
 "Weeknight vegetarian recipes with step-by-step photos" = "สูตรอาหารมังสวิรัติสำหรับมื้อเย็นวันธรรมดา พร้อมภาพประกอบทีละขั้นตอน";
 "Welcome back" = "ยินดีต้อนรับกลับมา";
+"What credits cost" = "ค่าใช้จ่ายของเครดิต";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "คุณ 👍 %1$@ และ 👎 %2$@ อะไรเกี่ยวกับเว็บไซต์นี้?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "คุณ 👍 %1$@ และ 👎 %2$@ อะไรเกี่ยวกับบทความนี้?";
 "When opening a site" = "เมื่อเปิดเว็บไซต์";
@@ -1616,6 +1629,10 @@
 "Working…" = "กำลังดำเนินการ…";
 "Works on any website" = "ใช้ได้กับทุกเว็บไซต์";
 "Writing style" = "สไตล์การเขียน";
+"X feeds" = "ฟีด X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "ฟีด X ทุกแผนต้องเปิดการเรียกเก็บเงินตามการใช้งาน ไม่มีการจำกัดจำนวนฟีดต่อบัญชี และจะไม่รวมการตอบกลับกับรีโพสต์โดยค่าเริ่มต้น เครดิตตามแผนจะรีเซ็ตในวันที่ 1 และถูกใช้ก่อน";
+"X post read" = "อ่านโพสต์ X";
+"X profile lookup" = "ค้นหาโปรไฟล์ X";
 "You" = "คุณ";
 "You already follow this site." = "คุณติดตามเว็บไซต์นี้อยู่แล้ว";
 "You are subscribed to %@ sites" = "คุณสมัครรับข้อมูลจากเว็บไซต์ %@ แห่ง";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "คุณแก้ไข %@ รายการในวันที่ผ่านมา";
 "You've reached today's limit on proposals." = "ถึงขีดจำกัดข้อเสนอของวันนี้แล้ว";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "บัญชี NewsBlur ของคุณถูกลบแล้ว นำ NewsBlur ออกจากการลงชื่อเข้าใช้ด้วย Apple ในการตั้งค่าบัญชี Apple เพื่อยกเลิกการเชื่อมต่อให้เสร็จสิ้น";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "ฟีด X จะหยุดอัปเดตและตัวจำแนกภาษาธรรมชาติจะหยุดทำงานเมื่อใช้เครดิตของเดือนนี้หมด เครดิตส่วนที่เกินจากแพ็กเกจซึ่งยังไม่ได้เรียกเก็บจะถูกเรียกเก็บทันที หากยอดถึง %@";
 "Your choice" = "ตัวเลือกของคุณ";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "เสียงที่เลือกยังไม่พร้อมใช้งานในขณะนี้ %@ จึงกำลังอ่านบทความนี้";
 "Your current folders are saved first, so this can be undone for %@ days." = "บันทึกโฟลเดอร์ปัจจุบันไว้ก่อน จึงสามารถเลิกทำได้ภายใน %@ วัน";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "บันทึกตัวเลือกครั้งล่าสุดไม่ได้ จึงแสดงตัวเลือกที่บันทึกไว้ โปรดลองอีกครั้ง";
 "Your locked folders couldn't be saved. Please try again." = "บันทึกโฟลเดอร์ที่ล็อกไว้ไม่ได้ โปรดลองอีกครั้ง";
 "Your natural language classifiers are paused until %@." = "ตัวจำแนกภาษาธรรมชาติหยุดทำงานชั่วคราวจนถึง %@";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "ตัวจำแนกภาษาธรรมชาติจะหยุดทำงานเมื่อใช้เครดิตของเดือนนี้หมด เครดิตที่ใช้เกินจำนวนในแพ็กเกจจะถูกเรียกเก็บทันที หากมียอดอย่างน้อย %@";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "ตัวจำแนกภาษาธรรมชาติใช้เครดิตครบตามขีดจำกัดรายเดือน %1$@ แล้ว และหยุดทำงานชั่วคราวจนถึง %2$@";
 "Your plan has no room for more sites, so these won't be added." = "แพ็กเกจของคุณไม่รองรับเว็บไซต์เพิ่มเติม จึงจะไม่เพิ่มเว็บไซต์เหล่านี้";
 "Your plan has room for %@ more sites." = "แพ็กเกจของคุณรองรับเว็บไซต์เพิ่มได้อีก %@ แห่ง";
 "Your premium archive extra subscription includes everything above" = "การสมัคร Premium Archive Extra ของคุณรวมทุกอย่างที่ระบุไว้ข้างต้น";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "การสมัครสมาชิก Premium Pro ของคุณใช้งานอยู่";
 "Your premium subscription is active" = "การสมัครสมาชิกพรีเมียมของคุณใช้งานอยู่";
 "Your reading list" = "รายการอ่านของคุณ";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "บัตรที่บันทึกไว้จะถูกเรียกเก็บเงินเมื่อต้นเดือนเมื่อยอดถึง %1$@ หรือเรียกเก็บทันทีเมื่อถึง %2$@";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "ระบบจะเรียกเก็บเงินจากบัตรที่บันทึกไว้ทันทีที่ %1$@ ในครั้งแรก และที่ %2$@ ในครั้งถัดไป หรือเมื่อต้นเดือนหากยอดถึงอย่างน้อย %3$@";
 "Your searches" = "การค้นหาของคุณ";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "เครดิตการใช้งานของคุณถึงขีดจำกัดรายเดือน %1$@ แล้ว ระบบจำแนกภาษาธรรมชาติและฟีด X จึงหยุดชั่วคราวจนถึง %2$@";
 "You’re all set up." = "ตั้งค่าทุกอย่างเรียบร้อยแล้ว";
 "a folder" = "โฟลเดอร์";
 "a site you no longer follow" = "เว็บไซต์ที่คุณไม่ได้ติดตามอีกต่อไป";
@@ -1690,6 +1707,8 @@
 "rejected" = "ปฏิเสธแล้ว";
 "to decide" = "ให้ตัดสินใจ";
 "your account" = "บัญชีของคุณ";
+"~1.4 credits / story" = "ประมาณ 1.4 เครดิต / บทความ";
+"~10 credits / story" = "ประมาณ 10 เครดิต / บทความ";
 "“%1$@” becomes “%2$@”" = "“%1$@” จะเปลี่ยนเป็น “%2$@”";
 "‹ Feeds" = "‹ ฟีด";
 "−%@" = "−%@";

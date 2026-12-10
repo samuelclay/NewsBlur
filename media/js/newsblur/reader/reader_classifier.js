@@ -1413,9 +1413,10 @@ var classifier_prototype = {
         $section.find('.NB-classifier-content-prompt-input, .NB-classifier-prompt-input').focus();
     },
 
-    // reader_classifier.js: The line under a compose area: for a free account with an AI filter,
-    // that AI filters only run on Premium; otherwise about how many credits a filter like this
-    // one spends on this site a month (reader_ai_credits.js).
+    // reader_classifier.js: The line under a compose area: for a free account with a natural
+    // language classifier, that they only run on Premium; otherwise about how many credits a
+    // classifier like this one spends on this site a month, from /analyzer/ai_classifier_usage
+    // text_usage_credits_per_month and image_usage_credits_per_month (reader_ai_credits.js).
     show_ai_banner: function ($section) {
         var $banner = $('.NB-ai-filter-upgrade-banner', $section);
         var state = NEWSBLUR.AICredits.state();
@@ -1425,7 +1426,7 @@ var classifier_prototype = {
             if (this.ai_card_has_filter()) $content = NEWSBLUR.AICredits.make_plan_banner();
         } else if (NEWSBLUR.AICredits.is_counted(state) && this.ai_usage) {
             var estimate = NEWSBLUR.AICredits.estimate_text(include_images ?
-                this.ai_usage.image_credits_per_month : this.ai_usage.text_credits_per_month, include_images);
+                this.ai_usage.image_usage_credits_per_month : this.ai_usage.text_usage_credits_per_month, include_images);
             $content = estimate && $.make('div', { className: 'NB-ai-filter-estimate' }).text(estimate);
         }
         if ($content) {
@@ -1469,7 +1470,7 @@ var classifier_prototype = {
         NEWSBLUR.assets.get_ai_classifier_usage({ feed_id: this.feed_id }, function (data) {
             if (!data || data.code !== 0 || !self.$modal) return;
             self.ai_usage = data;
-            NEWSBLUR.AICredits.update(data.ai_credits);
+            NEWSBLUR.AICredits.update(data.usage_credits);
             self.$modal.find('.NB-classifier-content-filter-section, .NB-classifier-image-filter-section').each(function () {
                 self.show_ai_banner($(this));
             });

@@ -4,6 +4,8 @@
 " via %@" = " באמצעות %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" בתוך %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ קרדיטים (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ קרדיטים (%2$@) / 30 ימים";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ הוסיף/ה למועדפים את התגובה של %2$@ על %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ הוסיף/ה למועדפים את התגובות שלך על %2$@.";
 "%1$@ feed, %2$@" = "פיד %1$@, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "לא ניתן היה לבצע %@ שינויים.";
 "%@ comments" = "%@ תגובות";
 "%@ could not be added." = "לא ניתן היה להוסיף %@ פידים.";
+"%@ credits" = "%@ זיכויים";
+"%@ credits used" = "נעשה שימוש ב־%@ קרדיטים";
 "%@ days" = "%@ ימים";
 "%@ dead sites are muted" = "הושתקו %@ אתרים לא פעילים";
 "%@ dead sites muted" = "%@ אתרים לא פעילים הושתקו";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "נותרו %@ בתצוגה המקדימה הזו";
 "%@ left this month" = "נותרו %@ החודש";
 "%@ left this week" = "נותרו %@ השבוע";
+"%@ lookups" = "%@ חיפושים";
 "%@ match" = "התאמה של %@";
 "%@ more" = "עוד %@";
 "%@ new stories" = "%@ כתבות חדשות";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ או חיפוש";
 "%@ other sites here are not part of any change." = "%@ אתרים אחרים כאן אינם חלק משום שינוי.";
 "%@ per folder" = "%@ לכל תיקייה";
+"%@ posts" = "%@ פוסטים";
 "%@ public comments" = "%@ תגובות ציבוריות";
 "%@ searches" = "%@ חיפושים";
 "%@ set to add" = "%@ מיועדים להוספה";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ עוד %@ אתרים";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 קרדיטים ($0.00)";
 "1 Widget Site" = "אתר ווידג'טים אחד";
 "1 hour" = "שעה אחת";
+"1,000 credits = $0.01" = "1,000 זיכויים = $0.01";
 "1,000 stories" = "1,000 כתבות";
 "10 hours" = "10 שעות";
 "10 stories" = "10 כתבות";
@@ -140,7 +148,6 @@
 "< 60/month" = "פחות מ־60 לחודש";
 "< 90/month" = "פחות מ־90 לחודש";
 "A clearer, closer sound" = "צליל ברור וקרוב יותר";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "קרדיט אחד מאפשר לסווג בערך כתבה אחת באמצעות מסווג טקסט. מסווג תמונות משתמש בכ־10 קרדיטים לכל כתבה.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "מעטים";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "תיקייה שנחוצה להצעה שונתה, הועברה או נמחקה לאחר שההצעה נוצרה.";
 "A later reorganization was applied, so this one can no longer be undone." = "ארגון מחדש מאוחר יותר הוחל, ולכן אי אפשר עוד לבטל את הארגון הזה.";
@@ -326,7 +333,7 @@
 "Choose your username" = "בחר שם משתמש";
 "Choosing folder icons" = "בחירת סמלים לתיקיות";
 "Choosing sites for each folder" = "בחירת אתרים לכל תיקייה";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "המסווגים מושהים כשהחיוב לפי שימוש מגיע לסכום הזה. יש להשאיר ריק כדי לא להגדיר מגבלה.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה. השאירו ריק כדי לא להגדיר מגבלה.";
 "Clear" = "ניקוי";
 "Clear %@" = "ניקוי %@";
 "Clear filters" = "ניקוי המסננים";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "במקום זאת, יצירת חשבון חדש";
 "Create account" = "יצירת חשבון";
 "Create an account" = "יצירת חשבון";
+"Credit rate" = "תעריף הזיכויים";
 "Credits" = "קרדיטים";
-"Credits reset on the 1st of each month and don't carry over." = "הזיכויים מתאפסים ב־1 בכל חודש ואינם מועברים לחודש הבא.";
 "Current plan" = "התוכנית הנוכחית";
 "Custom" = "מותאם אישית";
 "Custom Domain" = "דומיין מותאם אישית";
@@ -464,6 +471,7 @@
 "Editorial" = "מאמר מערכת";
 "Email" = "אימייל";
 "Ember Orange" = "כתום גחלים";
+"Empty X check" = "בדיקת X ללא תוצאות";
 "Enabled" = "מופעל";
 "Engineers writing about how large systems fail" = "מהנדסים כותבים על כשלים במערכות גדולות";
 "Enter URL phrase..." = "הקלדת ביטוי כתובת URL...";
@@ -551,6 +559,7 @@
 "Follow %@" = "לעקוב אחרי %@";
 "Follow User" = "לעקוב אחר משתמש";
 "Follow along" = "מעקב תוך כדי";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "עקבו אחר מספר בלתי מוגבל של חשבונות X בכל תוכנית והמשיכו להפעיל מסווגי שפה טבעית גם לאחר ניצול הקרדיטים שבתוכנית, בעלות של 1¢ לכל 1,000.";
 "Follow up to 1,024 sites" = "מעקב אחר עד 1,024 אתרים";
 "Follow up to 10,000 sites" = "מעקב אחר עד 10,000 אתרים";
 "Follow up to 4,096 sites" = "מעקב אחר עד 4,096 אתרים";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "הסתרת סרגלי כלים בזמן הקריאה";
 "Hides the music settings" = "הסתרת הגדרות המוזיקה";
 "Highlight the paragraph being read" = "הדגשת הפסקה שמוקראת";
-"How credits work" = "איך הקרדיטים עובדים";
 "How much emotion" = "מידת הרגש";
 "How much to change" = "היקף השינויים";
 "Icon skipped" = "הסמל דולג";
@@ -622,6 +630,7 @@
 "Image Classifier" = "מסווג תמונות";
 "Image Preview" = "תצוגה מקדימה של תמונה";
 "Image actions" = "פעולות תמונה";
+"Image classifier" = "מסווג תמונות";
 "Images" = "תמונות";
 "Images from %@ days ago" = "תמונות מלפני %@ ימים";
 "Images from %@ hours ago" = "תמונות מלפני %@ שעות";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "תנו שם לתיקייה כדי להמשיך";
 "Natural" = "טבעי";
 "Natural [listen delivery]" = "טבעי";
+"Natural language classifiers" = "מסווגים בשפה טבעית";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "מסווגים בשפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000.";
 "Natural language text and image classifier" = "מסווג טקסט ותמונות בשפה טבעית";
 "Natural language text and image classifiers, with 100 credits a month" = "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש";
@@ -1400,6 +1410,7 @@
 "Text" = "טקסט";
 "Text Size" = "גודל טקסט";
 "Text View" = "תצוגת טקסט";
+"Text classifier" = "מסווג טקסט";
 "Text from %@ days ago" = "טקסט מלפני %@ ימים";
 "Text from %@ hours ago" = "טקסט מלפני %@ שעות";
 "Text from last hour" = "טקסט מהשעה האחרונה";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "חיוב לפי שימוש";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "חיוב לפי שימוש מופעל. נקודות זכות עולות 1¢ לכל 1,000: %@ עד כה החודש.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%2$@ שלך עולים 1¢ לכל 1,000: %3$@ עד כה החודש.";
+"Usage credits" = "קרדיטים לפי שימוש";
 "Usage invoices" = "חשבוניות לפי שימוש";
 "Use %@" = "השתמשו ב־%@";
 "Use a custom server" = "שימוש בשרת מותאם אישית";
@@ -1602,6 +1614,7 @@
 "Weekly" = "שבועי";
 "Weeknight vegetarian recipes with step-by-step photos" = "מתכונים צמחוניים לערבי השבוע, עם תמונות של כל שלב";
 "Welcome back" = "ברוך שובך";
+"What credits cost" = "עלות הקרדיטים";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "מה 👍 %1$@ ומה 👎 %2$@ באתר הזה?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "מה 👍 %1$@ ומה 👎 %2$@ בכתבה הזו?";
 "When opening a site" = "בעת פתיחת אתר";
@@ -1616,6 +1629,10 @@
 "Working…" = "בעבודה…";
 "Works on any website" = "פועל בכל אתר";
 "Writing style" = "סגנון כתיבה";
+"X feeds" = "פידי X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "פידי X דורשים חיוב לפי שימוש בכל תוכנית, אין להם מגבלה על מספר הפידים לחשבון, והם מסננים תגובות וציוצים חוזרים כברירת מחדל. הקרדיטים של התוכנית מתאפסים ב־1 בחודש ומשמשים תחילה.";
+"X post read" = "קריאת פוסט ב־X";
+"X profile lookup" = "חיפוש פרופיל X";
 "You" = "את/ה";
 "You already follow this site." = "כבר התחלת לעקוב אחרי האתר הזה.";
 "You are subscribed to %@ sites" = "יש לך מנוי ל־%@ אתרים";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "ביצעת %@ שינויים במהלך היום האחרון.";
 "You've reached today's limit on proposals." = "הגעת למכסת ההצעות להיום.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "חשבון NewsBlur שלך נמחק. כדי להשלים את הניתוק, הסר את NewsBlur מהאפשרות „התחברות באמצעות Apple” בהגדרות חשבון Apple שלך.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "פידי X מפסיקים להתעדכן והמסווגים לעיבוד שפה טבעית נעצרים לאחר ניצול הקרדיטים של החודש. חיובים על קרדיטים שכבר חרגו מהמכסה בתוכנית שלך נגבים כעת אם הם מגיעים לפחות ל־%@.";
 "Your choice" = "הבחירה שלך";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "הקול שבחרת אינו זמין כרגע, ולכן %@ מקריא את הכתבה.";
 "Your current folders are saved first, so this can be undone for %@ days." = "התיקיות הנוכחיות שלך נשמרות תחילה, כך שניתן יהיה לבטל את השינוי במשך %@ ימים.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "לא ניתן לשמור את הבחירה האחרונה שלך, לכן מוצגות כאן הבחירות שנשמרו. נסו שוב.";
 "Your locked folders couldn't be saved. Please try again." = "לא ניתן לשמור את התיקיות הנעולות שלך. נסו שוב.";
 "Your natural language classifiers are paused until %@." = "המסווגים שלך בשפה טבעית מושהים עד %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "המסווגים שלך בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש. חיוב על קרדיטים שחורגים ממכסת המינוי שלך יתבצע כעת אם הסכום יגיע לפחות ל-%@.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "המסווגים שלך בשפה טבעית הגיעו למכסה החודשית של %1$@ ויושהו עד %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "אין מקום לאתרים נוספים במסגרת התוכנית שלך, ולכן הם לא יתווספו.";
 "Your plan has room for %@ more sites." = "בתוכנית שלך יש מקום לעוד %@ אתרים.";
 "Your premium archive extra subscription includes everything above" = "המינוי שלך ל־Premium Archive Extra כולל את כל מה שמופיע למעלה";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "מינוי ה־Premium Pro שלך פעיל";
 "Your premium subscription is active" = "המינוי שלך ל-Premium פעיל";
 "Your reading list" = "רשימת הקריאה שלך";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "החיוב בכרטיס השמור שלך מתבצע בתחילת החודש כשהסכום מגיע ל־%1$@ לפחות, או מיד כשהוא מגיע ל־%2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "החיוב בכרטיס השמור שלך יתבצע מיד ב־%1$@ בפעם הראשונה, ב־%2$@ לאחר מכן, או בתחילת החודש אם הסכום מגיע לפחות ל־%3$@.";
 "Your searches" = "החיפושים שלך";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "ניצלת את מגבלת %1$@ החודשית של קרדיטי השימוש שלך. מסווגי שפה טבעית ופידי X מושהים עד %2$@.";
 "You’re all set up." = "הכול מוכן.";
 "a folder" = "תיקייה";
 "a site you no longer follow" = "אתר שכבר אין לך מעקב אחריו";
@@ -1690,6 +1707,8 @@
 "rejected" = "נדחה";
 "to decide" = "להחליט";
 "your account" = "החשבון שלך";
+"~1.4 credits / story" = "כ־1.4 קרדיטים / כתבה";
+"~10 credits / story" = "כ־10 זיכויים / כתבה";
 "“%1$@” becomes “%2$@”" = "״%1$@״ הופך ל״%2$@״";
 "‹ Feeds" = "‹ פידים";
 "−%@" = "−%@";

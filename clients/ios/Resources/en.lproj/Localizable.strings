@@ -4,6 +4,8 @@
 " via %@" = " via %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" in %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ credits (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ credits (%2$@) / 30 days";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ favorited your comments on %2$@.";
 "%1$@ feed, %2$@" = "%1$@ feed, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@ changes couldn't be made.";
 "%@ comments" = "%@ comments";
 "%@ could not be added." = "%@ could not be added.";
+"%@ credits" = "%@ credits";
+"%@ credits used" = "%@ credits used";
 "%@ days" = "%@ days";
 "%@ dead sites are muted" = "%@ dead sites are muted";
 "%@ dead sites muted" = "%@ dead sites muted";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "%@ left in this preview";
 "%@ left this month" = "%@ left this month";
 "%@ left this week" = "%@ left this week";
+"%@ lookups" = "%@ lookups";
 "%@ match" = "%@ match";
 "%@ more" = "%@ more";
 "%@ new stories" = "%@ new stories";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ or search";
 "%@ other sites here are not part of any change." = "%@ other sites here are not part of any change.";
 "%@ per folder" = "%@ per folder";
+"%@ posts" = "%@ posts";
 "%@ public comments" = "%@ public comments";
 "%@ searches" = "%@ searches";
 "%@ set to add" = "%@ set to add";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ more sites";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 credits ($0.00)";
 "1 Widget Site" = "1 Widget Site";
 "1 hour" = "1 hour";
+"1,000 credits = $0.01" = "1,000 credits = $0.01";
 "1,000 stories" = "1,000 stories";
 "10 hours" = "10 hours";
 "10 stories" = "10 stories";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/month";
 "< 90/month" = "< 90/month";
 "A clearer, closer sound" = "A clearer, closer sound";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "A few";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "A folder it needs was renamed, moved or deleted after the proposal was made.";
 "A later reorganization was applied, so this one can no longer be undone." = "A later reorganization was applied, so this one can no longer be undone.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Choose your username";
 "Choosing folder icons" = "Choosing folder icons";
 "Choosing sites for each folder" = "Choosing sites for each folder";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Classifiers pause when usage billing reaches it. Leave empty for no limit.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.";
 "Clear" = "Clear";
 "Clear %@" = "Clear %@";
 "Clear filters" = "Clear filters";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "Create a new account instead";
 "Create account" = "Create account";
 "Create an account" = "Create an account";
+"Credit rate" = "Credit rate";
 "Credits" = "Credits";
-"Credits reset on the 1st of each month and don't carry over." = "Credits reset on the 1st of each month and don't carry over.";
 "Current plan" = "Current plan";
 "Custom" = "Custom";
 "Custom Domain" = "Custom Domain";
@@ -464,6 +471,7 @@
 "Editorial" = "Editorial";
 "Email" = "Email";
 "Ember Orange" = "Ember Orange";
+"Empty X check" = "Empty X check";
 "Enabled" = "Enabled";
 "Engineers writing about how large systems fail" = "Engineers writing about how large systems fail";
 "Enter URL phrase..." = "Enter URL phrase...";
@@ -551,6 +559,7 @@
 "Follow %@" = "Follow %@";
 "Follow User" = "Follow User";
 "Follow along" = "Follow along";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000.";
 "Follow up to 1,024 sites" = "Follow up to 1,024 sites";
 "Follow up to 10,000 sites" = "Follow up to 10,000 sites";
 "Follow up to 4,096 sites" = "Follow up to 4,096 sites";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Hide toolbars when reading";
 "Hides the music settings" = "Hides the music settings";
 "Highlight the paragraph being read" = "Highlight the paragraph being read";
-"How credits work" = "How credits work";
 "How much emotion" = "How much emotion";
 "How much to change" = "How much to change";
 "Icon skipped" = "Icon skipped";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Image Classifier";
 "Image Preview" = "Image Preview";
 "Image actions" = "Image actions";
+"Image classifier" = "Image classifier";
 "Images" = "Images";
 "Images from %@ days ago" = "Images from %@ days ago";
 "Images from %@ hours ago" = "Images from %@ hours ago";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Name your folder to continue";
 "Natural" = "Natural";
 "Natural [listen delivery]" = "Natural";
+"Natural language classifiers" = "Natural language classifiers";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000.";
 "Natural language text and image classifier" = "Natural language text and image classifier";
 "Natural language text and image classifiers, with 100 credits a month" = "Natural language text and image classifiers, with 100 credits a month";
@@ -1400,6 +1410,7 @@
 "Text" = "Text";
 "Text Size" = "Text Size";
 "Text View" = "Text View";
+"Text classifier" = "Text classifier";
 "Text from %@ days ago" = "Text from %@ days ago";
 "Text from %@ hours ago" = "Text from %@ hours ago";
 "Text from last hour" = "Text from last hour";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Usage billing";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.";
+"Usage credits" = "Usage credits";
 "Usage invoices" = "Usage invoices";
 "Use %@" = "Use %@";
 "Use a custom server" = "Use a custom server";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Weekly";
 "Weeknight vegetarian recipes with step-by-step photos" = "Weeknight vegetarian recipes with step-by-step photos";
 "Welcome back" = "Welcome back";
+"What credits cost" = "What credits cost";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "What do you 👍 %1$@ and 👎 %2$@ about this site?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "What do you 👍 %1$@ and 👎 %2$@ about this story?";
 "When opening a site" = "When opening a site";
@@ -1616,6 +1629,10 @@
 "Working…" = "Working…";
 "Works on any website" = "Works on any website";
 "Writing style" = "Writing style";
+"X feeds" = "X feeds";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first.";
+"X post read" = "X post read";
+"X profile lookup" = "X profile lookup";
 "You" = "You";
 "You already follow this site." = "You already follow this site.";
 "You are subscribed to %@ sites" = "You are subscribed to %@ sites";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "You've made %@ revisions in the last day.";
 "You've reached today's limit on proposals." = "You've reached today's limit on proposals.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@.";
 "Your choice" = "Your choice";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Your chosen voice isn't available right now, so %@ is reading this story.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Your current folders are saved first, so this can be undone for %@ days.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again.";
 "Your locked folders couldn't be saved. Please try again." = "Your locked folders couldn't be saved. Please try again.";
 "Your natural language classifiers are paused until %@." = "Your natural language classifiers are paused until %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "Your plan has no room for more sites, so these won't be added.";
 "Your plan has room for %@ more sites." = "Your plan has room for %@ more sites.";
 "Your premium archive extra subscription includes everything above" = "Your premium archive extra subscription includes everything above";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Your premium pro subscription is active";
 "Your premium subscription is active" = "Your premium subscription is active";
 "Your reading list" = "Your reading list";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@.";
 "Your searches" = "Your searches";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@.";
 "You’re all set up." = "You’re all set up.";
 "a folder" = "a folder";
 "a site you no longer follow" = "a site you no longer follow";
@@ -1690,6 +1707,8 @@
 "rejected" = "rejected";
 "to decide" = "to decide";
 "your account" = "your account";
+"~1.4 credits / story" = "~1.4 credits / story";
+"~10 credits / story" = "~10 credits / story";
 "“%1$@” becomes “%2$@”" = "“%1$@” becomes “%2$@”";
 "‹ Feeds" = "‹ Feeds";
 "−%@" = "−%@";

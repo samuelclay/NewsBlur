@@ -4,6 +4,8 @@
 " via %@" = " via %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" in %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ credits (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ credits (%2$@) / 30 dagen";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ heeft de reactie van %2$@ op %3$@ als favoriet gemarkeerd:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ heeft je reacties op %2$@ als favoriet gemarkeerd.";
 "%1$@ feed, %2$@" = "%1$@-feed, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@ wijzigingen konden niet worden doorgevoerd.";
 "%@ comments" = "%@ reacties";
 "%@ could not be added." = "%@ kon niet worden toegevoegd.";
+"%@ credits" = "%@ credits";
+"%@ credits used" = "%@ credits gebruikt";
 "%@ days" = "%@ dagen";
 "%@ dead sites are muted" = "%@ inactieve sites zijn gedempt";
 "%@ dead sites muted" = "%@ inactieve sites gedempt";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "%@ over in deze preview";
 "%@ left this month" = "%@ over deze maand";
 "%@ left this week" = "Nog %@ over deze week";
+"%@ lookups" = "%@ zoekopdrachten";
 "%@ match" = "%@ overeenkomst";
 "%@ more" = "%@ meer";
 "%@ new stories" = "%@ nieuwe artikelen";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ of zoeken";
 "%@ other sites here are not part of any change." = "%@ andere sites hier worden niet gewijzigd.";
 "%@ per folder" = "%@ per map";
+"%@ posts" = "%@ berichten";
 "%@ public comments" = "%@ openbare reacties";
 "%@ searches" = "%@ zoekopdrachten";
 "%@ set to add" = "%@ ingesteld om toe te voegen";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ andere sites";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 credits ($0.00)";
 "1 Widget Site" = "1 widgetsite";
 "1 hour" = "1 uur";
+"1,000 credits = $0.01" = "1.000 credits = $0,01";
 "1,000 stories" = "1.000 artikelen";
 "10 hours" = "10 uur";
 "10 stories" = "10 artikelen";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/maand";
 "< 90/month" = "< 90/maand";
 "A clearer, closer sound" = "Een helderder, voller geluid";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "Met één credit kun je ongeveer één artikel door een tekstclassifier halen. Een afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Een paar";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Een benodigde map is na het voorstel hernoemd, verplaatst of verwijderd.";
 "A later reorganization was applied, so this one can no longer be undone." = "Er is een latere herindeling toegepast. Deze kan daarom niet meer ongedaan worden gemaakt.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Kies je gebruikersnaam";
 "Choosing folder icons" = "Mappictogrammen kiezen";
 "Choosing sites for each folder" = "Sites voor elke map kiezen";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Classifiers worden gepauzeerd zodra de gebruikskosten deze limiet bereiken. Laat leeg voor geen limiet.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers en X-feeds worden gepauzeerd zodra de gebruiksbetaling deze limiet bereikt. Laat leeg voor geen limiet.";
 "Clear" = "Wissen";
 "Clear %@" = "%@ wissen";
 "Clear filters" = "Filters wissen";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "In plaats daarvan een nieuw account aanmaken";
 "Create account" = "Account aanmaken";
 "Create an account" = "Account aanmaken";
+"Credit rate" = "Creditstarief";
 "Credits" = "Credits";
-"Credits reset on the 1st of each month and don't carry over." = "Credits worden op de 1e van elke maand opnieuw ingesteld en worden niet meegenomen.";
 "Current plan" = "Huidig abonnement";
 "Custom" = "Aangepast";
 "Custom Domain" = "Aangepast domein";
@@ -464,6 +471,7 @@
 "Editorial" = "Redactioneel";
 "Email" = "E-mail";
 "Ember Orange" = "Gloeiend oranje";
+"Empty X check" = "Lege X-controle";
 "Enabled" = "Ingeschakeld";
 "Engineers writing about how large systems fail" = "Ingenieurs die schrijven over hoe grote systemen falen";
 "Enter URL phrase..." = "Voer een URL-frase in...";
@@ -551,6 +559,7 @@
 "Follow %@" = "Volg %@";
 "Follow User" = "Gebruiker volgen";
 "Follow along" = "Meekijken";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Volg een onbeperkt aantal X-accounts met elk abonnement en houd classifiers voor natuurlijke taal actief nadat je credits van je abonnement op zijn, voor 1¢ per 1.000.";
 "Follow up to 1,024 sites" = "Volg maximaal 1.024 sites";
 "Follow up to 10,000 sites" = "Volg maximaal 10.000 sites";
 "Follow up to 4,096 sites" = "Volg tot 4.096 sites";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Werkbalken verbergen tijdens het lezen";
 "Hides the music settings" = "Verbergt de muziekvoorkeuren";
 "Highlight the paragraph being read" = "Markeer de alinea die wordt voorgelezen";
-"How credits work" = "Zo werken credits";
 "How much emotion" = "Hoeveel emotie";
 "How much to change" = "Hoeveel wil je wijzigen?";
 "Icon skipped" = "Pictogram overgeslagen";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Imageclassifier";
 "Image Preview" = "Voorbeeld van afbeelding";
 "Image actions" = "Afbeeldingsacties";
+"Image classifier" = "Afbeeldingsclassifier";
 "Images" = "Afbeeldingen";
 "Images from %@ days ago" = "Afbeeldingen van %@ dagen geleden";
 "Images from %@ hours ago" = "Afbeeldingen van %@ uur geleden";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Geef je map een naam om door te gaan";
 "Natural" = "Natuurlijk";
 "Natural [listen delivery]" = "Natuurlijk";
+"Natural language classifiers" = "Classifiers voor natuurlijke taal";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Classifiers in natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 100 credits per maand, Archive 10.000 en Pro 100.000.";
 "Natural language text and image classifier" = "Classifiers in natuurlijke taal voor tekst en afbeeldingen";
 "Natural language text and image classifiers, with 100 credits a month" = "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 100 credits per maand";
@@ -1400,6 +1410,7 @@
 "Text" = "Tekst";
 "Text Size" = "Tekstgrootte";
 "Text View" = "Tekstweergave";
+"Text classifier" = "Tekstclassifier";
 "Text from %@ days ago" = "Tekst van %@ dagen geleden";
 "Text from %@ hours ago" = "Tekst van %@ uur geleden";
 "Text from last hour" = "Tekst van het afgelopen uur";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Betalen op basis van gebruik";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Betalen naar gebruik is ingeschakeld. Tegoed kost 1¢ per 1.000: tot nu toe deze maand %@.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Betalen naar gebruik is ingeschakeld. Credits boven je %2$@ kosten 1¢ per 1.000: deze maand tot nu toe %3$@.";
+"Usage credits" = "Verbruikscredits";
 "Usage invoices" = "Facturen voor gebruik";
 "Use %@" = "Gebruik %@";
 "Use a custom server" = "Een aangepaste server gebruiken";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Wekelijks";
 "Weeknight vegetarian recipes with step-by-step photos" = "Vegetarische recepten voor doordeweeks, met stap-voor-stapfoto’s";
 "Welcome back" = "Welkom terug";
+"What credits cost" = "Wat credits kosten";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Wat vind je 👍 %1$@ en 👎 %2$@ aan deze site?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Wat vind je 👍 %1$@ en 👎 %2$@ aan dit artikel?";
 "When opening a site" = "Bij het openen van een site";
@@ -1616,6 +1629,10 @@
 "Working…" = "Bezig…";
 "Works on any website" = "Werkt op elke website";
 "Writing style" = "Schrijfstijl";
+"X feeds" = "X-feeds";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Voor X-feeds is op elk abonnement betalen naar gebruik vereist. Er geldt geen limiet per account en reacties en retweets worden standaard uitgesloten. De credits van je abonnement worden op de 1e van de maand gereset en als eerste gebruikt.";
+"X post read" = "X-bericht gelezen";
+"X profile lookup" = "X-profiel opzoeken";
 "You" = "Jij";
 "You already follow this site." = "Je volgt deze site al.";
 "You are subscribed to %@ sites" = "Je bent geabonneerd op %@ sites";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "Je hebt de afgelopen dag %@ wijzigingen aangebracht.";
 "You've reached today's limit on proposals." = "Je hebt de daglimiet voor voorstellen bereikt.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Je NewsBlur-account is verwijderd. Verwijder NewsBlur bij 'Log in met Apple' in de instellingen van je Apple-account om de koppeling volledig te verbreken.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Je X-feeds worden niet meer bijgewerkt en classifiers voor natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn. Credits boven het aantal van je abonnement worden direct in rekening gebracht als ze minstens %@ bedragen.";
 "Your choice" = "Jouw keuze";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Je gekozen stem is momenteel niet beschikbaar, dus %@ leest dit artikel voor.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Je huidige mappen worden eerst opgeslagen, zodat je dit %@ dagen ongedaan kunt maken.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Je laatste keuze kon niet worden opgeslagen, dus je ziet hier de opgeslagen keuzes. Probeer het opnieuw.";
 "Your locked folders couldn't be saved. Please try again." = "Je vergrendelde mappen konden niet worden opgeslagen. Probeer het opnieuw.";
 "Your natural language classifiers are paused until %@." = "Je classifiers voor natuurlijke taal zijn gepauzeerd tot %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Je classifiers voor natuurlijke taal worden gepauzeerd zodra de credits van deze maand zijn verbruikt. Kosten voor credits boven je abonnementslimiet worden nu in rekening gebracht als ze minstens %@ bedragen.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Je classifiers voor natuurlijke taal hebben je maandelijkse limiet van %1$@ bereikt en zijn gepauzeerd tot %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "Je abonnement biedt geen ruimte voor meer sites, dus deze worden niet toegevoegd.";
 "Your plan has room for %@ more sites." = "Je abonnement biedt ruimte voor nog %@ sites.";
 "Your premium archive extra subscription includes everything above" = "Je Premium Archive Extra-abonnement bevat alles hierboven";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Je Premium Pro-abonnement is actief";
 "Your premium subscription is active" = "Je premiumabonnement is actief";
 "Your reading list" = "Je leeslijst";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Je opgeslagen kaart wordt aan het begin van de maand belast zodra het bedrag minstens %1$@ is, of meteen bij %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "De eerste keer wordt het bedrag direct van je opgeslagen betaalkaart afgeschreven zodra het %1$@ bereikt. Daarna gebeurt dat zodra het %2$@ bereikt, of aan het begin van de maand als het minstens %3$@ bedraagt.";
 "Your searches" = "Je zoekopdrachten";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Je gebruikscredits hebben de maandelijkse limiet van %1$@ bereikt. Classifiers voor natuurlijke taal en X-feeds zijn gepauzeerd tot %2$@.";
 "You’re all set up." = "Je bent helemaal klaar.";
 "a folder" = "een map";
 "a site you no longer follow" = "een site die je niet meer volgt";
@@ -1690,6 +1707,8 @@
 "rejected" = "afgewezen";
 "to decide" = "nog te bepalen";
 "your account" = "je account";
+"~1.4 credits / story" = "~1,4 credits per artikel";
+"~10 credits / story" = "~10 credits / artikel";
 "“%1$@” becomes “%2$@”" = "‘%1$@’ wordt ‘%2$@’";
 "‹ Feeds" = "‹ Feeds";
 "−%@" = "−%@";

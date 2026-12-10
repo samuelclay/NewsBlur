@@ -4,6 +4,8 @@
 " via %@" = " qua %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" trong %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ tín dụng (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ tín dụng (%2$@) / 30 ngày";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ đã yêu thích bình luận của %2$@ về %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ đã yêu thích bình luận của bạn về %2$@.";
 "%1$@ feed, %2$@" = "Nguồn cấp %1$@, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "Không thể thực hiện %@ thay đổi.";
 "%@ comments" = "%@ bình luận";
 "%@ could not be added." = "Không thể thêm %@ nguồn cấp.";
+"%@ credits" = "%@ tín dụng";
+"%@ credits used" = "Đã dùng %@ tín dụng";
 "%@ days" = "%@ ngày";
 "%@ dead sites are muted" = "%@ trang web không hoạt động đã bị tắt tiếng";
 "%@ dead sites muted" = "Đã tắt tiếng %@ trang web ngừng hoạt động";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "Còn %@ trong bản xem trước này";
 "%@ left this month" = "Còn %@ trong tháng này";
 "%@ left this week" = "Còn %@ trong tuần này";
+"%@ lookups" = "%@ lượt tra cứu";
 "%@ match" = "%@ kết quả phù hợp";
 "%@ more" = "Thêm %@ nữa";
 "%@ new stories" = "%@ bài viết mới";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ hoặc tìm kiếm";
 "%@ other sites here are not part of any change." = "%@ trang web khác ở đây không bị ảnh hưởng.";
 "%@ per folder" = "%@ mỗi thư mục";
+"%@ posts" = "%@ bài đăng";
 "%@ public comments" = "%@ bình luận công khai";
 "%@ searches" = "%@ lượt tìm kiếm";
 "%@ set to add" = "Đã chọn thêm %@";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ trang khác";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 tín dụng (0,00 $)";
 "1 Widget Site" = "1 trang web cho tiện ích";
 "1 hour" = "1 giờ";
+"1,000 credits = $0.01" = "1.000 tín dụng = $0.01";
 "1,000 stories" = "1.000 bài viết";
 "10 hours" = "10 giờ";
 "10 stories" = "10 bài viết";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/tháng";
 "< 90/month" = "< 90/tháng";
 "A clearer, closer sound" = "Âm thanh rõ và gần hơn";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "Một tín dụng tương đương khoảng một bài viết được xử lý qua bộ phân loại văn bản. Bộ phân loại hình ảnh dùng khoảng 10 tín dụng cho mỗi bài viết.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Một vài";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Một thư mục cần dùng đã được đổi tên, di chuyển hoặc xóa sau khi đề xuất được tạo.";
 "A later reorganization was applied, so this one can no longer be undone." = "Một lần sắp xếp lại sau đó đã được áp dụng, nên bạn không thể hoàn tác lần này nữa.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Chọn tên người dùng";
 "Choosing folder icons" = "Đang chọn biểu tượng thư mục";
 "Choosing sites for each folder" = "Chọn trang web cho từng thư mục";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Bộ phân loại sẽ tạm dừng khi phí sử dụng chạm mức này. Để trống nếu không giới hạn.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Bộ phân loại và nguồn cấp X sẽ tạm dừng khi mức sử dụng chạm giới hạn này. Để trống nếu không muốn đặt giới hạn.";
 "Clear" = "Xóa";
 "Clear %@" = "Xóa %@";
 "Clear filters" = "Xóa bộ lọc";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "Thay vào đó, tạo tài khoản mới";
 "Create account" = "Tạo tài khoản";
 "Create an account" = "Tạo tài khoản";
+"Credit rate" = "Tỷ lệ tín dụng";
 "Credits" = "Tín dụng";
-"Credits reset on the 1st of each month and don't carry over." = "Tín dụng được đặt lại vào ngày 1 hằng tháng và không được chuyển sang tháng sau.";
 "Current plan" = "Gói hiện tại";
 "Custom" = "Tùy chỉnh";
 "Custom Domain" = "Tên miền tùy chỉnh";
@@ -464,6 +471,7 @@
 "Editorial" = "Tường thuật";
 "Email" = "Email";
 "Ember Orange" = "Cam than hồng";
+"Empty X check" = "Lượt kiểm tra X không có nội dung mới";
 "Enabled" = "Đã bật";
 "Engineers writing about how large systems fail" = "Kỹ sư viết về cách các hệ thống lớn gặp sự cố";
 "Enter URL phrase..." = "Nhập cụm URL…";
@@ -551,6 +559,7 @@
 "Follow %@" = "Theo dõi %@";
 "Follow User" = "Theo dõi người dùng";
 "Follow along" = "Theo dõi";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Theo dõi không giới hạn tài khoản X ở mọi gói và tiếp tục chạy bộ phân loại ngôn ngữ tự nhiên khi đã dùng hết tín dụng gói, với giá 1¢ cho mỗi 1.000.";
 "Follow up to 1,024 sites" = "Theo dõi tối đa 1.024 trang web";
 "Follow up to 10,000 sites" = "Theo dõi tối đa 10.000 trang web";
 "Follow up to 4,096 sites" = "Theo dõi tối đa 4.096 trang";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Ẩn thanh công cụ khi đọc";
 "Hides the music settings" = "Ẩn cài đặt nhạc";
 "Highlight the paragraph being read" = "Tô sáng đoạn văn đang được đọc";
-"How credits work" = "Cách thức hoạt động của tín dụng";
 "How much emotion" = "Mức độ cảm xúc";
 "How much to change" = "Mức độ thay đổi";
 "Icon skipped" = "Đã bỏ qua biểu tượng";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Bộ phân loại hình ảnh";
 "Image Preview" = "Xem trước hình ảnh";
 "Image actions" = "Thao tác với hình ảnh";
+"Image classifier" = "Bộ phân loại hình ảnh";
 "Images" = "Hình ảnh";
 "Images from %@ days ago" = "Hình ảnh từ %@ ngày trước";
 "Images from %@ hours ago" = "Hình ảnh từ %@ giờ trước";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Đặt tên thư mục để tiếp tục";
 "Natural" = "Tự nhiên";
 "Natural [listen delivery]" = "Tự nhiên";
+"Natural language classifiers" = "Bộ phân loại ngôn ngữ tự nhiên";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Bộ phân loại bằng ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên Premium. Premium bao gồm 100 tín dụng mỗi tháng, Archive 10.000 và Pro 100.000.";
 "Natural language text and image classifier" = "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên";
 "Natural language text and image classifiers, with 100 credits a month" = "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 100 tín dụng mỗi tháng";
@@ -1400,6 +1410,7 @@
 "Text" = "Văn bản";
 "Text Size" = "Cỡ chữ";
 "Text View" = "Chế độ xem văn bản";
+"Text classifier" = "Bộ phân loại văn bản";
 "Text from %@ days ago" = "Văn bản từ %@ ngày trước";
 "Text from %@ hours ago" = "Văn bản từ %@ giờ trước";
 "Text from last hour" = "Văn bản trong giờ qua";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Tính phí theo mức sử dụng";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Đã bật tính phí theo mức sử dụng. Tín dụng có giá 1¢ cho mỗi 1.000 tín dụng: %@ tính đến thời điểm này trong tháng.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Thanh toán theo mức sử dụng đang bật. Số tín dụng vượt quá %2$@ sẽ tính phí 1¢ cho mỗi 1.000: %3$@ tính đến thời điểm này trong tháng.";
+"Usage credits" = "Tín dụng sử dụng";
 "Usage invoices" = "Hóa đơn sử dụng";
 "Use %@" = "Dùng %@";
 "Use a custom server" = "Dùng máy chủ tùy chỉnh";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Hàng tuần";
 "Weeknight vegetarian recipes with step-by-step photos" = "Công thức món chay cho bữa tối ngày thường, kèm ảnh hướng dẫn từng bước";
 "Welcome back" = "Chào mừng trở lại";
+"What credits cost" = "Chi phí tín dụng";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Bạn 👍 %1$@ và 👎 %2$@ điều gì ở trang này?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Bạn 👍 %1$@ và 👎 %2$@ điều gì ở bài viết này?";
 "When opening a site" = "Khi mở một trang web";
@@ -1616,6 +1629,10 @@
 "Working…" = "Đang xử lý…";
 "Works on any website" = "Hoạt động trên mọi trang web";
 "Writing style" = "Văn phong";
+"X feeds" = "Nguồn cấp X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Nguồn cấp X yêu cầu bật thanh toán theo mức sử dụng ở mọi gói, không giới hạn số nguồn cấp trên mỗi tài khoản và mặc định loại trừ câu trả lời cùng bài đăng đăng lại. Tín dụng gói được đặt lại vào ngày 1 và được dùng trước.";
+"X post read" = "Đọc bài đăng X";
+"X profile lookup" = "Tra cứu hồ sơ X";
 "You" = "Bạn";
 "You already follow this site." = "Bạn đã theo dõi trang web này.";
 "You are subscribed to %@ sites" = "Bạn đã đăng ký %@ trang web";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "Bạn đã thực hiện %@ lần chỉnh sửa trong ngày qua.";
 "You've reached today's limit on proposals." = "Bạn đã đạt giới hạn đề xuất hôm nay.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Tài khoản NewsBlur của bạn đã bị xóa. Hãy xóa NewsBlur khỏi mục Đăng nhập bằng Apple trong phần cài đặt Tài khoản Apple để hoàn tất ngắt kết nối.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Nguồn cấp X sẽ ngừng cập nhật và bộ phân loại ngôn ngữ tự nhiên sẽ tạm dừng khi dùng hết tín dụng tháng này. Tín dụng đã vượt quá số được cấp trong gói sẽ bị tính phí ngay nếu đạt ít nhất %@.";
 "Your choice" = "Lựa chọn của bạn";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Giọng đọc bạn chọn hiện không khả dụng, vì vậy %@ đang đọc bài viết này.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Các thư mục hiện tại của bạn được lưu trước, vì vậy bạn có thể hoàn tác trong %@ ngày.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Không thể lưu lựa chọn gần nhất của bạn, nên đây là các lựa chọn đã được lưu. Vui lòng thử lại.";
 "Your locked folders couldn't be saved. Please try again." = "Không thể lưu các thư mục đã khóa. Vui lòng thử lại.";
 "Your natural language classifiers are paused until %@." = "Các bộ phân loại ngôn ngữ tự nhiên của bạn tạm dừng cho đến %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tạm dừng khi dùng hết tín dụng tháng này. Phí cho số tín dụng vượt quá hạn mức của gói sẽ được tính ngay nếu đạt ít nhất %@.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Các bộ phân loại ngôn ngữ tự nhiên của bạn đã đạt giới hạn hàng tháng %1$@ và tạm dừng cho đến %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "Gói của bạn không còn chỗ cho trang web nào nữa, nên các trang web này sẽ không được thêm.";
 "Your plan has room for %@ more sites." = "Gói của bạn còn chỗ cho %@ trang web nữa.";
 "Your premium archive extra subscription includes everything above" = "Gói đăng ký Premium Archive Extra của bạn bao gồm tất cả các quyền lợi nêu trên";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Gói đăng ký Premium Pro của bạn đang hoạt động";
 "Your premium subscription is active" = "Gói đăng ký Premium của bạn đang hoạt động";
 "Your reading list" = "Danh sách đọc của bạn";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Thẻ đã lưu của bạn sẽ bị tính phí vào đầu tháng khi số tiền đạt ít nhất %1$@, hoặc tính ngay khi đạt %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "Thẻ đã lưu của bạn sẽ bị tính phí ngay ở mức %1$@ lần đầu, %2$@ những lần sau, hoặc vào đầu tháng khi đạt ít nhất %3$@.";
 "Your searches" = "Tìm kiếm của bạn";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng %1$@. Bộ phân loại ngôn ngữ tự nhiên và nguồn cấp X sẽ tạm dừng cho đến %2$@.";
 "You’re all set up." = "Bạn đã thiết lập xong.";
 "a folder" = "một thư mục";
 "a site you no longer follow" = "một trang web bạn không còn theo dõi";
@@ -1690,6 +1707,8 @@
 "rejected" = "đã từ chối";
 "to decide" = "cần quyết định";
 "your account" = "tài khoản của bạn";
+"~1.4 credits / story" = "~1,4 tín dụng / bài viết";
+"~10 credits / story" = "~10 tín dụng / bài viết";
 "“%1$@” becomes “%2$@”" = "“%1$@” trở thành “%2$@”";
 "‹ Feeds" = "‹ Nguồn cấp";
 "−%@" = "−%@";

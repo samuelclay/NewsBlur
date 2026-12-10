@@ -1299,7 +1299,10 @@
     <string name="ai_scope_global">すべてのサイト</string>
     <string name="ai_scope_folder_named">%1$s内のすべてのサイト</string>
     <string name="ai_scope_requires_archive">プレミアムアーカイブが必要です</string>
-    <string name="ai_credits_title">クレジット</string>
+    <string name="ai_credits_title">利用クレジット</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="other">%1$s クレジットを使用</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="other">%1$s / %2$s クレジットを使用済み</item>
     </plurals>
@@ -1324,7 +1327,7 @@
     <plurals name="ai_credits_paused">
         <item quantity="other">自然言語分類器は %1$s まで一時停止されます。今月の %2$s クレジットを使い切りました。</item>
     </plurals>
-    <string name="ai_credits_paused_limit">自然言語分類器が月間上限の %1$s に達したため、%2$s まで一時停止しています。</string>
+    <string name="ai_credits_paused_limit">利用クレジットが%1$sの月間上限に達しました。自然言語分類器とXフィードは%2$sまで一時停止されます。</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">従量課金は有効です。%1$sのクレジットを超過した分は%2$sあたり1¢です。今月の利用額：%3$s</item>
     </plurals>
@@ -1346,20 +1349,48 @@
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">このペースでは、今月は%2$sクレジットのうち約%1$sを使用する見込みです。</item>
     </plurals>
-    <string name="ai_credits_unlimited">このサーバーではクレジットをカウントしないため、自然言語分類器は常に実行されます。</string>
+    <string name="ai_credits_unlimited">このサーバーではクレジットがカウントされないため、自然言語分類器とXフィードは常に動作します。</string>
     <string name="ai_credits_load_failed">クレジットを読み込めませんでした。下に引っ張って再試行してください。</string>
+    <string name="ai_credits_breakdown_ai">自然言語分類器</string>
+    <string name="ai_credits_breakdown_x">Xフィード</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="other">%1$sクレジット</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$sクレジット（%2$s）</string>
+    <string name="ai_credits_feed_value">%1$s（%2$s）</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="other">%1$s件の投稿</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="other">%1$s 件のプロフィール照会</item>
+    </plurals>
+    <string name="ai_credits_rates_title">クレジット料金</string>
+    <string name="ai_credits_rate_credit_label">クレジット単価</string>
+    <string name="ai_credits_rate_credit_value">1,000クレジット＝$0.01</string>
+    <string name="ai_credits_rate_text_label">テキスト分類器</string>
+    <string name="ai_credits_rate_text_value">記事あたり約1.4クレジット</string>
+    <string name="ai_credits_rate_image_label">画像分類器</string>
+    <string name="ai_credits_rate_image_value">記事あたり約10クレジット</string>
+    <string name="ai_credits_rate_x_post_label">X投稿の読み込み</string>
+    <string name="ai_credits_rate_x_post_value">%1$s クレジット（%2$s）</string>
+    <string name="ai_credits_rate_x_lookup_label">Xプロフィール検索</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s クレジット（%2$s）／30日</string>
+    <string name="ai_credits_rate_x_empty_label">新着なしのX確認</string>
+    <string name="ai_credits_rate_x_empty_value">0クレジット（$0.00）</string>
+    <string name="ai_credits_rates_note">Xフィードはどのプランでも使用量課金が必要です。アカウントごとのフィード上限はなく、返信とリポストはデフォルトで対象外です。プランのクレジットは毎月1日にリセットされ、最初に使用されます。</string>
     <string name="usage_billing_title">従量課金</string>
-    <string name="usage_billing_terms">カードへの請求は、月初に請求額が%1$s以上になった時点で行われます。または、%2$sに達した時点で直ちに請求されます。それより少ない金額は翌月以降に繰り越されます。</string>
+    <string name="usage_billing_x_offer">どのプランでもXアカウントを無制限にフォローでき、プランのクレジットを使い切った後も自然言語分類器を実行できます。%1$sあたり1¢です。</string>
+    <string name="usage_billing_terms">初回の請求は%1$sに直ちに行われます。2回目以降の請求も%2$sに直ちに行われます。%3$s以上の残高は翌月初めに請求され、それ未満の金額は保留されます。</string>
     <string name="usage_billing_set_up">従量課金を設定</string>
     <string name="usage_billing_manage">Stripeでカードを更新</string>
     <string name="usage_billing_cancel">従量課金を停止</string>
-    <string name="usage_billing_cancel_confirm">従量課金をオフにしますか？プランのクレジットを超過した分は、%1$sに達した場合、今すぐ請求されます。また、今月のクレジットを使い切ると自然言語分類器は一時停止します。</string>
+    <string name="usage_billing_cancel_confirm">使用量課金をオフにしますか？Xフィードの更新は停止し、今月分のクレジットを使い切ると自然言語分類器は一時停止します。プランのクレジットを超過した分が %1$s 以上の場合、ただちに請求されます。</string>
     <string name="usage_billing_cancel_keep">有効のままにする</string>
     <string name="usage_billing_cancelled">従量課金はオフです。</string>
     <string name="usage_billing_cancel_failed">従量課金を停止できませんでした。もう一度お試しください。</string>
     <string name="usage_billing_limit_label">月間上限</string>
     <string name="usage_billing_limit_hint">上限なし</string>
-    <string name="usage_billing_limit_help">従量課金がこの上限に達すると、分類器は一時停止します。上限なしにする場合は空欄にしてください。</string>
+    <string name="usage_billing_limit_help">使用量課金が上限に達すると、分類器とXフィードは一時停止します。上限を設けない場合は空欄にしてください。</string>
     <string name="usage_billing_limit_save">上限を保存</string>
     <string name="usage_billing_limit_saved">月間上限を保存しました</string>
     <string name="usage_billing_limit_cleared">月間上限を削除しました</string>
@@ -1378,7 +1409,7 @@
     <string name="usage_billing_already_active">従量課金はすでに設定されています。</string>
     <string name="usage_billing_activating">従量課金を有効にしています。Stripeがお支払い情報を確認すると、数秒で完了します。</string>
     <string name="usage_billing_activating_slow">Stripeで請求の確認中です。少し待ってから、下に引いて再確認してください。</string>
-    <string name="usage_billing_setup_complete">従量課金が有効です。自然言語分類器はクレジットを超過しても実行を続けます。</string>
+    <string name="usage_billing_setup_complete">従量課金が有効です。Xフィードをフォローでき、クレジットを使い切った後も自然言語分類器を実行できます。</string>
     <string name="usage_billing_no_browser">従量課金を設定するには、ウェブブラウザーをインストールしてください。</string>
     <string name="listen_story_button">聴く</string>
     <string name="listen_resume">再開</string>

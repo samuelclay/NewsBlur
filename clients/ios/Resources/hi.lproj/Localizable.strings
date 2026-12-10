@@ -4,6 +4,8 @@
 " via %@" = " %@ के ज़रिए";
 "\"%1$@\" in %2$@" = "%2$@ में \"%1$@\"";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ क्रेडिट (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ क्रेडिट (%2$@) / 30 दिन";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ को %3$@ पर %2$@ की टिप्पणी पसंद आई:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ को %2$@ पर आपकी टिप्पणियाँ पसंद आईं।";
 "%1$@ feed, %2$@" = "%1$@ फ़ीड, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@ बदलाव नहीं किए जा सके।";
 "%@ comments" = "%@ टिप्पणियाँ";
 "%@ could not be added." = "%@ फ़ीड नहीं जोड़ी जा सकीं।";
+"%@ credits" = "%@ क्रेडिट";
+"%@ credits used" = "%@ क्रेडिट इस्तेमाल हुए";
 "%@ days" = "%@ दिन";
 "%@ dead sites are muted" = "%@ निष्क्रिय साइटें म्यूट की गई हैं";
 "%@ dead sites muted" = "%@ बंद साइटें म्यूट की गईं";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "इस प्रीव्यू में %@ बाकी";
 "%@ left this month" = "इस महीने %@ बाकी";
 "%@ left this week" = "इस सप्ताह %@ शेष";
+"%@ lookups" = "%@ लुकअप";
 "%@ match" = "%@ मिलान";
 "%@ more" = "%@ और";
 "%@ new stories" = "%@ नए लेख";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ या खोजें";
 "%@ other sites here are not part of any change." = "यहाँ की %@ अन्य साइटें किसी भी बदलाव का हिस्सा नहीं हैं।";
 "%@ per folder" = "प्रति फ़ोल्डर %@";
+"%@ posts" = "%@ पोस्ट";
 "%@ public comments" = "%@ सार्वजनिक टिप्पणियाँ";
 "%@ searches" = "%@ खोजें";
 "%@ set to add" = "%@ जोड़ने के लिए तय";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ और साइटें";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 क्रेडिट ($0.00)";
 "1 Widget Site" = "1 विजेट साइट";
 "1 hour" = "1 घंटा";
+"1,000 credits = $0.01" = "1,000 क्रेडिट = $0.01";
 "1,000 stories" = "1,000 लेख";
 "10 hours" = "10 घंटे";
 "10 stories" = "10 लेख";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/माह";
 "< 90/month" = "< 90/माह";
 "A clearer, closer sound" = "ज़्यादा साफ़ और करीब की आवाज़";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "टेक्स्ट क्लासिफ़ायर से लगभग एक लेख के लिए एक क्रेडिट लगता है। छवि क्लासिफ़ायर से एक लेख के लिए लगभग 10 क्रेडिट लगते हैं।";
 "A few [how many new sites to suggest for each folder: the fewest]" = "कुछ";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "ज़रूरी फ़ोल्डर का नाम प्रस्ताव दिए जाने के बाद बदला गया, उसे कहीं और ले जाया गया या मिटा दिया गया।";
 "A later reorganization was applied, so this one can no longer be undone." = "बाद में एक और पुनर्गठन लागू किया गया, इसलिए अब इसे पूर्ववत नहीं किया जा सकता।";
@@ -326,7 +333,7 @@
 "Choose your username" = "अपना उपयोगकर्ता नाम चुनें";
 "Choosing folder icons" = "फ़ोल्डर के आइकन चुने जा रहे हैं";
 "Choosing sites for each folder" = "हर फ़ोल्डर के लिए साइटें चुनना";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "उपयोग का बिलिंग शुल्क इस सीमा तक पहुँचने पर क्लासिफ़ायर रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "उपयोग बिलिंग की सीमा पूरी होने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।";
 "Clear" = "साफ़ करें";
 "Clear %@" = "%@ साफ़ करें";
 "Clear filters" = "फ़िल्टर हटाएँ";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "इसके बजाय नया खाता बनाएँ";
 "Create account" = "खाता बनाएँ";
 "Create an account" = "खाता बनाएँ";
+"Credit rate" = "क्रेडिट दर";
 "Credits" = "क्रेडिट";
-"Credits reset on the 1st of each month and don't carry over." = "क्रेडिट हर महीने की 1 तारीख को रीसेट होते हैं और इस्तेमाल न किए गए क्रेडिट आगे नहीं जुड़ते।";
 "Current plan" = "मौजूदा प्लान";
 "Custom" = "कस्टम";
 "Custom Domain" = "कस्टम डोमेन";
@@ -464,6 +471,7 @@
 "Editorial" = "संपादकीय";
 "Email" = "ईमेल";
 "Ember Orange" = "एम्बर ऑरेंज";
+"Empty X check" = "खाली X जाँच";
 "Enabled" = "सक्षम";
 "Engineers writing about how large systems fail" = "इंजीनियर बड़े सिस्टम की विफलताओं के बारे में लिखते हुए";
 "Enter URL phrase..." = "URL वाक्यांश दर्ज करें...";
@@ -551,6 +559,7 @@
 "Follow %@" = "%@ को फ़ॉलो करें";
 "Follow User" = "उपयोगकर्ता को फ़ॉलो करें";
 "Follow along" = "साथ-साथ पढ़ें";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "किसी भी योजना पर असीमित X खाते फ़ॉलो करें और योजना के क्रेडिट समाप्त होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर चलाएँ। प्रति 1,000 पर 1¢ लगेगा।";
 "Follow up to 1,024 sites" = "1,024 साइटों तक फ़ॉलो करें";
 "Follow up to 10,000 sites" = "10,000 साइटों तक फ़ॉलो करें";
 "Follow up to 4,096 sites" = "4,096 साइटों तक फ़ॉलो करें";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "पढ़ते समय टूलबार छिपाएँ";
 "Hides the music settings" = "संगीत सेटिंग्स छिपाता है";
 "Highlight the paragraph being read" = "पढ़े जा रहे अनुच्छेद को हाइलाइट करें";
-"How credits work" = "क्रेडिट कैसे काम करते हैं";
 "How much emotion" = "भावना की मात्रा";
 "How much to change" = "कितना बदलाव करना है";
 "Icon skipped" = "आइकन छोड़ दिया गया";
@@ -622,6 +630,7 @@
 "Image Classifier" = "छवि क्लासिफ़ायर";
 "Image Preview" = "इमेज पूर्वावलोकन";
 "Image actions" = "छवि कार्रवाइयाँ";
+"Image classifier" = "छवि क्लासिफ़ायर";
 "Images" = "छवियाँ";
 "Images from %@ days ago" = "%@ दिन पहले की छवियाँ";
 "Images from %@ hours ago" = "%@ घंटे पहले की छवियाँ";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "जारी रखने के लिए अपने फ़ोल्डर का नाम दें";
 "Natural" = "स्वाभाविक";
 "Natural [listen delivery]" = "स्वाभाविक";
+"Natural language classifiers" = "प्राकृतिक भाषा क्लासिफ़ायर";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में प्रति माह 100 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।";
 "Natural language text and image classifier" = "प्राकृतिक भाषा टेक्स्ट और छवि क्लासिफ़ायर";
 "Natural language text and image classifiers, with 100 credits a month" = "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ";
@@ -1400,6 +1410,7 @@
 "Text" = "पाठ";
 "Text Size" = "टेक्स्ट का आकार";
 "Text View" = "टेक्स्ट दृश्य";
+"Text classifier" = "टेक्स्ट क्लासिफ़ायर";
 "Text from %@ days ago" = "%@ दिन पहले का टेक्स्ट";
 "Text from %@ hours ago" = "%@ घंटे पहले का टेक्स्ट";
 "Text from last hour" = "पिछले घंटे का टेक्स्ट";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "उपयोग-आधारित बिलिंग";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "उपयोग के आधार पर बिलिंग चालू है। क्रेडिट की लागत प्रति 1,000 क्रेडिट पर 1¢ है: इस महीने अब तक %@।";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "इस्तेमाल के आधार पर बिलिंग चालू है। आपके %2$@ में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1¢ लगता है: इस महीने अब तक %3$@।";
+"Usage credits" = "उपयोग क्रेडिट";
 "Usage invoices" = "उपयोग के बिल";
 "Use %@" = "%@ का उपयोग करें";
 "Use a custom server" = "कस्टम सर्वर इस्तेमाल करें";
@@ -1602,6 +1614,7 @@
 "Weekly" = "साप्ताहिक";
 "Weeknight vegetarian recipes with step-by-step photos" = "कामकाजी दिनों की शाम के लिए शाकाहारी व्यंजन, चरण-दर-चरण तस्वीरों के साथ";
 "Welcome back" = "वापसी पर स्वागत है";
+"What credits cost" = "क्रेडिट की कीमत";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "इस साइट में आपको क्या 👍 %1$@ है और क्या 👎 %2$@?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "इस लेख में आपको क्या 👍 %1$@ है और क्या 👎 %2$@?";
 "When opening a site" = "साइट खोलते समय";
@@ -1616,6 +1629,10 @@
 "Working…" = "काम हो रहा है…";
 "Works on any website" = "किसी भी वेबसाइट पर काम करता है";
 "Writing style" = "लेखन शैली";
+"X feeds" = "X फ़ीड";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "X फ़ीड के लिए किसी भी योजना पर उपयोग के अनुसार बिलिंग ज़रूरी है। प्रति खाते फ़ीड की कोई सीमा नहीं है और डिफ़ॉल्ट रूप से जवाब और रीट्वीट शामिल नहीं होते। योजना के क्रेडिट हर महीने की 1 तारीख़ को रीसेट होते हैं और पहले इस्तेमाल किए जाते हैं।";
+"X post read" = "X पोस्ट पढ़ा हुआ";
+"X profile lookup" = "X प्रोफ़ाइल खोज";
 "You" = "आप";
 "You already follow this site." = "आप इस साइट को पहले से फ़ॉलो कर रहे हैं।";
 "You are subscribed to %@ sites" = "आपने %@ साइटों की सदस्यता ली है";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "आपने पिछले दिन में %@ संशोधन किए हैं।";
 "You've reached today's limit on proposals." = "आज के लिए प्रस्तावों की सीमा पूरी हो गई है।";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "आपका NewsBlur खाता हटा दिया गया है। इसे डिस्कनेक्ट करना पूरा करने के लिए, अपने Apple Account की सेटिंग में Sign in with Apple से NewsBlur हटाएँ।";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "इस महीने के क्रेडिट खत्म होने पर आपके X फ़ीड अपडेट होना बंद हो जाएँगे और प्राकृतिक भाषा क्लासिफ़ायर रुक जाएँगे। प्लान की सीमा से अधिक इस्तेमाल किए गए क्रेडिट का शुल्क अभी लिया जाएगा, बशर्ते कुल राशि कम से कम %@ हो।";
 "Your choice" = "आपकी पसंद";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "आपकी चुनी हुई आवाज़ अभी उपलब्ध नहीं है, इसलिए %@ यह लेख पढ़कर सुना रहा है।";
 "Your current folders are saved first, so this can be undone for %@ days." = "आपके मौजूदा फ़ोल्डर पहले सहेजे जाते हैं, इसलिए आप इसे %@ दिनों तक पूर्ववत कर सकते हैं।";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "आपका पिछला विकल्प सहेजा नहीं जा सका, इसलिए यहाँ सहेजे गए विकल्प दिखाए जा रहे हैं। कृपया फिर से कोशिश करें।";
 "Your locked folders couldn't be saved. Please try again." = "आपके लॉक किए गए फ़ोल्डर सहेजे नहीं जा सके। कृपया फिर से कोशिश करें।";
 "Your natural language classifiers are paused until %@." = "आपके प्राकृतिक भाषा क्लासिफ़ायर %@ तक रुके हुए हैं।";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "इस महीने के क्रेडिट इस्तेमाल हो जाने पर आपके प्राकृतिक भाषा वाले क्लासिफ़ायर रुक जाते हैं। आपके प्लान की सीमा से अधिक इस्तेमाल हुए क्रेडिट का शुल्क अब लिया जाएगा, यदि वह कम से कम %@ हो।";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "आपके प्राकृतिक भाषा क्लासिफ़ायर %1$@ की मासिक सीमा तक पहुँच गए हैं और %2$@ तक रुके हुए हैं।";
 "Your plan has no room for more sites, so these won't be added." = "आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए इन्हें जोड़ा नहीं जाएगा।";
 "Your plan has room for %@ more sites." = "आपके प्लान में %@ और साइटों के लिए जगह है।";
 "Your premium archive extra subscription includes everything above" = "आपकी Premium Archive Extra सदस्यता में ऊपर दी गई सभी सुविधाएँ शामिल हैं";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "आपकी Premium Pro सदस्यता सक्रिय है";
 "Your premium subscription is active" = "आपकी प्रीमियम सदस्यता सक्रिय है";
 "Your reading list" = "आपकी पठन सूची";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "जब आपकी राशि कम से कम %1$@ हो जाएगी, तब महीने की शुरुआत में आपके सहेजे गए कार्ड से शुल्क लिया जाएगा, या %2$@ पर तुरंत।";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "पहली बार आपका सहेजा हुआ कार्ड तुरंत %1$@ पर, उसके बाद %2$@ पर, या महीने की शुरुआत में तब चार्ज किया जाएगा जब राशि कम से कम %3$@ हो।";
 "Your searches" = "आपकी खोजें";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "आपके उपयोग क्रेडिट की मासिक सीमा %1$@ तक पहुँच गई है। प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड %2$@ तक रुके रहेंगे।";
 "You’re all set up." = "आपका सेटअप पूरा हो गया है।";
 "a folder" = "एक फ़ोल्डर";
 "a site you no longer follow" = "ऐसी साइट जिसे आप अब फ़ॉलो नहीं करते";
@@ -1690,6 +1707,8 @@
 "rejected" = "अस्वीकृत";
 "to decide" = "तय करना है";
 "your account" = "आपका खाता";
+"~1.4 credits / story" = "लगभग 1.4 क्रेडिट प्रति लेख";
+"~10 credits / story" = "~10 क्रेडिट / लेख";
 "“%1$@” becomes “%2$@”" = "“%1$@” बदलकर “%2$@” हो जाता है";
 "‹ Feeds" = "‹ फ़ीड";
 "−%@" = "−%@";

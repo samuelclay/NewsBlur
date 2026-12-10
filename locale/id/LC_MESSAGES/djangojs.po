@@ -143,6 +143,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s terputus."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(amount)s ditagihkan ke kartu Anda pada %(date)s."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s Sesuaikan jumlah hari artikel belum dibaca"
 
@@ -159,8 +163,24 @@ msgstr[0] "%(before)s → %(count)s situs"
 msgstr[1] "%(before)s → %(count)s situs"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "Ditagih %(billed)s"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "%(billed)s ditagihkan, sekitar %(forecast)s pada laju Anda selama %(date)s"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "%(billed)s dari batas bulanan %(limit)s Anda"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "Topik %(category)s"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢ per kredit yang melebihi jatah paket Anda."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -201,6 +221,18 @@ msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s komentar"
 msgstr[1] "%(count)s komentar"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s kredit"
+msgstr[1] "%(count)s kredit"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
+msgstr[1] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -362,6 +394,12 @@ msgstr[0] "%(count)s jam yang lalu"
 msgstr[1] "%(count)s jam yang lalu"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "Tersisa %(count)s hingga %(date)s"
+msgstr[1] "Tersisa %(count)s hingga %(date)s"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s suka"
@@ -409,6 +447,12 @@ msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "%(count)s lagi"
 msgstr[1] "%(count)s lagi"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "%(count)s kredit tambahan"
+msgstr[1] "%(count)s kredit tambahan"
 
 #, python-format
 msgid "%(count)s new story"
@@ -787,6 +831,12 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s adalah artikel yang Anda sukai"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] "%(included)s termasuk dalam %(plan)s. Sisa %(over)s dikenai biaya %(cents)s¢ per kredit: %(cost)s."
+msgstr[1] "%(included)s termasuk dalam %(plan)s. Sisa %(over)s dikenai biaya %(cents)s¢ per kredit: %(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "%(indexed)s dari %(count)s situs telah diindeks"
@@ -904,24 +954,16 @@ msgstr[0] "%(turned_on)s dari %(total)s situs diaktifkan"
 msgstr[1] "%(turned_on)s dari %(total)s situs diaktifkan"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"%(unbilled)s menunggu untuk ditagihkan: pada awal bulan depan jika jumlahnya setidaknya %(minimum)s, atau "
-"langsung saat mencapai %(immediate)s."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "%(used)s kredit bulan ini"
+msgstr[1] "%(used)s kredit bulan ini"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s kredit digunakan, %(over)s melebihi kuota %(included)s pada paket Anda"
-msgstr[1] "%(used)s kredit digunakan, %(over)s melebihi kuota %(included)s pada paket Anda"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "%(used)s dari %(included)s kredit telah digunakan"
-msgstr[1] "%(used)s dari %(included)s kredit telah digunakan"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "%(used)s dari %(included)s kredit paket Anda telah digunakan"
+msgstr[1] "%(used)s dari %(included)s kredit paket Anda telah digunakan"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -942,6 +984,14 @@ msgstr "%(value_1)s yang lalu"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s adalah fitur Premium"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr ""
+"%(waiting)s menunggu untuk ditagihkan: langsung setelah mencapai %(immediate)s, atau pada awal bulan depan "
+"jika jumlahnya mencapai %(minimum)s."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1252,6 +1302,16 @@ msgstr "/bulan"
 msgid "/year"
 msgstr "/tahun"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "1 kredit = %(cents)s¢, jadi %(credits)s kredit = %(dollar)s."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "1 kredit per %(count)s artikel"
+msgstr[1] "1 kredit per %(count)s artikel"
+
 msgid "1 hour"
 msgstr "1 jam"
 
@@ -1264,21 +1324,8 @@ msgstr "1 tahun"
 msgid "10 hours"
 msgstr "10 jam"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10.000 kredit per bulan untuk pengklasifikasi bahasa alami"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100.000 kredit per bulan untuk pengklasifikasi bahasa alami"
-
 msgid "12-hour"
 msgstr "12 jam"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "1¢ per 1.000 kredit melebihi jatah paket Anda, sekitar %(cost)s bulan ini."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "1¢ per 1.000 kredit melebihi jatah paket Anda."
 
 msgid "24-hour"
 msgstr "24 jam"
@@ -1332,11 +1379,6 @@ msgstr "Blurblog berisi artikel yang dibagikan"
 
 msgid "A clearer, closer sound"
 msgstr "Suara yang lebih jernih dan dekat"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr ""
-"Satu kredit kira-kira cukup untuk memproses satu artikel dengan pengklasifikasi teks. Pengklasifikasi "
-"gambar menggunakan sekitar 10 kredit per artikel."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1661,6 +1703,12 @@ msgid ""
 msgstr ""
 "Semua pengguna melihat artikel yang dikelompokkan di feed populer. Premium Archive membuka kendali penuh: "
 "opsi, gaya tampilan, dan penandaan otomatis sebagai telah dibaca."
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "Masih dalam batas %(included)s yang disertakan dalam %(plan)s. Belum ada tagihan."
+msgstr[1] "Masih dalam batas %(included)s yang disertakan dalam %(plan)s. Belum ada tagihan."
 
 msgid "Allowed Domains"
 msgstr "Domain yang Diizinkan"
@@ -2078,6 +2126,10 @@ msgstr "Di samping artikel"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "Catatan perjalanan bersepeda jarak jauh dan tur sepeda"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "Ditagih %(cents)s¢ per item: %(cost)s."
+
 msgid "Bio"
 msgstr "Bio"
 
@@ -2325,6 +2377,9 @@ msgstr "Ubah folder"
 msgid "Change limit"
 msgstr "Ubah batas"
 
+msgid "Change limit in Usage credits"
+msgstr "Ubah batas di Kredit penggunaan"
+
 msgid "Change password"
 msgstr "Ubah kata sandi"
 
@@ -2339,9 +2394,6 @@ msgstr "Ubah kartu kredit Anda"
 
 msgid "Change your profile above"
 msgstr "Ubah profil Anda di atas"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "Ditagihkan pada akhir bulan setelah mencapai $1. Jumlah yang lebih kecil menunggu hingga bulan berikutnya."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "Nanti lihat lagi situs populer yang ditambahkan oleh pengguna NewsBlur."
@@ -2453,8 +2505,10 @@ msgstr "Cakupan pengklasifikasi memerlukan %(tier_link)s"
 msgid "Classifier type"
 msgstr "Jenis pengklasifikasi"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "Pengklasifikasi akan dijeda saat tagihan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"Pengklasifikasi dan feed X dijeda saat penagihan berdasarkan pemakaian mencapai batas ini. Kosongkan untuk "
+"tanpa batas."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
@@ -2772,9 +2826,6 @@ msgid "Creative"
 msgstr "Kreatif"
 
 msgid "Credit"
-msgstr "Kredit"
-
-msgid "Credits"
 msgstr "Kredit"
 
 msgid "Current plan"
@@ -3822,6 +3873,14 @@ msgstr "Ikuti"
 msgid "Follow %(value_1)s"
 msgstr "Ikuti %(value_1)s"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"Ikuti akun X di paket apa pun dan terus jalankan pengklasifikasi bahasa alami setelah kredit paket Anda "
+"habis dengan biaya %(cents)s¢ per kredit."
+
 msgid "Follow along"
 msgstr "Ikuti bersama"
 
@@ -4357,9 +4416,6 @@ msgstr "Ikon dilewati"
 msgid "Identify key people and relationships"
 msgstr "Identifikasi tokoh penting dan hubungan mereka"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "Jika mencapai $10 dalam sebulan, biayanya langsung ditagihkan."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "Jika feed RSS tidak ditemukan, NewsBlur menawarkan untuk membuat Feed Web"
 
@@ -4386,6 +4442,9 @@ msgstr "Pengklasifikasi Gambar"
 
 msgid "Image Preview"
 msgstr "Pratinjau Gambar"
+
+msgid "Image classifier"
+msgstr "Pengklasifikasi gambar"
 
 msgid "Image must be smaller than 5MB"
 msgstr "Ukuran gambar harus kurang dari 5 MB"
@@ -4730,6 +4789,9 @@ msgstr "Kiri"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dikecualikan. Tidak ada yang berubah di folder ini."
+
+msgid "Less than 1"
+msgstr "Kurang dari 1"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Biarkan NewsBlur mengatur situs Anda"
@@ -5147,6 +5209,9 @@ msgstr "Lainnya"
 msgid "More Features"
 msgstr "Fitur Lainnya"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "Kredit tambahan per bulan untuk pengklasifikasi bahasa alami"
+
 msgid "More from Reddit"
 msgstr "Lainnya dari Reddit"
 
@@ -5280,25 +5345,33 @@ msgstr "Alami"
 msgid "Natural Language Classifier"
 msgstr "Pengklasifikasi Bahasa Alami"
 
+msgid "Natural language classifiers"
+msgstr "Pengklasifikasi bahasa alami"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "Pengklasifikasi bahasa alami dan feed X berjalan tanpa kredit di server ini."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "Pengklasifikasi bahasa alami dan feed X menggunakan kredit yang sama."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Pengklasifikasi bahasa alami disimpan, tetapi hanya dijalankan di %(tier_link)s."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan di Premium. Premium mencakup 100 kredit per "
-"bulan, Archive 10.000, dan Pro 100.000."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "Pengklasifikasi bahasa alami berjalan tanpa menggunakan kredit di server ini."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan pada Premium."
 
 msgid "Natural language text and image classifier"
 msgstr "Pengklasifikasi teks bahasa alami dan gambar"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "Pengklasifikasi teks bahasa alami dan gambar, dengan 100 kredit per bulan"
+msgid "Natural language text and image classifiers"
+msgstr "Pengklasifikasi teks dan gambar berbasis bahasa alami"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "Pengklasifikasi teks dan gambar bahasa alami, dengan %(count)s kredit per bulan"
+msgstr[1] "Pengklasifikasi teks dan gambar bahasa alami, dengan %(count)s kredit per bulan"
 
 msgid "Nature"
 msgstr "Alam"
@@ -5704,6 +5777,10 @@ msgid "None"
 msgstr "Tidak ada"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "Tidak ada yang tersisa hingga %(date)s"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "Tidak ada folder Anda yang sekarang melebihi %(size)s."
@@ -5978,6 +6055,9 @@ msgstr "Buka Semua"
 msgid "Open Site"
 msgstr "Buka Situs"
 
+msgid "Open Usage credits"
+msgstr "Buka Kredit penggunaan"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Buka judul folder untuk membaca semua feed di dalamnya sekaligus. Artikel Semua Situs adalah aliran dari "
@@ -6135,15 +6215,9 @@ msgstr "Mengurai..."
 msgid "Part of a story URL"
 msgstr "Bagian dari URL artikel"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "Setelah kredit Anda habis, pengklasifikasi tetap berjalan dengan biaya 1¢ per 1.000 kredit."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr ""
-"Setelah kredit paket Anda habis, pengklasifikasi dijeda hingga tanggal 1. Tagihan penggunaan membuatnya "
-"tetap berjalan dengan biaya 1¢ per 1.000 kredit."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "Setelah kredit paket Anda habis, pengklasifikasi akan tetap berjalan dengan biaya %(cents)s¢ per kredit."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Tempel URL apa pun dan NewsBlur akan membuat feed dari halamannya, bahkan tanpa RSS."
@@ -6232,6 +6306,16 @@ msgstr "Paket: %(tier)s. %(used)s dari %(limit)s menit audio baru bulan ini, dir
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "Paket: %(tier)s. %(used)s dari %(limit)s menit audio baru minggu ini; direset %(resets)s."
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "Paket: %(used)s dari %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "Paket: seluruh %(included)s telah digunakan"
+msgstr[1] "Paket: seluruh %(included)s telah digunakan"
 
 msgid "Platform"
 msgstr "Platform"
@@ -6369,8 +6453,9 @@ msgstr "Detail Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Font premium memerlukan %(link_start)sakun premium%(link_end)s"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium mencakup 100 kredit per bulan, Archive 10.000, dan Pro 100.000."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "Premium mencakup %(premium)s kredit per bulan, Premium Archive %(archive)s dan Premium Pro %(pro)s."
 
 msgid "Premium renewal"
 msgstr "Perpanjangan Premium"
@@ -6547,6 +6632,9 @@ msgstr "Kuota terlampaui"
 
 msgid "Quote"
 msgstr "Kutipan"
+
+msgid "Quoted post"
+msgstr "Postingan kutipan"
 
 msgid "RSS Feed"
 msgstr "Feed RSS"
@@ -7082,8 +7170,8 @@ msgid "Saved!"
 msgstr "Tersimpan!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "Tersimpan. Pengklasifikasi dijeda setelah mencapai %(limit)s per bulan."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "Tersimpan. Pengklasifikasi dan feed X dijeda jika mencapai %(limit)s per bulan."
 
 msgid "Saved. No monthly limit."
 msgstr "Tersimpan. Tanpa batas bulanan."
@@ -8347,6 +8435,9 @@ msgstr "Regex teks"
 msgid "Text View"
 msgstr "Tampilan teks"
 
+msgid "Text classifier"
+msgstr "Pengklasifikasi teks"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "Pengklasifikasi teks memerlukan %(tier_link)s"
@@ -8674,12 +8765,6 @@ msgstr ""
 
 msgid "This month"
 msgstr "Bulan ini"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "Kredit bulan ini sebanyak %(count)s telah digunakan."
-msgstr[1] "Kredit bulan ini sebanyak %(count)s telah digunakan."
 
 msgid "This proposal can't be changed right now."
 msgstr "Usulan ini tidak dapat diubah sekarang."
@@ -9024,11 +9109,18 @@ msgstr[1] "Harap aktifkan %(count)s situs ini"
 msgid "Turn on usage billing"
 msgstr "Aktifkan penagihan berdasarkan penggunaan"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "Aktifkan penagihan penggunaan di Akun > Kredit penggunaan untuk mengikuti akun X."
+
 msgid "Turning any page into a feed"
 msgstr "Mengubah halaman apa pun menjadi feed"
 
 msgid "Turning off..."
 msgstr "Menonaktifkan..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "Menonaktifkan ini akan menjeda pembaruan feed X dan menagihkan saldo belum tertagih minimal %(minimum)s."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9334,14 +9426,21 @@ msgid "Usage billing charges"
 msgstr "Biaya penagihan berdasarkan penggunaan"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "Penagihan berdasarkan pemakaian aktif. Kredit ditagihkan sebesar %(cents)s¢ per kredit."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
 msgstr[0] ""
-"Penagihan berdasarkan penggunaan aktif. Kredit yang melebihi batas %(count)s dikenai biaya 1¢ per 1.000: "
-"%(cost)s sejauh ini bulan ini."
+"Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi jatah %(included)s dalam paket Anda ditagih "
+"sebesar %(cents)s¢ per kredit."
 msgstr[1] ""
-"Penagihan berdasarkan penggunaan aktif. Kredit yang melebihi batas %(count)s dikenai biaya 1¢ per 1.000: "
-"%(cost)s sejauh ini bulan ini."
+"Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi jatah %(included)s dalam paket Anda ditagih "
+"sebesar %(cents)s¢ per kredit."
+
+msgid "Usage credits"
+msgstr "Kredit pemakaian"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9531,6 +9630,9 @@ msgstr "Fungsi Suka, Tidak suka, dan Sembunyikan"
 msgid "What are the main arguments?"
 msgstr "Apa argumen utamanya?"
 
+msgid "What credits cost"
+msgstr "Biaya kredit"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "Apa yang Anda %(like)s dan %(dislike)s dari situs ini?"
@@ -9650,6 +9752,35 @@ msgstr "Berfungsi dengan profil media sosial, situs lowongan kerja, halaman prod
 
 msgid "Writing style"
 msgstr "Gaya penulisan"
+
+msgid "X feeds"
+msgstr "Feed X"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"Feed X memerlukan penagihan penggunaan pada semua paket. Memeriksa akun yang tidak memiliki pembaruan tidak"
+" dikenai biaya, dan balasan serta posting ulang tidak dihitung."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"Feed X menggunakan kredit pemakaian: %(post)s¢ per postingan, %(media)s¢ dengan foto atau video, dan "
+"tambahan %(quoted)s¢ untuk postingan kutipan. Pemeriksaan yang tidak menemukan hal baru gratis."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr ""
+"X feed dapat digunakan pada paket apa pun, termasuk Gratis, setelah penagihan berdasarkan pemakaian "
+"diaktifkan."
+
+msgid "X post"
+msgstr "Posting X"
+
+msgid "X post with photos or video"
+msgstr "Postingan X dengan foto atau video"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "Pola XPath mengidentifikasi blok artikel, judul, tautan, dan gambar."
@@ -9860,8 +9991,14 @@ msgstr "Anda harus masuk untuk membalas komentar."
 msgid "You need to be logged in to share a story."
 msgstr "Anda harus masuk untuk membagikan artikel."
 
-msgid "You only pay for credits past your plan's."
-msgstr "Anda hanya membayar kredit yang melebihi jatah paket."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "Anda hanya membayar kredit yang melebihi jatah paket Anda."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "Anda telah mencapai batas bulanan %(limit)s. Pengklasifikasi bahasa alami dan feed X dijeda hingga %(date)s."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9945,12 +10082,6 @@ msgstr ""
 "Anda telah mencapai batas %(value_1)s situs. Bisukan beberapa situs atau tingkatkan akun Anda untuk "
 "menambahkan lebih banyak."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "Anda telah menggunakan %(used)s dari %(included)s kredit bulan ini."
-msgstr[1] "Anda telah menggunakan %(used)s dari %(included)s kredit bulan ini."
-
 msgid "You:"
 msgstr "Anda:"
 
@@ -9991,6 +10122,14 @@ msgstr "Aplikasi Anda dijeda hingga akun Anda memiliki Premium Pro aktif."
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Artikel yang Anda arsipkan tetap dapat diakses, tetapi artikel baru mengikuti kebijakan retensi standar."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"Kartu Anda ditagih saat total mencapai %(immediate)s, atau pada akhir bulan jika total mencapai "
+"%(minimum)s. Jumlah yang lebih kecil akan ditunda."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -10053,10 +10192,6 @@ msgstr "Nama Anda"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "Pengklasifikasi bahasa alami Anda dijeda hingga %(date)s."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "Pengklasifikasi bahasa alami Anda mencapai batas bulanan sebesar %(limit)s dan dijeda hingga %(date)s."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "Paket Anda tidak menyediakan ruang untuk situs tambahan, jadi situs-situs ini tidak akan ditambahkan."
 
@@ -10065,6 +10200,9 @@ msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "Paket Anda masih menyediakan ruang untuk %(count)s situs lagi."
 msgstr[1] "Paket Anda masih menyediakan ruang untuk %(count)s situs lagi."
+
+msgid "Your plan's credits are used first."
+msgstr "Kredit paket Anda digunakan terlebih dahulu."
 
 msgid "Your premium account is paid until:"
 msgstr "Akun premium Anda telah dibayar hingga:"
@@ -10233,6 +10371,9 @@ msgstr "baru saja"
 
 msgid "labor unions"
 msgstr "serikat pekerja"
+
+msgid "less than 1"
+msgstr "kurang dari 1"
 
 msgid "like"
 msgstr "suka"

@@ -1349,7 +1349,12 @@ as pessoas para conversar sobre o mundo.</string>
     <string name="ai_scope_global">Todos os sites</string>
     <string name="ai_scope_folder_named">Todos os sites em %1$s</string>
     <string name="ai_scope_requires_archive">Requer Premium Archive</string>
-    <string name="ai_credits_title">Créditos</string>
+    <string name="ai_credits_title">Créditos de uso</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="many">%1$s créditos usados</item>
+        <item quantity="one">%1$s crédito usado</item>
+        <item quantity="other">%1$s créditos usados</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="many">%1$s de %2$s créditos usados</item>
         <item quantity="one">%1$s de %2$s crédito usado</item>
@@ -1386,7 +1391,7 @@ as pessoas para conversar sobre o mundo.</string>
         <item quantity="one">Seus classificadores de linguagem natural estão pausados até %1$s. O crédito de %2$s deste mês foi usado.</item>
         <item quantity="other">Seus classificadores de linguagem natural estão pausados até %1$s. Os %2$s créditos deste mês foram usados.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Seus classificadores de linguagem natural atingiram o limite mensal de %1$s e estão pausados até %2$s.</string>
+    <string name="ai_credits_paused_limit">Seus créditos de uso atingiram o limite mensal de %1$s. Os classificadores de linguagem natural e os feeds do X estão pausados até %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="many">A cobrança por uso está ativada. Os créditos que excederem %1$s custam 1¢ por %2$s: %3$s até agora neste mês.</item>
         <item quantity="one">A cobrança por uso está ativada. Os créditos que excederem %1$s custam 1¢ por %2$s: %3$s até agora neste mês.</item>
@@ -1414,20 +1419,54 @@ as pessoas para conversar sobre o mundo.</string>
         <item quantity="one">Nesse ritmo, você usará cerca de %1$s do seu %2$s crédito neste mês.</item>
         <item quantity="other">Nesse ritmo, você usará cerca de %1$s dos seus %2$s créditos neste mês.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Este servidor não contabiliza créditos, então os classificadores de linguagem natural estão sempre ativos.</string>
+    <string name="ai_credits_unlimited">Este servidor não contabiliza créditos, então os classificadores de linguagem natural e os feeds do X funcionam sempre.</string>
     <string name="ai_credits_load_failed">Não foi possível carregar seus créditos. Deslize para baixo para tentar novamente.</string>
+    <string name="ai_credits_breakdown_ai">Classificadores de linguagem natural</string>
+    <string name="ai_credits_breakdown_x">Feeds do X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="many">%1$s créditos</item>
+        <item quantity="one">%1$s crédito</item>
+        <item quantity="other">%1$s créditos</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s créditos (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="many">%1$s publicações</item>
+        <item quantity="one">%1$s artigo</item>
+        <item quantity="other">%1$s publicações</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="many">%1$s consultas de perfil</item>
+        <item quantity="one">%1$s consulta de perfil</item>
+        <item quantity="other">%1$s consultas de perfil</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Quanto custam os créditos</string>
+    <string name="ai_credits_rate_credit_label">Tarifa por crédito</string>
+    <string name="ai_credits_rate_credit_value">1.000 créditos = US$ 0,01</string>
+    <string name="ai_credits_rate_text_label">Classificador de texto</string>
+    <string name="ai_credits_rate_text_value">~1,4 créditos por artigo</string>
+    <string name="ai_credits_rate_image_label">Classificador de imagem</string>
+    <string name="ai_credits_rate_image_value">~10 créditos por artigo</string>
+    <string name="ai_credits_rate_x_post_label">Artigo do X lido</string>
+    <string name="ai_credits_rate_x_post_value">%1$s créditos (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Consulta de perfil no X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s créditos (%2$s) / 30 dias</string>
+    <string name="ai_credits_rate_x_empty_label">Verificação vazia do X</string>
+    <string name="ai_credits_rate_x_empty_value">0 créditos (US$ 0,00)</string>
+    <string name="ai_credits_rates_note">Os feeds do X exigem cobrança por uso em qualquer plano, não têm limite de feeds por conta e, por padrão, excluem respostas e republicações. Os créditos do plano são renovados no dia 1º e usados primeiro.</string>
     <string name="usage_billing_title">Cobrança por uso</string>
-    <string name="usage_billing_terms">Seu cartão será cobrado no início de cada mês quando o valor chegar a pelo menos %1$s, ou imediatamente ao atingir %2$s. Valores menores ficam para os meses seguintes.</string>
+    <string name="usage_billing_x_offer">Siga contas ilimitadas do X em qualquer plano e mantenha os classificadores de linguagem natural funcionando além dos créditos do plano por 1¢ a cada %1$s.</string>
+    <string name="usage_billing_terms">Sua primeira cobrança é feita imediatamente, em %1$s; as cobranças seguintes são feitas imediatamente, em %2$s. Qualquer saldo restante de pelo menos %3$s será cobrado no início do próximo mês; valores menores ficam para depois.</string>
     <string name="usage_billing_set_up">Configurar cobrança por uso</string>
     <string name="usage_billing_manage">Atualizar cartão na Stripe</string>
     <string name="usage_billing_cancel">Desativar a cobrança por uso</string>
-    <string name="usage_billing_cancel_confirm">Desativar a cobrança por uso? Os créditos já excedentes ao limite do seu plano serão cobrados agora se chegarem a %1$s, e os classificadores de linguagem natural serão pausados quando os créditos deste mês acabarem.</string>
+    <string name="usage_billing_cancel_confirm">Desativar a cobrança por uso? As atualizações dos feeds do X serão interrompidas, os classificadores de linguagem natural serão pausados quando os créditos deste mês acabarem e os créditos que excederem o limite do seu plano serão cobrados agora se totalizarem pelo menos %1$s.</string>
     <string name="usage_billing_cancel_keep">Manter ativada</string>
     <string name="usage_billing_cancelled">A cobrança por uso está desativada.</string>
     <string name="usage_billing_cancel_failed">Não foi possível desativar a cobrança por uso. Tente novamente.</string>
     <string name="usage_billing_limit_label">Limite mensal</string>
     <string name="usage_billing_limit_hint">Sem limite</string>
-    <string name="usage_billing_limit_help">Os classificadores são pausados quando o faturamento por uso atinge esse limite. Deixe vazio para não definir um limite.</string>
+    <string name="usage_billing_limit_help">Os classificadores e feeds do X são pausados quando a cobrança por uso atinge esse limite. Deixe em branco para não definir um limite.</string>
     <string name="usage_billing_limit_save">Salvar limite</string>
     <string name="usage_billing_limit_saved">Limite mensal salvo</string>
     <string name="usage_billing_limit_cleared">Limite mensal removido</string>
@@ -1448,7 +1487,7 @@ as pessoas para conversar sobre o mundo.</string>
     <string name="usage_billing_already_active">A cobrança por uso já está configurada.</string>
     <string name="usage_billing_activating">Ativando a cobrança por uso. Isso leva alguns segundos após a Stripe confirmar seus dados de pagamento.</string>
     <string name="usage_billing_activating_slow">A Stripe ainda está confirmando sua cobrança. Puxe para baixo para verificar novamente em instantes.</string>
-    <string name="usage_billing_setup_complete">A cobrança por uso está ativada. Seus classificadores de linguagem natural continuarão funcionando mesmo depois que seus créditos acabarem.</string>
+    <string name="usage_billing_setup_complete">A cobrança por uso está ativada. Você pode seguir feeds do X e manter os classificadores de linguagem natural funcionando mesmo depois de usar seus créditos.</string>
     <string name="usage_billing_no_browser">Instale um navegador para configurar a cobrança por uso.</string>
     <string name="listen_story_button">Ouvir</string>
     <string name="listen_resume">Retomar</string>

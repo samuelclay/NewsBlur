@@ -1349,7 +1349,12 @@ le persone per parlare del mondo.</string>
     <string name="ai_scope_global">Tutti i siti</string>
     <string name="ai_scope_folder_named">Tutti i siti in %1$s</string>
     <string name="ai_scope_requires_archive">Richiede Premium Archive</string>
-    <string name="ai_credits_title">Crediti</string>
+    <string name="ai_credits_title">Crediti a consumo</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="many">%1$s crediti utilizzati</item>
+        <item quantity="one">%1$s credito utilizzato</item>
+        <item quantity="other">%1$s crediti utilizzati</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="many">%1$s crediti utilizzati su %2$s</item>
         <item quantity="one">%1$s credito usato su %2$s</item>
@@ -1386,7 +1391,7 @@ le persone per parlare del mondo.</string>
         <item quantity="one">I tuoi classificatori di linguaggio naturale sono in pausa fino al %1$s. È stato utilizzato il credito di questo mese: %2$s.</item>
         <item quantity="other">I classificatori in linguaggio naturale sono in pausa fino al %1$s. Hai esaurito i %2$s crediti di questo mese.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">I tuoi classificatori con linguaggio naturale hanno raggiunto il limite mensile di %1$s e sono in pausa fino al %2$s.</string>
+    <string name="ai_credits_paused_limit">Hai raggiunto il limite mensile di %1$s crediti a consumo. I classificatori con linguaggio naturale e i feed X sono sospesi fino a %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="many">La fatturazione a consumo è attiva. I crediti oltre i %1$s inclusi nel tuo piano costano 1¢ ogni %2$s: finora questo mese hai usato %3$s.</item>
         <item quantity="one">La fatturazione a consumo è attiva. I crediti oltre i %1$s inclusi nel tuo piano costano 1¢ ogni %2$s: finora questo mese hai usato %3$s.</item>
@@ -1414,20 +1419,54 @@ le persone per parlare del mondo.</string>
         <item quantity="one">A questo ritmo userai circa %1$s del tuo credito di %2$s questo mese.</item>
         <item quantity="other">A questo ritmo, questo mese userai circa %1$s dei tuoi %2$s crediti.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Questo server non conteggia i crediti, quindi i classificatori di linguaggio naturale sono sempre attivi.</string>
+    <string name="ai_credits_unlimited">Questo server non conteggia i crediti, quindi i classificatori in linguaggio naturale e i feed X sono sempre attivi.</string>
     <string name="ai_credits_load_failed">Impossibile caricare i crediti. Scorri verso il basso per riprovare.</string>
+    <string name="ai_credits_breakdown_ai">Classificatori in linguaggio naturale</string>
+    <string name="ai_credits_breakdown_x">Feed X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="many">%1$s crediti</item>
+        <item quantity="one">%1$s credito</item>
+        <item quantity="other">%1$s crediti</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s crediti (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="many">%1$s post</item>
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s post</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="many">%1$s ricerche di profili</item>
+        <item quantity="one">%1$s ricerca profilo</item>
+        <item quantity="other">%1$s ricerche di profili</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Costo dei crediti</string>
+    <string name="ai_credits_rate_credit_label">Tariffa per credito</string>
+    <string name="ai_credits_rate_credit_value">1.000 crediti = 0,01 $</string>
+    <string name="ai_credits_rate_text_label">Classificatore di testo</string>
+    <string name="ai_credits_rate_text_value">~1,4 crediti / articolo</string>
+    <string name="ai_credits_rate_image_label">Classificatore di immagini</string>
+    <string name="ai_credits_rate_image_value">~10 crediti / articolo</string>
+    <string name="ai_credits_rate_x_post_label">Lettura di un post X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s crediti (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Ricerca profilo X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s crediti (%2$s) / 30 giorni</string>
+    <string name="ai_credits_rate_x_empty_label">Controllo X senza novità</string>
+    <string name="ai_credits_rate_x_empty_value">0 crediti (0,00 $)</string>
+    <string name="ai_credits_rates_note">I feed X richiedono la fatturazione a consumo con qualsiasi piano, non hanno un limite di feed per account ed escludono per impostazione predefinita risposte e retweet. I crediti del piano si azzerano il giorno 1 e vengono usati per primi.</string>
     <string name="usage_billing_title">Fatturazione a consumo</string>
-    <string name="usage_billing_terms">L\'importo viene addebitato sulla tua carta all\'inizio di ogni mese quando raggiunge almeno %1$s, oppure subito quando raggiunge %2$s. Gli importi inferiori vengono addebitati nei mesi successivi.</string>
+    <string name="usage_billing_x_offer">Segui un numero illimitato di account X con qualsiasi piano e mantieni attivi i classificatori in linguaggio naturale oltre i crediti inclusi nel piano, al costo di 1¢ per %1$s.</string>
+    <string name="usage_billing_terms">Il primo addebito viene effettuato subito per %1$s; gli addebiti successivi vengono effettuati subito per %2$s. L\'eventuale saldo residuo di almeno %3$s viene addebitato all\'inizio del mese prossimo; gli importi inferiori restano in sospeso.</string>
     <string name="usage_billing_set_up">Configura la fatturazione a consumo</string>
     <string name="usage_billing_manage">Aggiorna la carta su Stripe</string>
     <string name="usage_billing_cancel">Disattiva la fatturazione a consumo</string>
-    <string name="usage_billing_cancel_confirm">Disattivare la fatturazione a consumo? Gli eventuali addebiti per i crediti già oltre il limite del tuo piano %1$s verranno applicati subito; i classificatori di linguaggio naturale si metteranno in pausa una volta utilizzati i crediti di questo mese.</string>
+    <string name="usage_billing_cancel_confirm">Disattivare la fatturazione a consumo? Gli aggiornamenti dei feed X si interromperanno e i classificatori in linguaggio naturale verranno messi in pausa quando saranno esauriti i crediti di questo mese. Gli eventuali addebiti per i crediti oltre quelli inclusi nel tuo piano verranno effettuati subito se raggiungono almeno %1$s.</string>
     <string name="usage_billing_cancel_keep">Mantieni attiva</string>
     <string name="usage_billing_cancelled">La fatturazione a consumo è disattivata.</string>
     <string name="usage_billing_cancel_failed">Impossibile disattivare la fatturazione a consumo. Riprova.</string>
     <string name="usage_billing_limit_label">Limite mensile</string>
     <string name="usage_billing_limit_hint">Nessun limite</string>
-    <string name="usage_billing_limit_help">I classificatori si mettono in pausa quando la spesa raggiunge questo limite. Lascia vuoto per non impostare un limite.</string>
+    <string name="usage_billing_limit_help">I classificatori e i feed X vengono messi in pausa quando la fatturazione a consumo raggiunge questo limite. Lascia vuoto per non impostare un limite.</string>
     <string name="usage_billing_limit_save">Salva limite</string>
     <string name="usage_billing_limit_saved">Limite mensile salvato</string>
     <string name="usage_billing_limit_cleared">Limite mensile rimosso</string>
@@ -1448,7 +1487,7 @@ le persone per parlare del mondo.</string>
     <string name="usage_billing_already_active">La fatturazione a consumo è già configurata.</string>
     <string name="usage_billing_activating">Attivazione della fatturazione a consumo in corso. Ci vorranno alcuni secondi dopo che Stripe avrà confermato i tuoi dati di pagamento.</string>
     <string name="usage_billing_activating_slow">Stripe sta ancora confermando il pagamento. Scorri verso il basso per controllare di nuovo tra poco.</string>
-    <string name="usage_billing_setup_complete">La fatturazione a consumo è attiva. I tuoi classificatori con linguaggio naturale continueranno a funzionare anche dopo aver esaurito i crediti.</string>
+    <string name="usage_billing_setup_complete">La fatturazione a consumo è attiva. Puoi seguire feed X e mantenere attivi i classificatori in linguaggio naturale anche oltre i crediti inclusi.</string>
     <string name="usage_billing_no_browser">Installa un browser web per configurare la fatturazione a consumo.</string>
     <string name="listen_story_button">Ascolta</string>
     <string name="listen_resume">Riprendi</string>

@@ -1299,7 +1299,10 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="ai_scope_global">Semua situs</string>
     <string name="ai_scope_folder_named">Semua situs di %1$s</string>
     <string name="ai_scope_requires_archive">Memerlukan Premium Archive</string>
-    <string name="ai_credits_title">Kredit</string>
+    <string name="ai_credits_title">Kredit pemakaian</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="other">%1$s kredit digunakan</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="other">%1$s dari %2$s kredit telah digunakan</item>
     </plurals>
@@ -1324,7 +1327,7 @@ orang-orang untuk membicarakan dunia.</string>
     <plurals name="ai_credits_paused">
         <item quantity="other">Pengklasifikasi bahasa alami Anda dijeda hingga %1$s. Kredit bulan ini sebanyak %2$s telah digunakan.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Pengklasifikasi bahasa alami Anda telah mencapai batas bulanan %1$s dan dijeda hingga %2$s.</string>
+    <string name="ai_credits_paused_limit">Kredit pemakaian Anda telah mencapai batas bulanan %1$s. Pengklasifikasi bahasa alami dan feed X dijeda hingga %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi %1$s Anda dikenai biaya 1¢ per %2$s: sejauh ini %3$s bulan ini.</item>
     </plurals>
@@ -1346,20 +1349,48 @@ orang-orang untuk membicarakan dunia.</string>
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">Dengan laju ini, Anda akan menggunakan sekitar %1$s dari %2$s kredit bulan ini.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Server ini tidak menghitung kredit, jadi pengklasifikasi bahasa alami selalu berjalan.</string>
+    <string name="ai_credits_unlimited">Server ini tidak menghitung kredit, jadi pengklasifikasi bahasa alami dan feed X selalu berjalan.</string>
     <string name="ai_credits_load_failed">Kredit Anda tidak dapat dimuat. Tarik ke bawah untuk mencoba lagi.</string>
+    <string name="ai_credits_breakdown_ai">Pengklasifikasi bahasa alami</string>
+    <string name="ai_credits_breakdown_x">feed</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="other">%1$s kredit</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s kredit (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="other">%1$s postingan</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="other">%1$s pencarian profil</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Biaya kredit</string>
+    <string name="ai_credits_rate_credit_label">Tarif kredit</string>
+    <string name="ai_credits_rate_credit_value">1.000 kredit = $0,01</string>
+    <string name="ai_credits_rate_text_label">Pengklasifikasi teks</string>
+    <string name="ai_credits_rate_text_value">~1,4 kredit / artikel</string>
+    <string name="ai_credits_rate_image_label">Pengklasifikasi gambar</string>
+    <string name="ai_credits_rate_image_value">~10 kredit / artikel</string>
+    <string name="ai_credits_rate_x_post_label">Pembacaan posting X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s kredit (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Pencarian profil X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s kredit (%2$s) / 30 hari</string>
+    <string name="ai_credits_rate_x_empty_label">Pemeriksaan X kosong</string>
+    <string name="ai_credits_rate_x_empty_value">0 kredit ($0,00)</string>
+    <string name="ai_credits_rates_note">Feed X memerlukan penagihan berdasarkan pemakaian di semua paket, tidak memiliki batas jumlah feed per akun, dan secara default tidak menyertakan balasan maupun retweet. Kredit paket diatur ulang setiap tanggal 1 dan digunakan terlebih dahulu.</string>
     <string name="usage_billing_title">Penagihan berdasarkan penggunaan</string>
-    <string name="usage_billing_terms">Kartu Anda akan ditagih pada awal setiap bulan setelah jumlahnya mencapai %1$s, atau langsung setelah mencapai %2$s. Jumlah yang lebih kecil akan ditangguhkan hingga bulan berikutnya.</string>
+    <string name="usage_billing_x_offer">Ikuti akun X tanpa batas di paket apa pun dan terus jalankan pengklasifikasi bahasa alami setelah kredit paket Anda habis dengan biaya 1¢ per %1$s.</string>
+    <string name="usage_billing_terms">Tagihan pertama langsung diproses sebesar %1$s; tagihan berikutnya langsung diproses sebesar %2$s. Sisa saldo minimal %3$s ditagihkan pada awal bulan depan; jumlah yang lebih kecil akan ditunda.</string>
     <string name="usage_billing_set_up">Siapkan penagihan berdasarkan penggunaan</string>
     <string name="usage_billing_manage">Perbarui kartu di Stripe</string>
     <string name="usage_billing_cancel">Nonaktifkan penagihan berdasarkan penggunaan</string>
-    <string name="usage_billing_cancel_confirm">Nonaktifkan penagihan berdasarkan penggunaan? Biaya untuk kredit yang sudah melebihi batas paket Anda akan ditagihkan sekarang jika jumlahnya mencapai %1$s, dan pengklasifikasi bahasa alami akan dijeda setelah kredit bulan ini habis.</string>
+    <string name="usage_billing_cancel_confirm">Nonaktifkan penagihan penggunaan? Pembaruan feed X akan berhenti, pengklasifikasi bahasa alami akan dijeda setelah kredit bulan ini habis, dan kredit di luar paket Anda akan langsung ditagihkan jika jumlahnya mencapai %1$s.</string>
     <string name="usage_billing_cancel_keep">Tetap aktif</string>
     <string name="usage_billing_cancelled">Penagihan berdasarkan penggunaan dinonaktifkan.</string>
     <string name="usage_billing_cancel_failed">Tidak dapat menonaktifkan penagihan berdasarkan penggunaan. Silakan coba lagi.</string>
     <string name="usage_billing_limit_label">Batas bulanan</string>
     <string name="usage_billing_limit_hint">Tanpa batas</string>
-    <string name="usage_billing_limit_help">Pengklasifikasi dijeda saat penagihan berdasarkan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas.</string>
+    <string name="usage_billing_limit_help">Pengklasifikasi dan feed X dijeda saat penagihan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas.</string>
     <string name="usage_billing_limit_save">Simpan batas</string>
     <string name="usage_billing_limit_saved">Batas bulanan disimpan</string>
     <string name="usage_billing_limit_cleared">Batas bulanan dihapus</string>
@@ -1378,7 +1409,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="usage_billing_already_active">Penagihan berdasarkan penggunaan sudah disiapkan.</string>
     <string name="usage_billing_activating">Mengaktifkan penagihan berdasarkan penggunaan. Proses ini memerlukan beberapa detik setelah Stripe mengonfirmasi detail pembayaran Anda.</string>
     <string name="usage_billing_activating_slow">Stripe masih mengonfirmasi penagihan Anda. Tarik ke bawah untuk memeriksa lagi sebentar lagi.</string>
-    <string name="usage_billing_setup_complete">Penagihan berdasarkan penggunaan aktif. Pengklasifikasi bahasa alami Anda tetap berjalan setelah kredit habis.</string>
+    <string name="usage_billing_setup_complete">Penagihan berdasarkan pemakaian aktif. Anda dapat mengikuti feed X dan terus menjalankan pengklasifikasi bahasa alami setelah kredit Anda habis.</string>
     <string name="usage_billing_no_browser">Pasang browser web untuk menyiapkan penagihan berdasarkan penggunaan.</string>
     <string name="listen_story_button">Dengarkan</string>
     <string name="listen_resume">Lanjutkan</string>

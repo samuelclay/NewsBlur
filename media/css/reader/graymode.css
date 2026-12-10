@@ -201,6 +201,7 @@ body.NB-dark.NB-gray {
 .NB-dark:where(.NB-gray) .NB-ai-credits-strip,
 .NB-dark:where(.NB-gray) .NB-ai-credits-notice,
 .NB-dark:where(.NB-gray) .NB-ai-credits-settings {
+    --ai-credits-plan: #8a8a8a;
     --ai-credits-track: #3d3d3d;
     --ai-credits-ink: #dadada;
     --ai-credits-muted: #919191;

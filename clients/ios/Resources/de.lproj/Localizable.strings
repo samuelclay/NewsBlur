@@ -4,6 +4,8 @@
 " via %@" = " über %@";
 "\"%1$@\" in %2$@" = "„%1$@“ in %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ Credits (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ Credits (%2$@) / 30 Tage";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ gefällt der Kommentar von %2$@ zu %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ gefällt dein Kommentar zu %2$@.";
 "%1$@ feed, %2$@" = "Feed %1$@, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@ Änderungen konnten nicht vorgenommen werden.";
 "%@ comments" = "%@ Kommentare";
 "%@ could not be added." = "%@ konnte nicht hinzugefügt werden.";
+"%@ credits" = "%@ Guthaben";
+"%@ credits used" = "%@ Credits verwendet";
 "%@ days" = "%@ Tage";
 "%@ dead sites are muted" = "%@ inaktive Websites sind stummgeschaltet";
 "%@ dead sites muted" = "%@ inaktive Websites stummgeschaltet";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "In dieser Vorschau noch %@";
 "%@ left this month" = "Diesen Monat noch %@ übrig";
 "%@ left this week" = "Diese Woche noch %@ übrig";
+"%@ lookups" = "%@ Abfragen";
 "%@ match" = "%@ Übereinstimmung";
 "%@ more" = "%@ mehr";
 "%@ new stories" = "%@ neue Artikel";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ oder suchen";
 "%@ other sites here are not part of any change." = "%@ weitere Websites hier sind von keiner Änderung betroffen.";
 "%@ per folder" = "%@ pro Ordner";
+"%@ posts" = "%@ Beiträge";
 "%@ public comments" = "%@ öffentliche Kommentare";
 "%@ searches" = "%@ Suchanfragen";
 "%@ set to add" = "%@ zum Hinzufügen ausgewählt";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ weitere Websites";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "0 Credits (0,00 $)";
 "1 Widget Site" = "1 Widget-Website";
 "1 hour" = "1 Stunde";
+"1,000 credits = $0.01" = "1.000 Guthaben = 0,01 $";
 "1,000 stories" = "1.000 Artikel";
 "10 hours" = "10 Stunden";
 "10 stories" = "10 Artikel";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/Monat";
 "< 90/month" = "< 90/Monat";
 "A clearer, closer sound" = "Ein klarerer, unmittelbarer Klang";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "Ein Guthabenpunkt reicht für etwa einen Artikel mit einem Textklassifikator. Ein Bildklassifikator verbraucht etwa 10 Guthabenpunkte pro Artikel.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Ein paar";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Ein benötigter Ordner wurde nach dem Vorschlag umbenannt, verschoben oder gelöscht.";
 "A later reorganization was applied, so this one can no longer be undone." = "Eine spätere Neuorganisation wurde angewendet. Diese lässt sich daher nicht mehr rückgängig machen.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Wähle deinen Benutzernamen";
 "Choosing folder icons" = "Ordnersymbole werden ausgewählt";
 "Choosing sites for each folder" = "Websites für jeden Ordner auswählen";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Klassifikatoren werden pausiert, sobald die nutzungsbasierte Abrechnung diesen Wert erreicht. Lass das Feld leer, um kein Limit festzulegen.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Klassifikatoren und X-Feeds werden pausiert, sobald die nutzungsbasierte Abrechnung diesen Wert erreicht. Lass das Feld leer, wenn kein Limit gelten soll.";
 "Clear" = "Leeren";
 "Clear %@" = "%@ leeren";
 "Clear filters" = "Filter zurücksetzen";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "Stattdessen neues Konto erstellen";
 "Create account" = "Konto erstellen";
 "Create an account" = "Konto erstellen";
+"Credit rate" = "Guthabenpreis";
 "Credits" = "Credits";
-"Credits reset on the 1st of each month and don't carry over." = "Credits werden am 1. jedes Monats zurückgesetzt und nicht übertragen.";
 "Current plan" = "Aktueller Tarif";
 "Custom" = "Benutzerdefiniert";
 "Custom Domain" = "Eigene Domain";
@@ -464,6 +471,7 @@
 "Editorial" = "Redaktionell";
 "Email" = "E-Mail";
 "Ember Orange" = "Glutorange";
+"Empty X check" = "Leere X-Prüfung";
 "Enabled" = "Aktiviert";
 "Engineers writing about how large systems fail" = "Ingenieure schreiben darüber, wie große Systeme versagen";
 "Enter URL phrase..." = "URL-Ausdruck eingeben...";
@@ -551,6 +559,7 @@
 "Follow %@" = "%@ folgen";
 "Follow User" = "Nutzer folgen";
 "Follow along" = "Mitlesen";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Folge mit jedem Tarif unbegrenzt vielen X-Konten und lass natürlichsprachliche Klassifikatoren auch nach Ausschöpfung deiner Tarif-Credits für 1¢ pro 1.000 weiterlaufen.";
 "Follow up to 1,024 sites" = "Bis zu 1.024 Websites folgen";
 "Follow up to 10,000 sites" = "Bis zu 10.000 Websites folgen";
 "Follow up to 4,096 sites" = "Bis zu 4.096 Websites folgen";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Symbolleisten beim Lesen ausblenden";
 "Hides the music settings" = "Blendet die Musikeinstellungen aus";
 "Highlight the paragraph being read" = "Den gerade vorgelesenen Absatz hervorheben";
-"How credits work" = "So funktionieren Credits";
 "How much emotion" = "Wie viel Emotion";
 "How much to change" = "Umfang der Änderungen";
 "Icon skipped" = "Symbol übersprungen";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Bildklassifikator";
 "Image Preview" = "Bildvorschau";
 "Image actions" = "Bildaktionen";
+"Image classifier" = "Bildklassifikator";
 "Images" = "Bilder";
 "Images from %@ days ago" = "Bilder der letzten %@ Tage";
 "Images from %@ hours ago" = "Bilder der letzten %@ Stunden";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Benenne deinen Ordner, um fortzufahren";
 "Natural" = "Natürlich";
 "Natural [listen delivery]" = "Natürlich";
+"Natural language classifiers" = "Klassifikatoren für natürliche Sprache";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Klassifikatoren für natürliche Sprache werden gespeichert, laufen aber nur mit Premium. Premium umfasst 100 Credits pro Monat, Archive 10.000 und Pro 100.000.";
 "Natural language text and image classifier" = "Text- und Bildklassifikator für natürliche Sprache";
 "Natural language text and image classifiers, with 100 credits a month" = "Klassifikatoren für Texte in natürlicher Sprache und Bilder, mit 100 Credits pro Monat";
@@ -1400,6 +1410,7 @@
 "Text" = "Text";
 "Text Size" = "Textgröße";
 "Text View" = "Textansicht";
+"Text classifier" = "Textklassifikator";
 "Text from %@ days ago" = "Text der letzten %@ Tage";
 "Text from %@ hours ago" = "Text der letzten %@ Stunden";
 "Text from last hour" = "Text der letzten Stunde";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Nutzungsabhängige Abrechnung";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Die nutzungsabhängige Abrechnung ist aktiviert. Guthabenpunkte kosten 1 ¢ pro 1.000: Diesen Monat bisher %@.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Die nutzungsabhängige Abrechnung ist aktiviert. Credits über deinem Kontingent von %2$@ kosten 1¢ pro 1.000: diesen Monat bisher %3$@.";
+"Usage credits" = "Nutzungsguthaben";
 "Usage invoices" = "Nutzungsrechnungen";
 "Use %@" = "%@ verwenden";
 "Use a custom server" = "Benutzerdefinierten Server verwenden";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Wöchentlich";
 "Weeknight vegetarian recipes with step-by-step photos" = "Vegetarische Rezepte für unter der Woche mit Schritt-für-Schritt-Fotos";
 "Welcome back" = "Willkommen zurück";
+"What credits cost" = "Was Credits kosten";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Was 👍 %1$@ dir und was 👎 %2$@ dir an dieser Website?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Was 👍 %1$@ dir und was 👎 %2$@ dir an diesem Artikel?";
 "When opening a site" = "Beim Öffnen einer Website";
@@ -1616,6 +1629,10 @@
 "Working…" = "Wird bearbeitet …";
 "Works on any website" = "Funktioniert auf jeder Website";
 "Writing style" = "Schreibstil";
+"X feeds" = "X-Feeds";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Für X-Feeds ist bei jedem Tarif die nutzungsabhängige Abrechnung erforderlich. Es gibt keine Obergrenze für Feeds pro Konto; Antworten und Retweets sind standardmäßig ausgeschlossen. Die Tarif-Credits werden am 1. zurückgesetzt und zuerst verwendet.";
+"X post read" = "Gelesener X-Beitrag";
+"X profile lookup" = "X-Profilabfrage";
 "You" = "Du";
 "You already follow this site." = "Du folgst dieser Website bereits.";
 "You are subscribed to %@ sites" = "Du hast %@ Websites abonniert";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "Du hast in den letzten 24 Stunden %@ Änderungen vorgenommen.";
 "You've reached today's limit on proposals." = "Du hast das heutige Limit für Vorschläge erreicht.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Dein NewsBlur-Konto wurde gelöscht. Entferne NewsBlur unter „Mit Apple anmelden“ in den Einstellungen deines Apple Accounts, um die Verbindung vollständig zu trennen.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Deine X-Feeds werden nicht mehr aktualisiert und die Klassifikatoren für natürliche Sprache pausiert, sobald das Guthaben für diesen Monat aufgebraucht ist. Guthaben, das über das in deinem Tarif enthaltene Kontingent hinausgeht, wird sofort abgerechnet, wenn es mindestens %@ beträgt.";
 "Your choice" = "Deine Auswahl";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Deine ausgewählte Stimme ist gerade nicht verfügbar. Deshalb liest %@ diesen Artikel vor.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Deine aktuellen Ordner werden zuerst gespeichert. Daher kannst du diese Änderung innerhalb von %@ Tagen rückgängig machen.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Deine letzte Auswahl konnte nicht gespeichert werden. Deshalb werden hier die gespeicherten Auswahlmöglichkeiten angezeigt. Bitte versuche es erneut.";
 "Your locked folders couldn't be saved. Please try again." = "Deine gesperrten Ordner konnten nicht gespeichert werden. Bitte versuche es erneut.";
 "Your natural language classifiers are paused until %@." = "Deine Klassifikatoren für natürliche Sprache sind bis %@ pausiert.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Deine Sprach-Klassifikatoren werden pausiert, sobald die Credits für diesen Monat aufgebraucht sind. Bereits angefallene Gebühren für Credits über deinem Tarif werden jetzt berechnet, sofern sie mindestens %@ betragen.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Deine Klassifikatoren für natürliche Sprache haben dein monatliches Limit von %1$@ erreicht und sind bis %2$@ pausiert.";
 "Your plan has no room for more sites, so these won't be added." = "Dein Abo bietet keinen Platz für weitere Websites. Diese werden daher nicht hinzugefügt.";
 "Your plan has room for %@ more sites." = "Dein Abo bietet Platz für %@ weitere Websites.";
 "Your premium archive extra subscription includes everything above" = "Dein Premium Archive Extra-Abonnement umfasst alles oben Genannte";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Dein Premium-Pro-Abo ist aktiv";
 "Your premium subscription is active" = "Dein Premium-Abo ist aktiv";
 "Your reading list" = "Deine Leseliste";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Deine gespeicherte Karte wird zu Monatsbeginn belastet, sobald der Betrag mindestens %1$@ erreicht, oder sofort bei %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "Deine gespeicherte Karte wird beim ersten Mal sofort mit %1$@ belastet, danach mit %2$@ oder zu Monatsbeginn, sobald der Betrag mindestens %3$@ erreicht.";
 "Your searches" = "Deine Suchen";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Deine Nutzungsguthaben haben dein monatliches Limit von %1$@ erreicht. Natürlichsprachliche Klassifikatoren und X-Feeds sind bis %2$@ pausiert.";
 "You’re all set up." = "Alles ist eingerichtet.";
 "a folder" = "ein Ordner";
 "a site you no longer follow" = "eine Website, der du nicht mehr folgst";
@@ -1690,6 +1707,8 @@
 "rejected" = "abgelehnt";
 "to decide" = "zu entscheiden";
 "your account" = "dein Konto";
+"~1.4 credits / story" = "~1,4 Credits / Artikel";
+"~10 credits / story" = "~10 Guthaben / Artikel";
 "“%1$@” becomes “%2$@”" = "„%1$@“ wird zu „%2$@“";
 "‹ Feeds" = "‹ Feeds";
 "−%@" = "−%@";

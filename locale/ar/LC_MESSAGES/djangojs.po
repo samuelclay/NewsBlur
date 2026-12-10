@@ -156,6 +156,10 @@ msgid "%(account)s disconnected."
 msgstr "تم فصل %(account)s."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "تم خصم %(amount)s من بطاقتك بتاريخ %(date)s."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "خصّص أيام العناصر غير المقروءة: %(badge)s"
 
@@ -180,8 +184,24 @@ msgstr[4] "%(before)s ← %(count)s موقعًا"
 msgstr[5] "%(before)s ← %(count)s موقع"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "تمت فوترة %(billed)s"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "تمت فوترة %(billed)s، أي نحو %(forecast)s كل %(date)s وفق وتيرتك"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "%(billed)s من حدك الشهري البالغ %(limit)s"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "موضوعات %(category)s"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢ لكل رصيد يتجاوز ما تتضمنه خطتك."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -246,6 +266,26 @@ msgstr[2] "%(count)s تعليقان"
 msgstr[3] "%(count)s تعليقات"
 msgstr[4] "%(count)s تعليقًا"
 msgstr[5] "%(count)s تعليق"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s رصيد"
+msgstr[1] "%(count)s رصيد"
+msgstr[2] "%(count)s رصيدان"
+msgstr[3] "%(count)s أرصدة"
+msgstr[4] "%(count)s رصيدًا"
+msgstr[5] "%(count)s رصيد"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "%(count)s من الأرصدة شهريًا للمصنّفات باللغة الطبيعية"
+msgstr[1] "%(count)s رصيد شهريًا للمصنّفات باللغة الطبيعية"
+msgstr[2] "%(count)s رصيدين شهريًا للمصنّفات باللغة الطبيعية"
+msgstr[3] "%(count)s أرصدة شهريًا للمصنّفات باللغة الطبيعية"
+msgstr[4] "%(count)s رصيدًا شهريًا للمصنّفات باللغة الطبيعية"
+msgstr[5] "%(count)s رصيد شهريًا للمصنّفات باللغة الطبيعية"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -511,6 +551,16 @@ msgstr[4] "منذ %(count)s ساعة"
 msgstr[5] "منذ %(count)s ساعة"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "لم يتبقَّ %(count)s حتى %(date)s"
+msgstr[1] "يتبقى %(count)s حتى %(date)s"
+msgstr[2] "يتبقى %(count)s حتى %(date)s"
+msgstr[3] "يتبقى %(count)s حتى %(date)s"
+msgstr[4] "يتبقى %(count)s حتى %(date)s"
+msgstr[5] "يتبقى %(count)s حتى %(date)s"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s إعجاب"
@@ -590,6 +640,16 @@ msgstr[2] "%(count)s آخران"
 msgstr[3] "%(count)s أخرى"
 msgstr[4] "%(count)s أخرى"
 msgstr[5] "%(count)s أخرى"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "%(count)s رصيد إضافي"
+msgstr[1] "%(count)s رصيد إضافي"
+msgstr[2] "%(count)s رصيدان إضافيان"
+msgstr[3] "%(count)s أرصدة إضافية"
+msgstr[4] "%(count)s رصيدًا إضافيًا"
+msgstr[5] "%(count)s رصيد إضافي"
 
 #, python-format
 msgid "%(count)s new story"
@@ -1180,6 +1240,26 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s هي قصص تعجبك"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] ""
+"يتضمن %(included)s ما توفره خطة %(plan)s. وتُحتسب الأرصدة الإضافية وعددها %(over)s بسعر %(cents)s¢ لكل "
+"رصيد: %(cost)s."
+msgstr[1] "يتضمن %(included)s ما توفره خطة %(plan)s. ويُحتسب الرصيد الإضافي %(over)s بسعر %(cents)s¢: %(cost)s."
+msgstr[2] ""
+"يتضمن %(included)s ما توفره خطة %(plan)s. ويُحتسب الرصيدان الإضافيان %(over)s بسعر %(cents)s¢ لكل رصيد: "
+"%(cost)s."
+msgstr[3] ""
+"يتضمن %(included)s ما توفره خطة %(plan)s. وتُحتسب الأرصدة الإضافية وعددها %(over)s بسعر %(cents)s¢ لكل "
+"رصيد: %(cost)s."
+msgstr[4] ""
+"يتضمن %(included)s ما توفره خطة %(plan)s. وتُحتسب الأرصدة الإضافية وعددها %(over)s بسعر %(cents)s¢ لكل "
+"رصيد: %(cost)s."
+msgstr[5] ""
+"يتضمن %(included)s ما توفره خطة %(plan)s. وتُحتسب الأرصدة الإضافية وعددها %(over)s بسعر %(cents)s¢ لكل "
+"رصيد: %(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "تمت فهرسة %(indexed)s من أصل %(count)s موقع"
@@ -1313,32 +1393,24 @@ msgstr[4] "تم تفعيل %(turned_on)s من أصل %(total)s موقعًا"
 msgstr[5] "تم تفعيل %(turned_on)s من أصل %(total)s موقع"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"سيتم تحصيل %(unbilled)s في بداية الشهر المقبل إذا بلغ المبلغ %(minimum)s على الأقل، أو فورًا عند "
-"%(immediate)s."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "%(used)s رصيدًا هذا الشهر"
+msgstr[1] "%(used)s رصيد هذا الشهر"
+msgstr[2] "%(used)s رصيدين هذا الشهر"
+msgstr[3] "%(used)s أرصدة هذا الشهر"
+msgstr[4] "%(used)s رصيدًا هذا الشهر"
+msgstr[5] "%(used)s رصيد هذا الشهر"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "استهلكت %(used)s من الأرصدة، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-msgstr[1] "استهلكت %(used)s رصيدًا، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-msgstr[2] "استهلكت %(used)s رصيدين، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-msgstr[3] "استهلكت %(used)s أرصدة، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-msgstr[4] "استهلكت %(used)s رصيدًا، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-msgstr[5] "استهلكت %(used)s رصيدًا، وتجاوزت حد خطتك البالغ %(included)s بمقدار %(over)s"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "تم استخدام %(used)s من أصل %(included)s رصيد"
-msgstr[1] "تم استخدام %(used)s من أصل %(included)s رصيد"
-msgstr[2] "تم استخدام %(used)s من أصل %(included)s رصيدين"
-msgstr[3] "تم استخدام %(used)s من أصل %(included)s أرصدة"
-msgstr[4] "تم استخدام %(used)s من أصل %(included)s رصيدًا"
-msgstr[5] "تم استخدام %(used)s من أصل %(included)s رصيدًا"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "استخدمت %(used)s من أصل %(included)s رصيدًا مشمولًا في خطتك"
+msgstr[1] "استخدمت %(used)s من أصل %(included)s رصيد مشمول في خطتك"
+msgstr[2] "استخدمت %(used)s من أصل %(included)s رصيدين مشمولين في خطتك"
+msgstr[3] "استخدمت %(used)s من أصل %(included)s أرصدة مشمولة في خطتك"
+msgstr[4] "استخدمت %(used)s من أصل %(included)s رصيدًا مشمولًا في خطتك"
+msgstr[5] "استخدمت %(used)s من أصل %(included)s رصيد مشمول في خطتك"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -1359,6 +1431,12 @@ msgstr "منذ %(value_1)s"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s ضمن Premium"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr "سيتم تحصيل رسوم %(waiting)s فور بلوغه %(immediate)s، أو في بداية الشهر المقبل إذا بلغ على الأقل %(minimum)s."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1677,6 +1755,20 @@ msgstr "/شهريًا"
 msgid "/year"
 msgstr "/السنة"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "الرصيد الواحد = %(cents)s¢، لذا فإن %(credits)s أرصدة = %(dollar)s."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "رصيد واحد لكل %(count)s قصة"
+msgstr[1] "رصيد واحد لكل %(count)s قصة"
+msgstr[2] "رصيد واحد لكل %(count)s قصتين"
+msgstr[3] "رصيد واحد لكل %(count)s قصص"
+msgstr[4] "رصيد واحد لكل %(count)s قصة"
+msgstr[5] "رصيد واحد لكل %(count)s قصة"
+
 msgid "1 hour"
 msgstr "ساعة واحدة"
 
@@ -1689,21 +1781,8 @@ msgstr "سنة واحدة"
 msgid "10 hours"
 msgstr "10 ساعات"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10,000 رصيد شهريًا للمصنّفات اللغوية الطبيعية"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100,000 رصيد شهريًا للمصنّفات اللغوية الطبيعية"
-
 msgid "12-hour"
 msgstr "12 ساعة"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "1¢ لكل 1,000 رصيد يتجاوز رصيد خطتك، أي نحو %(cost)s هذا الشهر."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "1¢ لكل 1,000 رصيد يتجاوز رصيد خطتك."
 
 msgid "24-hour"
 msgstr "24 ساعة"
@@ -1769,9 +1848,6 @@ msgstr "مدونة Blurblog للقصص التي تشاركها"
 
 msgid "A clearer, closer sound"
 msgstr "صوت أوضح وأقرب"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr "يكفي الرصيد لمعالجة قصة واحدة تقريبًا باستخدام مصنّف نصوص. ويستهلك مصنّف الصور نحو 10 أرصدة لكل قصة."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -2112,6 +2188,16 @@ msgid ""
 msgstr ""
 "يرى جميع المستخدمين القصص المجمّعة في الخلاصات الشائعة. تتيح لك خدمة Premium Archive التحكم الكامل: خيارات "
 "التفعيل، وأنماط العرض، ووضع علامة «مقروء» تلقائيًا."
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
+msgstr[1] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
+msgstr[2] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
+msgstr[3] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
+msgstr[4] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
+msgstr[5] "كلها ضمن %(included)s المشمولة مع %(plan)s. لم تُحتسب أي رسوم حتى الآن."
 
 msgid "Allowed Domains"
 msgstr "النطاقات المسموح بها"
@@ -2569,6 +2655,10 @@ msgstr "بجوار القصة"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "تقارير عن جولات بالدراجات ورحلات طويلة المسافة"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "تُحتسب رسوم قدرها %(cents)s¢ لكل منها: %(cost)s."
+
 msgid "Bio"
 msgstr "نبذة"
 
@@ -2818,6 +2908,9 @@ msgstr "تغيير المجلدات"
 msgid "Change limit"
 msgstr "تغيير الحد"
 
+msgid "Change limit in Usage credits"
+msgstr "تغيير الحد من أرصدة الاستخدام"
+
 msgid "Change password"
 msgstr "تغيير كلمة المرور"
 
@@ -2832,9 +2925,6 @@ msgstr "تغيير بطاقتك الائتمانية"
 
 msgid "Change your profile above"
 msgstr "غيّر ملفك الشخصي أعلاه"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "تُحصّل الرسوم في نهاية الشهر عند بلوغها $1. وتُرحّل المبالغ الأقل إلى شهر لاحق."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "عُد لاحقًا للاطّلاع على المواقع الشائعة التي أضافها مستخدمو NewsBlur."
@@ -2954,8 +3044,8 @@ msgstr "يتطلب نطاق المصنّف %(tier_link)s"
 msgid "Classifier type"
 msgstr "نوع المصنّف"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "تتوقف المصنّفات مؤقتًا عند بلوغ حد الفوترة حسب الاستخدام. اترك الحقل فارغًا لعدم تعيين حد."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr "تتوقف المصنّفات وخلاصات X مؤقتًا عند بلوغ حد الفوترة حسب الاستخدام. اترك الحقل فارغًا لعدم تعيين حد."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic)، وGPT (OpenAI)، وGemini (Google)، وGrok (SpaceXSI). بدّل بينها في أي وقت."
@@ -3276,9 +3366,6 @@ msgstr "إبداعي"
 
 msgid "Credit"
 msgstr "رصيد"
-
-msgid "Credits"
-msgstr "الرصيد"
 
 msgid "Current plan"
 msgstr "الخطة الحالية"
@@ -4322,6 +4409,14 @@ msgstr "متابعة"
 msgid "Follow %(value_1)s"
 msgstr "متابعة %(value_1)s"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"تابع حسابات X ضمن أي خطة، وأبقِ المصنّفات باللغة الطبيعية تعمل بعد استنفاد أرصدة خطتك، مقابل %(cents)s¢ لكل"
+" رصيد."
+
 msgid "Follow along"
 msgstr "تابع"
 
@@ -4877,9 +4972,6 @@ msgstr "تم تخطي الأيقونة"
 msgid "Identify key people and relationships"
 msgstr "حدّد الأشخاص الرئيسيين والعلاقات بينهم"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "إذا بلغ المبلغ 10 دولارات خلال شهر، فسيتم تحصيله فورًا."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "إذا لم يُعثر على خلاصة RSS، يعرض NewsBlur إنشاء خلاصة ويب"
 
@@ -4904,6 +4996,9 @@ msgstr "مصنّف الصور"
 
 msgid "Image Preview"
 msgstr "معاينة الصورة"
+
+msgid "Image classifier"
+msgstr "مصنّف الصور"
 
 msgid "Image must be smaller than 5MB"
 msgstr "يجب أن يكون حجم الصورة أقل من 5 ميغابايت"
@@ -5258,6 +5353,9 @@ msgstr "يسار"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد."
+
+msgid "Less than 1"
+msgstr "أقل من 1"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "دع NewsBlur ينظّم مواقعك"
@@ -5697,6 +5795,9 @@ msgstr "المزيد"
 msgid "More Features"
 msgstr "المزيد من الميزات"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "أرصدة إضافية شهريًا للمصنّفات باللغة الطبيعية"
+
 msgid "More from Reddit"
 msgstr "المزيد من Reddit"
 
@@ -5842,25 +5943,37 @@ msgstr "طبيعي"
 msgid "Natural Language Classifier"
 msgstr "مصنّف اللغة الطبيعية"
 
+msgid "Natural language classifiers"
+msgstr "المصنّفات باللغة الطبيعية"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "تعمل المصنّفات اللغوية الطبيعية وخلاصات X على هذا الخادم دون رصيد."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "تستخدم المصنّفات باللغة الطبيعية وخلاصات X الأرصدة نفسها."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "تُحفَظ المصنّفات اللغوية الطبيعية، لكنها لا تعمل إلا على %(tier_link)s."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"يتم حفظ مصنّفات اللغة الطبيعية، لكنها لا تعمل إلا على Premium. تتضمن خطة Premium 100 رصيد شهريًا، وخطة "
-"Archive 10,000، وخطة Pro 100,000."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "تعمل مصنّفات اللغة الطبيعية دون استخدام أرصدة على هذا الخادم."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "تُحفظ المصنّفات باللغة الطبيعية، لكنها لا تعمل إلا مع اشتراك Premium."
 
 msgid "Natural language text and image classifier"
 msgstr "مصنّف النصوص باللغة الطبيعية والصور"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "مصنّفات النصوص والصور باللغة الطبيعية، مع 100 رصيد شهريًا"
+msgid "Natural language text and image classifiers"
+msgstr "مصنّفات النصوص والصور باللغة الطبيعية"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "مصنّفات النصوص والصور باللغة الطبيعية، مع %(count)s رصيد شهريًا"
+msgstr[1] "مصنّفات النصوص والصور باللغة الطبيعية، مع رصيد واحد (%(count)s) شهريًا"
+msgstr[2] "مصنّفات النصوص والصور باللغة الطبيعية، مع رصيدين (%(count)s) شهريًا"
+msgstr[3] "مصنّفات النصوص والصور باللغة الطبيعية، مع %(count)s أرصدة شهريًا"
+msgstr[4] "مصنّفات النصوص والصور باللغة الطبيعية، مع %(count)s رصيدًا شهريًا"
+msgstr[5] "مصنّفات النصوص والصور باللغة الطبيعية، مع %(count)s رصيد شهريًا"
 
 msgid "Nature"
 msgstr "الطبيعة"
@@ -6274,6 +6387,10 @@ msgid "None"
 msgstr "لا شيء"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "لا شيء متبقٍ حتى %(date)s"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "لا يحتوي أيّ من مجلداتك الآن على أكثر من %(size)s."
@@ -6572,6 +6689,9 @@ msgstr "فتح الكل"
 msgid "Open Site"
 msgstr "فتح الموقع"
 
+msgid "Open Usage credits"
+msgstr "فتح أرصدة الاستخدام"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "افتح عنوان أي مجلد لقراءة جميع خلاصاته دفعة واحدة. «كل قصص المواقع» هو مجرى كل الأخبار."
 
@@ -6727,15 +6847,9 @@ msgstr "جارٍ التحليل..."
 msgid "Part of a story URL"
 msgstr "جزء من رابط القصة"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "بعد استنفاد رصيدك، تواصل المصنّفات العمل بتكلفة 1¢ لكل 1,000 رصيد."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr ""
-"بعد استهلاك أرصدة خطتك، تتوقف المصنّفات حتى اليوم الأول. تتيح فوترة الاستخدام استمرارها مقابل 1¢ لكل 1,000 "
-"رصيد."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "بعد نفاد أرصدة خطتك، تواصل المصنّفات العمل بتكلفة %(cents)s¢ لكل رصيد."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "الصق أي رابط، وسيُنشئ NewsBlur خلاصة من الصفحة حتى دون RSS."
@@ -6826,6 +6940,20 @@ msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, res
 msgstr ""
 "الخطة: %(tier)s. استخدمت %(used)s من أصل %(limit)s دقيقة من الصوت الجديد هذا الأسبوع، ويُعاد التعيين "
 "%(resets)s."
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "الخطة: %(used)s من %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
+msgstr[1] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
+msgstr[2] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
+msgstr[3] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
+msgstr[4] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
+msgstr[5] "الخطة: استُهلكت كل الأرصدة المتضمنة (%(included)s)"
 
 msgid "Platform"
 msgstr "المنصة"
@@ -6967,8 +7095,9 @@ msgstr "تفاصيل Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "خطوط Premium تتطلب %(link_start)sحساب Premium%(link_end)s"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "تتضمن خطة Premium 100 رصيد شهريًا، وخطة Archive 10,000، وخطة Pro 100,000."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "يتضمن Premium %(premium)s رصيدًا شهريًا، وPremium Archive %(archive)s، وPremium Pro %(pro)s."
 
 msgid "Premium renewal"
 msgstr "تجديد اشتراك Premium"
@@ -7153,6 +7282,9 @@ msgstr "تم تجاوز الحصة"
 
 msgid "Quote"
 msgstr "اقتباس"
+
+msgid "Quoted post"
+msgstr "منشور مقتبس"
 
 msgid "RSS Feed"
 msgstr "خلاصة RSS"
@@ -7702,8 +7834,8 @@ msgid "Saved!"
 msgstr "تم الحفظ!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "تم الحفظ. تتوقف المصنّفات عند %(limit)s رصيد شهريًا."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "تم الحفظ. تتوقف المصنّفات وخلاصات X مؤقتًا عند %(limit)s شهريًا."
 
 msgid "Saved. No monthly limit."
 msgstr "تم الحفظ. لا يوجد حد شهري."
@@ -9011,6 +9143,9 @@ msgstr "تعبير نمطي للنص"
 msgid "Text View"
 msgstr "عرض النص"
 
+msgid "Text classifier"
+msgstr "مصنّف النصوص"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "تتطلب مصنّفات النص %(tier_link)s"
@@ -9337,16 +9472,6 @@ msgstr "يطابق هذا العنوان بالكامل، ولن يطابق سو
 
 msgid "This month"
 msgstr "هذا الشهر"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "تم استخدام أرصدة هذا الشهر البالغة %(count)s"
-msgstr[1] "تم استخدام رصيد هذا الشهر البالغ %(count)s"
-msgstr[2] "تم استخدام رصيدي هذا الشهر البالغين %(count)s"
-msgstr[3] "تم استخدام %(count)s أرصدة هذا الشهر"
-msgstr[4] "تم استخدام %(count)s رصيدًا هذا الشهر"
-msgstr[5] "تم استخدام %(count)s رصيد هذا الشهر"
 
 msgid "This proposal can't be changed right now."
 msgstr "لا يمكن تغيير هذا المقترح الآن."
@@ -9694,11 +9819,18 @@ msgstr[5] "يرجى تفعيل %(count)s موقع"
 msgid "Turn on usage billing"
 msgstr "تفعيل الفوترة حسب الاستخدام"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "فعّل الفوترة حسب الاستخدام من الحساب > رصيد الاستخدام لمتابعة حسابات X."
+
 msgid "Turning any page into a feed"
 msgstr "تحويل أي صفحة إلى خلاصة"
 
 msgid "Turning off..."
 msgstr "جارٍ الإيقاف..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "يؤدي إيقاف هذا الخيار إلى إيقاف تحديث خلاصات X مؤقتًا وتحصيل أي رصيد غير مفوتر يبلغ %(minimum)s على الأقل."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -10037,26 +10169,33 @@ msgid "Usage billing charges"
 msgstr "رسوم الفوترة حسب الاستخدام"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "الفوترة حسب الاستخدام مفعّلة. تُفوتر الأرصدة بسعر %(cents)s¢ لكل رصيد."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
 msgstr[0] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
 msgstr[1] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
 msgstr[2] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
 msgstr[3] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
 msgstr[4] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
 msgstr[5] ""
-"الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %(count)s لديك 1¢ لكل 1,000 رصيد، وقد بلغت "
-"التكلفة حتى الآن هذا الشهر %(cost)s."
+"الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %(included)s المشمولة في خطتك بسعر %(cents)s¢ لكل "
+"رصيد."
+
+msgid "Usage credits"
+msgstr "أرصدة الاستخدام"
 
 #, python-format
 msgid "Use %(language)s"
@@ -10250,6 +10389,9 @@ msgstr "ما الذي تفعله خيارات «أعجبني» و«لا يعجب
 msgid "What are the main arguments?"
 msgstr "ما الحجج الرئيسية؟"
 
+msgid "What credits cost"
+msgstr "تكلفة الأرصدة"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "ما الذي %(like)s وما الذي %(dislike)s في هذا الموقع؟"
@@ -10367,6 +10509,33 @@ msgstr "يعمل مع الملفات الشخصية على الشبكات الا
 
 msgid "Writing style"
 msgstr "أسلوب الكتابة"
+
+msgid "X feeds"
+msgstr "خلاصات X"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"تتطلب خلاصات X تفعيل فوترة الاستخدام في أي خطة. التحقق من حساب لا يحتوي على جديد مجاني، ولا تُحتسب الردود "
+"وإعادات النشر."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"تستخدم خلاصات X أرصدة الاستخدام: %(post)s¢ لكل منشور، و%(media)s¢ مع الصور أو الفيديو، و%(quoted)s¢ إضافية "
+"للمنشور المقتبس. عمليات التحقق التي لا تعثر على جديد مجانية."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "تعمل خلاصات X مع أي خطة، بما فيها الخطة المجانية، عند تفعيل الفوترة حسب الاستخدام."
+
+msgid "X post"
+msgstr "منشور X"
+
+msgid "X post with photos or video"
+msgstr "منشور على X يتضمن صورًا أو فيديو"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "تحدّد أنماط XPath كتل القصص والعناوين والروابط والصور."
@@ -10599,8 +10768,14 @@ msgstr "يجب تسجيل الدخول للرد على تعليق."
 msgid "You need to be logged in to share a story."
 msgstr "يجب تسجيل الدخول لمشاركة قصة."
 
-msgid "You only pay for credits past your plan's."
-msgstr "لن تدفع إلا مقابل الأرصدة التي تتجاوز ما تتضمنه باقتك."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "لا تدفع إلا مقابل الأرصدة التي تتجاوز ما يتضمنه اشتراكك."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "بلغت حدك الشهري البالغ %(limit)s. أُوقفت المصنّفات باللغة الطبيعية وخلاصات X مؤقتًا حتى %(date)s."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -10704,16 +10879,6 @@ msgstr "بلغت الحد اليومي للمقترحات."
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "بلغت الحد الأقصى وهو %(value_1)s موقعًا. اكتم بعض المواقع أو رقِّ حسابك لإضافة المزيد."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-msgstr[1] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-msgstr[2] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-msgstr[3] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-msgstr[4] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-msgstr[5] "استخدمت %(used)s من أصل %(included)s رصيدك هذا الشهر."
-
 msgid "You:"
 msgstr "أنت:"
 
@@ -10754,6 +10919,14 @@ msgstr "تطبيقاتك متوقفة مؤقتًا حتى يصبح لديك اش
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "ستظل قصصك المؤرشفة متاحة، لكن القصص الجديدة تخضع لسياسة الاحتفاظ المعتادة."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"تُحصّل قيمة بطاقتك عند بلوغ الإجمالي %(immediate)s، أو في نهاية شهر يصل إجماليه إلى %(minimum)s. وتبقى "
+"المبالغ الأقل معلّقة."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -10814,10 +10987,6 @@ msgstr "اسمك"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "تم إيقاف مصنّفات اللغة الطبيعية مؤقتًا حتى %(date)s."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "بلغت مصنّفات اللغة الطبيعية حدك الشهري البالغ %(limit)s، وأُوقفت مؤقتًا حتى %(date)s."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "لا تتسع باقتك لمزيد من المواقع، لذا لن تُضاف هذه المواقع."
 
@@ -10830,6 +10999,9 @@ msgstr[2] "تتسع باقتك لإضافة موقعين (%(count)s)."
 msgstr[3] "تتسع باقتك لإضافة %(count)s مواقع."
 msgstr[4] "تتسع باقتك لإضافة %(count)s موقعًا."
 msgstr[5] "تتسع باقتك لإضافة %(count)s موقع."
+
+msgid "Your plan's credits are used first."
+msgstr "تُستخدم أرصدة خطتك أولًا."
 
 msgid "Your premium account is paid until:"
 msgstr "حساب Premium الخاص بك مدفوع حتى:"
@@ -11002,6 +11174,9 @@ msgstr "الآن"
 
 msgid "labor unions"
 msgstr "النقابات العمالية"
+
+msgid "less than 1"
+msgstr "أقل من 1"
 
 msgid "like"
 msgstr "يعجبك"

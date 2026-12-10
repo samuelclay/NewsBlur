@@ -4,6 +4,8 @@
 " via %@" = " melalui %@";
 "\"%1$@\" in %2$@" = "\"%1$@\" di %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ kredit (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ kredit (%2$@) / 30 hari";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ menyukai komentar %2$@ di %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ menyukai komentar Anda di %2$@.";
 "%1$@ feed, %2$@" = "Feed %1$@, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "%@ perubahan tidak dapat dilakukan.";
 "%@ comments" = "%@ komentar";
 "%@ could not be added." = "%@ feed tidak dapat ditambahkan.";
+"%@ credits" = "%@ kredit";
+"%@ credits used" = "%@ kredit digunakan";
 "%@ days" = "%@ hari";
 "%@ dead sites are muted" = "%@ situs tidak aktif dibisukan";
 "%@ dead sites muted" = "%@ situs tidak aktif dibisukan";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "Sisa %@ dalam pratinjau ini";
 "%@ left this month" = "%@ tersisa bulan ini";
 "%@ left this week" = "Sisa %@ minggu ini";
+"%@ lookups" = "%@ pencarian";
 "%@ match" = "%@ kecocokan";
 "%@ more" = "tambahan %@";
 "%@ new stories" = "%@ artikel baru";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ atau cari";
 "%@ other sites here are not part of any change." = "%@ situs lain di sini tidak termasuk dalam perubahan apa pun.";
 "%@ per folder" = "%@ per folder";
+"%@ posts" = "%@ postingan";
 "%@ public comments" = "%@ komentar publik";
 "%@ searches" = "%@ penelusuran";
 "%@ set to add" = "%@ ditetapkan untuk ditambahkan";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ %@ situs lainnya";
 "+%@" = "+%@";
 "..." = "...";
+"0 credits ($0.00)" = "0 kredit ($0.00)";
 "1 Widget Site" = "1 Situs Widget";
 "1 hour" = "1 jam";
+"1,000 credits = $0.01" = "1.000 kredit = $0,01";
 "1,000 stories" = "1.000 artikel";
 "10 hours" = "10 jam";
 "10 stories" = "10 artikel";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60/bulan";
 "< 90/month" = "< 90/bulan";
 "A clearer, closer sound" = "Suara yang lebih jernih dan dekat";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "Satu kredit kira-kira cukup untuk memproses satu artikel dengan pengklasifikasi teks. Pengklasifikasi gambar menggunakan sekitar 10 kredit per artikel.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Beberapa";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Folder yang diperlukan telah diganti namanya, dipindahkan, atau dihapus setelah usulan dibuat.";
 "A later reorganization was applied, so this one can no longer be undone." = "Pengaturan ulang yang lebih baru telah diterapkan, jadi pengaturan ini tidak dapat dibatalkan lagi.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Pilih nama pengguna";
 "Choosing folder icons" = "Memilih ikon folder";
 "Choosing sites for each folder" = "Memilih situs untuk setiap folder";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Pengklasifikasi dijeda saat tagihan penggunaan mencapai batas ini. Kosongkan jika tidak ada batas.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Pengklasifikasi dan feed X dijeda saat penagihan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas.";
 "Clear" = "Hapus";
 "Clear %@" = "Hapus %@";
 "Clear filters" = "Hapus filter";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "Buat akun baru saja";
 "Create account" = "Buat akun";
 "Create an account" = "Buat akun";
+"Credit rate" = "Tarif kredit";
 "Credits" = "Kredit";
-"Credits reset on the 1st of each month and don't carry over." = "Kredit direset setiap tanggal 1 dan tidak dibawa ke bulan berikutnya.";
 "Current plan" = "Paket saat ini";
 "Custom" = "Kustom";
 "Custom Domain" = "Domain Khusus";
@@ -464,6 +471,7 @@
 "Editorial" = "Editorial";
 "Email" = "Email";
 "Ember Orange" = "Oranye Bara";
+"Empty X check" = "Pemeriksaan X kosong";
 "Enabled" = "Diaktifkan";
 "Engineers writing about how large systems fail" = "Insinyur menulis tentang penyebab kegagalan sistem berskala besar";
 "Enter URL phrase..." = "Masukkan frasa URL...";
@@ -551,6 +559,7 @@
 "Follow %@" = "Ikuti %@";
 "Follow User" = "Ikuti Pengguna";
 "Follow along" = "Ikuti";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Ikuti akun X tanpa batas di paket apa pun dan terus jalankan pengklasifikasi bahasa alami setelah kredit paket Anda habis dengan biaya 1¢ per 1.000.";
 "Follow up to 1,024 sites" = "Ikuti hingga 1.024 situs";
 "Follow up to 10,000 sites" = "Ikuti hingga 10.000 situs";
 "Follow up to 4,096 sites" = "Ikuti hingga 4.096 situs";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Sembunyikan bilah alat saat membaca";
 "Hides the music settings" = "Menyembunyikan pengaturan musik";
 "Highlight the paragraph being read" = "Sorot paragraf yang sedang dibacakan";
-"How credits work" = "Cara kerja kredit";
 "How much emotion" = "Seberapa banyak emosi";
 "How much to change" = "Seberapa banyak yang ingin diubah";
 "Icon skipped" = "Ikon dilewati";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Pengklasifikasi Gambar";
 "Image Preview" = "Pratinjau gambar";
 "Image actions" = "Tindakan gambar";
+"Image classifier" = "Pengklasifikasi gambar";
 "Images" = "Gambar";
 "Images from %@ days ago" = "Gambar dari %@ hari yang lalu";
 "Images from %@ hours ago" = "Gambar dari %@ jam yang lalu";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Beri nama folder Anda untuk melanjutkan";
 "Natural" = "Alami";
 "Natural [listen delivery]" = "Alami";
+"Natural language classifiers" = "Pengklasifikasi bahasa alami";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan di Premium. Premium mencakup 100 kredit per bulan, Archive 10.000, dan Pro 100.000.";
 "Natural language text and image classifier" = "Pengklasifikasi teks dan gambar bahasa alami";
 "Natural language text and image classifiers, with 100 credits a month" = "Pengklasifikasi teks bahasa alami dan gambar, dengan 100 kredit per bulan";
@@ -1400,6 +1410,7 @@
 "Text" = "Teks";
 "Text Size" = "Ukuran teks";
 "Text View" = "Tampilan teks";
+"Text classifier" = "Pengklasifikasi teks";
 "Text from %@ days ago" = "Teks dari %@ hari yang lalu";
 "Text from %@ hours ago" = "Teks dari %@ jam yang lalu";
 "Text from last hour" = "Teks dari satu jam terakhir";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Penagihan berdasarkan penggunaan";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Penagihan berdasarkan penggunaan aktif. Biaya kredit adalah 1¢ per 1.000: %@ sejauh ini bulan ini.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi %2$@ Anda dikenai biaya 1¢ per 1.000: sejauh ini %3$@ bulan ini.";
+"Usage credits" = "Kredit penggunaan";
 "Usage invoices" = "Faktur penggunaan";
 "Use %@" = "Gunakan %@";
 "Use a custom server" = "Gunakan server khusus";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Mingguan";
 "Weeknight vegetarian recipes with step-by-step photos" = "Resep vegetarian untuk makan malam hari kerja dengan foto langkah demi langkah";
 "Welcome back" = "Selamat datang kembali";
+"What credits cost" = "Biaya kredit";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Apa yang Anda 👍 %1$@ dan 👎 %2$@ tentang situs ini?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Apa yang Anda 👍 %1$@ dan 👎 %2$@ dari artikel ini?";
 "When opening a site" = "Saat membuka situs";
@@ -1616,6 +1629,10 @@
 "Working…" = "Memproses…";
 "Works on any website" = "Berfungsi di situs web apa pun";
 "Writing style" = "Gaya penulisan";
+"X feeds" = "Feed X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Feed X memerlukan penagihan berdasarkan pemakaian di semua paket, tidak memiliki batas jumlah feed per akun, dan secara default tidak menyertakan balasan maupun retweet. Kredit paket diatur ulang setiap tanggal 1 dan digunakan terlebih dahulu.";
+"X post read" = "X postingan telah dibaca";
+"X profile lookup" = "Pencarian profil X";
 "You" = "Anda";
 "You already follow this site." = "Anda sudah mengikuti situs ini.";
 "You are subscribed to %@ sites" = "Anda berlangganan %@ situs";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "Anda telah membuat %@ revisi dalam sehari terakhir.";
 "You've reached today's limit on proposals." = "Anda telah mencapai batas usulan hari ini.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Akun NewsBlur Anda telah dihapus. Hapus NewsBlur dari Masuk dengan Apple di pengaturan Akun Apple Anda untuk menyelesaikan pemutusan koneksi.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Feed X Anda berhenti diperbarui dan pengklasifikasi bahasa alami dijeda setelah kredit bulan ini habis. Kredit yang telah melebihi jatah paket Anda akan langsung ditagihkan jika jumlahnya mencapai setidaknya %@.";
 "Your choice" = "Pilihan Anda";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Suara yang Anda pilih sedang tidak tersedia, jadi %@ sedang membacakan artikel ini.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Folder Anda saat ini disimpan terlebih dahulu, sehingga perubahan ini dapat dibatalkan selama %@ hari.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Pilihan terakhir Anda tidak dapat disimpan, jadi yang ditampilkan adalah pilihan yang tersimpan. Silakan coba lagi.";
 "Your locked folders couldn't be saved. Please try again." = "Folder terkunci Anda tidak dapat disimpan. Silakan coba lagi.";
 "Your natural language classifiers are paused until %@." = "Pengklasifikasi bahasa alami Anda dijeda hingga %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Pengklasifikasi bahasa alami Anda dijeda setelah kredit bulan ini digunakan. Kredit yang telah melampaui batas paket Anda akan ditagihkan sekarang jika jumlahnya setidaknya %@.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Pengklasifikasi bahasa alami Anda mencapai batas bulanan %1$@ dan dijeda hingga %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "Paket Anda tidak dapat menampung situs tambahan, jadi situs-situs ini tidak akan ditambahkan.";
 "Your plan has room for %@ more sites." = "Paket Anda masih dapat menampung %@ situs lagi.";
 "Your premium archive extra subscription includes everything above" = "Langganan Premium Archive Extra Anda mencakup semua yang disebutkan di atas";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Langganan Premium Pro Anda aktif";
 "Your premium subscription is active" = "Langganan premium Anda aktif";
 "Your reading list" = "Daftar bacaan Anda";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Kartu tersimpan Anda ditagih pada awal bulan setelah jumlahnya mencapai %1$@, atau langsung saat mencapai %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "Kartu tersimpan Anda langsung ditagih sebesar %1$@ untuk pertama kali, %2$@ setelahnya, atau pada awal bulan jika jumlahnya mencapai %3$@.";
 "Your searches" = "Pencarian Anda";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Kredit pemakaian Anda telah mencapai batas bulanan %1$@. Pengklasifikasi bahasa alami dan feed X dijeda hingga %2$@.";
 "You’re all set up." = "Penyiapan selesai.";
 "a folder" = "sebuah folder";
 "a site you no longer follow" = "situs yang tidak lagi Anda ikuti";
@@ -1690,6 +1707,8 @@
 "rejected" = "ditolak";
 "to decide" = "untuk diputuskan";
 "your account" = "akun Anda";
+"~1.4 credits / story" = "~1,4 kredit / artikel";
+"~10 credits / story" = "~10 kredit / artikel";
 "“%1$@” becomes “%2$@”" = "“%1$@” menjadi “%2$@”";
 "‹ Feeds" = "‹ Feed";
 "−%@" = "−%@";

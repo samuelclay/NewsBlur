@@ -4,6 +4,8 @@
 " via %@" = " через %@";
 "\"%1$@\" in %2$@" = "«%1$@» в %2$@";
 "%1$@ (%2$@)" = "%1$@ (%2$@)";
+"%1$@ credits (%2$@)" = "%1$@ кредитов (%2$@)";
+"%1$@ credits (%2$@) / 30 days" = "%1$@ кредитов (%2$@) / 30 дней";
 "%1$@ favorited %2$@'s comment on %3$@:\n \n%4$@" = "%1$@ добавляет в избранное комментарий пользователя %2$@ к %3$@:\n \n%4$@";
 "%1$@ favorited your comments on %2$@." = "%1$@ добавляет в избранное ваши комментарии к %2$@.";
 "%1$@ feed, %2$@" = "Лента %1$@, %2$@";
@@ -35,6 +37,8 @@
 "%@ changes couldn't be made." = "Не удалось внести изменения: %@.";
 "%@ comments" = "%@ комментариев";
 "%@ could not be added." = "Не удалось добавить лент: %@.";
+"%@ credits" = "%@ кредитов";
+"%@ credits used" = "Использовано %@ кредитов";
 "%@ days" = "%@ дней";
 "%@ dead sites are muted" = "Отключено неактивных сайтов: %@";
 "%@ dead sites muted" = "%@ неработающих сайтов отключено";
@@ -64,6 +68,7 @@
 "%@ left in this preview" = "В этой демоверсии осталось %@";
 "%@ left this month" = "Осталось на этот месяц: %@";
 "%@ left this week" = "На этой неделе осталось %@";
+"%@ lookups" = "%@ запросов";
 "%@ match" = "совпадение %@";
 "%@ more" = "Ещё %@";
 "%@ new stories" = "%@ новых статей";
@@ -71,6 +76,7 @@
 "%@ or search" = "%@ или поиск";
 "%@ other sites here are not part of any change." = "Ещё %@ сайта здесь не затрагиваются изменениями.";
 "%@ per folder" = "%@ на папку";
+"%@ posts" = "%@ публикаций";
 "%@ public comments" = "%@ публичных комментариев";
 "%@ searches" = "%@ поисковых запросов";
 "%@ set to add" = "%@ наборов для добавления";
@@ -114,8 +120,10 @@
 "+ %@ more sites" = "+ ещё %@ сайтов";
 "+%@" = "+%@";
 "..." = "…";
+"0 credits ($0.00)" = "0 кредитов ($0.00)";
 "1 Widget Site" = "1 сайт виджета";
 "1 hour" = "1 час";
+"1,000 credits = $0.01" = "1 000 кредитов = $0.01";
 "1,000 stories" = "1 000 статей";
 "10 hours" = "10 часов";
 "10 stories" = "10 статей";
@@ -140,7 +148,6 @@
 "< 60/month" = "< 60 в месяц";
 "< 90/month" = "< 90 в месяц";
 "A clearer, closer sound" = "Более чистый и близкий звук";
-"A credit is about one story through a text classifier. An image classifier uses about 10 credits a story." = "Одного кредита хватает примерно на обработку одной статьи текстовым классификатором. Обработка статьи классификатором изображений стоит около 10 кредитов.";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Немного";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "После создания предложения нужная папка была переименована, перемещена или удалена.";
 "A later reorganization was applied, so this one can no longer be undone." = "Применена более поздняя реорганизация, поэтому отменить эту уже нельзя.";
@@ -326,7 +333,7 @@
 "Choose your username" = "Выберите имя пользователя";
 "Choosing folder icons" = "Выбор значков папок";
 "Choosing sites for each folder" = "Выбор сайтов для каждой папки";
-"Classifiers pause when usage billing reaches it. Leave empty for no limit." = "Классификаторы приостанавливаются, когда расходы на использование достигают этого лимита. Оставьте поле пустым, чтобы не устанавливать лимит.";
+"Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Классификаторы и ленты X приостанавливаются при достижении лимита оплаты по факту использования. Оставьте поле пустым, чтобы не устанавливать лимит.";
 "Clear" = "Очистить";
 "Clear %@" = "Очистить %@";
 "Clear filters" = "Очистить фильтры";
@@ -381,8 +388,8 @@
 "Create a new account instead" = "Вместо этого создать новый аккаунт";
 "Create account" = "Создать аккаунт";
 "Create an account" = "Создать аккаунт";
+"Credit rate" = "Стоимость кредита";
 "Credits" = "Кредиты";
-"Credits reset on the 1st of each month and don't carry over." = "Кредиты обновляются 1-го числа каждого месяца и не переносятся на следующий месяц.";
 "Current plan" = "Текущий план";
 "Custom" = "Настраиваемый";
 "Custom Domain" = "Собственный домен";
@@ -464,6 +471,7 @@
 "Editorial" = "Редакционный";
 "Email" = "Электронная почта";
 "Ember Orange" = "Огненно-оранжевый";
+"Empty X check" = "Проверка X без содержимого";
 "Enabled" = "Включено";
 "Engineers writing about how large systems fail" = "Инженеры пишут о том, как выходят из строя крупные системы";
 "Enter URL phrase..." = "Введите часть URL…";
@@ -551,6 +559,7 @@
 "Follow %@" = "Подписаться на %@";
 "Follow User" = "Подписаться на пользователя";
 "Follow along" = "Следить за текстом";
+"Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan's credits at 1¢ per 1,000." = "Подписывайтесь на неограниченное количество аккаунтов X на любом тарифе и продолжайте использовать классификаторы естественного языка после исчерпания кредитов тарифа — 1¢ за 1 000.";
 "Follow up to 1,024 sites" = "Следите за обновлениями до 1 024 сайтов";
 "Follow up to 10,000 sites" = "Следите за обновлениями до 10 000 сайтов";
 "Follow up to 4,096 sites" = "Следите за обновлениями до 4 096 сайтов";
@@ -612,7 +621,6 @@
 "Hide toolbars when reading" = "Скрывать панели инструментов при чтении";
 "Hides the music settings" = "Скрывает настройки музыки";
 "Highlight the paragraph being read" = "Подсвечивать читаемый абзац";
-"How credits work" = "Как работают кредиты";
 "How much emotion" = "Насколько эмоционально";
 "How much to change" = "Масштаб изменений";
 "Icon skipped" = "Значок пропущен";
@@ -622,6 +630,7 @@
 "Image Classifier" = "Классификатор изображений";
 "Image Preview" = "Предпросмотр изображения";
 "Image actions" = "Действия с изображениями";
+"Image classifier" = "Классификатор изображений";
 "Images" = "Изображения";
 "Images from %@ days ago" = "Изображения за %@ дней назад";
 "Images from %@ hours ago" = "Изображения за %@ ч. назад";
@@ -856,6 +865,7 @@
 "Name your folder to continue" = "Назовите папку, чтобы продолжить";
 "Natural" = "Естественный";
 "Natural [listen delivery]" = "Естественный";
+"Natural language classifiers" = "Классификаторы естественного языка";
 "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Классификаторы текста на естественном языке сохраняются, но работают только с Premium. Premium включает 100 кредитов в месяц, Archive — 10 000, а Pro — 100 000.";
 "Natural language text and image classifier" = "Классификатор текста и изображений на естественном языке";
 "Natural language text and image classifiers, with 100 credits a month" = "Классификаторы текста на естественном языке и изображений, 100 кредитов в месяц";
@@ -1400,6 +1410,7 @@
 "Text" = "Текст";
 "Text Size" = "Размер текста";
 "Text View" = "Текстовый вид";
+"Text classifier" = "Текстовый классификатор";
 "Text from %@ days ago" = "Текст за %@ дней назад";
 "Text from %@ hours ago" = "Текст за %@ ч. назад";
 "Text from last hour" = "Текст за последний час";
@@ -1571,6 +1582,7 @@
 "Usage billing" = "Оплата за использование";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Оплата по использованию включена. Стоимость кредитов — 1¢ за 1 000: за этот месяц использовано %@.";
 "Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month." = "Оплата по факту использования включена. Кредиты сверх лимита вашего плана %2$@ стоят 1¢ за 1 000: за этот месяц использовано %3$@.";
+"Usage credits" = "Кредиты на использование";
 "Usage invoices" = "Счета за использование";
 "Use %@" = "Использовать язык: %@";
 "Use a custom server" = "Использовать пользовательский сервер";
@@ -1602,6 +1614,7 @@
 "Weekly" = "Еженедельно";
 "Weeknight vegetarian recipes with step-by-step photos" = "Вегетарианские рецепты с пошаговыми фотографиями для будних вечеров";
 "Welcome back" = "С возвращением";
+"What credits cost" = "Стоимость кредитов";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Что вам 👍 %1$@ и 👎 %2$@ на этом сайте?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Что вам 👍 %1$@ и 👎 %2$@ в этой статье?";
 "When opening a site" = "При открытии сайта";
@@ -1616,6 +1629,10 @@
 "Working…" = "Выполняется…";
 "Works on any website" = "Работает на любом сайте";
 "Writing style" = "Стиль письма";
+"X feeds" = "Ленты X";
+"X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first." = "Для лент X на любом тарифе требуется оплата по факту использования; ограничений на количество лент для аккаунта нет. Ответы и ретвиты по умолчанию исключены. Кредиты тарифа обновляются 1-го числа и расходуются в первую очередь.";
+"X post read" = "Прочтение публикации X";
+"X profile lookup" = "Обращение к профилю в X";
 "You" = "Вы";
 "You already follow this site." = "Вы уже подписаны на этот сайт.";
 "You are subscribed to %@ sites" = "Вы подписаны на %@ сайтов";
@@ -1644,6 +1661,7 @@
 "You've made %@ revisions in the last day." = "За последние сутки вы внесли %@ изменений.";
 "You've reached today's limit on proposals." = "Вы достигли дневного лимита предложений.";
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Ваш аккаунт NewsBlur удалён. Удалите NewsBlur из раздела «Вход с Apple» в настройках Аккаунта Apple, чтобы завершить отключение.";
+"Your X feeds stop updating and natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Ленты X перестанут обновляться, а классификаторы естественного языка приостановятся, когда кредиты за этот месяц будут исчерпаны. За кредиты сверх включённых в ваш план будет списана плата, если сумма достигнет хотя бы %@.";
 "Your choice" = "Ваш выбор";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Выбранный вами голос сейчас недоступен, поэтому эту статью читает %@.";
 "Your current folders are saved first, so this can be undone for %@ days." = "Сначала сохраняются текущие папки, поэтому это можно отменить в течение %@ дней.";
@@ -1655,8 +1673,6 @@
 "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again." = "Не удалось сохранить ваш последний выбор, поэтому здесь показаны сохранённые варианты. Попробуйте ещё раз.";
 "Your locked folders couldn't be saved. Please try again." = "Не удалось сохранить заблокированные папки. Попробуйте ещё раз.";
 "Your natural language classifiers are paused until %@." = "Классификаторы текста на естественном языке приостановлены до %@.";
-"Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@." = "Классификаторы естественного языка приостанавливаются, когда заканчиваются кредиты на этот месяц. Кредиты сверх лимита вашего плана оплачиваются сразу, если их сумма достигнет %@.";
-"Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@." = "Вы достигли месячного лимита %1$@ для классификаторов текста на естественном языке. Они приостановлены до %2$@.";
 "Your plan has no room for more sites, so these won't be added." = "В вашем плане нет места для дополнительных сайтов, поэтому эти сайты не будут добавлены.";
 "Your plan has room for %@ more sites." = "В вашем плане можно добавить ещё сайтов: %@.";
 "Your premium archive extra subscription includes everything above" = "Ваша подписка Premium Archive Extra включает всё перечисленное выше";
@@ -1667,8 +1683,9 @@
 "Your premium pro subscription is active" = "Ваша подписка Premium Pro активна";
 "Your premium subscription is active" = "Ваша премиум-подписка активна";
 "Your reading list" = "Ваш список для чтения";
-"Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "С вашей сохранённой карты спишут средства в начале месяца, если сумма составит не менее %1$@, или сразу при достижении %2$@.";
+"Your saved card is charged right away at %1$@ the first time, %2$@ after that, or at the start of the month once it's at least %3$@." = "Сохранённая карта будет списана сразу при достижении %1$@ в первый раз, %2$@ — в дальнейшем или в начале месяца, когда сумма достигнет %3$@.";
 "Your searches" = "Ваши поисковые запросы";
+"Your usage credits reached your %1$@ monthly limit. Natural language classifiers and X feeds are paused until %2$@." = "Вы достигли месячного лимита в %1$@ кредитов. Классификаторы естественного языка и ленты X приостановлены до %2$@.";
 "You’re all set up." = "Всё готово.";
 "a folder" = "папка";
 "a site you no longer follow" = "сайт, на который вы больше не подписаны";
@@ -1690,6 +1707,8 @@
 "rejected" = "отклонено";
 "to decide" = "решить позже";
 "your account" = "ваш аккаунт";
+"~1.4 credits / story" = "≈1,4 кредита за статью";
+"~10 credits / story" = "~10 кредитов / статья";
 "“%1$@” becomes “%2$@”" = "«%1$@» становится «%2$@»";
 "‹ Feeds" = "‹ Ленты";
 "−%@" = "−%@";
