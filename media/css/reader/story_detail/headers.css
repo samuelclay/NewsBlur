@@ -66,6 +66,25 @@ body .NB-feed-story :is(.NB-feed-story-preface,
     max-width: 700px;
 }
 
+/* headers.css: header.css scales .NB-feed-story-date-line with zoom, which also scales
+ * reader.css's max-width: 700px in Center and Right positions; divide 700px by the zoom factor
+ * so the byline stays 700px visually and flush with the headline. */
+:is(.NB-pref-story-position-center, .NB-pref-story-position-right):where(.NB-sd-msize-xs) .NB-feed-story .NB-feed-story-header .NB-feed-story-date-line {
+    max-width: calc(700px / 0.82);
+}
+
+:is(.NB-pref-story-position-center, .NB-pref-story-position-right):where(.NB-sd-msize-s) .NB-feed-story .NB-feed-story-header .NB-feed-story-date-line {
+    max-width: calc(700px / 0.91);
+}
+
+:is(.NB-pref-story-position-center, .NB-pref-story-position-right):where(.NB-sd-msize-l) .NB-feed-story .NB-feed-story-header .NB-feed-story-date-line {
+    max-width: calc(700px / 1.1);
+}
+
+:is(.NB-pref-story-position-center, .NB-pref-story-position-right):where(.NB-sd-msize-xl) .NB-feed-story .NB-feed-story-header .NB-feed-story-date-line {
+    max-width: calc(700px / 1.22);
+}
+
 body .NB-feed-story {
     & .NB-feed-story-site {
         align-items: center;
@@ -902,6 +921,13 @@ body.NB-sd-header-byline .NB-feed-story {
         margin-top: 18px;
     }
 
+    /* headers.css: .NB-feed-story-title-container is a flex item in Byline, so a.NB-feed-story-title's
+     * margin-top: 8px from reader.css would stay inside the container and push the headline below
+     * the unread/focus dot. */
+    & a.NB-feed-story-title {
+        margin-top: 0;
+    }
+
     & .NB-feed-story-date-line {
         order: -1;
         display: grid;
@@ -969,21 +995,54 @@ body.NB-sd-header-byline .NB-feed-story {
 /* ---- Dateline: the day as a small calendar leaf beside the title. ---- */
 
 body.NB-sd-header-dateline .NB-feed-story {
+    /* headers.css: keep the full-width horizontal chrome (28px start = 3px selected bar + 25px
+     * padding, 236px sideoptions gutter) on .NB-feed-story-header so .NB-feed-story-header-info
+     * aligns as one unit matching .NB-story-content-positioning-wrapper across every Story position. */
+    & .NB-feed-story-header {
+        padding: 0 236px 0 25px;
+        border-left: 3px solid transparent;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    &.NB-selected .NB-feed-story-header {
+        border-left-color: #EBAA74;
+    }
+
     & .NB-feed-story-header-info {
         display: grid;
         grid-template-columns: 58px minmax(0, 1fr);
-        column-gap: 26px;
-        border-bottom: 1px solid var(--sd-rule);
+        grid-template-rows: auto auto 1fr;
+        column-gap: 28px;
+        max-width: 700px;
+        margin: 0;
+        padding: 22px 0 20px !important;
+        border: none;
+        overflow: visible;
     }
 
     & .NB-feed-story-header-info > * {
         grid-column: 2;
     }
 
+    & .NB-feed-story-header .NB-feed-story-preface,
+    & .NB-feed-story-header .NB-feed-story-title-container,
+    & .NB-feed-story-header .NB-feed-story-date-line,
+    & .NB-feed-story-header .NB-feed-story-starred-date {
+        max-width: none;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    /* headers.css: .NB-feed-story-title-container is a grid item in Dateline, so zero
+     * a.NB-feed-story-title's margin-top to keep the unread/focus dot centered on line 1. */
+    & a.NB-feed-story-title {
+        margin-top: 0;
+    }
+
     & .NB-feed-story-preface {
         grid-column: 1;
         grid-row: 1 / span 3;
-        max-width: none;
+        align-self: start;
         margin: 0;
     }
 
@@ -1030,8 +1089,27 @@ body.NB-sd-header-dateline .NB-feed-story {
     }
 
     & .NB-feed-story-date-line {
+        justify-content: flex-start;
         margin-top: 9px !important;
     }
+}
+
+body.NB-sd-header-dateline.NB-narrow-content .NB-feed-story .NB-feed-story-header,
+body.NB-sd-header-dateline .NB-narrow-content .NB-feed-story .NB-feed-story-header {
+    padding-right: 28px;
+}
+
+body.NB-sd-header-dateline.NB-pref-story-position-center .NB-feed-story .NB-feed-story-header-info {
+    margin: 0 auto;
+}
+
+body.NB-sd-header-dateline.NB-pref-story-position-right .NB-feed-story .NB-feed-story-header-info {
+    margin: 0 0 0 auto;
+}
+
+body.NB-sd-header-dateline.NB-pref-story-position-stretch .NB-feed-story .NB-feed-story-header-info {
+    max-width: none;
+    margin: 0;
 }
 
 /* ---- Quiet: a large light title with air above it and one faint line under it. ---- */
