@@ -441,8 +441,16 @@ class Test_TwitterFetcherV2(TestCase):
         first_timeline_params = mock_get.call_args_list[1].kwargs["params"]
         self.assertEqual(first_timeline_params["max_results"], FIRST_FETCH_LIMIT)
         self.assertEqual(first_timeline_params["exclude"], "replies,retweets")
-        self.assertNotIn("author_id", first_timeline_params["expansions"])
+        expansions = first_timeline_params["expansions"].split(",")
+        self.assertNotIn("author_id", expansions)
+        self.assertIn("referenced_tweets.id", expansions)
+        self.assertIn("referenced_tweets.id.author_id", expansions)
+        self.assertIn("author_id", first_timeline_params["tweet.fields"].split(","))
+        self.assertIn("profile_image_url", first_timeline_params["user.fields"].split(","))
         self.assertNotIn("since_id", first_timeline_params)
+        self.assertEqual(
+            self.budget.usage()["users"], 1
+        )  # Only the initial profile lookup, 0 on timeline polls.
 
         second_timeline_params = mock_get.call_args_list[2].kwargs["params"]
         self.assertEqual(second_timeline_params["since_id"], "200")
@@ -959,6 +967,156 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertIn('src="https://pbs.twimg.com/media/one.jpg"', body)
         self.assertIn('src="https://video.twimg.com/hi.mp4"', body)
         self.assertNotIn("https://t.co/pic", body)
+
+    def test_quote_tweet_embeds_blockquote_strips_status_url_and_bills_expanded_reads(self):
+        feed = Feed.objects.create(feed_address="https://x.com/samuelclay", fetched_once=False)
+        self._subscribe_billed(feed)
+        # Pre-seed @samuelclay's cached profile so only the quoted author lookup is billed on this poll.
+        self._make_fetcher(feed)._save_cached_profile("samuelclay", _sample_user_body()["data"])
+
+        parent_quote = _sample_tweet(
+            tweet_id="2130746001787126105",
+            author_id="42",
+            text="Look at that, I work at a hardware company again. https://t.co/tavusqt",
+            referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/tavusqt",
+                        "expanded_url": "https://twitter.com/tavus/status/2130712231503683697",
+                        "display_url": "x.com/tavus/status/2\u2026",
+                    }
+                ]
+            },
+        )
+        pure_quote = _sample_tweet(
+            tweet_id="2130746001787126106",
+            author_id="42",
+            text="https://t.co/tavusqt",
+            referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/tavusqt",
+                        "expanded_url": "https://x.com/tavus/status/2130712231503683697?s=20",
+                        "display_url": "x.com/tavus/status/2\u2026",
+                    }
+                ]
+            },
+        )
+        missing_quote = _sample_tweet(
+            tweet_id="2130746001787126107",
+            author_id="42",
+            text="Quoting a deleted post https://t.co/gone",
+            referenced_tweets=[{"type": "quoted", "id": "999999999999"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/gone",
+                        "expanded_url": "https://x.com/deletedacct/status/999999999999",
+                        "display_url": "x.com/deletedacct/status/999\u2026",
+                    }
+                ]
+            },
+        )
+        quoted_tavus = _sample_tweet(
+            tweet_id="2130712231503683697",
+            author_id="777",
+            text="Meet the new Tavus hardware device https://t.co/hwphoto https://t.co/deeper",
+            created_at="2026-12-09T18:00:00.000Z",
+            attachments={"media_keys": ["3_hw"]},
+            referenced_tweets=[{"type": "quoted", "id": "888888888888"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/hwphoto",
+                        "expanded_url": "https://x.com/tavus/status/2130712231503683697/photo/1",
+                        "display_url": "pic.x.com/hw",
+                        "media_key": "3_hw",
+                    },
+                    {
+                        "url": "https://t.co/deeper",
+                        "expanded_url": "https://x.com/other/status/888888888888",
+                        "display_url": "x.com/other/status/888\u2026",
+                    },
+                ]
+            },
+        )
+        timeline_payload = {
+            "data": [parent_quote, pure_quote, missing_quote],
+            "includes": {
+                "tweets": [
+                    quoted_tavus,
+                    _sample_tweet(tweet_id="888888888888", author_id="888", text="Nested level 2"),
+                ],
+                "users": [
+                    {
+                        "id": "777",
+                        "username": "tavus",
+                        "name": "Tavus AI",
+                        "profile_image_url": "https://pbs.twimg.com/profile_images/777/tavus.jpg",
+                        "description": "Conversational AI",
+                        "protected": False,
+                    }
+                ],
+                "media": [
+                    {
+                        "media_key": "3_hw",
+                        "type": "photo",
+                        "url": "https://pbs.twimg.com/media/tavus_hw.jpg",
+                        "alt_text": "Tavus hardware",
+                    }
+                ],
+            },
+        }
+        with patch("utils.x_api.requests.get", return_value=_make_response(200, timeline_payload)):
+            fetcher = self._make_fetcher(feed)
+            xml = fetcher.fetch()
+            pending = dict(fetcher.pending_state_commit)
+            self.assertTrue(commit_x_feed_state(feed.pk, pending, r=self.fake_redis))
+            charge_x_feed_commit(feed.pk, pending)
+
+        parsed = feedparser.parse(xml, sanitize_html=False)
+        self.assertEqual(len(parsed.entries), 3)
+
+        # 1. Parent quote tweet embeds blockquote with quoted body, media & author, strips redundant link.
+        qt_entry = parsed.entries[0]
+        self.assertEqual(qt_entry.title, "Look at that, I work at a hardware company again.")
+        self.assertIn('<div class="NB-twitter-rss-quote-tweet"><blockquote>', qt_entry.summary)
+        self.assertIn("Meet the new Tavus hardware device", qt_entry.summary)
+        self.assertIn('src="https://pbs.twimg.com/media/tavus_hw.jpg"', qt_entry.summary)
+        self.assertIn('src="https://pbs.twimg.com/profile_images/777/tavus.jpg"', qt_entry.summary)
+        self.assertIn("Tavus AI (@tavus)", qt_entry.summary)
+        self.assertIn('href="https://x.com/tavus/status/2130712231503683697"', qt_entry.summary)
+        self.assertNotIn("x.com/tavus/status/2\u2026", qt_entry.summary)
+        # Recursion stops at depth=1: level-2 quote is NOT embedded and its link stays intact.
+        self.assertEqual(qt_entry.summary.count("<blockquote>"), 1)
+        self.assertNotIn("Nested level 2", qt_entry.summary)
+        self.assertIn('href="https://x.com/other/status/888888888888"', qt_entry.summary)
+
+        # 2. Pure quote tweet without parent commentary uses QT @handle title fallback and omits empty body div.
+        pure_entry = parsed.entries[1]
+        self.assertTrue(pure_entry.title.startswith("QT @tavus: Meet the new Tavus hardware device"))
+        self.assertIn('<div class="NB-twitter-rss-quote-tweet"><blockquote>', pure_entry.summary)
+        self.assertNotIn('<div class="NB-twitter-rss-tweet"></div>', pure_entry.summary)
+
+        # 3. Missing/deleted quoted tweet keeps its status link intact and renders no blockquote.
+        missing_entry = parsed.entries[2]
+        self.assertNotIn("<blockquote>", missing_entry.summary)
+        self.assertIn('href="https://x.com/deletedacct/status/999999999999"', missing_entry.summary)
+        self.assertIn("x.com/deletedacct/status/999", missing_entry.title)
+
+        # Billing parity: 3 timeline posts + 2 expanded tweets = 5 posts (25 mills wholesale, 3,750 credits)
+        # + 1 expanded user lookup (10 mills wholesale, 1,500 credits) = 35 mills -> 5,250 credits ($0.0525).
+        usage = self.budget.usage()
+        self.assertEqual((usage["posts"], usage["users"], usage["mills"]), (5, 1, 35))
+        st = ai_credits.state(self.free_billed_user.profile, include_x_feeds=True)
+        self.assertEqual(st["x_used"], 5250)
+        self.assertEqual(st["x_feeds"]["posts"], 5)
+        self.assertEqual(st["x_feeds"]["lookups"], 1)
+        self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.0525)
+        # Expanded quoted author also warms the 30-day username cache.
+        self.assertEqual(self._make_fetcher(feed)._get_cached_profile("tavus")["id"], "777")
 
 
 @override_settings(**BASE_X_SETTINGS)

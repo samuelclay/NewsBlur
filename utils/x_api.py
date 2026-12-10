@@ -47,14 +47,12 @@ MAX_MONTHLY_POST_READS = 3_000_000  # X self-serve pay-per-use monthly ceiling
 MIN_TIMELINE_RESULTS = 5  # X API v2 minimum max_results on /2/users/{id}/tweets
 MAX_TIMELINE_RESULTS = 100  # X API v2 maximum max_results on /2/users/{id}/tweets
 
-TWEET_FIELDS = (
-    "created_at,entities,attachments,public_metrics,note_tweet,referenced_tweets,in_reply_to_user_id"
-)
+TWEET_FIELDS = "author_id,created_at,entities,attachments,public_metrics,note_tweet,referenced_tweets,in_reply_to_user_id"
 MEDIA_FIELDS = "type,url,preview_image_url,alt_text,variants,width,height"
 USER_FIELDS = "name,username,profile_image_url,description,protected"
-# Omit author_id on user timelines (cached in utils/twitter_fetcher.py) to avoid
-# paying $0.010/feed/day for an expanded User object on every active timeline.
-TIMELINE_EXPANSIONS = "attachments.media_keys"
+# Omit standalone author_id on user timelines (cached in utils/twitter_fetcher.py) to avoid
+# paying $0.010/feed/day on every poll, while expanding quoted tweets and their authors.
+TIMELINE_EXPANSIONS = "attachments.media_keys,referenced_tweets.id,referenced_tweets.id.author_id"
 
 NUMERIC_ID_RE = re.compile(r"^[0-9]{1,19}$")
 
@@ -682,6 +680,7 @@ class XApiClient:
             "tweet.fields": TWEET_FIELDS,
             "expansions": TIMELINE_EXPANSIONS,
             "media.fields": MEDIA_FIELDS,
+            "user.fields": USER_FIELDS,
         }
         if exclude_replies_retweets:
             params["exclude"] = "replies,retweets"
