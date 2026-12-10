@@ -92,7 +92,8 @@ enum TeamJoinState: Equatable {
     case onOtherTeam(teamName: String?, owner: Bool, active: Bool, message: String?)
     /// The invite can't be used, for the server's reason, or "failed" when no answer came.
     case refused(reason: String, message: String?)
-    case joined(teamName: String?)
+    /// Joined; on a team that requires single sign-on, the server's sentence on how they sign in from now on.
+    case joined(teamName: String?, ssoMessage: String? = nil)
     /// A link made on another server than the app's, opened without a request.
     case otherServer(host: String)
 }
@@ -224,7 +225,10 @@ enum TeamJoinRules {
             return nil
         }()
         if code == 1 {
-            return .joined(teamName: TeamDialogTeam(json: answer["team"])?.name ?? teamName)
+            // TeamJoin.swift: sso_message comes from a server that knows single sign-on, and only when the team
+            // requires it (contract, "Joining a team that requires it"); shown as sent.
+            let ssoMessage = (answer["sso_message"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            return .joined(teamName: TeamDialogTeam(json: answer["team"])?.name ?? teamName, ssoMessage: ssoMessage)
         }
         let state = refusedState(answer)
         guard case let .refused(reason, message) = state else { return state }
@@ -466,9 +470,19 @@ struct TeamJoinView: View {
                 }
             case .otherServer:
                 EmptyView()
-            case let .joined(teamName):
+            case let .joined(teamName, ssoMessage):
+                // TeamJoin.swift: the single sign-on sentence first, where it says they joined, as the web's join
+                // screen shows it (reader_team_join.js).
                 TeamNotice(kind: .info, title: String(format: NBLocalization.text("You joined %@"), teamName ?? NBLocalization.text("the team")),
-                           text: NBLocalization.text("Its folders are at the top of your feed list."))
+                           text: ssoMessage ?? NBLocalization.text("Its folders are at the top of your feed list.")) {
+                    if ssoMessage != nil {
+                        Text(NBLocalization.text("Its folders are at the top of your feed list."))
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                            .foregroundColor(TeamSheetLook.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("team-join-joined-folders")
+                    }
+                }
                 buttons {
                     TeamButton(title: NBLocalization.text("Close"), style: .primary, action: close)
                 }
@@ -594,16 +608,18 @@ extension TeamJoinState {
 
     /// "Have an invite link?": the screen with a field for a pasted link.
     @objc static func presentPasteEntry() {
-        present(TeamJoinModel(token: nil, server: NewsBlurAppDelegate.shared?.url, requests: AppTeamRequests()))
+        present(TeamJoinModel(token: nil, server: NewsBlurAppDelegate.shared?.url, requests: SingleSignOnFixtures.joinRequests()))
     }
 
     private static func present(_ link: TeamInviteLink) {
         let server = NewsBlurAppDelegate.shared?.url
+        // TeamJoin.swift: SingleSignOnFixtures.joinRequests is AppTeamRequests outside a simulator build drawing from
+        // fixtures (SingleSignOn.swift).
         switch TeamJoinRules.opening(link, server: server) {
         case let .invite(token):
-            present(TeamJoinModel(token: token, server: server, requests: AppTeamRequests()))
+            present(TeamJoinModel(token: token, server: server, requests: SingleSignOnFixtures.joinRequests()))
         case let .otherServer(host):
-            present(TeamJoinModel(otherServer: host, server: server, requests: AppTeamRequests()))
+            present(TeamJoinModel(otherServer: host, server: server, requests: SingleSignOnFixtures.joinRequests()))
         case .notInvite:
             break
         }

@@ -1207,6 +1207,21 @@ import XCTest
         XCTAssertNil(TeamJoinRules.acceptState(nil, previous: ready), "No answer keeps the screen, with an error")
     }
 
+    /// accept_invite's sso_message (the single sign-on client contract, "Joining a team that requires it"): the joined
+    /// screen carries it as sent, and an answer without it, from a team that doesn't require single sign-on or from an
+    /// older server, joins exactly as before.
+    func test_joiningATeamThatRequiresSingleSignOnCarriesItsSentenceAsSent() {
+        let ready = TeamJoinRules.previewState(preview(["kind": "none"]))
+        let sentence = "Harbor Dispatch requires single sign-on, so from now on you sign in with \"Sign in with single sign-on\" and your work email."
+        XCTAssertEqual(TeamJoinRules.acceptState(["code": 1, "team": teamJSON("member"), "sso_message": sentence], previous: ready),
+                       .joined(teamName: "Harbor Dispatch", ssoMessage: sentence))
+        for absent: Any? in [NSNull(), "", nil] {
+            var answer: [String: Any] = ["code": 1, "team": teamJSON("member")]
+            answer["sso_message"] = absent
+            XCTAssertEqual(TeamJoinRules.acceptState(answer, previous: ready), .joined(teamName: "Harbor Dispatch", ssoMessage: nil))
+        }
+    }
+
     func test_joiningSendsTheTokenOnce_andAFailedRequestKeepsTheScreen() throws {
         let requests = Requests()
         let model = TeamJoinModel(token: "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G", server: "https://www.newsblur.com", requests: requests)

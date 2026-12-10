@@ -745,6 +745,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (BOOL)openURL:(NSURL *)url {
+    // NewsBlurAppDelegate.m hands newsblur-auth://sso to the single sign-on this app started, which takes it only while
+    // its sheet is open and ignores it otherwise (SingleSignOn.swift).
+    if ([SingleSignOnLandings openLanding:url]) return YES;
     if ([self handleFeedSubscriptionURL:url]) return YES;
     // NewsBlurAppDelegate.m opens newsblur://team/join/<token> on the team join screen (TeamJoin.swift).
     if ([TeamJoinScreen openLink:url]) return YES;
