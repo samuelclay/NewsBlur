@@ -342,6 +342,9 @@ import XCTest
         add.done(added)
         stale.done(readJSON(domains: [domainJSON(1, "acme.example")]))
         XCTAssertEqual(model.read?.domains.map(\.id), [1, 2], "The read sent before the add isn't drawn over its answer")
+        let followUp = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(followUp.method, "GET", "A read that wasn't drawn is asked again at once when no change is out")
+        followUp.done(readJSON(domains: [domainJSON(1, "acme.example"), domainJSON(2, "beta.example")]))
 
         model.verify(1)
         let verify = try XCTUnwrap(requests.security.last)
@@ -356,6 +359,84 @@ import XCTest
         XCTAssertEqual(last.method, "GET", "Changes that overlapped are followed by one more read")
         last.done(readJSON(domains: [domainJSON(1, "acme.example", state: "verified")]))
         XCTAssertEqual(model.read?.domains.first?.state, "verified")
+    }
+
+    /// Rule: a read sent while a change is out isn't drawn, even when the change's answer comes back first, since the
+    /// read may be from before it; once no change is out the tab is read once more, and that read is drawn.
+    func test_aReadSentDuringAnAddNeverDrawsOverTheAddsAnswer() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, readJSON(domains: [domainJSON(1, "acme.example")]))
+        model.domainDraft = "beta.example"
+        model.addDomain()
+        let add = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(add.path, "/team/sso/domains/add")
+        model.retryRead()
+        let during = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(during.method, "GET")
+        var added = readJSON(domains: [domainJSON(1, "acme.example"), domainJSON(2, "beta.example")])
+        added["domain_id"] = 2
+        add.done(added)
+        XCTAssertEqual(model.openRecords, [2])
+
+        let before = requests.security.count
+        during.done(readJSON(domains: [domainJSON(1, "acme.example")]))
+        XCTAssertEqual(model.read?.domains.map(\.id), [1, 2], "The read sent during the add isn't drawn over its answer")
+        XCTAssertEqual(model.openRecords, [2], "The new domain's record stays open")
+        XCTAssertEqual(requests.security.count, before + 1, "The tab is read once more")
+        let followUp = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(followUp.method, "GET")
+
+        followUp.done(readJSON(domains: [domainJSON(1, "acme.example", state: "verified"), domainJSON(2, "beta.example")]))
+        XCTAssertEqual(model.read?.domains.map(\.state), ["verified", "waiting"], "The read made after the add is drawn")
+        XCTAssertEqual(model.openRecords, [2])
+        XCTAssertEqual(requests.security.count, before + 1, "One more read, and no other")
+    }
+
+    /// Rule: the same holds when the change is refused: a read that crossed it isn't drawn, what was drawn stays, and
+    /// the read made once no change is out is drawn. It is made at once when the refusal came first, and when the
+    /// refusal is in when the read came back while the change was out.
+    func test_aReadThatCrossesARefusedChangeIsReadAgainAndThenDrawn() throws {
+        let refusal: [String: Any] = ["code": -1, "reason": "public_domain",
+                                      "message": "beta.example is a public email provider, so it can't belong to a team."]
+        let drawn = readJSON(domains: [domainJSON(1, "acme.example")])
+        let later = readJSON(domains: [domainJSON(1, "acme.example", state: "verified")])
+
+        // The read goes out during the add, and the refusal comes back first.
+        let requests = Requests()
+        let model = try loadedModel(requests, drawn)
+        model.domainDraft = "beta.example"
+        model.addDomain()
+        let add = try XCTUnwrap(requests.security.last)
+        model.retryRead()
+        let during = try XCTUnwrap(requests.security.last)
+        add.done(refusal)
+        XCTAssertNotNil(model.errors["add"])
+        let before = requests.security.count
+        during.done(later)
+        XCTAssertEqual(model.read?.domains.first?.state, "waiting", "What was drawn before stays")
+        XCTAssertEqual(requests.security.count, before + 1, "The tab is read once more at once")
+        try XCTUnwrap(requests.security.last).done(later)
+        XCTAssertEqual(model.read?.domains.first?.state, "verified", "The read made after the refusal is drawn")
+
+        // The read goes out before the add and comes back while it is out; the refusal comes back last.
+        let crossing = Requests()
+        let refused = try loadedModel(crossing, drawn)
+        refused.retryRead()
+        let early = try XCTUnwrap(crossing.security.last)
+        refused.domainDraft = "beta.example"
+        refused.addDomain()
+        let slow = try XCTUnwrap(crossing.security.last)
+        early.done(later)
+        XCTAssertEqual(refused.read?.domains.first?.state, "waiting", "A read that comes back while a change is out isn't drawn")
+        let waiting = crossing.security.count
+        XCTAssertEqual(crossing.security.last?.method, "POST", "Nothing is read while the change is out")
+        slow.done(refusal)
+        XCTAssertEqual(refused.read?.domains.first?.state, "waiting", "A refusal draws nothing")
+        XCTAssertEqual(crossing.security.count, waiting + 1, "The refusal being in reads the tab once more")
+        let followUp = try XCTUnwrap(crossing.security.last)
+        XCTAssertEqual(followUp.method, "GET")
+        followUp.done(later)
+        XCTAssertEqual(refused.read?.domains.first?.state, "verified", "The read made after the refusal is drawn")
     }
 
     /// Rule: a refusal shows at its control until the next try goes out, and a good answer leaves no error behind; a

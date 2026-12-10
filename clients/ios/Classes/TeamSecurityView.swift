@@ -32,7 +32,8 @@ import UniformTypeIdentifiers
 ///   carries a newer test. Leaving the tab stops the timer (coming back reads and picks the watch up if it still has
 ///   time); a read that leaves the reader unable to change things ends the watch. An older
 ///   answer never draws over a newer one: a read sent before a change, or while one is out, isn't drawn, and only the
-///   newest change's answer is; changes that overlapped are followed by one more read.
+///   newest change's answer is; changes that overlapped, and a read that wasn't drawn, are followed by one more read
+///   once no change is out.
 /// - Closing the dialog lets go of the dialog's model and this one with it (TeamDialogPresenter.makeDialog): every
 ///   answer, timer and sheet reaches the model weakly, so nothing is read or redrawn after, and the secret's field is
 ///   emptied as it leaves the screen.
@@ -147,8 +148,11 @@ import UniformTypeIdentifiers
 
     // MARK: Reading
 
-    /// GET /team/sso. A read asked for while one is out is made once that one is in. A read sent before a change, or
-    /// while one is out, may be from before it, so it is drawn only when no change was sent meanwhile. A failed read
+    /// GET /team/sso. A read asked for while one is out is made once that one is in. The server may answer a read from
+    /// before a change it crosses, and that change's answer is the whole read, so a read is drawn only if no change
+    /// was out when it was sent, none was sent since, and none is out when it comes back. A read not drawn for that is
+    /// asked again once no change is out: at once if none is, otherwise when the last change's answer is in
+    /// (answered). That read goes out with no change out, so it is drawn unless another change starts. A failed read
     /// keeps what is drawn, under a notice with Try again.
     func load() {
         guard let teamId else { return }
@@ -159,18 +163,28 @@ import UniformTypeIdentifiers
         loading = true
         again = false
         let sent = changesSent
+        let sentWhileChanging = changesOut > 0
         let request = TeamSecurityRules.readRequest(teamId: teamId)
         requests.get(request.path, request.parameters) { [weak self] response in
             guard let self, self.teamId == teamId else { return }
             self.loading = false
             if self.again { return self.load() }
+            var crossedAChange = false
             if let fresh = TeamSecurityRead(json: response) {
-                if sent == self.changesSent, self.changesOut == 0 { self.take(fresh) }
+                crossedAChange = sentWhileChanging || sent != self.changesSent || self.changesOut > 0
+                if !crossedAChange { self.take(fresh) }
                 self.readError = nil
             } else {
                 self.readError = TeamDialogRules.refusalMessage(response as? [String: Any] ?? [:])
             }
             if self.watch != nil { self.watchTest() }
+            if crossedAChange {
+                if self.changesOut > 0 {
+                    self.overlapped = true
+                } else {
+                    self.load()
+                }
+            }
         }
     }
 

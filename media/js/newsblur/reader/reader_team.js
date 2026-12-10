@@ -9240,8 +9240,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: reads the team's single sign-on. A read asked for while one is out is made once that one is
-    // in; a change's answer that came while it was out is newer, so the read is drawn only when no change was sent
-    // meanwhile. A failed read keeps what the tab showed, under a notice with Try again.
+    // in. The server may answer a read from before a change it crosses, and that change's answer is the whole read,
+    // so a read is drawn only if no change was out when it was sent, none was sent since, and none is out when it
+    // comes back. A read not drawn for that is asked again once no change is out: at once if none is, otherwise when
+    // the last change's answer is in (sso_act). That read goes out with no change out, so it is drawn unless another
+    // change starts. A failed read keeps what the tab showed, under a notice with Try again.
     load_security: function () {
         if (this.closed || !this.security_visible()) return;
         var security = this.security;
@@ -9252,6 +9255,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         security.loading = true;
         security.again = false;
         var sent = security.sent;
+        var sent_while_changing = security.out > 0;
         var done = _.bind(function (data, failed) {
             security.loading = false;
             if (this.closed) return;
@@ -9259,8 +9263,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.load_security();
                 return;
             }
+            var crossed_a_change = false;
             if (!failed && data && data.code == 1 && _.isArray(data.domains)) {
-                if (sent == security.sent && !security.out) {
+                crossed_a_change = sent_while_changing || sent != security.sent || security.out > 0;
+                if (!crossed_a_change) {
                     security.read = data;
                     // reader_team.js: a read holds no token, so an open SCIM token's sheet stays through it unless
                     // the read says SCIM is off or has no scim, or leaves the tab unable to change things, where no
@@ -9273,6 +9279,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             }
             if (this.security_view.watch) this.watch_sso_test();
             this.render();
+            if (crossed_a_change) {
+                if (security.out) {
+                    security.overlapped = true;
+                } else {
+                    this.load_security();
+                }
+            }
         }, this);
         this.model.fetch_team_sso(this.team.id, function (data) { done(data, false); }, function (data) { done(data, true); });
     },

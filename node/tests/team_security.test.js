@@ -469,6 +469,58 @@ test('a refusal or a failed read goes away once a change goes through', () => {
     assert.equal(draw().find('NB-team-sso-saml-form').length, 0);
 });
 
+test('a read that crosses a change is never drawn over what the change\'s answer drew, and the one more read made after it is drawn', () => {
+    const added = domain(11, 'harbor.news', 'harbor.news', 'waiting');
+    const answers = {
+        saved: () => Object.assign(sso_read({ domains: four().concat([added]) }), { domain_id: 11 }),
+        refused: () => ({ code: -1, reason: 'public_domain', message: 'harbor.news is a public email provider, so it can\'t belong to a team.' }),
+    };
+    // team_security.test.js: the read that crosses the add, as the server could answer it before the add was saved:
+    // harbor-dispatch.co.uk verified meanwhile, and no harbor.news.
+    const crossing = () => sso_read({ domains: four().map(row => (row.domain_id == 8 ? Object.assign(row, { state: 'verified' }) : row)) });
+    // The read made once no change is out, which is newer than everything before it.
+    const after = outcome => sso_read({ domains: four().filter(row => row.domain_id != 10).concat(outcome == 'saved' ? [added] : []) });
+    const orders = {
+        'read sent during the add, the add answered first': ['add', 'read', 'add answered', 'read answered'],
+        'read sent during the add, the read answered first': ['add', 'read', 'read answered', 'add answered'],
+        'read sent before the add, the add answered first': ['read', 'add', 'add answered', 'read answered'],
+        'read sent before the add, the read answered first': ['read', 'add', 'read answered', 'add answered'],
+    };
+    const shown = dialog => ({
+        domains: dialog.security.read.domains.map(row => row.domain_id + ' ' + row.state),
+        record_open: Object.keys(dialog.security_view.record_open).filter(id => dialog.security_view.record_open[id]),
+    });
+    const seen = {};
+    const expected = {};
+    for (const outcome of Object.keys(answers)) {
+        for (const [order, steps] of Object.entries(orders)) {
+            const { dialog, sent, reads, type } = security_dialog();
+            const step = {
+                add: () => { type('sso_domain', 'harbor.news'); dialog.add_sso_domain(); },
+                read: () => dialog.load_security(),
+                'add answered': () => sent[0].success(answers[outcome]()),
+                'read answered': () => reads[0].success(crossing()),
+            };
+            steps.forEach(name => step[name]());
+            const once_both_are_in = Object.assign(shown(dialog), { reads: reads.length });
+            if (reads[1]) reads[1].success(after(outcome));
+            seen[outcome + ', ' + order] = { once_both_are_in, then: Object.assign(shown(dialog), { reads: reads.length }) };
+            expected[outcome + ', ' + order] = {
+                // What the add's answer drew stays, or after a refusal what was drawn before it, with the new
+                // domain's DNS record open; and the tab is read once more.
+                once_both_are_in: outcome == 'saved' ?
+                    { domains: ['7 verified', '8 waiting', '9 failing', '10 lost', '11 waiting'], record_open: ['11'], reads: 2 } :
+                    { domains: ['7 verified', '8 waiting', '9 failing', '10 lost'], record_open: [], reads: 2 },
+                // That read is drawn, and nothing more is read.
+                then: outcome == 'saved' ?
+                    { domains: ['7 verified', '8 waiting', '9 failing', '11 waiting'], record_open: ['11'], reads: 2 } :
+                    { domains: ['7 verified', '8 waiting', '9 failing'], record_open: [], reads: 2 },
+            };
+        }
+    }
+    assert.deepEqual(seen, expected);
+});
+
 test('a client secret typed into the form is gone from the dialog once its save goes out', () => {
     for (const answer of ['saved', 'refused']) {
         const { dialog, draw, sent, type } = security_dialog({ read: sso_read({ provider: provider('oidc', false) }) });
