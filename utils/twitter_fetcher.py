@@ -41,6 +41,7 @@ from django.utils.translation import gettext
 from utils import log as logging
 from utils.x_api import (
     MAX_TIMELINE_RESULTS,
+    MAX_USERS_LOOKUP,
     MIN_TIMELINE_RESULTS,
     NUMERIC_ID_RE,
     ONE_OFF,
@@ -109,6 +110,7 @@ INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\
 
 # Redis keys (settings.REDIS_FEED_UPDATE_POOL).
 USER_CACHE_KEY = "xapi:user:%s"  # lowercase username -> JSON profile dict
+USER_ID_CACHE_KEY = "xapi:user_id:%s"  # numeric user id -> JSON profile dict
 USER_CACHE_TTL = 60 * 60 * 24 * 30  # 30 days
 FEED_STATE_KEY = "xapi:feed:%s"  # feed pk -> JSON {since_id, quiet, enabled, pending_*, skip_story_since_id}
 FEED_STATE_TTL = 60 * 60 * 24 * 90  # 90 days
@@ -832,23 +834,126 @@ class TwitterFetcher:
         except ValueError:
             return None
 
+    def _get_cached_profile_by_id(self, user_id):
+        uid = str(user_id or "").strip()
+        if not uid:
+            return None
+        raw = self.r.get(USER_ID_CACHE_KEY % uid)
+        if not raw:
+            return None
+        try:
+            data = json.loads(raw)
+            return data if isinstance(data, dict) and data.get("id") else None
+        except ValueError:
+            return None
+
     def _save_cached_profile(self, username, profile):
+        handle = (profile.get("username") or username or "").strip()
         entry = {
             "id": str(profile["id"]),
-            "username": profile.get("username") or username,
-            "name": profile.get("name") or profile.get("username") or username,
+            "username": handle,
+            "name": profile.get("name") or handle,
             "profile_image_url": profile.get("profile_image_url") or "",
             "description": profile.get("description") or "",
             "protected": bool(profile.get("protected", False)),
         }
-        self.r.set(USER_CACHE_KEY % username.lower(), json.dumps(entry), ex=USER_CACHE_TTL)
-        canonical_lower = entry["username"].lower()
-        if canonical_lower != username.lower():
-            self.r.set(USER_CACHE_KEY % canonical_lower, json.dumps(entry), ex=USER_CACHE_TTL)
+        serialized = json.dumps(entry)
+        if username:
+            self.r.set(USER_CACHE_KEY % username.lower(), serialized, ex=USER_CACHE_TTL)
+        if handle:
+            canonical_lower = handle.lower()
+            if not username or canonical_lower != username.lower():
+                self.r.set(USER_CACHE_KEY % canonical_lower, serialized, ex=USER_CACHE_TTL)
+        self.r.set(USER_ID_CACHE_KEY % entry["id"], serialized, ex=USER_CACHE_TTL)
         return entry
 
     def _invalidate_cached_profile(self, username):
+        cached = self._get_cached_profile(username)
         self.r.delete(USER_CACHE_KEY % username.lower())
+        if cached and cached.get("id"):
+            self.r.delete(USER_ID_CACHE_KEY % str(cached["id"]))
+
+    def _resolve_quoted_authors(self, tweets, quoted_tweets_by_id, users_by_id, kind):
+        """Populate users_by_id for quoted tweets via 30-day cache + batch /2/users lookup.
+
+        Returns billable User reads performed. Network or throttle failures fall back to
+        URL-parsed @handles so already-fetched tweets still deliver. See utils/twitter_fetcher.py.
+        """
+        if not quoted_tweets_by_id:
+            return 0
+
+        needed_ids = []
+        seen_needed = set()
+        handle_hints = {}
+        for tweet in tweets:
+            if not isinstance(tweet, dict):
+                continue
+            referenced = tweet.get("referenced_tweets") or tweet.get("referenced_posts") or []
+            quoted_id = None
+            for ref in referenced:
+                if isinstance(ref, dict) and ref.get("type") == "quoted" and ref.get("id"):
+                    quoted_id = str(ref["id"])
+                    break
+            if not quoted_id:
+                continue
+            quoted_tweet = quoted_tweets_by_id.get(quoted_id)
+            if not isinstance(quoted_tweet, dict):
+                continue
+            author_id = str(quoted_tweet.get("author_id") or "").strip()
+            if not author_id or author_id in users_by_id or not NUMERIC_ID_RE.match(author_id):
+                continue
+            if author_id not in handle_hints:
+                note = tweet.get("note_tweet") or tweet.get("note_post") or {}
+                note_urls = (note.get("entities") or {}).get("urls") or [] if isinstance(note, dict) else []
+                tweet_urls = (tweet.get("entities") or {}).get("urls") or []
+                for url_entity in list(note_urls) + list(tweet_urls):
+                    if not isinstance(url_entity, dict):
+                        continue
+                    for candidate in (url_entity.get("unwound_url"), url_entity.get("expanded_url")):
+                        url_handle, url_status_id = _extract_status_url(candidate)
+                        if url_status_id == quoted_id and url_handle:
+                            handle_hints[author_id] = url_handle
+                            break
+                    if author_id in handle_hints:
+                        break
+            if author_id not in seen_needed:
+                seen_needed.add(author_id)
+                needed_ids.append(author_id)
+
+        missing_ids = []
+        for author_id in needed_ids:
+            cached = self._get_cached_profile_by_id(author_id)
+            if cached:
+                users_by_id[author_id] = cached
+                continue
+            hint_handle = handle_hints.get(author_id)
+            if hint_handle:
+                by_name = self._get_cached_profile(hint_handle)
+                if by_name and str(by_name.get("id")) == author_id:
+                    self.r.set(USER_ID_CACHE_KEY % author_id, json.dumps(by_name), ex=USER_CACHE_TTL)
+                    users_by_id[author_id] = by_name
+                    continue
+            missing_ids.append(author_id)
+
+        if not missing_ids:
+            return 0
+
+        batch_lookups_billed = 0
+        for offset in range(0, len(missing_ids), MAX_USERS_LOOKUP):
+            chunk = missing_ids[offset : offset + MAX_USERS_LOOKUP]
+            user_result = self.client.get_users_by_ids(chunk, kind=kind)
+            if not user_result.ok or not isinstance(user_result.payload, dict):
+                logging.debug(
+                    "   ---> X quoted author lookup skipped (%s): %s"
+                    % (user_result.status or user_result.denied, user_result.error_message)
+                )
+                break
+            batch_lookups_billed += int(user_result.users or 0)
+            for inc_user in user_result.payload.get("data") or []:
+                if isinstance(inc_user, dict) and inc_user.get("id"):
+                    saved = self._save_cached_profile(inc_user.get("username") or "", inc_user)
+                    users_by_id[str(saved["id"])] = saved
+        return batch_lookups_billed
 
     def _resolve_since_id(self, state):
         stored = state.get("since_id")
@@ -1129,6 +1234,8 @@ class TwitterFetcher:
                 return None
             self._record_event("fetch_ok_empty")
             return self._build_atom_feed(profile, [], {})
+
+        lookups_billed += self._resolve_quoted_authors(all_tweets, quoted_tweets_by_id, users_by_id, kind)
 
         # Mark enabled now since an authorized fetch completed, but defer advancing
         # since_id / pending_next_token and charging subscribers until ProcessFeed stores them.

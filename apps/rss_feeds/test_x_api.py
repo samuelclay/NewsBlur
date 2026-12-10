@@ -442,11 +442,13 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(first_timeline_params["max_results"], FIRST_FETCH_LIMIT)
         self.assertEqual(first_timeline_params["exclude"], "replies,retweets")
         expansions = first_timeline_params["expansions"].split(",")
-        self.assertNotIn("author_id", expansions)
+        # Neither author_id nor referenced_tweets.id.author_id may be in timeline expansions;
+        # X returns the feed owner in includes.users on every non-quote poll when either is set.
+        self.assertNotIn("author_id", first_timeline_params["expansions"])
         self.assertIn("referenced_tweets.id", expansions)
-        self.assertIn("referenced_tweets.id.author_id", expansions)
+        self.assertIn("referenced_tweets.id.attachments.media_keys", expansions)
         self.assertIn("author_id", first_timeline_params["tweet.fields"].split(","))
-        self.assertIn("profile_image_url", first_timeline_params["user.fields"].split(","))
+        self.assertNotIn("user.fields", first_timeline_params)
         self.assertNotIn("since_id", first_timeline_params)
         self.assertEqual(
             self.budget.usage()["users"], 1
@@ -1049,16 +1051,6 @@ class Test_TwitterFetcherV2(TestCase):
                     quoted_tavus,
                     _sample_tweet(tweet_id="888888888888", author_id="888", text="Nested level 2"),
                 ],
-                "users": [
-                    {
-                        "id": "777",
-                        "username": "tavus",
-                        "name": "Tavus AI",
-                        "profile_image_url": "https://pbs.twimg.com/profile_images/777/tavus.jpg",
-                        "description": "Conversational AI",
-                        "protected": False,
-                    }
-                ],
                 "media": [
                     {
                         "media_key": "3_hw",
@@ -1069,12 +1061,33 @@ class Test_TwitterFetcherV2(TestCase):
                 ],
             },
         }
-        with patch("utils.x_api.requests.get", return_value=_make_response(200, timeline_payload)):
+        batch_users_payload = {
+            "data": [
+                {
+                    "id": "777",
+                    "username": "tavus",
+                    "name": "Tavus AI",
+                    "profile_image_url": "https://pbs.twimg.com/profile_images/777/tavus.jpg",
+                    "description": "Conversational AI",
+                    "protected": False,
+                }
+            ]
+        }
+        responses = [
+            _make_response(200, timeline_payload),
+            _make_response(200, batch_users_payload),
+        ]
+        with patch("utils.x_api.requests.get", side_effect=responses) as mock_get:
             fetcher = self._make_fetcher(feed)
             xml = fetcher.fetch()
             pending = dict(fetcher.pending_state_commit)
             self.assertTrue(commit_x_feed_state(feed.pk, pending, r=self.fake_redis))
             charge_x_feed_commit(feed.pk, pending)
+
+        # Only author 777 (embedded quoted tweet) is looked up via batch /2/users; level-2 author 888 is not.
+        self.assertEqual(mock_get.call_count, 2)
+        self.assertTrue(mock_get.call_args_list[1].args[0].endswith("/users"))
+        self.assertEqual(mock_get.call_args_list[1].kwargs["params"]["ids"], "777")
 
         parsed = feedparser.parse(xml, sanitize_html=False)
         self.assertEqual(len(parsed.entries), 3)
@@ -1107,7 +1120,7 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertIn("x.com/deletedacct/status/999", missing_entry.title)
 
         # Billing parity: 3 timeline posts + 2 expanded tweets = 5 posts (25 mills wholesale, 3,750 credits)
-        # + 1 expanded user lookup (10 mills wholesale, 1,500 credits) = 35 mills -> 5,250 credits ($0.0525).
+        # + 1 batch user lookup (10 mills wholesale, 1,500 credits) = 35 mills -> 5,250 credits ($0.0525).
         usage = self.budget.usage()
         self.assertEqual((usage["posts"], usage["users"], usage["mills"]), (5, 1, 35))
         st = ai_credits.state(self.free_billed_user.profile, include_x_feeds=True)
@@ -1115,8 +1128,83 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(st["x_feeds"]["posts"], 5)
         self.assertEqual(st["x_feeds"]["lookups"], 1)
         self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.0525)
-        # Expanded quoted author also warms the 30-day username cache.
+        # Quoted author is cached for 30 days by both username and user_id.
         self.assertEqual(self._make_fetcher(feed)._get_cached_profile("tavus")["id"], "777")
+        self.assertEqual(self._make_fetcher(feed)._get_cached_profile_by_id("777")["username"], "tavus")
+
+        # 4. Repeat quote of @tavus hits the 30-day cache: zero /2/users calls and $0 lookup cost.
+        repeat_payload = {
+            "data": [
+                _sample_tweet(
+                    tweet_id="2130746001787126200",
+                    author_id="42",
+                    text="Quoting Tavus again https://t.co/tavus2",
+                    referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+                    entities={
+                        "urls": [
+                            {
+                                "url": "https://t.co/tavus2",
+                                "expanded_url": "https://x.com/tavus/status/2130712231503683697",
+                                "display_url": "x.com/tavus/status/2\u2026",
+                            }
+                        ]
+                    },
+                )
+            ],
+            "includes": {"tweets": [quoted_tavus]},
+        }
+        with patch(
+            "utils.x_api.requests.get", return_value=_make_response(200, repeat_payload)
+        ) as mock_repeat:
+            f_repeat = self._make_fetcher(feed)
+            xml_repeat = f_repeat.fetch()
+            pending_repeat = dict(f_repeat.pending_state_commit)
+            self.assertTrue(commit_x_feed_state(feed.pk, pending_repeat, r=self.fake_redis))
+            charge_x_feed_commit(feed.pk, pending_repeat)
+        self.assertEqual(mock_repeat.call_count, 1)
+        self.assertIn(
+            "Tavus AI (@tavus)", feedparser.parse(xml_repeat, sanitize_html=False).entries[0].summary
+        )
+        self.assertEqual(pending_repeat["billing"]["posts"], 2)
+        self.assertEqual(pending_repeat["billing"]["lookups"], 0)
+
+        # 5. If batch /2/users is throttled (429), the fetch still succeeds with URL-parsed @handle fallback.
+        fallback_payload = {
+            "data": [
+                _sample_tweet(
+                    tweet_id="2130746001787126300",
+                    author_id="42",
+                    text="Check this out https://t.co/fbqt",
+                    referenced_tweets=[{"type": "quoted", "id": "555555555555"}],
+                    entities={
+                        "urls": [
+                            {
+                                "url": "https://t.co/fbqt",
+                                "expanded_url": "https://x.com/fallbackuser/status/555555555555",
+                                "display_url": "x.com/fallbackuser/status/555\u2026",
+                            }
+                        ]
+                    },
+                )
+            ],
+            "includes": {
+                "tweets": [_sample_tweet(tweet_id="555555555555", author_id="555", text="Quoted despite 429")]
+            },
+        }
+        with patch(
+            "utils.x_api.requests.get",
+            side_effect=[
+                _make_response(200, fallback_payload),
+                _make_response(429, {"title": "Too Many Requests"}),
+            ],
+        ):
+            f_fb = self._make_fetcher(feed)
+            xml_fb = f_fb.fetch()
+        fb_entry = feedparser.parse(xml_fb, sanitize_html=False).entries[0]
+        self.assertIn("Quoted despite 429", fb_entry.summary)
+        self.assertIn("@fallbackuser", fb_entry.summary)
+        self.assertEqual(f_fb.pending_state_commit["billing"]["posts"], 2)
+        self.assertEqual(f_fb.pending_state_commit["billing"]["lookups"], 0)
 
 
 @override_settings(**BASE_X_SETTINGS)

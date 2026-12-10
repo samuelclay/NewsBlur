@@ -46,13 +46,17 @@ MAX_MONTHLY_POST_READS = 3_000_000  # X self-serve pay-per-use monthly ceiling
 
 MIN_TIMELINE_RESULTS = 5  # X API v2 minimum max_results on /2/users/{id}/tweets
 MAX_TIMELINE_RESULTS = 100  # X API v2 maximum max_results on /2/users/{id}/tweets
+MAX_USERS_LOOKUP = 100  # X API v2 maximum IDs per GET /2/users?ids=... request
 
 TWEET_FIELDS = "author_id,created_at,entities,attachments,public_metrics,note_tweet,referenced_tweets,in_reply_to_user_id"
 MEDIA_FIELDS = "type,url,preview_image_url,alt_text,variants,width,height"
 USER_FIELDS = "name,username,profile_image_url,description,protected"
-# Omit standalone author_id on user timelines (cached in utils/twitter_fetcher.py) to avoid
-# paying $0.010/feed/day on every poll, while expanding quoted tweets and their authors.
-TIMELINE_EXPANSIONS = "attachments.media_keys,referenced_tweets.id,referenced_tweets.id.author_id"
+# Omit author_id and referenced_tweets.id.author_id on user timelines: X API v2 returns the
+# timeline owner in includes.users on every non-quote poll when either is requested, adding
+# $0.010/poll. Quoted authors are batch-resolved via a 30-day cache in utils/twitter_fetcher.py.
+TIMELINE_EXPANSIONS = (
+    "attachments.media_keys,referenced_tweets.id,referenced_tweets.id.attachments.media_keys"
+)
 
 NUMERIC_ID_RE = re.compile(r"^[0-9]{1,19}$")
 
@@ -661,6 +665,28 @@ class XApiClient:
             timeout=timeout,
         )
 
+    def get_users_by_ids(self, user_ids, kind=SCHEDULED, timeout=15):
+        """Batch-fetch up to 100 X users by numeric ID via GET /2/users?ids=... (utils/x_api.py)."""
+        clean_ids = []
+        seen = set()
+        for raw_id in user_ids or []:
+            uid = str(raw_id or "").strip()
+            if uid and uid not in seen and NUMERIC_ID_RE.match(uid):
+                seen.add(uid)
+                clean_ids.append(uid)
+                if len(clean_ids) >= MAX_USERS_LOOKUP:
+                    break
+        if not clean_ids:
+            return XApiResult(status=200, payload={"data": []})
+        return self._get(
+            "/users",
+            params={"ids": ",".join(clean_ids), "user.fields": USER_FIELDS},
+            resource_kind="user",
+            max_mills=len(clean_ids) * USER_READ_MILLS,
+            kind=kind,
+            timeout=timeout,
+        )
+
     def get_user_tweets(
         self,
         user_id,
@@ -680,7 +706,6 @@ class XApiClient:
             "tweet.fields": TWEET_FIELDS,
             "expansions": TIMELINE_EXPANSIONS,
             "media.fields": MEDIA_FIELDS,
-            "user.fields": USER_FIELDS,
         }
         if exclude_replies_retweets:
             params["exclude"] = "replies,retweets"
