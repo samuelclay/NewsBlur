@@ -1,5 +1,6 @@
 import datetime
 import secrets
+import uuid
 from types import SimpleNamespace
 
 from django.conf import settings
@@ -348,12 +349,14 @@ class Team(models.Model):
         owner, every invite sent and every new join link happens under this lock."""
         return Team.objects.select_for_update().get(pk=self.pk)
 
-    def add_seat(self, user, role, via, invite=None, session_key=None):
+    def add_seat(self, user, role, via, invite=None, session_key=None, directory_record=None):
         """Give user a seat on the team in role, reusing their earlier seat row if they had one: the one join, by
         an invite (TeamInvite.accept) or at a first sign in through the team's provider (apps/team/sso_people.py).
         via is how they came, as Activity names it: "email", "link" or "sso". Returns a failure reason or None:
-        "already_member", "removed_by_team" for someone a manager removed (who comes back only by a newer email
-        invite, TeamInvite.returns_removed_member), "already_on_team", "seat_limit" once the seats held reach the
+        "already_member", "removed_by_team" for someone a removal ended (who comes back only by a newer email
+        invite, TeamInvite.returns_removed_member, or at a sign in by directory_record, the team's directory record of
+        theirs that sign in read under this lock, once it became active after the removal,
+        TeamDirectoryUser.brings_back), "already_on_team", "seat_limit" once the seats held reach the
         team's maximum size, or "account_closed" for an account another team's single sign-on closed
         (apps/team/sso_accounts.py open_at_seat, which opens one this team closed). The team row lock makes the maximum
         hold when several people join at once.
@@ -383,7 +386,7 @@ class Team(models.Model):
                 member = TeamMember.objects.filter(team=team, user=user).first()
                 if member and member.status == TeamMember.STATUS_ACTIVE:
                     return "already_member"
-                if member and not self._returns(member, invite):
+                if member and not self._returns(member, invite, directory_record):
                     return "removed_by_team"
                 if TeamMember.active_membership(user):
                     return "already_on_team"
@@ -449,12 +452,15 @@ class Team(models.Model):
         return None
 
     @staticmethod
-    def _returns(member, invite):
-        """Whether someone whose seat on the team ended may take one again: anyone who left, and someone a manager
-        removed only by a newer email invite (TeamInvite.returns_removed_member), never by signing in."""
+    def _returns(member, invite, directory_record=None):
+        """Whether someone whose seat on the team ended may take one again: anyone who left, and someone a removal
+        ended only by a newer email invite (TeamInvite.returns_removed_member) or, signing in, by a directory record of
+        theirs that became active after the removal (TeamDirectoryUser.brings_back)."""
         if invite:
             return invite.returns_removed_member(member)
-        return member.departure != TeamMember.DEPARTURE_REMOVED
+        if member.departure != TeamMember.DEPARTURE_REMOVED:
+            return True
+        return directory_record is not None and directory_record.brings_back(member)
 
     def rename(self, actor, name):
         """Only the owner renames the team (apps/team/views.py), and the first rename confirms the name. The team's
@@ -607,10 +613,12 @@ class Team(models.Model):
     def _locked_seats(self, actor_membership, member):
         """Lock the team row and read both seats again, so a role or seat change decided on an earlier read
         can't cross another one. Every change to who holds which seat goes through this lock. Returns the actor's
-        and the member's active seats; either is None once it is no longer active."""
+        and the member's active seats; either is None once it is no longer active, and the actor's is None when no
+        actor_membership is given (the team's directory, end_seat)."""
         self.lock()
         seats = TeamMember.objects.select_related("user").filter(team=self, status=TeamMember.STATUS_ACTIVE)
-        return seats.filter(pk=actor_membership.pk).first(), seats.filter(pk=member.pk).first()
+        actor = seats.filter(pk=actor_membership.pk).first() if actor_membership is not None else None
+        return actor, seats.filter(pk=member.pk).first()
 
     def change_role(self, actor_membership, member, role):
         """Only the owner changes roles, and never their own. Returns a failure reason or None."""
@@ -666,7 +674,17 @@ class Team(models.Model):
         return None
 
     def remove_member(self, actor_membership, member):
-        """Returns a failure reason or None."""
+        """The owner or a manager removes a teammate (end_seat). Returns a failure reason or None."""
+        return self.end_seat(member, actor_membership=actor_membership)
+
+    def end_seat(self, member, actor_membership=None, via=None, began_before=None):
+        """The one way someone else ends a teammate's seat, with everything that follows: the owner or a manager
+        removing them (remove_member, actor_membership being their own seat, held to TeamMember.can_remove), or the
+        team's directory deactivating them (apps/team/scim.py: no actor, via "scim"), which skips that permission check
+        alone and never ends the owner's seat. began_before, for the directory, ends the seat only when it began before
+        that moment, read under the lock, so a seat given after a deactivation stays. Activity names the remover, or no
+        one and via for the directory. Returns a failure reason or None: not_allowed, not_found, or team_moving while a
+        hand over still needs the seat."""
         # models.py: apps/team/state_move.py, apps/team/sso_sessions.py and apps/team/sso_accounts.py import this
         # module.
         from apps.team.sso_accounts import close_account
@@ -675,11 +693,13 @@ class Team(models.Model):
 
         with previous_owner_leaving(self.pk, member.user_id) as mark_leaving, transaction.atomic():
             actor, member = self._locked_seats(actor_membership, member)
-            if not actor:
+            if actor_membership is not None and not actor:
                 return "not_allowed"
-            if not member:
+            if not member or (began_before is not None and member.joined_date >= began_before):
                 return "not_found"
-            if not actor.can_remove(member):
+            if actor is not None and not actor.can_remove(member):
+                return "not_allowed"
+            if actor is None and member.role == TeamMember.ROLE_OWNER:
                 return "not_allowed"
             # models.py: the previous owner's account holds the team's state until a hand over has moved it
             # (apps/team/state_move.py), so their seat stays until then.
@@ -688,18 +708,20 @@ class Team(models.Model):
             # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat ends,
             # marked now that nothing can refuse the end, before it commits (apps/team/state_move.py).
             mark_leaving()
-            member.mark_removed(removed_by=actor.user, departure=TeamMember.DEPARTURE_REMOVED)
+            remover = actor.user if actor is not None else None
+            member.mark_removed(removed_by=remover, departure=TeamMember.DEPARTURE_REMOVED)
             # models.py: an account this team's single sign-on made is closed with its seat, on a team where a
             # removal signs the person out (apps/team/sso_accounts.py), and the Activity entry says so. The seat's team
             # is read after the lock, so the rule answers for the team as it is now.
             closed = close_account(member.team, member)
+            details = dict(closed, via=via) if via else closed
             TeamActivity.log(
                 self,
-                actor.user,
+                remover,
                 "member_removed",
                 user_id=member.user_id,
                 username=member.user.username,
-                **closed
+                **details
             )
             # models.py: on an active Premium Team Enterprise team with a provider saved, the person is signed out on
             # every device and their connected apps disconnected once this commits (apps/team/sso_sessions.py).
@@ -2018,6 +2040,83 @@ class TeamRecoveryEmail(models.Model):
     @property
     def confirmed_email(self):
         return self.email if self.confirmed_date is not None else None
+
+
+class TeamDirectoryUser(models.Model):
+    """A person in a Premium Team Enterprise team's directory, as its identity provider keeps it through SCIM
+    (apps/team/scim.py), with the attributes it sent. A record makes no account and gives no seat: it is tied to an
+    account (user) only by what the team's provider proved, at a sign in through it (apps/team/sso_people.py) or at a
+    SCIM request through a live TeamIdentity of the team holding its address, and a request never moves a tie. An
+    account is tied to one record of a team at most.
+
+    active is what the directory says now. activated_date is when it last became active (created active, or turned
+    from inactive), which takes back someone a removal ended at their next sign in when it is later than the removal
+    (brings_back); deactivated_date is when it last went inactive, and a seat that began before it is the one its
+    deactivation ends. A record deleted through SCIM while its seat couldn't end yet stays hidden (deleted_date, its
+    keys emptied so its id answers 404 and its userName can be made again) until the sweep ends that seat."""
+
+    # models.py: the most records one team keeps; one more create is refused (apps/team/scim.py).
+    MAX_PER_TEAM = 10000
+    USER_NAME_MAX_LENGTH = 255
+    EXTERNAL_ID_MAX_LENGTH = 255
+    NAME_MAX_LENGTH = 255
+    EMAIL_MAX_LENGTH = 254
+    EMAIL_TYPE_MAX_LENGTH = 32
+    MAX_EMAILS = 10
+
+    team = models.ForeignKey(Team, related_name="directory_users", on_delete=models.CASCADE)
+    # models.py: the id a provider names the record by, never the table's own.
+    scim_id = models.UUIDField(default=uuid.uuid4, unique=True)
+    external_id = models.CharField(max_length=EXTERNAL_ID_MAX_LENGTH, null=True, blank=True)
+    user_name = models.CharField(max_length=USER_NAME_MAX_LENGTH)
+    # models.py: user_name lowercased, since Django 3.1 has no unique constraint on an expression; empty only on a
+    # hidden record (deleted_date).
+    user_name_key = models.CharField(max_length=USER_NAME_MAX_LENGTH, null=True, blank=True)
+    # models.py: the email marked primary, else the first, lowercased.
+    primary_email_key = models.CharField(max_length=EMAIL_MAX_LENGTH, null=True, blank=True)
+    # models.py: [{"value", "type", "primary"}], as sent, at most MAX_EMAILS of them.
+    emails = models.JSONField(default=list, blank=True)
+    given_name = models.CharField(max_length=NAME_MAX_LENGTH, blank=True, default="")
+    family_name = models.CharField(max_length=NAME_MAX_LENGTH, blank=True, default="")
+    display_name = models.CharField(max_length=NAME_MAX_LENGTH, blank=True, default="")
+    active = models.BooleanField(default=True)
+    activated_date = models.DateTimeField(null=True, blank=True)
+    deactivated_date = models.DateTimeField(null=True, blank=True)
+    deleted_date = models.DateTimeField(null=True, blank=True)
+    user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("team", "user_name_key")
+        indexes = [
+            models.Index(fields=["team", "external_id"], name="team_directory_external_id"),
+            models.Index(fields=["team", "primary_email_key"], name="team_directory_primary_email"),
+        ]
+        constraints = [
+            # models.py: an account is tied to one record of a team at most, so one deactivation names one seat.
+            models.UniqueConstraint(
+                fields=["team", "user"],
+                condition=Q(user__isnull=False),
+                name="team_directory_one_per_account",
+            ),
+        ]
+
+    def __str__(self):
+        return "Directory record %s of team %s" % (self.scim_id, self.team_id)
+
+    def brings_back(self, member):
+        """Whether this record takes back member, whose seat a removal ended (by a manager or by the directory): it is
+        the record of member's account, active, and became active after the seat ended. A request repeating that an
+        active record is active changes nothing of when it became active, so it brings back nobody."""
+        return (
+            self.user_id == member.user_id
+            and self.active
+            and self.deleted_date is None
+            and self.activated_date is not None
+            and member.removed_date is not None
+            and self.activated_date > member.removed_date
+        )
 
 
 class TeamMove(models.Model):

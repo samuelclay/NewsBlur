@@ -19,7 +19,9 @@ Require single sign-on (apps/team/sso_require.py set_required), refused with inv
 the first of no_verified_domain, provider_not_saved, not_tested, test_email_not_counted and connection_failing; while
 it is on, removing the provider is refused with require_sso_is_on and the last verified domain with
 require_sso_last_domain. How long teammates stay signed in (apps/team/sso_sessions.py set_session_days) is refused
-with invalid_session_days, then under the lock no_connection."""
+with invalid_session_days, then under the lock no_connection. SCIM's token (apps/team/scim.py) is made by the owner the
+same way, refused under the lock with provider_not_saved before the provider is saved, answered once, and turned off;
+its state is read by the owner alone."""
 
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -30,6 +32,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.api import social_auth
 from apps.notifications.checkups import DATE_FORMAT
 from apps.team import (
+    scim,
     sso_connection,
     sso_domains,
     sso_recovery,
@@ -172,6 +175,7 @@ def _sso_response(seat, **extra):
     response.update(sso_connection.provider_listing(team, seat))
     response.update(sso_require.require_listing(team, seat))
     response.update(sso_sessions.session_length_listing(team, seat))
+    response.update(scim.scim_listing(team, seat))
     response.update(extra)
     return response
 
@@ -328,11 +332,44 @@ def session_days_save(request):
     return _sso_response(seat)
 
 
+@never_cache
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def scim_token(request):
+    """sso_views.py: make the team's SCIM token, or a new one, which stops the old one at once (apps/team/scim.py
+    make_token). The answer carries scim_token, the token itself, this once: no later answer holds it. Refused with
+    the owner refusals, then provider_not_saved before the team's provider is saved."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    token, reason = scim.make_token(seat)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat, scim_token=token)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def scim_off(request):
+    """sso_views.py: turn SCIM off (apps/team/scim.py turn_off): the token is cleared and the team's directory records
+    stay. Turning off what is off answers the same."""
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    reason = scim.turn_off(seat)
+    if reason:
+        return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
 @required_params(team_id=int)
 @ajax_login_required
 @json.json_view
 def provider_remove(request):
-    """sso_views.py: remove the team's identity provider, its client secret and its last test sign in."""
+    """sso_views.py: remove the team's identity provider, its client secret and its last test sign in, which turns
+    SCIM off."""
     seat, refusal = _seat(request, request.POST, change=True)
     if refusal:
         return refusal

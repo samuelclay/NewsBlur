@@ -186,6 +186,7 @@ REFUSAL_STATUS = {
     "account_changed": 403,
     "too_many_tries": 429,
     sso_people.REMOVED_BY_TEAM: 403,
+    sso_people.DIRECTORY_INACTIVE: 403,
     sso_people.ACCOUNT_INACTIVE: 403,
     sso_accounts.ACCOUNT_CLOSED: 403,
     OTHER_DEVICE: 403,
@@ -229,6 +230,11 @@ SIGN_IN_MESSAGES = {
     sso_accounts.ACCOUNT_CLOSED: sso_accounts.CLOSED_MESSAGE,
     sso_people.REMOVED_BY_TEAM: gettext_lazy(
         "You were removed from %(team)s. Ask its owner to invite you again."
+    ),
+    # sso_signin.py: the team's directory (apps/team/scim.py) lists the person's work email as inactive, so the sign in
+    # gives no seat (apps/team/sso_people.py _join_refusal).
+    sso_people.DIRECTORY_INACTIVE: gettext_lazy(
+        "Your team's directory doesn't list you as active. Ask your administrator."
     ),
     sso_people.SEAT_LIMIT: gettext_lazy("%(team)s's team is full. Ask %(owner)s, its owner, to make room."),
     sso_people.JOINING_OFF: gettext_lazy(

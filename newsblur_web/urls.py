@@ -89,6 +89,8 @@ urlpatterns = [
     # urls.py: the page that asks for a work email to sign in with a team's single sign-on (apps/team/sso_find.py).
     url(r"^sso/?$", sso_find.find_page, name="sso"),
     url(r"^sso/", include("apps.team.sso_urls")),
+    # urls.py: SCIM 2.0, where a Premium Team Enterprise team's identity provider keeps its directory (apps/team/scim.py).
+    url(r"^scim/v2/", include("apps.team.scim_urls")),
     url(r"^relevance/", include("apps.relevance.urls")),
     url(r"^_haproxychk", static_views.haproxy_check),
     url(r"^_dbcheck/postgres", static_views.postgres_check),

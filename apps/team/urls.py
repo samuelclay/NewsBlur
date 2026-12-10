@@ -74,6 +74,8 @@ urlpatterns = [
     url(r"^sso/joining/?$", sso_views.joining_save, name="team-sso-joining"),
     url(r"^sso/require/?$", sso_views.require_save, name="team-sso-require"),
     url(r"^sso/session_days/?$", sso_views.session_days_save, name="team-sso-session-days"),
+    url(r"^sso/scim_token/?$", sso_views.scim_token, name="team-sso-scim-token"),
+    url(r"^sso/scim_off/?$", sso_views.scim_off, name="team-sso-scim-off"),
     url(r"^sso/personal_email/?$", sso_views.personal_email, name="team-sso-personal-email"),
     url(r"^sso/personal_email/add/?$", sso_views.personal_email_add, name="team-sso-personal-email-add"),
     url(

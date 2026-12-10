@@ -35,6 +35,7 @@ from apps.team.notify_rules import (
 )
 from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
+from apps.team.scim import end_owed_seats
 from apps.team.search_indexing import index_team_sites
 from apps.team.sites import set_up_team_sites
 from apps.team.sso_connection import refresh_connections
@@ -584,6 +585,14 @@ def RefreshTeamSSOMetadata():
 @app.task(name="team-end-long-sessions")
 def EndLongTeamSessions():
     end_long_sessions()
+
+
+# tasks.py: every ten minutes. Ends each seat a deactivation in a Premium Team Enterprise team's directory still owes,
+# one whose removal couldn't happen when the directory turned the person off (apps/team/scim.py end_owed_seats). A
+# team without SCIM on costs nothing.
+@app.task(name="team-end-owed-directory-seats")
+def EndOwedDirectorySeats():
+    end_owed_seats()
 
 
 # tasks.py: queued by a removal that signs its teammate out (apps/team/sso_sessions.py), with the steps the session

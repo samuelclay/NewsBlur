@@ -14,6 +14,12 @@ from apps.statistics.rstats import round_time
 from utils import json_functions as json
 from utils import log as logging
 
+# middleware.py: SCIM requests (apps/team/scim.py), matched by this path prefix alone. A team's identity provider
+# syncs many teams' directories from shared addresses, whatever client it uses, and the query of a SCIM request
+# holds a person's work email, so these requests are left out of the per address count, the User-Agent check and
+# the ban check, and nothing of them is logged here.
+SCIM_PATH_PREFIX = "/scim/v2/"
+
 
 class LastSeenMiddleware(object):
     def __init__(self, get_response=None):
@@ -167,6 +173,9 @@ class SQLLogToConsoleMiddleware:
         self.get_response = get_response
 
     def activated(self, request):
+        # middleware.py: a SCIM request's SQL holds the work email of its query (SCIM_PATH_PREFIX).
+        if getattr(request, "path", "").startswith(SCIM_PATH_PREFIX):
+            return False
         return settings.DEBUG_QUERIES or (
             hasattr(request, "activated_segments") and "db_profiler" in request.activated_segments
         )
@@ -673,6 +682,9 @@ class UserAgentBanMiddleware:
         # server-side MCP clients like Littlebird skip OAuth (forum #13806).
         if request.path.startswith("/.well-known/"):
             return
+        # middleware.py: SCIM requests (SCIM_PATH_PREFIX).
+        if request.path.startswith(SCIM_PATH_PREFIX):
+            return
         if getattr(settings, "TEST_DEBUG"):
             return
         if any(ua in user_agent for ua in BANNED_USER_AGENTS):
@@ -740,8 +752,9 @@ class AttackBanMiddleware:
 
     # Paths to skip: health checks, and endpoints that receive third-party
     # content by design (HTML in emails, RSS/Atom feed entries). Content on
-    # these paths is sanitized downstream by the Scrubber, not here.
-    SKIP_PATHS = ("/haproxy", "/dbcheck", "/newsletters/", "/push/")
+    # these paths is sanitized downstream by the Scrubber, not here. SCIM
+    # requests are left out too (SCIM_PATH_PREFIX).
+    SKIP_PATHS = ("/haproxy", "/dbcheck", "/newsletters/", "/push/", SCIM_PATH_PREFIX)
 
     # IPs to never ban: localhost and CGNAT range (100.64.0.0/10) used by
     # internal proxies. Banning shared infrastructure IPs blocks many users.
@@ -876,8 +889,8 @@ class IPRateTrackingMiddleware:
         "/reader/read_stories": "read",
     }
 
-    # Health checks and monitoring, which process_view never counts or limits
-    UNTRACKED_PATHS = ("/_haproxychk", "/_dbcheck", "/monitor/", "/health-check")
+    # Health checks and monitoring, which process_view never counts or limits, and SCIM requests (SCIM_PATH_PREFIX).
+    UNTRACKED_PATHS = ("/_haproxychk", "/_dbcheck", "/monitor/", "/health-check", SCIM_PATH_PREFIX)
 
     def __init__(self, get_response=None):
         self.get_response = get_response

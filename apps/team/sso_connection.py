@@ -73,6 +73,16 @@ TEST_FIELDS = (
     "last_test_date",
     "last_test_error",
 )
+# sso_connection.py: the team's SCIM token as it is kept (apps/team/scim.py), emptied when the owner turns SCIM off and
+# when the provider is removed, which turns it off too. The team's directory records stay.
+SCIM_FIELDS = (
+    "scim_token_hash",
+    "scim_token_hint",
+    "scim_token_date",
+    "scim_token_by",
+    "scim_last_request_date",
+)
+SCIM_TURNED_OFF = "scim_turned_off"
 
 # sso_connection.py: why the email of the owner's test sign in that worked wouldn't count for a teammate (the reason
 # words of apps/team/sso_people.py vouched_email), so the owner learns at the test, not from a coworker who can't get
@@ -258,8 +268,9 @@ def save_oidc(member, issuer, client_id, client_secret):
 
 def remove_provider(member):
     """Remove the team's provider: every provider column and the last test sign in are emptied, the client secret with
-    them. The row and its public_id stay. None, or a reason: no_provider, require_sso_is_on while the team requires
-    single sign-on, or the owner refusals (_locked_owner).
+    them. The row and its public_id stay. SCIM, which needs a saved provider, is turned off with it: its token is
+    cleared (SCIM_FIELDS) and Activity says so, and the team's directory records stay. None, or a reason: no_provider,
+    require_sso_is_on while the team requires single sign-on, or the owner refusals (_locked_owner).
     """
     with transaction.atomic():
         team, seat, reason = _locked_owner(member)
@@ -271,12 +282,15 @@ def remove_provider(member):
         if connection.require_sso_date is not None:
             return REQUIRE_SSO_IS_ON
         details = _provider_details(connection)
-        for field in PROVIDER_FIELDS:
+        scim_was_on = bool(connection.scim_token_hash)
+        for field in PROVIDER_FIELDS + SCIM_FIELDS:
             setattr(connection, field, None)
         _clear_test(connection)
         connection.save()
         _forget_keys_on_commit(connection.pk)
         TeamActivity.log(team, seat.user, SSO_PROVIDER_REMOVED, **details)
+        if scim_was_on:
+            TeamActivity.log(team, seat.user, SCIM_TURNED_OFF, provider_removed=True)
     return None
 
 

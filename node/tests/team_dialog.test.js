@@ -380,6 +380,31 @@ test('a removal or a leave that closed an account single sign-on made says so, a
     }
 });
 
+test('the team\'s directory reads as the one who removed, turned on and turned off, never as a person', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, details, actor) => {
+        // apps/team/scim.py: a seat the directory ended is logged with no actor and via scim, as is the owner it kept.
+        const sentence = rules.activity_message({ action: action, actor: actor, details: details }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const sentences = [
+        [text('member_removed', { user_id: 5, username: 'casey', via: 'scim' }, null), 'Your directory removed casey'],
+        [text('member_removed', { user_id: 5, username: 'casey', via: 'scim', account_closed: true }, null),
+            'Your directory removed casey and their account was closed'],
+        // A manager's removal reads as before.
+        [text('member_removed', { user_id: 5, username: 'casey' }, 'maya'), 'maya removed casey'],
+        [text('scim_owner_kept', { user_id: 1, username: 'maya' }, null), 'Your directory turned off maya, who owns the team and stays on it'],
+        [text('scim_token_made', { replaced: false }, 'maya'), 'maya turned on SCIM'],
+        [text('scim_token_made', { replaced: true }, 'maya'), 'maya made a new SCIM token, and the old one stopped working'],
+        [text('scim_turned_off', { provider_removed: false }, 'maya'), 'maya turned off SCIM'],
+        [text('scim_turned_off', { provider_removed: true }, 'maya'), 'maya removed the single sign-on provider, which turned off SCIM'],
+    ];
+    for (const [actual, expected] of sentences) {
+        assert.equal(actual, expected);
+        assert.doesNotMatch(actual, /undefined|null|Someone|%\(/);
+    }
+});
+
 // team_dialog.test.js: the sentences GET /team/ carries for the Leave and Remove confirmations on a team where a seat's
 // end closes an account its single sign-on made (apps/team/sso_accounts.py) or signs the person out
 // (apps/team/sso_sessions.py).

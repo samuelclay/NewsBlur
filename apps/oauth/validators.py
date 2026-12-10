@@ -7,6 +7,7 @@ from oauthlib.oauth2 import InvalidClientError
 from apps.mcp.validators import RFC8252OAuth2Validator
 from apps.oauth.access import application_is_active
 from apps.oauth.applications import owner_subscription_error
+from apps.profile.middleware import SCIM_PATH_PREFIX
 
 
 class InactiveApplication(Exception):
@@ -80,6 +81,10 @@ def _closed_account(user):
 
 class ProApplicationMiddleware(OAuth2TokenMiddleware):
     def __call__(self, request):
+        # validators.py: a SCIM request's bearer is a team's SCIM token (apps/team/scim.py), never an OAuth one, so it
+        # isn't looked up here.
+        if request.path.startswith(SCIM_PATH_PREFIX):
+            return self.get_response(request)
         try:
             return super().__call__(request)
         except InactiveApplication:

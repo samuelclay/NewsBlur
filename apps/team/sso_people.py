@@ -31,6 +31,13 @@ of the team's verified domains, and the person may join now (on no other team, j
 decides it for every one of them, with the team row locked as the seat is given. Everyone else joins by invite
 (apps/team/models.py TeamInvite.accept).
 
+While the team's SCIM is on (apps/team/scim.py), its directory's record for the email this sign in vouches for
+(_directory_record) is tied to the account the sign in resolved (_tie_directory_record), and it changes three things:
+an active record lets the person join with joining at first sign in off; an inactive one refuses the seat
+(DIRECTORY_INACTIVE), whatever joining says, though an invite still works; and someone a removal ended comes back, as
+someone who left does, once their record became active after their seat ended (TeamDirectoryUser.brings_back). The
+domain rule, the other team rule and the seat limit still stand. A team with SCIM off reads no record.
+
 Every change takes an advisory lock on the team, the issuer and the subject first, then the team row lock (then the
 Profile and grant rows, through Team.add_seat), so two first sign ins of one subject make one account and one identity.
 A seat comes from Team.add_seat, the same join an invite makes, with via "sso". Activity names a person by their
@@ -47,6 +54,7 @@ from django.core.cache import cache
 from django.db import IntegrityError
 from django.db import connection as database
 from django.db import transaction
+from django.db.models import Case, IntegerField, Q, Value, When
 
 from apps.reader.forms import SignupForm
 from apps.team import sso_domains
@@ -54,6 +62,7 @@ from apps.team.models import (
     Team,
     TeamAccountLock,
     TeamActivity,
+    TeamDirectoryUser,
     TeamIdentity,
     TeamInvite,
     TeamMember,
@@ -77,6 +86,9 @@ JOINING_OFF = "joining_off"
 ASK_FOR_INVITE = "ask_for_invite"
 TRY_AGAIN = "try_again"
 NO_SUBJECT = "no_subject"
+# sso_people.py: the team's directory (apps/team/scim.py) lists the email this sign in vouches for as inactive, so the
+# sign in gives no seat, whatever joining at first sign in says (_join_refusal).
+DIRECTORY_INACTIVE = "directory_inactive"
 # sso_people.py: why someone signed in wasn't joined, besides SEAT_LIMIT and JOINING_OFF.
 ALREADY_ON_TEAM = "already_on_team"
 OWNS_TEAM = "owns_team"
@@ -100,6 +112,9 @@ NOT_A_USERNAME_CHARACTER = re.compile(r"[^a-z0-9_]")
 FALLBACK_USERNAME = "reader"
 # sso_people.py: a refused join is logged once a day for one person at most.
 JOIN_REFUSED_EVERY = 24 * 60 * 60
+# sso_people.py: the attribute _directory_record leaves on the connection it read under the locks, so one sign in reads
+# the team's directory once.
+KEPT_DIRECTORY_RECORD = "_nb_directory_record"
 
 # sso_people.py: Google's issuer signs in any Google account, a personal one included, and a personal account can carry
 # an address on a team's domain. Google names the organization an account belongs to with the hd claim (its hosted
@@ -251,10 +266,11 @@ def finish_refusal(team_id, issuer, subject, user_id):
     """None when a sign in that already said who the person is may still sign them in, a while after it did: an app
     finishing its handoff (apps/api/sso.py complete) or someone choosing to switch accounts
     (apps/team/sso_signin.py switch_account). Their team may still use single sign-on with the provider that signed
-    them in, the identity is still live and still user_id's, the account is active, and no manager has removed it from
-    the team since. Else not_available, try_again, account_closed for an account a team's single sign-on closed
-    (apps/team/sso_accounts.py), whose person has just proved it at the provider, account_inactive or removed_by_team.
-    It reads only: nothing here gives, offers or changes a seat."""
+    them in, the identity is still live and still user_id's, the account is active, and no removal has ended their seat
+    on the team since, unless their directory record became active after it (TeamDirectoryUser.brings_back), as the sign
+    in that offered them Join again read it. Else not_available, try_again, account_closed for an account a team's
+    single sign-on closed (apps/team/sso_accounts.py), whose person has just proved it at the provider, account_inactive
+    or removed_by_team. It reads only: nothing here gives, offers or changes a seat."""
     team = Team.objects.filter(pk=team_id).first()
     if team is None or not is_enterprise(team):
         return NOT_AVAILABLE
@@ -266,7 +282,9 @@ def finish_refusal(team_id, issuer, subject, user_id):
         return TRY_AGAIN
     if not identity.user.is_active:
         return ACCOUNT_CLOSED if TeamAccountLock.closed_lock(identity.user) else ACCOUNT_INACTIVE
-    if _removed_by_team(TeamMember.objects.filter(team_id=team_id, user_id=user_id).first()):
+    seat = TeamMember.objects.filter(team_id=team_id, user_id=user_id).first()
+    # sso_people.py: read only for someone a removal ended.
+    if _removed_by_team(seat) and not _brought_back(_tied_record(current, user_id), seat):
         return REMOVED_BY_TEAM
     return None
 
@@ -276,9 +294,9 @@ def link(connection, issuer, subject, email, user):
     link_account, the link mailed to it in open_mailed_link, the session it is signed in with in link_session, or the
     owner's own test sign in in link_owner), not as one that made the account. email is what vouched_email answered
     for the sign in being linked, or None. Then the person is signed in, and asked to join when this sign in may give
-    a seat (offer_join, again for someone who left; _join_refusal), or told why not (notice). Someone a manager
-    removed, or an account turned off, links nothing and is refused; so does an identity another account holds.
-    Returns an Outcome."""
+    a seat (offer_join, again for someone who left or whom their directory record brings back; _join_refusal), or told
+    why not (notice). Someone a removal ended, or an account turned off, links nothing and is refused; so does an
+    identity another account holds. Returns an Outcome."""
     with transaction.atomic():
         team, current, reason = _locked(connection, issuer, subject)
         if reason:
@@ -286,10 +304,13 @@ def link(connection, issuer, subject, email, user):
         if not user.is_active:
             return Outcome(reason=ACCOUNT_INACTIVE)
         seat = TeamMember.objects.filter(team=team, user=user).first()
-        if _removed_by_team(seat):
-            return Outcome(reason=REMOVED_BY_TEAM)
         identity = _live_identity(team.pk, issuer, subject)
-        if identity is not None and identity.user_id != user.pk:
+        held_elsewhere = identity is not None and identity.user_id != user.pk
+        # sso_people.py: the sign in resolved to user only when no other account holds its identity.
+        record = None if held_elsewhere else _tie_directory_record(team, current, user, email)
+        if _removed_by_team(seat) and not _brought_back(record, seat):
+            return Outcome(reason=REMOVED_BY_TEAM)
+        if held_elsewhere:
             return Outcome(reason=TRY_AGAIN)
         if identity is None:
             TeamIdentity.objects.create(
@@ -337,10 +358,13 @@ def join(connection, user, issuer, subject, email, invite_id=None):
         refusal = _join_refusal(team, current, user, issuer, subject, email)
         if refusal:
             return refusal
+        # sso_people.py: the directory's record read under this lock is what brings back someone a removal ended
+        # (Team.add_seat).
+        record = _tie_directory_record(team, current, user, email)
         # sso_people.py: no session is named to keep. A browser's Join is pressed in the session this sign in made with
         # single sign-on, which stays as every such session does; an app's, in a browser not signed in to the
         # account, and the app's own session is made by single sign-on when it finishes (apps/api/sso.py complete).
-        reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO)
+        reason = team.add_seat(user, TeamMember.ROLE_MEMBER, VIA_SSO, directory_record=record)
         if reason == SEAT_LIMIT:
             _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
         if reason == "already_member":
@@ -410,10 +434,11 @@ def _signed_in_by_identity(connection, issuer, subject, email):
 
 
 def _by_identity(team, current, identity, issuer, subject, email):
-    """Case 1, with the locks held: the identity's account signed in, unless a manager removed it from the team. When
-    it holds no seat here and this sign in may give one (_join_refusal, on this sign in's email), an account single
-    sign-on made joins; one that existed before, or someone who left, is asked first (offer_join), so its person reads
-    what joining does to the plan they pay for before anything changes.
+    """Case 1, with the locks held: the identity's account signed in, unless a removal ended its seat on the team and
+    its directory record hasn't brought it back since (_brought_back). When it holds no seat here and this sign in may
+    give one (_join_refusal, on this sign in's email), an account single sign-on made joins; one that existed before,
+    or someone who left or whom the directory brings back, is asked first (offer_join), so its person reads what
+    joining does to the plan they pay for before anything changes.
     """
     user = identity.user
     if not user.is_active:
@@ -422,14 +447,15 @@ def _by_identity(team, current, identity, issuer, subject, email):
             return Outcome(reason=ACCOUNT_INACTIVE)
         return _closed_by_identity(team, current, identity, lock, issuer, subject, email)
     seat = TeamMember.objects.filter(team=team, user=user).first()
-    if _removed_by_team(seat):
+    record = _tie_directory_record(team, current, user, email)
+    if _removed_by_team(seat) and not _brought_back(record, seat):
         return Outcome(reason=REMOVED_BY_TEAM)
     _follow_provider(team, identity, email)
     if seat is not None and seat.status == TeamMember.STATUS_ACTIVE:
         return Outcome(user=user)
     if seat is not None:
-        # sso_people.py: left the team on their own, which signing in never undoes: they are asked to join again
-        # (join, after Join), or told why they can't now.
+        # sso_people.py: left the team on their own, which signing in never undoes, or brought back by the team's
+        # directory: they are asked to join again (join, after Join), or told why they can't now.
         notice = _join_refusal(team, current, user, issuer, subject, email)
         return Outcome(user=user, notice=notice, offer_join=notice is None, email=email, again=notice is None)
     notice = _join_refusal(team, current, user, issuer, subject, email)
@@ -452,12 +478,13 @@ def _closed_by_identity(team, current, identity, lock, issuer, subject, email):
     only then is a browser or an app signed in (apps/team/sso_signin.py _closed_join_page). An email invite of the
     team's to the address this sign in vouches for, sent since their seat ended (returning_invite), is looked for
     first: with one, they are asked, and their Join accepts it; no other seat rule applies, the invite being the
-    team's own act, so nothing is logged as a refused join. Without one, someone who left is asked when this sign in
-    may give them a seat again (_join_refusal), and someone a manager removed is not. Anyone not asked, and anyone
-    signing in through another team's provider, is told the account is closed (ACCOUNT_CLOSED): they have just
-    proved it here."""
+    team's own act, so nothing is logged as a refused join. Without one, someone who left, or someone a removal ended
+    whose directory record became active since (_brought_back), is asked when this sign in may give them a seat again
+    (_join_refusal), and anyone else a removal ended is not. Anyone not asked, and anyone signing in through another
+    team's provider, is told the account is closed (ACCOUNT_CLOSED): they have just proved it here."""
     user = identity.user
     seat = TeamMember.objects.filter(team=team, user=user).first()
+    record = _tie_directory_record(team, current, user, email)
     ended_here = (
         lock.team_id == team.pk
         and seat is not None
@@ -467,7 +494,7 @@ def _closed_by_identity(team, current, identity, lock, issuer, subject, email):
     invite = returning_invite(team, seat, email) if ended_here else None
     if invite is not None:
         returns = True
-    elif ended_here and seat.departure == TeamMember.DEPARTURE_LEFT:
+    elif ended_here and (seat.departure == TeamMember.DEPARTURE_LEFT or _brought_back(record, seat)):
         returns = _join_refusal(team, current, user, issuer, subject, email) is None
     else:
         returns = False
@@ -522,8 +549,14 @@ def _new_account(connection, issuer, subject, email, request):
     The username is chosen and SignupForm checked (its MX lookup included) before any lock is taken.
     """
     if not connection.join_on_sign_in:
-        _log_join_refused(connection.team, None, JOINING_OFF, issuer, subject, email)
-        return Outcome(reason=JOINING_OFF)
+        # sso_people.py: with joining off, only an active record of the team's directory for this email lets someone
+        # in (_join_refusal reads it again under the lock); without one nothing is made or checked.
+        record = _directory_record(connection.team_id, connection, email)
+        if record is not None and not record.active:
+            return Outcome(reason=DIRECTORY_INACTIVE)
+        if record is None:
+            _log_join_refused(connection.team, None, JOINING_OFF, issuer, subject, email)
+            return Outcome(reason=JOINING_OFF)
     username = available_username(email)
     if username is None:
         return Outcome(reason=TRY_AGAIN)
@@ -569,6 +602,7 @@ def _new_account(connection, issuer, subject, email, request):
                 # sso_people.py: an account with no seat on the team would have no use, so none is kept.
                 transaction.set_rollback(True)
                 return Outcome(reason=reason)
+            _tie_directory_record(team, current, user, email)
             logging.user(user, "~FC~SBSingle sign-on made this account on team %s" % team.pk)
             return Outcome(user=user, created=True)
     except (IntegrityError, forms.ValidationError):
@@ -626,21 +660,77 @@ def _join_refusal(team, current, user, issuer, subject, email):
     again, and join when Join is pressed), so it is checked again at the moment the seat is given. email is what
     vouched_email answered for this sign in, or None. In order: ask_for_invite when that email doesn't count or is on
     none of the team's verified domains (apps/team/sso_domains.py verified_domain_of), since anyone else joins only by
-    invite; owns_team or already_on_team for an account on another team; joining_off; seat_limit for a full team. A
-    refused join is logged (_log_join_refused) for the last two."""
+    invite; owns_team or already_on_team for an account on another team; directory_inactive when the team's directory
+    lists that email as inactive (_directory_record); joining_off, unless the directory lists it as active; seat_limit
+    for a full team. A refused join is logged (_log_join_refused) for the last two."""
     if sso_domains.verified_domain_of(team.pk, email) is None:
         return ASK_FOR_INVITE
     if user is not None:
         seat = TeamMember.active_membership(user)
         if seat is not None and seat.team_id != team.pk:
             return _other_team_reason(user)
-    if not current.join_on_sign_in:
+    record = _directory_record(team.pk, current, email)
+    if record is not None and not record.active:
+        return DIRECTORY_INACTIVE
+    if not current.join_on_sign_in and record is None:
         _log_join_refused(team, user, JOINING_OFF, issuer, subject, email)
         return JOINING_OFF
     if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() >= team.seat_limit:
         _log_join_refused(team, user, SEAT_LIMIT, issuer, subject, email)
         return SEAT_LIMIT
     return None
+
+
+def _directory_record(team_id, current, email):
+    """The team's directory record (apps/team/models.py TeamDirectoryUser) for the email this sign in vouches for, or
+    None: the record whose userName, or else whose primary email, is that email, case ignored. Read only while the
+    team's SCIM is on (current, its connection, has a token), so a team without it pays nothing and the records kept
+    after SCIM is turned off change nothing. One query, kept on current for the rest of the sign in."""
+    if not email or not current.scim_token_hash:
+        return None
+    key = email.strip().lower()
+    kept = getattr(current, KEPT_DIRECTORY_RECORD, None)
+    if kept is not None and kept[0] == key:
+        return kept[1]
+    by_user_name_first = Case(
+        When(user_name_key=key, then=Value(0)), default=Value(1), output_field=IntegerField()
+    )
+    record = (
+        TeamDirectoryUser.objects.filter(team_id=team_id, deleted_date__isnull=True)
+        .filter(Q(user_name_key=key) | Q(primary_email_key=key))
+        .order_by(by_user_name_first, "pk")
+        .first()
+    )
+    setattr(current, KEPT_DIRECTORY_RECORD, (key, record))
+    return record
+
+
+def _tie_directory_record(team, current, user, email):
+    """The record for this sign in's email (_directory_record), tied to user, the account the sign in resolved: the
+    team's provider vouching for the address is the proof. A record tied to another account stays as it is, and so does
+    an account another of the team's records holds, so a tie never moves. Writes only the first time."""
+    record = _directory_record(team.pk, current, email)
+    if record is None or record.user_id is not None:
+        return record
+    if TeamDirectoryUser.objects.filter(team_id=team.pk, user=user).exists():
+        return record
+    TeamDirectoryUser.objects.filter(pk=record.pk, user__isnull=True).update(user=user)
+    record.user = user
+    return record
+
+
+def _tied_record(current, user_id):
+    """The team's directory record tied to user_id while SCIM is on, for a sign in finishing a while after it read the
+    record by its email (finish_refusal)."""
+    if not current.scim_token_hash:
+        return None
+    return TeamDirectoryUser.objects.filter(
+        team_id=current.team_id, user_id=user_id, deleted_date__isnull=True
+    ).first()
+
+
+def _brought_back(record, seat):
+    return record is not None and record.brings_back(seat)
 
 
 def _other_team_reason(user):

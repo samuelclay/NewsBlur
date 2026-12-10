@@ -334,10 +334,18 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     gettext('%(actor)s left the team and their account was closed') :
                     gettext('%(actor)s left the team');
                 break;
+            // reader_team.js: a seat the team's directory ended when it turned the person off is logged with no actor and
+            // via scim (apps/team/scim.py).
             case 'member_removed':
-                message = details.account_closed ?
-                    gettext('%(actor)s removed %(username)s and their account was closed') :
-                    gettext('%(actor)s removed %(username)s');
+                if (details.via == 'scim') {
+                    message = details.account_closed ?
+                        gettext('Your directory removed %(username)s and their account was closed') :
+                        gettext('Your directory removed %(username)s');
+                } else {
+                    message = details.account_closed ?
+                        gettext('%(actor)s removed %(username)s and their account was closed') :
+                        gettext('%(actor)s removed %(username)s');
+                }
                 values = { actor: actor, username: named(details.user_id, details.username) || gettext('a teammate') };
                 break;
             case 'role_changed':
@@ -967,6 +975,25 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 } else {
                     message = gettext('%(actor)s changed how long teammates stay signed in');
                 }
+                break;
+            // reader_team.js: SCIM, where the team's identity provider keeps its directory (apps/team/scim.py): the
+            // owner making its token, logged with whether it replaced one, and turning it off, by hand or by removing
+            // the provider.
+            case 'scim_token_made':
+                message = details.replaced ?
+                    gettext('%(actor)s made a new SCIM token, and the old one stopped working') :
+                    gettext('%(actor)s turned on SCIM');
+                break;
+            case 'scim_turned_off':
+                message = details.provider_removed ?
+                    gettext('%(actor)s removed the single sign-on provider, which turned off SCIM') :
+                    gettext('%(actor)s turned off SCIM');
+                break;
+            // reader_team.js: the directory turning off the team's owner, whose seat SCIM never ends; logged with no
+            // actor.
+            case 'scim_owner_kept':
+                message = gettext('Your directory turned off %(username)s, who owns the team and stays on it');
+                values = { username: named(details.user_id, details.username) || gettext('the owner') };
                 break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');

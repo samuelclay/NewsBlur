@@ -812,6 +812,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(minutes=10),
         "options": {"queue": "cron_queue"},
     },
+    # Ends each seat a deactivation in a Premium Team Enterprise team's SCIM directory still owes, one whose removal
+    # couldn't happen when the directory turned the person off (apps/team/scim.py end_owed_seats).
+    "team-end-owed-directory-seats": {
+        "task": "team-end-owed-directory-seats",
+        "schedule": datetime.timedelta(minutes=10),
+        "options": {"queue": "cron_queue"},
+    },
     # Reads again the settings of every single sign-on provider a Premium Team Enterprise team saved, keeping the last
     # good ones when they can't be read (apps/team/sso_connection.py).
     "team-refresh-sso-metadata": {
