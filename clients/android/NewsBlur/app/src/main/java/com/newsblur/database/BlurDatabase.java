@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 13;
+	static final int VERSION = 14;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -34,6 +34,7 @@ public class BlurDatabase extends SQLiteOpenHelper {
 		db.execSQL(DatabaseConstants.STORY_SQL);
         ClusterReadStore.createTables(db);
         db.execSQL(DatabaseConstants.READING_SESSION_SQL);
+        db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
         db.execSQL(DatabaseConstants.STORY_TEXT_SQL);
 		db.execSQL(DatabaseConstants.COMMENT_SQL);
 		db.execSQL(DatabaseConstants.REPLY_SQL);
@@ -157,6 +158,10 @@ public class BlurDatabase extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " +
                         DatabaseConstants.FEED_STORIES_LAST_MONTH + " INTEGER");
             }
+        }
+        if (previousVersion < 14 && nextVersion >= 14) {
+            // BlurDatabase.java indexes session_story_hash so BlurDatabaseHelper IN-batch checks avoid full scans.
+            db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
         }
     }
 

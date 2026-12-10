@@ -16,6 +16,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -88,5 +90,73 @@ class Test_NewsBlurSocketClientSubscriptions {
 
         assertEquals(listOf(listOf("sam", "story:read:1:abc")), received)
         assertEquals(listOf<Any?>("sam"), firstArguments)
+    }
+
+    @Test
+    fun test_reconnect_if_stale_keeps_fresh_socket_and_replaces_stale_socket() {
+        var nowMs = 1_000_000L
+        val firstSocket = mockk<WebSocket>(relaxed = true)
+        val secondSocket = mockk<WebSocket>(relaxed = true)
+        every { firstSocket.send(any<String>()) } answers {
+            sent += firstArg<String>()
+            true
+        }
+        every { secondSocket.send(any<String>()) } returns true
+        every { okHttpClient.newWebSocket(any(), capture(listener)) } returnsMany listOf(firstSocket, secondSocket)
+
+        val client = NewsBlurSocketClient(prefsRepo, okHttpClient, clock = { nowMs })
+        client.connect("sam", listOf("1"))
+        listener.captured.onMessage(firstSocket, """0{"sid":"abc","pingInterval":30000,"pingTimeout":120000}""")
+        listener.captured.onMessage(firstSocket, "40")
+        assertTrue(client.subscribed.value)
+
+        // Test_NewsBlurSocketClientSubscriptions.kt: an Engine.IO ping refreshes wall-clock activity.
+        nowMs += 25_000L
+        listener.captured.onMessage(firstSocket, "2")
+        nowMs += 40_000L // 40s since ping <= 30s interval + 15s grace
+        client.reconnectIfStale()
+        verify(exactly = 1) { okHttpClient.newWebSocket(any(), any()) }
+        assertTrue(client.subscribed.value)
+
+        // Past serverPingIntervalMs + STALE_ACTIVITY_GRACE_MS (45s): tears down, clears subscribed, reconnects immediately.
+        nowMs += 6_000L
+        client.reconnectIfStale()
+        verify(exactly = 1) { firstSocket.cancel() }
+        assertFalse(client.subscribed.value)
+        verify(exactly = 2) { okHttpClient.newWebSocket(any(), any()) }
+    }
+
+    @Test
+    fun test_stuck_connecting_and_failed_send_trigger_reconnect() {
+        var nowMs = 2_000_000L
+        val firstSocket = mockk<WebSocket>(relaxed = true)
+        val secondSocket = mockk<WebSocket>(relaxed = true)
+        val thirdSocket = mockk<WebSocket>(relaxed = true)
+        every { secondSocket.send("3") } returns false
+        every { secondSocket.send(neq("3")) } returns true
+        every { thirdSocket.send(any<String>()) } returns true
+        every { okHttpClient.newWebSocket(any(), capture(listener)) } returnsMany listOf(firstSocket, secondSocket, thirdSocket)
+
+        val client = NewsBlurSocketClient(prefsRepo, okHttpClient, clock = { nowMs })
+        client.connect("sam", listOf("1"))
+        nowMs += 10_000L
+        client.reconnectIfStale()
+        verify(exactly = 1) { okHttpClient.newWebSocket(any(), any()) }
+
+        // Handshake stuck past STUCK_CONNECTING_MS (15s) is replaced immediately by connect().
+        nowMs += 6_000L
+        client.connect("sam", listOf("1"))
+        verify(exactly = 1) { firstSocket.cancel() }
+        verify(exactly = 2) { okHttpClient.newWebSocket(any(), any()) }
+
+        // Open second socket, then fail pong send -> handleDisconnect clears subscribed and schedules backoff;
+        // reconnectIfStale() cuts through the backoff immediately.
+        listener.captured.onMessage(secondSocket, """0{"sid":"def","pingInterval":30000,"pingTimeout":120000}""")
+        listener.captured.onMessage(secondSocket, "40")
+        assertTrue(client.subscribed.value)
+        listener.captured.onMessage(secondSocket, "2")
+        assertFalse(client.subscribed.value)
+        client.reconnectIfStale()
+        verify(exactly = 3) { okHttpClient.newWebSocket(any(), any()) }
     }
 }

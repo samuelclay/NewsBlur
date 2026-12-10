@@ -11,7 +11,9 @@
         <item name="actionBarTheme">@style/actionbar</item>
         <item name="actionBarPopupTheme">@style/actionBarPopup</item>
         <item name="popupMenuBackground">@color/primary</item>
-        <item name="buttonBarPositiveButtonStyle">@style/dialogButton</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.NewsBlur.AlertDialog.Light</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NewsBlur.MaterialAlertDialog.Light</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive</item>
         <item name="buttonBarNegativeButtonStyle">@style/dialogButton</item>
         <item name="buttonBarNeutralButtonStyle">@style/dialogButton</item>
         <item name="selectorFolderBackground">@style/selectorFolderBackground</item>
@@ -25,6 +27,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground</item>
         <item name="listBackground">@style/listBackground</item>
         <item name="layoutBackground">@style/layoutBackground</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground</item>
         <item name="readingBackground">@style/readingBackground</item>
         <item name="defaultText">@style/defaultText</item>
@@ -91,7 +94,9 @@
         <item name="actionBarTheme">@style/actionbar.sepia</item>
         <item name="actionBarPopupTheme">@style/actionBarPopup.sepia</item>
         <item name="popupMenuBackground">@color/item_background_sepia</item>
-        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.sepia</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.NewsBlur.AlertDialog.Sepia</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NewsBlur.MaterialAlertDialog.Sepia</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.sepia</item>
         <item name="buttonBarNegativeButtonStyle">@style/dialogButton.sepia</item>
         <item name="buttonBarNeutralButtonStyle">@style/dialogButton.sepia</item>
         <item name="selectorFolderBackground">@style/selectorFolderBackground.sepia</item>
@@ -105,6 +110,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.sepia</item>
         <item name="listBackground">@style/listBackground.sepia</item>
         <item name="layoutBackground">@style/layoutBackground.sepia</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.sepia</item>
         <item name="readingBackground">@style/readingBackground.sepia</item>
         <item name="defaultText">@style/defaultText.sepia</item>
@@ -171,7 +177,9 @@
         <item name="actionBarTheme">@style/actionbar.dark</item>
         <item name="actionBarPopupTheme">@style/actionBarPopup.dark</item>
         <item name="popupMenuBackground">@color/primary.dark</item>
-        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.dark</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.NewsBlur.AlertDialog.Dark</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NewsBlur.MaterialAlertDialog.Dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.dark</item>
         <item name="buttonBarNegativeButtonStyle">@style/dialogButton.dark</item>
         <item name="buttonBarNeutralButtonStyle">@style/dialogButton.dark</item>
         <item name="selectorFolderBackground">@style/selectorFolderBackground.dark</item>
@@ -185,6 +193,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.dark</item>
         <item name="listBackground">@style/listBackground.dark</item>
         <item name="layoutBackground">@style/layoutBackground.dark</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur_dark</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.dark</item>
         <item name="readingBackground">@style/readingBackground.dark</item>
         <item name="defaultText">@style/defaultText.dark</item>
@@ -251,9 +260,11 @@
         <item name="actionBarTheme">@style/actionbar.black</item>
         <item name="actionBarPopupTheme">@style/actionBarPopup.dark</item>
         <item name="popupMenuBackground">@color/gray13</item>
-        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.dark</item>
-        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.dark</item>
-        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.dark</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.NewsBlur.AlertDialog.Black</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.NewsBlur.MaterialAlertDialog.Black</item>
+        <item name="buttonBarPositiveButtonStyle">@style/dialogButton.positive.black</item>
+        <item name="buttonBarNegativeButtonStyle">@style/dialogButton.black</item>
+        <item name="buttonBarNeutralButtonStyle">@style/dialogButton.black</item>
         <item name="selectorFolderBackground">@style/selectorFolderBackground.black</item>
         <item name="selectorTopLevelBackground">@style/selectorTopLevelBackground.black</item>
         <item name="selectorFeedBackground">@style/selectorFeedBackground.black</item>
@@ -265,6 +276,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.black</item>
         <item name="listBackground">@style/listBackground.dark</item>
         <item name="layoutBackground">@style/layoutBackground.black</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur_dark</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.black</item>
         <item name="readingBackground">@style/readingBackground.black</item>
         <item name="defaultText">@style/defaultText.dark</item>

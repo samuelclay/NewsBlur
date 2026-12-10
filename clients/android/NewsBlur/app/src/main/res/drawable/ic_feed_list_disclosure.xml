@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_feed_list_disclosure.xml: the arrow the Terminal and Tree feed list layouts stand where a folder's icon was (FeedListLayoutStyle.kt). It points down for an open folder and is turned for a closed one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="19dp"
+    android:height="19dp"
+    android:viewportWidth="19"
+    android:viewportHeight="19">
+    <path
+        android:fillColor="#95968E"
+        android:pathData="M4.5,7L14.5,7L9.5,13.5Z" />
+</vector>

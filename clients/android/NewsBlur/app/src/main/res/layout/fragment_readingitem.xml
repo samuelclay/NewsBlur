@@ -41,6 +41,18 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
+            <!-- The story's date at the end of the site bar (the Band header layout, ReadingStoryHeader.kt). -->
+            <TextView
+                android:id="@+id/reading_feed_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|end"
+                android:layout_marginEnd="16dp"
+                android:alpha="0.9"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
         </FrameLayout>
 
         <com.newsblur.view.ReadingScrollView
@@ -58,126 +70,348 @@
                 android:focusableInTouchMode="true"
                 android:orientation="vertical">
 
-                <RelativeLayout
-                    style="?rowItemHeaderBackground"
+                <!-- fragment_readingitem.xml: the story's header. ReadingStoryHeader.kt arranges these pieces into
+                     the Header layout chosen in Style (ReaderAppearance.kt sd_header). Standard shows them as they
+                     are written here; the site above the title, the site in the byline, the reading time and the
+                     lead images are hidden until a layout shows them. -->
+                <FrameLayout
+                    android:id="@+id/reading_item_header_frame"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="0dp">
+                    android:layout_height="wrap_content">
 
-                    <ImageButton
-                        android:id="@+id/story_context_menu_button"
-                        style="?android:attr/actionOverflowButtonStyle"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_alignParentEnd="true"
-                        android:layout_margin="5dp"
-                        android:contentDescription="@string/description_menu"
+                    <com.newsblur.view.StoryLeadImageView
+                        android:id="@+id/reading_item_lead_behind"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
                         android:visibility="gone" />
 
-                    <androidx.appcompat.widget.AppCompatImageView
-                        android:id="@+id/reading_item_unread_icon"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_alignTop="@id/reading_item_title"
-                        android:layout_alignBottom="@+id/reading_item_title"
-                        android:layout_marginStart="5dp"
-                        android:src="@drawable/ic_indicator_unread"
-                        android:visibility="gone"
-                        tools:visibility="visible" />
-
-                    <TextView
-                        android:id="@+id/reading_item_title"
-                        android:textDirection="firstStrong"
+                    <LinearLayout
+                        android:id="@+id/reading_item_header"
+                        style="?rowItemHeaderBackground"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_toStartOf="@id/story_context_menu_button"
-                        android:breakStrategy="balanced"
-                        android:textSize="17sp" />
+                        android:baselineAligned="false"
+                        android:orientation="horizontal"
+                        android:paddingBottom="8dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="0dp">
 
-                    <TextView
-                        android:id="@+id/reading_item_date"
-                        style="?readingItemMetadata"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@id/reading_item_title"
-                        android:layout_alignStart="@id/reading_item_title"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginEnd="12dp"
-                        android:textSize="12sp" />
+                        <!-- A column beside the title: Dateline's calendar leaf, and Margin's site and byline
+                             when the header is wide enough for them. -->
+                        <LinearLayout
+                            android:id="@+id/reading_item_side"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/reading_item_authors"
-                        android:textDirection="firstStrong"
-                        android:textAlignment="viewStart"
-                        style="?readingItemMetadata"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignTop="@id/reading_item_date"
-                        android:layout_toEndOf="@id/reading_item_date"
-                        android:layout_marginEnd="16dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minWidth="80dp"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                            <LinearLayout
+                                android:id="@+id/reading_item_leaf"
+                                android:layout_width="58dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical"
+                                android:paddingTop="7dp"
+                                android:paddingBottom="8dp"
+                                android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/reading_story_changes"
-                        style="?readingItemMetadata"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@id/reading_item_date"
-                        android:layout_alignStart="@id/reading_item_title"
-                        android:drawablePadding="4dp"
-                        android:gravity="center_vertical"
-                        android:paddingTop="8dp"
-                        android:paddingBottom="4dp"
-                        android:text="@string/story_show_changes"
-                        android:textSize="12sp"
-                        android:visibility="gone"
-                        app:drawableStartCompat="@drawable/ic_file_edit" />
+                                <TextView
+                                    android:id="@+id/reading_item_leaf_month"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0.1"
+                                    android:maxLines="1"
+                                    android:textAllCaps="true"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
 
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/reading_item_tags"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@id/reading_story_changes"
-                        android:layout_alignStart="@id/reading_item_title"
-                        android:layout_marginTop="8dp"
-                        app:chipSpacingHorizontal="6dp"
-                        app:chipSpacingVertical="6dp" />
+                                <TextView
+                                    android:id="@+id/reading_item_leaf_day"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:layout_marginBottom="3dp"
+                                    android:fontFeatureSettings="tnum"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textSize="27sp"
+                                    android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/reading_item_saved_timestamp"
-                        style="?readingItemMetadata"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@+id/reading_item_tags"
-                        android:layout_alignStart="@id/reading_item_tags"
-                        android:layout_marginTop="8dp"
-                        android:drawablePadding="2dp"
-                        android:gravity="center_vertical"
-                        android:textSize="12sp"
-                        android:visibility="gone"
-                        app:drawableStartCompat="@drawable/ic_saved" />
+                                <TextView
+                                    android:id="@+id/reading_item_leaf_weekday"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textSize="10.5sp" />
 
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/reading_item_user_tags"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_below="@id/reading_item_saved_timestamp"
-                        android:layout_alignStart="@id/reading_item_title"
-                        android:layout_marginTop="8dp"
-                        android:visibility="gone"
-                        app:chipSpacingHorizontal="6dp"
-                        app:chipSpacingVertical="6dp" />
+                            </LinearLayout>
 
-                </RelativeLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/reading_item_main"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <!-- Above the title: the site, or a section label. -->
+                            <LinearLayout
+                                android:id="@+id/reading_item_preface"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginEnd="16dp"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <LinearLayout
+                                    android:id="@+id/reading_item_site"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <com.google.android.material.imageview.ShapeableImageView
+                                        android:id="@+id/reading_item_site_icon"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
+                                        android:layout_marginEnd="7dp"
+                                        android:importantForAccessibility="no"
+                                        app:shapeAppearanceOverlay="@style/smallRoundImageShapeAppearance" />
+
+                                    <TextView
+                                        android:id="@+id/reading_item_site_name"
+                                        style="?readingItemMetadata"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:textAlignment="viewStart"
+                                        android:textDirection="firstStrong"
+                                        android:textSize="12sp" />
+
+                                    <TextView
+                                        android:id="@+id/reading_item_site_ago"
+                                        style="?readingItemMetadata"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="12dp"
+                                        android:maxLines="1"
+                                        android:textSize="12sp"
+                                        android:visibility="gone" />
+
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/reading_item_kicker"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:drawablePadding="8dp"
+                                    android:ellipsize="end"
+                                    android:letterSpacing="0.1"
+                                    android:maxLines="1"
+                                    android:textAlignment="viewStart"
+                                    android:textAllCaps="true"
+                                    android:textDirection="firstStrong"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold"
+                                    android:visibility="gone" />
+
+                            </LinearLayout>
+
+                            <RelativeLayout
+                                android:id="@+id/reading_item_title_row"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <ImageButton
+                                    android:id="@+id/story_context_menu_button"
+                                    style="?android:attr/actionOverflowButtonStyle"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:layout_alignParentEnd="true"
+                                    android:layout_margin="5dp"
+                                    android:contentDescription="@string/description_menu"
+                                    android:visibility="gone" />
+
+                                <androidx.appcompat.widget.AppCompatImageView
+                                    android:id="@+id/reading_item_unread_icon"
+                                    android:layout_width="8dp"
+                                    android:layout_height="8dp"
+                                    android:layout_alignTop="@id/reading_item_title"
+                                    android:layout_alignBottom="@+id/reading_item_title"
+                                    android:layout_marginStart="5dp"
+                                    android:src="@drawable/ic_indicator_unread"
+                                    android:visibility="gone"
+                                    tools:visibility="visible" />
+
+                                <TextView
+                                    android:id="@+id/reading_item_title"
+                                    android:textDirection="firstStrong"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="16dp"
+                                    android:layout_marginTop="10dp"
+                                    android:layout_marginEnd="16dp"
+                                    android:layout_toStartOf="@id/story_context_menu_button"
+                                    android:breakStrategy="balanced"
+                                    android:textSize="17sp" />
+
+                            </RelativeLayout>
+
+                            <!-- A short rule of the site's color under the title (Night). -->
+                            <View
+                                android:id="@+id/reading_item_title_rule"
+                                android:layout_width="46dp"
+                                android:layout_height="3dp"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="16dp"
+                                android:visibility="gone" />
+
+                            <com.newsblur.view.StoryBylineLayout
+                                android:id="@+id/reading_item_byline"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="8dp"
+                                android:layout_marginEnd="16dp">
+
+                                <com.google.android.material.imageview.ShapeableImageView
+                                    android:id="@+id/reading_item_byline_icon"
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:importantForAccessibility="no"
+                                    android:visibility="gone"
+                                    app:shapeAppearanceOverlay="@style/smallRoundImageShapeAppearance" />
+
+                                <TextView
+                                    android:id="@+id/reading_item_byline_site"
+                                    style="?readingItemMetadata"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAlignment="viewStart"
+                                    android:textDirection="firstStrong"
+                                    android:textSize="12sp"
+                                    android:visibility="gone" />
+
+                                <TextView
+                                    android:id="@+id/reading_item_date"
+                                    style="?readingItemMetadata"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="12sp" />
+
+                                <!-- The time alone, on a line of its own under the date (Margin's column). -->
+                                <TextView
+                                    android:id="@+id/reading_item_time"
+                                    style="?readingItemMetadata"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:textSize="12sp"
+                                    android:visibility="gone" />
+
+                                <TextView
+                                    android:id="@+id/reading_item_authors"
+                                    android:textDirection="firstStrong"
+                                    android:textAlignment="viewStart"
+                                    style="?readingItemMetadata"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/reading_item_readtime"
+                                    style="?readingItemMetadata"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:textSize="12sp"
+                                    android:visibility="gone" />
+
+                            </com.newsblur.view.StoryBylineLayout>
+
+                            <TextView
+                                android:id="@+id/reading_story_changes"
+                                style="?readingItemMetadata"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:drawablePadding="4dp"
+                                android:gravity="center_vertical"
+                                android:paddingTop="8dp"
+                                android:paddingBottom="4dp"
+                                android:text="@string/story_show_changes"
+                                android:textSize="12sp"
+                                android:visibility="gone"
+                                app:drawableStartCompat="@drawable/ic_file_edit" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/reading_item_tags"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="8dp"
+                                app:chipSpacingHorizontal="6dp"
+                                app:chipSpacingVertical="6dp" />
+
+                            <TextView
+                                android:id="@+id/reading_item_saved_timestamp"
+                                style="?readingItemMetadata"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="8dp"
+                                android:drawablePadding="2dp"
+                                android:gravity="center_vertical"
+                                android:textSize="12sp"
+                                android:visibility="gone"
+                                app:drawableStartCompat="@drawable/ic_saved" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/reading_item_user_tags"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="8dp"
+                                android:visibility="gone"
+                                app:chipSpacingHorizontal="6dp"
+                                app:chipSpacingVertical="6dp" />
+
+                        </LinearLayout>
+
+                        <!-- The lead image as a square beside the title (Card). -->
+                        <com.newsblur.view.StoryLeadImageView
+                            android:id="@+id/reading_item_lead_inside"
+                            android:layout_width="112dp"
+                            android:layout_height="112dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginEnd="16dp"
+                            android:importantForAccessibility="no"
+                            android:visibility="gone" />
+
+                    </LinearLayout>
+
+                </FrameLayout>
+
+                <!-- The lead image under the header (Front Page, Longform). -->
+                <com.newsblur.view.StoryLeadImageView
+                    android:id="@+id/reading_item_lead_below"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
 
                 <include layout="@layout/include_reading_share_bar" />
 

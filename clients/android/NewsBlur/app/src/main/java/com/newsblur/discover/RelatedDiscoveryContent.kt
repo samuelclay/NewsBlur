@@ -42,7 +42,8 @@ internal fun RelatedDiscoveryContent(
 ) {
     val related by relatedModel.uiState.collectAsStateWithLifecycle()
     val state by actions.state.collectAsStateWithLifecycle()
-    val colors = ReaderSheetPalette.colors(activity.prefsRepo.getResolvedTheme(activity))
+    val theme = activity.prefsRepo.getResolvedTheme(activity)
+    val colors = ReaderSheetPalette.colors(theme)
     val cards = remember(related.feeds) { related.feeds.map { it.asDiscoveryFeed() }.filter { it.url.isNotBlank() } }
     val list = rememberLazyListState()
     DiscoveryActionEffects(activity, actions, tryFeedStore)
@@ -67,6 +68,7 @@ internal fun RelatedDiscoveryContent(
                     added = feed.url in state.added,
                     enabled = !state.busy,
                     grid = state.grid,
+                    theme = theme,
                     colors = colors,
                     loader = iconLoader,
                     thumbnailLoader = thumbnailLoader,

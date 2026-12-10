@@ -19,7 +19,6 @@ import com.newsblur.activity.NotificationsActivity
 import com.newsblur.activity.Profile
 import com.newsblur.activity.Settings
 import com.newsblur.activity.SubscriptionActivity
-import com.newsblur.activity.WidgetConfig
 import com.newsblur.databinding.PopupMainMenuBinding
 import com.newsblur.databinding.ViewMainMenuRowBinding
 import com.newsblur.fragment.FeedsShortcutFragment
@@ -27,13 +26,14 @@ import com.newsblur.fragment.FolderListFragment
 import com.newsblur.fragment.LoginAsDialogFragment
 import com.newsblur.fragment.LogoutDialogFragment
 import com.newsblur.fragment.NewslettersFragment
+import com.newsblur.fragment.ReaderStyleSheet
 import com.newsblur.keyboard.KeyboardManager
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.PopupMenuTextScaler
 import com.newsblur.util.PrefConstants.ThemeValue
-import com.newsblur.util.SpacingStyle
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
-import com.newsblur.widget.WidgetUtils
 import kotlin.math.min
 
 class MainFeedListMenuPopup(
@@ -69,7 +69,7 @@ class MainFeedListMenuPopup(
             accessoryColor = accessoryColor,
             popupWindow = popupWindow,
         )
-        configureToggles(binding, popupWindow, anchor)
+        configureToggles(binding, popupWindow)
         PopupMenuTextScaler.apply(binding.root, prefsRepo.getListTextSize())
 
         popupWindow.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -100,6 +100,20 @@ class MainFeedListMenuPopup(
                         activity.startActivity(Intent(activity, Settings::class.java))
                     },
                 )
+                // MainFeedListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the feed list's choices and names the preset in use.
+                add(
+                    MainMenuRow(
+                        title =
+                            activity.getString(
+                                R.string.reader_style_menu_row,
+                                ReaderAppearance(activity).currentPresetTitle(activity, ReaderAppearanceArea.FEEDS),
+                            ),
+                        iconRes = R.drawable.ic_reader_style,
+                    ) {
+                        popupWindow.dismiss()
+                        ReaderStyleSheet.show(activity.supportFragmentManager, ReaderAppearanceArea.FEEDS)
+                    },
+                )
                 add(
                     MainMenuRow(
                         title = activity.getString(R.string.main_menu_mute_sites),
@@ -118,17 +132,6 @@ class MainFeedListMenuPopup(
                         activity.startActivity(OrganizeSitesActivity.intent(activity))
                     },
                 )
-                if (WidgetUtils.hasActiveAppWidgets(activity)) {
-                    add(
-                        MainMenuRow(
-                            title = activity.getString(R.string.main_menu_widget_sites),
-                            iconRes = R.drawable.nb_menu_widget,
-                        ) {
-                            popupWindow.dismiss()
-                            activity.startActivity(Intent(activity, WidgetConfig::class.java))
-                        },
-                    )
-                }
                 add(
                     MainMenuRow(
                         title = activity.getString(R.string.main_menu_notifications),
@@ -262,19 +265,12 @@ class MainFeedListMenuPopup(
         }
     }
 
+    // MainFeedListMenuPopup.kt: text size and spacing are on the Style screen (ReaderStyleSheet.kt, the Style row
+    // above) and are not repeated here. The theme is on no Style screen, so it stays.
     private fun configureToggles(
         binding: PopupMainMenuBinding,
         popupWindow: PopupWindow,
-        anchor: View,
     ) {
-        binding.groupTextSize.addView(
-            ListMenuSegments.fontSize(activity) { id ->
-                val size = ListMenuSegments.fontSizes.getValue(id)
-                fragment.setListTextSize(size)
-                PopupMenuTextScaler.apply(binding.root, size.size)
-                updatePopupLayout(anchor, binding, popupWindow, size.size, isShowing = true)
-            },
-        )
         binding.groupTheme.addView(
             ListMenuSegments.theme(activity) { id ->
                 val theme = ListMenuSegments.themes.getValue(id)
@@ -284,18 +280,6 @@ class MainFeedListMenuPopup(
                 }
             },
         )
-        when (prefsRepo.getSpacingStyle()) {
-            SpacingStyle.COMFORTABLE -> binding.groupSpacing.check(binding.btnSpacingComfortable.id)
-            SpacingStyle.COMPACT -> binding.groupSpacing.check(binding.btnSpacingCompact.id)
-        }
-
-        binding.groupSpacing.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            when (checkedId) {
-                binding.btnSpacingComfortable.id -> fragment.setSpacingStyle(SpacingStyle.COMFORTABLE)
-                binding.btnSpacingCompact.id -> fragment.setSpacingStyle(SpacingStyle.COMPACT)
-            }
-        }
     }
 
     private fun getSubscriptionTitle(): String =

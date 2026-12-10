@@ -83,6 +83,8 @@
 @property (nonatomic, readwrite) NSUInteger fetchRequestId;
 @property (nonatomic, readwrite) NSInteger dashboardIndex;
 @property (nonatomic, readwrite) BOOL dashboardSingleMode;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *feedListSwipeGesture;
+@property (nonatomic, strong, readonly) UIPanGestureRecognizer *fullScreenPopGesture;
 
 //- (void)changedStoryHeight:(CGFloat)storyHeight;
 - (void)loadingFeed;
@@ -130,6 +132,7 @@
 - (void)scrollViewDidEndDragging:(UIScrollView *)scroll willDecelerate:(BOOL)decelerate;
 - (void)scrollViewDidEndDecelerating:(UIScrollView *)scroll;
 - (void)changeIntelligence:(NSInteger)newLevel;
+- (BOOL)refreshVisibleReadStateForStoryHash:(NSString *)storyHash;
 - (NSDictionary *)getStoryAtLocation:(NSInteger)storyLocation;
 - (NSInteger)storyLocationForIndexPath:(NSIndexPath *)indexPath;
 - (NSIndexPath *)indexPathForStoryLocation:(NSInteger)location;

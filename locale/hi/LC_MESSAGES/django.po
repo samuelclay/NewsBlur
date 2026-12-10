@@ -2535,10 +2535,6 @@ msgstr "%(feed_title)s से।"
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "आम पढ़ने से लेकर पेशेवर समाचार विश्लेषण तक। हर योजना में 30 दिनों का निःशुल्क प्रीमियम ट्रायल शामिल है।"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "पूर्ण"
-
 msgid "Full Text Search"
 msgstr "पूर्ण-पाठ खोज"
 
@@ -2764,10 +2760,6 @@ msgstr "धूसर"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "बहुत अच्छी ख़बर, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "ग्रिड"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "ग्रिड, सूची, विभाजित, पत्रिका"
@@ -3295,9 +3287,6 @@ msgstr "कीवर्ड"
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlur के बारे में लोगों की अच्छी बातें"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "लेबल-आधारित फ़िल्टर"
 
@@ -3331,10 +3320,6 @@ msgstr "सीमित"
 
 msgid "Limited (own apps only)"
 msgstr "सीमित (केवल अपने ऐप्स)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "सूची"
 
 msgid "Listen"
 msgstr "सुनें"
@@ -3442,9 +3427,6 @@ msgstr "कमांड-लाइन टूल खोज रहे हैं?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "कम (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP सर्वर"
 
@@ -3465,10 +3447,6 @@ msgstr "MCP सर्वर और CLI तक पहुँच के लिए P
 
 msgid "MIT licensed, fully transparent"
 msgstr "MIT लाइसेंस प्राप्त, पूरी तरह पारदर्शी"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "पत्रिका"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "मैगज़ीन दृश्य का लेआउट, जिसमें थंबनेल वाले लेख कार्ड दिखते हैं"
@@ -4080,6 +4058,12 @@ msgid ""
 msgstr ""
 "NewsBlur जनता के लिए लॉन्च हुआ और इसे अनुकूल समीक्षाएँ मिलीं। प्रीमियम खाते अक्टूबर में लॉन्च हुए, जिससे "
 "NewsBlur की बढ़ती सर्वर लागत का भुगतान किया गया।"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "गहरे रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "हल्के रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur पेज में होने वाले बदलावों पर अपने-आप नज़र रखता है"
@@ -5176,9 +5160,6 @@ msgstr ""
 "उपयोग तृतीय-पक्ष ऐप करते हैं। आपका टोकन स्थानीय रूप से <code>%(path)s</code> पर सहेजा जाता है और इसे "
 "NewsBlur API के अलावा कहीं नहीं भेजा जाता।"
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "SEO विशेषज्ञ"
 
@@ -5676,10 +5657,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "NewsBlur को फिर से आज़माने के लिए कुछ दिन निकालें। हमें उम्मीद है कि आपको यह पसंद आएगा।"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "विभाजित"
 
 msgid "Standard Users"
 msgstr "मानक उपयोगकर्ता"
@@ -6982,9 +6959,6 @@ msgstr "कौन-से AI मॉडल उपलब्ध हैं?"
 msgid "Which languages and voices are available?"
 msgstr "कौन-सी भाषाएँ और आवाज़ें उपलब्ध हैं?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "ओह, पासवर्ड गलत है। फिर से कोशिश करें।"
 
@@ -7024,12 +6998,6 @@ msgstr "लेखक"
 
 msgid "X feeds are not currently available."
 msgstr "X फ़ीड अभी उपलब्ध नहीं हैं।"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

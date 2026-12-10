@@ -23,7 +23,8 @@ import UIKit
         table.reusedCell = source.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0))
         // RowActionMenuTests.swift sends the font-preview cell through the real action-row reuse path twice.
         for _ in 0..<2 {
-            let preview = source.tableView(table, cellForRowAt: IndexPath(row: 0, section: 3))
+            // The Style row (FontSettingsViewController.m action 16) leads the appearance group; the font preview follows it.
+            let preview = source.tableView(table, cellForRowAt: IndexPath(row: 1, section: 3))
             XCTAssertEqual(preview.textLabel!.font.pointSize, expectedSize, accuracy: 0.01,
                            "The font preview must scale with the action labels")
             XCTAssertEqual(preview.textLabel!.font.fontName, "GothamNarrow-Book",

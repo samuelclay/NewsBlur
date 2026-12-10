@@ -533,6 +533,8 @@
 		<string>ChronicleSSm-Book.otf</string>
 		<string>ChronicleSSm-MediumItalic.otf</string>
 		<string>ChronicleSSm-BookItalic.otf</string>
+		<string>ChronicleSSm-Bold.otf</string>
+		<string>ChronicleSSm-BoldItalic.otf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

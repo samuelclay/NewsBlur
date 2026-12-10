@@ -2,9 +2,11 @@ package com.newsblur.view
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Outline
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import androidx.appcompat.widget.AppCompatImageView
 import com.newsblur.R
 import com.newsblur.util.ThumbnailStyle
@@ -22,6 +24,29 @@ class StoryThumbnailView
         private var expandedTopMargin: Int = 0
         private var expandedEndMargin: Int = 0
         private var expandedBottomMargin: Int = 0
+
+        /**
+         * How round a story row layout makes the image's corners (database/StoryRowLayoutStyle.kt), or a negative
+         * number to leave them to the thumbnail style.
+         */
+        var cornerRadius: Float = -1f
+            set(value) {
+                if (field == value) return
+                field = value
+                outlineProvider = if (value >= 0f) roundOutline else ViewOutlineProvider.BACKGROUND
+                invalidateOutline()
+            }
+
+        private val roundOutline by lazy {
+            object : ViewOutlineProvider() {
+                override fun getOutline(
+                    view: View,
+                    outline: Outline,
+                ) {
+                    outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
+                }
+            }
+        }
 
         init {
             clipToOutline = true

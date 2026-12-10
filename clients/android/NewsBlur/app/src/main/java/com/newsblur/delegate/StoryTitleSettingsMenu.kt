@@ -9,7 +9,9 @@ object StoryTitleSettingsMenu {
     val actions = FeedMenuPopover.actions.filter { it.group < 4 } +
         FeedMenuPopover.Action(R.id.menu_mark_story_read, R.drawable.ic_mark_read, 4) +
         FeedMenuPopover.actions.filter { it.group == 4 }.map { it.copy(group = 5) } + listOf(
-            FeedMenuPopover.Action(R.id.menu_text_size, R.drawable.ic_story_text_gray46, 6),
+            // StoryTitleSettingsMenu.kt: text size, spacing and the preview choices are on the Style screen
+            // (ReaderStyleSheet.kt), so this menu opens it and does not repeat them.
+            FeedMenuPopover.Action(R.id.menu_reader_style, R.drawable.ic_reader_style, 6),
             FeedMenuPopover.Action(R.id.menu_theme, R.drawable.ic_theme_dot_light, 6),
         )
 

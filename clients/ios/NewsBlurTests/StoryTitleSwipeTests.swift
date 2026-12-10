@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 import ObjectiveC.runtime
 
@@ -581,6 +582,191 @@ import ObjectiveC.runtime
         XCTAssertNil(defaults.persistentDomain(forName: suite)?[keys[0]])
         XCTAssertNil(defaults.persistentDomain(forName: suite)?[keys[1]])
     }
+
+    func test_fullScreenPopGestureDoesNotRecognizeSimultaneouslyWithChildTapGesture() {
+        UserDefaults.standard.set("back", forKey: keys[0])
+        UserDefaults.standard.set("read", forKey: keys[1])
+        XCTAssertTrue(StoryTitleSwipePreference.usesFullScreenBack)
+
+        let controller = CompactSwipeTestController()
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        let child = UIViewController()
+        child.view = UIView(frame: controller.view.bounds)
+        controller.addChild(child)
+        controller.view.addSubview(child.view)
+        child.didMove(toParent: controller)
+
+        let cardView = UIView(frame: CGRect(x: 10, y: 10, width: 355, height: 220))
+        child.view.addSubview(cardView)
+        let cardTap = UITapGestureRecognizer()
+        cardView.addGestureRecognizer(cardTap)
+        let cardPan = UIPanGestureRecognizer()
+        cardView.addGestureRecognizer(cardPan)
+
+        let fullScreen = UIPanGestureRecognizer()
+        controller.setValue(fullScreen, forKey: "fullScreenPopGesture")
+        controller.view.addGestureRecognizer(fullScreen)
+
+        XCTAssertFalse(
+            controller.gestureRecognizer(fullScreen, shouldRecognizeSimultaneouslyWith: cardTap),
+            "StoryTitleSwipeTests.swift: a right-swipe back gesture must cancel child card tap gestures instead of opening a story when released early"
+        )
+        XCTAssertTrue(
+            controller.gestureRecognizer(fullScreen, shouldRecognizeSimultaneouslyWith: cardPan),
+            "StoryTitleSwipeTests.swift: horizontal row pan gestures may still observe touches alongside full-screen back"
+        )
+    }
+
+    func test_cancellingEarlyOpenedPresentationDoesNotHideVisibleCurrentPage() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousKeyWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+        let pages = WindowHostedStoryPagesStub()
+        pages.view = UIView(frame: window.bounds)
+        window.rootViewController = pages
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previousKeyWindow?.makeKey()
+        }
+
+        let page = WindowHostedStoryDetailStub()
+        page.view = UIView(frame: window.bounds)
+        let web = WKWebView(frame: window.bounds)
+        web.isHidden = false
+        page.webView = web
+        page.view.addSubview(web)
+        page.activeStoryId = "1:abc"
+        pages.currentPage = page
+        pages.view.addSubview(page.view)
+        defer {
+            // StoryTitleSwipeTests.swift mirrors StoryDetailLoadingTests.swift so StoryDetailObjCViewController.dealloc
+            // does not remove an unregistered KVO contentOffset observer when viewDidLoad was bypassed.
+            pages.currentPage = nil
+            page.webView = nil
+        }
+
+        page.beginStoryPresentationFade()
+        let generationBefore = page.value(forKey: "storyLoadGeneration") as? UInt
+        pages.setValue(page, forKey: "pendingPresentationPage")
+        pages.setValue("1:abc", forKey: "pendingPresentationHash")
+        pages.setValue(true, forKey: "pendingPresentationOpenedEarly")
+
+        pages.cancelPendingStoryPresentation()
+
+        XCTAssertFalse(web.isHidden, "StoryTitleSwipeTests.swift: cancelling an early-opened presentation must never hide a visible currentPage.webView")
+        XCTAssertEqual(web.alpha, 1, accuracy: 0.001)
+        XCTAssertEqual(page.value(forKey: "storyLoadGeneration") as? UInt, generationBefore, "StoryTitleSwipeTests.swift: must preserve the in-flight load for the visible pushed article")
+    }
+
+    func test_cancellingOffscreenOrNonEarlyPresentationStillHidesWebView() throws {
+        // Offscreen early presentation (window == nil) must still hide webView and invalidate the load.
+        let offscreenPages = WindowHostedStoryPagesStub()
+        offscreenPages.view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        let offscreenPage = WindowHostedStoryDetailStub()
+        let offscreenWeb = WKWebView(frame: offscreenPages.view.bounds)
+        offscreenPage.webView = offscreenWeb
+        offscreenPage.activeStoryId = "1:offscreen"
+        offscreenPages.currentPage = offscreenPage
+        defer {
+            offscreenPages.currentPage = nil
+            offscreenPage.webView = nil
+        }
+        offscreenPage.beginStoryPresentationFade()
+        let offscreenGen = offscreenPage.value(forKey: "storyLoadGeneration") as? UInt ?? 0
+        offscreenPages.setValue(offscreenPage, forKey: "pendingPresentationPage")
+        offscreenPages.setValue("1:offscreen", forKey: "pendingPresentationHash")
+        offscreenPages.setValue(true, forKey: "pendingPresentationOpenedEarly")
+
+        offscreenPages.cancelPendingStoryPresentation()
+
+        XCTAssertTrue(offscreenWeb.isHidden, "StoryTitleSwipeTests.swift: offscreen early presentation cancellation must still hide webView")
+        XCTAssertEqual(offscreenPage.value(forKey: "storyLoadGeneration") as? UInt, offscreenGen + 1)
+
+        // Visible non-early presentation (pendingPresentationOpenedEarly == false) must still cancel normally.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousKeyWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+        let visiblePages = WindowHostedStoryPagesStub()
+        visiblePages.view = UIView(frame: window.bounds)
+        window.rootViewController = visiblePages
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previousKeyWindow?.makeKey()
+        }
+
+        let visiblePage = WindowHostedStoryDetailStub()
+        let visibleWeb = WKWebView(frame: window.bounds)
+        visiblePage.webView = visibleWeb
+        visiblePage.activeStoryId = "1:nonearly"
+        visiblePages.currentPage = visiblePage
+        defer {
+            visiblePages.currentPage = nil
+            visiblePage.webView = nil
+        }
+        visiblePage.beginStoryPresentationFade()
+        let visibleGen = visiblePage.value(forKey: "storyLoadGeneration") as? UInt ?? 0
+        visiblePages.setValue(visiblePage, forKey: "pendingPresentationPage")
+        visiblePages.setValue("1:nonearly", forKey: "pendingPresentationHash")
+        visiblePages.setValue(false, forKey: "pendingPresentationOpenedEarly")
+
+        visiblePages.cancelPendingStoryPresentation()
+
+        XCTAssertTrue(visibleWeb.isHidden, "StoryTitleSwipeTests.swift: non-early presentation cancellation must still hide webView")
+        XCTAssertEqual(visiblePage.value(forKey: "storyLoadGeneration") as? UInt, visibleGen + 1)
+    }
+
+    func test_tappedStoryIgnoredWhileFullScreenPopGestureIsActive() {
+        let controller = TapGuardFeedDetailStub()
+        let pop = StorySwipeLifecyclePan()
+        controller.setValue(pop, forKey: "fullScreenPopGesture")
+        let story = Story(index: 0, dictionary: ["story_hash": "1:tap", "story_title": "Tap Target"])
+
+        pop.testState = .changed
+        controller.tapped(story: story, in: nil)
+        XCTAssertEqual(controller.selectedIndexPaths.count, 0, "StoryTitleSwipeTests.swift: stray card tap during active back-swipe must not open a story")
+
+        pop.testState = .possible
+        controller.tapped(story: story, in: nil)
+        XCTAssertEqual(controller.selectedIndexPaths, [IndexPath(row: 0, section: 0)], "StoryTitleSwipeTests.swift: normal card tap must open immediately")
+    }
+}
+
+@MainActor private final class TapGuardFeedDetailStub: FeedDetailViewController {
+    var selectedIndexPaths = [IndexPath]()
+    override var isDashboard: Bool { false }
+    override func didSelectItem(at indexPath: IndexPath!) {
+        selectedIndexPaths.append(indexPath)
+    }
+}
+
+/// StoryTitleSwipeTests.swift mirrors StoryDetailLoadingTests.swift's window-hosted stub so bare `StoryPagesObjCViewController`
+/// attaches to a live `UIWindow` without touching uninitialized nib outlets in appearance/layout callbacks.
+@MainActor private final class WindowHostedStoryPagesStub: StoryPagesObjCViewController {
+    override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667)) }
+    override func viewDidLoad() {}
+    override func viewWillAppear(_ animated: Bool) {}
+    override func viewDidAppear(_ animated: Bool) {}
+    override func viewWillDisappear(_ animated: Bool) {}
+    override func viewDidDisappear(_ animated: Bool) {}
+    override func viewWillLayoutSubviews() {}
+    override func viewDidLayoutSubviews() {}
+}
+
+@MainActor private final class WindowHostedStoryDetailStub: StoryDetailViewController {
+    override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667)) }
+    override func viewDidLoad() {}
+    override func viewWillAppear(_ animated: Bool) {}
+    override func viewDidAppear(_ animated: Bool) {}
+    override func viewWillDisappear(_ animated: Bool) {}
+    override func viewDidDisappear(_ animated: Bool) {}
+    override func viewWillLayoutSubviews() {}
+    override func viewDidLayoutSubviews() {}
 }
 
 @MainActor private final class StorySwipeReloadController: FeedDetailViewController {

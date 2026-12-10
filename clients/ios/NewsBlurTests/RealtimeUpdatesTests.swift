@@ -629,6 +629,960 @@ import XCTest
         let url = try XCTUnwrap(controller.requestedURLs.first)
         XCTAssertTrue(url.contains("f=1&f=2"), url)
     }
+
+    func test_subscriptionFeedIdsExcludesInactiveAndSortsSocialFeeds() {
+        let app = NewsBlurAppDelegate()
+        app.dictFeeds = NSMutableDictionary(dictionary: [
+            "10": ["id": 10, "active": 1],
+            "2": ["id": 2, "active": 1],
+            "3": ["id": 3, "active": 0],
+            "4": ["id": 4, "active": 1],
+        ])
+        app.dictInactiveFeeds = NSMutableDictionary(dictionary: [
+            "4": ["id": 4, "active": 0],
+        ])
+        app.dictSocialFeeds = [
+            "social:9": ["id": "social:9"],
+            "social:1": ["id": "social:1"],
+            "ignored": ["id": "ignored"],
+        ]
+
+        XCTAssertEqual(RealtimeUpdates.subscriptionFeedIds(app), ["10", "2", "social:1", "social:9"])
+    }
+
+    func test_loadedStoryUnreadStateTracksReadTransitionsInObjectiveC() {
+        let app = NewsBlurAppDelegate()
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([
+            ["story_hash": "1:unread", "read_status": 0, "story_feed_id": 1],
+            ["story_hash": "1:read", "read_status": 1, "story_feed_id": 1],
+        ])
+
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:missing"), -1)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 1)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:read"), 0)
+
+        let unread = collection.activeFeedStory(withHash: "1:unread")!
+        collection.markStoryRead(unread)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 0)
+
+        let nowRead = collection.activeFeedStory(withHash: "1:unread")!
+        collection.markStoryUnread(nowRead)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 1)
+    }
+
+    func test_remoteReadFollowedImmediatelyByUnreadKeepsHashInDatabase() throws {
+        final class QueueRecordingDatabaseQueue: FMDatabaseQueue {
+            let queueKey = DispatchSpecificKey<Bool>()
+            private let lock = NSLock()
+            private var recording = false
+            private var callQueues: [Bool] = []
+
+            func setRecording(_ enabled: Bool) {
+                lock.lock()
+                recording = enabled
+                lock.unlock()
+            }
+
+            func recordedQueues() -> [Bool] {
+                lock.lock()
+                defer { lock.unlock() }
+                return callQueues
+            }
+
+            private func recordQueue() {
+                lock.lock()
+                if recording {
+                    callQueues.append(DispatchQueue.getSpecific(key: queueKey) == true)
+                }
+                lock.unlock()
+            }
+
+            func unrecordedInDatabase(_ block: @escaping (FMDatabase?) -> Void) {
+                super.inDatabase(block)
+            }
+
+            override func inDatabase(_ block: ((FMDatabase?) -> Void)!) {
+                recordQueue()
+                super.inDatabase(block)
+            }
+
+            override func inTransaction(_ block: ((FMDatabase?, UnsafeMutablePointer<ObjCBool>?) -> Void)!) {
+                recordQueue()
+                super.inTransaction(block)
+            }
+        }
+
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nb-realtime-order-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: dbURL) }
+        let database = try XCTUnwrap(QueueRecordingDatabaseQueue(path: dbURL.path))
+        defer { database.close() }
+
+        let writerQueue = try XCTUnwrap(StoriesCollection.readStateDatabaseQueue())
+        writerQueue.setSpecific(key: database.queueKey, value: true)
+        defer { writerQueue.setSpecific(key: database.queueKey, value: nil) }
+
+        database.inDatabase { db in
+            db?.executeUpdate("CREATE TABLE stories (story_hash TEXT PRIMARY KEY, story_json TEXT)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE unread_hashes (story_hash TEXT, story_feed_id TEXT, story_timestamp INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE unread_counts (feed_id TEXT PRIMARY KEY, ps INTEGER, nt INTEGER, ng INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, ts INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("INSERT INTO unread_hashes (story_hash, story_feed_id, story_timestamp) VALUES (?, ?, ?)",
+                              withArgumentsIn: ["1:race", "1", 100])
+            db?.executeUpdate("INSERT INTO unread_counts (feed_id, ps, nt, ng) VALUES (?, ?, ?, ?)",
+                              withArgumentsIn: ["1", 0, 0, 0])
+            db?.executeUpdate("""
+                CREATE TRIGGER log_unread_delete AFTER DELETE ON unread_hashes
+                BEGIN INSERT INTO audit(op, ts) VALUES ('delete', OLD.story_timestamp); END
+                """, withArgumentsIn: [])
+            db?.executeUpdate("""
+                CREATE TRIGGER log_unread_insert AFTER INSERT ON unread_hashes
+                BEGIN INSERT INTO audit(op, ts) VALUES ('insert', NEW.story_timestamp); END
+                """, withArgumentsIn: [])
+        }
+
+        let app = NewsBlurAppDelegate()
+        app.database = database
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary(dictionary: ["1:race": true])
+        app.dictFeeds = NSMutableDictionary(dictionary: ["1": ["id": 1, "active": 1]])
+        app.dictUnreadCounts = NSMutableDictionary(dictionary: ["1": ["ps": 0, "nt": 0, "ng": 0]])
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([])
+        app.storiesCollection = collection
+
+        let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
+        database.setRecording(true)
+        updates.applyRemoteReadState(storyHash: "1:race", read: true, appDelegate: app)
+        let story: [AnyHashable: Any] = [
+            "story_hash": "1:race",
+            "story_feed_id": 1,
+            "story_timestamp": 200,
+            "read_status": 1,
+            "intelligence": ["feed": 0, "title": 0, "tags": 0, "author": 0],
+        ]
+        collection.markStoryUnread(story, feed: ["id": 1])
+
+        writerQueue.sync {}
+
+        var ops: [String] = []
+        var timestamps: [Int] = []
+        database.unrecordedInDatabase { db in
+            if let rs = db?.executeQuery("SELECT op FROM audit ORDER BY seq ASC", withArgumentsIn: []) {
+                while rs.next() {
+                    ops.append(rs.string(forColumnIndex: 0) ?? "")
+                }
+                rs.close()
+            }
+            if let rs = db?.executeQuery("SELECT story_timestamp FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: ["1:race"]) {
+                while rs.next() {
+                    timestamps.append(Int(rs.int(forColumnIndex: 0)))
+                }
+                rs.close()
+            }
+        }
+        database.setRecording(false)
+        let recorded = database.recordedQueues()
+        XCTAssertGreaterThanOrEqual(recorded.count, 2, "Expected both remote DELETE and local INSERT database calls to be recorded.")
+        XCTAssertTrue(recorded.allSatisfy { $0 }, "All remote DELETE and local markStoryUnread INSERT calls must run on readStateDatabaseQueue.")
+        XCTAssertEqual(ops, ["delete", "insert"], "Remote DELETE must execute before the subsequent markStoryUnread INSERT.")
+        XCTAssertEqual(timestamps, [200], "Inserted unread hash must remain on disk with its new timestamp.")
+    }
+
+    func test_feedIdsOutsideOpenListFiltersFolderBatchUsingActiveMembership() {
+        final class OpenListFeedDetail: FeedDetailViewController {
+            let stubView = UIView()
+            override var viewIfLoaded: UIView? { stubView }
+        }
+        final class OpenListAppDelegate: NewsBlurAppDelegate {
+            var stubFeedDetail: FeedDetailViewController?
+            override var feedDetailViewController: FeedDetailViewController? { stubFeedDetail }
+        }
+
+        let app = OpenListAppDelegate()
+        app.isPremium = true
+        app.dictFeeds = NSMutableDictionary(dictionary: [
+            "1": ["id": 1, "active": 1],
+            "2": ["id": 2, "active": 1],
+            "3": ["id": 3, "active": 0],
+            "9": ["id": 9, "active": 1],
+        ])
+        app.dictFolders = ["Tech": [1, 2, 3]]
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isRiverView = true
+        collection.activeFolder = "Tech"
+        app.storiesCollection = collection
+
+        let window = UIWindow(frame: .zero)
+        let feedDetail = OpenListFeedDetail()
+        feedDetail.appDelegate = app
+        feedDetail.storiesCollection = collection
+        window.addSubview(feedDetail.stubView)
+        defer { feedDetail.stubView.removeFromSuperview() }
+        app.stubFeedDetail = feedDetail
+
+        let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["1"], appDelegate: app), [])
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["3"], appDelegate: app), ["3"])
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["9"], appDelegate: app), ["9"])
+        XCTAssertEqual(
+            updates.feedIdsOutsideOpenList(["1", "9", "2", "3", "social:5"], appDelegate: app),
+            ["9", "3", "social:5"]
+        )
+    }
+
+    // RealtimeUpdatesTests.swift: backgrounding on iOS must keep buffered pill stories and pause only
+    // the debounce timer so a return can reconcile read state and merge newly arrived stories.
+    func test_backgroundingPreservesBufferedNewStoriesAcrossReturn() {
+        withNewStoriesSetting(nil) {
+            let harness = CatchUpTestHarness(feedIds: ["12"], isRiver: false)
+            defer { harness.tearDown() }
+            harness.updates.feedListDidLoad()
+            let list = harness.openList()
+            harness.updates.receiveNewStory(storyHash: "12:waiting", feedId: "12",
+                                            timestamp: harness.now.timeIntervalSince1970 - 10,
+                                            list: list, listedStories: [])
+            XCTAssertEqual(harness.updates.newStoriesWaiting(for: list), 1)
+            XCTAssertTrue(harness.updates.isNewStoryFetchScheduled)
+
+            harness.updates.applicationDidEnterBackground()
+
+            XCTAssertEqual(harness.updates.newStoriesWaiting(for: list), 1,
+                           "Backgrounding should keep buffered stories instead of calling clearNewStories()")
+            #if !targetEnvironment(macCatalyst)
+            XCTAssertFalse(harness.updates.isNewStoryFetchScheduled,
+                           "Backgrounding should pause the scheduled fetch debounce timer")
+            XCTAssertTrue(harness.updates.pendingCountCatchUp,
+                          "Backgrounding must mark count catch-up even when the socket was not connected")
+            XCTAssertTrue(harness.updates.pendingStoryListCatchUp,
+                          "Backgrounding must mark open-story-list catch-up even when the socket was not connected")
+            #endif
+        }
+    }
+
+    // RealtimeUpdatesTests.swift: a recent Engine.IO ping keeps an open socket alive on activation, while
+    // silence past pingInterval + staleActivityGrace or a stuck handshake triggers an immediate reconnect.
+    func test_socketReconnectIfNeededKeepsFreshSocketAndReconnectsStaleOrStuckSocket() async {
+        let clockLock = NSLock()
+        var wallClock = Date(timeIntervalSince1970: 1_000_000)
+        func readClock() -> Date {
+            clockLock.lock()
+            defer { clockLock.unlock() }
+            return wallClock
+        }
+        func advanceClock(by seconds: TimeInterval) {
+            clockLock.lock()
+            wallClock = wallClock.addingTimeInterval(seconds)
+            clockLock.unlock()
+        }
+
+        let firstConnect = expectation(description: "first websocket connect")
+        let staleReconnect = expectation(description: "stale immediate reconnect")
+        let stuckReconnect = expectation(description: "stuck handshake reconnect")
+        var connectCount = 0
+
+        let socket = NewsBlurSocketClient(
+            serverURLProvider: { "https://newsblur.example" },
+            nowProvider: readClock,
+            webSocketConnector: { _, _ in
+                connectCount += 1
+                if connectCount == 1 { firstConnect.fulfill() }
+                else if connectCount == 2 { staleReconnect.fulfill() }
+                else if connectCount == 3 { stuckReconnect.fulfill() }
+            }
+        )
+
+        let opened = expectation(description: "socket opened")
+        let dropped = expectation(description: "stale socket notified disconnect")
+        var connectionEvents: [Bool] = []
+        socket.onConnectionChange = { connected in
+            connectionEvents.append(connected)
+            if connected { opened.fulfill() }
+            else { dropped.fulfill() }
+        }
+
+        socket.connect(username: "samuel", feeds: ["12"])
+        await fulfillment(of: [firstConnect], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        socket.receive(frame: #"0{"sid":"abc","pingInterval":30000,"pingTimeout":120000}"#)
+        socket.receive(frame: "40")
+        await fulfillment(of: [opened], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertTrue(socket.connected)
+
+        // Engine.IO ping refreshes lastActivityDate; 40s later is still within 30s + 15s grace.
+        advanceClock(by: 25)
+        socket.receive(frame: "2")
+        _ = socket.connected
+        advanceClock(by: 40)
+        socket.reconnectIfNeeded()
+        XCTAssertTrue(socket.connected, "A socket within pingInterval + staleActivityGrace must stay open")
+        XCTAssertEqual(connectCount, 1)
+        XCTAssertEqual(connectionEvents, [true])
+
+        // Crossing 30s + 15s grace tears down, emits disconnect, and reconnects with zero backoff.
+        advanceClock(by: 6)
+        socket.reconnectIfNeeded()
+        await fulfillment(of: [dropped, staleReconnect], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertFalse(socket.connected)
+        XCTAssertEqual(connectCount, 2)
+        XCTAssertEqual(connectionEvents, [true, false])
+
+        // A handshake that never receives Engine.IO open past stuckConnectingTimeout restarts immediately.
+        advanceClock(by: NewsBlurSocketClient.stuckConnectingTimeout + 1)
+        socket.reconnectIfNeeded()
+        await fulfillment(of: [stuckReconnect], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertEqual(connectCount, 3)
+
+        socket.disconnect()
+    }
+
+    // RealtimeUpdatesTests.swift: reloading the feed list refreshes feed counts but not the open story list,
+    // so `feedListDidLoad()` must clear `needsCatchUp` without dropping `needsStoryListCatchUp`.
+    func test_feedListDidLoadPreservesPendingStoryListCatchUp() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(feedIds: ["12"], isRiver: false)
+        defer { harness.tearDown() }
+
+        await harness.connectSocket()
+        await harness.dropSocket()
+        XCTAssertTrue(harness.updates.pendingCountCatchUp)
+        XCTAssertTrue(harness.updates.pendingStoryListCatchUp)
+
+        await harness.waitForConnect { harness.updates.feedListDidLoad() }
+        XCTAssertFalse(harness.updates.pendingCountCatchUp)
+        XCTAssertTrue(harness.updates.pendingStoryListCatchUp)
+
+        await harness.completeSocketHandshake()
+        XCTAssertEqual(harness.app.requests.map(\.path), ["/reader/unread_story_hashes"])
+        XCTAssertEqual(harness.feedsController.refreshCount, 0)
+    }
+
+    // RealtimeUpdatesTests.swift: unread folder catch-up filters listed/older stories, prunes buffered reads
+    // without false-pruning past a 500-hash feed cap, fetches only the top 20, defers pill updates until
+    // river_stories verifies them, rejects hidden stories permanently, and limits overflow to > newestListed.
+    func test_unreadFolderCatchUpFiltersPrunesRespectsCapAndDefersPillUntilVerified() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(
+            feedIds: ["1", "2"],
+            isRiver: true,
+            folder: "Tech",
+            listedStories: [
+                story("1:listed", 2_100, feedId: 1),
+                story("1:oldest", 1_000, feedId: 1),
+            ]
+        )
+        defer { harness.tearDown() }
+        harness.now = Date(timeIntervalSince1970: 10_000)
+
+        // Seed three already-fetched buffered stories via an initial catch-up.
+        await harness.connectSocket()
+        await harness.reconnectSocket()
+        let seedHashesRequest = harness.popRequest()
+        XCTAssertEqual(seedHashesRequest?.path, "/reader/unread_story_hashes")
+        seedHashesRequest?.succeed([
+            "unread_feed_story_hashes": [
+                "1": [["1:readElsewhere", 2_200]],
+                "2": [["2:outsideCap", 1_500], ["2:insideCap", 1_800]],
+            ],
+        ])
+        let seedStoriesRequest = harness.popRequest()
+        seedStoriesRequest?.succeed([
+            "stories": [
+                story("1:readElsewhere", 2_200, feedId: 1),
+                story("2:outsideCap", 1_500, feedId: 2),
+                story("2:insideCap", 1_800, feedId: 2),
+            ],
+        ])
+        let list = harness.openList()
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: list), 3)
+        harness.pillUpdates.removeAll()
+
+        // Build feed 2 with exactly 500 hashes from 1600..2100 skipping 1800 (`2:insideCap`).
+        // `2:outsideCap` (1500) is older than minTs (1600), so it cannot be proven read.
+        var feed2Entries: [[Any]] = []
+        for ts in 1_600...2_100 where ts != 1_800 {
+            feed2Entries.append(["2:cap\(ts)", ts])
+        }
+        XCTAssertEqual(feed2Entries.count, RealtimeUpdates.unreadHashesPerFeedLimit)
+
+        var feed1Entries: [[Any]] = [
+            ["1:listed", 2_100],
+            ["1:olderPage2", 500],
+            ["1:betweenOldAndNew", 1_500],
+        ]
+        for index in 1...25 {
+            feed1Entries.append(["1:new\(index)", 3_000 + index])
+        }
+
+        harness.now = harness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await harness.reconnectSocket()
+
+        let hashesRequest = harness.popRequest()
+        XCTAssertEqual(hashesRequest?.path, "/reader/unread_story_hashes")
+        XCTAssertEqual(hashesRequest?.parameters["feed_id"] as? [String], ["1", "2"])
+        hashesRequest?.succeed([
+            "unread_feed_story_hashes": [
+                "1": feed1Entries,
+                "2": feed2Entries,
+            ],
+        ])
+
+        // Before river_stories responds, only the top 20 candidates are requested and neither overflow nor pill updates happen.
+        let riverRequest = harness.popRequest()
+        XCTAssertEqual(riverRequest?.path, "/reader/river_stories")
+        let requestedHashes = riverRequest?.parameters["h"] as? [String] ?? []
+        XCTAssertEqual(requestedHashes.count, RealtimeNewStories.prefetchCap)
+        XCTAssertEqual(requestedHashes.first, "1:new25")
+        XCTAssertEqual(requestedHashes.last, "1:new6")
+        XCTAssertTrue(harness.pillUpdates.isEmpty, "Pill must wait until river_stories verifies candidates")
+        XCTAssertTrue(harness.updates.bufferedUnfetchedHashes.isEmpty,
+                      "Overflow must not be added before river_stories succeeds")
+        XCTAssertEqual(hashes(harness.updates.bufferedNewStories), ["2:outsideCap"],
+                       "readElsewhere and insideCap must be pruned while outsideCap stays")
+
+        // 19 accepted + 1 hidden story (`1:new25`) rejected.
+        var fetchedStories: [[String: Any]] = [
+            story("1:new25", 3_025, feedId: 1, tagScore: -1),
+        ]
+        for index in 6...24 {
+            fetchedStories.append(story("1:new\(index)", 3_000 + index, feedId: 1))
+        }
+        riverRequest?.succeed(["stories": fetchedStories])
+
+        XCTAssertEqual(harness.updates.bufferedNewStories.count, RealtimeNewStories.prefetchCap)
+        XCTAssertTrue(hashes(harness.updates.bufferedNewStories).contains("2:outsideCap"))
+        XCTAssertFalse(hashes(harness.updates.bufferedNewStories).contains("1:new25"))
+        XCTAssertEqual(Set(harness.updates.bufferedUnfetchedHashes),
+                       Set((1...5).map { "1:new\($0)" }),
+                       "Only candidates strictly newer than newestListed (2100) enter overflow")
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: list), 25)
+        XCTAssertEqual(harness.pillUpdates.map(\.count), [25])
+
+        // A later catch-up must not re-fetch the rejected hidden story `1:new25`.
+        harness.now = harness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await harness.reconnectSocket()
+        let secondHashes = harness.popRequest()
+        secondHashes?.succeed([
+            "unread_feed_story_hashes": [
+                "1": [["1:new25", 3_025]],
+            ],
+        ])
+        XCTAssertNil(harness.app.requests.first { $0.path == "/reader/river_stories" },
+                     "Rejected hidden catch-up hash must not be re-fetched")
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: list), 0,
+                       "Pruning all remaining buffered stories hides the pill without calling river_stories")
+    }
+
+    // RealtimeUpdatesTests.swift: a single feed with zero new unread stories must not hit river_stories,
+    // and keeps the pill hidden.
+    func test_singleFeedCatchUpWithNoNewStoriesSkipsRiverStoriesAndHidesPill() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(
+            feedIds: ["12"],
+            isRiver: false,
+            listedStories: [story("12:listed", 1_000, feedId: 12)]
+        )
+        defer { harness.tearDown() }
+        harness.now = Date(timeIntervalSince1970: 10_000)
+
+        await harness.connectSocket()
+        await harness.reconnectSocket()
+
+        let hashesRequest = harness.popRequest()
+        XCTAssertEqual(hashesRequest?.path, "/reader/unread_story_hashes")
+        XCTAssertEqual(hashesRequest?.parameters["feed_id"] as? [String], ["12"])
+        hashesRequest?.succeed([
+            "unread_feed_story_hashes": ["12": [["12:listed", 1_000]]],
+        ])
+
+        XCTAssertTrue(harness.app.requests.isEmpty, "Zero new candidates must not call /reader/river_stories")
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: harness.openList()), 0)
+        XCTAssertEqual(harness.pillUpdates.map(\.count), [0])
+    }
+
+    // RealtimeUpdatesTests.swift: Focus mode must never add unverified neutral unreads to overflow,
+    // keeping the pill hidden when all 25 candidates are neutral and showing 1 when one is Focus.
+    func test_focusCatchUpShowsNoPillForNeutralUnreadsAndCountsOnlyFocusStories() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(
+            feedIds: ["12"],
+            isRiver: true,
+            folder: "Tech",
+            intelligence: 1,
+            listedStories: [story("12:listed", 1_000, feedId: 12, feedScore: 1)]
+        )
+        defer { harness.tearDown() }
+        harness.now = Date(timeIntervalSince1970: 10_000)
+
+        let neutralEntries: [[Any]] = (1...25).map { ["12:n\($0)", 2_000 + $0] }
+        await harness.connectSocket()
+        await harness.reconnectSocket()
+
+        harness.popRequest()?.succeed(["unread_feed_story_hashes": ["12": neutralEntries]])
+        let firstRiver = harness.popRequest()
+        let firstRequested = firstRiver?.parameters["h"] as? [String] ?? []
+        XCTAssertEqual(firstRequested.count, RealtimeNewStories.prefetchCap)
+        firstRiver?.succeed([
+            "stories": firstRequested.enumerated().map { story($1, 2_025 - $0, feedId: 12, feedScore: 0) },
+        ])
+
+        let list = harness.openList()
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: list), 0)
+        XCTAssertTrue(harness.updates.bufferedUnfetchedHashes.isEmpty)
+        XCTAssertTrue(harness.pillUpdates.allSatisfy { $0.count == 0 })
+
+        harness.now = harness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await harness.reconnectSocket()
+        harness.popRequest()?.succeed([
+            "unread_feed_story_hashes": ["12": neutralEntries + [["12:focus", 3_000]]],
+        ])
+        let secondRiver = harness.popRequest()
+        secondRiver?.succeed([
+            "stories": [
+                story("12:focus", 3_000, feedId: 12, feedScore: 1),
+                story("12:n5", 2_005, feedId: 12, feedScore: 0),
+            ],
+        ])
+
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: list), 1)
+        XCTAssertTrue(harness.updates.bufferedUnfetchedHashes.isEmpty)
+        XCTAssertEqual(harness.pillUpdates.last?.count, 1)
+    }
+
+    // RealtimeUpdatesTests.swift: All view catch-up pulls latest page with dashboard=true, accepts newly
+    // arrived read stories, syncs read state on buffered stories, and rejects negative-score stories.
+    func test_allViewCatchUpIncludesReadStoriesUpdatesBufferedReadStateAndSendsDashboard() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(
+            feedIds: ["1", "2"],
+            isRiver: true,
+            folder: "Tech",
+            readFilter: "all",
+            listedStories: [story("1:listed", 1_000, feedId: 1)]
+        )
+        defer { harness.tearDown() }
+        harness.now = Date(timeIntervalSince1970: 10_000)
+
+        // Seed an unread buffered story `1:buf`.
+        await harness.connectSocket()
+        await harness.reconnectSocket()
+        let seed = harness.popRequest()
+        XCTAssertEqual(seed?.method, "GET")
+        XCTAssertEqual(seed?.path, "/reader/river_stories")
+        XCTAssertEqual(seed?.parameters["dashboard"] as? String, "true")
+        XCTAssertEqual(seed?.parameters["read_filter"] as? String, "all")
+        XCTAssertEqual(seed?.parameters["feeds"] as? [String], ["1", "2"])
+        XCTAssertNil(seed?.parameters["f[]"])
+        seed?.succeed(["stories": [story("1:buf", 2_000, feedId: 1, readStatus: 0)]])
+        XCTAssertEqual(harness.updates.bufferedNewStories.first?["read_status"] as? Int, 0)
+
+        // Next catch-up marks `1:buf` read, adds a newly arrived read story, and excludes a hidden one.
+        harness.now = harness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await harness.reconnectSocket()
+        let catchUp = harness.popRequest()
+        catchUp?.succeed([
+            "stories": [
+                story("1:hidden", 2_200, feedId: 1, readStatus: 0, tagScore: -1),
+                story("1:newRead", 2_100, feedId: 1, readStatus: 1),
+                story("1:buf", 2_000, feedId: 1, readStatus: 1),
+            ],
+        ])
+
+        XCTAssertEqual(hashes(harness.updates.bufferedNewStories), ["1:newRead", "1:buf"])
+        let buf = harness.updates.bufferedNewStories.first { $0["story_hash"] as? String == "1:buf" }
+        XCTAssertEqual(buf?["read_status"] as? Int, 1)
+        XCTAssertEqual(harness.updates.newStoriesPillCount(for: harness.openList()), 2)
+
+        // Large folders (> 100 feeds) POST /reader/river_stories, "everything" omits "feeds",
+        // and non-premium single feeds use /reader/feed/<id>.
+        let largeFeedIds = (1...105).map(String.init)
+        let largeHarness = CatchUpTestHarness(feedIds: largeFeedIds, isRiver: true, folder: "Big", readFilter: "all")
+        defer { largeHarness.tearDown() }
+        largeHarness.updates.catchUpOpenStoryList()
+        let largeRequest = largeHarness.popRequest()
+        XCTAssertEqual(largeRequest?.method, "POST")
+        XCTAssertEqual(largeRequest?.path, "/reader/river_stories")
+        XCTAssertEqual(largeRequest?.parameters["dashboard"] as? String, "true")
+        XCTAssertEqual((largeRequest?.parameters["feeds"] as? [String])?.count, 105)
+
+        let everythingHarness = CatchUpTestHarness(feedIds: ["1", "2"], isRiver: true, folder: "everything", readFilter: "all")
+        defer { everythingHarness.tearDown() }
+        everythingHarness.updates.catchUpOpenStoryList()
+        let everythingRequest = everythingHarness.popRequest()
+        XCTAssertEqual(everythingRequest?.method, "GET")
+        XCTAssertEqual(everythingRequest?.path, "/reader/river_stories")
+        XCTAssertEqual(everythingRequest?.parameters["dashboard"] as? String, "true")
+        XCTAssertNil(everythingRequest?.parameters["feeds"])
+
+        let freeSingleHarness = CatchUpTestHarness(feedIds: ["12"], isRiver: false, readFilter: "all", isPremium: false)
+        defer { freeSingleHarness.tearDown() }
+        freeSingleHarness.updates.catchUpOpenStoryList()
+        let freeSingleRequest = freeSingleHarness.popRequest()
+        XCTAssertEqual(freeSingleRequest?.method, "GET")
+        XCTAssertEqual(freeSingleRequest?.path, "/reader/feed/12")
+        XCTAssertEqual(freeSingleRequest?.parameters["read_filter"] as? String, "all")
+    }
+
+    // RealtimeUpdatesTests.swift: 30s cooldown and the user preference both suppress catch-up requests,
+    // and skipping due to cooldown still resumes pending announcements paused across backgrounding.
+    func test_catchUpRespectsCooldownAndSettingAndResumesPausedPendingFetch() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        let harness = CatchUpTestHarness(feedIds: ["12"], isRiver: false)
+        defer { harness.tearDown() }
+        harness.now = Date(timeIntervalSince1970: 10_000)
+
+        await harness.connectSocket()
+        harness.updates.storyListDidReload()
+        let list = harness.openList()
+
+        harness.now = harness.now.addingTimeInterval(5)
+        harness.updates.receiveNewStory(storyHash: "12:pending", feedId: "12",
+                                        timestamp: harness.now.timeIntervalSince1970,
+                                        list: list, listedStories: [])
+        XCTAssertTrue(harness.updates.isNewStoryFetchScheduled)
+
+        harness.now = harness.now.addingTimeInterval(1)
+        harness.updates.applicationDidEnterBackground()
+        #if !targetEnvironment(macCatalyst)
+        await harness.waitUntil { !harness.updates.connected }
+        XCTAssertFalse(harness.updates.isNewStoryFetchScheduled)
+        #endif
+
+        // Reconnect inside the 30s cooldown window: no unread_story_hashes, and paused pending fetch resumes.
+        harness.now = harness.now.addingTimeInterval(10)
+        #if !targetEnvironment(macCatalyst)
+        await harness.waitForConnect { harness.updates.applicationWillEnterForeground() }
+        await harness.completeSocketHandshake()
+        #else
+        await harness.reconnectSocket()
+        #endif
+        await harness.waitUntil {
+            harness.app.requests.contains { $0.path == "/reader/river_stories" }
+        }
+        XCTAssertFalse(harness.app.requests.contains { $0.path == "/reader/unread_story_hashes" },
+                       "Cooldown must suppress /reader/unread_story_hashes")
+        let resumedFetch = harness.app.requests.first { $0.path == "/reader/river_stories" }
+        XCTAssertEqual(resumedFetch?.parameters["h"] as? [String], ["12:pending"],
+                       "Cooldown skip must resume pending announcements paused during backgrounding")
+        harness.app.requests.removeAll()
+
+        // Turning off "Show new stories as they arrive" suppresses catch-up even past cooldown.
+        defaults.set(false, forKey: RealtimeNewStories.settingKey)
+        harness.updates.newStoriesSettingDidChange()
+        harness.now = harness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 10)
+        await harness.reconnectSocket()
+        XCTAssertTrue(harness.app.requests.isEmpty, "Disabled setting must suppress catch-up")
+    }
+
+    // RealtimeUpdatesTests.swift: capped 500-hash responses can split equal-timestamp stories across the page
+    // boundary, so omitted hashes tied with minTimestamp (newest) or maxTimestamp (oldest) must stay buffered.
+    func test_catchUpKeepsBufferedStoriesTiedAt500HashBoundaryInBothSortOrders() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        // Newest-first: 500 entries in 1600...2099 omitting 1601 and duplicating boundary 1600.
+        let newestHarness = CatchUpTestHarness(
+            feedIds: ["2"],
+            isRiver: false,
+            order: "newest",
+            listedStories: [story("2:listed", 1_000, feedId: 2)]
+        )
+        defer { newestHarness.tearDown() }
+        newestHarness.now = Date(timeIntervalSince1970: 10_000)
+
+        await newestHarness.connectSocket()
+        await newestHarness.reconnectSocket()
+        newestHarness.popRequest()?.succeed([
+            "unread_feed_story_hashes": [
+                "2": [["2:tiedAtMin", 1_600], ["2:insideMin", 1_601]],
+            ],
+        ])
+        newestHarness.popRequest()?.succeed([
+            "stories": [
+                story("2:tiedAtMin", 1_600, feedId: 2),
+                story("2:insideMin", 1_601, feedId: 2),
+            ],
+        ])
+        XCTAssertEqual(hashes(newestHarness.updates.bufferedNewStories), ["2:insideMin", "2:tiedAtMin"])
+
+        var newestEntries: [[Any]] = [["2:dupMin", 1_600]]
+        for ts in 1_600...2_099 where ts != 1_601 {
+            newestEntries.append(["2:n\(ts)", ts])
+        }
+        XCTAssertEqual(newestEntries.count, RealtimeUpdates.unreadHashesPerFeedLimit)
+
+        newestHarness.now = newestHarness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await newestHarness.reconnectSocket()
+        newestHarness.popRequest()?.succeed(["unread_feed_story_hashes": ["2": newestEntries]])
+        XCTAssertEqual(hashes(newestHarness.updates.bufferedNewStories), ["2:tiedAtMin"],
+                       "Newest-first catch-up must keep omitted hash tied at minTimestamp and prune strictly newer hash")
+
+        // Oldest-first: 500 entries in 1600...2099 omitting 2098 and duplicating boundary 2099.
+        let oldestHarness = CatchUpTestHarness(
+            feedIds: ["2"],
+            isRiver: false,
+            order: "oldest",
+            listedStories: [story("2:listed", 1_000, feedId: 2)]
+        )
+        defer { oldestHarness.tearDown() }
+        oldestHarness.feedDetail.pageFinished = true
+        oldestHarness.now = Date(timeIntervalSince1970: 10_000)
+
+        await oldestHarness.connectSocket()
+        await oldestHarness.reconnectSocket()
+        oldestHarness.popRequest()?.succeed([
+            "unread_feed_story_hashes": [
+                "2": [["2:insideMax", 2_098], ["2:tiedAtMax", 2_099]],
+            ],
+        ])
+        oldestHarness.popRequest()?.succeed([
+            "stories": [
+                story("2:insideMax", 2_098, feedId: 2),
+                story("2:tiedAtMax", 2_099, feedId: 2),
+            ],
+        ])
+        XCTAssertEqual(hashes(oldestHarness.updates.bufferedNewStories), ["2:insideMax", "2:tiedAtMax"])
+
+        var oldestEntries: [[Any]] = [["2:dupMax", 2_099]]
+        for ts in 1_600...2_099 where ts != 2_098 {
+            oldestEntries.append(["2:o\(ts)", ts])
+        }
+        XCTAssertEqual(oldestEntries.count, RealtimeUpdates.unreadHashesPerFeedLimit)
+
+        oldestHarness.now = oldestHarness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await oldestHarness.reconnectSocket()
+        oldestHarness.popRequest()?.succeed(["unread_feed_story_hashes": ["2": oldestEntries]])
+        XCTAssertEqual(hashes(oldestHarness.updates.bufferedNewStories), ["2:tiedAtMax"],
+                       "Oldest-first catch-up must keep omitted hash tied at maxTimestamp and prune strictly older hash")
+    }
+
+    private func story(_ hash: String, _ timestamp: Int, feedId: Int, readStatus: Int = 0,
+                       feedScore: Int = 0, tagScore: Int = 0) -> [String: Any] {
+        [
+            "story_hash": hash,
+            "story_feed_id": feedId,
+            "story_timestamp": "\(timestamp)",
+            "read_status": readStatus,
+            "intelligence": ["feed": feedScore, "author": 0, "tags": tagScore, "title": 0],
+        ]
+    }
+}
+
+/// Captures GET/POST requests sent by RealtimeUpdates.swift during unit tests without hitting the network.
+@MainActor private final class CatchUpTestHarness {
+    final class RecordedRequest {
+        let method: String
+        let path: String
+        let parameters: [String: Any]
+        private let onSuccess: ((URLSessionDataTask?, Any?) -> Void)?
+        private let onFailure: ((URLSessionDataTask?, Error?) -> Void)?
+
+        init(method: String, url: String, parameters: Any?,
+             success: ((URLSessionDataTask?, Any?) -> Void)?,
+             failure: ((URLSessionDataTask?, Error?) -> Void)?) {
+            self.method = method
+            self.path = URLComponents(string: url)?.path ?? url
+            self.parameters = parameters as? [String: Any] ?? [:]
+            self.onSuccess = success
+            self.onFailure = failure
+        }
+
+        func succeed(_ payload: [String: Any]) {
+            onSuccess?(nil, payload)
+        }
+    }
+
+    final class StubFeedDetail: FeedDetailViewController {
+        let stubView = UIView()
+        override var viewIfLoaded: UIView? { stubView }
+    }
+
+    final class StubFeedsViewController: FeedsViewController {
+        var refreshCount = 0
+        override func refreshFeedList() {
+            refreshCount += 1
+        }
+    }
+
+    final class StubStoriesCollection: StoriesCollection {
+        var stubOrder = "newest"
+        var stubReadFilter = "unread"
+        var stubActiveFeedId: String?
+        override var activeOrder: String! { stubOrder }
+        override var activeReadFilter: String! { stubReadFilter }
+        override var activeFeedIdStr: String! { stubActiveFeedId ?? super.activeFeedIdStr }
+    }
+
+    final class StubAppDelegate: NewsBlurAppDelegate {
+        var stubFeedDetail: FeedDetailViewController?
+        var requests: [RecordedRequest] = []
+
+        override var url: String! { "https://newsblur.example" }
+        override var feedDetailViewController: FeedDetailViewController? { stubFeedDetail }
+
+        override func get(_ urlString: String!, parameters: Any!,
+                          success: ((URLSessionDataTask?, Any?) -> Void)!,
+                          failure: ((URLSessionDataTask?, Error?) -> Void)!) {
+            requests.append(RecordedRequest(method: "GET", url: urlString, parameters: parameters,
+                                            success: success, failure: failure))
+        }
+
+        override func post(_ urlString: String!, parameters: Any!,
+                           success: ((URLSessionDataTask?, Any?) -> Void)!,
+                           failure: ((URLSessionDataTask?, Error?) -> Void)!) {
+            requests.append(RecordedRequest(method: "POST", url: urlString, parameters: parameters,
+                                            success: success, failure: failure))
+        }
+    }
+
+    var now = Date(timeIntervalSince1970: 1_000_000)
+    let window = UIWindow(frame: .zero)
+    let app = StubAppDelegate()
+    let collection = StubStoriesCollection()
+    let feedDetail = StubFeedDetail()
+    let feedsController = StubFeedsViewController()
+    let socket: NewsBlurSocketClient
+    private(set) var updates: RealtimeUpdates!
+    var pillUpdates: [(count: Int, atBottom: Bool)] = []
+    private var connectContinuation: CheckedContinuation<Void, Never>?
+
+    init(feedIds: [String], isRiver: Bool, folder: String? = nil, order: String = "newest",
+         readFilter: String = "unread", intelligence: Int = 0, isPremium: Bool = true,
+         listedStories: [[String: Any]] = []) {
+        app.activeUsername = "samuel"
+        app.isPremium = isPremium
+        app.selectedIntelligence = intelligence
+        app.recentlyReadStories = NSMutableDictionary()
+        let dictFeeds = NSMutableDictionary()
+        for feedId in feedIds {
+            dictFeeds[feedId] = ["id": Int(feedId) ?? 0, "active": 1]
+        }
+        app.dictFeeds = dictFeeds
+        if let folder, folder != "everything", folder != "infrequent" {
+            app.dictFolders = [folder: feedIds.compactMap(Int.init)]
+        }
+
+        collection.appDelegate = app
+        collection.isRiverView = isRiver
+        collection.activeFolder = folder
+        if !isRiver, let first = feedIds.first {
+            collection.activeFeed = ["id": Int(first) ?? 0]
+            collection.stubActiveFeedId = first
+        }
+        collection.stubOrder = order
+        collection.stubReadFilter = readFilter
+        collection.setStories(listedStories)
+        app.storiesCollection = collection
+
+        feedDetail.appDelegate = app
+        feedDetail.storiesCollection = collection
+        window.addSubview(feedDetail.stubView)
+        app.stubFeedDetail = feedDetail
+        app.feedsViewController = feedsController
+
+        var onConnect: (() -> Void)?
+        socket = NewsBlurSocketClient(
+            serverURLProvider: { "https://newsblur.example" },
+            webSocketConnector: { _, _ in
+                DispatchQueue.main.async { onConnect?() }
+            }
+        )
+        onConnect = { [weak self] in
+            self?.connectContinuation?.resume()
+            self?.connectContinuation = nil
+        }
+
+        updates = RealtimeUpdates(
+            socket: socket,
+            appDelegateProvider: { [weak app] in app },
+            nowProvider: { [weak self] in self?.now ?? Date() },
+            onPillUpdate: { [weak self] count, atBottom in
+                self?.pillUpdates.append((count, atBottom))
+            }
+        )
+    }
+
+    func openList() -> RealtimeStoryList {
+        updates.openStoryList()!
+    }
+
+    func popRequest() -> RecordedRequest? {
+        guard !app.requests.isEmpty else { return nil }
+        return app.requests.removeFirst()
+    }
+
+    func waitForConnect(_ trigger: () -> Void) async {
+        await withCheckedContinuation { continuation in
+            connectContinuation = continuation
+            trigger()
+        }
+    }
+
+    func connectSocket() async {
+        await waitForConnect { updates.feedListDidLoad() }
+        await completeSocketHandshake()
+    }
+
+    func reconnectSocket() async {
+        await dropSocket()
+        await waitForConnect { socket.reconnectIfNeeded() }
+        await completeSocketHandshake()
+    }
+
+    func completeSocketHandshake() async {
+        socket.receive(frame: #"0{"sid":"s","pingInterval":30000,"pingTimeout":120000}"#)
+        socket.receive(frame: "40")
+        await waitUntil { self.updates.connected }
+    }
+
+    func dropSocket() async {
+        socket.receive(frame: "41")
+        await waitUntil { !self.updates.connected }
+    }
+
+    func waitUntil(_ condition: @escaping () -> Bool) async {
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while !condition() && Date() < deadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+
+    func tearDown() {
+        updates.stop()
+        feedDetail.stubView.removeFromSuperview()
+    }
 }
 
 /// RealtimeUpdatesTests.swift records the list's page requests instead of sending them.

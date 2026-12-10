@@ -41,78 +41,15 @@ class AskAIThemeObserver: ObservableObject {
 // MARK: - NewsBlur Design Colors (Theme-aware)
 @available(iOS 15.0, *)
 private struct NewsBlurColors {
-    // Theme-aware colors: returns appropriate color based on current NewsBlur theme
-    // Themes: Light, Sepia, Medium (gray), Dark (black)
-
-    static var background: Color {
-        // Light: #EAECE6, Sepia: #F5E6D3, Medium: #3D3D3D, Dark: #1A1A1A
-        themedColor(light: 0xEAECE6, sepia: 0xF3E2CB, medium: 0x3D3D3D, dark: 0x1A1A1A)
-    }
-
-    static var cardBackground: Color {
-        // Light: white, Sepia: #FDF8F0, Medium: #4A4A4A, Dark: #2A2A2A
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x4A4A4A, dark: 0x2A2A2A)
-    }
-
-    static var cardHover: Color {
-        // Light: #ECEEEA, Sepia: #F0E8DC, Medium: #555555, Dark: #333333
-        themedColor(light: 0xECEEEA, sepia: 0xF0E8DC, medium: 0x555555, dark: 0x333333)
-    }
-
-    static var border: Color {
-        // Light: #D0D2CC, Sepia: #D4C8B8, Medium: #5A5A5A, Dark: #404040
-        themedColor(light: 0xD0D2CC, sepia: 0xD4C8B8, medium: 0x5A5A5A, dark: 0x404040)
-    }
-
-    static var textPrimary: Color {
-        // Light: #5E6267, Sepia: #5C4A3D, Medium: #E0E0E0, Dark: #E8E8E8
-        themedColor(light: 0x5E6267, sepia: 0x5C4A3D, medium: 0xE0E0E0, dark: 0xE8E8E8)
-    }
-
-    static var textSecondary: Color {
-        // Light: #90928B, Sepia: #8B7B6B, Medium: #A0A0A0, Dark: #B0B0B0
-        themedColor(light: 0x90928B, sepia: 0x8B7B6B, medium: 0xA0A0A0, dark: 0xB0B0B0)
-    }
-
-    static var inputBackground: Color {
-        // Light: #F8F9F6, Sepia: #FAF5ED, Medium: #3A3A3A, Dark: #222222
-        themedColor(light: 0xF8F9F6, sepia: 0xFAF5ED, medium: 0x3A3A3A, dark: 0x222222)
-    }
-
-    static let accent = Color(red: 0.439, green: 0.620, blue: 0.365)  // NewsBlur green #709E5D
-
-    // Helper to create themed color from hex values for Light, Sepia, Medium, Dark
-    private static func themedColor(light: Int, sepia: Int, medium: Int, dark: Int) -> Color {
-        guard let themeManager = ThemeManager.shared else {
-            // Default to light theme if no theme manager
-            return Color(
-                red: Double((light >> 16) & 0xFF) / 255.0,
-                green: Double((light >> 8) & 0xFF) / 255.0,
-                blue: Double(light & 0xFF) / 255.0
-            )
-        }
-
-        let hex: Int
-
-        // Use effectiveTheme which resolves "auto" to the actual visual theme
-        let effectiveTheme = themeManager.effectiveTheme
-
-        if effectiveTheme == ThemeStyleMedium || effectiveTheme == "medium" {
-            hex = medium
-        } else if effectiveTheme == ThemeStyleDark || effectiveTheme == "dark" {
-            hex = dark
-        } else if effectiveTheme == ThemeStyleSepia || effectiveTheme == "sepia" {
-            hex = sepia
-        } else {
-            hex = light
-        }
-
-        return Color(
-            red: Double((hex >> 16) & 0xFF) / 255.0,
-            green: Double((hex >> 8) & 0xFF) / 255.0,
-            blue: Double(hex & 0xFF) / 255.0
-        )
-    }
+    static var background: Color { WindowLightSheetPalette.background }
+    static var cardBackground: Color { WindowLightSheetPalette.surface }
+    static var cardHover: Color { WindowLightSheetPalette.recessed }
+    static var border: Color { WindowLightSheetPalette.border }
+    static var textPrimary: Color { WindowLightSheetPalette.textPrimary }
+    static var textSecondary: Color { WindowLightSheetPalette.textSecondary }
+    static var textTertiary: Color { WindowLightSheetPalette.textTertiary }
+    static var inputBackground: Color { WindowLightSheetPalette.background }
+    static var accent: Color { WindowLightSheetPalette.primaryAction }
 }
 
 @available(iOS 15.0, *)
@@ -126,13 +63,18 @@ struct AskAIView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Ask AI"),
+                closeAccessibilityId: "ask-ai-close-button",
+                onClose: onDismiss
+            )
             if viewModel.hasAskedQuestion {
                 responseView
             } else {
                 questionSelectorView
             }
         }
-        .background(NewsBlurColors.background)
+        .background(NewsBlurColors.background.ignoresSafeArea())
         .id(themeObserver.themeVersion) // Force re-render when theme changes
     }
 
@@ -140,214 +82,220 @@ struct AskAIView: View {
 
     private var questionSelectorView: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
                     // Summarize Section
                     summarizeSection
 
                     // Understand Section
                     understandSection
                 }
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.bottom, 14)
             }
 
             // AskAIView.swift keeps the entire composer visible when a tablet keyboard shrinks the popover.
             customQuestionSection
         }
-        .padding(.top, 12)
         .background(NewsBlurColors.background)
     }
 
     private var summarizeSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header row
-            HStack(spacing: 10) {
-                Image(systemName: "text.alignleft")
-                    .font(.system(size: 16))
-                    .foregroundColor(NewsBlurColors.textSecondary)
-                    .frame(width: 18, height: 18)
+        VStack(alignment: .leading, spacing: 8) {
+            WindowLightSectionLabel(NBLocalization.text("Summarize"))
+                .padding(.top, 2)
 
-                Text(NBLocalization.text("Summarize"))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(NewsBlurColors.textPrimary)
-
-                Spacer()
-                
-#if targetEnvironment(macCatalyst)
-                Button(action: {
-                    onDismiss()
-                }) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(NewsBlurColors.textSecondary)
-                        .frame(width: 28, height: 28)
-                        .background(NewsBlurColors.cardBackground)
-                        .clipShape(Circle())
-                        .overlay(
-                            Circle()
-                                .stroke(NewsBlurColors.border, lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
-                .help(NBLocalization.text("Dismiss"))
-                .accessibilityLabel(NBLocalization.text("Dismiss"))
-#endif
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 16)
-
-            // Segmented control for Brief/Medium/Detailed
-            HStack(spacing: 8) {
+            HStack(spacing: WindowLightSheetMetrics.gridSpacing) {
                 ForEach([AskAIQuestionType.sentence, .bullets, .paragraph], id: \.self) { type in
                     summarizeButton(type)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .padding(.leading, 28) // Align with text after icon
-            .padding(.horizontal, 12)
-            .padding(.bottom, 16)
         }
-        .background(NewsBlurColors.cardBackground)
     }
 
     private func summarizeButton(_ type: AskAIQuestionType) -> some View {
-        Button(action: {
+        let tint = WindowLightSheetPalette.describeTint
+        let shape = RoundedRectangle(cornerRadius: WindowLightSheetMetrics.cardCornerRadius, style: .continuous)
+        return Button(action: {
             viewModel.selectedSummarizeType = type
             viewModel.sendQuestion(type)
         }) {
-            VStack(spacing: 6) {
-                // Icon with consistent height
-                summarizeIconView(for: type)
-                    .frame(height: 20)
+            VStack(spacing: 7) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: WindowLightSheetMetrics.iconChipCornerRadius, style: .continuous)
+                        .fill(tint.background)
+                        .frame(width: 28, height: 28)
+                    summarizeIconView(for: type, tint: tint.foreground)
+                }
 
                 VStack(spacing: 2) {
                     Text(type.displayTitle)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(NewsBlurColors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
                     Text(type.subtitle)
                         .font(.system(size: 11))
                         .foregroundColor(NewsBlurColors.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .padding(.horizontal, 6)
-            .background(NewsBlurColors.cardBackground)
-            .cornerRadius(4)
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(NewsBlurColors.border, lineWidth: 1)
+            .background(
+                shape.fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: WindowLightSheetPalette.surface, location: 0.45),
+                            .init(color: tint.background.opacity(0.65), location: 1.0),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .shadow(
+                    color: WindowLightSheetPalette.shadow,
+                    radius: WindowLightSheetPalette.isDark ? 3 : 2,
+                    x: 0,
+                    y: 1
+                )
             )
+            .overlay(shape.stroke(WindowLightSheetPalette.border, lineWidth: 0.75))
+            .contentShape(shape)
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(WindowLightPressButtonStyle())
     }
 
     @ViewBuilder
-    private func summarizeIconView(for type: AskAIQuestionType) -> some View {
+    private func summarizeIconView(for type: AskAIQuestionType, tint: Color) -> some View {
         switch type {
         case .sentence:
-            // Single line - custom drawn for consistent size
-            RoundedRectangle(cornerRadius: 1)
-                .fill(NewsBlurColors.textSecondary)
-                .frame(width: 16, height: 2)
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(tint)
+                .frame(width: 14, height: 2.5)
         case .bullets:
             Image(systemName: "list.bullet")
-                .font(.system(size: 16))
-                .foregroundColor(NewsBlurColors.textSecondary)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(tint)
         case .paragraph:
             Image(systemName: "text.alignleft")
-                .font(.system(size: 16))
-                .foregroundColor(NewsBlurColors.textSecondary)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(tint)
         default:
             Image(systemName: "text.alignleft")
-                .font(.system(size: 16))
-                .foregroundColor(NewsBlurColors.textSecondary)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundColor(tint)
         }
     }
 
     private var understandSection: some View {
-        VStack(spacing: 0) {
-            // Header row
-            HStack(spacing: 10) {
-                Image(systemName: "lightbulb")
-                    .font(.system(size: 16))
-                    .foregroundColor(NewsBlurColors.textSecondary)
-                    .frame(width: 18, height: 18)
+        let types: [AskAIQuestionType] = [.context, .people, .arguments, .factcheck]
+        return VStack(alignment: .leading, spacing: 8) {
+            WindowLightSectionLabel(NBLocalization.text("Understand"))
+                .padding(.top, WindowLightSheetMetrics.sectionHeaderTop)
 
-                Text(NBLocalization.text("Understand"))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(NewsBlurColors.textPrimary)
-
-                Spacer()
+            VStack(spacing: 0) {
+                ForEach(Array(types.enumerated()), id: \.element) { index, type in
+                    understandButton(type, showsDivider: index < types.count - 1)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 16)
-            .background(NewsBlurColors.background)
-
-            ForEach([AskAIQuestionType.context, .people, .arguments, .factcheck], id: \.self) { type in
-                understandButton(type)
-            }
+            .clipShape(RoundedRectangle(cornerRadius: WindowLightSheetMetrics.heroCornerRadius, style: .continuous))
+            .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
         }
     }
 
-    private func understandButton(_ type: AskAIQuestionType) -> some View {
-        Button(action: {
+    private func understandTint(for type: AskAIQuestionType) -> WindowLightTint {
+        switch type {
+        case .context: return WindowLightSheetPalette.newslettersTint
+        case .people: return WindowLightSheetPalette.podcastsTint
+        case .arguments: return WindowLightSheetPalette.popularTint
+        case .factcheck: return WindowLightSheetPalette.webFeedTint
+        default: return WindowLightSheetPalette.describeTint
+        }
+    }
+
+    private func understandButton(_ type: AskAIQuestionType, showsDivider: Bool) -> some View {
+        let tint = understandTint(for: type)
+        return Button(action: {
             viewModel.sendQuestion(type)
         }) {
-            HStack(spacing: 10) {
-                Image(systemName: type.iconName)
-                    .font(.system(size: 16))
-                    .foregroundColor(NewsBlurColors.textSecondary)
-                    .frame(width: 18, height: 18)
+            HStack(spacing: 11) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: WindowLightSheetMetrics.iconChipCornerRadius, style: .continuous)
+                        .fill(tint.background)
+                        .frame(width: 28, height: 28)
+                    Image(systemName: type.iconName)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundColor(tint.foreground)
+                }
 
                 Text(type.displayTitle)
-                    .font(.system(size: 14))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundColor(NewsBlurColors.textPrimary)
                     .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 6)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(NewsBlurColors.textTertiary)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
             .background(NewsBlurColors.cardBackground)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
+        .overlay(
+            Group {
+                if showsDivider {
+                    Rectangle()
+                        .fill(WindowLightSheetPalette.separator)
+                        .frame(height: 0.75)
+                        .padding(.leading, 52)
+                }
+            },
+            alignment: .bottom
+        )
     }
 
     private var customQuestionSection: some View {
         VStack(spacing: 0) {
+            Rectangle()
+                .fill(WindowLightSheetPalette.separator)
+                .frame(height: 0.75)
+
             HStack(spacing: 8) {
                 // Voice button
                 Button(action: {
                     viewModel.toggleRecording()
                 }) {
                     Image(systemName: viewModel.isRecording ? "stop.circle.fill" : "mic.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(viewModel.isRecording ? .red : NewsBlurColors.textSecondary)
-                        .frame(width: 32, height: 32)
-                        .background(
-                            Circle()
-                                .fill(viewModel.isRecording ? Color.red.opacity(0.1) : NewsBlurColors.cardBackground)
-                        )
-                        .overlay(
-                            Circle()
-                                .stroke(NewsBlurColors.border, lineWidth: 1)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(viewModel.isRecording ? WindowLightSheetPalette.errorForeground : NewsBlurColors.textSecondary)
+                        .frame(width: 38, height: 38)
+                        .windowLightCard(
+                            cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                            fill: viewModel.isRecording ? WindowLightSheetPalette.errorBackground : WindowLightSheetPalette.surface,
+                            strokeColor: viewModel.isRecording ? WindowLightSheetPalette.errorForeground.opacity(0.4) : WindowLightSheetPalette.border
                         )
                 }
+                .buttonStyle(WindowLightPressButtonStyle())
                 .disabled(viewModel.isTranscribing)
 
                 // Text input
                 TextField(NBLocalization.text("Ask a question..."), text: $viewModel.customQuestion)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .foregroundColor(NewsBlurColors.textPrimary)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(NewsBlurColors.cardBackground)
-                    .cornerRadius(4)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(NewsBlurColors.border, lineWidth: 1)
+                    .frame(height: 38)
+                    .windowLightCard(
+                        cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                        strokeColor: isInputFocused ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.border,
+                        strokeWidth: isInputFocused ? 1.5 : 0.75
                     )
                     .focused($isInputFocused)
                     .disabled(viewModel.isRecording || viewModel.isTranscribing)
@@ -360,8 +308,9 @@ struct AskAIView: View {
                 // Ask button with model selector
                 askButtonMenu
             }
-            .padding(12)
-            .background(NewsBlurColors.inputBackground)
+            .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+            .padding(.vertical, 10)
+            .background(NewsBlurColors.background)
 
             if viewModel.isRecording || viewModel.isTranscribing {
                 HStack {
@@ -372,15 +321,16 @@ struct AskAIView: View {
                         .font(.system(size: 12))
                         .foregroundColor(NewsBlurColors.textSecondary)
                 }
-                .padding(.vertical, 8)
+                .padding(.bottom, 8)
                 .frame(maxWidth: .infinity)
-                .background(NewsBlurColors.inputBackground)
+                .background(NewsBlurColors.background)
             }
         }
     }
 
     private var askButtonMenu: some View {
-        HStack(spacing: 8) {
+        let canAsk = !viewModel.customQuestion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return HStack(spacing: 6) {
             // Model selector (always enabled, to the left of Ask)
             Menu {
                 ForEach(AskAIProvider.allCases) { model in
@@ -396,36 +346,40 @@ struct AskAIView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Text(viewModel.selectedModel.shortName)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 11.5, weight: .semibold))
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10))
+                        .font(.system(size: 9))
                 }
                 .foregroundColor(viewModel.selectedModel.textColor)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 9)
+                .frame(height: 30)
                 .background(
                     Capsule()
                         .fill(viewModel.selectedModel.color)
                 )
             }
 
-            // Ask button
+            // Ask button (NewsBlur green primary CTA)
             Button(action: {
-                if !viewModel.customQuestion.isEmpty {
+                if canAsk {
                     viewModel.sendQuestion(.custom)
                 }
             }) {
+                let shape = RoundedRectangle(cornerRadius: WindowLightSheetMetrics.controlCornerRadius, style: .continuous)
                 Text(NBLocalization.text("Ask"))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(viewModel.customQuestion.isEmpty ? NewsBlurColors.textSecondary : NewsBlurColors.accent)
-                    .cornerRadius(4)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundColor(canAsk ? .white : WindowLightSheetPalette.disabledActionForeground)
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .background(
+                        shape.fill(canAsk ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.disabledActionBackground)
+                    )
+                    .contentShape(shape)
             }
-            .disabled(viewModel.customQuestion.isEmpty)
+            .buttonStyle(WindowLightPressButtonStyle())
+            .disabled(!canAsk)
         }
     }
 
@@ -687,8 +641,8 @@ struct AskAIView: View {
     private var followUpInput: some View {
         VStack(spacing: 0) {
             Rectangle()
-                .fill(NewsBlurColors.border)
-                .frame(height: 1)
+                .fill(WindowLightSheetPalette.separator)
+                .frame(height: 0.75)
 
             HStack(spacing: 8) {
                 // Voice button
@@ -696,30 +650,26 @@ struct AskAIView: View {
                     viewModel.toggleRecording()
                 }) {
                     Image(systemName: viewModel.isRecording ? "stop.circle.fill" : "mic.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(viewModel.isRecording ? .red : NewsBlurColors.textSecondary)
-                        .frame(width: 32, height: 32)
-                        .background(
-                            Circle()
-                                .fill(viewModel.isRecording ? Color.red.opacity(0.1) : NewsBlurColors.cardBackground)
-                        )
-                        .overlay(
-                            Circle()
-                                .stroke(NewsBlurColors.border, lineWidth: 1)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(viewModel.isRecording ? WindowLightSheetPalette.errorForeground : NewsBlurColors.textSecondary)
+                        .frame(width: 38, height: 38)
+                        .windowLightCard(
+                            cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                            fill: viewModel.isRecording ? WindowLightSheetPalette.errorBackground : WindowLightSheetPalette.surface
                         )
                 }
+                .buttonStyle(WindowLightPressButtonStyle())
 
                 // Text input
                 TextField(NBLocalization.text("Follow up..."), text: $viewModel.customQuestion)
-                    .font(.system(size: 13))
+                    .font(.system(size: 14))
                     .foregroundColor(NewsBlurColors.textPrimary)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(NewsBlurColors.cardBackground)
-                    .cornerRadius(4)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(NewsBlurColors.border, lineWidth: 1)
+                    .frame(height: 38)
+                    .windowLightCard(
+                        cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                        strokeColor: isInputFocused ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.border,
+                        strokeWidth: isInputFocused ? 1.5 : 0.75
                     )
                     .focused($isInputFocused)
                     .onSubmit {
@@ -743,15 +693,15 @@ struct AskAIView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         Text(viewModel.selectedModel.shortName)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 11.5, weight: .semibold))
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 10))
+                            .font(.system(size: 9))
                     }
                     .foregroundColor(viewModel.selectedModel.textColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 9)
+                    .frame(height: 30)
                     .background(
                         Capsule()
                             .fill(viewModel.selectedModel.color)
@@ -764,33 +714,32 @@ struct AskAIView: View {
                         viewModel.reaskWithModel(viewModel.selectedModel)
                     }) {
                         Text(NBLocalization.text("Re-ask"))
-                            .font(.system(size: 13))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundColor(NewsBlurColors.textPrimary)
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(NewsBlurColors.cardBackground)
-                            .cornerRadius(4)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .stroke(NewsBlurColors.border, lineWidth: 1)
-                            )
+                            .frame(height: 38)
+                            .windowLightCard(cornerRadius: WindowLightSheetMetrics.controlCornerRadius)
                     }
+                    .buttonStyle(WindowLightPressButtonStyle())
                 } else {
                     Button(action: {
                         viewModel.sendFollowUp()
                     }) {
+                        let shape = RoundedRectangle(cornerRadius: WindowLightSheetMetrics.controlCornerRadius, style: .continuous)
                         Text(NBLocalization.text("Send"))
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 13.5, weight: .semibold))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(NewsBlurColors.accent)
-                            .cornerRadius(4)
+                            .padding(.horizontal, 14)
+                            .frame(height: 38)
+                            .background(shape.fill(WindowLightSheetPalette.primaryAction))
+                            .contentShape(shape)
                     }
+                    .buttonStyle(WindowLightPressButtonStyle())
                 }
             }
-            .padding(10)
-            .background(NewsBlurColors.inputBackground)
+            .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+            .padding(.vertical, 10)
+            .background(NewsBlurColors.background)
         }
     }
 }

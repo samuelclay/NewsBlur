@@ -86,6 +86,16 @@ public class ImageLoader {
     }
 
     /**
+     * ImageLoader.java drops any pending mapping for [imageView] so an in-flight load will not
+     * reveal or overwrite a view after it is hidden or recycled for a layout without an icon.
+     */
+    public void cancel(ImageView imageView) {
+        if (imageView != null) {
+            imageViewMappings.remove(imageView);
+        }
+    }
+
+    /**
      * Synchronous background call coming from app widget on home screen
      */
     public void displayWidgetImage(String url, int imageViewId, int maxDimPX, RemoteViews remoteViews) {
@@ -122,6 +132,7 @@ public class ImageLoader {
 
 	public PhotoToLoad displayImage(String url, ImageView imageView, int maxDimPX, boolean allowDelay) {
         if (url == null) {
+            imageViewMappings.remove(imageView);
 			imageView.setImageResource(emptyRID);
             return null;
         }
@@ -140,7 +151,7 @@ public class ImageLoader {
 		public ImageView imageView;
         public int maxDimPX;
         public boolean allowDelay;
-        public boolean cancel;
+        public volatile boolean cancel;
 		public PhotoToLoad(final String url, final ImageView imageView, int maxDimPX, boolean allowDelay) {
 			PhotoToLoad.this.url = url; 
 			PhotoToLoad.this.imageView = imageView;

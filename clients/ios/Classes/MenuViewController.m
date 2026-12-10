@@ -168,6 +168,15 @@ NSString * const MenuHandler = @"handler";
                            MenuSelectionShouldDismiss: @(selectionShouldDismiss), MenuHandler: handler}];
 }
 
+// MenuViewController.m draws the same 18-point monochrome row from an SF Symbol, for rows with no bundled icon.
+- (void)addFeedListTitle:(NSString *)title systemIconName:(NSString *)systemIconName selectionShouldDismiss:(BOOL)selectionShouldDismiss handler:(MenuItemHandler)handler {
+    UIImageSymbolConfiguration *configuration = [UIImageSymbolConfiguration configurationWithPointSize:15.0 weight:UIImageSymbolWeightMedium];
+    UIImage *image = [UIImage systemImageNamed:systemIconName withConfiguration:configuration] ?: [UIImage new];
+    [self.items addObject:@{MenuTitle: title, MenuIcon: [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate],
+                           MenuFeedListIcon: @YES, MenuDestructive: @NO,
+                           MenuSelectionShouldDismiss: @(selectionShouldDismiss), MenuHandler: handler}];
+}
+
 - (void)addTitle:(NSString *)title iconName:(NSString *)iconName iconColor:(UIColor *)iconColor selectionShouldDismiss:(BOOL)selectionShouldDismiss handler:(MenuItemHandler)handler {
     UIImage *image = [Utilities imageWithImage:[UIImage imageNamed:iconName] convertToSize:CGSizeMake(20.0, 20.0)];
     image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];

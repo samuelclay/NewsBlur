@@ -41,7 +41,7 @@ class FeedListDrawer : Main() {
         findViewById<View>(R.id.toolbar).addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             val widthDp = view.width / resources.displayMetrics.density
             findViewById<android.widget.TextView>(R.id.main_sync_status_text).maxWidth =
-                ((widthDp - 270f).coerceIn(0f, 140f) * resources.displayMetrics.density).toInt()
+                ((widthDp - 318f).coerceIn(0f, 140f) * resources.displayMetrics.density).toInt()
         }
     }
 

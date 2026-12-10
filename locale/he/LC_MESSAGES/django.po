@@ -2473,10 +2473,6 @@ msgstr "מאת %(feed_title)s."
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "מקריאה מזדמנת ועד מודיעין חדשות מקצועי. כל תוכנית כוללת תקופת ניסיון חינמית של 30 יום ב־Premium."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "מלא"
-
 msgid "Full Text Search"
 msgstr "חיפוש בטקסט מלא"
 
@@ -2697,10 +2693,6 @@ msgstr "אפור"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "חדשות נהדרות, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "רשת"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "רשת, רשימה, מפוצלת, מגזין"
@@ -3209,9 +3201,6 @@ msgstr "מילות מפתח"
 msgid "Kind words people say about NewsBlur"
 msgstr "דברים טובים שאומרים על NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "מסננים מבוססי תוויות"
 
@@ -3245,10 +3234,6 @@ msgstr "מוגבל"
 
 msgid "Limited (own apps only)"
 msgstr "מוגבל (אפליקציות שלך בלבד)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "רשימה"
 
 msgid "Listen"
 msgstr "האזנה"
@@ -3355,9 +3340,6 @@ msgstr "מחפשים את כלי שורת הפקודה?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "נמוך (PHP + SQLite:‏ 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "שרת MCP"
 
@@ -3378,10 +3360,6 @@ msgstr "הגישה לשרת MCP ול-CLI דורשת מינוי Premium Archive (
 
 msgid "MIT licensed, fully transparent"
 msgstr "ברישיון MIT, שקוף לחלוטין"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "מגזין"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "פריסת תצוגת מגזין המציגה כרטיסי כתבות עם תמונות ממוזערות"
@@ -3969,6 +3947,12 @@ msgid ""
 msgstr ""
 "NewsBlur הושקה לציבור וזכתה לביקורות חיוביות. חשבונות Premium הושקו באוקטובר ומימנו את עלויות השרתים "
 "ההולכות וגדלות של NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "לוגו NewsBlur לרקעים כהים"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "לוגו NewsBlur לרקעים בהירים"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur עוקב אוטומטית אחר שינויים בדף"
@@ -5037,9 +5021,6 @@ msgstr ""
 "הפעלת <code>%(command)s</code> פותחת את הדפדפן שלך לאימות OAuth, באותו תהליך שבו משתמשות אפליקציות צד "
 "שלישי. האסימון שלך נשמר מקומית ב-<code>%(path)s</code> ונשלח רק אל ממשק ה-API של NewsBlur."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "מומחה SEO"
 
@@ -5528,10 +5509,6 @@ msgstr "נסו שוב את <a href=\"https://%(domain)s%(autologin_url)s\">NewsB
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "נסו שוב את NewsBlur במשך כמה ימים. מקווים שתאהבו את זה."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "מפוצלת"
 
 msgid "Standard Users"
 msgstr "משתמשים רגילים"
@@ -6788,9 +6765,6 @@ msgstr "אילו מודלים של בינה מלאכותית זמינים?"
 msgid "Which languages and voices are available?"
 msgstr "אילו שפות וקולות זמינים?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "אופס, הסיסמה שגויה. נסו שוב."
 
@@ -6828,12 +6802,6 @@ msgstr "כותב"
 
 msgid "X feeds are not currently available."
 msgstr "פידי X אינם זמינים כרגע."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

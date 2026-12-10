@@ -109,6 +109,7 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
                 prefsRepo, dbHelper, classifierApi, thumbnailLoader, iconLoader);
         sections.bind();
 
+        binding.sheetCloseButton.setOnClickListener(v -> dismiss());
         binding.cancelButton.setOnClickListener(v -> dismiss());
         binding.saveButton.setOnClickListener(v -> saveAndDismiss());
     }

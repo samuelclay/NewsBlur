@@ -131,6 +131,13 @@ import QuartzCore
                 let oldRows = fixture.table.numberOfRows(inSection: 0)
                 let oldOffset = fixture.table.contentOffset
                 let oldHeight = fixture.table.contentSize.height
+                // StoryPaginationPerformanceTests.swift: rows far above the screen have estimated heights
+                // (FeedDetailObjCViewController.m), and the snapshot above measured one of them. A reload can
+                // then correct that estimate and move the offset by the same amount, so what must hold is that
+                // the rows on screen do not move.
+                let anchor = try XCTUnwrap(fixture.table.indexPathsForVisibleRows?.first)
+                let anchorHash = (fixture.table.cellForRow(at: anchor) as? FeedDetailTableCell)?.storyHash
+                let oldAnchorY = fixture.table.rectForRow(at: anchor).minY - oldOffset.y
                 let page = makeStories(count..<(count + 12))
                 fixture.resetMeasurements()
 
@@ -160,7 +167,8 @@ import QuartzCore
                 print("PAGINATION_BENCHMARK \(String(decoding: report, as: UTF8.self))")
 
                 XCTAssertEqual(try snapshot(fixture, locations: locations), before)
-                XCTAssertEqual(fixture.table.contentOffset.y, oldOffset.y, accuracy: 0.5)
+                XCTAssertEqual((fixture.table.cellForRow(at: anchor) as? FeedDetailTableCell)?.storyHash, anchorHash)
+                XCTAssertEqual(fixture.table.rectForRow(at: anchor).minY - fixture.table.contentOffset.y, oldAnchorY, accuracy: 0.5)
                 XCTAssertGreaterThan(fixture.table.contentSize.height, oldHeight)
                 XCTAssertEqual(fixture.stories.storyLocationsCount, Int32(count + 12))
                 XCTAssertEqual(fixture.table.numberOfRows(inSection: 0), expectedRowCount(storyCount: count + 12))
@@ -584,6 +592,78 @@ import QuartzCore
         XCTAssertEqual(cell.storyTitle, "Updated")
         XCTAssertEqual(cell.storyContent, "short")
         XCTAssertLessThan(fixture.controller.tableView(fixture.table, heightForRowAt: path), initialHeight)
+    }
+
+    func test_markingStoryReadReusesCachedRowHeightUnlessWeightStyleIsActive() throws {
+        let originalReadStyle = defaults.object(forKey: "st_read")
+        defer {
+            if let originalReadStyle { defaults.set(originalReadStyle, forKey: "st_read") }
+            else { defaults.removeObject(forKey: "st_read") }
+        }
+
+        defaults.set("fade", forKey: "st_read")
+        let fixture = makeFixture(storyCount: 40)
+        let path = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: 5))
+        let unreadHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
+        let story = try XCTUnwrap(fixture.controller.getStoryAtLocation(5))
+        fixture.controller.storiesCollection.markStoryRead(story)
+        fixture.resetMeasurements()
+
+        let readHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
+        XCTAssertEqual(readHeight, unreadHeight)
+        XCTAssertEqual(fixture.heights.lookups, 0, "Fade read style uses the same title font and must keep cached row height.")
+
+        defaults.set("weight", forKey: "st_read")
+        let weightFixture = makeFixture(storyCount: 40)
+        let weightPath = try XCTUnwrap(weightFixture.controller.indexPath(forStoryLocation: 5))
+        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
+        let weightStory = try XCTUnwrap(weightFixture.controller.getStoryAtLocation(5))
+        weightFixture.controller.storiesCollection.markStoryRead(weightStory)
+        weightFixture.resetMeasurements()
+
+        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
+        XCTAssertGreaterThan(weightFixture.heights.lookups, 0, "Weight read style changes the title font and must separate read heights.")
+    }
+
+    func test_estimatedRowHeightAdaptsToMeasuredAverage() throws {
+        let fixture = makeFixture(storyCount: 60)
+        var measured: [CGFloat] = []
+        for location in 0..<8 {
+            let path = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: location))
+            measured.append(fixture.controller.tableView(fixture.table, heightForRowAt: path))
+        }
+        let expectedAverage = (measured.reduce(0, +) / CGFloat(measured.count)).rounded()
+        let unmeasuredPath = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: 50))
+        let estimate = fixture.controller.tableView(fixture.table, estimatedHeightForRowAt: unmeasuredPath)
+        XCTAssertEqual(estimate, expectedAverage, accuracy: 1.0)
+    }
+
+    func test_updateBottomNextFeedControlSkipsAllocationBeforePageFinishes() {
+        let fixture = makeFixture(storyCount: 20)
+        fixture.controller.pageFinished = false
+        fixture.controller.scrollViewDidScroll(fixture.table)
+        XCTAssertNil(fixture.controller.value(forKey: "bottomNextFeedControl"))
+    }
+
+    func test_cachedAppearanceAndLocalizationInvalidateOnUserDefaultsWrite() {
+        let originalTitle = defaults.object(forKey: "st_title")
+        let originalLanguage = defaults.object(forKey: NBLocalization.preferenceKey)
+        defer {
+            if let originalTitle { defaults.set(originalTitle, forKey: "st_title") }
+            else { defaults.removeObject(forKey: "st_title") }
+            if let originalLanguage { defaults.set(originalLanguage, forKey: NBLocalization.preferenceKey) }
+            else { defaults.removeObject(forKey: NBLocalization.preferenceKey) }
+        }
+
+        defaults.set("regular", forKey: "st_title")
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "regular")
+        defaults.set("bold", forKey: "st_title")
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "bold")
+
+        defaults.set("en", forKey: NBLocalization.preferenceKey)
+        XCTAssertEqual(NBLocalization.resolvedLanguage, "en")
+        defaults.set("fr", forKey: NBLocalization.preferenceKey)
+        XCTAssertEqual(NBLocalization.resolvedLanguage, "fr")
     }
 
     private func showPaginationFixture(_ fixture: PaginationFixture) throws -> UIWindow {

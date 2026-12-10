@@ -1,0 +1,136 @@
+package com.newsblur.util
+
+import android.content.SharedPreferences
+import com.newsblur.design.StoryCardPalette
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.service.SyncServiceState
+import com.newsblur.util.PrefConstants.ThemeValue
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Test_StoryListStyleAndLayouts.kt protects legacy StoryListStyle migration (PrefsRepo.kt),
+ * responsive Grid column clamping (StoryGridCardLayout.kt), 6-span Magazine row packing
+ * (StoryMagazineLayout.kt), and OLED Black card/canvas separation (StoryCardPalette.kt).
+ */
+class Test_StoryListStyleAndLayouts {
+    private fun fakePrefs(initial: Map<String, String> = emptyMap()): Pair<MutableMap<String, String>, SharedPreferences> {
+        val store = initial.toMutableMap()
+        val editor =
+            mockk<SharedPreferences.Editor>(relaxed = true).apply {
+                every { putString(any(), any()) } answers {
+                    val value = secondArg<String?>()
+                    if (value == null) store.remove(firstArg()) else store[firstArg()] = value
+                    this@apply
+                }
+            }
+        val prefs =
+            mockk<SharedPreferences> {
+                every { getString(any(), any()) } answers { store[firstArg()] ?: secondArg() }
+                every { contains(any()) } answers { store.containsKey(firstArg()) }
+                every { edit() } returns editor
+            }
+        return store to prefs
+    }
+
+    @Test
+    fun test_safeValueOf_parses_enum_names_parameter_values_and_invalid_inputs() {
+        assertEquals(StoryListStyle.MAGAZINE, StoryListStyle.safeValueOf("MAGAZINE"))
+        assertEquals(StoryListStyle.MAGAZINE, StoryListStyle.safeValueOf("magazine"))
+        assertEquals(StoryListStyle.GRID, StoryListStyle.safeValueOf("grid"))
+        assertEquals(StoryListStyle.GRID_F, StoryListStyle.safeValueOf("grid_f"))
+        assertEquals(StoryListStyle.GRID_M, StoryListStyle.safeValueOf("GRID_M"))
+        assertEquals(StoryListStyle.GRID_C, StoryListStyle.safeValueOf("grid_c"))
+        assertEquals(StoryListStyle.LIST, StoryListStyle.safeValueOf(null))
+        assertEquals(StoryListStyle.LIST, StoryListStyle.safeValueOf("unknown_mode"))
+        assertTrue(StoryListStyle.GRID_F.isGrid)
+        assertEquals(StoryListStyle.GRID, StoryListStyle.GRID_C.canonical())
+    }
+
+    @Test
+    fun test_legacy_grid_styles_migrate_to_grid_and_seed_sg_cols_only_once() {
+        val cases = listOf("GRID_C" to "2", "GRID_M" to "auto", "GRID_F" to "3", "grid_f" to "3")
+        for ((legacy, expectedCols) in cases) {
+            val (store, prefs) = fakePrefs(mapOf(PrefConstants.FEED_STORY_LIST_STYLE_PREFIX + "42" to legacy))
+            val repo = PrefsRepo(prefs, mockk<SyncServiceState>(relaxed = true))
+
+            assertEquals(StoryListStyle.GRID, repo.getStoryListStyleForFeed("42"))
+            assertEquals("legacy $legacy should seed sg_cols=$expectedCols", expectedCols, store["sg_cols"])
+        }
+
+        // An existing explicit sg_cols choice must never be overwritten when reading another legacy feed.
+        val (store, prefs) =
+            fakePrefs(
+                mapOf(
+                    PrefConstants.FOLDER_STORY_LIST_STYLE_PREFIX + "Tech" to "GRID_C",
+                    "sg_cols" to "4",
+                ),
+            )
+        val repo = PrefsRepo(prefs, mockk<SyncServiceState>(relaxed = true))
+        assertEquals(StoryListStyle.GRID, repo.getStoryListStyleForFolder("Tech"))
+        assertEquals("4", store["sg_cols"])
+    }
+
+    @Test
+    fun test_grid_column_resolution_scales_by_viewport_and_clamps_narrow_phones() {
+        assertEquals(2, StoryGridCardLayout.resolveColumns("auto", 390))
+        assertEquals(3, StoryGridCardLayout.resolveColumns("auto", 600))
+        assertEquals(4, StoryGridCardLayout.resolveColumns("auto", 900))
+
+        assertEquals(1, StoryGridCardLayout.resolveColumns("1", 390))
+        assertEquals(2, StoryGridCardLayout.resolveColumns("2", 390))
+        // Explicit 3/4 from tablet or legacy GRID_F is clamped to 2 on narrow phones (<540dp).
+        assertEquals(2, StoryGridCardLayout.resolveColumns("3", 390))
+        assertEquals(2, StoryGridCardLayout.resolveColumns("4", 390))
+        assertEquals(3, StoryGridCardLayout.resolveColumns("3", 600))
+        assertEquals(4, StoryGridCardLayout.resolveColumns("4", 900))
+    }
+
+    @Test
+    fun test_magazine_adaptive_spread_rows_pack_cleanly_into_six_spans() {
+        val cycleCounts =
+            mapOf(
+                StoryMagazineLayout.BROADSHEET to 6,
+                StoryMagazineLayout.SUNDAY to 3,
+                StoryMagazineLayout.TINTED to 5,
+                StoryMagazineLayout.COVER to 5,
+                StoryMagazineLayout.MOSAIC to 6,
+            )
+        for (layout in StoryMagazineLayout.entries) {
+            val cycle = cycleCounts[layout] ?: 1
+            for (isWide in listOf(false, true)) {
+                var rowSum = 0
+                for (i in 0 until cycle * 3) {
+                    val span = StoryMagazineLayout.spanSize(layout, i, isWide)
+                    assertTrue("$layout span must be 1..6 (got $span)", span in 1..StoryMagazineLayout.SPAN_COUNT)
+                    rowSum += span
+                    assertTrue(
+                        "$layout (isWide=$isWide) overflowed 6-span row at index $i (sum=$rowSum)",
+                        rowSum <= StoryMagazineLayout.SPAN_COUNT,
+                    )
+                    if (rowSum == StoryMagazineLayout.SPAN_COUNT) rowSum = 0
+                }
+                assertEquals("$layout (isWide=$isWide) left incomplete row after 3 cycles", 0, rowSum)
+            }
+        }
+    }
+
+    @Test
+    fun test_oled_black_cards_never_collapse_onto_black_canvas() {
+        val black = StoryCardPalette.colors(ThemeValue.BLACK)
+        assertEquals(0xFF000000.toInt(), black.canvas)
+        assertEquals(0xFF000000.toInt(), black.gridCanvas)
+        assertEquals(0xFF121214.toInt(), black.surface)
+        assertNotEquals(black.gridCanvas, black.surface)
+
+        for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+            val colors = StoryCardPalette.colors(theme)
+            assertTrue("theme $theme needs visible border alpha", (colors.border ushr 24) > 0)
+            assertTrue("theme $theme needs visible image outline alpha", (colors.imgOutline ushr 24) > 0)
+        }
+    }
+}

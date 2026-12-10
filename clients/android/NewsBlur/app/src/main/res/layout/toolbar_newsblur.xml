@@ -96,6 +96,21 @@
                 android:visibility="gone"
                 app:tint="?android:attr/textColorSecondary"
                 app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/toolbar_style_button"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <!-- toolbar_newsblur.xml: ReaderStyleButton.kt shows this on the story list and in an open story, where it opens the Style screen. -->
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/toolbar_style_button"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/reader_style_button"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_reader_style"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/toolbar_settings_button"
                 app:layout_constraintTop_toTopOf="parent" />
 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- activity_share_external_story.xml: Window Light 20dp centered modal card for sharing/saving external links (ShareExternalStoryActivity.kt). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/container"
@@ -7,41 +8,73 @@
     android:animateLayoutChanges="true">
 
     <FrameLayout
+        android:id="@+id/scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.6"
+        android:alpha="0.55"
         android:background="@android:color/black" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
-        style="?layoutRoundedBackground"
+        android:id="@+id/card_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginHorizontal="24dp"
+        android:layout_marginHorizontal="20dp"
         android:layout_marginVertical="32dp"
         android:animateLayoutChanges="true"
+        android:elevation="12dp"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="16dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="16dp">
 
-        <TextView
-            android:id="@+id/text_title"
-            style="?title"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="@dimen/extra_line_spacing"
-            android:textSize="16sp" />
+            android:gravity="top|center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="7dp">
+
+            <TextView
+                android:id="@+id/text_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:letterSpacing="-0.02"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="3"
+                android:paddingTop="10dp"
+                android:paddingBottom="6dp"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/ui_bbfa773e5a63" />
+
+        </LinearLayout>
 
         <EditText
             android:id="@+id/input_comment"
             style="?defaultText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginEnd="16dp"
+            android:background="@android:color/transparent"
+            android:gravity="top|start"
             android:hint="@string/share_comment_hint"
             android:importantForAutofill="no"
             android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="6"
+            android:minLines="3"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
             android:singleLine="false"
             android:textSize="15sp" />
 
@@ -49,39 +82,42 @@
             android:id="@+id/container_buttons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="16dp"
             android:animateLayoutChanges="true"
-            android:gravity="end"
+            android:gravity="end|center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/text_cancel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="32dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp"
-                android:text="@string/alert_dialog_cancel"
-                android:textSize="16sp" />
-
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/text_share"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="32dp"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp"
+                android:layout_height="42dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:minWidth="88dp"
+                android:paddingHorizontal="16dp"
                 android:text="@string/share_this"
-                android:textSize="16sp" />
+                android:textAllCaps="false"
+                app:cornerRadius="11dp"
+                app:strokeWidth="1dp" />
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/text_save"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="8dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:minWidth="96dp"
+                android:paddingHorizontal="18dp"
                 android:text="@string/save_this"
-                android:textSize="16sp" />
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                app:cornerRadius="11dp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -90,12 +126,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="12dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
             android:indeterminate="true"
             android:visibility="gone"
-            app:indicatorColor="@color/newsblur_blue"
-            app:indicatorSize="32dp" />
+            app:indicatorSize="28dp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

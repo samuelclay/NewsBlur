@@ -374,7 +374,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
     }
 
-    private var gridViewController: UIHostingController<FeedDetailGridView>?
+    private(set) var gridViewController: UIHostingController<FeedDetailGridView>?
 
     /// The grid or card layout's scroll view, which NewStoriesPill.swift scrolls and watches: the outermost scroll
     /// view that fills the layout, so a story's web view or a card's own scroller is never taken for the list.
@@ -445,30 +445,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
     
     var feedColumns: Int {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_columns"), let columns = Int(pref) else {
-            return 4
-        }
-        
-        return columns
+        return storyCache.settings.gridColumns
     }
     
     var gridHeight: CGFloat {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_height") else {
-            return 400
-        }
-        
-        switch pref {
-        case "xs":
-            return 250
-        case "short":
-            return 300
-        case "tall":
-            return 400
-        case "xl":
-            return 450
-        default:
-            return 350
-        }
+        return storyCache.settings.gridHeight ?? 300
     }
     
     enum DashboardOperation {
@@ -485,6 +466,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         let gridView = FeedDetailGridView(feedDetailInteraction: self, cache: storyCache)
         let gridViewController = UIHostingController(rootView: gridView)
         gridViewController.view.translatesAutoresizingMaskIntoConstraints = false
+        gridViewController.view.backgroundColor = .clear
         
         return gridViewController
     }
@@ -509,19 +491,60 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return briefingViewController
     }
     
-    private func add(viewController: UIViewController) {
+    private func add(viewController: UIViewController, extendsBehindBottomBar: Bool = false) {
         addChild(viewController)
         view.addSubview(viewController.view)
         viewController.didMove(toParent: self)
 
         let topAnchor = storyTitlesHeaderBar?.contentTopAnchor ?? view.topAnchor
+        let bottomAnchor = extendsBehindBottomBar
+            ? view.bottomAnchor
+            : (storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
             viewController.view.topAnchor.constraint(equalTo: topAnchor),
             viewController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             viewController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            viewController.view.bottomAnchor.constraint(equalTo:
-                storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
+            viewController.view.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateGridBottomBarInset()
+    }
+
+    /// FeedDetailViewController.swift mirrors FeedDetailObjCViewController.m's floating-bar inset calculation so
+    /// Grid and Magazine cards scroll underneath the floating Liquid Glass toolbar pills instead of stopping above an opaque strip.
+    func updateGridBottomBarInset() {
+        guard let gridView = gridViewController?.view, gridView.bounds.height > 0 else { return }
+        let listenInset = ListenStoryBridge.miniPlayerInset(for: gridView)
+        let headerBar = storyTitlesHeaderBar
+        let showsFloatingBottomBar = headerBar != nil &&
+            !(headerBar!.headerContainer.isHidden) &&
+            (headerBar!.usesSystemVerticalBar ? headerBar!.isSearchActive : headerBar!.usesFloatingBottomBar)
+
+        let bottom: CGFloat
+        if showsFloatingBottomBar,
+           let container = headerBar?.headerContainer,
+           container.bounds.height > 0 {
+            let barFrame = container.convert(container.bounds, to: gridView)
+            let rawOverlap = max(0, gridView.bounds.maxY - barFrame.minY)
+            // FeedDetailGridView.swift ignores container bottom safe area only, so subtract active keyboard height
+            // already removed by UIHostingController's keyboard avoidance to avoid doubling while search is open.
+            let keyboardFrame = view.convert(view.keyboardLayoutGuide.layoutFrame, to: gridView)
+            let keyboardInset: CGFloat = (view.window != nil &&
+                                          keyboardFrame.height > view.safeAreaInsets.bottom + 1 &&
+                                          keyboardFrame.maxY >= gridView.bounds.maxY - 1)
+                ? max(0, gridView.bounds.maxY - keyboardFrame.minY)
+                : 0
+            let barOverlap = keyboardInset > 0
+                ? max(0, rawOverlap - keyboardInset)
+                : max(view.safeAreaInsets.bottom, rawOverlap)
+            bottom = barOverlap + listenInset
+        } else {
+            bottom = view.safeAreaInsets.bottom + listenInset
+        }
+        storyCache.updateBottomBarInset(bottom)
     }
     
     override func viewDidLoad() {
@@ -636,7 +659,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
             gridViewController.view.isHidden = isDailyBriefingView || isLegacyTable || isDashboard
         } else if !isDailyBriefingView && !isLegacyTable && !isDashboard {
             let viewController = makeGridViewController()
-            add(viewController: viewController)
+            add(viewController: viewController, extendsBehindBottomBar: true)
             gridViewController = viewController
         }
 
@@ -662,6 +685,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
         // NewStoriesPill.swift's pill floats over whichever layout is showing, including one added just now.
         bringNewStoriesPillToFront()
+        updateGridBottomBarInset()
     }
     
     var reloadWorkItem: DispatchWorkItem?
@@ -830,7 +854,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     private func openDailyBriefingSettings(sourceView: UIView?, barButtonItem: UIBarButtonItem?) {
-        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore))
+        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore, onDismiss: {}))
+        host.rootView = DailyBriefingSettingsPopoverView(store: dailyBriefingStore) { [weak host] in
+            host?.dismiss(animated: true)
+        }
+        host.view.backgroundColor = WindowLightSheetPalette.uiBackground
         host.modalPresentationStyle = .popover
         host.preferredContentSize = CGSize(width: 520, height: 760)
 
@@ -843,6 +871,13 @@ class FeedDetailViewController: FeedDetailObjCViewController {
                 popover.sourceRect = sourceView.bounds
                 popover.permittedArrowDirections = .any
             }
+            // FeedDetailViewController.swift configures the adapted compact iPhone sheet with half-height detent and grabber.
+            WindowLightSheetHelper.configureSheet(
+                popover.adaptiveSheetPresentationController,
+                halfHeight: true,
+                undimmedMedium: false,
+                scrollsExpand: true
+            )
         }
 
         present(host, animated: true)
@@ -1028,8 +1063,27 @@ extension FeedDetailViewController: FeedDetailInteraction {
         scrollingDate = Date()
     }
     
+    private var isInteractiveNavigationActive: Bool {
+        // FeedDetailViewController.swift ignores stray card taps arriving mid-transition or while a back-swipe is recognizing.
+        if navigationController?.transitionCoordinator != nil {
+            return true
+        }
+        if splitViewController?.transitionCoordinator?.isInteractive == true {
+            return true
+        }
+        let backGestures: [UIGestureRecognizer?] = [
+            fullScreenPopGesture,
+            feedListSwipeGesture,
+            navigationController?.interactivePopGestureRecognizer
+        ]
+        return backGestures.contains { gesture in
+            guard let state = gesture?.state else { return false }
+            return state == .began || state == .changed
+        }
+    }
+
     func tapped(story: Story, in dash: DashList?) {
-        if presentedViewController != nil {
+        if presentedViewController != nil || isInteractiveNavigationActive {
             return
         }
         
@@ -2378,37 +2432,44 @@ private struct DailyBriefingSetupView: View {
 
 private struct DailyBriefingSettingsPopoverView: View {
     @ObservedObject var store: DailyBriefingStore
+    var onDismiss: () -> Void
 
     @State private var draft = DailyBriefingStore.Preferences()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(NBLocalization.text("Daily Briefing Settings"))
-                    .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 24))
-                    .foregroundColor(Color.themed([0x333333, 0x3C3226, 0xF2F2F7, 0xF2F2F7]))
-                    .padding(.bottom, 4)
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Daily Briefing Settings"),
+                closeAccessibilityId: "briefing-settings-close-button",
+                onClose: onDismiss
+            )
 
-                if let errorMessage = store.errorMessage {
-                    DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
-                }
-
-                if store.preferences == nil || !store.hasLoadedPreferenceDetails {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text(NBLocalization.text("Loading settings…"))
-                            .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 14))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let errorMessage = store.errorMessage {
+                        DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
                     }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(DailyBriefingCardBackground())
-                } else {
-                    DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+
+                    if store.preferences == nil || !store.hasLoadedPreferenceDetails {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(NBLocalization.text("Loading settings…"))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
+                    } else {
+                        DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+                    }
                 }
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 4)
+                .padding(.bottom, 20)
             }
-            .padding(16)
         }
-        .background(Color.themed([0xF0F2ED, 0xF3E2CB, 0x2C2C2E, 0x161618]))
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .onAppear {
             if let preferences = store.preferences {
                 draft = preferences

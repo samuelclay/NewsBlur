@@ -1,125 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- view_widget_story_item.xml: one widget story. WidgetStoryRow.kt fills it from the Story titles style choices:
+     the byline goes into one of the three slots, and the site color is the wide pair, the thin pair or neither. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <RelativeLayout
+    <LinearLayout
         android:id="@+id/view_widget_item"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
         android:paddingStart="0dp"
         android:paddingEnd="8dp">
 
-        <ImageView
-            android:id="@+id/story_item_favicon_borderbar_1"
-            android:layout_width="5dp"
-            android:layout_height="match_parent" />
-
-        <ImageView
-            android:id="@+id/story_item_favicon_borderbar_2"
-            android:layout_width="5dp"
-            android:layout_height="match_parent"
-            android:layout_toEndOf="@id/story_item_favicon_borderbar_1" />
-
-        <ImageView
-            android:id="@+id/story_item_feedicon"
-            android:layout_width="19dp"
-            android:layout_height="19dp"
-            android:layout_alignParentStart="true"
-            android:layout_marginStart="18dp"
-            android:layout_marginTop="2dp"
-            android:layout_toEndOf="@+id/story_item_favicon_borderbar_2" />
-
-        <TextView
-            android:id="@+id/story_item_feedtitle"
-            android:textDirection="firstStrong"
-            android:textAlignment="viewStart"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginTop="2dp"
-            android:layout_toEndOf="@id/story_item_feedicon"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="@color/widget_feed_title"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/story_item_title"
-            android:textDirection="firstStrong"
-            android:textAlignment="viewStart"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/story_item_feedtitle"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="8dp"
-            android:layout_toStartOf="@+id/story_item_thumbnail"
-            android:layout_toEndOf="@id/story_item_favicon_borderbar_2"
-            android:ellipsize="end"
-            android:lines="2"
-            android:maxLines="2"
-            android:textColor="@color/widget_story_title"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/story_item_content"
-            android:textDirection="firstStrong"
-            android:textAlignment="viewStart"
-            style="?storySnippetText"
+        <LinearLayout
+            android:id="@+id/story_item_bars"
             android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/story_item_favicon_borderbar_1"
+                android:layout_width="4dp"
+                android:layout_height="match_parent" />
+
+            <ImageView
+                android:id="@+id/story_item_favicon_borderbar_2"
+                android:layout_width="4dp"
+                android:layout_height="match_parent" />
+
+            <ImageView
+                android:id="@+id/story_item_hairline_1"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/story_item_hairline_2"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_below="@id/story_item_title"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_marginEnd="8dp"
-            android:layout_toStartOf="@+id/story_item_thumbnail"
-            android:layout_toEndOf="@id/story_item_favicon_borderbar_2"
-            android:ellipsize="end"
-            android:lines="2"
-            android:maxLines="2"
-            android:textColor="@color/widget_story_content"
-            android:textSize="13sp" />
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp">
+
+            <FrameLayout
+                android:id="@+id/story_item_byline_above"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/story_item_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_story_title"
+                android:textDirection="firstStrong" />
+
+            <FrameLayout
+                android:id="@+id/story_item_byline_between"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/story_item_content"
+                style="?storySnippetText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_story_content"
+                android:textDirection="firstStrong"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:id="@+id/story_item_byline_below"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
 
         <ImageView
             android:id="@+id/story_item_thumbnail"
             android:layout_width="64dp"
             android:layout_height="64dp"
-            android:layout_below="@+id/story_item_feedtitle"
-            android:layout_alignParentEnd="true"
-            android:layout_marginTop="2dp"
+            android:layout_gravity="center_vertical"
             android:scaleType="centerCrop"
             android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/story_item_author"
-            android:textDirection="firstStrong"
-            android:textAlignment="viewStart"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/story_item_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginBottom="2dp"
-            android:layout_toStartOf="@id/story_item_date"
-            android:layout_toEndOf="@id/story_item_favicon_borderbar_2"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAllCaps="true"
-            android:textColor="@color/widget_story_author"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/story_item_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_below="@id/story_item_content"
-            android:layout_alignParentEnd="true"
-            android:layout_marginBottom="2dp"
-            android:gravity="end"
-            android:maxLines="1"
-            android:textColor="@color/widget_story_date_time"
-            android:textSize="12sp" />
-
-    </RelativeLayout>
+    </LinearLayout>
 </LinearLayout>

@@ -1,0 +1,503 @@
+// grid_magazine_appearance.test.js: verifies taskbar Style menu routing and preset label sync
+// across Split, Full, List, Magazine, and Grid layouts with and without an expanded inline story.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '..', '..');
+
+function load_appearance_env(overrides = {}) {
+    const underscore_file = fs
+        .readdirSync(path.join(root, 'media/js/vendor'))
+        .find((name) => /^underscore-.*\.js$/.test(name) && !name.includes('string'));
+    const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', underscore_file), 'utf8');
+    const appearance_src = fs.readFileSync(
+        path.join(root, 'media/js/newsblur/views/appearance_popover.js'),
+        'utf8'
+    );
+
+    const created_popovers = [];
+    const layout_switches = [];
+    const cleared_overrides = [];
+    const prefs_opens = [];
+
+    function make_node(tag, attrs, content) {
+        const node = {
+            tag,
+            className: (attrs && attrs.className) || '',
+            attrs: Object.assign({}, attrs || {}),
+            text: typeof content === 'string' ? content : '',
+            children: Array.isArray(content) ? content.filter(Boolean) : [],
+            handlers: [],
+            attr(k, v) {
+                if (typeof k === 'object') {
+                    Object.assign(node.attrs, k);
+                    return node;
+                }
+                if (arguments.length === 1) return node.attrs[k];
+                node.attrs[k] = v;
+                return node;
+            },
+            on(event, selector, fn) {
+                if (typeof selector === 'function') {
+                    node.handlers.push({ event, selector: null, fn: selector });
+                } else {
+                    node.handlers.push({ event, selector, fn });
+                }
+                return node;
+            },
+            append(child) {
+                if (child) node.children.push(child);
+                return node;
+            },
+            find_all(pred, acc = []) {
+                if (pred(node)) acc.push(node);
+                for (const c of node.children) {
+                    if (c && typeof c.find_all === 'function') c.find_all(pred, acc);
+                }
+                return acc;
+            },
+            trigger_delegated(event, target_selector, target_node) {
+                for (const h of node.handlers) {
+                    if (h.event === event && h.selector && h.selector.split(',').map((s) => s.trim()).includes(target_selector)) {
+                        h.fn.call(target_node, { preventDefault() {}, stopPropagation() {} });
+                    }
+                }
+            },
+        };
+        return node;
+    }
+
+    const taskbar_el = {
+        value_text: null,
+        layout_text: null,
+        layout_icon_class: null,
+        attrs: {},
+        classes: new Set(),
+        length: 1,
+        empty() {
+            taskbar_el.value_text = null;
+            taskbar_el.layout_text = null;
+            taskbar_el.layout_icon_class = null;
+            return taskbar_el;
+        },
+        attr(k, v) {
+            if (typeof k === 'object') {
+                Object.assign(taskbar_el.attrs, k);
+                return taskbar_el;
+            }
+            return taskbar_el.attrs[k];
+        },
+        find(sel) {
+            if (sel === '.NB-appearance-trigger-value') {
+                return {
+                    remove() {
+                        taskbar_el.value_text = null;
+                    },
+                };
+            }
+            return { remove() {}, length: 0 };
+        },
+        append(node) {
+            if (node && node.className === 'NB-appearance-trigger-value') {
+                taskbar_el.value_text = node.text;
+            } else if (node && node.className === 'NB-taskbar-style-layout') {
+                taskbar_el.layout_text = node.text;
+            } else if (node && String(node.className || '').includes('NB-appearance-layout-icon')) {
+                taskbar_el.layout_icon_class = node.className;
+            }
+            return taskbar_el;
+        },
+        addClass(cls) {
+            taskbar_el.classes.add(cls);
+            return taskbar_el;
+        },
+        removeClass(cls) {
+            taskbar_el.classes.delete(cls);
+            return taskbar_el;
+        },
+        filter() {
+            return taskbar_el;
+        },
+        first() {
+            return taskbar_el;
+        },
+        outerWidth() {
+            return 168;
+        },
+        outerHeight() {
+            return 24;
+        },
+    };
+
+    const empty_jq = {
+        length: 0,
+        each() {
+            return empty_jq;
+        },
+        on() {
+            return empty_jq;
+        },
+        toggleClass() {
+            return empty_jq;
+        },
+        hasClass(cls) {
+            return cls === 'NB-mobile' ? !!overrides.is_mobile : false;
+        },
+        removeClass() {
+            return empty_jq;
+        },
+        addClass() {
+            return empty_jq;
+        },
+        filter() {
+            return empty_jq;
+        },
+        first() {
+            return empty_jq;
+        },
+        ready() {
+            return empty_jq;
+        },
+    };
+
+    function $(sel) {
+        if (sel === '.NB-taskbar-options' || sel === taskbar_el) return taskbar_el;
+        if (sel && typeof sel === 'object' && sel.tag) return sel;
+        return empty_jq;
+    }
+    $.make = function (tag, attrs, text) {
+        if (typeof attrs === 'string' || Array.isArray(attrs)) return make_node(tag, {}, attrs);
+        return make_node(tag, attrs, text);
+    };
+
+    const preferences = Object.assign(
+        {
+            story_layout: 'split',
+            view_settings: {},
+            feed_font: 'whitney',
+            feed_size: 'm',
+            density: 'comfortable',
+            story_styling: 'sans-serif',
+            story_size: 'm',
+            story_line_spacing: 'm',
+            story_position: 'stretch',
+            story_pane_anchor: 'west',
+            feed_view_single_story: '0',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            list_style: 'stacked',
+            // Distinct non-default presets per area so label routing cannot accidentally pass.
+            sd_header: 'longform',
+            sd_tsize: 'xl',
+            sd_tweight: 'bold',
+            sd_meta: 'author',
+            sd_tags: 'caps',
+            sg_card: 'poster',
+            sg_bar: 'none',
+            sg_aspect: '16x9',
+            sg_size: 'l',
+            sg_title: 'bold',
+            sg_preview: 'small',
+            sg_author: 'off',
+            sg_tag: 'off',
+            sm_layout: 'broadsheet',
+            sm_image: 'top',
+            sm_bar: 'none',
+            sm_size: 'l',
+            st_row: 'minimal',
+            st_size: 'm',
+            st_title: 'medium',
+            st_color: 'dark',
+            st_mcolor: 'lighter',
+            st_pcolor: 'light',
+            st_bar: 'none',
+            st_read: 'soft',
+        },
+        overrides.preferences || {}
+    );
+
+    const reader = Object.assign(
+        {
+            story_layout: 'grid',
+            active_feed: 'river:Apple News',
+            active_story: null,
+            $s: { $taskbar_options: taskbar_el },
+            apply_story_styling() {},
+            switch_story_layout(layout, force, opts) {
+                layout_switches.push({ layout, force: !!force, opts: opts || {} });
+                reader.story_layout = layout;
+            },
+            open_preferences_modal(opts) {
+                prefs_opens.push(opts || {});
+            },
+        },
+        overrides.reader || {}
+    );
+
+    const context = {
+        window: {},
+        document: {},
+        $,
+        gettext: (s) => s,
+        interpolate: (fmt, vars) => fmt.replace(/%\((\w+)\)s/g, (_, k) => (vars && k in vars ? vars[k] : '')),
+        NEWSBLUR: {
+            Globals: { is_premium: true, is_authenticated: true },
+            Preferences: preferences,
+            assets: {
+                third_party_sharing_services: {},
+                preference(k, v) {
+                    if (arguments.length > 1) preferences[k] = v;
+                    return preferences[k];
+                },
+                save_preferences(changed) {
+                    Object.assign(preferences, changed);
+                },
+                has_layout_override(feed_id) {
+                    const entry = preferences.view_settings[String(feed_id)];
+                    return !!(entry && entry.l && entry.l !== preferences.story_layout);
+                },
+                clear_view_settings(type, cb, feed_id) {
+                    cleared_overrides.push({ type, feed_id });
+                    if (feed_id && preferences.view_settings[String(feed_id)]) {
+                        delete preferences.view_settings[String(feed_id)].l;
+                    }
+                    if (cb) cb({ removed: 1, view_settings: preferences.view_settings });
+                },
+            },
+            reader,
+            app: {},
+            ReaderPopover: {
+                extend(proto) {
+                    return {
+                        prototype: proto,
+                        create(opts) {
+                            created_popovers.push({ kind: 'AppearancePopover', opts });
+                            return { opts };
+                        },
+                    };
+                },
+            },
+            StoryOptionsPopover: {
+                create(opts) {
+                    created_popovers.push({ kind: 'StoryOptionsPopover', opts });
+                    return { opts };
+                },
+            },
+        },
+    };
+    context.window = context;
+
+    vm.createContext(context);
+    vm.runInContext(underscore_src, context);
+    vm.runInContext(appearance_src, context);
+
+    return {
+        Appearance: context.NEWSBLUR.Appearance,
+        reader,
+        preferences,
+        taskbar_el,
+        created_popovers,
+        layout_switches,
+        cleared_overrides,
+        prefs_opens,
+    };
+}
+
+function make_story({ selected, has_inline_detail = false, has_inline_text = false }) {
+    return {
+        get(attr) {
+            return attr === 'selected' ? selected : undefined;
+        },
+        story_title_view: {
+            story_detail: has_inline_detail ? {} : null,
+            text_view: has_inline_text ? {} : null,
+        },
+    };
+}
+
+test('taskbar Style routes to the active titles layout when no story is expanded inline', () => {
+    const env = load_appearance_env();
+    assert.equal(typeof env.Appearance.taskbar_area, 'function', 'Appearance.taskbar_area must exist');
+
+    env.reader.story_layout = 'grid';
+    env.reader.active_story = null;
+    assert.equal(env.Appearance.taskbar_area(), 'grid');
+
+    env.reader.story_layout = 'magazine';
+    assert.equal(env.Appearance.taskbar_area(), 'magazine');
+
+    env.reader.story_layout = 'list';
+    assert.equal(env.Appearance.taskbar_area(), 'titles');
+
+    // A previously opened story that was collapsed stays assigned to reader.active_story with selected=false.
+    env.reader.story_layout = 'grid';
+    env.reader.active_story = make_story({ selected: false, has_inline_detail: false });
+    assert.equal(env.Appearance.taskbar_area(), 'grid');
+});
+
+test('taskbar Style routes to Story in Split/Full or when a story is expanded inline', () => {
+    const env = load_appearance_env();
+    assert.equal(typeof env.Appearance.taskbar_area, 'function', 'Appearance.taskbar_area must exist');
+
+    for (const layout of ['split', 'full']) {
+        env.reader.story_layout = layout;
+        env.reader.active_story = null;
+        assert.equal(env.Appearance.taskbar_area(), 'detail');
+    }
+
+    for (const layout of ['list', 'magazine', 'grid']) {
+        env.reader.story_layout = layout;
+        env.reader.active_story = make_story({ selected: true, has_inline_detail: true });
+        assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with inline detail`);
+
+        env.reader.active_story = make_story({ selected: true, has_inline_text: true });
+        assert.equal(env.Appearance.taskbar_area(), 'detail', `${layout} with inline text view`);
+    }
+});
+
+test('taskbar Style pill displays the active view preset and open_taskbar_menu opens the matching popover anchored to the taskbar', () => {
+    const env = load_appearance_env();
+    env.Appearance.choose_preset('detail', 'longform');
+    env.Appearance.choose_preset('grid', 'poster');
+    env.Appearance.choose_preset('magazine', 'broadsheet');
+    const grid_preset = env.Appearance.current_preset('grid');
+    const mag_preset = env.Appearance.current_preset('magazine');
+    const detail_preset = env.Appearance.current_preset('detail');
+    assert.ok(grid_preset && mag_preset && detail_preset);
+    assert.notEqual(grid_preset.label, detail_preset.label);
+    assert.notEqual(mag_preset.label, detail_preset.label);
+
+    env.reader.story_layout = 'grid';
+    env.reader.active_story = null;
+    env.Appearance.label_triggers();
+    assert.equal(env.taskbar_el.layout_text, 'Grid');
+    assert.ok(env.taskbar_el.layout_icon_class.includes('NB-appearance-layout-icon-grid'));
+    assert.equal(env.taskbar_el.value_text, grid_preset.label);
+
+    assert.equal(typeof env.Appearance.open_taskbar_menu, 'function', 'Appearance.open_taskbar_menu must exist');
+    env.Appearance.open_taskbar_menu(env.taskbar_el);
+    assert.equal(env.created_popovers.length, 1);
+    assert.equal(env.created_popovers[0].kind, 'AppearancePopover');
+    assert.equal(env.created_popovers[0].opts.area, 'grid');
+    assert.equal(env.created_popovers[0].opts.anchor, env.taskbar_el);
+    assert.equal(env.created_popovers[0].opts.offset.left, -166, 'right-aligned taskbar popover tracks anchor width');
+
+    env.reader.story_layout = 'magazine';
+    env.Appearance.label_triggers();
+    assert.equal(env.taskbar_el.layout_text, 'Magazine');
+    assert.ok(env.taskbar_el.layout_icon_class.includes('NB-appearance-layout-icon-magazine'));
+    assert.equal(env.taskbar_el.value_text, mag_preset.label);
+    env.Appearance.open_taskbar_menu(env.taskbar_el);
+    assert.equal(env.created_popovers[1].kind, 'AppearancePopover');
+    assert.equal(env.created_popovers[1].opts.area, 'magazine');
+
+    // Expanding a story inline switches both label and popover back to Story (detail), keeping the active layout icon/name.
+    env.reader.active_story = make_story({ selected: true, has_inline_detail: true });
+    env.Appearance.label_triggers();
+    assert.equal(env.taskbar_el.layout_text, 'Magazine');
+    assert.equal(env.taskbar_el.value_text, detail_preset.label);
+    env.Appearance.open_taskbar_menu(env.taskbar_el);
+    assert.equal(env.created_popovers[2].kind, 'StoryOptionsPopover');
+    assert.equal(env.created_popovers[2].opts.anchor, env.taskbar_el);
+});
+
+test('desktop View switcher includes Full with NewsBlur layout icons, override reset, and Default layout link', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            view_settings: { 'river:Apple News': { l: 'magazine' } },
+        },
+        reader: {
+            story_layout: 'magazine',
+            active_feed: 'river:Apple News',
+        },
+    });
+
+    const switched = [];
+    let closed_cb = null;
+    const popover_stub = {
+        switch_area(area, layout) {
+            switched.push({ area, layout });
+        },
+        close(cb) {
+            closed_cb = cb;
+            if (cb) cb();
+        },
+    };
+
+    const $switcher = env.Appearance.make_view_switcher('magazine', popover_stub);
+    const options = $switcher.find_all((n) => n.className.includes('NB-appearance-view-option'));
+    assert.deepEqual(
+        options.map((n) => n.attr('data-view')),
+        ['full', 'split', 'list', 'magazine', 'grid']
+    );
+    for (const opt of options) {
+        const view = opt.attr('data-view');
+        const icons = opt.find_all((n) => n.className.includes('NB-appearance-layout-icon-' + view));
+        assert.equal(icons.length, 1, `missing NB-appearance-layout-icon-${view}`);
+    }
+    const active = options.filter((n) => n.className.includes('NB-active')).map((n) => n.attr('data-view'));
+    assert.deepEqual(active, ['magazine']);
+
+    // Overridden folder displays "Saved for this folder" with an X reset button and Default layout link.
+    const override_spans = $switcher.find_all((n) => n.className.includes('NB-appearance-view-override'));
+    assert.equal(override_spans.length, 1);
+    assert.equal(override_spans[0].children[0].text, 'Saved for this folder');
+    const reset_btns = $switcher.find_all((n) => n.className.includes('NB-appearance-view-reset'));
+    assert.equal(reset_btns.length, 1);
+
+    // Clicking X clears this folder's override and reverts to the global default without re-saving an override.
+    $switcher.trigger_delegated('click', '.NB-appearance-view-reset', reset_btns[0]);
+    assert.deepEqual(env.cleared_overrides, [{ type: 'layout', feed_id: 'river:Apple News' }]);
+    assert.equal(env.layout_switches[0].layout, 'split');
+    assert.equal(env.layout_switches[0].opts.skip_save, true);
+    assert.deepEqual(switched[0], { area: 'titles', layout: 'split' });
+
+    // Choosing Full from Story titles routes the popover to Story (detail).
+    const full_btn = options.find((n) => n.attr('data-view') === 'full');
+    $switcher.trigger_delegated('click', '.NB-appearance-view-option', full_btn);
+    assert.equal(env.layout_switches[1].layout, 'full');
+    assert.deepEqual(switched[1], { area: 'detail', layout: 'full' });
+
+    // Clicking Default layout closes the popover and opens Preferences > Feeds > Default layout.
+    const default_links = $switcher.find_all((n) => n.className.includes('NB-appearance-view-default-link'));
+    assert.equal(default_links.length, 1);
+    $switcher.trigger_delegated('click', '.NB-appearance-view-default-link', default_links[0]);
+    assert.ok(closed_cb);
+    assert.deepEqual(JSON.parse(JSON.stringify(env.prefs_opens)), [{ tab: 'feeds', scroll_to: 'layout' }]);
+
+    // After override is cleared, caption switches to "Using default (Split)" with no X reset button.
+    const $default_switcher = env.Appearance.make_view_switcher('detail', popover_stub);
+    assert.equal($default_switcher.find_all((n) => n.className.includes('NB-appearance-view-reset')).length, 0);
+    const scope = $default_switcher.find_all((n) => n.className.includes('NB-appearance-view-scope'))[0];
+    assert.equal(scope.text, 'Using default (Split)');
+});
+
+test('magazine Column setting offers left, center, right, wide and survives preset switches', () => {
+    const env = load_appearance_env({ preferences: { sm_width: 'narrow' } });
+    const column_setting = env.Appearance.settings('magazine').find((s) => s.pref === 'sm_column');
+    assert.ok(column_setting, 'magazine sm_column setting must exist');
+    assert.deepEqual(Array.from(column_setting.values), ['left', 'center', 'right', 'wide']);
+    assert.equal(column_setting.def, 'center');
+    assert.equal(column_setting.keep_on_preset, true);
+    assert.equal(
+        env.Appearance.settings('magazine').find((s) => s.pref === 'sm_width'),
+        undefined,
+        'web magazine menu should replace sm_width with sm_column'
+    );
+
+    // Changing column alignment keeps the active preset recognized (not Custom) and survives preset changes.
+    env.Appearance.choose_preset('magazine', 'broadsheet');
+    for (const col of ['left', 'center', 'right', 'wide']) {
+        env.Appearance.change('magazine', 'sm_column', col);
+        assert.equal(env.preferences.sm_column, col);
+        assert.equal(env.Appearance.current_preset('magazine')?.name, 'broadsheet');
+    }
+    env.Appearance.choose_preset('magazine', 'showcase');
+    assert.equal(env.preferences.sm_column, 'wide');
+    assert.equal(env.Appearance.current_preset('magazine')?.name, 'showcase');
+    assert.equal(env.preferences.sm_width, 'narrow', 'preset switch must not overwrite legacy/native sm_width');
+});

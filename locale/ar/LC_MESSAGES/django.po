@@ -2630,10 +2630,6 @@ msgstr "من %(feed_title)s."
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "من القراءة العابرة إلى الذكاء الإخباري الاحترافي. تبدأ كل خطة بفترة Premium تجريبية مجانية لمدة 30 يومًا."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "كامل"
-
 msgid "Full Text Search"
 msgstr "البحث في النص الكامل"
 
@@ -2859,10 +2855,6 @@ msgstr "رمادي"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "أخبار رائعة، %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "شبكة"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "شبكة، قائمة، مقسوم، مجلة"
@@ -3405,9 +3397,6 @@ msgstr "الكلمات المفتاحية"
 msgid "Kind words people say about NewsBlur"
 msgstr "كلمات طيبة يقولها الناس عن NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "فلاتر حسب التصنيف"
 
@@ -3441,10 +3430,6 @@ msgstr "محدود"
 
 msgid "Limited (own apps only)"
 msgstr "محدود (تطبيقاته الخاصة فقط)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "قائمة"
 
 msgid "Listen"
 msgstr "استمع"
@@ -3553,9 +3538,6 @@ msgstr "هل تبحث عن أداة سطر الأوامر؟"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "منخفض (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "خادم MCP"
 
@@ -3578,10 +3560,6 @@ msgstr ""
 
 msgid "MIT licensed, fully transparent"
 msgstr "مرخّص بموجب MIT وشفاف بالكامل"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "مجلة"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "تخطيط عرض المجلة، يعرض بطاقات القصص مع صور مصغّرة"
@@ -4184,6 +4162,12 @@ msgid ""
 msgstr ""
 "أُطلق NewsBlur للجمهور وحظي بمراجعات إيجابية. وأُطلقت الحسابات المدفوعة في أكتوبر لتغطية تكاليف الخوادم "
 "المتزايدة لـ NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "شعار NewsBlur للخلفيات الداكنة"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "شعار NewsBlur للخلفيات الفاتحة"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "يراقب NewsBlur الصفحة تلقائيًا لرصد التغييرات"
@@ -5260,9 +5244,6 @@ msgstr ""
 "تطبيقات الجهات الخارجية. يُخزَّن الرمز محليًا في <code>%(path)s</code> ولا يُرسل إلى أي مكان باستثناء واجهة"
 " برمجة التطبيقات NewsBlur."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "خبير تحسين محركات البحث"
 
@@ -5760,10 +5741,6 @@ msgstr "جرّب استخدام <a href=\"https://%(domain)s%(autologin_url)s\">
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "اقضِ بضعة أيام في تجربة NewsBlur مجددًا. نأمل أن تنال إعجابك."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "مقسّم"
 
 msgid "Standard Users"
 msgstr "المستخدمون العاديون"
@@ -7055,9 +7032,6 @@ msgstr "ما نماذج الذكاء الاصطناعي المتاحة؟"
 msgid "Which languages and voices are available?"
 msgstr "ما اللغات والأصوات المتاحة؟"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "عذرًا، كلمة المرور غير صحيحة. حاول مرة أخرى."
 
@@ -7095,12 +7069,6 @@ msgstr "كاتب"
 
 msgid "X feeds are not currently available."
 msgstr "خلاصات X غير متاحة حاليًا."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

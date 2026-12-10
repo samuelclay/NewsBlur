@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bg_window_light_dialog.xml: Window Light 18dp rounded AlertDialog background with outer inset and hairline border. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="16dp"
+    android:insetTop="16dp"
+    android:insetRight="16dp"
+    android:insetBottom="16dp">
+    <shape android:shape="rectangle">
+        <corners android:radius="18dp" />
+        <solid android:color="?attr/colorSurface" />
+        <stroke
+            android:width="0.75dp"
+            android:color="?attr/windowLightDialogBorder" />
+    </shape>
+</inset>

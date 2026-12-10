@@ -1,0 +1,238 @@
+/* story_detail/actions.css: the actions under or beside a story (Actions in the Style menu,
+ * views/appearance_popover.js). They stay where they are today: a column at the trailing edge
+ * beside the story on a wide pane, a row under it on a narrow one. Each is a button with its name
+ * and icon; the choices only style the button.
+ */
+
+body .NB-feed-story {
+    & .NB-feed-story-sideoptions {
+        display: flex !important;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    & .NB-sideoption {
+        flex: none;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 !important;
+        text-shadow: none;
+        font-size: 12px;
+    }
+
+    & .NB-sideoption .NB-sideoption-title {
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        color: inherit;
+        font-weight: 600;
+    }
+
+    & .NB-sideoption .NB-sideoption-icon {
+        height: 16px;
+        width: 16px;
+        padding: 0;
+        background-position: center !important;
+        opacity: 1;
+    }
+}
+
+body.NB-narrow-content .NB-feed-story {
+    & .NB-feed-story-sideoptions {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: auto !important;
+    }
+
+    & .NB-sideoption {
+        width: auto !important;
+    }
+}
+
+/* Three independent choices style the button, each a body class:
+ *   NB-sd-actions-{soft,round,pill,ios}        its shape: filled, filled and round, outlined, bordered
+ *   NB-sd-actionsize-{small,regular}           its size
+ *   NB-sd-actionrest-{ghost,faded,full}        how much it shows before the pointer comes near
+ * A shape sets the --a-* tokens; size and rest state read them, so every combination works. */
+body .NB-feed-story {
+    --a-height: 34px;
+    --a-pad: 14px;
+    --a-radius: 9px;
+    --a-bg: var(--sd-fill);
+    --a-bg-hover: var(--sd-fill-hover);
+    --a-bg-rest: color-mix(in srgb, var(--sd-fill) 55%, transparent);
+    --a-line: transparent;
+    --a-line-hover: transparent;
+    --a-line-rest: transparent;
+
+    & .NB-sideoption {
+        height: var(--a-height);
+        padding: 0 var(--a-pad);
+        border: 1px solid var(--a-line);
+        border-radius: var(--a-radius);
+        background: var(--a-bg);
+        color: var(--sd-action-ink);
+        transition: color 0.16s ease-out, background-color 0.16s ease-out, border-color 0.16s ease-out;
+    }
+
+    & .NB-sideoption .NB-sideoption-icon {
+        transition: opacity 0.16s ease-out, filter 0.16s ease-out;
+    }
+
+    & .NB-sideoption:hover {
+        border-color: var(--a-line-hover);
+        background: var(--a-bg-hover);
+        color: var(--sd-ink);
+    }
+}
+
+/* ---- Shape ---- */
+
+body.NB-sd-actions-round .NB-feed-story {
+    --a-radius: 999px;
+    --a-pad: 16px;
+}
+
+/* Outlined, mirroring outlined tags. */
+body.NB-sd-actions-pill .NB-feed-story {
+    --a-radius: 999px;
+    --a-bg: var(--sd-paper);
+    --a-bg-hover: var(--sd-fill);
+    --a-bg-rest: transparent;
+    --a-line: var(--sd-rule);
+    --a-line-hover: var(--sd-rule-strong);
+    --a-line-rest: color-mix(in srgb, var(--sd-rule) 50%, transparent);
+}
+
+/* The buttons under a story on iOS: a faint fill, a hairline border and equal widths
+ * (clients/ios/static/storyDetailView.css .NB-button.NB-share-button), under a rule. */
+body.NB-sd-actions-ios .NB-feed-story {
+    --a-radius: 6px;
+    --a-pad: 12px;
+    --a-bg: color-mix(in srgb, var(--sd-fill) 70%, transparent);
+    --a-bg-hover: var(--sd-fill-hover);
+    --a-bg-rest: color-mix(in srgb, var(--sd-fill) 35%, transparent);
+    --a-line: var(--sd-rule);
+    --a-line-hover: var(--sd-rule-strong);
+    --a-line-rest: color-mix(in srgb, var(--sd-rule) 50%, transparent);
+
+    & .NB-feed-story-sideoptions {
+        padding-top: 16px;
+        border-top: 1px solid var(--sd-rule);
+    }
+}
+
+body.NB-sd-actions-ios.NB-narrow-content .NB-feed-story .NB-feed-story-sideoptions {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+/* ---- Size ---- */
+
+body.NB-sd-actionsize-small .NB-feed-story {
+    --a-height: 28px;
+    --a-pad: 10px;
+
+    & .NB-feed-story-sideoptions {
+        gap: 5px;
+    }
+
+    & .NB-sideoption {
+        font-size: 11px;
+    }
+
+    & .NB-sideoption .NB-sideoption-icon {
+        width: 14px;
+        height: 14px;
+        background-size: 14px !important;
+    }
+}
+
+body.NB-sd-actionsize-small:is(.NB-sd-actions-soft, .NB-sd-actions-ios) .NB-feed-story {
+    --a-radius: 6px;
+}
+
+/* ---- At rest ----
+ * Actions are under every story, so Faded and Ghost let them blend into the page at rest: gray
+ * names and washed-out icons on a very faint button. With Faded the pointer coming near lifts the
+ * set a little and the one under it comes fully forward. With Ghost the pointer coming onto the set
+ * gives every button its full look back, and the one under it goes a shade darker. */
+body:is(.NB-sd-actionrest-faded, .NB-sd-actionrest-ghost) .NB-feed-story {
+    & .NB-sideoption {
+        border-color: var(--a-line-rest);
+        background: var(--a-bg-rest);
+        color: var(--sd-action-rest);
+    }
+
+    & .NB-sideoption .NB-sideoption-title {
+        font-weight: 500;
+    }
+
+    & .NB-sideoption .NB-sideoption-icon {
+        opacity: 0.42;
+        filter: saturate(0.25);
+    }
+}
+
+body.NB-sd-actionrest-faded .NB-feed-story {
+    & .NB-feed-story-sideoptions:hover .NB-sideoption {
+        color: var(--sd-meta);
+    }
+
+    & .NB-feed-story-sideoptions:hover .NB-sideoption-icon {
+        opacity: 0.8;
+        filter: none;
+    }
+}
+
+body.NB-sd-actionrest-ghost .NB-feed-story {
+    & .NB-feed-story-sideoptions:hover .NB-sideoption {
+        border-color: var(--a-line);
+        background: var(--a-bg);
+        color: var(--sd-action-ink);
+    }
+
+    & .NB-feed-story-sideoptions:hover .NB-sideoption-icon {
+        opacity: 1;
+        filter: none;
+    }
+}
+
+body:is(.NB-sd-actionrest-faded, .NB-sd-actionrest-ghost) .NB-feed-story {
+    & .NB-feed-story-sideoptions .NB-sideoption:hover {
+        border-color: var(--a-line-hover);
+        background: var(--a-bg-hover);
+        color: var(--sd-ink);
+    }
+
+    & .NB-feed-story-sideoptions .NB-sideoption:hover .NB-sideoption-icon {
+        opacity: 1;
+        filter: none;
+    }
+}
+
+/* Action names off: icons only, each a square button. */
+body.NB-sd-labels-off .NB-feed-story {
+    & .NB-sideoption .NB-sideoption-title {
+        display: none;
+    }
+
+    & .NB-sideoption {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+        min-width: 32px;
+    }
+}
+
+body.NB-sd-labels-off:not(.NB-narrow-content) .NB-feed-story .NB-feed-story-sideoptions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.NB-dark .NB-feed-story .NB-sideoption .NB-sideoption-icon {
+    filter: brightness(1.5);
+}

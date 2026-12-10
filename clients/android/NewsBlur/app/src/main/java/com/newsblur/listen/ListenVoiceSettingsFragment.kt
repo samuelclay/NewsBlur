@@ -98,6 +98,7 @@ class ListenVoiceSettingsFragment : BottomSheetDialogFragment() {
                         playback = playback,
                         colors = colors,
                         actions = actions,
+                        onDismiss = ::dismiss,
                     )
                 }
             }

@@ -196,6 +196,37 @@ class Test_CustomIconDatabaseMigration {
         }
     }
 
+    @Test
+    fun test_version_fourteen_indexes_reading_session_story_hash_and_uses_index_for_in_lookup() {
+        // Test_CustomIconDatabaseMigration.kt: verify fresh installs and v13->v14 upgrades index session_story_hash
+        // (even with duplicate session rows) and SQLite serves IN-batch lookups from that index instead of scanning.
+        fun explainInLookup(): String = connection.prepareStatement(
+            "EXPLAIN QUERY PLAN SELECT session_story_hash FROM reading_session WHERE session_story_hash IN (?, ?, ?)",
+        ).use { stmt ->
+            stmt.setString(1, "1:a")
+            stmt.setString(2, "1:b")
+            stmt.setString(3, "1:c")
+            stmt.executeQuery().use { rs ->
+                buildList { while (rs.next()) add(rs.getString(4)) }.joinToString(" | ")
+            }
+        }
+
+        val freshPlan = explainInLookup()
+        assertTrue("Expected fresh install query plan to use reading_session_story_hash_idx, got: $freshPlan",
+            freshPlan.contains(DatabaseConstants.READING_SESSION_STORY_HASH_INDEX) && !freshPlan.contains("SCAN"))
+
+        database.execSQL("INSERT INTO reading_session (session_story_hash) VALUES ('1:dup'), ('1:dup'), ('1:other')")
+        database.execSQL("DROP INDEX ${DatabaseConstants.READING_SESSION_STORY_HASH_INDEX}")
+
+        helper.onUpgrade(database, 13, BlurDatabase.VERSION)
+
+        val upgradedPlan = explainInLookup()
+        assertTrue("Expected v13->v14 upgraded query plan to use reading_session_story_hash_idx, got: $upgradedPlan",
+            upgradedPlan.contains(DatabaseConstants.READING_SESSION_STORY_HASH_INDEX) && !upgradedPlan.contains("SCAN"))
+        assertEquals("3", value("SELECT count(*) FROM reading_session"))
+        assertOfflineStatePreserved()
+    }
+
     private fun verifyMissingIcons(previousVersion: Int) {
         database.execSQL("DROP TABLE custom_icons")
         if (previousVersion < 10) {

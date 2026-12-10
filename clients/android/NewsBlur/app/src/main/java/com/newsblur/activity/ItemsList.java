@@ -57,7 +57,9 @@ import com.newsblur.databinding.ActivityItemslistBinding;
 import com.newsblur.delegate.ItemListContextMenuDelegate;
 import com.newsblur.delegate.ItemListContextMenuDelegateImpl;
 import com.newsblur.delegate.ItemListMenuPopup;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.ItemSetFragment;
+import com.newsblur.fragment.ReaderStyleSheet;
 import com.newsblur.service.SyncServiceState;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.EdgeToEdgeUtil;
@@ -69,6 +71,8 @@ import com.newsblur.util.NetworkUtils;
 import com.newsblur.util.PendingTransitionUtils;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
+import com.newsblur.util.ReaderAppearanceArea;
 import com.newsblur.util.ReadingActionListener;
 import com.newsblur.util.Session;
 import com.newsblur.util.SessionDataSource;
@@ -77,6 +81,7 @@ import com.newsblur.util.StateFilter;
 import com.newsblur.util.StoryHeaderPillAppearanceResolver;
 import com.newsblur.util.StoryHeaderOptionsTitleFormatter;
 import com.newsblur.util.StoryHeaderPillLayoutDecider;
+import com.newsblur.util.StoryListStyle;
 import com.newsblur.util.StoryOrder;
 import com.newsblur.util.StorySplitView;
 import com.newsblur.util.TryFeedSessionResetter;
@@ -275,6 +280,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (toolbarSettingsButton != null) {
             toolbarSettingsButton.setOnClickListener(this::showItemListSettingsPopup);
         }
+        // ItemsList.java: the app bar's Style button opens ReaderStyleSheet.kt on the active List / Magazine / Grid mode.
+        ReaderStyleButton.bind(findViewById(R.id.toolbar_style_button), this, this::activeStoryTitlesArea);
 
         FragmentManager fragmentManager = getSupportFragmentManager();
         itemSetFragment = (ItemSetFragment) fragmentManager.findFragmentByTag(ItemSetFragment.class.getName());
@@ -373,6 +380,23 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     public FeedSet getFeedSet() {
         return this.fs;
+    }
+
+    /** ItemsList.java maps the active feed/folder's StoryListStyle to its independent ReaderAppearanceArea. */
+    @NonNull
+    public ReaderAppearanceArea activeStoryTitlesArea() {
+        StoryListStyle style = fs != null ? prefsRepo.getStoryListStyle(fs) : StoryListStyle.LIST;
+        return ReaderAppearanceArea.forStoryListStyle(style);
+    }
+
+    /** Persists a new List / Magazine / Grid mode for the active feed/folder and updates the live RecyclerView. */
+    public void applyStoryListStyle(@NonNull StoryListStyle style) {
+        if (fs == null) return;
+        prefsRepo.updateStoryListStyle(fs, style.canonical());
+        if (itemSetFragment != null) {
+            itemSetFragment.updateListStyle();
+        }
+        refreshStoryHeaderControls();
     }
 
     public static void putSessionDataKeyExtra(@NonNull Intent intent,
@@ -496,6 +520,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             showItemListSettingsPopup(findViewById(R.id.toolbar));
             return true;
         }
+        if (item.getItemId() == R.id.menu_reader_style) {
+            // ItemsList.java: the settings menu's Style row opens ReaderStyleSheet.kt on the active List / Magazine / Grid mode.
+            ReaderStyleSheet.show(getSupportFragmentManager(), activeStoryTitlesArea());
+            return true;
+        }
         if (contextMenuDelegate.onOptionsItemSelected(item, itemSetFragment, fs, binding.itemlistSearchQuery, getSaveSearchFeedId())) {
             return true;
         }
@@ -505,6 +534,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     protected boolean prepareItemListMenuModel(Menu menu) {
         boolean showSavedSearch = !TextUtils.isEmpty(binding.itemlistSearchQuery.getText());
         boolean prepared = contextMenuDelegate.onPrepareMenuOptions(menu, fs, showSavedSearch);
+        // ItemsList.java: the Style row names the active view's preset in use, matching ItemListMenuPopup.kt.
+        MenuItem styleItem = menu.findItem(R.id.menu_reader_style);
+        if (styleItem != null) {
+            styleItem.setTitle(getString(R.string.reader_style_menu_row,
+                    new ReaderAppearance(this).currentPresetTitle(this, activeStoryTitlesArea())));
+        }
         return kind.prepareMenu(this, menu) || prepared;
     }
 
@@ -604,6 +639,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
         // update item set fragment
         itemSetFragment.resetEmptyState();
+        itemSetFragment.updateListStyle();
         itemSetFragment.hasUpdated();
         itemSetFragment.scrollToTop();
         refreshStoryHeaderControls();

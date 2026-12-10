@@ -22,8 +22,9 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     
-    self.fontTableView.backgroundColor = UIColorFromRGB(0xECEEEA);
-    self.fontTableView.separatorColor = UIColorFromRGB(0x909090);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.fontTableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.fontTableView.separatorColor = WindowLightSheetHelper.separatorColor;
 
     // eliminate extra separators at bottom of menu, if any
     self.fontTableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
@@ -33,6 +34,10 @@
     [super viewWillAppear:animated];
     
     self.title = [NBLocalization text:@"Font"];
+    [WindowLightSheetHelper styleNavigationBar:self.navigationController.navigationBar];
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.fontTableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.fontTableView.separatorColor = WindowLightSheetHelper.separatorColor;
 }
 
 - (void)viewDidAppear:(BOOL)animated {

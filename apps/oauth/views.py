@@ -1102,7 +1102,7 @@ def extension_oauth_callback(request):
 <body>
     <div class="card">
         <div class="logo">
-            <img src="/media/embed/logo_newsblur_blur.png" alt="NewsBlur">
+            <img src="/media/embed/brand/horizontal-dark.svg" alt="NewsBlur">
         </div>
         <h1><span class="error-icon">&#10007;</span> Connection Failed</h1>
         <p class="description">
@@ -1128,7 +1128,7 @@ def extension_oauth_callback(request):
 <body>
     <div class="card">
         <div class="logo">
-            <img src="/media/embed/logo_newsblur_blur.png" alt="NewsBlur">
+            <img src="/media/embed/brand/horizontal-dark.svg" alt="NewsBlur">
         </div>
         <div id="connecting">
             <h1><span class="spinner"></span> Connecting...</h1>

@@ -2564,10 +2564,6 @@ msgstr ""
 "Dalla lettura occasionale alla rassegna stampa professionale. Ogni piano include una prova gratuita di 30 "
 "giorni di Premium."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Completo"
-
 msgid "Full Text Search"
 msgstr "Ricerca nel testo completo"
 
@@ -2800,10 +2796,6 @@ msgstr "Grigio"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Ottime notizie, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Griglia"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Griglia, Elenco, Diviso, Rivista"
@@ -3336,9 +3328,6 @@ msgstr "Parole chiave"
 msgid "Kind words people say about NewsBlur"
 msgstr "Parole gentili che le persone dicono su NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Filtri basati su etichette"
 
@@ -3372,10 +3361,6 @@ msgstr "Limitato"
 
 msgid "Limited (own apps only)"
 msgstr "Limitato (solo app proprie)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Elenco"
 
 msgid "Listen"
 msgstr "Ascolta"
@@ -3485,9 +3470,6 @@ msgstr "Cerchi lo strumento da riga di comando?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Basso (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Server MCP"
 
@@ -3510,10 +3492,6 @@ msgstr ""
 
 msgid "MIT licensed, fully transparent"
 msgstr "Con licenza MIT, completamente trasparente"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Rivista"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Layout della vista Rivista con schede degli articoli e miniature"
@@ -4139,6 +4117,12 @@ msgid ""
 msgstr ""
 "NewsBlur è stato lanciato al pubblico, ottenendo recensioni favorevoli. Gli account Premium sono stati "
 "introdotti a ottobre per coprire i crescenti costi dei server di NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo di NewsBlur per sfondi scuri"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo di NewsBlur per sfondi chiari"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur monitora automaticamente le modifiche alla pagina"
@@ -5244,9 +5228,6 @@ msgstr ""
 "dalle app di terze parti. Il token viene salvato localmente in <code>%(path)s</code> e non viene mai "
 "inviato altrove, tranne che all'API NewsBlur."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "Esperto SEO"
 
@@ -5747,10 +5728,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Prova di nuovo NewsBlur per qualche giorno. Speriamo che ti piaccia."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Diviso"
 
 msgid "Standard Users"
 msgstr "Utenti standard"
@@ -7056,9 +7033,6 @@ msgstr "Quali modelli di IA sono disponibili?"
 msgid "Which languages and voices are available?"
 msgstr "Quali lingue e voci sono disponibili?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ops, la password non è corretta. Riprova."
 
@@ -7098,12 +7072,6 @@ msgstr "Autore"
 
 msgid "X feeds are not currently available."
 msgstr "I feed X non sono al momento disponibili."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

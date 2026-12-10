@@ -2542,10 +2542,6 @@ msgstr ""
 "Van ontspannen lezen tot professionele nieuwsanalyse. Elk abonnement begint met een gratis premium "
 "proefperiode van 30 dagen."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Volledig"
-
 msgid "Full Text Search"
 msgstr "Zoeken in volledige tekst"
 
@@ -2777,10 +2773,6 @@ msgstr "Grijs"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Goed nieuws, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Raster"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Raster, lijst, gesplitst, tijdschrift"
@@ -3309,9 +3301,6 @@ msgstr "Trefwoorden"
 msgid "Kind words people say about NewsBlur"
 msgstr "Lieve woorden over NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Filters op basis van labels"
 
@@ -3345,10 +3334,6 @@ msgstr "Beperkt"
 
 msgid "Limited (own apps only)"
 msgstr "Beperkt (alleen eigen apps)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Lijst"
 
 msgid "Listen"
 msgstr "Luisteren"
@@ -3458,9 +3443,6 @@ msgstr "Zoek je het opdrachtregelprogramma?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Laag (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP-server"
 
@@ -3485,10 +3467,6 @@ msgstr ""
 
 msgid "MIT licensed, fully transparent"
 msgstr "MIT-gelicentieerd, volledig transparant"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Tijdschrift"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Tijdschriftindeling met artikelkaarten en miniaturen"
@@ -4103,6 +4081,12 @@ msgid ""
 msgstr ""
 "NewsBlur werd voor het publiek gelanceerd en kreeg positieve recensies. Premium-accounts werden in oktober "
 "geïntroduceerd en bekostigden de stijgende serverkosten van NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "NewsBlur-logo voor donkere achtergronden"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "NewsBlur-logo voor lichte achtergronden"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur controleert de pagina automatisch op wijzigingen"
@@ -5207,9 +5191,6 @@ msgstr ""
 "procedure die apps van derden gebruiken. Je token wordt lokaal opgeslagen op <code>%(path)s</code> en wordt"
 " nergens naartoe gestuurd, behalve naar de NewsBlur-API."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "SEO-expert"
 
@@ -5710,10 +5691,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Probeer NewsBlur nog eens een paar dagen uit. We hopen dat je het geweldig vindt."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Gesplitst"
 
 msgid "Standard Users"
 msgstr "Standaardgebruikers"
@@ -7017,9 +6994,6 @@ msgstr "Welke AI-modellen zijn beschikbaar?"
 msgid "Which languages and voices are available?"
 msgstr "Welke talen en stemmen zijn beschikbaar?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Oeps, verkeerd wachtwoord. Probeer het opnieuw."
 
@@ -7059,12 +7033,6 @@ msgstr "Schrijver"
 
 msgid "X feeds are not currently available."
 msgstr "X-feeds zijn momenteel niet beschikbaar."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

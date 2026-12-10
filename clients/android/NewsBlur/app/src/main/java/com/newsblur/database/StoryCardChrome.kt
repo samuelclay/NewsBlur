@@ -1,0 +1,523 @@
+package com.newsblur.database
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
+import android.text.Layout
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
+import com.newsblur.R
+import com.newsblur.design.StoryCardPalette
+import com.newsblur.domain.Story
+import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderTextStyle
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * StoryCardChrome.kt shares cached Whitney/Chronicle/Monospace typefaces, theme-aware drawables,
+ * read-state fade math, and compact site/meta row widgets between StoryGridCardBinder.kt and
+ * StoryMagazineCardBinder.kt so all 32 presets stay consistent and allocation-light while scrolling.
+ */
+class StoryCardTypefaces(
+    context: Context,
+) {
+    val sansRegular: Typeface by lazy {
+        ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) ?: Typeface.SANS_SERIF
+    }
+    val sansMedium: Typeface by lazy {
+        ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) ?: Typeface.SANS_SERIF
+    }
+    val sansSemibold: Typeface by lazy {
+        ResourcesCompat.getFont(context, R.font.whitney_ssm_semi_bold_bas) ?: Typeface.SANS_SERIF
+    }
+    val sansBold: Typeface by lazy {
+        Typeface.create(sansSemibold, Typeface.BOLD)
+    }
+    val serifRegular: Typeface by lazy {
+        ResourcesCompat.getFont(context, R.font.chronicle_ssm_book) ?: Typeface.SERIF
+    }
+    val serifBold: Typeface by lazy {
+        Typeface.create(serifRegular, Typeface.BOLD)
+    }
+    val serifItalic: Typeface by lazy {
+        Typeface.create(serifRegular, Typeface.ITALIC)
+    }
+    val serifBoldItalic: Typeface by lazy {
+        Typeface.create(serifRegular, Typeface.BOLD_ITALIC)
+    }
+    val monoRegular: Typeface = Typeface.MONOSPACE
+    val monoBold: Typeface by lazy { Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+
+    fun sans(weight: String?): Typeface =
+        when (weight) {
+            "regular" -> sansRegular
+            "medium" -> sansMedium
+            "bold" -> sansBold
+            else -> sansSemibold
+        }
+
+    fun serif(
+        weight: String?,
+        italic: Boolean = false,
+    ): Typeface {
+        val heavy = weight == "semibold" || weight == "bold"
+        return when {
+            italic && heavy -> serifBoldItalic
+            italic -> serifItalic
+            heavy -> serifBold
+            else -> serifRegular
+        }
+    }
+}
+
+/** Bound story snapshot passed into Grid and Magazine card binders on each bind. */
+data class StoryCardBindData(
+    val story: Story,
+    val storyIndex: Int,
+    val indexLabel: String,
+    val title: CharSequence,
+    val preview: String,
+    val siteTitle: String,
+    val siteDomain: String,
+    val author: String,
+    val shortTime: String,
+    val clockTime: String,
+    val tag: String,
+    val siteColor: Int,
+    val siteColor2: Int,
+    val thumbnailUrl: String?,
+    val isRead: Boolean,
+    val intelScore: Int,
+    val ignoreIntel: Boolean,
+    val isSaved: Boolean,
+    val isShared: Boolean,
+    val singleFeed: Boolean,
+    val theme: ThemeValue,
+    val palette: StoryCardPalette.Colors,
+    val textScale: Float,
+)
+
+internal object StoryCardChrome {
+    fun dp(
+        context: Context,
+        value: Float,
+    ): Int = (value * context.resources.displayMetrics.density).roundToInt()
+
+    fun dpF(
+        context: Context,
+        value: Float,
+    ): Float = value * context.resources.displayMetrics.density
+
+    fun hairlinePx(context: Context): Int = max(1, (context.resources.displayMetrics.density * 0.8f).roundToInt())
+
+    /** Computes the card body opacity for a read story under `sg_read` / `sm_read`. */
+    fun readContentAlpha(
+        readChoice: String?,
+        paletteReadOpacity: Float,
+        isRead: Boolean,
+    ): Float {
+        if (!isRead) return 1f
+        if (readChoice == "weight") return 0.90f
+        val blend = StoryRowStyle.readBlendFor(readChoice)
+        return StoryRowStyle.readOpacity(paletteReadOpacity, true, blend)
+    }
+
+    /** True when the title typeface should drop to regular weight for a read story. */
+    fun shouldLightenReadWeight(
+        readChoice: String?,
+        isRead: Boolean,
+    ): Boolean = isRead && readChoice == "weight"
+
+    /** Resolves effective title typeface honoring read-weight softening and serif presets. */
+    fun resolveTitleTypeface(
+        typefaces: StoryCardTypefaces,
+        weight: String?,
+        readChoice: String?,
+        isRead: Boolean,
+        serif: Boolean = false,
+        italic: Boolean = false,
+        forceLightRead: Boolean = false,
+    ): Typeface {
+        val dropWeight = isRead && (forceLightRead || readChoice == "weight")
+        val effectiveWeight = if (dropWeight) "regular" else weight
+        return if (serif) typefaces.serif(effectiveWeight, italic) else typefaces.sans(effectiveWeight)
+    }
+
+    /** Scales a preset's base sp value by an appearance choice (`xs`..`xl`) and global list text scale. */
+    fun scaledSp(
+        baseSp: Float,
+        sizeChoice: String?,
+        globalScale: Float = 1f,
+    ): Float = baseSp * ReaderTextStyle.scale(sizeChoice ?: "m") * globalScale.coerceIn(0.85f, 1.35f)
+
+    /** Resolves preview line count for `sg_preview` / `sm_preview`. Returns 0 to hide. */
+    fun previewMaxLines(
+        choice: String?,
+        baseWithImage: Int,
+        baseNoImage: Int,
+        hasImage: Boolean,
+    ): Int =
+        when (choice) {
+            "title" -> 0
+            "small" -> if (hasImage) 1 else (baseNoImage - 2).coerceAtLeast(3)
+            "large" -> if (hasImage) (baseWithImage + 2).coerceAtMost(5) else (baseNoImage + 2).coerceAtMost(8)
+            else -> if (hasImage) baseWithImage else baseNoImage
+        }
+
+    /** Formats a short, balanced pull quote from a story's excerpt for quote-plate fallbacks. */
+    fun pullQuote(preview: String): String {
+        val cleaned = preview.trim().replace(Regex("\\s+"), " ")
+        if (cleaned.isEmpty()) return ""
+        val clipped = if (cleaned.length > 180) cleaned.substring(0, 177).substringBeforeLast(' ') + "…" else cleaned
+        return "“$clipped”"
+    }
+
+    /** Applies tabular numerals and balanced line breaks where supported. */
+    fun applyTabularNumbers(view: TextView) {
+        view.fontFeatureSettings = "tnum"
+    }
+
+    fun applyBalancedHeadline(view: TextView) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            view.breakStrategy = Layout.BREAK_STRATEGY_BALANCED
+            view.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+        }
+        view.ellipsize = TextUtils.TruncateAt.END
+        view.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+        view.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+    }
+
+    fun roundedBox(
+        fillColor: Int,
+        radiusPx: Float,
+        strokeColor: Int = Color.TRANSPARENT,
+        strokeWidthPx: Int = 0,
+    ): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(fillColor)
+            if (strokeWidthPx > 0 && strokeColor != Color.TRANSPARENT) {
+                setStroke(strokeWidthPx, strokeColor)
+            }
+        }
+
+    fun dashedBox(
+        fillColor: Int,
+        radiusPx: Float,
+        strokeColor: Int,
+        strokeWidthPx: Int,
+        dashWidthPx: Float,
+        dashGapPx: Float,
+    ): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(fillColor)
+            setStroke(strokeWidthPx, strokeColor, dashWidthPx, dashGapPx)
+        }
+
+    fun gradientBox(
+        colors: IntArray,
+        orientation: GradientDrawable.Orientation,
+        radiusPx: Float = 0f,
+        strokeColor: Int = Color.TRANSPARENT,
+        strokeWidthPx: Int = 0,
+    ): GradientDrawable =
+        GradientDrawable(orientation, colors).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            if (strokeWidthPx > 0 && strokeColor != Color.TRANSPARENT) {
+                setStroke(strokeWidthPx, strokeColor)
+            }
+        }
+
+    /** Crisp dual-tone horizontal rail (`site1` left ~58%, `site2` right ~42%) for Top Rail (`G2`). */
+    fun dualToneRail(
+        site1: Int,
+        site2: Int,
+    ): Drawable =
+        object : android.graphics.drawable.Drawable() {
+            private val paint = android.graphics.Paint()
+
+            override fun draw(canvas: android.graphics.Canvas) {
+                val b = bounds
+                val split = b.left + (b.width() * 0.58f).roundToInt()
+                paint.color = site1
+                canvas.drawRect(b.left.toFloat(), b.top.toFloat(), split.toFloat(), b.bottom.toFloat(), paint)
+                paint.color = site2
+                canvas.drawRect(split.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), paint)
+            }
+
+            override fun setAlpha(alpha: Int) {
+                paint.alpha = alpha
+            }
+
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+                paint.colorFilter = colorFilter
+            }
+
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
+        }
+
+    /** Newspaper double top rule (`topPx` + gap + `bottomPx`) used by Gazette (`G7`) and Broadsheet (`M7`). */
+    fun doubleRuleDrawable(
+        color: Int,
+        topPx: Int,
+        bottomPx: Int,
+    ): Drawable =
+        object : android.graphics.drawable.Drawable() {
+            private val paint =
+                android.graphics.Paint().apply {
+                    this.color = color
+                }
+
+            override fun draw(canvas: android.graphics.Canvas) {
+                val b = bounds
+                canvas.drawRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), (b.top + topPx).toFloat(), paint)
+                canvas.drawRect(b.left.toFloat(), (b.bottom - bottomPx).toFloat(), b.right.toFloat(), b.bottom.toFloat(), paint)
+            }
+
+            override fun setAlpha(alpha: Int) {
+                paint.alpha = alpha
+            }
+
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+                paint.colorFilter = colorFilter
+            }
+
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+        }
+
+    /** Horizontal dashed hairline rule used inside Terminal (`G10`) footers. */
+    fun dashedLineDrawable(
+        color: Int,
+        strokePx: Int,
+        dashPx: Float,
+        gapPx: Float,
+    ): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.LINE
+            setStroke(strokePx, color, dashPx, gapPx)
+        }
+
+    /** Bottom-border / right-border Swiss hairline cell for Folio (`G8`) and Broadsheet (`M7`). */
+    fun edgeRulesDrawable(
+        fillColor: Int,
+        rightColor: Int = Color.TRANSPARENT,
+        bottomColor: Int = Color.TRANSPARENT,
+        topColor: Int = Color.TRANSPARENT,
+        topWidthPx: Int = 0,
+        strokePx: Int = 1,
+    ): Drawable =
+        object : android.graphics.drawable.Drawable() {
+            private val paint = android.graphics.Paint()
+
+            override fun draw(canvas: android.graphics.Canvas) {
+                val b = bounds
+                if (fillColor != Color.TRANSPARENT) {
+                    paint.color = fillColor
+                    canvas.drawRect(b, paint)
+                }
+                if (topColor != Color.TRANSPARENT && topWidthPx > 0) {
+                    paint.color = topColor
+                    canvas.drawRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), (b.top + topWidthPx).toFloat(), paint)
+                }
+                if (rightColor != Color.TRANSPARENT) {
+                    paint.color = rightColor
+                    canvas.drawRect((b.right - strokePx).toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), paint)
+                }
+                if (bottomColor != Color.TRANSPARENT) {
+                    paint.color = bottomColor
+                    canvas.drawRect(b.left.toFloat(), (b.bottom - strokePx).toFloat(), b.right.toFloat(), b.bottom.toFloat(), paint)
+                }
+            }
+
+            override fun setAlpha(alpha: Int) {
+                paint.alpha = alpha
+            }
+
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+                paint.colorFilter = colorFilter
+            }
+
+            @Suppress("OVERRIDE_DEPRECATION")
+            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+        }
+
+    /** Eased 4-stop dark cover scrim for `G14` and `M14`. */
+    fun coverScrimDrawable(): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, StoryCardPalette.COVER_SCRIM_COLORS).apply {
+            shape = GradientDrawable.RECTANGLE
+        }
+
+    /** Creates an unread/focus/hidden circle dot view. */
+    fun bindDot(
+        dot: View,
+        data: StoryCardBindData,
+        showDot: Boolean,
+        customUnreadColor: Int? = null,
+        customFocusColor: Int? = null,
+    ) {
+        if (!showDot || data.isRead || data.ignoreIntel) {
+            dot.visibility = View.GONE
+            return
+        }
+        val color =
+            when {
+                data.intelScore > 0 -> customFocusColor ?: data.palette.focusDot
+                data.intelScore < 0 -> data.palette.hiddenDot
+                else -> customUnreadColor ?: data.palette.unreadDot
+            }
+        dot.visibility = View.VISIBLE
+        val existing = dot.background as? GradientDrawable
+        if (existing != null) {
+            existing.setColor(color)
+        } else {
+            dot.background =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                }
+        }
+    }
+
+    /** Clips a favicon ImageView to a crisp rounded square matching `nb-fav`. */
+    fun makeFaviconView(
+        context: Context,
+        sizeDp: Float,
+        radiusDp: Float = 3.5f,
+    ): ImageView {
+        val sizePx = dp(context, sizeDp)
+        val radiusPx = dpF(context, radiusDp)
+        return ImageView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(
+                        view: View,
+                        outline: android.graphics.Outline,
+                    ) {
+                        outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                    }
+                }
+        }
+    }
+
+    fun makeStatusIcon(
+        context: Context,
+        drawableRes: Int,
+        sizeDp: Float = 12f,
+    ): ImageView {
+        val px = dp(context, sizeDp)
+        return ImageView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(px, px)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageResource(drawableRes)
+            visibility = View.GONE
+        }
+    }
+
+    fun makeTagPill(
+        context: Context,
+        typefaces: StoryCardTypefaces,
+    ): TextView =
+        TextView(context).apply {
+            typeface = typefaces.sansBold
+            isAllCaps = true
+            letterSpacing = 0.06f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            setPadding(dp(context, 6f), dp(context, 2f), dp(context, 6f), dp(context, 2f))
+        }
+
+    fun styleTagPill(
+        view: TextView,
+        text: String,
+        bgColor: Int,
+        fgColor: Int,
+        strokeColor: Int = Color.TRANSPARENT,
+        radiusDp: Float = 4f,
+        textSizeSp: Float = 9.5f,
+    ) {
+        if (text.isBlank()) {
+            view.visibility = View.GONE
+            return
+        }
+        view.visibility = View.VISIBLE
+        view.text = text
+        view.textSize = textSizeSp
+        view.setTextColor(fgColor)
+        val strokePx = if (strokeColor != Color.TRANSPARENT) hairlinePx(view.context) else 0
+        view.background = roundedBox(bgColor, dpF(view.context, radiusDp), strokeColor, strokePx)
+    }
+
+    fun applyCardOutline(
+        view: View,
+        radiusPx: Float,
+    ) {
+        view.clipToOutline = radiusPx > 0f
+        view.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(
+                    v: View,
+                    outline: android.graphics.Outline,
+                ) {
+                    if (v.width <= 0 || v.height <= 0) return
+                    if (radiusPx > 0f) {
+                        outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+                    } else {
+                        outline.setRect(0, 0, v.width, v.height)
+                    }
+                }
+            }
+        view.invalidateOutline()
+    }
+
+    /** Creates an elevated card background with crisp top border for no-image Overlap cards (`M16`). */
+    fun topAccentCardDrawable(
+        context: Context,
+        fillColor: Int,
+        borderColor: Int,
+        accentColor: Int,
+        radiusPx: Float,
+    ): Drawable {
+        val borderPx = hairlinePx(context)
+        val accentPx = dp(context, 3f)
+        val base = roundedBox(fillColor, radiusPx, borderColor, borderPx)
+        val topStrip =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(accentColor)
+                cornerRadii = floatArrayOf(radiusPx, radiusPx, radiusPx, radiusPx, 0f, 0f, 0f, 0f)
+            }
+        return LayerDrawable(arrayOf(base, topStrip)).apply {
+            setLayerHeight(1, accentPx)
+            setLayerGravity(1, Gravity.TOP or Gravity.FILL_HORIZONTAL)
+        }
+    }
+
+    /** Computes a tinted foreground ripple-safe separator dot text helper. */
+    fun joinMeta(vararg parts: String?): String =
+        parts.mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }.joinToString(" · ")
+
+    fun safeSecondary(siteColor: Int): Int = ColorUtils.blendARGB(siteColor, Color.BLACK, 0.28f)
+}

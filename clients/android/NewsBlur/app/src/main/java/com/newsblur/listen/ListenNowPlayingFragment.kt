@@ -89,6 +89,7 @@ class ListenNowPlayingFragment : BottomSheetDialogFragment() {
                         onPlayOverOtherAudio = audioMix::setPlaysOverOtherAudio,
                         onLowerMusic = audioMix::setLowersMusicWhileSpeaking,
                         onVoiceVolume = audioMix::setVoiceVolume,
+                        onDismiss = ::dismiss,
                     )
                 }
             }

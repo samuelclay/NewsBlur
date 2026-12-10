@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- dialog_choosefolders.xml: scrollable folder checklist hosted inside ChooseFoldersFragment.java's Window Light sheet. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:layout_gravity="bottom|center_horizontal" >
+    android:layout_height="wrap_content"
+    android:paddingStart="16dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="16dp">
 
     <ListView
         android:id="@+id/choose_folders_list"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        style="?android:listDivider"
-        android:dividerHeight="2dp" />
+        android:clipToPadding="false"
+        android:dividerHeight="1dp"
+        android:nestedScrollingEnabled="true"
+        android:paddingVertical="4dp" />
 
-</RelativeLayout>
+</FrameLayout>

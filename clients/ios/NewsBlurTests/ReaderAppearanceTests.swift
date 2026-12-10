@@ -1,0 +1,845 @@
+import Combine
+import SwiftUI
+import XCTest
+
+@testable import NewsBlur
+
+/// ReaderAppearanceTests.swift: choices stored before a style setting was split in two (ReaderAppearance.swift).
+final class Test_ReaderAppearance: XCTestCase {
+    private let keys = ["st_title", "st_size", "fl_folders", "fl_fweight"]
+    private var saved: [String: Any] = [:]
+    // ReaderAppearance.set also copies the Story titles choices to the app group for the widget (shareWithWidget).
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        saved = [:]
+        for key in keys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+    }
+
+    override func tearDown() {
+        let defaults = UserDefaults.standard
+        for key in keys {
+            if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
+        super.tearDown()
+    }
+
+    // An old "larger" title was bold and extra large in one stored value. Choosing another weight replaces that
+    // value, and the size it also stood for must not fall back to the default with it.
+    func test_changingTheWeightOfAnOldLargerTitleKeepsItsSize() {
+        UserDefaults.standard.set("larger", forKey: "st_title")
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "bold")
+        XCTAssertEqual(ReaderAppearance.value("st_size"), "xl")
+
+        ReaderAppearance.set("medium", for: "st_title")
+
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "medium")
+        XCTAssertEqual(ReaderAppearance.value("st_size"), "xl")
+    }
+
+    func test_aSizeChosenSinceIsNotReplacedByTheOldLargerTitle() {
+        UserDefaults.standard.set("larger", forKey: "st_title")
+        UserDefaults.standard.set("s", forKey: "st_size")
+
+        ReaderAppearance.set("medium", for: "st_title")
+
+        XCTAssertEqual(ReaderAppearance.value("st_size"), "s")
+    }
+
+    // An old "quiet" folder style was its casing and its lighter weight in one stored value.
+    func test_changingTheCasingOfOldQuietFoldersKeepsTheirWeight() {
+        UserDefaults.standard.set("quiet", forKey: "fl_folders")
+        XCTAssertEqual(ReaderAppearance.value("fl_folders"), "regular")
+        let weight = ReaderAppearance.value("fl_fweight")
+        XCTAssertNotEqual(weight, "medium", "Old quiet folders were lighter than this app's default Medium.")
+
+        ReaderAppearance.set("caps", for: "fl_folders")
+
+        XCTAssertEqual(ReaderAppearance.value("fl_folders"), "caps")
+        XCTAssertEqual(ReaderAppearance.value("fl_fweight"), weight)
+    }
+
+    // ReaderAppearanceTests.swift: switching out of text-only minimal restores an image preview on every stacked story-title preset.
+    func test_everyStackedStoryTitlePresetShowsAnImagePreview() {
+        let defaults = UserDefaults.standard
+        let titleKeys = ReaderAppearance.presetKeys(for: .titles)
+        let savedTitles = Dictionary(uniqueKeysWithValues: titleKeys.compactMap { key in
+            defaults.object(forKey: key).map { (key, $0) }
+        })
+        defer {
+            for key in titleKeys {
+                if let value = savedTitles[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        for preset in ReaderAppearance.presets(for: .titles) {
+            ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+            XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+
+            ReaderAppearance.applyPreset(named: preset.name, area: .titles)
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, preset.name)
+            if preset.name == "minimal" {
+                XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+            } else {
+                XCTAssertNotEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none",
+                                  "\(preset.name) should show an image preview")
+            }
+        }
+    }
+}
+
+/// ReaderAppearanceTests.swift: the Story header layouts, their presets and the pieces they draw
+/// (ReaderAppearance.swift `headerLayouts`, StoryHeaderLayout.swift).
+final class Test_StoryHeaderLayouts: XCTestCase {
+    private var saved: [String: Any] = [:]
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        saved = [:]
+        for key in ReaderAppearance.presetKeys(for: .detail) {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+    }
+
+    override func tearDown() {
+        let defaults = UserDefaults.standard
+        for key in ReaderAppearance.presetKeys(for: .detail) {
+            if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
+        super.tearDown()
+    }
+
+    // The Style screen draws the Story presets family by family, so a preset left out of every family, or a
+    // layout without a preset, could never be chosen there.
+    func test_everyStoryPresetIsListedInOneFamilyAndEveryLayoutHasOne() {
+        let presets = ReaderAppearance.presets(for: .detail)
+        let listed = ReaderAppearance.presetFamilies(for: .detail).flatMap { $0.presets.map(\.name) }
+
+        XCTAssertEqual(listed.sorted(), presets.map(\.name).sorted())
+        for layout in ReaderAppearance.headerLayouts where layout.value != "standard" {
+            XCTAssertEqual(presets.first { $0.name == layout.value }?.values["sd_header"], layout.value)
+        }
+    }
+
+    // A chosen preset is the one the screen shows as selected, which needs every preset to differ from the
+    // ones before it, and a preset that keeps the standard header to take the story back to it.
+    func test_aChosenStoryPresetIsTheCurrentOneAndItsLayoutReachesTheStoryPage() {
+        for preset in ReaderAppearance.presets(for: .detail) {
+            ReaderAppearance.applyPreset(named: preset.name, area: .detail)
+
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, preset.name)
+            let layout = preset.values["sd_header"] ?? "standard"
+            XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-header-\(layout)"),
+                          "\(preset.name) should lay the story out as \(layout)")
+            XCTAssertEqual(ReaderAppearance.storyHeaderDrawsSite, layout != "standard")
+        }
+    }
+
+    // The web counts words at 240 a minute and never says zero (stories.js reading_minutes); markup is not words.
+    func test_readingTimeCountsWordsNotMarkupAndIsNeverZero() {
+        let words = Array(repeating: "<a href=\"https://example.com/a b c d\" class=\"one two\">word</a>", count: 480)
+
+        XCTAssertEqual(StoryHeaderLayout.readingMinutes(html: "<p>" + words.joined(separator: " ") + "</p>"), 2)
+        XCTAssertEqual(StoryHeaderLayout.readingMinutes(html: "<p><img src=\"a.jpg\"></p>"), 1)
+        XCTAssertEqual(StoryHeaderLayout.readingMinutes(html: nil), 1)
+    }
+
+    // A story's age is counted in the largest unit that fits, rounded to the nearest whole one.
+    func test_timeAgoUsesTheLargestUnitThatFits() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func ago(_ seconds: TimeInterval) -> String {
+            StoryHeaderLayout.timeAgo(from: now.addingTimeInterval(-seconds), now: now)
+        }
+
+        XCTAssertTrue(ago(50 * 60).contains("50"), ago(50 * 60))
+        XCTAssertTrue(ago(100 * 60).contains("2"), "A hundred minutes is nearer two hours than one: \(ago(100 * 60))")
+        XCTAssertTrue(ago(3 * 86_400).contains("3"), ago(3 * 86_400))
+        XCTAssertFalse(ago(29 * 86_400).contains("1"), "Twenty-nine days is not yet a month: \(ago(29 * 86_400))")
+        XCTAssertTrue(ago(50 * 86_400).contains("2"), "Fifty days is nearer two months than one: \(ago(50 * 86_400))")
+    }
+
+    // The header is sent to the page as an attribute inside a single-quoted JavaScript string
+    // (StoryDetailObjCViewController.m refreshHeader), so nothing a feed supplies may end either.
+    func test_feedSuppliedTextCannotEndTheHeadersAttributesOrItsScriptString() {
+        let story: [String: Any] = [
+            "story_timestamp": 1_800_000_000,
+            "story_tags": ["<b>'tag'</b>"],
+            "image_urls": ["https://images.example/a\") ; background: url('x.jpg'); (\\.jpg"],
+        ]
+        let feed: [String: Any] = ["feed_title": "O'Brien's <Site> \\ \"Quoted\"", "favicon_color": "fff;} body{display:none",
+                                   "feed_link": "https://www.example.com/blog?x='1'"]
+        let layout = StoryHeaderLayout(story: story, feed: feed, favicon: nil, longDate: "Today", river: true)
+        let pieces = [layout.headerAttributes, layout.band, layout.preface, layout.siteInline, layout.dates, layout.readTime]
+
+        for piece in pieces {
+            XCTAssertFalse(piece.contains("'"), piece)
+            XCTAssertFalse(piece.contains("\\"), piece)
+            XCTAssertFalse(piece.contains("<b>"), piece)
+        }
+        XCTAssertFalse(layout.headerAttributes.contains("--sd-site"), "A color that is not hex digits is left out")
+        let style = layout.headerAttributes.components(separatedBy: " style=\"").last ?? ""
+        XCTAssertEqual(style.components(separatedBy: "url(").count, 2, style)
+        XCTAssertEqual(style.components(separatedBy: ")").count, 2, style)
+        XCTAssertEqual(style.components(separatedBy: "\"").count, 2, "Only the attribute's own closing quote: \(style)")
+        XCTAssertTrue(layout.siteInline.contains(">example.com<"), layout.siteInline)
+    }
+
+    // The story page is https, where a plain http image does not load, so the lead image is the secure copy
+    // the server names for it, and a story without images has no lead for a layout to draw.
+    func test_storyHeaderNamesItsLeadImageBySecureAddress() throws {
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        var story: [String: Any] = [
+            "story_hash": "42:abc", "story_feed_id": 42, "story_title": "A story", "story_timestamp": 1_800_000_000,
+            "story_permalink": "https://example.com/story", "story_content": "<p>Words</p>",
+        ]
+        page.activeStory = NSMutableDictionary(dictionary: story)
+        XCTAssertFalse(try XCTUnwrap(page.getHeader()).contains("NB-has-lead"))
+
+        story["image_urls"] = ["http://example.com/lead.jpg", "http://example.com/second.jpg"]
+        story["secure_image_urls"] = ["http://example.com/lead.jpg": "https://secure.example/lead"]
+        page.activeStory = NSMutableDictionary(dictionary: story)
+        let header = try XCTUnwrap(page.getHeader())
+
+        XCTAssertTrue(header.contains("NB-header NB-has-lead"))
+        XCTAssertTrue(header.contains("--sd-lead: url(&quot;https://secure.example/lead&quot;)"), header)
+        XCTAssertTrue(header.contains("data-lead-label=\"Open lead image\""), header)
+        XCTAssertFalse(header.contains("url(&quot;http://example.com/lead.jpg"), header)
+    }
+}
+
+/// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
+@MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
+    private let keys = ["st_row", "st_time", "st_dot", "st_bar", "fl_list", "fl_lines", "fl_counts", "fl_favicons"]
+    private var saved: [String: Any] = [:]
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        saved = [:]
+        for key in keys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+    }
+
+    override func tearDown() {
+        let defaults = UserDefaults.standard
+        for key in keys {
+            if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
+        super.tearDown()
+    }
+
+    func test_datelineHidesClockWhenTimeIsOffWhileKeepingRailAndBead() throws {
+        UserDefaults.standard.set("dateline", forKey: "st_row")
+        UserDefaults.standard.set("off", forKey: "st_dot")
+        UserDefaults.standard.set("none", forKey: "st_bar")
+        let size = CGSize(width: 340, height: 72)
+
+        func makeCell() -> FeedDetailTableCell {
+            let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "StoryCell")
+            cell.frame = CGRect(origin: .zero, size: size)
+            cell.storyTitle = "Dateline title"
+            cell.storyAuthor = "Reporter"
+            cell.storyTimestamp = 1_800_000_000
+            cell.siteTitle = "Example"
+            cell.feedColorBar = .systemBlue
+            cell.feedColorBarTopBorder = .systemBlue
+            cell.storyTextLayoutCache = StoryTextLayoutCache()
+            cell.isRead = false
+            cell.layoutIfNeeded()
+            return cell
+        }
+
+        func renderDateline(time: String) -> (image: UIImage, fontSize: CGFloat) {
+            UserDefaults.standard.set(time, forKey: "st_time")
+            let cell = makeCell()
+            let descriptor = cell.perform(NSSelectorFromString("fontDescriptorUsingPreferredSize:"),
+                                          with: UIFont.TextStyle.caption1)?.takeUnretainedValue() as? UIFontDescriptor
+            let fontSize = descriptor?.pointSize ?? UIFontDescriptor.preferredFontDescriptor(withTextStyle: .caption1).pointSize
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                ThemeManager.shared.storyListBackgroundColor.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+                cell.layer.render(in: ctx.cgContext)
+            }
+            return (image, fontSize)
+        }
+
+        let withTime = renderDateline(time: "on")
+        let withoutTime = renderDateline(time: "off")
+        let railX = Int(StoryRowLayout.leadingWidth(fontSize: withoutTime.fontSize) + 6)
+        let clockRect = CGRect(x: 8, y: 4, width: max(1, railX - 18), height: Int(size.height) - 8)
+        let railRect = CGRect(x: max(0, railX - 6), y: 4, width: 12, height: Int(size.height) - 8)
+
+        XCTAssertGreaterThan(nonBackgroundInkCount(in: withTime.image, rect: clockRect), 10,
+                             "Dateline with st_time=on should draw clock ink in the leading column")
+        XCTAssertEqual(nonBackgroundInkCount(in: withoutTime.image, rect: clockRect), 0,
+                       "Dateline with st_time=off must not draw the clock")
+        XCTAssertGreaterThan(nonBackgroundInkCount(in: withoutTime.image, rect: railRect), 20,
+                             "Dateline with st_time=off must keep the rail and bead visible")
+    }
+
+    func test_largeFeedLayoutWrapsLongTitleToTwoLinesWhenEnabled() throws {
+        UserDefaults.standard.set("large", forKey: "fl_list")
+        UserDefaults.standard.set("hidden", forKey: "fl_counts")
+        UserDefaults.standard.set("off", forKey: "fl_favicons")
+        let size = CGSize(width: 240, height: 80)
+
+        func renderLargeCell(title: String, lines: String) -> UIImage {
+            UserDefaults.standard.set(lines, forKey: "fl_lines")
+            let app = NewsBlurAppDelegate()
+            let cell = FeedTableCell(style: .default, reuseIdentifier: "FeedCell")
+            cell.appDelegate = app
+            cell.frame = CGRect(origin: .zero, size: size)
+            cell.feedTitle = title
+            cell.neutralCount = 5
+            cell.siteColor = .systemBlue
+            cell.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                cell.layer.render(in: ctx.cgContext)
+            }
+        }
+
+        let textRect = CGRect(x: 8, y: 2, width: 210, height: 76)
+        let longTitle = "A Remarkably Long Publication Title That Must Wrap Across Two Lines"
+        let oneLineSpan = verticalInkSpan(in: renderLargeCell(title: longTitle, lines: "one"), rect: textRect)
+        let twoLineSpan = verticalInkSpan(in: renderLargeCell(title: longTitle, lines: "two"), rect: textRect)
+        XCTAssertGreaterThan(twoLineSpan - oneLineSpan, 8,
+                             "Large layout with fl_lines=two must wrap long feed names and place the unread caption below (one=\(oneLineSpan), two=\(twoLineSpan))")
+
+        let shortOne = verticalInkSpan(in: renderLargeCell(title: "Blog", lines: "one"), rect: textRect)
+        let shortTwo = verticalInkSpan(in: renderLargeCell(title: "Blog", lines: "two"), rect: textRect)
+        XCTAssertEqual(shortOne, shortTwo, accuracy: 2)
+    }
+
+    private func rgbaPixels(from image: UIImage) -> (bytes: [UInt8], width: Int, height: Int) {
+        guard let cg = image.cgImage else { return ([], 0, 0) }
+        let width = cg.width
+        let height = cg.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8,
+                                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return (bytes, width, height)
+    }
+
+    private func isDifferentPixel(_ bytes: [UInt8], offset: Int, bg: (Int, Int, Int)) -> Bool {
+        abs(Int(bytes[offset]) - bg.0) + abs(Int(bytes[offset + 1]) - bg.1) + abs(Int(bytes[offset + 2]) - bg.2) > 24
+    }
+
+    private func nonBackgroundInkCount(in image: UIImage, rect: CGRect) -> Int {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return 0 }
+        let bgOffset = (min(height - 1, 2) * width + min(width - 1, 2)) * 4
+        let bg = (Int(bytes[bgOffset]), Int(bytes[bgOffset + 1]), Int(bytes[bgOffset + 2]))
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var count = 0
+        for y in minY..<maxY {
+            for x in minX..<maxX where isDifferentPixel(bytes, offset: (y * width + x) * 4, bg: bg) {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    private func verticalInkSpan(in image: UIImage, rect: CGRect) -> Double {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return 0 }
+        let bgOffset = (min(height - 1, 2) * width + min(width - 1, 2)) * 4
+        let bg = (Int(bytes[bgOffset]), Int(bytes[bgOffset + 1]), Int(bytes[bgOffset + 2]))
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var firstY: Int?
+        var lastY: Int?
+        for y in minY..<maxY {
+            for x in minX..<maxX where isDifferentPixel(bytes, offset: (y * width + x) * 4, bg: bg) {
+                if firstY == nil { firstY = y }
+                lastY = y
+                break
+            }
+        }
+        guard let firstY, let lastY else { return 0 }
+        return Double(lastY - firstY + 1)
+    }
+}
+
+/// ReaderAppearanceTests.swift: independent Grid (`sg_*`) and Magazine (`sm_*`) preset families,
+/// viewport preference preservation (`sg_cols`, `sg_height`), legacy fallback, spread chunking math,
+/// and `Story` metadata helpers.
+final class Test_GridAndMagazineAppearance: XCTestCase {
+    private var trackedKeys: [String] {
+        ReaderAppearance.presetKeys(for: .titles)
+            + ReaderAppearance.presetKeys(for: .grid)
+            + ReaderAppearance.presetKeys(for: .magazine)
+            + ["sg_cols", "sg_height", "grid_columns", "grid_height"]
+    }
+    private var saved: [String: Any] = [:]
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        saved = [:]
+        for key in trackedKeys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+    }
+
+    override func tearDown() {
+        let defaults = UserDefaults.standard
+        for key in trackedKeys {
+            if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+        if let savedWidgetStyle {
+            group?.set(savedWidgetStyle, forKey: "widget:story_style")
+        } else {
+            group?.removeObject(forKey: "widget:story_style")
+        }
+        super.tearDown()
+    }
+
+    func test_topLevelTabsStayThreeAndPreserveLegacyAreaRawValues() {
+        XCTAssertEqual(ReaderAppearanceArea.feeds.rawValue, 0)
+        XCTAssertEqual(ReaderAppearanceArea.titles.rawValue, 1)
+        XCTAssertEqual(ReaderAppearanceArea.detail.rawValue, 2)
+        XCTAssertEqual(ReaderAppearanceArea.magazine.rawValue, 3)
+        XCTAssertEqual(ReaderAppearanceArea.grid.rawValue, 4)
+        XCTAssertEqual(ReaderAppearanceArea.topLevelAreas, [.feeds, .titles, .detail])
+        XCTAssertEqual(ReaderAppearanceArea.magazine.topLevelArea, .titles)
+        XCTAssertEqual(ReaderAppearanceArea.grid.topLevelArea, .titles)
+        XCTAssertTrue(ReaderAppearanceArea.magazine.isStoryTitles)
+        XCTAssertTrue(ReaderAppearanceArea.grid.isStoryTitles)
+        XCTAssertFalse(ReaderAppearanceArea.feeds.isStoryTitles)
+        XCTAssertFalse(ReaderAppearanceArea.detail.isStoryTitles)
+    }
+
+    func test_allSixteenGridAndMagazinePresetsAreListedInFamiliesAndRoundTripUniquely() {
+        for (area, expectedCount) in [(ReaderAppearanceArea.grid, 16), (ReaderAppearanceArea.magazine, 16)] {
+            let presets = ReaderAppearance.presets(for: area)
+            XCTAssertEqual(presets.count, expectedCount, "Expected \(expectedCount) presets for \(area)")
+            let families = ReaderAppearance.presetFamilies(for: area)
+            XCTAssertEqual(families.count, 5, "Expected 5 preset families for \(area)")
+            let listed = families.flatMap { $0.presets.map(\.name) }
+            XCTAssertEqual(listed.sorted(), presets.map(\.name).sorted(), "Every preset must appear in one family for \(area)")
+
+            for preset in presets {
+                ReaderAppearance.applyPreset(named: preset.name, area: area)
+                XCTAssertEqual(ReaderAppearance.currentPreset(for: area)?.name, preset.name,
+                               "Applying \(preset.name) in \(area) must make it the active preset")
+            }
+        }
+    }
+
+    func test_titlesMagazineAndGridPresetsRemainCompletelyIndependent() {
+        ReaderAppearance.applyPreset(named: "minimal", area: .titles)
+        ReaderAppearance.applyPreset(named: "broadsheet", area: .magazine)
+        ReaderAppearance.applyPreset(named: "glass", area: .grid)
+
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "minimal")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .magazine)?.name, "broadsheet")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "top")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, "glass")
+        XCTAssertEqual(ReaderAppearance.value("sg_aspect"), "16x10")
+
+        // Changing a single Magazine key must not turn Grid or List into Custom.
+        ReaderAppearance.set("narrow", for: "sm_width")
+        XCTAssertNil(ReaderAppearance.currentPreset(for: .magazine))
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, "glass")
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .titles)?.name, "minimal")
+    }
+
+    func test_gridColumnsAndHeightArePreservedAcrossPresetSwitchesAndNeverTriggerCustom() {
+        ReaderAppearance.applyPreset(named: "framed", area: .grid)
+        ReaderAppearance.set("3", for: "sg_cols")
+        ReaderAppearance.set("short", for: "sg_height")
+
+        XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, "framed",
+                       "Changing sg_cols/sg_height must not turn the active Grid preset into Custom")
+
+        for preset in ReaderAppearance.presets(for: .grid) {
+            ReaderAppearance.applyPreset(named: preset.name, area: .grid)
+            XCTAssertEqual(ReaderAppearance.value("sg_cols"), "3", "\(preset.name) must preserve sg_cols")
+            XCTAssertEqual(ReaderAppearance.value("sg_height"), "short", "\(preset.name) must preserve sg_height")
+            XCTAssertEqual(ReaderAppearance.currentPreset(for: .grid)?.name, preset.name)
+        }
+    }
+
+    func test_legacyGridColumnsFallbackAndAutoGridHeightDefault() {
+        UserDefaults.standard.set("3", forKey: "grid_columns")
+        UserDefaults.standard.set("tall", forKey: "grid_height")
+        XCTAssertEqual(ReaderAppearance.value("sg_cols"), "3")
+        XCTAssertEqual(ReaderAppearance.value("sg_height"), "auto",
+                       "Legacy grid_height should not override the refined no-void auto default")
+        XCTAssertNil(StoryGridLayout.fixedHeight(preference: ReaderAppearance.value("sg_height")))
+
+        UserDefaults.standard.set("0", forKey: "grid_columns")
+        XCTAssertEqual(ReaderAppearance.value("sg_cols"), "auto")
+
+        ReaderAppearance.set("2", for: "sg_cols")
+        UserDefaults.standard.set("4", forKey: "grid_columns")
+        XCTAssertEqual(ReaderAppearance.value("sg_cols"), "2", "Explicit sg_cols must beat legacy grid_columns")
+
+        XCTAssertNotNil(StoryGridLayout.fixedHeight(preference: "short"))
+        XCTAssertNotNil(StoryGridLayout.fixedHeight(preference: "medium"))
+        XCTAssertNotNil(StoryGridLayout.fixedHeight(preference: "tall"))
+    }
+
+    func test_gridColumnCountUsesTwoColumnsOnPhoneAutoAndClampsCompactExplicitValues() {
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "auto", width: 390, isPhoneOrCompact: true), 2)
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "1", width: 390, isPhoneOrCompact: true), 1)
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "4", width: 390, isPhoneOrCompact: true), 2)
+
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "auto", width: 700, isPhoneOrCompact: false), 2)
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "auto", width: 1024, isPhoneOrCompact: false), 3)
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "auto", width: 1440, isPhoneOrCompact: false), 4)
+        XCTAssertEqual(StoryGridLayout.columnCount(preference: "4", width: 1024, isPhoneOrCompact: false), 4)
+
+        let compactGroup = ReaderAppearance.groups(for: .grid, compactPhone: true).first
+        let compactCols = compactGroup?.settings.first(where: { $0.key == "sg_cols" })?.options.map(\.value)
+        XCTAssertEqual(compactCols, ["auto", "1", "2"])
+
+        let regularGroup = ReaderAppearance.groups(for: .grid, compactPhone: false).first
+        let regularCols = regularGroup?.settings.first(where: { $0.key == "sg_cols" })?.options.map(\.value)
+        XCTAssertEqual(regularCols, ["auto", "1", "2", "3", "4"])
+    }
+
+    func test_magazineSpreadChunkingAndClusterOrdinalPreservation() {
+        struct StubStory: Identifiable {
+            let id: String
+            let isCluster: Bool
+        }
+        let eight = (1...8).map { StubStory(id: "s\($0)", isCluster: false) }
+
+        // Broadsheet wide: 6-story spread (1 lead + 2 rail + 3 lower) + 2-story partial tail (1 lead + 1 rail + 0 lower)
+        let bsWide = StoryMagazineLayout.chunks(for: eight, isCluster: \.isCluster, style: .broadsheet, isWide: true)
+        XCTAssertEqual(bsWide.count, 2)
+        if case let .broadsheet(lead, rail, lower, showRule) = bsWide[0] {
+            XCTAssertEqual(lead.ordinal, 1)
+            XCTAssertEqual(rail.map(\.ordinal), [2, 3])
+            XCTAssertEqual(lower.map(\.ordinal), [4, 5, 6])
+            XCTAssertTrue(showRule)
+        } else { XCTFail("Expected first chunk to be a 6-story broadsheet spread") }
+        if case let .broadsheet(lead, rail, lower, showRule) = bsWide[1] {
+            XCTAssertEqual(lead.ordinal, 7)
+            XCTAssertEqual(rail.map(\.ordinal), [8])
+            XCTAssertTrue(lower.isEmpty)
+            XCTAssertFalse(showRule)
+        } else { XCTFail("Expected second chunk to be a partial broadsheet tail") }
+
+        // Sunday wide: 1-2-1-2 repeating cycle (8 stories -> feature, pair, flipped, pair, feature, single-tail feature)
+        let sun = StoryMagazineLayout.chunks(for: Array(eight.prefix(6)), isCluster: \.isCluster, style: .sunday, isWide: true)
+        XCTAssertEqual(sun.count, 4)
+        if case .sundayFeature(let e, let flipped) = sun[0] { XCTAssertEqual(e.ordinal, 1); XCTAssertFalse(flipped) } else { XCTFail() }
+        if case .pair(let a, let b) = sun[1] { XCTAssertEqual([a.ordinal, b.ordinal], [2, 3]) } else { XCTFail() }
+        if case .sundayFeature(let e, let flipped) = sun[2] { XCTAssertEqual(e.ordinal, 4); XCTAssertTrue(flipped) } else { XCTFail() }
+        if case .pair(let a, let b) = sun[3] { XCTAssertEqual([a.ordinal, b.ordinal], [5, 6]) } else { XCTFail() }
+
+        // Mosaic phone keeps the 2-up visual pair and collapses stories 4..6 into compact horizontal rows.
+        let mosaicPhone = StoryMagazineLayout.chunks(for: Array(eight.prefix(6)), isCluster: \.isCluster, style: .mosaic, isWide: false)
+        XCTAssertEqual(mosaicPhone.count, 5)
+        if case .mosaicHero(let e) = mosaicPhone[0] { XCTAssertEqual(e.ordinal, 1) } else { XCTFail() }
+        if case .mosaicPair(let pair) = mosaicPhone[1] { XCTAssertEqual(pair.map(\.ordinal), [2, 3]) } else { XCTFail() }
+        for offset in 0..<3 {
+            if case .mosaicCompactRow(let e) = mosaicPhone[2 + offset] {
+                XCTAssertEqual(e.ordinal, 4 + offset)
+            } else { XCTFail("Expected mosaicCompactRow at index \(2 + offset)") }
+        }
+
+        // Cluster stories render as standalone full-width chunks without advancing non-cluster ordinals.
+        let mixed = [
+            StubStory(id: "s1", isCluster: false),
+            StubStory(id: "c1", isCluster: true),
+            StubStory(id: "s2", isCluster: false),
+            StubStory(id: "s3", isCluster: false),
+        ]
+        let indexChunks = StoryMagazineLayout.chunks(for: mixed, isCluster: \.isCluster, style: .index, isWide: true)
+        XCTAssertEqual(indexChunks.count, 4)
+        if case .single(let e) = indexChunks[0] { XCTAssertEqual(e.ordinal, 1) } else { XCTFail() }
+        if case .cluster(let c) = indexChunks[1] { XCTAssertEqual(c.id, "c1") } else { XCTFail() }
+        if case .single(let e) = indexChunks[2] { XCTAssertEqual(e.ordinal, 2) } else { XCTFail() }
+        if case .single(let e) = indexChunks[3] { XCTAssertEqual(e.ordinal, 3) } else { XCTFail() }
+
+        // Width clamping
+        XCTAssertEqual(StoryMagazineLayout.resolvedColumnWidth(availableWidth: 1200, widthPref: "narrow"), 660)
+        XCTAssertEqual(StoryMagazineLayout.resolvedColumnWidth(availableWidth: 1200, widthPref: "standard"), 800)
+        XCTAssertEqual(StoryMagazineLayout.resolvedColumnWidth(availableWidth: 1200, widthPref: "wide"), 960)
+        XCTAssertEqual(StoryMagazineLayout.resolvedColumnWidth(availableWidth: 390, widthPref: "wide"), 366)
+    }
+
+    func test_storyMetadataHelpersExtractTagDomainAndClock() {
+        XCTAssertEqual(Story.extractFirstTag(from: ["story_tags": ["  ", "Design", "RSS"]]), "Design")
+        XCTAssertEqual(Story.extractFirstTag(from: [:]), "")
+        XCTAssertEqual(Story.extractDomain(feedDictionary: ["feed_link": "https://www.TheVerge.com/tech?x=1"], permalink: ""), "theverge.com")
+        XCTAssertEqual(Story.extractDomain(feedDictionary: nil, permalink: "http://daringfireball.net/linked/2026"), "daringfireball.net")
+        XCTAssertEqual(Story.formatClock(timestamp: 0, fallback: "10m"), "10m")
+        XCTAssertEqual(Story.formatClock(timestamp: 1_800_000_000, fallback: "").count, 5)
+    }
+
+    func test_blackThemeCardSurfaceIsDistinctFromPureBlackCanvas() {
+        let black = StoryCardPalette(kind: .black)
+        var cr: CGFloat = 0, cg: CGFloat = 0, cb: CGFloat = 0
+        var kr: CGFloat = 0, kg: CGFloat = 0, kb: CGFloat = 0
+        black.gridCanvasUI.getRed(&cr, green: &cg, blue: &cb, alpha: nil)
+        black.cardUI.getRed(&kr, green: &kg, blue: &kb, alpha: nil)
+        XCTAssertEqual(cr + cg + cb, 0, accuracy: 0.001)
+        XCTAssertGreaterThan(kr + kg + kb, 0.15, "OLED Black cards must not vanish into #000000 canvas")
+    }
+
+    @MainActor
+    func test_storyCardImagePlateFillsFullWidthInSingleColumnVStack() {
+        // Reproduces 1-column Grid card (e.g. Poster Block on 375pt iPhone SE) where LazyVGrid's
+        // placement pass proposes (355, cardHeight) to a VStack containing StoryCardImagePlate plus
+        // a flexible body VStack holding Spacer(minLength: 0). With aspectRatio(.fit), VStack splits
+        // remaining height across the two flexible children and shrinks the photo width to ~74%.
+        let palette = StoryCardPalette(kind: .dark)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let samplePhoto = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 360), format: format).image { ctx in
+            UIColor(red: 0.92, green: 0.18, blue: 0.18, alpha: 1).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 640, height: 360))
+        }
+        let cardWidth: CGFloat = 355
+        let card = VStack(alignment: .leading, spacing: 0) {
+            StoryCardImagePlate(image: samplePhoto, aspectRatio: 16.0 / 9.0, cornerRadius: 0,
+                                palette: palette, primaryColor: .systemRed, isRead: false)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Microsoft releases a local AI model that can control your Android phone")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Short preview line beneath the headline.")
+                    .font(.system(size: 12.5))
+                    .foregroundColor(.gray)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            HStack {
+                Text("SiliconANGLE").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.white)
+                Spacer()
+                Text("5:42 PM").font(.system(size: 10.2)).foregroundColor(.white)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.black)
+        }
+        .background(palette.card)
+        .frame(width: cardWidth, height: 322, alignment: .top)
+
+        let host = UIHostingController(rootView: card)
+        host.view.frame = CGRect(x: 0, y: 0, width: cardWidth, height: 322)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        let rendered = UIGraphicsImageRenderer(size: CGSize(width: cardWidth, height: 322), format: format).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        guard let cg = rendered.cgImage else {
+            return XCTFail("Expected rendered card image")
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let ctx = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                            space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        // Sample near the top-right corner of the image area (x=340, y=50); it must be red photo, not dark card bg.
+        ctx?.draw(cg.cropping(to: CGRect(x: 340, y: 50, width: 1, height: 1))!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        XCTAssertGreaterThan(Int(pixel[0]), 180,
+                             "StoryCardImagePlate must stretch across the full 355pt card width (got rgb=\(pixel[0]),\(pixel[1]),\(pixel[2]) at x=340,y=50)")
+        XCTAssertLessThan(Int(pixel[1]), 90,
+                          "Expected solid red photo at right edge of 1-column card (got rgb=\(pixel[0]),\(pixel[1]),\(pixel[2]))")
+    }
+
+    @MainActor
+    func test_storyCardImagePlateCapsHeightAtShortFixedHeightWhileFillingFullWidth() {
+        // On a 1-column 355pt card with an explicit short fixed height (250pt), capping maxHeight to
+        // fixedHeight * 0.50 (125pt) keeps the photo spanning 100% width while leaving vertical room
+        // below y=125 for the headline and masthead.
+        let palette = StoryCardPalette(kind: .dark)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let samplePhoto = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 360), format: format).image { ctx in
+            UIColor(red: 0.92, green: 0.18, blue: 0.18, alpha: 1).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 640, height: 360))
+        }
+        let cardWidth: CGFloat = 355
+        let cardHeight: CGFloat = 250
+        let cap: CGFloat = (cardHeight * 0.50).rounded(.down)
+        let card = VStack(alignment: .leading, spacing: 0) {
+            StoryCardImagePlate(image: samplePhoto, aspectRatio: 16.0 / 9.0, cornerRadius: 0,
+                                palette: palette, primaryColor: .systemRed, isRead: false,
+                                maxHeight: cap)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Headline remains visible below capped photo")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(12)
+        }
+        .background(palette.card)
+        .frame(width: cardWidth, height: cardHeight, alignment: .top)
+        .clipped()
+
+        let host = UIHostingController(rootView: card)
+        host.view.frame = CGRect(x: 0, y: 0, width: cardWidth, height: cardHeight)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        let rendered = UIGraphicsImageRenderer(size: CGSize(width: cardWidth, height: cardHeight), format: format).image { _ in
+            host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+        }
+        guard let cg = rendered.cgImage else {
+            return XCTFail("Expected rendered short card image")
+        }
+        func sample(x: Int, y: Int) -> (Int, Int, Int) {
+            var px = [UInt8](repeating: 0, count: 4)
+            let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(cg.cropping(to: CGRect(x: x, y: y, width: 1, height: 1))!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return (Int(px[0]), Int(px[1]), Int(px[2]))
+        }
+        // Photo fills the full width at right edge inside the 125pt cap.
+        let rightEdgePhoto = sample(x: 340, y: 60)
+        XCTAssertGreaterThan(rightEdgePhoto.0, 180, "Short fixed-height photo must fill full 355pt width (got \(rightEdgePhoto))")
+        XCTAssertLessThan(rightEdgePhoto.1, 90, "Expected red photo pixel at right edge (got \(rightEdgePhoto))")
+
+        // Below y=125 cap (at y=160), card background (not red photo) appears — photo was cropped cleanly to 125pt.
+        let bodyArea = sample(x: 340, y: 160)
+        XCTAssertLessThan(bodyArea.0, 90, "Photo must stop at 125pt cap so headline room remains (got \(bodyArea))")
+
+        // Verify white headline ink actually painted inside the body region below the photo cap.
+        var brightPixels = 0
+        for y in 132..<178 {
+            for x in 12..<260 {
+                let p = sample(x: x, y: y)
+                if p.0 > 180 && p.1 > 180 && p.2 > 180 { brightPixels += 1 }
+            }
+        }
+        XCTAssertGreaterThan(brightPixels, 40, "Headline text must be visible below the capped image plate")
+    }
+
+    @MainActor
+    func test_gridViewControllerExtendsBehindFloatingBottomBarAndUpdatesBottomBarInset() throws {
+        let savedPosition = UserDefaults.standard.object(forKey: "story_toolbar_position")
+        UserDefaults.standard.set("bottom", forKey: "story_toolbar_position")
+        defer {
+            if let savedPosition {
+                UserDefaults.standard.set(savedPosition, forKey: "story_toolbar_position")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "story_toolbar_position")
+            }
+        }
+
+        let controller = GridBottomBarLayoutStub()
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        let table = UITableView(frame: controller.view.bounds)
+        controller.storyTitlesTable = table
+        controller.view.addSubview(table)
+
+        let headerBar = StoryTitlesHeaderBar()
+        headerBar.setup(in: controller.view)
+        controller.storyTitlesHeaderBar = headerBar
+
+        controller.changedLayout()
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        controller.updateGridBottomBarInset()
+
+        let gridView = try XCTUnwrap(controller.gridViewController?.view,
+                                     "ReaderAppearanceTests.swift: expected gridViewController to mount in Grid/Magazine mode")
+        let pinsToViewBottom = controller.view.constraints.contains { constraint in
+            guard constraint.isActive else { return false }
+            let firstIsGridBottom = (constraint.firstItem as? UIView) === gridView && constraint.firstAttribute == .bottom
+            let secondIsViewBottom = (constraint.secondItem as? UIView) === controller.view && constraint.secondAttribute == .bottom
+            let reversedFirst = (constraint.firstItem as? UIView) === controller.view && constraint.firstAttribute == .bottom
+            let reversedSecond = (constraint.secondItem as? UIView) === gridView && constraint.secondAttribute == .bottom
+            return (firstIsGridBottom && secondIsViewBottom) || (reversedFirst && reversedSecond)
+        }
+        XCTAssertTrue(pinsToViewBottom, "ReaderAppearanceTests.swift: gridViewController.view must pin to view.bottomAnchor so cards refract behind the floating bottom bar")
+        XCTAssertEqual(gridView.frame.maxY, controller.view.bounds.maxY, accuracy: 0.5)
+
+        let gridIndex = try XCTUnwrap(controller.view.subviews.firstIndex(of: gridView))
+        let headerIndex = try XCTUnwrap(controller.view.subviews.firstIndex(of: headerBar.headerContainer))
+        XCTAssertGreaterThan(headerIndex, gridIndex, "ReaderAppearanceTests.swift: floating headerContainer must stay above gridViewController.view")
+
+        let expectedInset = controller.storyCache.bottomBarInset
+        XCTAssertGreaterThan(expectedInset, 40, "ReaderAppearanceTests.swift: bottomBarInset must reserve room for the floating bottom bar")
+
+        // Deltas <= 0.5pt must not publish updates (prevents SwiftUI layout loops).
+        var publishCount = 0
+        let cancellable = controller.storyCache.objectWillChange.sink { _ in publishCount += 1 }
+        controller.storyCache.updateBottomBarInset(expectedInset + 0.4)
+        XCTAssertEqual(publishCount, 0)
+        XCTAssertEqual(controller.storyCache.bottomBarInset, expectedInset, accuracy: 0.001)
+        controller.storyCache.updateBottomBarInset(expectedInset + 2.0)
+        XCTAssertEqual(publishCount, 1)
+        cancellable.cancel()
+
+        // Hiding the floating bar resets inset back to safe area (0 in this un-inset container).
+        headerBar.headerContainer.isHidden = true
+        controller.updateGridBottomBarInset()
+        XCTAssertEqual(controller.storyCache.bottomBarInset, 0, accuracy: 0.5)
+    }
+
+    @MainActor
+    func test_styleSheetConfiguresPeekMediumAndLargeDetentsDefaultingToMedium() throws {
+        let controller = UIViewController()
+        controller.modalPresentationStyle = .pageSheet
+        let sheet = try XCTUnwrap(controller.sheetPresentationController)
+
+        ReaderAppearancePresenter.configureSheet(sheet)
+
+        XCTAssertEqual(
+            sheet.detents.map(\.identifier),
+            [ReaderAppearancePresenter.peekDetentIdentifier, .medium, .large]
+        )
+        XCTAssertEqual(sheet.selectedDetentIdentifier, .medium)
+        XCTAssertEqual(sheet.largestUndimmedDetentIdentifier, .medium)
+        XCTAssertTrue(sheet.prefersGrabberVisible)
+        XCTAssertFalse(sheet.prefersScrollingExpandsWhenScrolledToEdge)
+        XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 500), 150)
+        XCTAssertEqual(ReaderAppearancePresenter.peekHeight(forMaximumDetentValue: 800), 200)
+    }
+}
+
+@MainActor private final class GridBottomBarLayoutStub: FeedDetailViewController {
+    override var isLegacyTable: Bool { false }
+    override var isDashboard: Bool { false }
+    override var isDailyBriefingView: Bool { false }
+    override func reload() {}
+    override func deferredReload(story: Story? = nil) {}
+}

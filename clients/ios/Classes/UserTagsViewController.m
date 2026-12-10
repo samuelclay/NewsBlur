@@ -7,6 +7,7 @@
 //
 
 #import "UserTagsViewController.h"
+#import "NewsBlur-Swift.h"
 #import "UISearchBar+Field.h"
 #import "FeedTableCell.h"
 #import "FolderTitleView.h"
@@ -50,17 +51,19 @@ const NSInteger kHeaderHeight = 24;
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
 
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
     tagsTableView.frame = CGRectMake(0.0, 56.0, self.view.frame.size.width, self.view.frame.size.height - 56.0);
-    addTagBar.frame = CGRectMake(0.0, 0.0, self.view.frame.size.width, 44.0);
-    tagsTableView.backgroundColor = UIColorFromRGB(0xf4f4f4);
+    tagsTableView.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    tagsTableView.separatorColor = WindowLightSheetHelper.separatorColor;
     [tagsTableView reloadData];
     [tagsTableView setContentOffset:CGPointZero];
     
-    addTagBar.frame = CGRectMake(0.0, 13.0, self.view.frame.size.width, 44.0);
-    [addTagBar setBackgroundColor:UIColorFromRGB(0xDCDFD6)];
-    [addTagBar setTintColor:UIColorFromRGB(NEWSBLUR_WHITE_COLOR)];
-    addTagBar.nb_searchField.textColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
-    addTagBar.nb_searchField.tintColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+    addTagBar.frame = CGRectMake(4.0, 8.0, self.view.frame.size.width - 8.0, 44.0);
+    [addTagBar setBackgroundColor:WindowLightSheetHelper.backgroundColor];
+    [addTagBar setTintColor:WindowLightSheetHelper.primaryActionColor];
+    addTagBar.nb_searchField.backgroundColor = WindowLightSheetHelper.surfaceColor;
+    addTagBar.nb_searchField.textColor = WindowLightSheetHelper.textPrimaryColor;
+    addTagBar.nb_searchField.tintColor = WindowLightSheetHelper.primaryActionColor;
 }
 
 - (void)didReceiveMemoryWarning {

@@ -22,11 +22,21 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         var self = this;
         this.options.onOpen = _.bind(function () {
             this.resize_modal();
+            if (self.options.tab) {
+                self.switch_tab(self.options.tab);
+            }
             if (self.options.scroll_to === 'briefing') {
                 _.defer(function () {
                     var $target = self.$modal.find('.NB-preference-briefing-enabled');
                     if ($target.length) {
                         $target[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            } else if (self.options.scroll_to === 'layout') {
+                _.defer(function () {
+                    var $target = self.$modal.find('.NB-preference-layout');
+                    if ($target.length) {
+                        $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
             }
@@ -1388,6 +1398,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         $('.NB-preference-error', this.$modal).text('');
         this.set_status('saving');
         this.saving = true;
+
+        // reader_preferences.js: story titles follow the feed list's size and spacing until they have
+        // their own (views/appearance_popover.js pin_inherited), so a change made here to the feed
+        // list's leaves the story titles as they were.
+        _.each(['feed_size', 'density'], function (pref) {
+            if (pref in changed) NEWSBLUR.Appearance.pin_inherited(pref);
+        });
 
         this.model.save_preferences(changed, function (data) {
             self.saving = false;

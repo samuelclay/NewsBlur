@@ -292,4 +292,45 @@
     <color name="premium_feature_indigo">#5D6CFF</color>
     <color name="premium_feature_gray">#8B8B93</color>
 
+    <!-- colors.xml: Window Light (Variation C) dialog & bottom-sheet tokens mirroring ReaderSheetPalette.kt. -->
+    <color name="window_light_sheet_bg_light">#F3F4F0</color>
+    <color name="window_light_sheet_bg_sepia">#F1E3CE</color>
+    <color name="window_light_sheet_bg_dark">#2C2D30</color>
+    <color name="window_light_sheet_bg_black">#141416</color>
+
+    <color name="window_light_card_bg_light">#FFFFFF</color>
+    <color name="window_light_card_bg_sepia">#FBF6EE</color>
+    <color name="window_light_card_bg_dark">#3B3C40</color>
+    <color name="window_light_card_bg_black">#222226</color>
+
+    <color name="window_light_border_light">#1720221C</color>
+    <color name="window_light_border_sepia">#1F523E2A</color>
+    <color name="window_light_border_dark">#1AFFFFFF</color>
+    <color name="window_light_border_black">#1CFFFFFF</color>
+
+    <color name="window_light_text_primary_light">#2A2C29</color>
+    <color name="window_light_text_primary_sepia">#3F3124</color>
+    <color name="window_light_text_primary_dark">#ECEEF0</color>
+    <color name="window_light_text_primary_black">#F2F2F5</color>
+
+    <color name="window_light_text_secondary_light">#6F726A</color>
+    <color name="window_light_text_secondary_sepia">#7B6957</color>
+    <color name="window_light_text_secondary_dark">#A5A8B0</color>
+    <color name="window_light_text_secondary_black">#9B9DA6</color>
+
+    <color name="window_light_primary_action_light">#588B43</color>
+    <color name="window_light_primary_action_sepia">#54833F</color>
+    <color name="window_light_primary_action_dark">#6AA84F</color>
+    <color name="window_light_primary_action_black">#6AA84F</color>
+
+    <color name="window_light_selection_accent_light">#3B6FB8</color>
+    <color name="window_light_selection_accent_sepia">#3F629A</color>
+    <color name="window_light_selection_accent_dark">#4F86D4</color>
+    <color name="window_light_selection_accent_black">#4F86D4</color>
+
+    <color name="window_light_ripple_light">#142A2C29</color>
+    <color name="window_light_ripple_sepia">#173F3124</color>
+    <color name="window_light_ripple_dark">#1CFFFFFF</color>
+    <color name="window_light_ripple_black">#1FFFFFFF</color>
+
 </resources>

@@ -1,0 +1,19 @@
+/* story_detail/story.css: the story's text. The typeface, size and line spacing are the reader's own
+ * (Story Typography in the Style menu), and where the story sits is their Story position, so this
+ * file only rounds images and offers the lede.
+ */
+
+body .NB-feed-story .NB-feed-story-content {
+    padding-top: 24px;
+
+    & img {
+        border-radius: 8px;
+    }
+}
+
+/* Lede: a larger first paragraph leads into the story. */
+body.NB-sd-lede-on .NB-feed-story .NB-feed-story-content > p:first-of-type {
+    font-size: 1.24em;
+    line-height: 1.45;
+    color: var(--sd-ink);
+}

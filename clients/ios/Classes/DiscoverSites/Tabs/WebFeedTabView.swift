@@ -209,12 +209,7 @@ struct WebFeedTabView: View {
         .frame(maxWidth: .infinity, minHeight: 240, alignment: .top)
         .padding(.horizontal, 16)
         .padding(.vertical, 20)
-        .background(DiscoverColors.cardBackground)
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(DiscoverColors.border.opacity(0.8), lineWidth: 1)
-        )
+        .windowLightCard(cornerRadius: 14)
     }
 
     // MARK: - Analyzing
@@ -232,12 +227,7 @@ struct WebFeedTabView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
         .padding(.horizontal, 16)
-        .background(DiscoverColors.cardBackground)
-        .cornerRadius(10)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(DiscoverColors.border.opacity(0.6), lineWidth: 1)
-        )
+        .windowLightCard(cornerRadius: 12)
     }
 
     // MARK: - Error
@@ -295,8 +285,8 @@ struct WebFeedTabView: View {
 
                 if !variant.stories.isEmpty {
                     Rectangle()
-                        .fill(DiscoverColors.border.opacity(0.5))
-                        .frame(height: 1)
+                        .fill(DiscoverColors.separator)
+                        .frame(height: 0.75)
 
                     ForEach(variant.stories.prefix(3)) { story in
                         HStack(alignment: .top, spacing: 8) {
@@ -340,11 +330,11 @@ struct WebFeedTabView: View {
                 }
             }
             .padding(12)
-            .background(DiscoverColors.cardBackground)
-            .cornerRadius(10)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? DiscoverColors.accent : DiscoverColors.border.opacity(0.6), lineWidth: isSelected ? 2 : 1)
+            .windowLightCard(
+                cornerRadius: 12,
+                fill: DiscoverColors.cardBackground,
+                strokeColor: isSelected ? DiscoverColors.accent : DiscoverColors.border,
+                strokeWidth: isSelected ? 1.5 : 0.75
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -409,12 +399,7 @@ struct WebFeedTabView: View {
 
         }
         .padding(12)
-        .background(DiscoverColors.cardBackground)
-        .cornerRadius(10)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(DiscoverColors.border.opacity(0.6), lineWidth: 1)
-        )
+        .windowLightCard(cornerRadius: 12)
     }
 
     // MARK: - Subscribe

@@ -206,9 +206,7 @@ final class NewsBlurUITestHarness {
             }
             if requestedScreen == "account-deletion" || requestedScreen == "account-deletion-confirm" {
                 let controller = AccountDeletionController()
-                controller.modalPresentationStyle = .formSheet
-                controller.preferredContentSize = CGSize(width: 520, height: 560)
-                controller.isModalInPresentation = true
+                AccountDeletionController.configurePresentation(for: controller)
                 controller.loadViewIfNeeded()
                 // NewsBlurUITestHarness.swift previews confirmation without contacting a real identity provider or deleting an account.
                 if requestedScreen == "account-deletion-confirm" {
@@ -1872,9 +1870,11 @@ private enum CookingMarketingFixtures {
         let title = recipe["title"] as! String
         let data = photoData[photo]!.base64EncodedString()
         let paragraphs = recipe["paragraphs"] as! [String]
-        let html = "<p>\(paragraphs[0])</p><p><img src=\"data:image/jpeg;base64,\(data)\" alt=\"\(title)\" style=\"width:100%;height:auto;\"></p>" +
-            paragraphs.dropFirst().map { "<p>\($0)</p>" }.joined()
         let imageURL = "https://ui-test.newsblur.example/cooking-photo/\(photo).jpg"
+        // NewsBlurUITestHarness.swift names the photo's address beside its local bytes, as StoryDetailObjCViewController.m
+        // does for a downloaded image, so a header layout finds the story's own copy of its lead image.
+        let html = "<p>\(paragraphs[0])</p><p><img data-newsblur-original-src=\"\(imageURL)\" src=\"data:image/jpeg;base64,\(data)\" alt=\"\(title)\" style=\"width:100%;height:auto;\"></p>" +
+            paragraphs.dropFirst().map { "<p>\($0)</p>" }.joined()
         return [
             "id": id, "story_hash": id, "story_feed_id": Int(feedID)!, "story_title": title,
             "story_content": html, "story_permalink": "https://ui-test.newsblur.example/story/\(id)",

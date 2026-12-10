@@ -126,6 +126,50 @@ class Test_TryFeedSessionQuery {
         }
     }
 
+    @Test fun test_reading_session_story_hashes_queries_bounded_in_batches() {
+        // Test_TryFeedSessionQuery.kt: verify BlurDatabaseHelper.getReadingSessionStoryHashes chunks >500 hashes
+        // into SQLite-safe IN (?, ...) queries, deduplicates/skips blanks, and returns only matching hashes.
+        val stored = setOf("1:h1", "1:h600", "1:h1050", "1:unrelated_in_session")
+        val batchSizes = mutableListOf<Int>()
+        every {
+            database.query(
+                DatabaseConstants.READING_SESSION_TABLE,
+                any(),
+                any(),
+                any(),
+                isNull(),
+                isNull(),
+                isNull(),
+            )
+        } answers {
+            val selection = thirdArg<String>()
+            val args = arg<Array<String>>(3)
+            batchSizes += args.size
+            assertTrue(selection.startsWith(DatabaseConstants.READING_SESSION_STORY_HASH + " IN ("))
+            assertEquals(args.size, selection.count { it == '?' })
+            val hits = args.filter { it in stored }
+            var index = -1
+            mockk<Cursor>(relaxed = true).apply {
+                every { moveToNext() } answers {
+                    index += 1
+                    index < hits.size
+                }
+                every { getString(0) } answers { hits[index] }
+            }
+        }
+
+        val input = buildList {
+            add("")
+            for (i in 1..1050) add("1:h$i")
+            add("1:h1")
+            add("1:h600")
+        }
+        val matches = helper.getReadingSessionStoryHashes(input)
+        assertEquals(listOf(500, 500, 50), batchSizes)
+        assertEquals(setOf("1:h1", "1:h600", "1:h1050"), matches)
+        assertEquals(emptySet<String>(), helper.getReadingSessionStoryHashes(listOf("")))
+    }
+
     private fun query(feedSet: FeedSet, reader: Boolean = false): String {
         val sql = slot<String>()
         val cursor = mockk<Cursor>(relaxed = true)

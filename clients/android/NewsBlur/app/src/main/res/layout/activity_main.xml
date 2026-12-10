@@ -91,7 +91,7 @@
             android:layout_height="wrap_content"
             android:minHeight="28dp"
             android:layout_marginStart="12dp"
-            android:layout_marginEnd="10dp"
+            android:layout_marginEnd="2dp"
             android:background="@drawable/shape_sync_status_pill"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
@@ -103,7 +103,7 @@
             app:layout_constraintHorizontal_bias="1"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/main_unread_count_posi_text"
-            app:layout_constraintEnd_toStartOf="@id/main_fullscreen_button"
+            app:layout_constraintEnd_toStartOf="@id/main_style_button"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
@@ -143,6 +143,21 @@
             </FrameLayout>
 
         </LinearLayout>
+
+        <!-- activity_main.xml: ReaderStyleButton.kt opens the Style screen on the feed list from here. It sits in this
+             bar because the floating toolbar below has no room for a fourth control on a 360dp phone. -->
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/main_style_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/actionBarItemBackground"
+            android:contentDescription="@string/reader_style_button"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_reader_style"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/main_fullscreen_button"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/main_fullscreen_button"

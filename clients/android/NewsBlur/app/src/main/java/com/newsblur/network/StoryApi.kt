@@ -20,6 +20,15 @@ interface StoryApi {
         infrequentCutoff: Int,
     ): StoriesResponse?
 
+    // StoryApi.kt fetches page-1 stories for RealtimeUpdates.kt reconnect catch-up without
+    // clobbering the open river's Redis pagination cache (dashboard=true on river_stories).
+    suspend fun getLatestStoriesForCatchUp(
+        fs: FeedSet,
+        filter: ReadFilter,
+        infrequentCutoff: Int,
+        limit: Int,
+    ): StoriesResponse?
+
     suspend fun getTryFeedStories(
         feedId: String,
         order: StoryOrder,

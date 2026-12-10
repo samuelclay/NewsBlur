@@ -15,21 +15,27 @@ struct WidgetBarView: View {
     
     /// The right bar color.
     var rightColor: Color?
+
+    /// Width of each of the two bars. The Story titles "Site color" choice sets it (WidgetStoryView.swift).
+    var width: CGFloat = 4
+
+    /// How far the bars stop short of the row's top and bottom.
+    var inset: CGFloat = 0
     
     var body: some View {
         GeometryReader { geometry in
             Path { path in
-                path.move(to: CGPoint(x: 2, y: 0))
-                path.addLine(to: CGPoint(x: 2, y: geometry.size.height))
+                path.move(to: CGPoint(x: width / 2, y: inset))
+                path.addLine(to: CGPoint(x: width / 2, y: geometry.size.height - inset))
             }
-            .stroke(lineWidth: 4)
+            .stroke(style: StrokeStyle(lineWidth: width, lineCap: inset > 0 ? .round : .butt))
             .foregroundColor(leftColor)
             
             Path { path in
-                path.move(to: CGPoint(x: 6, y: 0))
-                path.addLine(to: CGPoint(x: 6, y: geometry.size.height))
+                path.move(to: CGPoint(x: width * 1.5, y: inset))
+                path.addLine(to: CGPoint(x: width * 1.5, y: geometry.size.height - inset))
             }
-            .stroke(lineWidth: 4)
+            .stroke(style: StrokeStyle(lineWidth: width, lineCap: inset > 0 ? .round : .butt))
             .foregroundColor(rightColor)
         }
     }

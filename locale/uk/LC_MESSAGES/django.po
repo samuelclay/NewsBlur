@@ -2589,10 +2589,6 @@ msgstr ""
 "Від невимушеного читання до професійної аналітики новин. Кожен тариф починається з безкоштовного 30-денного"
 " пробного періоду Premium."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Повний"
-
 msgid "Full Text Search"
 msgstr "Повнотекстовий пошук"
 
@@ -2821,10 +2817,6 @@ msgstr "Сіра"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Чудові новини, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Сітка"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Сітка, список, розділений вигляд, журнал"
@@ -3370,9 +3362,6 @@ msgstr "Ключові слова"
 msgid "Kind words people say about NewsBlur"
 msgstr "Щирі слова про NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Фільтри на основі міток"
 
@@ -3406,10 +3395,6 @@ msgstr "Обмежено"
 
 msgid "Limited (own apps only)"
 msgstr "Обмежений (лише власні застосунки)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Список"
 
 msgid "Listen"
 msgstr "Слухати"
@@ -3519,9 +3504,6 @@ msgstr "Шукаєте інструмент командного рядка?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Низький (PHP + SQLite: 256 МБ)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Сервер MCP"
 
@@ -3542,10 +3524,6 @@ msgstr "Для доступу до MCP-сервера та CLI потрібна 
 
 msgid "MIT licensed, fully transparent"
 msgstr "Ліцензія MIT, повна прозорість"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Журнал"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Макет журнального вигляду з картками статей і мініатюрами"
@@ -4168,6 +4146,12 @@ msgid ""
 msgstr ""
 "NewsBlur став доступним для всіх і отримав схвальні відгуки. У жовтні з’явилися преміум-акаунти, які "
 "допомогли покривати дедалі більші витрати NewsBlur на сервери."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Логотип NewsBlur для темного тла"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Логотип NewsBlur для світлого тла"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur автоматично відстежує зміни на сторінці"
@@ -5268,9 +5252,6 @@ msgstr ""
 "сторонніх програм. Ваш токен зберігається локально за адресою <code>%(path)s</code> і нікуди не "
 "надсилається, окрім API NewsBlur."
 
-msgid "S"
-msgstr "С"
-
 msgid "SEO Expert"
 msgstr "SEO-фахівець"
 
@@ -5774,10 +5755,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Спробуйте знову NewsBlur протягом кількох днів. Сподіваємося, вам сподобається."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Розділений"
 
 msgid "Standard Users"
 msgstr "Звичайні користувачі"
@@ -7094,9 +7071,6 @@ msgstr "Які моделі ШІ доступні?"
 msgid "Which languages and voices are available?"
 msgstr "Які мови й голоси доступні?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ой, схоже, пароль неправильний. Спробуйте ще раз."
 
@@ -7137,12 +7111,6 @@ msgstr "Автор"
 
 msgid "X feeds are not currently available."
 msgstr "Стрічки X наразі недоступні."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

@@ -174,219 +174,6 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/section_content_preview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:layout_marginBottom="4dp">
-
-                    <ImageView
-                        android:id="@+id/icon_section_content_preview"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_story_text_gray46" />
-
-                    <TextView
-                        android:id="@+id/text_section_content_preview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:fontFamily="@font/whitney"
-                        android:text="@string/menu_story_content_preview"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/group_content_preview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_content_preview_none"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="@string/ui_768e0c1c6957"
-                        android:textSize="10sp"
-                        android:tooltipText="@string/story_content_preview_none" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_content_preview_small"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="2"
-                        android:textSize="10sp"
-                        android:tooltipText="@string/story_content_preview_small" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_content_preview_medium"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="4"
-                        android:textSize="10sp"
-                        android:tooltipText="@string/story_content_preview_medium" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_content_preview_large"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="6"
-                        android:textSize="10sp"
-                        android:tooltipText="@string/story_content_preview_large" />
-
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_thumbnail_preview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:layout_marginBottom="4dp">
-
-                    <ImageView
-                        android:id="@+id/icon_section_thumbnail_preview"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_quad" />
-
-                    <TextView
-                        android:id="@+id/text_section_thumbnail_preview"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:fontFamily="@font/whitney"
-                        android:text="@string/menu_story_thumbnail_preview"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/group_thumbnail_preview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_thumbnail_preview_none"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/story_thumbnail_no_image_preview"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/story_thumbnail_no_image_preview"
-                        app:icon="@drawable/ic_story_thumbnail_preview_none"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_thumbnail_preview_left_small"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/story_thumbnail_left_hand_small"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/story_thumbnail_left_hand_small"
-                        app:icon="@drawable/ic_story_thumbnail_preview_left_small"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_thumbnail_preview_left_large"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/story_thumbnail_left_hand_large"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/story_thumbnail_left_hand_large"
-                        app:icon="@drawable/ic_story_thumbnail_preview_left_large"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_thumbnail_preview_right_small"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/story_thumbnail_right_hand_small"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/story_thumbnail_right_hand_small"
-                        app:icon="@drawable/ic_story_thumbnail_preview_right_small"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="16dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_thumbnail_preview_right_large"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/story_thumbnail_right_hand_large"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/story_thumbnail_right_hand_large"
-                        app:icon="@drawable/ic_story_thumbnail_preview_right_large"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="16dp" />
-
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/section_list_style"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -433,171 +220,55 @@
                         android:id="@+id/btn_list_style_list"
                         style="?toggleButton"
                         android:layout_width="0dp"
-                        android:layout_height="18dp"
+                        android:layout_height="24dp"
                         android:layout_weight="1"
                         android:contentDescription="@string/list_style_list"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:minWidth="0dp"
-                        android:text=""
+                        android:text="@string/list_style_list"
+                        android:textSize="12sp"
                         android:tooltipText="@string/list_style_list"
-                        app:icon="@drawable/ic_story_list_style_list"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="15dp" />
+                        app:icon="@drawable/ic_reader_style_list_stacked"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="13dp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_list_style_grid_c"
+                        android:id="@+id/btn_list_style_magazine"
                         style="?toggleButton"
                         android:layout_width="0dp"
-                        android:layout_height="18dp"
+                        android:layout_height="24dp"
                         android:layout_weight="1"
-                        android:contentDescription="@string/list_style_grid_c"
+                        android:contentDescription="@string/list_style_magazine"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/list_style_grid_c"
-                        app:icon="@drawable/ic_story_list_style_grid_c"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="15dp" />
+                        android:text="@string/list_style_magazine"
+                        android:textSize="12sp"
+                        android:tooltipText="@string/list_style_magazine"
+                        app:icon="@drawable/ic_magazine"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="13dp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_list_style_grid_m"
+                        android:id="@+id/btn_list_style_grid"
                         style="?toggleButton"
                         android:layout_width="0dp"
-                        android:layout_height="18dp"
+                        android:layout_height="24dp"
                         android:layout_weight="1"
-                        android:contentDescription="@string/list_style_grid_m"
+                        android:contentDescription="@string/list_style_grid"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/list_style_grid_m"
-                        app:icon="@drawable/ic_story_list_style_grid_m"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="15dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_list_style_grid_f"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="18dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/list_style_grid_f"
-                        android:minWidth="0dp"
-                        android:text=""
-                        android:tooltipText="@string/list_style_grid_f"
-                        app:icon="@drawable/ic_story_list_style_grid_f"
-                        app:iconGravity="textTop"
-                        app:iconPadding="0dp"
-                        app:iconSize="15dp" />
-
-                </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_text_size"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:layout_marginBottom="4dp">
-
-                    <ImageView
-                        android:id="@+id/icon_section_text_size"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_story_text_gray46" />
-
-                    <TextView
-                        android:id="@+id/text_section_text_size"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:fontFamily="@font/whitney"
-                        android:text="@string/menu_text_size"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <FrameLayout
-                android:id="@+id/group_text_size"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/section_spacing"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginEnd="14dp"
-                    android:layout_marginBottom="4dp">
-
-                    <ImageView
-                        android:id="@+id/icon_section_spacing"
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_sheets" />
-
-                    <TextView
-                        android:id="@+id/text_section_spacing"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:fontFamily="@font/whitney"
-                        android:text="@string/menu_spacing"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/group_spacing"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_spacing_compact"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="20dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="@string/compact"
-                        android:textSize="12sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_spacing_comfortable"
-                        style="?toggleButton"
-                        android:layout_width="0dp"
-                        android:layout_height="20dp"
-                        android:layout_weight="1"
-                        android:minWidth="0dp"
-                        android:text="@string/comfortable"
-                        android:textSize="12sp" />
+                        android:text="@string/list_style_grid"
+                        android:textSize="12sp"
+                        android:tooltipText="@string/list_style_grid"
+                        app:icon="@drawable/ic_discover_view_grid"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="13dp" />
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 

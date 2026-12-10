@@ -2547,10 +2547,6 @@ msgstr ""
 "Dari membaca santai hingga kecerdasan berita profesional. Setiap paket dimulai dengan uji coba premium "
 "gratis selama 30 hari."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Lengkap"
-
 msgid "Full Text Search"
 msgstr "Pencarian Teks Lengkap"
 
@@ -2782,10 +2778,6 @@ msgstr "Abu-abu"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Kabar baik, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Kisi"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Kisi, Daftar, Terpisah, Majalah"
@@ -3318,9 +3310,6 @@ msgstr "Kata kunci"
 msgid "Kind words people say about NewsBlur"
 msgstr "Kata-kata baik yang orang sampaikan tentang NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Filter berbasis label"
 
@@ -3354,10 +3343,6 @@ msgstr "Terbatas"
 
 msgid "Limited (own apps only)"
 msgstr "Terbatas (hanya aplikasi sendiri)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Daftar"
 
 msgid "Listen"
 msgstr "Dengarkan"
@@ -3467,9 +3452,6 @@ msgstr "Mencari alat baris perintah?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Rendah (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Server MCP"
 
@@ -3490,10 +3472,6 @@ msgstr "Akses server MCP dan CLI memerlukan langganan Premium Archive ($99/tahun
 
 msgid "MIT licensed, fully transparent"
 msgstr "Berlisensi MIT, sepenuhnya transparan"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Majalah"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Tata letak tampilan majalah yang menampilkan kartu artikel dengan gambar mini"
@@ -4113,6 +4091,12 @@ msgid ""
 msgstr ""
 "NewsBlur diluncurkan untuk publik dan mendapat ulasan positif. Akun Premium diluncurkan pada bulan Oktober "
 "untuk menanggung biaya server NewsBlur yang terus meningkat."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang gelap"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang terang"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur memantau halaman secara otomatis untuk mendeteksi perubahan"
@@ -5213,9 +5197,6 @@ msgstr ""
 " digunakan aplikasi pihak ketiga. Token Anda disimpan secara lokal di <code>%(path)s</code> dan tidak "
 "pernah dikirim ke mana pun selain API NewsBlur."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "Ahli SEO"
 
@@ -5719,10 +5700,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Coba gunakan NewsBlur lagi selama beberapa hari. Semoga Anda menyukainya."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Terpisah"
 
 msgid "Standard Users"
 msgstr "Pengguna Standar"
@@ -7031,9 +7008,6 @@ msgstr "Model AI apa saja yang tersedia?"
 msgid "Which languages and voices are available?"
 msgstr "Bahasa dan suara apa saja yang tersedia?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ups, kata sandi salah. Coba lagi."
 
@@ -7073,12 +7047,6 @@ msgstr "Penulis"
 
 msgid "X feeds are not currently available."
 msgstr "Feed X saat ini tidak tersedia."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

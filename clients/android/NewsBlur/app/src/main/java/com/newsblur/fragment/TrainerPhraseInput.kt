@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -13,6 +14,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.GridLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -23,9 +25,12 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import com.newsblur.R
+import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.TrainerPalette
 import com.newsblur.domain.Story
 import com.newsblur.fragment.TrainerScores.TapStyle
+import com.newsblur.util.NewsBlurBottomSheet
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.view.TrainerCapsuleView
 import com.newsblur.view.TrainerFlowLayout
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +52,7 @@ class TrainerPhraseInput(
     private val kind: TrainerPhraseKind,
     // Null in the site trainer, which has no story to match a regex against.
     private val story: Story?,
+    private val theme: ThemeValue,
     private val colors: TrainerPalette.Colors,
     // reader_classifier.js: regex classifiers need Premium Pro, and apps/analyzer/models.py only scores them for Pro.
     private val canUseRegex: Boolean,
@@ -329,23 +335,36 @@ class TrainerPhraseInput(
             TrainerPhraseKind.URL -> if (isRegex) R.string.trainer_label_url_regex else R.string.trainer_label_url
         }
 
-    /** TrainerRegexInput.swift regexHelpContent: four cards of example patterns. */
+    /** TrainerRegexInput.swift regexHelpContent: four Window Light cards of example patterns with circular close button. */
     private fun showHelp() {
         val content = LinearLayout(context)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(20), dp(20), dp(20), dp(12))
-        content.setBackgroundColor(colors.sheetBackground)
-        content.addView(
+        content.setPadding(0, dp(10), 0, dp(12))
+        val headerRow =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(20), 0, dp(7), dp(8))
+            }
+        headerRow.addView(
             TextView(context).apply {
                 setText(R.string.trainer_regex_help_title)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                 setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-                setTextColor(colors.regexAccent)
-                setPadding(0, 0, 0, dp(14))
+                letterSpacing = -0.02f
+                setTextColor(colors.textPrimary)
             },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
+        val closeButton =
+            ImageButton(context).apply {
+                NewsBlurBottomSheet.styleCloseButton(this, theme)
+            }
+        headerRow.addView(closeButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        content.addView(headerRow)
         val grid = GridLayout(context)
         grid.columnCount = 2
+        grid.setPadding(dp(16), 0, dp(16), 0)
         val cards =
             listOf(
                 R.string.trainer_regex_help_word_matching to
@@ -377,7 +396,7 @@ class TrainerPhraseInput(
             val card = LinearLayout(context)
             card.orientation = LinearLayout.VERTICAL
             card.setPadding(dp(12), dp(12), dp(12), dp(12))
-            card.background = rounded(colors.cardBackground, dp(10).toFloat(), ColorUtils.setAlphaComponent(colors.regexAccent, 38))
+            card.background = rounded(colors.cardBackground, dp(13).toFloat(), colors.cardBorder)
             card.addView(
                 TextView(context).apply {
                     text = context.getString(title).uppercase()
@@ -415,7 +434,7 @@ class TrainerPhraseInput(
                 card,
                 GridLayout.LayoutParams(GridLayout.spec(index / 2), GridLayout.spec(index % 2, 1f)).apply {
                     width = 0
-                    setMargins(if (index % 2 == 0) 0 else dp(6), if (index < 2) 0 else dp(12), if (index % 2 == 0) dp(6) else 0, 0)
+                    setMargins(if (index % 2 == 0) 0 else dp(4), if (index < 2) 0 else dp(8), if (index % 2 == 0) dp(4) else 0, 0)
                 },
             )
         }
@@ -426,7 +445,7 @@ class TrainerPhraseInput(
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setTextColor(colors.textSecondary)
                 gravity = Gravity.CENTER
-                setPadding(0, dp(16), 0, 0)
+                setPadding(dp(16), dp(14), dp(16), 0)
             },
         )
         val scroll = ScrollView(context)
@@ -437,9 +456,13 @@ class TrainerPhraseInput(
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .create()
+        closeButton.setOnClickListener { dialog.dismiss() }
         dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(rounded(colors.sheetBackground, dp(16).toFloat()))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(colors.regexAccent)
+            val inset = dp(16)
+            dialog.window?.setBackgroundDrawable(
+                InsetDrawable(rounded(colors.sheetBackground, dp(18).toFloat(), colors.cardBorder), inset),
+            )
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(ReaderSheetPalette.primaryActionArgb(theme))
         }
         dialog.show()
     }

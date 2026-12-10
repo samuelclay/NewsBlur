@@ -334,6 +334,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     [NBLocalization configureDirection];
     [ReaderPerformance install];
+    // NewsBlurAppDelegate.m: style choices (ReaderAppearance.swift) redraw the reader as they change.
+    [[ReaderAppearanceRefresher shared] start];
     if ([UIApplicationShortcutItem class] && launchOptions[UIApplicationLaunchOptionsShortcutItemKey]) {
         self.launchedShortcutItem = launchOptions[UIApplicationLaunchOptionsShortcutItemKey];
         return NO;
@@ -1112,9 +1114,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     premiumNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (premiumNavigationController.sheetPresentationController) {
-        premiumNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        premiumNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        premiumNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:premiumNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:premiumNavigationController animated:YES completion:nil];
     [self.premiumViewController.view setNeedsLayout];
@@ -1266,9 +1266,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             swiftUIPrefs.preferredContentSize = CGSizeMake(720.0, 800.0);
         }
         if (swiftUIPrefs.sheetPresentationController) {
-            swiftUIPrefs.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            swiftUIPrefs.sheetPresentationController.prefersGrabberVisible = YES;
-            swiftUIPrefs.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureLargeSheet:swiftUIPrefs.sheetPresentationController];
         }
 
         [presenter presentViewController:swiftUIPrefs animated:YES completion:^{
@@ -1286,9 +1284,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
         shortcutsVC.modalPresentationStyle = UIModalPresentationPageSheet;
         if (shortcutsVC.sheetPresentationController) {
-            shortcutsVC.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.mediumDetent];
-            shortcutsVC.sheetPresentationController.prefersGrabberVisible = YES;
-            shortcutsVC.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:shortcutsVC.sheetPresentationController];
         }
 
         // NewsBlurAppDelegate.m waits for the story settings popover before presenting its shortcuts dialog.
@@ -1314,9 +1310,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     if (nav.sheetPresentationController) {
-        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        nav.sheetPresentationController.prefersGrabberVisible = YES;
-        nav.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:nav.sheetPresentationController];
     }
 
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
@@ -1382,9 +1376,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     self.modalNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     if (self.modalNavigationController.sheetPresentationController) {
-        self.modalNavigationController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        self.modalNavigationController.sheetPresentationController.prefersGrabberVisible = YES;
-        self.modalNavigationController.sheetPresentationController.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureLargeSheet:self.modalNavigationController.sheetPresentationController];
     }
     [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
     
@@ -1546,9 +1538,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.shareNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
     UISheetPresentationController *sheet = self.shareNavigationController.sheetPresentationController;
-    sheet.detents = @[UISheetPresentationControllerDetent.largeDetent];
-    sheet.prefersGrabberVisible = YES;
-    sheet.preferredCornerRadius = 12.0;
+    [WindowLightSheetHelper configureMediumSheet:sheet];
 
     [self.feedsNavigationController presentViewController:self.shareNavigationController animated:YES completion:^{
         [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
@@ -1756,10 +1746,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
     }
@@ -1786,10 +1773,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             self.trainNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
             UISheetPresentationController *sheet = self.trainNavigationController.sheetPresentationController;
-            sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-            sheet.prefersGrabberVisible = YES;
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-            sheet.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureMediumSheet:sheet];
 
             [navController presentViewController:self.trainNavigationController animated:YES completion:nil];
         };
@@ -1814,14 +1798,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         askAINavController.navigationBarHidden = YES;
 
         UISheetPresentationController *sheet = askAINavController.sheetPresentationController;
-        // Start with only medium detent - AskAIViewController will add large when answer mode
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = NO;
-        // Allow interaction with story content behind the sheet when at medium height
-        sheet.largestUndimmedDetentIdentifier = UISheetPresentationControllerDetentIdentifierMedium;
-        // Set fixed corner radius to prevent iOS 26 liquid glass scaling effect on touch
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureSheet:sheet halfHeight:YES undimmedMedium:YES scrollsExpand:NO];
 
         [navController presentViewController:askAINavController animated:YES completion:^{
             // Add tap gesture to container view to dismiss on tap outside sheet (iOS only)
@@ -1905,10 +1882,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     discoverNavController.preferredContentSize = CGSizeMake(500, 550);
 
     UISheetPresentationController *sheet = discoverNavController.sheetPresentationController;
-    sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-    sheet.prefersGrabberVisible = YES;
-    sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-    sheet.preferredCornerRadius = 12.0;
+    [WindowLightSheetHelper configureMediumSheet:sheet];
     // NewsBlurAppDelegate.m keeps an already-open portrait sheet dismissible when the phone rotates.
     sheet.prefersEdgeAttachedInCompactHeight = YES;
     sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = YES;
@@ -2030,10 +2004,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         self.notificationsNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
         UISheetPresentationController *sheet = self.notificationsNavigationController.sheetPresentationController;
-        sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
-        sheet.prefersGrabberVisible = YES;
-        sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
-        sheet.preferredCornerRadius = 12.0;
+        [WindowLightSheetHelper configureMediumSheet:sheet];
 
         [navController presentViewController:self.notificationsNavigationController animated:YES completion:nil];
     }
@@ -3897,15 +3868,17 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     NSDictionary *feed;
     
     if (feedId) {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
-        if ([feedIdStr containsString:@"social:"]) {
+        NSString *feedIdStr = [feedId isKindOfClass:[NSString class]] ? feedId : [NSString stringWithFormat:@"%@", feedId];
+        // NewsBlurAppDelegate.m uses hasPrefix: instead of containsString: to avoid StringHelper's lowercaseString allocations.
+        if ([feedIdStr hasPrefix:@"social:"]) {
             feed = [self.dictSocialFeeds objectForKey:feedIdStr];
         } else {
             feed = [self.dictUnreadCounts objectForKey:feedIdStr];
         }
         
     } else {
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"]];
+        id activeId = [storiesCollection.activeFeed objectForKey:@"id"];
+        NSString *feedIdStr = [activeId isKindOfClass:[NSString class]] ? activeId : [NSString stringWithFormat:@"%@", activeId];
         feed = [self.dictUnreadCounts objectForKey:feedIdStr];
     }
     
@@ -3914,10 +3887,11 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         NSInteger savedCount = [self.dictSavedStoryFeedCounts[feedId] integerValue];
         total += savedCount;
     }
-    if ([self selectedIntelligence] <= 0) {
+    NSInteger intelligence = [self selectedIntelligence];
+    if (intelligence <= 0) {
         total += [[feed objectForKey:@"nt"] intValue];
     }
-    if ([self selectedIntelligence] <= -1) {
+    if (intelligence <= -1) {
         total += [[feed objectForKey:@"ng"] intValue];
     }
     
@@ -3945,9 +3919,26 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                (!folderName && ([storiesCollection.activeFolder isEqual:@"dashboard"] ||
                                 [storiesCollection.activeFolder isEqual:@"everything"] ||
                                 [storiesCollection.activeFolder isEqual:@"infrequent"]))) {
-        // TODO: Fix race condition where self.dictUnreadCounts can be changed while being updated.
-        for (id feedId in self.dictUnreadCounts) {
-            total += [self unreadCountForFeed:feedId];
+        NSInteger intelligence = [self selectedIntelligence];
+        BOOL savedMode = self.isSavedStoriesIntelligenceMode;
+        NSDictionary *unreadCounts = self.dictUnreadCounts;
+        if (!savedMode) {
+            NSDictionary *socialFeeds = self.dictSocialFeeds;
+            for (id feedId in unreadCounts) {
+                NSDictionary *feed = ([feedId isKindOfClass:[NSString class]] && [feedId hasPrefix:@"social:"]) ?
+                    [socialFeeds objectForKey:feedId] : [unreadCounts objectForKey:feedId];
+                total += [[feed objectForKey:@"ps"] intValue];
+                if (intelligence <= 0) {
+                    total += [[feed objectForKey:@"nt"] intValue];
+                }
+                if (intelligence <= -1) {
+                    total += [[feed objectForKey:@"ng"] intValue];
+                }
+            }
+        } else {
+            for (id feedId in unreadCounts) {
+                total += [self unreadCountForFeed:feedId];
+            }
         }
     } else {
         if (!folderName) {
@@ -4331,8 +4322,15 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         }
     }
     
-    // NewsBlurAppDelegate.m updates traversal after the read count changes, including delayed and scroll reads.
-    [self.storyPagesViewController setNextPreviousButtons];
+    // NewsBlurAppDelegate.m updates traversal after the read count changes, deferring off-screen toolbar work
+    // while the story titles table is actively scrolling.
+    UITableView *titlesTable = self.feedDetailViewController.storyTitlesTable;
+    BOOL activelyScrollingTitles = titlesTable.window != nil && (titlesTable.dragging || titlesTable.decelerating);
+    if (activelyScrollingTitles && self.storyPagesViewController.viewIfLoaded.window == nil) {
+        self.storyPagesViewController.needsNextPreviousButtonsUpdate = YES;
+    } else {
+        [self.storyPagesViewController setNextPreviousButtons];
+    }
     [self.feedsViewController deferredReloadFeedTitlesTable];
     
     [self.storyPagesViewController reloadWidget];
@@ -4435,9 +4433,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 // NewsBlurAppDelegate.m reloads the interactions list when RealtimeUpdates.swift hears of a new one while it's showing.
 - (void)refreshVisibleInteractions {
-    InteractionsModule *interactions = self.activitiesViewController.interactionsModule;
-    if (!interactions.window || interactions.hidden) return;
-    [interactions fetchInteractionsDetail:1];
+    if (!self.activitiesViewController.isViewLoaded || !self.activitiesViewController.view.window) return;
+    [self.activitiesViewController refreshInteractions];
 }
 
 - (NSArray *)updateStarredStoryCounts:(NSDictionary *)results {
@@ -7034,6 +7031,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     CGImageRef bitmap = image.CGImage;
     if (bitmap) return CGImageGetBytesPerRow(bitmap) * CGImageGetHeight(bitmap);
     return MAX(1, (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4));
+}
+
+// NewsBlurAppDelegate.m: a story whose image was looked for and not found. FeedDetailObjCViewController.m
+// sizes such a row for text alone.
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash {
+    return storyHash.length && [self.missingStoryImages objectForKey:storyHash] != nil;
 }
 
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash {

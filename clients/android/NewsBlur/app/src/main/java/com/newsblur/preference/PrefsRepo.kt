@@ -468,13 +468,26 @@ class PrefsRepo(
 
     fun isStoryToolbarAtBottom(): Boolean = prefs.getString(PrefConstants.STORY_TOOLBAR_POSITION, "bottom") != "top"
 
+    // PrefsRepo.kt migrates legacy GRID_C / GRID_M / GRID_F values into GRID and seeds sg_cols once if unset.
+    private fun resolveStoryListStyle(raw: String?): StoryListStyle {
+        val parsed = StoryListStyle.safeValueOf(raw)
+        val legacyCols = parsed.legacyGridColumns()
+        if (legacyCols != null) {
+            if (prefs.getString("sg_cols", null).isNullOrEmpty()) {
+                prefs.edit { putString("sg_cols", legacyCols) }
+            }
+            return StoryListStyle.GRID
+        }
+        return parsed.canonical()
+    }
+
     fun getStoryListStyleForFeed(feedId: String): StoryListStyle =
-        StoryListStyle.safeValueOf(
+        resolveStoryListStyle(
             prefs.getString(PrefConstants.FEED_STORY_LIST_STYLE_PREFIX + feedId, StoryListStyle.LIST.toString()),
         )
 
     fun getStoryListStyleForFolder(folderName: String): StoryListStyle =
-        StoryListStyle.safeValueOf(
+        resolveStoryListStyle(
             prefs.getString(PrefConstants.FOLDER_STORY_LIST_STYLE_PREFIX + folderName, StoryListStyle.LIST.toString()),
         )
 
@@ -482,14 +495,14 @@ class PrefsRepo(
         folderName: String,
         newValue: StoryListStyle,
     ) {
-        prefs.edit { putString(PrefConstants.FOLDER_STORY_LIST_STYLE_PREFIX + folderName, newValue.toString()) }
+        prefs.edit { putString(PrefConstants.FOLDER_STORY_LIST_STYLE_PREFIX + folderName, newValue.canonical().toString()) }
     }
 
     private fun setStoryListStyleForFeed(
         feedId: String,
         newValue: StoryListStyle,
     ) {
-        prefs.edit { putString(PrefConstants.FEED_STORY_LIST_STYLE_PREFIX + feedId, newValue.toString()) }
+        prefs.edit { putString(PrefConstants.FEED_STORY_LIST_STYLE_PREFIX + feedId, newValue.canonical().toString()) }
     }
 
     private fun getDefaultStoryOrder(prefs: SharedPreferences): StoryOrder =

@@ -1,0 +1,127 @@
+package com.newsblur.database
+
+import android.content.Context
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.newsblur.util.StoryGridCardLayout
+import com.newsblur.view.AspectFrameLayout
+import com.newsblur.view.StoryCardImageView
+
+/**
+ * StoryGridCardView.kt is the recycling-safe native View container for all 16 Grid card presets
+ * (`sg_card`). It wraps an inner `surface` inside a transparent FrameLayout so
+ * ReturnedStoryHighlight.kt can temporarily tint the outer itemView without disturbing the card's
+ * rounded background or hairline stroke. Views are rebuilt only when `(layout, isPhone)` changes.
+ */
+class StoryGridCardView(
+    context: Context,
+) : FrameLayout(context) {
+    internal var builtLayout: StoryGridCardLayout? = null
+    internal var builtIsPhone: Boolean = false
+
+    // Shared mutable slots populated by StoryGridCardBinder.kt for the active preset tree.
+    internal var surface: View? = null
+    internal var aspectHost: AspectFrameLayout? = null
+    internal var topRail: View? = null
+    internal var doubleTopRule: View? = null
+    internal var noImgStripe: View? = null
+    internal var imageView: StoryCardImageView? = null
+    internal var imageTopDivider: View? = null
+    internal var noImgPlate: AspectFrameLayout? = null
+    internal var noImgPlateTag: TextView? = null
+    internal var noImgPlateQuote: TextView? = null
+    internal var bodyFadeContainer: View? = null
+    internal var extraFadeViews: MutableList<View> = mutableListOf()
+    internal var insetBar: View? = null
+    internal var spineBar: View? = null
+    internal var siteRow: LinearLayout? = null
+    internal var siteChip: LinearLayout? = null
+    internal var dotView: View? = null
+    internal var faviconView: ImageView? = null
+    internal var siteNameView: TextView? = null
+    internal var savedIcon: ImageView? = null
+    internal var sharedIcon: ImageView? = null
+    internal var topTimeView: TextView? = null
+    internal var kickerLeftView: TextView? = null
+    internal var indexView: TextView? = null
+    internal var titleView: TextView? = null
+    internal var previewView: TextView? = null
+    internal var bodyTagView: TextView? = null
+    internal var footerDivider: View? = null
+    internal var footerRow: LinearLayout? = null
+    internal var footerLeftView: TextView? = null
+    internal var footerRightView: TextView? = null
+    internal var footerTagView: TextView? = null
+    internal var mastheadBar: LinearLayout? = null
+    internal var scrimView: View? = null
+    internal var coverOutlineView: View? = null
+    internal var glassDrawer: LinearLayout? = null
+    internal var glassSpacer: View? = null
+    internal var glassQuoteWrap: FrameLayout? = null
+    internal var glassQuoteView: TextView? = null
+    internal var folioTopRow: LinearLayout? = null
+    internal var ledgerTopBand: LinearLayout? = null
+
+    internal var lastBindData: StoryCardBindData? = null
+    internal var lastReadChoice: String = "fade"
+    internal var lastHasImage: Boolean = false
+    internal var lastImageFailedHash: String? = null
+
+    init {
+        clipChildren = false
+        clipToPadding = false
+        layoutParams =
+            LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT,
+            )
+    }
+
+    internal fun resetSlots() {
+        removeAllViews()
+        surface = null
+        aspectHost = null
+        topRail = null
+        doubleTopRule = null
+        noImgStripe = null
+        imageView = null
+        imageTopDivider = null
+        noImgPlate = null
+        noImgPlateTag = null
+        noImgPlateQuote = null
+        bodyFadeContainer = null
+        extraFadeViews.clear()
+        insetBar = null
+        spineBar = null
+        siteRow = null
+        siteChip = null
+        dotView = null
+        faviconView = null
+        siteNameView = null
+        savedIcon = null
+        sharedIcon = null
+        topTimeView = null
+        kickerLeftView = null
+        indexView = null
+        titleView = null
+        previewView = null
+        bodyTagView = null
+        footerDivider = null
+        footerRow = null
+        footerLeftView = null
+        footerRightView = null
+        footerTagView = null
+        mastheadBar = null
+        scrimView = null
+        coverOutlineView = null
+        glassDrawer = null
+        glassSpacer = null
+        glassQuoteWrap = null
+        glassQuoteView = null
+        folioTopRow = null
+        ledgerTopBand = null
+    }
+}

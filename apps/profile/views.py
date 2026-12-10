@@ -356,10 +356,16 @@ def set_view_setting(request):
 def clear_view_setting(request):
     code = 1
     view_setting_type = request.POST.get("view_setting_type")
+    target_feed_id = request.POST.get("feed_id")
     view_settings = json.decode(request.user.profile.view_settings)
     new_view_settings = {}
     removed = 0
     for feed_id, view_setting in list(view_settings.items()):
+        if isinstance(view_setting, str):
+            view_setting = {"v": view_setting}
+        if target_feed_id and feed_id != target_feed_id:
+            new_view_settings[feed_id] = view_setting
+            continue
         if view_setting_type == "layout" and "l" in view_setting:
             del view_setting["l"]
             removed += 1
@@ -377,8 +383,12 @@ def clear_view_setting(request):
     request.user.profile.view_settings = json.encode(new_view_settings)
     request.user.profile.save()
 
-    logging.user(request, "~FMClearing view settings: %s (found %s)" % (view_setting_type, removed))
-    response = dict(code=code, view_settings=view_settings, removed=removed)
+    logging.user(
+        request,
+        "~FMClearing view settings: %s%s (found %s)"
+        % (view_setting_type, f" for {target_feed_id}" if target_feed_id else "", removed),
+    )
+    response = dict(code=code, view_settings=new_view_settings, removed=removed)
     return response
 
 

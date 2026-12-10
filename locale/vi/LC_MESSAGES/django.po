@@ -2502,10 +2502,6 @@ msgstr ""
 "Từ đọc tin thư giãn đến phân tích tin tức chuyên nghiệp. Mọi gói đều bắt đầu bằng 30 ngày dùng thử Premium "
 "miễn phí."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Đầy đủ"
-
 msgid "Full Text Search"
 msgstr "Tìm kiếm toàn văn"
 
@@ -2735,10 +2731,6 @@ msgstr "Xám"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Tin vui, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Lưới"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Lưới, Danh sách, Chia đôi, Tạp chí"
@@ -3258,9 +3250,6 @@ msgstr "Từ khóa"
 msgid "Kind words people say about NewsBlur"
 msgstr "Những lời tốt đẹp mọi người dành cho NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Bộ lọc dựa trên nhãn"
 
@@ -3294,10 +3283,6 @@ msgstr "Giới hạn"
 
 msgid "Limited (own apps only)"
 msgstr "Hạn chế (chỉ ứng dụng riêng của hãng)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Danh sách"
 
 msgid "Listen"
 msgstr "Nghe"
@@ -3407,9 +3392,6 @@ msgstr "Bạn đang tìm công cụ dòng lệnh?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Thấp (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "Máy chủ MCP"
 
@@ -3432,10 +3414,6 @@ msgstr ""
 
 msgid "MIT licensed, fully transparent"
 msgstr "Cấp phép MIT, hoàn toàn minh bạch"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Tạp chí"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Bố cục chế độ xem Tạp chí với các thẻ bài viết có hình thu nhỏ"
@@ -4051,6 +4029,12 @@ msgid ""
 msgstr ""
 "NewsBlur ra mắt công chúng và nhận được nhiều đánh giá tích cực. Tài khoản Premium ra mắt vào tháng 10, "
 "giúp trang trải chi phí máy chủ ngày càng tăng của NewsBlur."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo NewsBlur dành cho nền tối"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo NewsBlur dành cho nền sáng"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur tự động theo dõi trang để phát hiện thay đổi"
@@ -5146,9 +5130,6 @@ msgstr ""
 "thứ ba sử dụng. Mã thông báo của bạn được lưu cục bộ tại <code>%(path)s</code> và không bao giờ được gửi đi"
 " đâu ngoài API NewsBlur."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "Chuyên gia SEO"
 
@@ -5643,10 +5624,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "Hãy dùng thử lại NewsBlur trong vài ngày. Mong rằng bạn sẽ yêu thích dịch vụ này."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Chia đôi"
 
 msgid "Standard Users"
 msgstr "Người dùng tiêu chuẩn"
@@ -6952,9 +6929,6 @@ msgstr "Có những mô hình AI nào?"
 msgid "Which languages and voices are available?"
 msgstr "Có những ngôn ngữ và giọng nói nào?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ôi, sai mật khẩu rồi. Hãy thử lại."
 
@@ -6994,12 +6968,6 @@ msgstr "Tác giả"
 
 msgid "X feeds are not currently available."
 msgstr "Hiện không hỗ trợ nguồn cấp X."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

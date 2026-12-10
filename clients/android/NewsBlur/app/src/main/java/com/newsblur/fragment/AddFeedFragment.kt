@@ -66,12 +66,7 @@ class AddFeedFragment : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.let {
-            NewsBlurBottomSheet.expandWithTheme(it, prefsRepo.getResolvedTheme(requireContext()))
-            it
-                .findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        }
+        dialog?.let { NewsBlurBottomSheet.expandWithTheme(it, prefsRepo.getResolvedTheme(requireContext())) }
     }
 
     override fun onCreateView(
@@ -137,6 +132,7 @@ class AddFeedFragment : BottomSheetDialogFragment() {
                             }
                             dismiss()
                         },
+                        onDismiss = ::dismiss,
                     )
                 }
             }

@@ -469,20 +469,11 @@ struct AICreditsView: View {
     }
 
     var header: some View {
-        HStack {
-            Button(NBLocalization.text("Done"), action: onDone)
-                .foregroundColor(AICreditsPalette.link)
-            Spacer()
-            Text(NBLocalization.text("Usage credits"))
-                .font(.headline)
-                .foregroundColor(AICreditsPalette.text)
-            Spacer()
-            // AICreditsView.swift balances the Done button so the title stays centered.
-            Button(NBLocalization.text("Done"), action: {}).hidden()
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(AICreditsPalette.headerBackground)
+        WindowLightSheetHeader(
+            title: NBLocalization.text("Usage credits"),
+            closeAccessibilityId: "ai-credits-close-button",
+            onClose: onDone
+        )
     }
 
     // MARK: This month
@@ -1279,12 +1270,12 @@ extension AICreditsMeterLayout {
 /// AICreditsView.swift's colors for the Light, Warm, Gray and Dark themes. The meter's colors follow
 /// media/css/reader/ai_credits.css, whose light values serve Warm and dark values serve Gray.
 enum AICreditsPalette {
-    static var background: Color { Color.themed([0xF0F2ED, 0xF3E2CB, 0x2C2C2E, 0x111111]) }
-    static var headerBackground: Color { Color.themed([0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222]) }
-    static var card: Color { Color.themed([0xFFFFFF, 0xFAF5ED, 0x3A3A3C, 0x222222]) }
-    static var text: Color { Color.themed([0x1C1C1E, 0x3C3226, 0xF2F2F7, 0xF2F2F7]) }
-    static var link: Color { Color.themed([0x2F6FB3, 0x8A5A1E, 0x8CC4FF, 0x8CC4FF]) }
-    static var green: Color { Color.themed([0x5F9B4C, 0x5F9B4C, 0x4E8A3E, 0x4E8A3E]) }
+    static var background: Color { WindowLightSheetPalette.background }
+    static var headerBackground: Color { WindowLightSheetPalette.background }
+    static var card: Color { WindowLightSheetPalette.surface }
+    static var text: Color { WindowLightSheetPalette.textPrimary }
+    static var link: Color { WindowLightSheetPalette.selectionAccent }
+    static var green: Color { WindowLightSheetPalette.primaryAction }
     static var errorText: Color { Color.themed([0xC62828, 0xB0352B, 0xFFA3A5, 0xFFA3A5]) }
     static var fieldBackground: Color { Color.themed([0xFFFFFF, 0xFFFBF5, 0x2C2C2E, 0x1C1C1E]) }
     static var fieldBorder: Color { Color.themed([0xC7C7CC, 0xD4C8B8, 0x555555, 0x444444]) }
@@ -1341,15 +1332,11 @@ enum AICreditsPalette {
         return credits.included > 0 || credits.isUsageBilling || (UsageBillingFeature.isEnabled && credits.isBillingAvailable && credits.xFeeds.enabled)
     }
 
-    /// A sheet ready to present, sized like the Premium screen in NewsBlurAppDelegate.m.
+    /// A sheet ready to present at half height on iPhone, expanding smoothly when scrolled or showing invoices.
     @objc static func makePresentable(startingSetup: Bool) -> UIViewController {
         let controller = AICreditsViewController(startingSetup: startingSetup)
         controller.modalPresentationStyle = .pageSheet
-        if let sheet = controller.sheetPresentationController {
-            sheet.detents = [.large()]
-            sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = 12
-        }
+        WindowLightSheetHelper.configureMediumSheet(controller.sheetPresentationController)
         return controller
     }
 

@@ -261,6 +261,8 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                     <div class="NB-task-button NB-task-manage NB-disabled" role="button">
                         <div class="NB-task-image"></div>
                     </div>
+                    {# feeds_skeleton.xhtml: opens the Feeds appearance menu; views/appearance_popover.js fills and handles it. #}
+                    <div class="NB-task-button NB-appearance-trigger NB-appearance-trigger-feeds NB-appearance-trigger-icon" data-area="feeds" role="button" tabindex="0"></div>
                     <div class="NB-taskbar-intelligence">
                         <div class="NB-intelligence-slider">
                             <ul class="segmented-control">
@@ -358,29 +360,6 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                     </div>
                 </div>
                 {% endif %}
-
-                <ul class="segmented-control NB-taskbar NB-taskbar-layout">
-                    <li class="NB-taskbar-button NB-task-layout-full NB-tipsy" tipsy-title="{% trans 'Full' context 'story layout' %}">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">{% trans "Full" context "story layout" %}</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-split NB-active NB-tipsy" tipsy-title="{% trans 'Split' context 'story layout' %}">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">{% trans "Split" context "story layout" %}</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-list NB-tipsy" tipsy-title="{% trans 'List' context 'story layout' %}">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">{% trans "List" context "story layout" %}</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-magazine NB-tipsy" tipsy-title="{% trans 'Magazine' context 'story layout' %}">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">{% trans "Magazine" context "story layout" %}</span>
-                    </li>
-                    <li class="NB-taskbar-button NB-task-layout-grid NB-tipsy" tipsy-title="{% trans 'Grid' context 'story layout' %}">
-                        <div class="NB-task-image"></div>
-                        <span class="NB-task-title">{% trans "Grid" context "story layout" %}</span>
-                    </li>
-                </ul>
             </div>
         </div>
 

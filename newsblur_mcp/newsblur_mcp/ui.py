@@ -10,7 +10,7 @@ import html as html_module
 
 from newsblur_mcp.settings import NEWSBLUR_PUBLIC_URL
 
-LOGO_URL = f"{NEWSBLUR_PUBLIC_URL}/media/embed/logo_newsblur_blur.png"
+LOGO_URL = f"{NEWSBLUR_PUBLIC_URL}/media/embed/brand/horizontal-dark.svg"
 
 NEWSBLUR_STYLES = """
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&display=swap');

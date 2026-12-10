@@ -2521,10 +2521,6 @@ msgstr "%(feed_title)s kaynağından."
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "Gündelik okumadan profesyonel haber analizine. Her plan, 30 günlük ücretsiz premium denemesiyle başlar."
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "Tam"
-
 msgid "Full Text Search"
 msgstr "Tam Metin Arama"
 
@@ -2756,10 +2752,6 @@ msgstr "Gri"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "Harika haber, %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "Izgara"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "Izgara, Liste, Bölünmüş, Dergi"
@@ -3275,9 +3267,6 @@ msgstr "Anahtar kelimeler"
 msgid "Kind words people say about NewsBlur"
 msgstr "İnsanların NewsBlur hakkında söylediği güzel sözler"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Etiket tabanlı filtreler"
 
@@ -3311,10 +3300,6 @@ msgstr "Sınırlı"
 
 msgid "Limited (own apps only)"
 msgstr "Sınırlı (yalnızca kendi uygulamaları)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "Liste"
 
 msgid "Listen"
 msgstr "Dinle"
@@ -3422,9 +3407,6 @@ msgstr "Komut satırı aracını mı arıyorsunuz?"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Düşük (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP Sunucusu"
 
@@ -3447,10 +3429,6 @@ msgstr ""
 
 msgid "MIT licensed, fully transparent"
 msgstr "MIT lisanslı, tamamen şeffaf"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "Dergi"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "Küçük resimli haber kartlarını gösteren dergi görünümü düzeni"
@@ -4068,6 +4046,12 @@ msgid ""
 msgstr ""
 "NewsBlur herkese açıldı ve olumlu yorumlar aldı. NewsBlur'ın artan sunucu maliyetlerini karşılamak için "
 "Ekim ayında Premium hesaplar kullanıma sunuldu."
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Koyu renkli arka planlar için NewsBlur logosu"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Açık renkli arka planlar için NewsBlur logosu"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur sayfayı değişikliklere karşı otomatik olarak izler"
@@ -5171,9 +5155,6 @@ msgstr ""
 "taraf uygulamaların kullandığı akışın aynısıdır. Belirteciniz yerel olarak <code>%(path)s</code> konumunda "
 "saklanır ve yalnızca NewsBlur API'sine gönderilir."
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "SEO Uzmanı"
 
@@ -5672,10 +5653,6 @@ msgstr ""
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "NewsBlur'ı yeniden denemek için birkaç gün ayırın. Umarız çok seversiniz."
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "Bölünmüş"
 
 msgid "Standard Users"
 msgstr "Standart Kullanıcılar"
@@ -6986,9 +6963,6 @@ msgstr "Hangi yapay zekâ modelleri kullanılabilir?"
 msgid "Which languages and voices are available?"
 msgstr "Hangi diller ve sesler kullanılabilir?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Hay aksi, yanlış şifre. Tekrar deneyin."
 
@@ -7028,12 +7002,6 @@ msgstr "Yazar"
 
 msgid "X feeds are not currently available."
 msgstr "X akışları şu anda kullanılamıyor."
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

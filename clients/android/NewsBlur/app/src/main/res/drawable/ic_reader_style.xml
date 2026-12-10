@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style.xml: three sliders, the icon of the Style rows that open ReaderStyleSheet.kt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#95968E"
+        android:pathData="M3,6h9.2a2.5,2.5 0,0 0,4.6 0H21v-1.6h-4.2a2.5,2.5 0,0 0,-4.6 0H3zM14.5,4.3a0.9,0.9 0,1 1,0 1.8a0.9,0.9 0,0 1,0 -1.8zM3,12.8h3.2a2.5,2.5 0,0 0,4.6 0H21v-1.6H10.8a2.5,2.5 0,0 0,-4.6 0H3zM8.5,11.1a0.9,0.9 0,1 1,0 1.8a0.9,0.9 0,0 1,0 -1.8zM3,19.6h10.2a2.5,2.5 0,0 0,4.6 0H21V18h-3.2a2.5,2.5 0,0 0,-4.6 0H3zM15.5,17.9a0.9,0.9 0,1 1,0 1.8a0.9,0.9 0,0 1,0 -1.8z" />
+</vector>

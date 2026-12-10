@@ -2316,10 +2316,6 @@ msgstr "%(feed_title)sから。"
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "気軽な読書からプロ向けのニュース分析まで。どのプランも30日間のプレミアム無料トライアル付きです。"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "フル"
-
 msgid "Full Text Search"
 msgstr "全文検索"
 
@@ -2527,10 +2523,6 @@ msgstr "グレー"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "%(username)sさん、うれしいお知らせです！"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "グリッド"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "グリッド、リスト、分割、マガジン"
@@ -3005,9 +2997,6 @@ msgstr "キーワード"
 msgid "Kind words people say about NewsBlur"
 msgstr "NewsBlurへの好意的なコメント"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "ラベルベースのフィルター"
 
@@ -3041,10 +3030,6 @@ msgstr "制限あり"
 
 msgid "Limited (own apps only)"
 msgstr "制限あり（自社アプリのみ）"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "リスト"
 
 msgid "Listen"
 msgstr "読み上げ"
@@ -3147,9 +3132,6 @@ msgstr "コマンドラインツールをお探しですか？"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "低（PHP + SQLite：256 MB）"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCPサーバー"
 
@@ -3170,10 +3152,6 @@ msgstr "MCPサーバーとCLIへのアクセスには、プレミアムアーカ
 
 msgid "MIT licensed, fully transparent"
 msgstr "MITライセンス、完全な透明性"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "マガジン"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "サムネイル付きの記事カードを表示するマガジン表示レイアウト"
@@ -3680,6 +3658,12 @@ msgid ""
 "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for "
 "NewsBlur's increasing server costs."
 msgstr "NewsBlurは一般公開され、好意的な評価を受けました。10月にはプレミアムアカウントが開始され、増加するNewsBlurのサーバー費用を賄いました。"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "暗い背景用のNewsBlurロゴ"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "明るい背景用のNewsBlurロゴ"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlurがページの変更を自動的に監視します"
@@ -4692,9 +4676,6 @@ msgstr ""
 "<code>%(command)s</code>を実行すると、サードパーティ製アプリと同じOAuth認証のためにブラウザーが開きます。トークンはローカルの<code>%(path)s</code>に保存され、NewsBlur"
 " API以外に送信されることはありません。"
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "SEOエキスパート"
 
@@ -5159,10 +5140,6 @@ msgstr "数日間、もう一度<a href=\"https://%(domain)s%(autologin_url)s\">
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "数日間、もう一度 NewsBlur をお試しください。気に入っていただけるとうれしいです。"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "分割"
 
 msgid "Standard Users"
 msgstr "スタンダードユーザー"
@@ -6355,9 +6332,6 @@ msgstr "利用できるAIモデルは？"
 msgid "Which languages and voices are available?"
 msgstr "利用できる言語と音声は？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "おっと、パスワードが違います。もう一度お試しください。"
 
@@ -6394,12 +6368,6 @@ msgstr "ライター"
 
 msgid "X feeds are not currently available."
 msgstr "現在、Xフィードは利用できません。"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

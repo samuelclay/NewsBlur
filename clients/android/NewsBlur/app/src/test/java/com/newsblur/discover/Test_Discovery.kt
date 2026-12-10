@@ -51,6 +51,8 @@ class Test_Discovery {
     @Test fun test_story_preview_retains_rich_content_instead_of_only_title() {
         val feed = DiscoveryFeed.parse(json("""{
             "feed_url":"https://example.com/rss",
+            "favicon_color":"#3a6ea5",
+            "favicon_fade":"7fb3d5",
             "stories":[{
                 "story_title":"A story headline",
                 "story_hash":"42:second-story",
@@ -58,11 +60,16 @@ class Test_Discovery {
                 "story_authors":"Ada",
                 "story_timestamp":"1789444800",
                 "story_content":"<p>A useful preview.</p>",
+                "story_tags":[" Design ", "", null, 42, "iOS"],
                 "image_urls":["http://example.com/photo.jpg"],
                 "secure_image_thumbnails":{"http://example.com/photo.jpg":"https://imageproxy.newsblur.com/thumbnail"}
             }]
         }"""))!!
         // Test_Discovery.kt: discovery must retain the API fields required by styled story rows.
+        assertEquals("3a6ea5", feed.faviconColor)
+        assertEquals("7fb3d5", feed.faviconFade)
+        assertEquals("3a6ea5", feed.asFeed().faviconColor)
+        assertEquals("7fb3d5", feed.asFeed().faviconFade)
         val story = feed.stories.single()
         assertEquals("A story headline", story.title)
         assertEquals("42:second-story", story.hash)
@@ -71,15 +78,22 @@ class Test_Discovery {
         assertEquals(1789444800L, story.timestamp)
         assertEquals("A useful preview.", story.excerpt)
         assertEquals("https://imageproxy.newsblur.com/thumbnail", story.imageUrl)
+        assertEquals(listOf("Design", "iOS"), story.tags)
     }
 
     @Test fun test_story_without_image_or_metadata_has_no_placeholder_values() {
-        val story = DiscoveryStory.parse(json("""{"title":"Australia&#8217;s news","story_timestamp":"invalid","image_urls":null}"""))!!
+        val story = DiscoveryStory.parse(json("""{"title":"Australia&#8217;s news","story_timestamp":"invalid","image_urls":null,"story_tags":null}"""))!!
         assertEquals("Australia&#8217;s news", story.title)
         assertEquals("", story.imageUrl)
         assertEquals("", story.authors)
         assertEquals("", story.excerpt)
+        assertEquals(emptyList<String>(), story.tags)
         assertNull(story.timestamp)
+        val uncolored = DiscoveryFeed.parse(json("""{"feed_url":"https://example.com/rss","favicon_color":"null","favicon_fade":" # "}"""))!!
+        assertEquals("", uncolored.faviconColor)
+        assertEquals("", uncolored.faviconFade)
+        assertNull(uncolored.asFeed().faviconColor)
+        assertNull(uncolored.asFeed().faviconFade)
         assertNull(DiscoveryStory.parse(json("""{"story_content":"An untitled empty item"}""")))
     }
 

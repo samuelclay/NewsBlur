@@ -2478,10 +2478,6 @@ msgstr ""
 "ตั้งแต่การอ่านทั่วไปไปจนถึงการวิเคราะห์ข่าวระดับมืออาชีพ ทุกแพ็กเกจเริ่มต้นด้วยการทดลองใช้ฟรีแบบพรีเมียม 30"
 " วัน"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "เต็ม"
-
 msgid "Full Text Search"
 msgstr "ค้นหาข้อความทั้งหมด"
 
@@ -2705,10 +2701,6 @@ msgstr "สีเทา"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "ข่าวดี %(username)s!"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "ตาราง"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "ตาราง, รายการ, แบ่งหน้าจอ, นิตยสาร"
@@ -3219,9 +3211,6 @@ msgstr "คำสำคัญ"
 msgid "Kind words people say about NewsBlur"
 msgstr "คำชื่นชมที่ผู้คนมีต่อ NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "ตัวกรองตามป้ายกำกับ"
 
@@ -3255,10 +3244,6 @@ msgstr "จำกัด"
 
 msgid "Limited (own apps only)"
 msgstr "จำกัด (เฉพาะแอปของตัวเอง)"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "รายการ"
 
 msgid "Listen"
 msgstr "ฟัง"
@@ -3365,9 +3350,6 @@ msgstr "กำลังมองหาเครื่องมือบรรท
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "ต่ำ (PHP + SQLite: 256 MB)"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "เซิร์ฟเวอร์ MCP"
 
@@ -3388,10 +3370,6 @@ msgstr "การเข้าถึงเซิร์ฟเวอร์ MCP แ�
 
 msgid "MIT licensed, fully transparent"
 msgstr "ใช้สัญญาอนุญาต MIT และโปร่งใสเต็มรูปแบบ"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "นิตยสาร"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "เลย์เอาต์มุมมองนิตยสารที่แสดงการ์ดบทความพร้อมภาพขนาดย่อ"
@@ -3998,6 +3976,12 @@ msgid ""
 msgstr ""
 "NewsBlur เปิดให้สาธารณชนใช้งานและได้รับคำวิจารณ์ในแง่ดี บัญชี Premium เปิดให้บริการในเดือนตุลาคม "
 "เพื่อช่วยรับภาระค่าเซิร์ฟเวอร์ที่เพิ่มขึ้นของ NewsBlur"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีเข้ม"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีอ่อน"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur ตรวจสอบการเปลี่ยนแปลงของหน้าเว็บโดยอัตโนมัติ"
@@ -5080,9 +5064,6 @@ msgstr ""
 "ซึ่งเป็นขั้นตอนเดียวกับที่แอปของบุคคลที่สามใช้ โทเค็นของคุณจะจัดเก็บไว้ในเครื่องที่ <code>%(path)s</code> "
 "และจะไม่ถูกส่งไปที่อื่นนอกจาก API ของ NewsBlur"
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "ผู้เชี่ยวชาญ SEO"
 
@@ -5569,10 +5550,6 @@ msgstr "ลองใช้ <a href=\"https://%(domain)s%(autologin_url)s\">NewsB
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "ลองใช้ NewsBlur อีกครั้งสักสองสามวัน หวังว่าคุณจะชอบ"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "แบ่งหน้าจอ"
 
 msgid "Standard Users"
 msgstr "ผู้ใช้ทั่วไป"
@@ -6842,9 +6819,6 @@ msgstr "มีโมเดล AI ใดให้ใช้งานบ้าง"
 msgid "Which languages and voices are available?"
 msgstr "มีภาษาและเสียงใดให้เลือกบ้าง"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "อุ๊ย รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง"
 
@@ -6882,12 +6856,6 @@ msgstr "ผู้เขียน"
 
 msgid "X feeds are not currently available."
 msgstr "ขณะนี้ยังไม่รองรับฟีด X"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

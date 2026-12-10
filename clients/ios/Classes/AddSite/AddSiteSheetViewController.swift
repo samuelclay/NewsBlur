@@ -118,8 +118,8 @@ import SwiftUI
             compactDetentIdentifier = .init("add-site-compact")
             sheet?.detents = [
                 .custom(identifier: compactDetentIdentifier) { context in
-                    // AddSiteSheetViewController.swift leaves room for the input rows and discovery tiles.
-                    min(context.maximumDetentValue, max(280, context.maximumDetentValue * 0.25))
+                    // AddSiteSheetViewController.swift fits the Dual-Hero + 3x2 discovery layout comfortably on iPad.
+                    min(context.maximumDetentValue, max(450, context.maximumDetentValue * 0.46))
                 },
                 .large()
             ]
@@ -130,7 +130,7 @@ import SwiftUI
         sheet?.selectedDetentIdentifier = compactDetentIdentifier
         sheet?.prefersGrabberVisible = true
         sheet?.prefersScrollingExpandsWhenScrolledToEdge = true
-        sheet?.preferredCornerRadius = 12
+        sheet?.preferredCornerRadius = nil
     }
 
     private func expandSheet() {
@@ -169,18 +169,6 @@ import SwiftUI
     }
 
     private func updateBackgroundColor() {
-        let theme = ThemeManager.shared?.effectiveTheme ?? ThemeStyleLight
-        let backgroundColor: UIColor
-        switch theme {
-        case ThemeStyleSepia:
-            backgroundColor = UIColor(red: 0.96, green: 0.90, blue: 0.83, alpha: 1.0)
-        case ThemeStyleMedium:
-            backgroundColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1.0)
-        case ThemeStyleDark:
-            backgroundColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 1.0)
-        default:
-            backgroundColor = UIColor(red: 0.92, green: 0.93, blue: 0.90, alpha: 1.0)
-        }
-        view.backgroundColor = backgroundColor
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
     }
 }

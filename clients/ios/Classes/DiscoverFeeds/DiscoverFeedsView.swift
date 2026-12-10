@@ -46,7 +46,7 @@ struct DiscoverFeedsView: View {
             contentView
         }
         .environmentObject(cardActions)
-        .background(DiscoverColors.background)
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .id(themeObserver.themeVersion)
         .onAppear {
             viewModel.loadInitialPage()
@@ -59,64 +59,39 @@ struct DiscoverFeedsView: View {
         Group {
             if #available(iOS 16.0, *) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        headerTitle
-                        Spacer(minLength: 8)
-                        viewModePicker
-                        closeButton
-                    }
+                    WindowLightSheetHeader(
+                        title: NBLocalization.text("Related sites"),
+                        closeAccessibilityId: "related-sites-close-button",
+                        onClose: onDismiss,
+                        trailing: {
+                            viewModePicker
+                        }
+                    )
                     stackedHeader
                 }
             } else {
                 stackedHeader
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        .background(DiscoverColors.cardBackground)
     }
 
     private var stackedHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                headerTitle
-                Spacer()
-                closeButton
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Related sites"),
+                bottomPadding: 2,
+                closeAccessibilityId: "related-sites-close-button",
+                onClose: onDismiss
+            )
             viewModePicker
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.bottom, 8)
         }
-    }
-
-    private var headerTitle: some View {
-        HStack {
-            Image("discover")
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: 16, height: 16)
-                .foregroundColor(DiscoverColors.textSecondary)
-            Text(NBLocalization.text("Related sites"))
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(DiscoverColors.textPrimary)
-        }
-        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var viewModePicker: some View {
         DiscoverViewModePicker(viewMode: Binding(
             get: { viewModel.viewMode }, set: { viewModel.setViewMode($0) }))
-    }
-
-    private var closeButton: some View {
-        Button(action: onDismiss) {
-            Image(systemName: "xmark")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(DiscoverColors.textPrimary)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(NBLocalization.text("Close Related Sites"))
-        .hoverEffect(.highlight)
     }
 
     // MARK: - Archive Upgrade Banner

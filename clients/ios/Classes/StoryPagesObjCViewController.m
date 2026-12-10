@@ -70,6 +70,10 @@
 @property (nonatomic, strong) UIBarButtonItem *verticalPreviousButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalNextButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalSettingsButton;
+// StoryPagesObjCViewController.m: the open story's Style button (ReaderStyleButton.swift), beside the settings gear:
+// in the navigation bar on iPad, in the vertical toolbar, and in StoryToolbar.swift on iPhone.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalOriginalButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalAutoscrollButton;
@@ -172,6 +176,8 @@
     self.temporaryFullScreenButton.hidden = NO;
     [items addObject:originalStoryButton];
     [items addObject:fontSettingsButton];
+    // StoryPagesObjCViewController.m: right items fill in from the right edge, so Style lands left of the gear.
+    [items addObject:self.styleBarButton];
     if (!self.isMac && self.listenBarButton) {
         [items addObject:self.listenBarButton];
     }
@@ -412,6 +418,9 @@
                                                     target:self
                                                     action:@selector(toggleFontSize:)];
     fontSettingsButton.accessibilityLabel = [NBLocalization text:@"Story settings"];
+    
+    self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaDetail side:self.isMac ? 24 : 30
+                                                                 target:self action:@selector(openStoryStyle:)];
     
     UIImage *markreadImage = [Utilities imageNamed:@"original_button.png" sized:self.isMac ? 24 : 30];
     markreadImage = [markreadImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
@@ -1046,6 +1055,8 @@
     self.verticalNextButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Next unread story"] symbol:horizontal ? @"chevron.forward" : @"chevron.down" identifier:@"reader-next" action:@selector(doNextUnreadStory:)];
     self.verticalOriginalButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Show original story"] symbol:@"safari" identifier:@"reader-original" action:@selector(showOriginalSubview:)];
     self.verticalSettingsButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Story settings"] symbol:@"textformat.size" identifier:@"reader-settings" action:@selector(toggleFontSize:)];
+    self.verticalStyleButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Style"] symbol:@"slider.horizontal.3" identifier:@"story-reader-style" action:@selector(openStoryStyle:)];
+    [ReaderStyleButton describe:self.verticalStyleButton area:ReaderAppearanceAreaDetail];
     self.verticalMarkReadButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Mark all as read"] symbol:@"checkmark" identifier:@"reader-mark-read" action:@selector(markAllRead:)];
     self.verticalAutoscrollButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Autoscroll"] symbol:@"arrow.down.circle" identifier:@"reader-autoscroll" action:nil];
     self.verticalListenButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Listen"] symbol:@"headphones" identifier:@"reader-listen" action:@selector(toggleListen:)];
@@ -1060,7 +1071,7 @@
     }
 #endif
     self.verticalReaderToolbarItems = @[self.temporaryFullScreenButton, self.verticalTextButton, self.verticalSendButton, self.verticalProgressButton,
-        self.verticalPreviousButton, self.verticalNextButton, self.verticalOriginalButton, self.verticalSettingsButton,
+        self.verticalPreviousButton, self.verticalNextButton, self.verticalOriginalButton, self.verticalStyleButton, self.verticalSettingsButton,
         self.verticalListenButton, self.verticalMarkReadButton, self.verticalAutoscrollButton];
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
@@ -1370,24 +1381,27 @@
 
     UIView *loadedView = self.viewIfLoaded;
     if (!loadedView || loadedView.window == nil) {
-        self.navigationBarFadeAlpha = clampedAlpha;
+        // StoryPagesObjCViewController.m assigns the ivar directly inside the setter to avoid the reentry guard.
+        _navigationBarFadeAlpha = clampedAlpha;
         self.isUpdatingNavigationBarFade = NO;
+        [self updateUITestTraverseFadeProbe];
         return;
     }
 
     UINavigationController *navController = self.navigationController;
     if (!navController) {
-        self.navigationBarFadeAlpha = clampedAlpha;
+        _navigationBarFadeAlpha = clampedAlpha;
         self.isUpdatingNavigationBarFade = NO;
+        [self updateUITestTraverseFadeProbe];
         return;
     }
 
-    if (fabs(self.navigationBarFadeAlpha - clampedAlpha) < 0.001 &&
+    if (fabs(_navigationBarFadeAlpha - clampedAlpha) < 0.001 &&
         self.isNavigationBarFaded == (clampedAlpha < 0.05)) {
         self.isUpdatingNavigationBarFade = NO;
         return;
     }
-    self.navigationBarFadeAlpha = clampedAlpha;
+    _navigationBarFadeAlpha = clampedAlpha;
     navController.navigationBar.alpha = clampedAlpha;
     navController.navigationBar.userInteractionEnabled = clampedAlpha > 0.05;
 
@@ -1413,6 +1427,7 @@
     }
 
     self.isUpdatingNavigationBarFade = NO;
+    [self updateUITestTraverseFadeProbe];
 }
 
 #pragma mark - Custom Toolbar (Scroll-to-hide)
@@ -1434,6 +1449,7 @@
         [self updateStatusBarState];
         // StoryDetailObjCViewController.m already updates this gradient for content scrolling.
         [self.currentPage updateFeedTitleGradientPosition];
+        [self updateUITestTraverseFadeProbe];
     }
 
     // Keep adjacent pages in sync so there's no jump when swiping to them.
@@ -1561,6 +1577,10 @@
 
 - (void)toolbarDidTapBack {
     [self.navigationController popViewControllerAnimated:YES];
+}
+
+- (void)toolbarDidTapStyle {
+    [self openStoryStyle:self.storyToolbar.styleButton];
 }
 
 - (void)toolbarDidTapSettings {
@@ -2035,6 +2055,8 @@
     UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
 
     fontSettingsButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
     originalStoryButton.tintColor = toolbarButtonTint;
     markReadBarButton.tintColor = toolbarButtonTint;
     self.temporaryFullScreenButton.tintColor = toolbarButtonTint;
@@ -2765,6 +2787,8 @@
     if (ReaderPerformance.recordsUITestPresentation && self.pendingPresentationPage) NSLog(@"[ReaderPresentation] cancel page=%p hash=%@ fetch=%lu currentFetch=%lu", self.pendingPresentationPage, self.pendingPresentationHash, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId);
     [self restoreStorySelectionViews];
     StoryDetailViewController *page = self.pendingPresentationPage;
+    NSString *pendingHash = self.pendingPresentationHash;
+    BOOL openedEarly = self.pendingPresentationOpenedEarly;
     StoryDetailViewController *intermediate = self.pendingIntermediatePage;
     UIView *host = self.storyPreparationHost;
     UIView *intermediateHost = self.storyIntermediatePreparationHost;
@@ -2781,7 +2805,17 @@
     self.deferredSelectionRedraws = nil;
     [self.storySelectionRedrawCover removeFromSuperview];
     self.storySelectionRedrawCover = nil;
-    [page cancelStoryPresentationFade];
+    BOOL preserveVisibleEarlyPage = openedEarly &&
+        page == currentPage &&
+        self.viewIfLoaded.window != nil &&
+        pendingHash.length > 0 &&
+        [page.activeStoryId isEqualToString:pendingHash];
+    if (preserveVisibleEarlyPage) {
+        // StoryPagesObjCViewController.m keeps an already-pushed visible early article readable instead of hiding its webView.
+        [page cancelStoryPresentationFadePreservingStory];
+    } else {
+        [page cancelStoryPresentationFade];
+    }
     [page finishStoryPresentation];
     [intermediate finishStoryPresentation];
     self.pendingPresentationOpenedEarly = NO;
@@ -2952,11 +2986,20 @@
     if (page != self.pendingPresentationPage || !page.readyForPresentation || (!self.pendingPresentationCompletion && !self.pendingPresentationOpenedEarly)) return;
     NSString *hash = self.pendingPresentationHash;
     UINavigationController *navigation = appDelegate.feedsNavigationController;
+    UIViewController *topController = navigation.topViewController;
+    // StoryPagesObjCViewController.m preserves an early-opened compact reader when it is visibly on top, even if pendingPresentationSource saw a transient transition controller.
+    BOOL readerIsActiveTop = self.pendingPresentationOpenedEarly &&
+        self.viewIfLoaded.window != nil &&
+        topController != nil &&
+        (topController == appDelegate.detailViewController || topController == self);
+    BOOL sourceMismatch = self.isPhoneOrCompact &&
+        self.pendingPresentationSource != navigation.visibleViewController &&
+        !readerIsActiveTop;
     BOOL obsolete = self.pendingPresentationCollection != appDelegate.storiesCollection ||
         self.pendingPresentationFetch != appDelegate.feedDetailViewController.fetchRequestId ||
         ![hash isEqualToString:appDelegate.activeStory[@"story_hash"]] ||
         ![hash isEqualToString:page.activeStoryId] ||
-        (self.isPhoneOrCompact && self.pendingPresentationSource != navigation.visibleViewController);
+        sourceMismatch;
     NSInteger location = [appDelegate.storiesCollection locationOfStoryId:hash];
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] ready hash=%@ location=%ld obsolete=%d fetch=%lu/%lu active=%@ source=%@/%@", hash, (long)location, obsolete, (unsigned long)self.pendingPresentationFetch, (unsigned long)appDelegate.feedDetailViewController.fetchRequestId, appDelegate.activeStory[@"story_hash"], self.pendingPresentationSource, navigation.visibleViewController);
     if (obsolete || location < 0) {
@@ -3487,7 +3530,15 @@
     [appDelegate.feedDetailViewController doOpenMarkReadMenu:self.usesVerticalReaderToolbar ? self.verticalMarkReadButton : markReadBarButton];
 }
 
+- (void)flushPendingNextPreviousButtonsIfNeeded {
+    if (!self.needsNextPreviousButtonsUpdate) {
+        return;
+    }
+    [self setNextPreviousButtons];
+}
+
 - (void)setNextPreviousButtons {
+    self.needsNextPreviousButtonsUpdate = NO;
     BOOL horizontal = self.isHorizontal;
     self.lastVerticalPagingWasHorizontal = horizontal;
     // Previous button enabled state
@@ -3515,8 +3566,8 @@
     self.verticalNextButton.accessibilityLabel = self.verticalNextButton.title;
     self.verticalNextButton.image = [UIImage systemImageNamed:hasMoreUnread ? (horizontal ? @"chevron.forward" : @"chevron.down") : @"checkmark"];
 
-    // Progress indicator
-    float unreads = (float)[appDelegate unreadCount];
+    // Progress indicator (reuses unreadCount above instead of scanning every feed a second time).
+    float unreads = (float)unreadCount;
     float total = [appDelegate originalStoryCount];
     float progress = (total - unreads) / total;
     [self.traverseBar updateProgress:progress];
@@ -3542,10 +3593,13 @@
         return;
     }
 
-    self.uiTestTraverseFadeProbeView.accessibilityValue = [NSString stringWithFormat:@"alpha=%.3f accumulator=%.3f offset=%.1f",
+    // StoryPagesObjCViewController.m exposes both traversal fade and top-bar state as key=value tokens for UI tests.
+    self.uiTestTraverseFadeProbeView.accessibilityValue = [NSString stringWithFormat:@"alpha=%.3f accumulator=%.3f offset=%.1f toolbar=%.1f nav=%.3f",
                                                            self.traverseView.alpha,
                                                            self.traverseFadeAccumulator,
-                                                           self.currentPage.webView.scrollView.contentOffset.y];
+                                                           self.currentPage.webView.scrollView.contentOffset.y,
+                                                           self.toolbarScrollHandler ? self.toolbarScrollHandler.toolbarOffset : 0.0,
+                                                           self.navigationBarFadeAlpha];
 }
 
 - (void)setTextButton {
@@ -3560,6 +3614,9 @@
     [self.traverseBar updateSendEnabled:enabled];
 
     fontSettingsButton.enabled = enabled;
+    self.styleBarButton.enabled = enabled;
+    self.storyToolbar.styleButton.enabled = enabled;
+    self.verticalStyleButton.enabled = enabled;
     originalStoryButton.enabled = enabled;
     self.verticalTextButton.enabled = enabled;
     self.verticalTextButton.selected = storyViewController.inTextView;
@@ -3572,6 +3629,7 @@
 #if TARGET_OS_MACCATALYST
     if (@available(macCatalyst 16.0, *)) {
         fontSettingsButton.hidden = !enabled;
+        self.styleBarButton.hidden = !enabled;
         originalStoryButton.hidden = !enabled;
     }
 #endif
@@ -3733,6 +3791,19 @@
 //    return !self.currentPage.view.isHidden;
 //}
 
+// StoryPagesObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the open
+// story: a sheet on iPhone, a popover pointing at the button on iPad.
+- (IBAction)openStoryStyle:(id)sender {
+    if (sender == self.verticalStyleButton) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaDetail fromViewController:self sourceView:nil
+                         sourceRect:CGRectNull barButtonItem:self.verticalStyleButton];
+        return;
+    }
+    UIView *button = self.isCustomToolbarActive ? self.storyToolbar.styleButton : self.styleBarButton.customView;
+    [ReaderStyleButton openArea:ReaderAppearanceAreaDetail fromViewController:self
+                     sourceView:button sourceRect:CGRectNull barButtonItem:nil];
+}
+
 - (IBAction)toggleFontSize:(id)sender {
     UINavigationController *fontSettingsNavigationController = appDelegate.fontSettingsNavigationController;
 
@@ -3771,6 +3842,18 @@
     [self.currentPage changeLineSpacing:lineSpacing];
     [self.nextPage changeLineSpacing:lineSpacing];
     [self.previousPage changeLineSpacing:lineSpacing];
+}
+
+// StoryPagesObjCViewController.m swaps the style classes (ReaderAppearance.swift) on the stories that are
+// already loaded, so a choice on the Style screen shows without reloading them, and syncs lead images/controls
+// in storyDetailView.js when switching into or out of a lead-image header layout.
+- (void)applyReaderAppearance {
+    NSString *script = [NSString stringWithFormat:@"%@ if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
+                        [ReaderAppearance storyBodyClassScript]];
+    for (StoryDetailViewController *page in @[self.currentPage ?: (id)NSNull.null, self.nextPage ?: (id)NSNull.null, self.previousPage ?: (id)NSNull.null]) {
+        if (![page isKindOfClass:[StoryDetailObjCViewController class]]) continue;
+        [page.webView evaluateJavaScript:script completionHandler:nil];
+    }
 }
 
 - (void)changedFullscreen {
@@ -3986,10 +4069,34 @@
 
 - (void)tappedStory {
     [self revealTraversalControls];
+    [self revealStoryBars];
     if (self.autoscrollAvailable) {
         [self showAutoscrollBriefly:YES];
 //    } else if (self.allowFullscreen) {
 //        [self setNavigationBarHidden: !self.isNavigationBarHidden];
+    }
+}
+
+// StoryPagesObjCViewController.m: a tap on a story read full screen brings the story's bars back along with
+// the traversal buttons, exactly as scrolling up a little does (StoryDetailObjCViewController.m
+// scrollViewDidScroll). Scrolling on down hides both again, since the scroll handler starts over from here.
+- (void)revealStoryBars {
+    if (self.usesVerticalReaderToolbar || self.appDelegate.isMac || !self.doneInitialDisplay) return;
+    if (self.isCustomToolbarActive) {
+        if (self.toolbarScrollHandler.toolbarOffset <= 0) return;
+        [self.toolbarScrollHandler reset];
+        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
+            [self setToolbarOffset:0];
+        } completion:^(BOOL finished) {
+            [self updateStatusBarState];
+        }];
+    } else {
+        self.navBarFadeAccumulator = 0.0;
+        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
+            [self setNavigationBarFadeAlpha:1.0];
+        } completion:^(BOOL finished) {
+            [self updateStatusBarState];
+        }];
     }
 }
 

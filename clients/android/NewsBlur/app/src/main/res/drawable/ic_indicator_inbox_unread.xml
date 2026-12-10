@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_indicator_inbox_unread.xml: the blue dot the Inbox row layout marks an unread story with (StoryRowLayoutPalette.kt INBOX_UNREAD). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#2F7DE1" />
+    <size android:width="9dp" android:height="9dp" />
+</shape>

@@ -52,10 +52,14 @@ import com.newsblur.util.GestureAction;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.Session;
 import com.newsblur.util.SpacingStyle;
+import com.newsblur.util.StoryGridCardLayout;
 import com.newsblur.util.StoryListStyle;
+import com.newsblur.util.StoryMagazineLayout;
 import com.newsblur.util.ThumbnailStyle;
+import com.newsblur.design.StoryCardPalette;
 import com.newsblur.util.NetworkUtils;
 import com.newsblur.util.UIUtils;
 import com.newsblur.util.ViewUtils;
@@ -122,8 +126,13 @@ public class ItemSetFragment extends NbFragment {
     private int itemGridWidthPx = 0;
     private int columnCount;
 
-    private final static int GRID_SPACING_DP = 5;
-    private int gridSpacingPx;
+    private int horizontalGapPx = 0;
+    private int verticalGapPx = 0;
+    private int outerPadPx = 0;
+    private boolean isFolioGrid = false;
+    private final android.graphics.Paint folioRulePaint = new android.graphics.Paint();
+    private StoryListStyle activeListStyle = StoryListStyle.LIST;
+    private StoryMagazineLayout activeMagazineLayout = StoryMagazineLayout.STANDARD;
 
     private StoryGridLayoutManager layoutManager;
     private StoryViewAdapter adapter;
@@ -217,9 +226,25 @@ public class ItemSetFragment extends NbFragment {
         super.onPause();
     }
 
+    // ItemSetFragment.java redraws story rows, Grid cards, and Magazine spreads immediately behind ReaderStyleSheet.kt.
+    private final ReaderAppearance.Listener appearanceListener = key -> {
+        if (adapter == null || !isAdded()) return;
+        ReaderAppearance appearance = new ReaderAppearance(requireContext());
+        adapter.setTextSize(appearance.getTitleTextSize());
+        adapter.setSpacingStyle(appearance.getTitleSpacingStyle());
+        adapter.setThumbnailStyle(prefsRepo.getThumbnailStyle());
+        StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        if (listStyle.isGrid() || listStyle.isMagazine() || (key != null && (key.startsWith("sg_") || key.startsWith("sm_")))) {
+            updateListStyle();
+        } else {
+            adapter.notifyAllItemsChanged();
+        }
+    };
+
     @Override
     public void onResume() {
         super.onResume();
+        ReaderAppearance.Companion.addListener(appearanceListener);
         fleuronResized = false;
         updateLoadingIndicators();
     }
@@ -255,16 +280,20 @@ public class ItemSetFragment extends NbFragment {
         styleUpgradeBanner();
         setupBottomNextFeedControl();
 
-        binding.itemgridfragmentGrid.getViewTreeObserver().addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                itemGridWidthPx = binding.itemgridfragmentGrid.getMeasuredWidth();
-                binding.itemgridfragmentGrid.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                updateListStyle();
+        binding.itemgridfragmentGrid.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int measuredWidth = right - left;
+            if (measuredWidth > 0 && measuredWidth != itemGridWidthPx) {
+                itemGridWidthPx = measuredWidth;
+                binding.itemgridfragmentGrid.post(() -> {
+                    if (isAdded() && binding != null && adapter != null) {
+                        updateListStyle();
+                    }
+                });
             }
         });
 
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        activeListStyle = listStyle;
 
         calcColumnCount(listStyle);
         layoutManager = new StoryGridLayoutManager(requireContext(), columnCount, this::firstMarkablePosition);
@@ -273,10 +302,66 @@ public class ItemSetFragment extends NbFragment {
         setupAnimSpeeds();
 
         calcGridSpacing(listStyle);
+        applyGridPadding(listStyle);
         binding.itemgridfragmentGrid.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
-            public void getItemOffsets(Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-                outRect.set(gridSpacingPx, gridSpacingPx, gridSpacingPx, gridSpacingPx);
+            public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                int pos = parent.getChildAdapterPosition(view);
+                if (pos == RecyclerView.NO_POSITION || adapter == null || activeListStyle == StoryListStyle.LIST) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                int viewType = adapter.getItemViewType(pos);
+                if (viewType == StoryViewAdapter.VIEW_TYPE_FOOTER ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                if (isFolioGrid) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                ViewGroup.LayoutParams rawLp = view.getLayoutParams();
+                if (!(rawLp instanceof GridLayoutManager.LayoutParams)) {
+                    outRect.set(0, 0, 0, verticalGapPx);
+                    return;
+                }
+                GridLayoutManager.LayoutParams glp = (GridLayoutManager.LayoutParams) rawLp;
+                int spanSize = Math.max(1, glp.getSpanSize());
+                int spanIndex = Math.max(0, glp.getSpanIndex());
+                if (columnCount <= 1 || spanSize >= columnCount || horizontalGapPx <= 0) {
+                    outRect.set(0, 0, 0, verticalGapPx);
+                    return;
+                }
+                int colsInRow = Math.max(1, columnCount / spanSize);
+                int colIndex = Math.min(colsInRow - 1, spanIndex / spanSize);
+                int left = colIndex * horizontalGapPx / colsInRow;
+                int right = horizontalGapPx - (colIndex + 1) * horizontalGapPx / colsInRow;
+                outRect.set(left, 0, right, verticalGapPx);
+            }
+
+            @Override
+            public void onDrawOver(@NonNull android.graphics.Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                if (!isFolioGrid || adapter == null || columnCount <= 0) return;
+                int stroke = Math.max(1, Math.round(parent.getResources().getDisplayMetrics().density * 0.8f));
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    int pos = parent.getChildAdapterPosition(child);
+                    if (pos == RecyclerView.NO_POSITION || adapter.getItemViewType(pos) != StoryViewAdapter.VIEW_TYPE_STORY_TILE) {
+                        continue;
+                    }
+                    ViewGroup.LayoutParams rawLp = child.getLayoutParams();
+                    if (!(rawLp instanceof GridLayoutManager.LayoutParams)) continue;
+                    GridLayoutManager.LayoutParams glp = (GridLayoutManager.LayoutParams) rawLp;
+                    int storyIndex = adapter.storyIndexAtDisplayPosition(pos);
+                    if (storyIndex >= 0 && storyIndex < columnCount) {
+                        canvas.drawRect(child.getLeft(), child.getTop(), child.getRight(), child.getTop() + stroke, folioRulePaint);
+                    }
+                    if (glp.getSpanIndex() == 0) {
+                        canvas.drawRect(child.getLeft(), child.getTop(), child.getLeft() + stroke, child.getBottom(), folioRulePaint);
+                    }
+                }
             }
         });
 
@@ -293,14 +378,21 @@ public class ItemSetFragment extends NbFragment {
         binding.emptyViewText.setClickable(false);
         binding.emptyViewText.setFocusable(false);
 
-        // the layout manager needs to know that the footer rows span all the way across
+        // ItemSetFragment.java: footers, clusters, and new-stories banners span full width; Magazine spreads use 6-span slots.
         layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
                 switch (adapter.getItemViewType(position)) {
                     case StoryViewAdapter.VIEW_TYPE_FOOTER:
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
+                    case StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW:
                         return columnCount;
+                    case StoryViewAdapter.VIEW_TYPE_STORY_MAGAZINE: {
+                        int storyIndex = adapter.storyIndexAtDisplayPosition(position);
+                        if (storyIndex < 0) return columnCount;
+                        boolean isWide = currentGridWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
+                        return StoryMagazineLayout.spanSize(activeMagazineLayout, storyIndex, isWide);
+                    }
                     default:
                         return 1;
                 }
@@ -362,6 +454,7 @@ public class ItemSetFragment extends NbFragment {
             realtimeUpdates.clearOpenStoryList(realtimeOpenList);
             realtimeOpenList = null;
         }
+        ReaderAppearance.Companion.removeListener(appearanceListener);
         if (newStoriesPill != null) newStoriesPill.stop();
         newStoriesPill = null;
         finishNewStoriesEntrance();
@@ -1068,60 +1161,105 @@ public class ItemSetFragment extends NbFragment {
     }
 
     public void updateListStyle() {
+        if (!isAdded() || binding == null || adapter == null || layoutManager == null) return;
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        activeListStyle = listStyle;
         calcColumnCount(listStyle);
         calcGridSpacing(listStyle);
+        applyGridPadding(listStyle);
         layoutManager.setSpanCount(columnCount);
+        layoutManager.getSpanSizeLookup().invalidateSpanIndexCache();
+        layoutManager.getSpanSizeLookup().invalidateSpanGroupIndexCache();
         adapter.setStyle(listStyle);
+        binding.itemgridfragmentGrid.invalidateItemDecorations();
         adapter.notifyAllItemsChanged();
     }
 
     public void updateSpacingStyle() {
-        SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
+        SpacingStyle spacingStyle = new ReaderAppearance(requireContext()).getTitleSpacingStyle();
         adapter.setSpacingStyle(spacingStyle);
         adapter.notifyAllItemsChanged();
     }
 
     public void updateTextSize() {
-        float textSize = prefsRepo.getListTextSize();
+        float textSize = new ReaderAppearance(requireContext()).getTitleTextSize();
         adapter.setTextSize(textSize);
         adapter.notifyAllItemsChanged();
     }
 
-    private void calcColumnCount(StoryListStyle listStyle) {
-        // sensible defaults
-        int colsFine = 3;
-        int colsMed = 2;
-        int colsCoarse = 1;
-
-        // ensure we have measured
+    private int currentGridWidthDp() {
         if (itemGridWidthPx > 0) {
-            int itemGridWidthDp = Math.round(UIUtils.px2dp(requireContext(), itemGridWidthPx));
-            colsCoarse = itemGridWidthDp / 300;
-            colsMed = itemGridWidthDp / 200;
-            colsFine = itemGridWidthDp / 150;
-            // sanity check the counts are strictly increasing
-            if (colsCoarse < 1) colsCoarse = 1;
-            if (colsMed <= colsCoarse) colsMed = colsCoarse + 1;
-            if (colsFine <= colsMed) colsFine = colsMed + 1;
+            return Math.round(UIUtils.px2dp(requireContext(), itemGridWidthPx));
         }
+        return getResources().getConfiguration().screenWidthDp;
+    }
 
-        if (listStyle == StoryListStyle.GRID_F) {
-            columnCount = colsFine;
-        } else if (listStyle == StoryListStyle.GRID_M) {
-            columnCount = colsMed;
-        } else if (listStyle == StoryListStyle.GRID_C) {
-            columnCount = colsCoarse;
+    private void calcColumnCount(StoryListStyle listStyle) {
+        int widthDp = currentGridWidthDp();
+        if (listStyle.isGrid()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            columnCount = StoryGridCardLayout.resolveColumns(appearance.value("sg_cols"), widthDp);
+        } else if (listStyle.isMagazine()) {
+            columnCount = StoryMagazineLayout.SPAN_COUNT;
         } else {
             columnCount = 1;
         }
     }
 
     private void calcGridSpacing(StoryListStyle listStyle) {
-        if (listStyle == StoryListStyle.LIST) {
-            gridSpacingPx = 0;
+        int widthDp = currentGridWidthDp();
+        if (listStyle.isGrid()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            StoryGridCardLayout card = StoryGridCardLayout.of(appearance.value("sg_card"));
+            boolean isPhone = widthDp < StoryGridCardLayout.WIDE_SCREEN_MIN_DP;
+            kotlin.Triple<Integer, Integer, Integer> gaps = StoryGridCardLayout.gutterDp(card, appearance.value("sg_spacing"), isPhone);
+            horizontalGapPx = UIUtils.dp2px(requireContext(), gaps.getFirst());
+            verticalGapPx = UIUtils.dp2px(requireContext(), gaps.getSecond());
+            outerPadPx = UIUtils.dp2px(requireContext(), gaps.getThird());
+            isFolioGrid = card == StoryGridCardLayout.FOLIO;
+            folioRulePaint.setColor(StoryCardPalette.colors(prefsRepo.getResolvedTheme(requireContext())).getRuleStrong());
+        } else if (listStyle.isMagazine()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            StoryMagazineLayout magLayout = StoryMagazineLayout.of(appearance.value("sm_layout"));
+            activeMagazineLayout = magLayout;
+            boolean isWide = widthDp >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
+            kotlin.Triple<Integer, Integer, Integer> gaps = StoryMagazineLayout.gutterDp(magLayout, appearance.value("sm_spacing"), isWide);
+            horizontalGapPx = UIUtils.dp2px(requireContext(), gaps.getFirst());
+            verticalGapPx = UIUtils.dp2px(requireContext(), gaps.getSecond());
+            outerPadPx = UIUtils.dp2px(requireContext(), gaps.getThird());
+            isFolioGrid = false;
         } else {
-            gridSpacingPx = UIUtils.dp2px(requireContext(), GRID_SPACING_DP);
+            horizontalGapPx = 0;
+            verticalGapPx = 0;
+            outerPadPx = 0;
+            isFolioGrid = false;
+        }
+    }
+
+    /** Centers Magazine columns on tablets (`sm_width`) and applies clean edge margins for Grid & Magazine. */
+    private void applyGridPadding(StoryListStyle listStyle) {
+        RecyclerView grid = binding.itemgridfragmentGrid;
+        int bottomPad = grid.getPaddingBottom();
+        if (listStyle == StoryListStyle.LIST) {
+            if (grid.getPaddingStart() != 0 || grid.getPaddingTop() != 0 || grid.getPaddingEnd() != 0) {
+                grid.setPaddingRelative(0, 0, 0, bottomPad);
+            }
+            return;
+        }
+        grid.setClipToPadding(false);
+        grid.setClipChildren(false);
+        int sidePad = outerPadPx;
+        int topPad = outerPadPx;
+        if (listStyle.isMagazine()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            int maxWidthPx = UIUtils.dp2px(requireContext(), StoryMagazineLayout.maxColumnWidthDp(appearance.value("sm_width")));
+            int measuredWidth = itemGridWidthPx > 0 ? itemGridWidthPx : getResources().getDisplayMetrics().widthPixels;
+            int centeredPad = Math.max(0, (measuredWidth - maxWidthPx) / 2);
+            sidePad = Math.max(outerPadPx, centeredPad);
+            topPad = UIUtils.dp2px(requireContext(), currentGridWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP ? 14 : 10);
+        }
+        if (grid.getPaddingStart() != sidePad || grid.getPaddingTop() != topPad || grid.getPaddingEnd() != sidePad) {
+            grid.setPaddingRelative(sidePad, topPad, sidePad, bottomPad);
         }
     }
 

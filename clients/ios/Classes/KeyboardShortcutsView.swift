@@ -26,21 +26,13 @@ enum KeyboardPagingPreferences {
 
 @available(iOS 15.0, *)
 private struct ShortcutsColors {
-    static var background: Color {
-        themedColor(light: 0xF0F2ED, sepia: 0xF3E2CB, medium: 0x2C2C2E, dark: 0x1C1C1E)
-    }
+    static var background: Color { WindowLightSheetPalette.background }
 
-    static var cardBackground: Color {
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x3A3A3C, dark: 0x2C2C2E)
-    }
+    static var cardBackground: Color { WindowLightSheetPalette.surface }
 
-    static var textPrimary: Color {
-        themedColor(light: 0x1C1C1E, sepia: 0x3C3226, medium: 0xF2F2F7, dark: 0xF2F2F7)
-    }
+    static var textPrimary: Color { WindowLightSheetPalette.textPrimary }
 
-    static var textSecondary: Color {
-        themedColor(light: 0x6E6E73, sepia: 0x8B7B6B, medium: 0xAEAEB2, dark: 0x98989D)
-    }
+    static var textSecondary: Color { WindowLightSheetPalette.textSecondary }
 
     static var keyBackground: Color {
         themedColor(light: 0xE8E8ED, sepia: 0xE8DED0, medium: 0x48484A, dark: 0x38383A)
@@ -214,51 +206,44 @@ struct KeyboardShortcutsView: View {
     private let sections = shortcutSections()
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                tabBar
-                    .padding(.top, 8)
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Keyboard Shortcuts"),
+                closeAccessibilityId: "shortcuts-close-button",
+                onClose: onDismiss
+            )
 
-                ScrollView {
-                    pagingPreferences
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
+            tabBar
+                .padding(.top, 2)
+                .padding(.bottom, 4)
 
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        let section = sections[selectedTab]
-                        ForEach(Array(section.shortcuts.enumerated()), id: \.element.id) { index, shortcut in
-                            ShortcutRowView(shortcut: shortcut)
-                                .padding(.horizontal, 20)
+            ScrollView(showsIndicators: false) {
+                pagingPreferences
+                    .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                    .padding(.top, 10)
 
-                            if index < section.shortcuts.count - 1 {
-                                Divider()
-                                    .background(ShortcutsColors.border)
-                                    .padding(.horizontal, 20)
-                            }
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    let section = sections[selectedTab]
+                    ForEach(Array(section.shortcuts.enumerated()), id: \.element.id) { index, shortcut in
+                        ShortcutRowView(shortcut: shortcut)
+                            .padding(.horizontal, 16)
+
+                        if index < section.shortcuts.count - 1 {
+                            Rectangle()
+                                .fill(WindowLightSheetPalette.separator)
+                                .frame(height: 0.75)
+                                .padding(.horizontal, 16)
                         }
                     }
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(ShortcutsColors.cardBackground)
-                    )
-                    .padding(.horizontal, 16)
-                    .padding(.top, 12)
                 }
-            }
-            .background(ShortcutsColors.background.ignoresSafeArea())
-            .navigationTitle(NBLocalization.text("Keyboard Shortcuts"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(NBLocalization.text("Done")) {
-                        onDismiss?()
-                    }
-                    .foregroundColor(ShortcutsColors.tabActive)
-                }
+                .padding(.vertical, 10)
+                .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 12)
+                .padding(.bottom, 20)
             }
         }
-        .navigationViewStyle(.stack)
+        .background(ShortcutsColors.background.ignoresSafeArea())
     }
 
     private var pagingPreferences: some View {
@@ -284,9 +269,9 @@ struct KeyboardShortcutsView: View {
         }
         .font(.system(size: 14))
         .foregroundColor(ShortcutsColors.textPrimary)
-        .padding(16)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(ShortcutsColors.cardBackground))
+        .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
     }
 
     private var tabBar: some View {

@@ -305,6 +305,12 @@ public class DatabaseConstants {
         READING_SESSION_STORY_HASH + TEXT +
         ")";
 
+    // DatabaseConstants.java: speeds up BlurDatabaseHelper.getReadingSessionStoryHashes IN-batch lookups.
+    static final String READING_SESSION_STORY_HASH_INDEX = "reading_session_story_hash_idx";
+    static final String READING_SESSION_INDEX_SQL = "CREATE INDEX IF NOT EXISTS " +
+        READING_SESSION_STORY_HASH_INDEX + " ON " + READING_SESSION_TABLE + " (" +
+        READING_SESSION_STORY_HASH + ")";
+
     static final String STORY_TEXT_SQL = CREATE_TABLE + STORY_TEXT_TABLE + " (" +
         STORY_TEXT_STORY_HASH + TEXT + ", " +
         STORY_TEXT_STORY_TEXT + TEXT +

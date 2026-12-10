@@ -18,6 +18,8 @@ fun DiscoverFeedPayload.asDiscoveryFeed(): DiscoveryFeed {
         id = source?.feedId.orEmpty(),
         link = source?.feedLink.orEmpty().ifBlank { url },
         image = source?.faviconUrl.orEmpty(),
+        faviconColor = normalizeFeedColorHex(source?.faviconColor),
+        faviconFade = normalizeFeedColorHex(source?.faviconFade),
         subscribers = source?.subscribers?.toIntOrNull() ?: 0,
         stories = relatedStories.orEmpty().mapNotNull { story ->
             // RelatedDiscoveryModels.kt shares DiscoveryStory's text, date, and image normalization.

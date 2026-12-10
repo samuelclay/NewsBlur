@@ -76,6 +76,15 @@ import SwiftUI
     /// NewStoriesPill.swift's inline "N new stories" row, standing in for a tucked-away pill.
     @Published var newStoriesRow: NewStoriesRowState?
     @Published var openSwipeStoryID: String?
+    /// StoryCache.swift holds the bottom overlap (floating Liquid Glass toolbar + Listen mini player, or safe area)
+    /// so FeedDetailGridView.swift scrolls edge-to-edge behind the bar while clearing the final card and scroll indicator.
+    @Published var bottomBarInset: CGFloat = 0
+
+    func updateBottomBarInset(_ newValue: CGFloat) {
+        let clamped = max(0, newValue)
+        guard abs(clamped - bottomBarInset) > 0.5 else { return }
+        bottomBarInset = clamped
+    }
     
     static private(set) var cachedDashboard = [DashList]()
     

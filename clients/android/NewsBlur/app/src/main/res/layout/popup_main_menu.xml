@@ -40,46 +40,6 @@
                 android:layout_marginEnd="14dp" />
 
             <FrameLayout
-                android:id="@+id/group_text_size"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp" />
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/group_spacing"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_spacing_compact"
-                    style="?toggleButton"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:minWidth="0dp"
-                    android:text="@string/compact"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_spacing_comfortable"
-                    style="?toggleButton"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:minWidth="0dp"
-                    android:text="@string/comfortable"
-                    android:textSize="12sp" />
-
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <FrameLayout
                 android:id="@+id/group_theme"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

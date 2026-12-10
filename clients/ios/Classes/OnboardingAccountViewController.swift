@@ -437,11 +437,18 @@ import SwiftUI
 @objc final class AccountDeletionController: UIViewController {
     private(set) var model: AccountDeletionModel!
 
+    static func configurePresentation(for deletion: AccountDeletionController) {
+        deletion.modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .phone ? .pageSheet : .formSheet
+        deletion.preferredContentSize = CGSize(width: 520, height: 520)
+        deletion.isModalInPresentation = true
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            WindowLightSheetHelper.configureMediumSheet(deletion.sheetPresentationController)
+        }
+    }
+
     @objc(presentFromController:) static func present(from controller: UIViewController) {
         let deletion = AccountDeletionController()
-        deletion.modalPresentationStyle = .formSheet
-        deletion.preferredContentSize = CGSize(width: 520, height: 560)
-        deletion.isModalInPresentation = true
+        configurePresentation(for: deletion)
         controller.present(deletion, animated: true)
     }
 
@@ -499,14 +506,14 @@ private struct AccountDeletionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack {
-                Text(NBLocalization.text("Delete account")).font(.title2.weight(.semibold))
-                Spacer()
-                Button(NBLocalization.text("Cancel"), action: cancel).disabled(model.deleting)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Delete account"),
+                closeAccessibilityId: "account-deletion-close-button",
+                onClose: model.deleting ? nil : cancel
+            )
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 18) {
                     Image(systemName: model.isVerified ? "person.crop.circle.badge.checkmark" : "person.crop.circle.badge.minus")
                         .font(.system(size: 42, weight: .light)).foregroundStyle(DiscoverColors.textSecondary).accessibilityHidden(true)
                     Text(model.isVerified ? NBLocalization.text("Your identity is verified") : NBLocalization.text("Verify your identity first"))
@@ -535,7 +542,7 @@ private struct AccountDeletionView: View {
                                     else { Image("google-signin").resizable().frame(width: 22, height: 22) }
                                     Text(provider == "apple" ? NBLocalization.text("Verify with Apple") : NBLocalization.text("Verify with Google")).fontWeight(.semibold)
                                     Spacer()
-                                }.padding(16).background(DiscoverColors.cardBackground, in: RoundedRectangle(cornerRadius: 12))
+                                }.padding(16).windowLightCard(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
                             }.buttonStyle(.plain).disabled(authentication.busy)
                         }
                         if authentication.busy { ProgressView("Verifying your identity…") }
@@ -546,11 +553,16 @@ private struct AccountDeletionView: View {
                     if let message = model.message ?? authentication.message {
                         Text(message).font(.subheadline).foregroundStyle(.red).accessibilityIdentifier("account-deletion.error")
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-        }.padding(28).foregroundStyle(DiscoverColors.textPrimary)
-            .background(DiscoverColors.background.ignoresSafeArea())
-            .task { await model.load() }
+        }
+        .foregroundStyle(WindowLightSheetPalette.textPrimary)
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
+        .task { await model.load() }
     }
 }
 
@@ -575,14 +587,21 @@ struct OnboardingAccountView: View {
                     .tint(gold)
                     .onChange(of: language) { _, value in NBLocalization.apply(value, pending: true) }
                     .disabled(model.busy)
-                    VStack(spacing: 10) {
-                        Image(uiImage: UIImage(named: "logo_512.png") ?? UIImage(systemName: "sun.max.fill")!)
-                            .resizable().scaledToFit().frame(width: 120, height: 120)
-                            .shadow(color: gold.opacity(0.4), radius: 30)
-                            .accessibilityHidden(true)
-                        Text(verbatim: "NewsBlur")
-                            .font(.custom("GothamNarrow-Medium", size: 38, relativeTo: .largeTitle))
-                            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                    VStack(spacing: 12) {
+                        // OnboardingAccountViewController.swift: the mark and the lettering share one line,
+                        // so the form sits higher on the screen.
+                        HStack(spacing: 12) {
+                            Image(uiImage: UIImage(named: "BrandMark") ?? UIImage(systemName: "sun.max.fill")!)
+                                .resizable().scaledToFit().frame(width: 64, height: 64)
+                                .shadow(color: gold.opacity(0.4), radius: 20)
+                                .accessibilityHidden(true)
+                            // OnboardingAccountViewController.swift: the name is the brand's own lettering (BrandType).
+                            Image("BrandType")
+                                .resizable().scaledToFit().frame(height: 36)
+                                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                .accessibilityLabel(Text(verbatim: "NewsBlur"))
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         Text(NBLocalization.text("A personal news reader bringing\npeople together to talk about the world."))
                             .font(.custom("ChronicleSSm-BookItalic", size: 16, relativeTo: .subheadline))
                             .multilineTextAlignment(.center).foregroundColor(gold)

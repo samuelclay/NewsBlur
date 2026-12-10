@@ -104,6 +104,12 @@ people together to talk about the world.</string>
     <string name="title_rename_folder">Rename folder %s</string>
 
     <string name="all_stories_title">All Site Stories</string>
+    <string name="unread_stories_title">Unread Stories</string>
+    <string name="focus_stories_title">Focus Stories</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
     <string name="daily_briefing_title">Daily Briefing</string>
     <string name="infrequent_title">Infrequent Site Stories</string>
     <string name="widely_read_stories_title">Widely Read Stories</string>
@@ -232,9 +238,54 @@ people together to talk about the world.</string>
     <string name="menu_web_search">Web search</string>
     <string name="menu_highlight">Highlight</string>
     <string name="list_style_list">List</string>
+    <string name="list_style_magazine">Magazine</string>
+    <string name="list_style_grid">Grid</string>
     <string name="list_style_grid_f">Grid (fine)</string>
     <string name="list_style_grid_m">Grid (medium)</string>
     <string name="list_style_grid_c">Grid (coarse)</string>
+    <!-- strings.xml: Grid and Magazine Style menu labels and presets (ReaderAppearance.kt, ReaderStyleSheet.kt). -->
+    <string name="reader_style_view">View</string>
+    <string name="reader_style_group_grid">Grid</string>
+    <string name="reader_style_group_magazine">Magazine</string>
+    <string name="reader_style_group_card">Card</string>
+    <string name="reader_style_columns">Columns</string>
+    <string name="reader_style_card_height">Card height</string>
+    <string name="reader_style_tall">Tall</string>
+    <string name="reader_style_aspect">Image aspect</string>
+    <string name="reader_style_column_width">Column width</string>
+    <string name="reader_style_narrow">Narrow</string>
+    <string name="reader_style_wide">Wide</string>
+    <string name="reader_style_top">Top</string>
+    <string name="reader_style_left">Left</string>
+    <string name="reader_style_right">Right</string>
+    <string name="reader_style_alternating">Alternating</string>
+    <string name="reader_style_rail">Rail</string>
+    <string name="reader_style_rule">Rule</string>
+    <string name="reader_style_tag">Tag</string>
+    <string name="reader_style_by_author">By %1$s</string>
+    <string name="reader_style_grid_top_rail">Top Rail</string>
+    <string name="reader_style_grid_framed">Framed</string>
+    <string name="reader_style_grid_borderless">Borderless</string>
+    <string name="reader_style_grid_bento">Bento Tile</string>
+    <string name="reader_style_grid_folio">Folio</string>
+    <string name="reader_style_grid_poster">Poster Block</string>
+    <string name="reader_style_grid_glass">Split Glass</string>
+    <string name="reader_style_grid_gallery">Gallery Mat</string>
+    <string name="reader_style_mag_lead">Lead + Stream</string>
+    <string name="reader_style_mag_alternating">Alternating</string>
+    <string name="reader_style_mag_showcase">Showcase</string>
+    <string name="reader_style_mag_quiet">Quiet Essay</string>
+    <string name="reader_style_mag_digest">Digest Stack</string>
+    <string name="reader_style_mag_broadsheet">Broadsheet</string>
+    <string name="reader_style_mag_review">Literary Review</string>
+    <string name="reader_style_mag_sunday">Sunday Supplement</string>
+    <string name="reader_style_mag_index">Editorial Index</string>
+    <string name="reader_style_mag_masthead">Masthead</string>
+    <string name="reader_style_mag_tinted">Tinted Spread</string>
+    <string name="reader_style_mag_pullcard">Color Pull-Card</string>
+    <string name="reader_style_mag_cover">Cover Story</string>
+    <string name="reader_style_mag_mosaic">Flipboard Mosaic</string>
+    <string name="reader_style_mag_overlap">Overlapping Card</string>
     <string name="story_content_preview_none">Title only (none)</string>
     <string name="story_content_preview_small">2 lines (small)</string>
     <string name="story_content_preview_medium">4 lines (medium)</string>
@@ -1978,7 +2029,40 @@ people together to talk about the world.</string>
     <string name="describe_source_index">NewsBlur index</string>
     <string name="describe_matched_query">Matched “%1$s”</string>
     <string name="describe_waiting_verdict">Waiting for a verdict…</string>
+    <!-- DescribeTab.kt: editorial prompt studio header, metadata, collapsible summary, and topic eyebrows. -->
+    <string name="describe_editorial_subtitle">Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web.</string>
+    <string name="describe_composer_meta">Judged matches · ~1 min</string>
+    <string name="describe_step_progress">Step %1$d of %2$d</string>
+    <plurals name="describe_queries_summary">
+        <item quantity="one">%d query · Index + open web</item>
+        <item quantity="other">%d queries · Index + open web</item>
+    </plurals>
+    <string name="describe_show_steps">Show search steps</string>
+    <string name="describe_hide_steps">Hide search steps</string>
+    <string name="describe_topic_apps">iOS Apps</string>
+    <string name="describe_topic_cities">Cities &amp; Transit</string>
+    <string name="describe_topic_games">Indie Games</string>
+    <string name="describe_topic_recipes">Cooking</string>
+    <string name="describe_topic_research">Science</string>
+    <string name="describe_topic_houses">Old Houses</string>
+    <string name="describe_topic_film">Film Photo</string>
+    <string name="describe_topic_local">Local News</string>
+    <string name="describe_topic_books">Sci-Fi &amp; Books</string>
+    <string name="describe_topic_systems">Systems</string>
+    <string name="describe_topic_cycling">Cycling</string>
     <string name="add_site_describe_row">Find feeds about “%1$s”</string>
+    <!-- AddSiteSheet.kt: hero, trending bar, and Describe autocomplete subtitles in the Window Light add-site sheet. -->
+    <string name="add_site_describe_subtitle">Describe topics, get matching feeds</string>
+    <string name="add_site_web_feed_subtitle">Turn any webpage into a feed</string>
+    <string name="add_site_trending_subtitle">Browse trending feeds &amp; search</string>
+    <string name="add_site_describe_row_subtitle">Describe what you want to read and NewsBlur finds matching feeds</string>
+    <!-- Window Light (Variation C) sheet header and section titles: AskAiSheet.kt, IntelTrainerSections.kt, ListenNowPlayingSheet.kt, ShareDialogFragment.java. -->
+    <string name="ask_ai_section_summarize">Summarize</string>
+    <string name="ask_ai_section_understand">Understand</string>
+    <string name="trainer_title_story">Train Story</string>
+    <string name="trainer_title_site">Train Site</string>
+    <string name="listen_now_playing_title">Now Playing</string>
+    <string name="share_sheet_title">Share on NewsBlur</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>

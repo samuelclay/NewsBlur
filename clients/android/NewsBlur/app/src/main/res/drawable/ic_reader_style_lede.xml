@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_lede.xml: the "lede" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3,2.5h10a1,1 0 0 1 1,1v1a1,1 0 0 1 -1,1h-10a1,1 0 0 1 -1,-1v-1a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M2.7,7.5h10.6a0.7,0.7 0 0 1 0.7,0.7v0a0.7,0.7 0 0 1 -0.7,0.7h-10.6a0.7,0.7 0 0 1 -0.7,-0.7v-0a0.7,0.7 0 0 1 0.7,-0.7z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M2.7,10h10.6a0.7,0.7 0 0 1 0.7,0.7v0a0.7,0.7 0 0 1 -0.7,0.7h-10.6a0.7,0.7 0 0 1 -0.7,-0.7v-0a0.7,0.7 0 0 1 0.7,-0.7z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.45"
+        android:pathData="M2.7,12.5h5.6a0.7,0.7 0 0 1 0.7,0.7v0a0.7,0.7 0 0 1 -0.7,0.7h-5.6a0.7,0.7 0 0 1 -0.7,-0.7v-0a0.7,0.7 0 0 1 0.7,-0.7z" />
+</vector>

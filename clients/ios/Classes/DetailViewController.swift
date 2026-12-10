@@ -1035,6 +1035,9 @@ class DetailViewController: BaseViewController {
         checkViewControllers()
     }
     
+    /// Posted after `updateLayout(reload:fetchFeeds:)` finishes so Style controls stay in sync with the active layout.
+    static let layoutDidChangeNotification = Notification.Name("DetailViewControllerLayoutDidChange")
+
     /// Updates the layout; call this when the layout is changed in the preferences.
     @objc(updateLayoutWithReload:fetchFeeds:) func updateLayout(reload: Bool, fetchFeeds: Bool) {
         checkViewControllers()
@@ -1046,6 +1049,9 @@ class DetailViewController: BaseViewController {
         if reload {
             feedDetailViewController?.reload()
         }
+
+        ReaderStyleButton.refreshValues()
+        NotificationCenter.default.post(name: Self.layoutDidChangeNotification, object: self)
     }
     
     /// Update the theme.

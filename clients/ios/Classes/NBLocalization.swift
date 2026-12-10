@@ -7,7 +7,47 @@ import UIKit
     static let preferenceKey = "newsblur_language"
     static let pendingKey = "newsblur_language_pending"
     static let changed = Notification.Name("NewsBlurLanguageChanged")
-    static var language: String { UserDefaults.standard.string(forKey: preferenceKey) ?? "auto" }
+    private static let cacheLock = NSLock()
+    private static var cacheGeneration: UInt64 = 0
+    private static var cachedLanguage: String?
+    private static var cachedDeviceLanguage: String?
+    private static var cachedBundle: (code: String, bundle: Bundle)?
+    private static let cacheObservers: [NSObjectProtocol] = {
+        let center = NotificationCenter.default
+        return [
+            center.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: nil) { _ in
+                invalidateLanguageCache()
+            },
+            center.addObserver(forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: nil) { _ in
+                invalidateLanguageCache()
+            },
+        ]
+    }()
+    private static func invalidateLanguageCache() {
+        cacheLock.lock()
+        cacheGeneration &+= 1
+        cachedLanguage = nil
+        cachedDeviceLanguage = nil
+        cachedBundle = nil
+        cacheLock.unlock()
+    }
+    static var language: String {
+        _ = cacheObservers
+        cacheLock.lock()
+        if let cachedLanguage {
+            cacheLock.unlock()
+            return cachedLanguage
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+        let current = UserDefaults.standard.string(forKey: preferenceKey) ?? "auto"
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedLanguage = current
+        }
+        cacheLock.unlock()
+        return current
+    }
     static let languages: [(String, String)] = [
         ("en", "English"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"),
         ("pt-BR", "Português (Brasil)"), ("it", "Italiano"), ("nl", "Nederlands"), ("pl", "Polski"),
@@ -15,17 +55,31 @@ import UIKit
         ("hi", "हिन्दी"), ("id", "Bahasa Indonesia"), ("vi", "Tiếng Việt"), ("th", "ไทย"),
         ("ja", "日本語"), ("ko", "한국어"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文")
     ]
+    private static let languageCodes: [String] = languages.map { $0.0 }
+    // NBLocalization.swift caches the resolved device language to avoid repeated CFPrefs and ICU lookups during scrolling.
     static var deviceLanguage: String {
-        Bundle.preferredLocalizations(from: languages.map { $0.0 }, forPreferences: Locale.preferredLanguages).first ?? "en"
+        _ = cacheObservers
+        cacheLock.lock()
+        if let cachedDeviceLanguage {
+            cacheLock.unlock()
+            return cachedDeviceLanguage
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+        let current = Bundle.preferredLocalizations(from: languageCodes, forPreferences: Locale.preferredLanguages).first ?? "en"
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedDeviceLanguage = current
+        }
+        cacheLock.unlock()
+        return current
     }
     static var resolvedLanguage: String { language == "auto" ? deviceLanguage : language }
-    private static let bundleLock = NSLock()
-    private static var cachedBundle: (code: String, bundle: Bundle)?
     // NBLocalization.swift resolves the .lproj bundle again only after the effective language changes.
     static var bundle: Bundle {
         let code = resolvedLanguage
-        bundleLock.lock()
-        defer { bundleLock.unlock() }
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
         if let cachedBundle, cachedBundle.code == code { return cachedBundle.bundle }
         let resolved = bundle(for: code)
         cachedBundle = (code, resolved)
@@ -94,6 +148,7 @@ import UIKit
         if pending { latestRequest = value }
         UserDefaults.standard.set(value, forKey: preferenceKey)
         UserDefaults.standard.set(pending, forKey: pendingKey)
+        invalidateLanguageCache()
         configureDirection()
         NotificationCenter.default.post(name: changed, object: nil)
         // NBLocalization.swift rebuilds the Mac/iPad menu bar and key command titles in the new language.

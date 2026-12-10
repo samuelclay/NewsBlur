@@ -2336,10 +2336,6 @@ msgstr "來自 %(feed_title)s。"
 msgid "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial."
 msgstr "從輕鬆閱讀到專業新聞情報。所有方案均提供 30 天免費進階試用。"
 
-msgctxt "story layout"
-msgid "Full"
-msgstr "完整"
-
 msgid "Full Text Search"
 msgstr "全文搜尋"
 
@@ -2547,10 +2543,6 @@ msgstr "灰色"
 #, python-format
 msgid "Great news, %(username)s!"
 msgstr "好消息，%(username)s！"
-
-msgctxt "story layout"
-msgid "Grid"
-msgstr "格狀"
 
 msgid "Grid, List, Split, Magazine"
 msgstr "網格、清單、分割、雜誌"
@@ -3025,9 +3017,6 @@ msgstr "關鍵字"
 msgid "Kind words people say about NewsBlur"
 msgstr "大家對 NewsBlur 的好評"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "依標籤篩選"
 
@@ -3061,10 +3050,6 @@ msgstr "有限"
 
 msgid "Limited (own apps only)"
 msgstr "有限（僅限自有應用程式）"
-
-msgctxt "story layout"
-msgid "List"
-msgstr "清單"
 
 msgid "Listen"
 msgstr "聆聽"
@@ -3167,9 +3152,6 @@ msgstr "在找命令列工具嗎？"
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "低（PHP + SQLite：256 MB）"
 
-msgid "M"
-msgstr "M"
-
 msgid "MCP Server"
 msgstr "MCP 伺服器"
 
@@ -3190,10 +3172,6 @@ msgstr "使用 MCP 伺服器和 CLI 需訂閱 Premium Archive（每年 99 美元
 
 msgid "MIT licensed, fully transparent"
 msgstr "採用 MIT 授權，完全透明"
-
-msgctxt "story layout"
-msgid "Magazine"
-msgstr "雜誌"
 
 msgid "Magazine view layout showing story cards with thumbnails"
 msgstr "以縮圖文章卡片呈現的雜誌檢視版面"
@@ -3722,6 +3700,12 @@ msgid ""
 "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for "
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur 正式向大眾推出，並獲得好評。付費方案於 10 月推出，以支付 NewsBlur 日益增加的伺服器成本。"
+
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "適用於深色背景的 NewsBlur 標誌"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "適用於淺色背景的 NewsBlur 標誌"
 
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur 會自動監控頁面變更"
@@ -4743,9 +4727,6 @@ msgstr ""
 "執行 <code>%(command)s</code> 會開啟瀏覽器進行 OAuth 授權，流程與第三方應用程式使用的相同。你的權杖會儲存在本機 <code>%(path)s</code>，除了 NewsBlur "
 "API 外，不會傳送到任何地方。"
 
-msgid "S"
-msgstr "S"
-
 msgid "SEO Expert"
 msgstr "SEO 專家"
 
@@ -5212,10 +5193,6 @@ msgstr "花幾天時間再次試用 <a href=\"https://%(domain)s%(autologin_url)
 
 msgid "Spend a few days trying out NewsBlur again. We hope you love it."
 msgstr "花幾天時間再次試用 NewsBlur 吧。希望你會喜歡。"
-
-msgctxt "story layout"
-msgid "Split"
-msgstr "分割"
 
 msgid "Standard Users"
 msgstr "標準使用者"
@@ -6407,9 +6384,6 @@ msgstr "有哪些 AI 模型可用？"
 msgid "Which languages and voices are available?"
 msgstr "有哪些語言和語音可用？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "哎呀，密碼錯了。請再試一次。"
 
@@ -6446,12 +6420,6 @@ msgstr "作者"
 
 msgid "X feeds are not currently available."
 msgstr "目前無法使用 X 訂閱來源。"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

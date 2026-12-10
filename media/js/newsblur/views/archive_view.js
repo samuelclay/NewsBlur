@@ -1164,7 +1164,7 @@ NEWSBLUR.Views.ArchiveView = Backbone.View.extend({
             }
             newsblur_link = $.make('div', link_attrs, [
                 $.make('span', { className: 'NB-archive-newsblur-text' }, gettext('In NewsBlur')),
-                $.make('img', { src: '/media/img/favicon_16.png', className: 'NB-archive-newsblur-icon' })
+                $.make('img', { src: '/media/img/brand/mark.svg', className: 'NB-archive-newsblur-icon' })
             ]);
         }
 

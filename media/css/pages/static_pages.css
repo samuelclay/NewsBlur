@@ -169,12 +169,33 @@ body.NB-dark.NB-static .NB-splash-top-title {
 }
 
 /* Logo: light variant for frosted glass, dark variant for dark mode */
-.NB-static .NB-splash-blurred-logo {
-    background-image: url('/media/embed/logo_newsblur_blur.png');
+.NB-static .NB-splash-blurred-logo,
+.NB-welcome .NB-splash-blurred-logo {
+    background-image: url('/media/embed/brand/horizontal-light.svg');
 }
 
-body.NB-dark.NB-static .NB-splash-blurred-logo {
-    background-image: url('/media/embed/logo_newsblur_blur_dark.png');
+body.NB-dark.NB-static .NB-splash-blurred-logo,
+body.NB-dark.NB-welcome .NB-splash-blurred-logo {
+    background-image: url('/media/embed/brand/horizontal-dark.svg');
+}
+
+.NB-press-wordmarks {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.NB-press-wordmarks a {
+    padding: 16px;
+    background: #faf7ef;
+}
+
+.NB-press-wordmarks a:last-child {
+    background: #23262b;
+}
+
+.NB-press-wordmarks img {
+    display: block;
+    max-width: 100%;
 }
 
 /* ---- Welcome page header ---- */
@@ -2860,7 +2881,7 @@ a.NB-faq-button-secondary:hover {
     display: inline-block;
     width: 14px;
     height: 14px;
-    background: url("/media/img/favicon.png") no-repeat center center;
+    background: url("/media/img/brand/mark.svg") no-repeat center center;
     background-size: contain;
     flex-shrink: 0;
 }
@@ -3528,7 +3549,7 @@ a.NB-faq-button-secondary:hover {
         width: 146px;
         height: 28px;
         margin: 0 auto;
-        background: url('/media/embed/logo_newsblur_blur.png') no-repeat center center;
+        background: url('/media/embed/brand/horizontal-light.svg') no-repeat center center;
         background-size: contain;
     }
 
@@ -3538,7 +3559,7 @@ a.NB-faq-button-secondary:hover {
     }
 
     body.NB-dark.NB-static .NB-mobile-logo {
-        background-image: url('/media/embed/logo_newsblur_blur_dark.png');
+        background-image: url('/media/embed/brand/horizontal-dark.svg');
     }
 }
 

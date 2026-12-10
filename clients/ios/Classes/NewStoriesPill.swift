@@ -823,7 +823,8 @@ extension FeedDetailViewController {
             let arrivals = cache.newStoryArrivals
             // Grid cards keep their own places, so only the cards that land on screen cascade; staggering the rest
             // would leave the top of the screen empty while cards below it go first.
-            let rowHeight: CGFloat = cache.isGrid ? cache.settings.gridHeight + 20 : 90
+            let estimatedGridHeight = cache.settings.gridHeight ?? 280
+            let rowHeight: CGFloat = cache.isGrid ? estimatedGridHeight + 16 : 90
             let columns = cache.isGrid ? max(cache.settings.gridColumns, 1) : 1
             let onScreen = max(1, Int(ceil((scrollView?.bounds.height ?? 800) / rowHeight)) * columns)
             let total = arrivals.plan(hashes: hashes, atBottom: atBottom, start: start, reduceMotion: reduceMotion,
@@ -833,7 +834,7 @@ extension FeedDetailViewController {
                 // old cards with a picture of them that slides down, uncovering the new cards above it.
                 if cache.isGrid, cache.settings.gridColumns == 1, let scrollView {
                     self.slideLeavingCards(in: scrollView,
-                                           by: CGFloat(hashes.count) * (cache.settings.gridHeight + 20))
+                                           by: CGFloat(hashes.count) * (estimatedGridHeight + 16))
                 }
                 // The cards already listed glide down to their new places as the new ones slide in above them;
                 // FeedDetailCardView.swift keeps the reload from also crossfading every card's contents.
