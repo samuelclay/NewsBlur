@@ -11,9 +11,11 @@ a DTD, an entity and an external reference, and is at most MAX_DOCUMENT bytes. A
 response to its own rules: exactly one assertion, read only once its signature (its own, or the response's that holds
 it) was checked against a certificate saved for this connection; signatures only where SAML puts them; no ID twice;
 the provider's entity ID as the issuer; NewsBlur's entity ID as the audience and its ACS as the destination and the
-recipient; every time with SKEW seconds of skew; InResponseTo naming the request kept for this sign in, or none for a
-sign in started at the provider; and each assertion used once (the cache, until it ends). What goes wrong comes back as
-a reason word: nothing here logs a document, a NameID, an email or a key.
+recipient; every time with SKEW seconds of skew; InResponseTo on the response and on every bearer confirmation, each
+naming the request kept for this sign in; and each assertion used once (the cache, until it ends). Every response
+checked here answers a request NewsBlur sent: a post to the ACS that answers no sign in kept for it is never read, and
+only starts one (apps/team/sso_signin.py saml_acs). What goes wrong comes back as a reason word: nothing here logs a
+document, a NameID, an email or a key.
 
 NewsBlur's key pairs for encrypted assertions are settings.TEAM_SSO_SAML_KEYS, read with a default as
 apps/team/channel_secrets.py reads its keys: a list, newest first, of {"private_key": PEM, "certificate": PEM}. The
@@ -432,8 +434,8 @@ def posts_sign_in(connection):
 
 def check_response(connection, encoded, request_id):
     """(the person, None) for the provider's response (SAMLResponse, base64) when it passes every check, the person
-    being {"subject", "email", "name", "protocol": "saml"}; or (None, reason). request_id is the AuthnRequest's kept
-    for this sign in, or None for a sign in started at the provider. The order: the document (RESPONSE_UNREADABLE), its
+    being {"subject", "email", "name", "protocol": "saml"}; or (None, reason). request_id is the ID of the AuthnRequest
+    kept for this sign in, which the response must answer. The order: the document (RESPONSE_UNREADABLE), its
     status (PROVIDER_REFUSED), its shape (BAD_SIGNATURE), the response's and then the assertion's issuer, audience,
     destination, recipient, times and request, pysaml2's check of the signatures and the opening of an encrypted
     assertion, the same rules again on the assertion it opened, the person (NO_SUBJECT), and last the record that the
@@ -463,7 +465,7 @@ def check_response(connection, encoded, request_id):
         reason, _ = _assertion_refusal(assertion, connection, request_id, now)
         if reason:
             return None, reason
-    checked, reason = _verified(connection, document, keys, root.get("InResponseTo"))
+    checked, reason = _verified(connection, document, keys, request_id)
     if reason:
         return None, reason
     if checked is None or checked.assertion is None or len(checked.assertions) != 1:
@@ -700,7 +702,7 @@ def _response_refusal(root, connection, request_id, now):
     issued = _instant(root.get("IssueInstant"))
     if issued is None or issued > now + SKEW:
         return EXPIRED
-    if not _answers(root.get("InResponseTo"), request_id, required=False):
+    if not _answers(root.get("InResponseTo"), request_id):
         return WRONG_REQUEST
     return None
 
@@ -709,7 +711,7 @@ def _assertion_refusal(assertion, connection, request_id, now):
     """(None, the moment it ends) for an assertion that holds to every rule, else (reason, None): its issuer is the
     provider's entity ID; every audience restriction (there must be one) names NewsBlur's entity ID; it has a bearer
     confirmation, and each one's recipient is the ACS; it was issued, starts and ends within SKEW of now, each bearer
-    confirmation saying when it ends; and each bearer confirmation answers request_id, or none when it is None.
+    confirmation saying when it ends; and each bearer confirmation answers request_id.
     """
     if _text(assertion.find(_tag(ASSERTION, "Issuer"))) != connection.idp_entity_id:
         return WRONG_ISSUER, None
@@ -751,18 +753,15 @@ def _assertion_refusal(assertion, connection, request_id, now):
         return EXPIRED, None
     if any(start > now + SKEW for start in starts) or min(ends) <= now - SKEW:
         return EXPIRED, None
-    if not all(_answers(data.get("InResponseTo"), request_id, required=True) for data in confirmations):
+    if not all(_answers(data.get("InResponseTo"), request_id) for data in confirmations):
         return WRONG_REQUEST, None
     return None, min(ends)
 
 
-def _answers(said, request_id, required):
-    """Whether an InResponseTo fits the sign in: the request kept for it, or none at all for a sign in started at the
-    provider. required: a sign in started here must be named."""
-    if request_id is None:
-        return said is None
-    if said is None:
-        return not required
+def _answers(said, request_id):
+    """Whether an InResponseTo is there and names the request kept for this sign in."""
+    if not said or not request_id:
+        return False
     return secrets.compare_digest(said.encode("utf-8"), request_id.encode("utf-8"))
 
 
@@ -785,9 +784,10 @@ def _instant(value):
     return seconds
 
 
-def _verified(connection, document, keys, in_response_to):
+def _verified(connection, document, keys, request_id):
     """(pysaml2's checked response, None), or (None, reason): its signatures checked against the connection's saved
-    certificates alone, one of the response or the assertion signed, and an encrypted assertion opened with keys.
+    certificates alone, one of the response or the assertion signed, an encrypted assertion opened with keys, and
+    the response answering request_id, the one request pysaml2 is told is outstanding.
     """
     saml2 = _saml2()
     config = saml2.config.SPConfig()
@@ -809,21 +809,21 @@ def _verified(connection, document, keys, in_response_to):
                     "want_response_signed": False,
                     "want_assertions_signed": False,
                     "want_assertions_or_response_signed": True,
-                    # sso_saml.py: _assertion_refusal holds InResponseTo, read from the signed assertion, to the
-                    # request kept for this sign in, or to none for a sign in started at the provider.
-                    "allow_unsolicited": True,
+                    # sso_saml.py: _response_refusal and _assertion_refusal hold InResponseTo to the request kept for
+                    # this sign in first; pysaml2 holds the response to it again.
+                    "allow_unsolicited": False,
                     "authn_requests_signed": False,
                 }
             },
         }
     )
     client = saml2.client.Saml2Client(config=config)
-    certificates = {in_response_to: [{"key": key} for key in keys]} if keys else None
+    certificates = {request_id: [{"key": key} for key in keys]} if keys else None
     try:
         checked = client.parse_authn_request_response(
             base64.b64encode(document).decode("ascii"),
             BINDING_POST,
-            outstanding={},
+            outstanding={request_id: acs_url(connection.public_id)},
             outstanding_certs=certificates,
         )
     except Exception as error:

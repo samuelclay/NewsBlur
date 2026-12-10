@@ -38,9 +38,13 @@ A SAML connection (apps/team/sso_saml.py) is carried the same way: start keeps t
 ID in place of the nonce and the code verifier, under the RelayState, and sends the request by HTTP-Redirect (or by a
 form post, for a provider that takes only that); the provider posts its response to the team's ACS (saml_acs), a
 cross site POST without the session cookie, which checks it, keeps the person it names (or why not) once and answers
-303 to finish, which acts exactly as after the OpenID Connect callback. A response the provider sends unasked (its app
-launcher) is accepted for a live connection and held to every other check; with no sign in started here there is no
-verifier to check, and _act_on still asks before changing the account this browser is signed in to."""
+303 to finish, which acts exactly as after the OpenID Connect callback. Every sign in finishes only in the browser
+holding its verifier. A post to the ACS that answers no sign in kept for it (the provider's app launcher, which posts
+without being asked) is not read at all: the ACS answers 303 to this connection's start, marked as the launcher's
+(LAUNCHER_MARK), and the provider, which just signed the person in, answers that sign in at once in this browser.
+start lets only LAUNCHER_STARTS marked starts through in one browser session before a sign in there finishes, so a
+provider that never hands the RelayState back stops after that many laps and the browser lands on a page that says
+to sign in from NewsBlur."""
 
 import hashlib
 import secrets
@@ -154,6 +158,18 @@ TOO_MANY_MAILS = "too_many_mails"
 OTHER_DEVICE = "other_device"
 PROVE_STATUS = {WRONG_PASSWORD: 400, TOO_MANY_MAILS: 429}
 RESPONSE_TOO_LARGE = "response_too_large"
+# sso_signin.py: a post to a SAML connection's ACS that answers no sign in kept for it (the provider's app launcher)
+# starts a sign in here (saml_acs), its start marked with LAUNCHER_MARK. start lets LAUNCHER_STARTS marked starts
+# through in one browser session within LAUNCHER_WINDOW seconds of the first, until a sign in there finishes (finish
+# drops the count); one more is refused with START_FROM_NEWSBLUR. So a launcher tile pressed in two tabs, or pressed
+# again after the person gave up at the provider, still starts a sign in, a tile pressed after its sign in finished
+# starts afresh, and a provider that never hands the RelayState back stops after LAUNCHER_STARTS laps. A start without
+# the mark is never counted.
+LAUNCHER_MARK = "launcher"
+LAUNCHER_STARTS = 3
+LAUNCHER_WINDOW = 5 * 60
+LAUNCHER_SESSION_KEY = "sso_launcher_starts"
+START_FROM_NEWSBLUR = "start_from_newsblur"
 # sso_signin.py: the content type NewsBlur's SAML metadata is served as (saml_metadata).
 SAML_METADATA_TYPE = "application/samlmetadata+xml"
 
@@ -264,6 +280,12 @@ SIGN_IN_MESSAGES = {
         "Open this link on the device and in the browser where you started signing in with single sign-on. It "
         "doesn't work anywhere else."
     ),
+    # sso_signin.py: a browser whose provider's app launcher started more sign ins than start lets through
+    # (LAUNCHER_STARTS).
+    START_FROM_NEWSBLUR: gettext_lazy(
+        "This sign in couldn't finish from your provider's page. Open NewsBlur and choose \"Sign in with single "
+        'sign-on" instead.'
+    ),
     sso_people.ALREADY_ON_TEAM: gettext_lazy("You're on %(other_team)s's team. Leave it to join %(team)s."),
     sso_people.OWNS_TEAM: gettext_lazy("You own %(other_team)s's team, so you can't join another."),
     # sso_signin.py: an account whose own team requires single sign-on, signing in through another team's provider
@@ -288,7 +310,9 @@ def start(request, public_id):
     same sign in; or ?purpose=signin&find=<token>, where /sso/find (apps/team/sso_find.py find) sends someone it found
     this team for, whose hint and next come from that token's record alone (_found); or ?app=<token>, an app's sign in
     (apps/api/sso.py start), taken once, whose platform, challenge and hint come from what the app sent there and
-    nothing else. No login_hint is read from this address. Keep the state and send the browser to the provider.
+    nothing else. No login_hint is read from this address. Keep the state and send the browser to the provider. A start
+    carrying LAUNCHER_MARK, where a SAML ACS sends a post that answered no sign in kept for it (saml_acs), is counted
+    in this browser's session and refused past LAUNCHER_STARTS (_launcher_start).
     """
     purpose = request.GET.get("purpose")
     if "app" not in request.GET:
@@ -310,7 +334,13 @@ def start(request, public_id):
         purpose, hint = PURPOSE_SIGNIN, started.get("login_hint")
     else:
         purpose = purpose or PURPOSE_SIGNIN
-        if purpose == PURPOSE_SIGNIN and "find" in request.GET:
+        if LAUNCHER_MARK in request.GET:
+            # sso_signin.py: a marked start is only ever a plain sign in, with no next and no hint, whatever else
+            # the address carries.
+            if not _launcher_start(request):
+                return _refusal(request, START_FROM_NEWSBLUR, purpose=PURPOSE_SIGNIN)
+            purpose, next_url = PURPOSE_SIGNIN, None
+        elif purpose == PURPOSE_SIGNIN and "find" in request.GET:
             hint, next_url = _found(request.GET.get("find", ""), public_id)
     if purpose not in PURPOSES:
         return _refusal(request, "unknown_purpose")
@@ -376,6 +406,26 @@ def start(request, public_id):
     return response
 
 
+def _launcher_start(request):
+    """Whether a start marked as the provider's app launcher's (LAUNCHER_MARK) may go on, counting it in this browser's
+    session: LAUNCHER_STARTS of them within LAUNCHER_WINDOW seconds of the first, until a sign in here finishes.
+    """
+    now = time.time()
+    count, since = request.session.get(LAUNCHER_SESSION_KEY) or (0, now)
+    if now - since > LAUNCHER_WINDOW:
+        count, since = 0, now
+    if count >= LAUNCHER_STARTS:
+        return False
+    request.session[LAUNCHER_SESSION_KEY] = [count + 1, since]
+    return True
+
+
+def _launcher_address(connection):
+    """This connection's own start for a sign in, marked as the provider's app launcher's (start)."""
+    path = reverse("sso-start", kwargs={"public_id": connection.public_id})
+    return path + "?" + urlencode({"purpose": PURPOSE_SIGNIN, LAUNCHER_MARK: "1"})
+
+
 def _start_saml(request, connection, purpose, next_url, app, verifier):
     """A SAML connection's start: the AuthnRequest's ID kept with what an OpenID Connect sign in keeps, under the
     RelayState, for ten minutes, one use (apps/api/social_auth.py remember); then the request sent to the provider,
@@ -437,10 +487,13 @@ def saml_metadata(request, public_id):
 def saml_acs(request, public_id):
     """sso_signin.py: /sso/saml/<public_id>/acs, where a team's SAML provider posts its response. The post comes from
     the provider's site, so it carries neither the session cookie nor a CSRF token, and the response itself is what is
-    checked. This signs nobody in and touches no session: it takes the sign in kept under the RelayState once (one
-    started here, for this connection), or, with none, takes the response as one the provider sent unasked, which only
-    a sign in can be; checks it (apps/team/sso_saml.py check_response); keeps the person it names, or why not, once;
-    and answers 303 to finish, in the browser."""
+    checked. This signs nobody in and touches no session. It takes the sign in kept under the RelayState once (one
+    started here, for this connection), checks the response against the request that sign in sent
+    (apps/team/sso_saml.py check_response), keeps the person it names, or why not, once, and answers 303 to finish,
+    which only the browser holding that sign in's verifier can use. A post whose RelayState is missing or names
+    nothing kept (the provider's app launcher, or a sign in used or expired) answers no sign in: nothing in it is read,
+    checked, kept or logged, and the answer is 303 to this connection's start, marked as the launcher's, which begins
+    a sign in of this browser's own."""
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited")
     try:
@@ -457,23 +510,16 @@ def saml_acs(request, public_id):
     if connection is None:
         return _refusal(request, "connection_not_found")
     relay_state = request.POST.get("RelayState", "")
-    context = social_auth.consume(STATE_KIND, relay_state) if relay_state else None
+    # sso_signin.py: held first, so a RelayState that names nothing kept is not even marked used.
+    context = (
+        social_auth.consume(STATE_KIND, relay_state) if social_auth.held(STATE_KIND, relay_state) else None
+    )
     if context is None:
-        context = {
-            "protocol": TeamSSOConnection.PROTOCOL_SAML,
-            "purpose": PURPOSE_SIGNIN,
-            "connection_id": connection.pk,
-            "public_id": connection.public_id,
-            "team_id": connection.team_id,
-            "issuer": connection.idp_entity_id,
-            "client_id": None,
-            "next": None,
-            "request_id": None,
-            "challenge": None,
-            "app": None,
-            "unsolicited": True,
-        }
-    elif (
+        response = HttpResponseRedirect(_launcher_address(connection))
+        response.status_code = 303
+        response["Referrer-Policy"] = "no-referrer"
+        return response
+    if (
         context.get("protocol") != TeamSSOConnection.PROTOCOL_SAML
         or context.get("connection_id") != connection.pk
         or context.get("purpose") not in PURPOSES
@@ -534,12 +580,6 @@ def finish(request):
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited")
     context = social_auth.consume(RETURN_KIND, request.GET.get("result", ""))
-    if context and context.get("unsolicited"):
-        # sso_signin.py: a SAML response the provider sent unasked (saml_acs): no sign in started in this browser, so
-        # there is no verifier to check, and only a sign in, which asks before changing the account signed in here.
-        if context.get("purpose") != PURPOSE_SIGNIN:
-            return _refusal(request, "other_browser")
-        return _finish_sign_in(request, context)
     verifier = request.session.get(VERIFIER_SESSION_KEY, "")
     if (
         not context
@@ -548,6 +588,9 @@ def finish(request):
     ):
         return _refusal(request, "other_browser")
     request.session.pop(VERIFIER_SESSION_KEY, None)
+    # sso_signin.py: a sign in came back to this browser, so its provider hands the RelayState back, and its app
+    # launcher's next starts are counted afresh (_launcher_start).
+    request.session.pop(LAUNCHER_SESSION_KEY, None)
     if context.get("purpose") == PURPOSE_SIGNIN:
         return _finish_sign_in(request, context)
     if context.get("purpose") != PURPOSE_TEST:

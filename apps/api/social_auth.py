@@ -76,6 +76,14 @@ def consume(kind, token):
     return value
 
 
+def held(kind, token):
+    """social_auth.py: whether something is kept under token for kind, without taking it or marking token used, so a
+    token that names nothing leaves nothing behind (apps/team/sso_signin.py saml_acs)."""
+    if not token or len(token) > 128:
+        return False
+    return cache.get("social:%s:%s" % (kind, token)) is not None
+
+
 def give_back(kind, token, value):
     """social_auth.py: a token consume took, usable again for a fresh TTL, for a step that used it and then did
     nothing with it."""

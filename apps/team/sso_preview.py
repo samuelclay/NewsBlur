@@ -129,6 +129,7 @@ SIGN_IN_REFUSALS = (
     (sso_signin.OTHER_DEVICE, "A mailed link opened on another device"),
     (SSO_REQUIRED, "Their own team requires its own provider"),
     (sso_signin.RESPONSE_TOO_LARGE, "The SAML provider's response was too large"),
+    (sso_signin.START_FROM_NEWSBLUR, "The SAML provider's app launcher started too many sign ins"),
 )
 # sso_preview.py: why someone signed in wasn't joined (apps/team/sso_signin.py _notice_page), by reason word.
 NOTICES = (

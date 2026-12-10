@@ -15,8 +15,12 @@ Ways this can fail, listed before the code (the brief's three lists, the worst f
 - an encrypted assertion nobody here can open, or a response pysaml2 checked that holds no assertion, is taken as
   someone; an encrypted assertion sits beside a plain one;
 - the ACS signs someone in, sets a cookie, or its key finishes in another browser than the one that started; a
-  RelayState works twice or for another connection; a sign in started at the provider changes the account a browser
-  is signed in to without asking;
+  RelayState works twice or for another connection; a response that answers no sign in kept for it (the provider's
+  app launcher) is read, checked, kept, logged or finished anywhere instead of only starting a sign in of the browser
+  that follows it; a launcher sign in changes the account a browser is signed in to without asking; a provider that
+  never hands the RelayState back goes round more than LAUNCHER_STARTS times, or the guard against it refuses one of
+  those laps (a tile pressed in two tabs, or again after giving up at the provider), a start by hand, a second
+  browser or a launcher pressed again after its sign in finished;
 - a person from SAML reaches an account, a seat or a team by a way OpenID Connect's doesn't: an email on a domain the
   team hasn't verified makes an account, a team that may not use single sign-on signs anyone in;
 - the owner's metadata or address harms: a DTD or entity is expanded, a document past 1 MB is read, an address that
@@ -52,6 +56,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 
@@ -385,12 +390,48 @@ class SSOSamlMixin(SSOPeopleMixin):
         )
         return self.finish_from(browser, self.post_acs((make or self.good)(request_id), relay_state))
 
-    def unasked(self, xml, browser=None):
-        """A response the provider sends with no sign in started at NewsBlur (its app launcher)."""
-        return self.finish_from(browser or self.client_for(None), self.post_acs(xml))
+    def assert_starts_a_sign_in(self, posted):
+        """posted, the ACS's answer, is the 303 to this connection's own start of a plain sign in, marked as the app
+        launcher's, with no cookie."""
+        self.assertEqual(posted.status_code, 303, posted.content[:400])
+        location = urlsplit(posted["Location"])
+        self.assertEqual(location.path, "/sso/start/%s" % self.connection.public_id)
+        self.assertEqual(parse_qs(location.query), {"purpose": ["signin"], sso_signin.LAUNCHER_MARK: ["1"]})
+        self.assertEqual(posted["Referrer-Policy"], "no-referrer")
+        self.assertEqual(dict(posted.cookies), {})
+
+    def through_launcher(self, make=None, browser=None):
+        """A sign in the provider's app launcher begins in browser (a signed out one by default): its post of a
+        response that answers no sign in, the start the ACS sends the browser to, and the provider's answer to the
+        request that start sent, make(request_id) or a good response. Returns what finish answered."""
+        browser = browser or self.client_for(None)
+        posted = self.post_acs(self.response(self.assertion()))
+        self.assert_starts_a_sign_in(posted)
+        request_id, relay_state = self.request_of(browser.get(posted["Location"]))
+        return self.finish_from(browser, self.post_acs((make or self.good)(request_id), relay_state))
 
     def reason_of(self, make):
         return self.page_reason(self.through(make))
+
+    def every_log_record(self):
+        """Every record made from here to the test's end that reaches the root logger or NewsBlur's and pysaml2's
+        own loggers at their most talkative, but Django's debugging of template contexts."""
+        records = []
+
+        class Keep(logging.Handler):
+            def emit(self, record):
+                if not record.name.startswith("django.template"):
+                    records.append(record)
+
+        handler = Keep(level=logging.DEBUG)
+        logging.getLogger().addHandler(handler)
+        self.addCleanup(logging.getLogger().removeHandler, handler)
+        for logger in [logging.getLogger(name) for name in ("newsblur", "saml2", "xmlschema")]:
+            self.addCleanup(logger.setLevel, logger.level)
+            self.addCleanup(logger.removeHandler, handler)
+            logger.addHandler(handler)
+            logger.setLevel(logging.DEBUG)
+        return records
 
     def row(self):
         return TeamSSOConnection.objects.get(pk=self.connection.pk)
@@ -890,17 +931,24 @@ class Test_TeamSSOSamlChecks(SSOSamlMixin, TestCase):
             self.assertEqual(self.reason_of(make), "expired")
 
     def test_a_response_answers_only_the_request_this_sign_in_sent(self):
+        # apps/team/test_team_sso_saml.py: InResponseTo must be on the response and on every bearer confirmation, and
+        # name this sign in's request wherever it is.
         for make in (
             lambda request_id: self.good("_another_request"),
             lambda request_id: self.response(self.assertion("_another_request"), request_id),
             lambda request_id: self.response(self.assertion(None), request_id),
             lambda request_id: self.response(self.assertion(request_id), "_another_request"),
+            lambda request_id: self.response(self.assertion(request_id)),
+            lambda request_id: self.response(self.assertion(None)),
+            lambda request_id: self.response(
+                self.assertion(
+                    request_id,
+                    confirmation=self.confirmation(request_id) + self.confirmation(None),
+                ),
+                request_id,
+            ),
         ):
             self.assertEqual(self.reason_of(make), "wrong_request")
-        # apps/team/test_team_sso_saml.py: a response the provider sends unasked answers no request, so one naming a
-        # request was for a sign in started somewhere, and isn't taken as unasked.
-        for xml in (self.response(self.assertion("_asked")), self.response(self.assertion(), "_asked")):
-            self.assertEqual(self.page_reason(self.unasked(xml)), "wrong_request")
         self.assertEqual(TeamIdentity.objects.count(), 0)
 
     def test_a_sign_in_started_with_one_provider_ends_if_the_owner_saves_another(self):
@@ -913,11 +961,14 @@ class Test_TeamSSOSamlChecks(SSOSamlMixin, TestCase):
         self.assertIsNone(self.row().tested_date)
 
     def test_an_assertion_is_used_once(self):
-        xml = self.response(self.assertion())
-        first = self.unasked(xml)
-        self.assertEqual(first.status_code, 302, first.content[:400])
-        self.assertEqual(self.page_reason(self.unasked(xml)), "replayed")
-        self.assertEqual(self.unasked(self.response(self.assertion())).status_code, 302)
+        assertion_id = "_a" + secrets.token_hex(10)
+
+        def same_assertion(request_id):
+            return self.good(request_id, assertion_id=assertion_id)
+
+        self.assertEqual(self.reason_of(same_assertion), "")
+        self.assertEqual(self.reason_of(same_assertion), "replayed")
+        self.assertEqual(self.reason_of(self.good), "")
 
     def test_a_relay_state_works_once_for_its_own_connection_and_its_key_only_in_its_own_browser(self):
         self.saved(self.other_team)
@@ -935,9 +986,11 @@ class Test_TeamSSOSamlChecks(SSOSamlMixin, TestCase):
         for stranger in (other_browser, self.client_for(None), self.client_for(self.manager)):
             self.assertEqual(self.page_reason(stranger.get(posted["Location"])), "other_browser")
         self.assertIsNone(self.row().tested_date)
-        # apps/team/test_team_sso_saml.py: a used RelayState is no sign in started here, and its request isn't asked.
+        # apps/team/test_team_sso_saml.py: a used RelayState names no sign in kept, so the post only starts one.
         again = self.post_acs(self.good(request_id), relay_state)
-        self.assertEqual(self.page_reason(self.finish_from(self.owner_browser, again)), "wrong_request")
+        self.assert_starts_a_sign_in(again)
+        self.request_of(self.owner_browser.get(again["Location"]))
+        self.assertIsNone(self.row().tested_date)
 
         oidc_state = social_auth.remember(
             sso_signin.STATE_KIND,
@@ -1181,50 +1234,197 @@ class Test_TeamSSOSamlSignIn(SSOSamlMixin, TestCase):
         self.assertEqual((User.objects.count(), self.identities()), (users, []))
         self.assertEqual(self.page_reason(page), "ask_for_invite")
 
-    def test_a_sign_in_started_at_the_provider_asks_before_changing_the_account_a_browser_is_signed_in_to(
-        self,
-    ):
+    def test_a_response_that_answers_no_kept_sign_in_is_never_read_and_only_starts_one(self):
         holder = self.holder()
         self.add_member(self.team, holder)
         TeamIdentity.objects.create(team=self.team, issuer=IDP_ENTITY_ID, subject=EMAIL, user=holder)
         browser = self.client_for(None)
-        landed = self.unasked(self.response(self.assertion()), browser)
-        self.assertEqual(landed.status_code, 302)
+        request_id, relay_state = self.request_of(self.start(browser, purpose="signin"))
+        # apps/team/test_team_sso_saml.py: signed, fresh and naming a teammate and a request NewsBlur sent, and still
+        # posted with no RelayState of a kept sign in.
+        xml = self.good(request_id)
+        checked = self.patch(sso_saml, "check_response", wraps=sso_saml.check_response)
+        kept = self.patch(social_auth, "remember", wraps=social_auth.remember)
+        records = self.every_log_record()
+        providers_own = "https://idp.harbor.example/app/newsblur/launch"
+        poster = Client(HTTP_USER_AGENT="Mozilla/5.0")
+        acs = "/sso/saml/%s/acs" % self.connection.public_id
+        for posted in (
+            self.post_acs(xml),
+            self.post_acs(xml, ""),
+            self.post_acs(xml, providers_own),
+            self.post_acs(xml, "x" * 200),
+            self.post_acs("<not a SAML response"),
+            poster.post(acs, {"SAMLResponse": "%%% not base64 %%%", "RelayState": providers_own}),
+            poster.post(acs, {}),
+        ):
+            self.assert_starts_a_sign_in(posted)
+        self.assertIsNone(self.signed_in_as(poster))
+        self.assertEqual(checked.call_count, 0)
+        self.assertEqual(kept.call_count, 0)
+        self.assertIsNone(cache.get("social:%s:%s:used" % (sso_signin.STATE_KIND, providers_own)))
+        said = "\n".join("%s %r" % (record.msg, record.args) for record in records)
+        for secret in (EMAIL, providers_own, "SAMLResponse", request_id):
+            self.assertNotIn(secret, said)
+        self.assertEqual(TeamIdentity.objects.filter(user=holder).count(), 1)
+        # apps/team/test_team_sso_saml.py: the same response, posted with the RelayState of the sign in it answers,
+        # finishes that sign in: nothing of the posts above was kept, its assertion included.
+        done = self.finish_from(browser, self.post_acs(xml, relay_state))
+        self.assertEqual((done.status_code, done["Location"]), (302, "/"))
         self.assertEqual(self.signed_in_as(browser), holder.pk)
 
+    def test_a_browser_following_someone_elses_launcher_post_only_begins_its_own_sign_in(self):
+        posted = self.post_acs(
+            self.response(
+                self.assertion(
+                    name_id="00u1poster", attributes=self.attributes(email="poster@harbor.example")
+                )
+            )
+        )
+        self.assert_starts_a_sign_in(posted)
         member_browser = self.client_for(self.member)
-        asked = self.unasked(self.response(self.assertion()), member_browser)
+        signed_out = self.client_for(None)
+        started = {}
+        for browser in (member_browser, signed_out):
+            # apps/team/test_team_sso_saml.py: the provider, never a page about the poster's identity.
+            started[browser] = self.request_of(browser.get(posted["Location"]))
+        self.assertEqual(self.signed_in_as(member_browser), self.member.pk)
+        self.assertIsNone(self.signed_in_as(signed_out))
+        self.assertEqual(TeamIdentity.objects.count(), 0)
+        self.assertFalse(User.objects.filter(email="poster@harbor.example").exists())
+        # apps/team/test_team_sso_saml.py: each browser's own sign in, answered by its own provider, ends as that
+        # answer says: the member's own identity keeps the member signed in, and the signed out browser's names
+        # someone the team has no seat or account for.
+        TeamIdentity.objects.create(
+            team=self.team, issuer=IDP_ENTITY_ID, subject="00u1member", user=self.member
+        )
+        request_id, relay_state = started[member_browser]
+        done = self.finish_from(
+            member_browser, self.post_acs(self.good(request_id, name_id="00u1member"), relay_state)
+        )
+        self.assertEqual((done.status_code, done["Location"]), (302, "/"))
+        self.assertEqual(self.signed_in_as(member_browser), self.member.pk)
+        request_id, relay_state = started[signed_out]
+        page = self.finish_from(
+            signed_out,
+            self.post_acs(
+                self.good(
+                    request_id, name_id="00u1kim", attributes=self.attributes(email="kim@bayport.example")
+                ),
+                relay_state,
+            ),
+        )
+        self.assertEqual(self.page_reason(page), "ask_for_invite")
+        self.assertIsNone(self.signed_in_as(signed_out))
+        self.assertEqual(
+            list(TeamIdentity.objects.values_list("subject", "user_id")), [("00u1member", self.member.pk)]
+        )
+
+    def test_a_launcher_sign_in_finishes_in_its_own_browser_and_asks_before_changing_the_account_there(self):
+        holder = self.holder()
+        self.add_member(self.team, holder)
+        TeamIdentity.objects.create(team=self.team, issuer=IDP_ENTITY_ID, subject=EMAIL, user=holder)
+        browser = self.client_for(None)
+        landed = self.through_launcher(browser=browser)
+        self.assertEqual((landed.status_code, landed["Location"]), (302, "/"))
+        self.assertEqual(self.signed_in_as(browser), holder.pk)
+        # apps/team/test_team_sso_saml.py: the launcher pressed again once that sign in finished starts afresh.
+        self.assertEqual(self.through_launcher(browser=browser).status_code, 302)
+
+        member_browser = self.client_for(self.member)
+        asked = self.through_launcher(browser=member_browser)
         self.assert_template(asked, "team/sso_switch.html")
         self.assertEqual(self.signed_in_as(member_browser), self.member.pk)
 
-        # apps/team/test_team_sso_saml.py: one started at the provider is never the owner's test.
-        test_unasked = social_auth.remember(
-            sso_signin.RETURN_KIND,
-            {
-                "unsolicited": True,
-                "purpose": "test",
-                "connection_id": self.connection.pk,
-                "public_id": self.connection.public_id,
-            },
+        # apps/team/test_team_sso_saml.py: a finish key works only with this browser's verifier, whatever its
+        # sign in holds: none here, in a browser with no sign in under way or with one of its own.
+        under_way = self.client_for(None)
+        self.request_of(self.start(under_way, purpose="signin"))
+        for stranger in (self.client_for(None), under_way):
+            key = social_auth.remember(
+                sso_signin.RETURN_KIND,
+                {
+                    "protocol": TeamSSOConnection.PROTOCOL_SAML,
+                    "purpose": "signin",
+                    "connection_id": self.connection.pk,
+                    "public_id": self.connection.public_id,
+                    "team_id": self.team.pk,
+                    "issuer": IDP_ENTITY_ID,
+                    "client_id": None,
+                    "next": "/",
+                    "request_id": None,
+                    "challenge": None,
+                    "app": None,
+                    "unsolicited": True,
+                    "person": {"subject": EMAIL, "email": EMAIL, "name": "", "protocol": "saml"},
+                    "reason": None,
+                },
+            )
+            finished = self.committed(lambda: stranger.get("/sso/finish", {"result": key}))
+            self.assertEqual(self.page_reason(finished), "other_browser")
+            self.assertIsNone(self.signed_in_as(stranger))
+
+    def test_a_provider_that_never_hands_the_relay_state_back_stops_after_launcher_starts_laps(self):
+        holder = self.holder()
+        self.add_member(self.team, holder)
+        TeamIdentity.objects.create(team=self.team, issuer=IDP_ENTITY_ID, subject=EMAIL, user=holder)
+        browser = self.client_for(None)
+        posted = self.post_acs(self.response(self.assertion()))
+        # apps/team/test_team_sso_saml.py: each lap, the provider answers the marked start's request, but without the
+        # RelayState; every one of LAUNCHER_STARTS laps goes on, the next is refused.
+        for _ in range(sso_signin.LAUNCHER_STARTS):
+            request_id, _ = self.request_of(browser.get(posted["Location"]))
+            posted = self.post_acs(self.good(request_id))
+            self.assert_starts_a_sign_in(posted)
+        refused = browser.get(posted["Location"])
+        self.assertEqual(self.page_reason(refused), sso_signin.START_FROM_NEWSBLUR)
+        self.assertIsNone(self.signed_in_as(browser))
+        # apps/team/test_team_sso_saml.py: another browser's launcher goes on, and so does a start by hand in the same
+        # browser, which stays refused for the launcher until a sign in there finishes.
+        self.request_of(self.client_for(None).get(posted["Location"]))
+        request_id, relay_state = self.request_of(self.start(browser, purpose="signin"))
+        self.assertEqual(self.page_reason(browser.get(posted["Location"])), sso_signin.START_FROM_NEWSBLUR)
+        done = self.finish_from(browser, self.post_acs(self.good(request_id), relay_state))
+        self.assertEqual((done.status_code, self.signed_in_as(browser)), (302, holder.pk))
+        for _ in range(sso_signin.LAUNCHER_STARTS):
+            self.request_of(browser.get(posted["Location"]))
+        self.assertEqual(self.page_reason(browser.get(posted["Location"])), sso_signin.START_FROM_NEWSBLUR)
+        # apps/team/test_team_sso_saml.py: once LAUNCHER_WINDOW has passed since the first, the launcher goes on.
+        later = time.time() + sso_signin.LAUNCHER_WINDOW + 1
+        with mock.patch.object(sso_signin, "time", SimpleNamespace(time=lambda: later)):
+            self.request_of(browser.get(posted["Location"]))
+
+    def test_a_marked_start_is_only_ever_a_plain_sign_in(self):
+        holder = self.holder()
+        self.add_member(self.team, holder)
+        TeamIdentity.objects.create(team=self.team, issuer=IDP_ENTITY_ID, subject=EMAIL, user=holder)
+        browser = self.client_for(None)
+        # apps/team/test_team_sso_saml.py: a test would be refused to a signed out browser, and next would be followed.
+        started = browser.get(
+            "/sso/start/%s" % self.connection.public_id,
+            {"purpose": "test", sso_signin.LAUNCHER_MARK: "1", "next": "/?next=team"},
         )
-        self.assertEqual(
-            self.page_reason(self.owner_browser.get("/sso/finish", {"result": test_unasked})), "other_browser"
-        )
+        request_id, relay_state = self.request_of(started)
+        done = self.finish_from(browser, self.post_acs(self.good(request_id), relay_state))
+        self.assertEqual((done.status_code, done["Location"]), (302, "/"))
+        self.assertEqual(self.signed_in_as(browser), holder.pk)
+        self.assertIsNone(self.row().tested_date)
 
     def test_the_acs_signs_nobody_in_and_sets_no_cookie(self):
         holder = self.holder()
         self.add_member(self.team, holder)
         TeamIdentity.objects.create(team=self.team, issuer=IDP_ENTITY_ID, subject=EMAIL, user=holder)
+        request_id, relay_state = self.request_of(self.start(self.client_for(None), purpose="signin"))
         poster = Client(HTTP_USER_AGENT="Mozilla/5.0")
         posted = poster.post(
             "/sso/saml/%s/acs" % self.connection.public_id,
             {
-                "SAMLResponse": base64.b64encode(self.response(self.assertion()).encode("utf-8")).decode(
-                    "ascii"
-                )
+                "SAMLResponse": base64.b64encode(self.good(request_id).encode("utf-8")).decode("ascii"),
+                "RelayState": relay_state,
             },
         )
         self.assertEqual(posted.status_code, 303)
+        self.assertTrue(posted["Location"].startswith("/sso/finish?"), posted["Location"])
         self.assertEqual(posted["Referrer-Policy"], "no-referrer")
         self.assertEqual(dict(posted.cookies), {})
         self.assertIsNone(self.signed_in_as(poster))
@@ -1242,19 +1442,23 @@ class Test_TeamSSOSamlSignIn(SSOSamlMixin, TestCase):
         self.assertEqual(
             self.page_reason(self.post_acs(xml, public_id=oidc.public_id)), "connection_not_found"
         )
-        # A team on Premium Team, which may not use single sign-on, with a SAML provider saved before.
+        # A team on Premium Team, which may not use single sign-on, with a SAML provider saved before: the post only
+        # starts a sign in, which start refuses.
         TeamSSOConnection.objects.filter(pk=oidc.pk).update(
             protocol="saml",
             idp_entity_id=IDP_ENTITY_ID,
             idp_sso_url=IDP_SSO_URL,
             idp_certificates=self.row().idp_certificates,
         )
-        self.assertEqual(self.page_reason(self.post_acs(xml, public_id=oidc.public_id)), "not_available")
-        self.assertEqual(
-            self.page_reason(self.client_for(None).get("/sso/start/%s" % oidc.public_id)), "not_available"
-        )
+        posted = self.post_acs(xml, public_id=oidc.public_id)
+        self.assertEqual(posted.status_code, 303)
+        self.assertEqual(self.page_reason(self.client_for(None).get(posted["Location"])), "not_available")
+        # A sign in started while the provider was live, answered once the owner removed it.
+        browser = self.client_for(None)
+        request_id, relay_state = self.request_of(self.start(browser, purpose="signin"))
         self.assertEqual(self.remove()["code"], 1)
-        self.assertEqual(self.page_reason(self.post_acs(xml)), "not_available")
+        self.assertEqual(self.page_reason(self.post_acs(self.good(request_id), relay_state)), "not_available")
+        self.assertEqual(self.page_reason(browser.get(self.post_acs(xml)["Location"])), "not_available")
         self.assertEqual(TeamIdentity.objects.count(), 0)
 
     def test_the_owner_links_their_own_sign_in_from_a_test_that_worked(self):
