@@ -4,7 +4,9 @@
 // the provider and the test sign in say, what a save of each form sends, what joining, Require single sign-on, the
 // session length and SCIM say and send, and the short setup help for each SAML provider and for SCIM. Kept free of
 // the DOM so node/tests/team_security.test.js can check it. Only the owner and managers of a team open the tab, so an
-// account on no team, and a member, run none of this.
+// account on no team, and a member, run none of this. Below the tab's rules are what a teammate, a joiner and staff
+// see of single sign-on outside it: whether a team requires it, the personal email the team dialog's card and
+// Account's row ask for, and a closed account in the staff dialog. Those run only while one of those dialogs is open.
 (function (root, factory) {
     var api = factory();
 
@@ -36,6 +38,9 @@
     // details, and SCIM under its base URL.
     var HELP_PROVIDERS = ['okta', 'entra', 'google', 'onelogin'];
     var SCIM_HELP_PROVIDERS = ['scim_okta', 'scim_entra'];
+    // team_security.js: the preference that keeps the id of the team whose personal email card was dismissed
+    // (personal_email_dismissed).
+    var PERSONAL_EMAIL_DISMISSED = 'team_personal_email_dismissed';
 
     // The contract's dates are UTC, "2026-12-08T15:00:00Z".
     function parse_date(value) {
@@ -625,6 +630,153 @@
         return line(gettext('Each person\'s %(field)s must be their work email, the address they sign in with, since that is how NewsBlur finds their account.'), { field: 'userName' });
     }
 
+    // ===========================
+    // = Outside the Security tab =
+    // ===========================
+
+    // Whether the viewer's team requires single sign-on now, from GET /team/ (reader_team.js). The server says so by
+    // sending personal_email at all: the contract's "GET /team/ gains personal_email" makes it "null on any team that
+    // doesn't require single sign-on now". This is the one place that reading lives, so it alone changes if the
+    // payload gains a key of its own.
+    function requires_sso(team) {
+        return !!(team && team.personal_email);
+    }
+
+    // Whether the personal email card was dismissed for this team. Dismissing is the web's own preference, never the
+    // server's: the account's preferences keep the id of the team it was dismissed for (PERSONAL_EMAIL_DISMISSED), so
+    // a card dismissed stays gone across reloads and joining another team asks again.
+    function personal_email_dismissed(preferences, team_id) {
+        var dismissed = preferences && preferences[PERSONAL_EMAIL_DISMISSED];
+        if (dismissed === undefined || dismissed === null || dismissed === '' || team_id === undefined || team_id === null) return false;
+        return String(dismissed) === String(team_id);
+    }
+
+    // What the personal email shows, one way for the team dialog's card on Members (where 'card', reader_team.js
+    // make_personal_email_card) and Account's row (where 'row', reader_account.js make_personal_email_row), from
+    // personal_email as the server sent it (GET /team/ or GET /team/sso/personal_email) and view, what the page is
+    // doing: { editing, dismissed, notice }. editing is true once "Use a different address" or "Change" opened the
+    // field, notice the server's message from the last answer as { message, email }, email the waiting address it was
+    // about. Returns null when nothing shows, else:
+    //   hint: the server's sentence asking for an address, as sent, over the field while none is confirmed;
+    //   lines: what it says now, each a line(): the server's message as sent (values null), or ours with the address as
+    //   a value, which the page draws as text;
+    //   address: the confirmed address, shown on its own while nothing is waiting to replace it;
+    //   field: the email field and Add; send_again: the waiting address Send again adds again, or null;
+    //   other_address, change, remove, cancel: whether "Use a different address", Change, Remove and Cancel show.
+    // The card shows only to someone asked with no confirmed address who hasn't dismissed it. The row shows to anyone
+    // asked or holding an address, and to show what a Remove answered. Someone not asked can't add an address (the
+    // server refuses it, not_asked), so they get Remove alone.
+    function personal_email_view(state, where, view) {
+        view = view || {};
+        var asked = !!(state && state.asked === true);
+        var email = state && state.confirmed === true && typeof state.email == 'string' && state.email ? state.email : null;
+        var pending = state && typeof state.pending_email == 'string' && state.pending_email ? state.pending_email : null;
+        var notice = view.notice && typeof view.notice.message == 'string' && view.notice.message ? view.notice : null;
+        if (where == 'card' && (!asked || email || view.dismissed)) return null;
+        if (where != 'card' && !asked && !email && !pending && !notice) return null;
+        var shown = {
+            hint: null, lines: [], address: null, field: false, send_again: null, other_address: false, change: false,
+            remove: false, cancel: false
+        };
+        // team_security.js: the server's message about the address now waiting says what our line would, and more
+        // exactly ("within 7 days"), so it takes our line's place; any other message (a removal) comes first.
+        var about_pending = !!(notice && pending && notice.email === pending);
+        if (notice && !about_pending) shown.lines.push(line(notice.message, null));
+        if (pending && !view.editing) {
+            if (about_pending) {
+                shown.lines.push(line(notice.message, null));
+            } else if (where == 'card') {
+                shown.lines.push(line(gettext('We sent a link to %(email)s. Open it to confirm the address.'), { email: pending }));
+            } else {
+                shown.lines.push(line(gettext('%(email)s is waiting to be confirmed. Open the link we sent.'), { email: pending }));
+            }
+            if (email) shown.lines.push(stays_line(email));
+            shown.send_again = asked ? pending : null;
+            shown.other_address = asked;
+            shown.remove = !asked || !!email;
+            return shown;
+        }
+        if (email && !view.editing) {
+            shown.address = email;
+            shown.change = asked;
+            shown.remove = true;
+            return shown;
+        }
+        if (!asked) return shown;
+        if (email) shown.lines.push(stays_line(email));
+        shown.hint = !email && typeof state.message == 'string' && state.message ? state.message : null;
+        shown.field = true;
+        shown.cancel = !!(view.editing && (email || pending));
+        return shown;
+    }
+
+    // A confirmed address keeps working until the new one is confirmed (contract, "A replacement waits for its own
+    // link while the confirmed one keeps working").
+    function stays_line(email) {
+        return line(gettext('%(email)s stays your personal email until the new one is confirmed.'), { email: email });
+    }
+
+    // What Add sends (POST /team/sso/personal_email/add): the address typed, trimmed, and nothing else, or null for an
+    // empty field, which sends nothing. Send again sends the waiting address exactly as the server sent it, with no
+    // field read.
+    function personal_email_add(typed) {
+        var email = String(typed == null ? '' : typed).trim();
+        return email ? { email: email } : null;
+    }
+
+    // What an answer to Add, Send again or Remove leaves (POST /team/sso/personal_email/add and /remove): a success
+    // gives the state the answer carries, closes the field and keeps the server's message to show as sent; a refusal
+    // keeps the state and the field as they were, so what was typed stays in it, and shows the refusal's message as
+    // sent, or failed (the dialog's own sentence) for an answer that never came. view is what the page was doing.
+    function personal_email_answer(response, view, failed) {
+        if (response && response.code == 1 && response.personal_email) {
+            return {
+                state: response.personal_email,
+                view: {
+                    editing: false,
+                    error: null,
+                    notice: typeof response.message == 'string' && response.message ?
+                        { message: response.message, email: response.personal_email.pending_email || null } : null
+                },
+                sent: true
+            };
+        }
+        var message = response && !response.status_code && typeof response.message == 'string' && response.message ? response.message : failed;
+        return { state: null, view: { editing: !!(view && view.editing), error: message, notice: null }, sent: false };
+    }
+
+    // What the staff dialog's Team block says of an account a team's single sign-on closed (contract, "Staff (User
+    // Admin)", closed_account), with fmt.day for dates the server wrote: when it closed and on which team (one that
+    // no longer exists has no name), whether a personal email is confirmed, and when its sites were asked for and sent.
+    // No address is in the answer, so none is said.
+    function closed_account_lines(closed, fmt) {
+        var day = function (value) {
+            var date = fmt.parse(value);
+            return date ? fmt.day(date) : null;
+        };
+        var closed_day = day(closed.closed_date) || '';
+        return {
+            closed: closed.team_name ?
+                line(gettext('Closed on %(date)s when its seat on %(team)s ended.'), { date: closed_day, team: closed.team_name }) :
+                line(gettext('Closed on %(date)s when its seat on a team that no longer exists ended.'), { date: closed_day }),
+            personal_email: closed.personal_email_confirmed ? line(gettext('Personal email confirmed')) : line(gettext('No confirmed personal email')),
+            asked: day(closed.export_requested_date),
+            sent: day(closed.export_sent_date)
+        };
+    }
+
+    // A team's closed accounts as staff list them (closed_accounts), one sentence each naming the account, when it
+    // closed and whether a personal email is confirmed. Never an address.
+    function closed_accounts_lines(accounts, fmt) {
+        return (accounts || []).map(function (account) {
+            var date = fmt.parse(account.closed_date);
+            var values = { username: account.username || '', date: date ? fmt.day(date) : '' };
+            return account.personal_email_confirmed ?
+                line(gettext('%(username)s, closed on %(date)s, personal email confirmed'), values) :
+                line(gettext('%(username)s, closed on %(date)s, no confirmed personal email'), values);
+        });
+    }
+
     return {
         MAX_METADATA_BYTES: MAX_METADATA_BYTES,
         TEST_POLL_SECONDS: TEST_POLL_SECONDS,
@@ -658,6 +810,14 @@
         scim_lines: scim_lines,
         scim_people: scim_people,
         token_stays: token_stays,
-        help_sheet: help_sheet
+        help_sheet: help_sheet,
+        PERSONAL_EMAIL_DISMISSED: PERSONAL_EMAIL_DISMISSED,
+        requires_sso: requires_sso,
+        personal_email_dismissed: personal_email_dismissed,
+        personal_email_view: personal_email_view,
+        personal_email_add: personal_email_add,
+        personal_email_answer: personal_email_answer,
+        closed_account_lines: closed_account_lines,
+        closed_accounts_lines: closed_accounts_lines
     };
 });

@@ -35,6 +35,7 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
         this.select_preferences();
         this.fetch_email_status();
         this.fetch_connected_accounts();
+        this.fetch_personal_email();
 
         this.fetch_payment_history();
         this.fetch_ai_credits();
@@ -846,6 +847,197 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
         }, $.noop);
     },
 
+    // ==================
+    // = Personal email =
+    // ==================
+
+    // reader_account.js: the personal email a team that requires single sign-on asks for, in a row under Email
+    // address. It is read once as the dialog opens (assetmodel.js fetch_personal_email), never at page load, and the
+    // row is drawn only when the read says the person is asked or holds an address; a failed read draws nothing.
+    // common/team_security.js personal_email_view says what the row shows, by the rules the team dialog's card
+    // follows. The row has its own field and buttons, each of which posts at once: the field has no name and isn't a
+    // text input, so Save (serialize_preferences) never sends it, and Enter in it adds the address instead of
+    // submitting the form. Unlike the card, the row can't be dismissed: it is where the address is kept.
+    fetch_personal_email: function () {
+        var self = this;
+        var personal = this.personal_email = {
+            state: null, view: { editing: false, notice: null, error: null, sending: null }, typed: '', opener: null, focus: null
+        };
+        this.model.fetch_personal_email(function (data) {
+            if (!data || data.code != 1 || !data.personal_email || self.personal_email !== personal) return;
+            personal.state = data.personal_email;
+            self.render_personal_email();
+        }, $.noop);
+        this.$modal.on('keydown', '.NB-account-personal-email-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.add_personal_email(false);
+            } else if (e.which == 27 && self.personal_email.view.editing) {
+                // reader_account.js: Escape closes a field Change or "Use a different address" opened, not the dialog.
+                e.preventDefault();
+                e.stopPropagation();
+                self.edit_personal_email(false);
+            }
+        });
+    },
+
+    // reader_account.js: draws the row again from what the server last said and what the row is doing, keeping what
+    // was typed in its field, or, with captured, what the caller kept of it.
+    render_personal_email: function (captured) {
+        var personal = this.personal_email;
+        if (!captured) this.capture_personal_email_typed();
+        var shown = NEWSBLUR.team_security.personal_email_view(personal.state, 'row', personal.view);
+        this.place_personal_email_row(shown ? this.make_personal_email_row(shown) : null);
+    },
+
+    capture_personal_email_typed: function () {
+        var $field = $('.NB-account-personal-email-input', this.$modal);
+        if ($field.length) this.personal_email.typed = $field.val();
+    },
+
+    // reader_account.js: the row goes under Email address, in place of the one drawn before. The keyboard stays on
+    // the control that had it, or goes where the last change sent it, or to what the row now says.
+    place_personal_email_row: function ($row) {
+        var personal = this.personal_email;
+        var $old = $('.NB-preference-personal-email', this.$modal);
+        var $active = $(document.activeElement);
+        var focus = personal.focus || ($active.closest('.NB-preference-personal-email').length ? $active.attr('data-focus') : null);
+        personal.focus = null;
+        if ($old.length && $row) {
+            $old.replaceWith($row);
+        } else if ($old.length) {
+            $old.remove();
+        } else if ($row) {
+            $('.NB-preference-email', this.$modal).after($row);
+        }
+        if ($row && focus) {
+            var $target = $('[data-focus="' + focus + '"]', $row).not(':disabled').first();
+            if (!$target.length) $target = $('[data-focus="status"]', $row).first();
+            $target.focus();
+        }
+        $(window).trigger('resize.simplemodal');
+    },
+
+    make_personal_email_row: function (shown) {
+        var personal = this.personal_email;
+        var sending = personal.view.sending;
+        var busy = !!sending;
+        var button = function (class_name, label, color, focus) {
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-modal-submit-button NB-modal-submit-' + color + ' ' + class_name,
+                'data-focus': focus,
+                disabled: busy
+            }, label);
+        };
+        var link = function (class_name, label, focus) {
+            return $.make('button', { type: 'button', className: 'NB-account-personal-email-link ' + class_name, 'data-focus': focus, disabled: busy }, label);
+        };
+        var lines = _.map(shown.lines, function (line) {
+            var $line = $.make('div', { className: 'NB-account-personal-email-text', dir: 'auto' });
+            if (!line.values) return $line.text(line.message);
+            return $line.append(NEWSBLUR.utils.interpolate_nodes(line.message, { email: this.make_personal_email_address(line.values.email)[0] }));
+        }, this);
+        return $.make('div', { className: 'NB-preference NB-preference-personal-email' }, [
+            $.make('div', { className: 'NB-preference-options' }, _.compact([
+                shown.hint && $.make('div', { className: 'NB-account-personal-email-text', dir: 'auto' }).text(shown.hint),
+                shown.address && $.make('div', { className: 'NB-account-personal-email-current' }, [this.make_personal_email_address(shown.address)]),
+                lines.length && $.make('div', { className: 'NB-account-personal-email-lines', role: 'status', tabindex: '-1', 'data-focus': 'status' }, lines),
+                shown.field && $.make('div', { className: 'NB-account-personal-email-inline' }, _.compact([
+                    $.make('input', {
+                        type: 'email',
+                        id: 'NB-account-personal-email-input',
+                        className: 'NB-account-personal-email-input',
+                        dir: 'ltr',
+                        autocomplete: 'email',
+                        spellcheck: 'false',
+                        'data-focus': 'input',
+                        value: personal.typed
+                    }),
+                    button('NB-account-personal-email-add', busy && sending == 'add' ? gettext('Sending...') : gettext('Add'), 'green', 'add'),
+                    shown.cancel && link('NB-account-personal-email-cancel', gettext('Cancel'), 'cancel')
+                ])),
+                (shown.send_again || shown.change || shown.remove || shown.other_address) && $.make('div', { className: 'NB-account-personal-email-buttons' }, _.compact([
+                    shown.send_again && button('NB-account-personal-email-again', busy && sending == 'again' ? gettext('Sending...') : gettext('Send again'), 'grey', 'again'),
+                    shown.change && button('NB-account-personal-email-change', gettext('Change'), 'grey', 'change'),
+                    shown.remove && button('NB-account-personal-email-remove', gettext('Remove'), 'grey', 'remove'),
+                    shown.other_address && link('NB-account-personal-email-other', gettext('Use a different address'), 'other')
+                ])),
+                personal.view.error && $.make('div', { className: 'NB-preference-error NB-account-personal-email-error', role: 'alert', dir: 'auto' }).text(personal.view.error)
+            ])),
+            $.make('div', { className: 'NB-preference-label' }, [
+                shown.field ?
+                    $.make('label', { 'for': 'NB-account-personal-email-input' }).text(gettext('Personal email')) :
+                    $.make('span').text(gettext('Personal email'))
+            ])
+        ]);
+    },
+
+    // reader_account.js: an address, drawn as text and left to right whichever way the page runs.
+    make_personal_email_address: function (email) {
+        return $.make('span', { className: 'NB-account-personal-email-address', dir: 'ltr' }).text(email);
+    },
+
+    // reader_account.js: Add sends the address typed, Send again the one waiting as the server sent it, each alone
+    // (common/team_security.js personal_email_add); an empty field sends nothing.
+    add_personal_email: function (again) {
+        var personal = this.personal_email;
+        if (!personal || !personal.state) return;
+        var $field = $('.NB-account-personal-email-input', this.$modal);
+        var params = again ?
+            (personal.state.pending_email ? { email: personal.state.pending_email } : null) :
+            NEWSBLUR.team_security.personal_email_add($field.val());
+        if (!params) {
+            if (!again) $field.focus();
+            return;
+        }
+        this.send_personal_email(again ? 'again' : 'add', 'sso/personal_email/add', params);
+    },
+
+    remove_personal_email: function () {
+        this.send_personal_email('remove', 'sso/personal_email/remove', {});
+    },
+
+    // reader_account.js: one change to the personal email, with the row's buttons off while it is out. The answer
+    // carries the personal email as it is now, which the row draws from with the server's sentence; a refusal keeps
+    // the field and what was typed in it, with the server's words under it. What was typed while an address was
+    // being added stays, unless it is the address that went.
+    send_personal_email: function (kind, action, params) {
+        var self = this;
+        var personal = this.personal_email;
+        if (!personal.state || personal.view.sending) return;
+        personal.view.sending = kind;
+        personal.view.error = null;
+        this.render_personal_email();
+        var answered = function (response) {
+            self.capture_personal_email_typed();
+            var answer = NEWSBLUR.team_security.personal_email_answer(response, personal.view,
+                gettext('That didn\'t go through. Check your connection and try again.'));
+            if (answer.state) personal.state = answer.state;
+            personal.view = _.extend(answer.view, { sending: null });
+            if (answer.sent && kind == 'add' && $.trim(personal.typed) == params.email) personal.typed = '';
+            if (answer.sent) {
+                personal.focus = { add: 'other', again: 'again', remove: 'input' }[kind];
+            } else {
+                personal.focus = kind == 'add' ? 'input' : kind;
+            }
+            self.render_personal_email(true);
+        };
+        this.model.team_action(action, params, answered, answered);
+    },
+
+    // reader_account.js: Change, and "Use a different address", open the field; Cancel or Escape closes it and the
+    // keyboard goes back to the button that opened it.
+    edit_personal_email: function (editing, opener) {
+        var personal = this.personal_email;
+        if (!personal || !personal.state) return;
+        personal.view.editing = editing;
+        personal.view.error = null;
+        if (editing) personal.opener = opener;
+        personal.focus = editing ? 'input' : personal.opener;
+        this.render_personal_email();
+    },
+
     serialize_preferences: function () {
         var preferences = {};
         var $form = this.$modal.find('.NB-preferences-form');
@@ -1050,6 +1242,30 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
         $.targetIs(e, { tagSelector: '.NB-account-disconnect-provider' }, function ($t) {
             e.preventDefault();
             self.disconnect_provider($t);
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-add' }, function () {
+            e.preventDefault();
+            self.add_personal_email(false);
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-again' }, function () {
+            e.preventDefault();
+            self.add_personal_email(true);
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-remove' }, function () {
+            e.preventDefault();
+            self.remove_personal_email();
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-change' }, function () {
+            e.preventDefault();
+            self.edit_personal_email(true, 'change');
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-other' }, function () {
+            e.preventDefault();
+            self.edit_personal_email(true, 'other');
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-personal-email-cancel' }, function () {
+            e.preventDefault();
+            self.edit_personal_email(false);
         });
         $.targetIs(e, { tagSelector: '.NB-modal-tab' }, function ($t, $p) {
             e.preventDefault();

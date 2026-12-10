@@ -7340,8 +7340,12 @@
         },
 
         // reader.js: after joining a team (reader_team_join.js), one line over the feed list says where the team's
-        // folders are, and the team's top level folder lights once. It stays until it is closed.
+        // folders are, and the team's top level folder lights once. It stays until it is closed. A team that requires
+        // single sign-on adds the server's sentence on how to sign in from now on, which the joined screen kept for
+        // this page in the tab's session storage (common/team_join.js take_joined); it is taken whether or not the
+        // line can be drawn, so it shows once.
         show_team_joined: function () {
+            var sso_message = NEWSBLUR.team_join.take_joined(NEWSBLUR.ReaderTeamJoin.session_storage());
             var team = this.model.team_root();
             var $root = $('.NB-feedlist .NB-team-root', this.$s.$feed_lists).first();
             $('.NB-team-joined-notice').remove();
@@ -7350,7 +7354,8 @@
                 $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
                 $.make('span', { className: 'NB-team-joined-text' }, NEWSBLUR.utils.interpolate_nodes(
                     gettext('You joined %(team)s. Its folders are at the top of your feed list.'),
-                    { team: $.make('b', { dir: 'auto' }).text(team.team_name || '')[0] })),
+                    { team: $.make('b', { dir: 'auto' }).text(team.team_name || '')[0] })
+                    .concat(sso_message ? [$.make('span', { className: 'NB-team-joined-sso', dir: 'auto' }).text(sso_message)[0]] : [])),
                 $.make('button', { type: 'button', className: 'NB-team-joined-dismiss', title: gettext('Close'), 'aria-label': gettext('Close') }, [
                     $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
                 ])

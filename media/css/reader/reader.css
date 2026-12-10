@@ -22726,6 +22726,71 @@ h5.NB-classifier-section-header {
     color: #D9473C;
 }
 
+/* reader.css: an account a team's single sign-on closed, and staff's two actions on it (reader_admin.js
+ * make_closed_account). */
+.NB-modal-admin .NB-admin-team-closed {
+    clear: both;
+    overflow: hidden;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-modal-admin .NB-admin-team-closed-title {
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.NB-modal-admin .NB-admin-team-closed dl {
+    margin: 6px 0 0;
+}
+
+.NB-modal-admin .NB-admin-team-control input.NB-admin-team-closed-email {
+    width: 260px;
+}
+
+.NB-modal-admin .NB-admin-team-closed-question {
+    margin: 4px 0 2px;
+    font-weight: bold;
+}
+
+.NB-modal-admin .NB-admin-team-closed button.NB-modal-submit-button {
+    margin: 0 8px 0 0;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.NB-modal-admin .NB-admin-team-closed button.NB-modal-submit-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.NB-modal-admin .NB-admin-team-notice {
+    clear: both;
+    padding-top: 8px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.NB-modal-admin .NB-admin-team-notice:focus {
+    outline: none;
+}
+
+.NB-dark .NB-modal-admin .NB-admin-team-closed {
+    border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+/* reader.css: .NB-modal-admin dd is black in every theme; the closed account's values and the team's closed
+ * accounts follow the dark and gray themes' text instead. */
+.NB-dark .NB-modal-admin .NB-admin-team-closed dd,
+.NB-dark .NB-modal-admin dd .NB-admin-team-closed-line {
+    color: var(--nb-dark-text);
+}
+
 .NB-modal-admin .NB-admin-listen-line {
     font-size: 12px;
     margin-bottom: 4px;
@@ -27496,6 +27561,12 @@ h5.NB-classifier-section-header {
 .NB-team-joined-dismiss .NB-team-icon {
     width: 11px;
     height: 11px;
+}
+
+/* reader.css: the server's sentence on signing in with the team's single sign-on, under the joined line. */
+.NB-team-joined-sso {
+    display: block;
+    margin-top: 4px;
 }
 
 .NB-dark .NB-team-joined-notice {
@@ -60642,4 +60713,229 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 
 .NB-team-sso-token-sheet .NB-team-sso-token {
     font-size: 13px;
+}
+
+/* reader.css: the personal email card at the top of Members (reader_team.js make_personal_email_card), with its
+ * close control at the end of its first line whichever way the page runs. */
+.NB-team-notice.NB-team-personal-email {
+    position: relative;
+    padding-inline-end: 44px;
+}
+
+.NB-team-personal-email .NB-team-notice-text + .NB-team-personal-email-lines {
+    margin-top: 6px;
+}
+
+.NB-team-personal-email .NB-team-field-label {
+    margin-top: 12px;
+}
+
+.NB-team-personal-email-dismiss {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.NB-team-personal-email-dismiss:hover,
+.NB-team-personal-email-dismiss:focus-visible {
+    opacity: 0.9;
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.NB-dark .NB-team-personal-email-dismiss:hover,
+.NB-dark .NB-team-personal-email-dismiss:focus-visible {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-team-personal-email-dismiss .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-personal-email-buttons {
+    align-items: center;
+}
+
+/* reader.css: the card's field is drawn as the dialog's other fields are, outside a row of its own. */
+.NB-modal-team .NB-team-personal-email .NB-team-input {
+    float: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
+    height: 36px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    border-radius: 6px;
+    background-color: #FFFFFF;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.NB-modal-team .NB-team-personal-email .NB-team-inline .NB-team-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-modal-team .NB-team-personal-email .NB-team-input:focus {
+    outline: none;
+    border-color: #5C89C9;
+    box-shadow: 0 0 0 3px rgba(92, 137, 201, 0.25);
+}
+
+.NB-dark .NB-modal-team .NB-team-personal-email .NB-team-input {
+    border-color: var(--nb-dark-border);
+    background-color: var(--nb-dark-canvas);
+    color: var(--nb-dark-text);
+}
+
+.NB-dark .NB-modal-team .NB-team-personal-email .NB-team-input:focus {
+    border-color: #8FBDE8;
+    box-shadow: 0 0 0 3px rgba(143, 189, 232, 0.25);
+}
+
+/* reader.css: Account's personal email row under Email address (reader_account.js make_personal_email_row): the
+ * server's sentence, the address, its own field and buttons, which post at once and are no part of Save. */
+.NB-modal-account .NB-preference-personal-email .NB-preference-options {
+    padding-inline-start: 4px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-account-personal-email-text {
+    max-width: 520px;
+    text-wrap: pretty;
+}
+
+.NB-account-personal-email-text + .NB-account-personal-email-text,
+.NB-account-personal-email-text + .NB-account-personal-email-lines,
+.NB-account-personal-email-current + .NB-account-personal-email-lines {
+    margin-top: 6px;
+}
+
+.NB-account-personal-email-lines:focus {
+    outline: none;
+}
+
+.NB-account-personal-email-address {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.NB-account-personal-email-current {
+    padding-top: 4px;
+    font-size: 14px;
+}
+
+.NB-account-personal-email-inline,
+.NB-account-personal-email-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: 520px;
+    margin-top: 10px;
+}
+
+.NB-account-personal-email-inline {
+    flex-wrap: nowrap;
+}
+
+.NB-account-personal-email-text + .NB-account-personal-email-inline,
+.NB-account-personal-email-lines + .NB-account-personal-email-inline {
+    margin-top: 10px;
+}
+
+.NB-modal-account .NB-preference-personal-email .NB-modal-submit-button {
+    float: none;
+    flex: none;
+    margin: 0;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.NB-modal-account .NB-preference-personal-email .NB-modal-submit-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.NB-modal-account .NB-preference-personal-email input.NB-account-personal-email-input {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    padding: 2px 6px;
+    border: 1px solid #606060;
+    background-color: #FFFFFF;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    box-shadow: 2px 2px 0 #D0D0D0;
+}
+
+.NB-account-personal-email-link {
+    margin: 0;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: #3F6AA6;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.NB-account-personal-email-link:hover {
+    text-decoration: underline;
+}
+
+.NB-account-personal-email-link:disabled {
+    cursor: default;
+    opacity: 0.6;
+    text-decoration: none;
+}
+
+.NB-modal-account .NB-preference-personal-email .NB-account-personal-email-error {
+    margin-top: 8px;
+    color: #B3382C;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.NB-sepia .NB-modal-account .NB-preference-personal-email input.NB-account-personal-email-input {
+    border-color: #6B5A4B;
+}
+
+.NB-dark .NB-modal-account .NB-preference-personal-email input.NB-account-personal-email-input {
+    border: 1px solid var(--nb-dark-border);
+    background-color: var(--nb-dark-canvas);
+    color: var(--nb-dark-text);
+    box-shadow: none;
+}
+
+.NB-dark .NB-account-personal-email-link {
+    color: var(--nb-dark-link);
+}
+
+.NB-dark .NB-modal-account .NB-preference-personal-email .NB-account-personal-email-error {
+    color: #F0A39B;
 }

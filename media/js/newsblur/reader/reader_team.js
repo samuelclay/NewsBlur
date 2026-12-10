@@ -97,6 +97,10 @@ NEWSBLUR.ReaderTeam = function (options) {
         record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null,
         help: null, watch: null, pending_joining: null, pending_require: null
     };
+    // reader_team.js: the personal email card on Members (make_personal_email_card). What it asks comes from the
+    // team's personal_email; this is what the card is doing: the field opened again by "Use a different address", the
+    // server's message from the last answer, and which request is out ('add' or 'again'). A refusal is errors.personal_email.
+    this.personal_email_view = { editing: false, notice: null, sending: null };
     this.runner();
 };
 
@@ -1744,6 +1748,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_purchase_notice(),
             this.make_ended_notice(),
             this.make_transfer_request(),
+            this.make_personal_email_card(),
             sections.rename && team.name_needs_confirming && this.make_name_prompt(),
             this.make_team_group(sections),
             this.make_teammates_group(),
@@ -1831,6 +1836,131 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]));
     },
 
+    // reader_team.js: on a team that requires single sign-on, someone the server asks for a personal email
+    // (team.personal_email.asked) with none confirmed reads the ask at the top of Members, with a field to add one,
+    // until one is confirmed or they dismiss the card. Account's row (reader_account.js) follows the same rules
+    // (common/team_security.js personal_email_view).
+    make_personal_email_card: function () {
+        var security = NEWSBLUR.team_security;
+        var view = this.personal_email_view;
+        var shown = security.personal_email_view(this.team.personal_email, 'card', {
+            editing: view.editing,
+            notice: view.notice,
+            dismissed: security.personal_email_dismissed(NEWSBLUR.Preferences, this.team.id)
+        });
+        if (!shown) return null;
+        var busy = !!this.busy.personal_email;
+        var sending_label = gettext('Sending...');
+        return this.make_notice('accent NB-team-personal-email', _.compact([
+            $.make('button', {
+                type: 'button',
+                className: 'NB-team-personal-email-dismiss',
+                'data-focus': 'personal-email-dismiss',
+                title: gettext('Dismiss'),
+                'aria-label': gettext('Dismiss')
+            }, [$.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })]),
+            shown.hint && $.make('div', { className: 'NB-team-notice-text NB-team-personal-email-text', dir: 'auto' }).text(shown.hint),
+            shown.lines.length && this.make_personal_email_lines(shown.lines),
+            shown.field && $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-personal-email-input' }, gettext('Personal email')),
+            shown.field && $.make('div', { className: 'NB-team-inline NB-team-personal-email-inline' }, _.compact([
+                $.make('input', {
+                    type: 'email',
+                    id: 'NB-team-personal-email-input',
+                    className: 'NB-team-input NB-team-personal-email-input',
+                    dir: 'ltr',
+                    autocomplete: 'email',
+                    spellcheck: 'false',
+                    'data-draft': 'personal_email',
+                    'data-focus': 'personal-email-input'
+                }),
+                this.make_button('NB-team-personal-email-add', busy && view.sending == 'add' ? sending_label : gettext('Add'), {
+                    color: 'green', disabled: busy
+                }).attr('data-focus', 'personal-email-add'),
+                shown.cancel && this.make_link_button('NB-team-personal-email-cancel', gettext('Cancel')).attr('data-focus', 'personal-email-cancel')
+            ])),
+            (shown.send_again || shown.other_address) && $.make('div', { className: 'NB-team-notice-buttons NB-team-personal-email-buttons' }, _.compact([
+                shown.send_again && this.make_button('NB-team-personal-email-again', busy && view.sending == 'again' ? sending_label : gettext('Send again'), {
+                    disabled: busy
+                }).attr('data-focus', 'personal-email-again'),
+                shown.other_address && this.make_link_button('NB-team-personal-email-other', gettext('Use a different address'))
+                    .attr({ 'data-focus': 'personal-email-other', disabled: busy })
+            ])),
+            this.make_error('personal_email')
+        ]));
+    },
+
+    // reader_team.js: the card's lines, each the server's sentence as it sent it, or one of ours with the address laid
+    // in as text.
+    make_personal_email_lines: function (lines) {
+        return $.make('div', { className: 'NB-team-personal-email-lines' }, _.map(lines, function (line) {
+            var $text = $.make('div', { className: 'NB-team-notice-text NB-team-personal-email-text', dir: 'auto' });
+            return line.values ? $text.append(this.make_sentence(line.message, line.values, ['email'])) : $text.text(line.message);
+        }, this));
+    },
+
+    // reader_team.js: Add sends the address typed, and Send again the one waiting to be confirmed as the server sent
+    // it; either way the request carries the address alone (common/team_security.js personal_email_add). The answer
+    // is the person's personal email as it is now, which the card draws from, with the server's sentence to show; a
+    // refusal leaves the field holding what was typed, with the refusal under it.
+    add_personal_email: function (again) {
+        var state = this.team && this.team.personal_email;
+        if (!state || this.busy.personal_email) return;
+        var $field = $('[data-draft="personal_email"]', this.$modal);
+        var params = again ?
+            (state.pending_email ? { email: state.pending_email } : null) :
+            NEWSBLUR.team_security.personal_email_add($field.val());
+        if (!params) {
+            if (!again) $field.focus();
+            return;
+        }
+        this.personal_email_view.sending = again ? 'again' : 'add';
+        this.act('personal_email', 'sso/personal_email/add', params, {
+            send: _.bind(function (data, done, failed) {
+                this.model.team_action('sso/personal_email/add', params, done, failed);
+            }, this),
+            success: function (response) {
+                var answer = NEWSBLUR.team_security.personal_email_answer(response, this.personal_email_view);
+                if (this.team && answer.state) this.team.personal_email = answer.state;
+                this.personal_email_view = _.extend(answer.view, { sending: null });
+                if (!again) {
+                    this.forget_draft('personal_email', params.email);
+                    this.focus_after_render = 'personal-email-other';
+                }
+            },
+            failure: function () {
+                this.personal_email_view.sending = null;
+                if (!again) this.focus_after_render = 'personal-email-input';
+            }
+        });
+    },
+
+    // reader_team.js: "Use a different address" opens the card's field over the address waiting to be confirmed,
+    // and Cancel or Escape closes it again, the keyboard going to the field and back to the link that opened it.
+    edit_personal_email: function (editing) {
+        this.personal_email_view.editing = editing;
+        delete this.errors.personal_email;
+        this.focus_after_render = editing ? 'personal-email-input' : 'personal-email-other';
+        this.render();
+    },
+
+    // reader_team.js: Dismiss hides the card for this team, on the web alone: the account's preferences keep the
+    // team's id (common/team_security.js personal_email_dismissed), so it stays gone across reloads and another
+    // team asks again. The keyboard goes to the Members tab, where the card was.
+    dismiss_personal_email: function () {
+        if (!this.team) return;
+        this.model.preference(NEWSBLUR.team_security.PERSONAL_EMAIL_DISMISSED, String(this.team.id));
+        this.personal_email_view.editing = false;
+        this.render();
+        $('.NB-modal-tab-members', this.$modal).focus();
+    },
+
+    // reader_team.js: a member of a team that requires single sign-on reads so under the team's name. The owner and
+    // managers have the Security tab, which says more.
+    sso_member_line: function () {
+        if (this.team.role != 'member' || !NEWSBLUR.team_security.requires_sso(this.team)) return null;
+        return $.make('span', { className: 'NB-team-sso-member-line' }).text(gettext('Your team signs in with single sign-on.'));
+    },
+
     make_name_input: function (class_name) {
         return $.make('input', {
             type: 'text',
@@ -1872,7 +2002,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             rows.push(this.make_row('NB-team-name', gettext('Name'), sections.rename ? gettext('Press Enter to save') : null, sections.rename ? [
                 this.make_name_input(),
                 this.make_error('name')
-            ] : this.make_value(this.make_text('NB-team-name-text', team.name))));
+            ] : this.make_value(this.make_text('NB-team-name-text', team.name), this.sso_member_line())));
         }
         // reader_team.js: a manager or member sees the team's plan and who pays for it here, since billing is the
         // owner's alone (tabs).
@@ -4018,6 +4148,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.audience_change = null;
             this.read_mode_change = null;
             this.render();
+            return;
+        }
+        if (this.active_tab == 'members' && this.personal_email_view.editing) {
+            this.edit_personal_email(false);
             return;
         }
         if (this.site_panel || this.icon_panel || this.new_folder_open) {
@@ -10175,6 +10309,17 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-transfer-accept', function () { this.accept_transfer(); });
         on('.NB-team-transfer-decline', function () { this.act('transfer', 'decline_transfer', {}); });
         on('.NB-team-open-upgrade', function () { this.open_upgrade(); });
+        on('.NB-team-personal-email-add', function () { this.add_personal_email(false); });
+        on('.NB-team-personal-email-again', function () { this.add_personal_email(true); });
+        on('.NB-team-personal-email-other', function () { this.edit_personal_email(true); });
+        on('.NB-team-personal-email-cancel', function () { this.edit_personal_email(false); });
+        on('.NB-team-personal-email-dismiss', function () { this.dismiss_personal_email(); });
+        // reader_team.js: Enter in the personal email field adds the address, as Add does.
+        this.$modal.on('keydown', '.NB-team-personal-email-input', function (e) {
+            if (e.which != 13) return;
+            e.preventDefault();
+            self.add_personal_email(false);
+        });
         this.bind_security_events(on);
         on('.NB-team-save-seat-limit', function () { this.save_seat_limit(); });
         on('.NB-team-change-size', function () {

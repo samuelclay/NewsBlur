@@ -21,6 +21,10 @@
     // team_join.js: where the reader lands after joining, to say the team's folders are in the feed list
     // (views/feed_list_view.js load_url_next_param).
     var JOINED_URL = '/?next=team_joined';
+    // team_join.js: where the server's sentence about signing in with the team's single sign-on waits, in the tab's
+    // own session storage, for the page joining lands on (reader.js show_team_joined). The address carries none of
+    // it, so no link can put words there.
+    var JOINED_KEY = 'NB:team_joined_sso';
 
     // The reasons the server refuses an invite with (apps/team/views.py FAILURE_MESSAGES), each its own screen.
     var REFUSALS = [
@@ -72,10 +76,16 @@
         };
     }
 
-    // The screen for what accept_invite answered, from the screen it was pressed on.
+    // The screen for what accept_invite answered, from the screen it was pressed on. Joining a team that requires single
+    // sign-on answers sso_message, the server's sentence on how the joiner signs in from now on, shown as sent.
     function accept_state(response, previous) {
         if (response && response.code == 1) {
-            return { kind: 'joined', team: response.team || null, own_plan: response.own_plan || null };
+            return {
+                kind: 'joined',
+                team: response.team || null,
+                own_plan: response.own_plan || null,
+                sso_message: typeof response.sso_message == 'string' && response.sso_message ? response.sso_message : null
+            };
         }
         var state = refused_state(response);
         var invite = previous && previous.invite;
@@ -179,6 +189,33 @@
         }
     }
 
+    // Keeps the joined screen's sso_message for the page joining lands on, or lets go of one an earlier join kept, so
+    // the landing never shows another join's sentence. storage is window.sessionStorage.
+    function remember_joined(storage, message) {
+        if (!storage) return;
+        try {
+            if (message) {
+                storage.setItem(JOINED_KEY, message);
+            } else {
+                storage.removeItem(JOINED_KEY);
+            }
+        } catch (e) {
+            // team_join.js: a browser that keeps no storage showed the sentence on the joined screen.
+        }
+    }
+
+    // The kept sentence, taken so it shows once, or null.
+    function take_joined(storage) {
+        if (!storage) return null;
+        try {
+            var message = storage.getItem(JOINED_KEY);
+            storage.removeItem(JOINED_KEY);
+            return message || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     return {
         STORAGE_KEY: STORAGE_KEY,
         NEXT: NEXT,
@@ -190,6 +227,8 @@
         accept_state: accept_state,
         remember_token: remember_token,
         take_token: take_token,
-        forget_token: forget_token
+        forget_token: forget_token,
+        remember_joined: remember_joined,
+        take_joined: take_joined
     };
 });

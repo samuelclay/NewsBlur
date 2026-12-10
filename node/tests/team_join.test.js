@@ -10,7 +10,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 // team_join.test.js: the join screen (media/js/newsblur/common/team_join.js and
 // media/js/newsblur/reader/reader_team_join.js) on the underscore the reader ships, with gettext's English, a
 // browser storage kept in memory and the welcome page's login form recorded.
-function load(globals, storage) {
+function load(globals, storage, session) {
     const opened = [];
     const fields = {};
     const delayed = [];
@@ -19,7 +19,7 @@ function load(globals, storage) {
         gettext: text => text,
         ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
         interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
-        window: { localStorage: storage, location: { href: '/' } },
+        window: { localStorage: storage, sessionStorage: session, location: { href: '/' } },
         Date: Date,
         JSON: JSON,
         $: Object.assign(selector => ({
@@ -239,4 +239,36 @@ test('Join goes to the reader once the server agrees, shows the server\'s refusa
     assert.equal(offline.dialog.state.kind, 'ready');
     assert.equal(offline.dialog.busy, false);
     assert.match(offline.dialog.error, /Check your connection/);
+});
+
+// team_join.test.js: Join pressed in a tab whose session storage is session, answered with answer.
+function joined_in(session, answer) {
+    const loaded = load({ is_authenticated: true }, memory_storage(), session);
+    const answers = [];
+    const dialog = Object.assign(Object.create(loaded.Dialog.prototype), {
+        token: 'tok-123', busy: false, error: null, state: loaded.join.preview_state(preview(), { signed_in: true }), render() {},
+        model: { team_action: (action, data, success, error) => answers.push({ success, error }) },
+    });
+    dialog.join();
+    answers[0].success(answer);
+    return Object.assign(loaded, { dialog });
+}
+
+// apps/team/sso_require.py JOINED_MESSAGE, as accept_invite answers it for a team that requires single sign-on.
+const SSO_JOINED = 'Harbor Dispatch requires single sign-on, so from now on you sign in with "Sign in with single sign-on" and your work email.';
+
+test('joining a team that requires single sign-on shows the server\'s sentence on the joined screen and once on the page it lands on', () => {
+    const session = memory_storage();
+    const { dialog, join } = joined_in(session, { code: 1, team: { name: 'Harbor Dispatch' }, sso_message: SSO_JOINED });
+    assert.equal(dialog.state.sso_message, SSO_JOINED);
+    // reader.js show_team_joined, on the page joining lands on, takes it once.
+    assert.deepEqual([join.take_joined(session), join.take_joined(session)], [SSO_JOINED, null]);
+});
+
+test('a join that says nothing of single sign-on lets go of a sentence an earlier join in the tab kept', () => {
+    const session = memory_storage();
+    joined_in(session, { code: 1, team: { name: 'Harbor Dispatch' }, sso_message: SSO_JOINED });
+    const { dialog, join } = joined_in(session, { code: 1, team: { name: 'Pier Seven' }, sso_message: null });
+    assert.equal(dialog.state.sso_message, null);
+    assert.equal(join.take_joined(session), null);
 });

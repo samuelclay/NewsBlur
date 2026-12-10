@@ -3104,6 +3104,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/team/' + action, data, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: this account's personal email, the one a team that requires single sign-on asks for
+    // (apps/team/sso_views.py personal_email), read each time the Account dialog opens (reader_account.js
+    // fetch_personal_email) and never at page load. Adding and removing go through team_action, under
+    // sso/personal_email/.
+    fetch_personal_email: function (callback, error_callback) {
+        this.make_request('/team/sso/personal_email', {}, callback, error_callback, { request_type: 'GET', retry: false });
+    },
+
     // assetmodel.js: the team's single sign-on, as its owner or a manager reads it (apps/team/sso_views.py sso), for
     // the team dialog's Security tab (reader_team.js load_security). Read each time the tab opens, and again while a
     // test sign in is out. Changes go through team_action, under sso/.

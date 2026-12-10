@@ -24,16 +24,18 @@ const MEMBERS = [
 ];
 
 // team_security.test.js: a stand in for $.make keeping each element's attributes, text and children, so a test reads
-// what the dialog draws. find lists every element under it carrying a class.
+// what the dialog draws. find lists every element under it carrying a class. markup marks an element whose own text
+// went in as HTML (.html, or a string handed to $.make, which jquery.newsblur.js sets with .html).
 function element(tag, attributes, children) {
-    const node = { tag: tag, attrs: {}, kids: [], own: '', length: 1 };
+    const node = { tag: tag, attrs: {}, kids: [], own: '', length: 1, markup: false };
     node[0] = node;
     node.text = value => {
         if (value === undefined) return node.own + node.kids.map(kid => (typeof kid == 'string' ? kid : kid.text())).join('');
         node.own = String(value);
+        node.markup = false;
         return node;
     };
-    node.html = value => { node.own = String(value); return node; };
+    node.html = value => { node.own = String(value); node.markup = true; return node; };
     node.attr = (name, value) => {
         if (typeof name == 'object') Object.assign(node.attrs, name);
         else if (value === undefined) return node.attrs[name];
@@ -60,8 +62,10 @@ function element(tag, attributes, children) {
     const add = items => [].concat(items).flat(Infinity).forEach(item => { if (item || item === 0) node.kids.push(item); });
     node.append = (...items) => { add(items); return node; };
     const take = value => {
-        if (typeof value == 'string') node.own = value;
-        else if (Array.isArray(value)) add(value);
+        if (typeof value == 'string') {
+            node.own = value;
+            node.markup = true;
+        } else if (Array.isArray(value)) add(value);
         else if (value && value.tag) add([value]);
         else if (value) Object.assign(node.attrs, value);
     };
@@ -977,4 +981,377 @@ test('"Make a new token" and "Turn off" are sent only once their question is ans
     assert.equal($unsaved.find('NB-team-sso-scim-token')[0].attrs.disabled, true);
     unsaved.dialog.ask_sso_scim_token();
     assert.deepEqual(unsaved.sent, []);
+});
+
+// ==========================================
+// = Single sign-on outside the Security tab =
+// ==========================================
+
+// team_security.test.js: personal_email as GET /team/ and GET /team/sso/personal_email send it
+// (apps/team/sso_recovery.py personal_email_state), and the server's answer to an address added.
+const ASK_MESSAGE = 'Add a personal email so you can get back into this account if you leave Harbor Dispatch.';
+const personal_email = fields => Object.assign({ asked: true, message: ASK_MESSAGE, email: null, confirmed: false, pending_email: null }, fields);
+const NOT_ASKED = { asked: false, message: null };
+const link_sent = email => ({
+    code: 1, message: 'We sent a link to ' + email + '. Open it within 7 days to confirm the address.',
+    personal_email: personal_email({ pending_email: email }),
+});
+
+// team_security.test.js: the team dialog on Members, its team carrying personal_email, with preferences saved as
+// assetmodel.js preference saves them (into NEWSBLUR.Preferences and to the server). members draws the whole tab,
+// card the personal email card alone and team_group the Team group.
+function members_dialog(state, options) {
+    options = options || {};
+    const role = options.role || 'member';
+    const team = {
+        id: options.team_id || 1, name: 'Harbor Dispatch', status: 'active', role: role, members: MEMBERS, plan: 'team',
+        seat_limit: 10, seats_used: 5, invites: [], personal_email: state,
+    };
+    const harness = security_dialog({ role: role, team: team, tab: 'members', read: null });
+    harness.context.document.createTextNode = text => String(text);
+    const saved = [];
+    Object.assign(harness.NEWSBLUR.Preferences, options.preferences || {});
+    harness.dialog.personal_email_view = { editing: false, notice: null, sending: null };
+    harness.dialog.model.preference = (name, value) => {
+        saved.push([name, value]);
+        harness.NEWSBLUR.Preferences[name] = value;
+    };
+    harness.dialog.close = () => { harness.closed = true; };
+    return Object.assign(harness, {
+        saved,
+        members: () => element('div', {}, harness.dialog.make_members_tab()),
+        card: () => element('div', {}, harness.dialog.make_members_tab()).find('NB-team-personal-email')[0] || null,
+        team_group: () => harness.dialog.make_team_group(harness.NEWSBLUR.ReaderTeam.team_sections(harness.dialog.team)),
+    });
+}
+
+test('the personal email card shows on Members to someone asked with none confirmed, until they dismiss it for that team', () => {
+    // apps/team/sso_recovery.py: the owner, staff and anyone else not asked read asked false; a team that requires
+    // nothing sends null, and then nothing is drawn or sent.
+    for (const state of [null, personal_email(NOT_ASKED), personal_email({ email: 'casey@home.example', confirmed: true })]) {
+        const { card, dialog, sent } = members_dialog(state);
+        assert.equal(card(), null, JSON.stringify(state));
+        dialog.add_personal_email(false);
+        dialog.add_personal_email(true);
+        assert.deepEqual(sent, []);
+    }
+
+    const asked = members_dialog(personal_email());
+    const $card = asked.card();
+    assert.ok(spaced($card.text()).includes(ASK_MESSAGE), $card.text());
+    assert.equal($card.find('NB-team-personal-email-input').length, 1);
+
+    asked.dialog.dismiss_personal_email();
+    assert.equal(asked.card(), null);
+    assert.equal(asked.saved.length, 1);
+    assert.deepEqual(asked.sent, []);
+    // The preference comes back with the page, so the card stays gone for this team and asks again on another.
+    const preferences = Object.fromEntries(asked.saved);
+    assert.equal(members_dialog(personal_email(), { preferences }).card(), null);
+    assert.notEqual(members_dialog(personal_email(), { preferences, team_id: 2 }).card(), null);
+});
+
+test('Add sends the address typed and nothing else, and a refusal shows the server\'s words with what was typed kept', () => {
+    const { dialog, sent, type, card } = members_dialog(personal_email());
+    type('personal_email', '   ');
+    dialog.add_personal_email(false);
+    assert.deepEqual(sent, []);
+
+    type('personal_email', ' casey@home.example ');
+    dialog.add_personal_email(false);
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [['sso/personal_email/add', { email: 'casey@home.example' }]]);
+
+    const refusal = { code: -1, reason: 'email_taken', message: 'Another account uses that email. Try a different one.' };
+    sent[0].failure(refusal);
+    const $card = card();
+    assert.ok(spaced($card.text()).includes(refusal.message), $card.text());
+    assert.equal($card.find('NB-team-personal-email-input').length, 1);
+    assert.equal(dialog.drafts.personal_email, ' casey@home.example ');
+});
+
+test('once Add goes through the card says where the link went in the server\'s words, and Send again sends that address', () => {
+    const { dialog, sent, type, card } = members_dialog(personal_email());
+    type('personal_email', 'casey@home.example');
+    dialog.add_personal_email(false);
+    const answer = link_sent('casey@home.example');
+    sent[0].success(answer);
+
+    const $card = card();
+    assert.ok(spaced($card.text()).includes(answer.message), $card.text());
+    assert.equal($card.find('NB-team-personal-email-input').length, 0);
+    // Send again reads no field: the address is the one the server answered with.
+    type('personal_email', 'someone@else.example');
+    dialog.add_personal_email(true);
+    assert.deepEqual(sent.map(change => change.params), [{ email: 'casey@home.example' }, { email: 'casey@home.example' }]);
+});
+
+test('an Add answered after more was typed keeps what was typed', () => {
+    const { dialog, sent, type } = members_dialog(personal_email());
+    type('personal_email', 'casey@home.example');
+    dialog.add_personal_email(false);
+    type('personal_email', 'casey@work.example');
+    sent[0].success(link_sent('casey@home.example'));
+    assert.equal(dialog.drafts.personal_email, 'casey@work.example');
+});
+
+test('the server\'s sentence and the address go into the card as text, never as markup', () => {
+    // A team's name is whatever its owner typed, and the server's sentence carries it.
+    const message = 'Add a personal email so you can get back into this account if you leave <img src=x onerror=alert(1)>.';
+    const address = '<b onmouseover=alert(1)>casey</b>@home.example';
+    for (const [state, text] of [[personal_email({ message }), message], [personal_email({ pending_email: address }), address]]) {
+        const $card = members_dialog(state).card();
+        const holding = [$card].concat($card.all()).filter(node => node.own.includes(text));
+        assert.ok(holding.length > 0, text);
+        assert.ok(holding.every(node => !node.markup), text);
+    }
+});
+
+test('"Use a different address" opens the field over the waiting address, and Escape closes it without closing the dialog', () => {
+    const harness = members_dialog(personal_email({ pending_email: 'casey@home.example' }));
+    const { dialog, card } = harness;
+    dialog.edit_personal_email(true);
+    assert.equal(card().find('NB-team-personal-email-input').length, 1);
+    dialog.step_back();
+    assert.equal(card().find('NB-team-personal-email-input').length, 0);
+    assert.equal(harness.closed, undefined);
+    assert.equal(dialog.focus_after_render, 'personal-email-other');
+});
+
+// team_security.test.js: the Account dialog (media/js/newsblur/reader/reader_account.js) with its personal email
+// read and changes recorded for a test to answer. row is the row it last placed under Email address (null for none),
+// type puts text in that row's field, and keydown runs the dialog's key handler on the field.
+function account_dialog() {
+    const context = security_context();
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_account.js'), context);
+    const reads = [];
+    const sent = [];
+    const keys = [];
+    let placed;
+    const input = () => (placed ? placed.find('NB-account-personal-email-input')[0] : null);
+    const empty = () => ({ length: 0, val: () => '', focus() {} });
+    context.$ = Object.assign(selector => {
+        const node = selector == '.NB-account-personal-email-input' && input();
+        return node ? { length: 1, val: () => node.attrs.value || '', focus() {} } : empty();
+    }, { make: element, noop() {}, trim: value => String(value == null ? '' : value).trim() });
+    context.document.activeElement = null;
+    const account = Object.create(context.NEWSBLUR.ReaderAccount.prototype);
+    account.$modal = { on: (event, selector, handler) => keys.push({ event, selector, handler }) };
+    account.model = {
+        fetch_personal_email: (success, failure) => reads.push({ success, failure }),
+        team_action: (action, params, success, failure) => sent.push({ action, params: plain(params), success, failure }),
+    };
+    account.place_personal_email_row = $row => { placed = $row; };
+    const type = value => { input().attrs.value = value; };
+    const keydown = which => {
+        let prevented = false;
+        keys.find(entry => entry.selector == '.NB-account-personal-email-input').handler({
+            which, preventDefault() { prevented = true; }, stopPropagation() {},
+        });
+        return prevented;
+    };
+    const open = state => {
+        account.fetch_personal_email();
+        reads[reads.length - 1].success({ code: 1, personal_email: state });
+    };
+    return { context, account, reads, sent, type, keydown, open, row: () => placed };
+}
+
+test('Account reads the personal email once as it opens and draws its row only for someone it concerns', () => {
+    const failed = account_dialog();
+    failed.account.fetch_personal_email();
+    assert.equal(failed.reads.length, 1);
+    failed.reads[0].failure({ status: 500 });
+    assert.equal(failed.row(), undefined);
+
+    // Not asked and holding no address: the read answers, and no row is drawn.
+    const none = account_dialog();
+    none.open(personal_email({ asked: false, message: null }));
+    assert.equal(none.row(), null);
+
+    const asked = account_dialog();
+    asked.open(personal_email());
+    assert.ok(spaced(asked.row().text()).includes(ASK_MESSAGE));
+    assert.equal(asked.row().find('NB-account-personal-email-input').length, 1);
+    // Someone a team no longer asks still reads, and can remove, the address they hold.
+    const kept = account_dialog();
+    kept.open(personal_email({ asked: false, message: null, email: 'casey@home.example', confirmed: true }));
+    assert.deepEqual(['NB-account-personal-email-remove', 'NB-account-personal-email-change'].map(name => kept.row().find(name).length), [1, 0]);
+});
+
+test('Account\'s row draws the address as text, left to right, never as markup', () => {
+    const address = '<img src=x onerror=alert(1)>@home.example';
+    for (const state of [personal_email({ email: address, confirmed: true }), personal_email({ pending_email: address })]) {
+        const { open, row } = account_dialog();
+        open(state);
+        const holding = [row()].concat(row().all()).filter(node => node.own.includes(address));
+        assert.ok(holding.length > 0);
+        assert.ok(holding.every(node => !node.markup && node.attrs.dir == 'ltr'), JSON.stringify(state));
+    }
+});
+
+test('Remove posts at once and the row shows the server\'s words, even to someone no longer asked', () => {
+    const { account, open, sent, row } = account_dialog();
+    open(personal_email({ asked: false, message: null, email: 'casey@home.example', confirmed: true }));
+    account.remove_personal_email();
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [['sso/personal_email/remove', {}]]);
+    const removed = 'Your personal email is removed.';
+    sent[0].success({ code: 1, message: removed, personal_email: personal_email({ asked: false, message: null }) });
+    assert.ok(spaced(row().text()).includes(removed), row().text());
+    assert.deepEqual(row().find('NB-modal-submit-button'), []);
+});
+
+test('Account\'s Add sends the address alone, a refusal keeps what was typed, and an answer after more typing keeps that too', () => {
+    const { account, open, sent, type, row } = account_dialog();
+    open(personal_email());
+    type(' casey@home.example ');
+    account.add_personal_email(false);
+    assert.deepEqual(sent[0].params, { email: 'casey@home.example' });
+    const refusal = { code: -1, reason: 'own_email', message: 'That\'s this account\'s own email. Add one you\'ll keep if you leave the team.' };
+    sent[0].failure(refusal);
+    assert.ok(spaced(row().text()).includes(refusal.message));
+    assert.equal(row().find('NB-account-personal-email-input')[0].attrs.value, ' casey@home.example ');
+
+    type('casey@home.example');
+    account.add_personal_email(false);
+    type('casey@work.example');
+    sent[1].success(link_sent('casey@home.example'));
+    account.edit_personal_email(true, 'other');
+    assert.equal(row().find('NB-account-personal-email-input')[0].attrs.value, 'casey@work.example');
+});
+
+test('Save never sends the personal email field, and Enter in it adds the address instead of submitting the form', () => {
+    const { context, account, open, type, keydown, sent, row } = account_dialog();
+    open(personal_email());
+    type('casey@home.example');
+    account.render_personal_email();
+    assert.equal(keydown(13), true);
+    assert.deepEqual(sent.map(change => change.params), [{ email: 'casey@home.example' }]);
+
+    // reader_account.js serialize_preferences, run over a form holding the Email address field and the row, with a $
+    // that reads its selectors ("input[type=text]", "input[type=radio]:checked", "select") against what was drawn.
+    const $form = element('form', { className: 'NB-preferences-form' }, [
+        element('input', { type: 'text', name: 'email', value: 'priya@example.com' }), row(),
+    ]);
+    const nodes = $form.all();
+    const matches = (node, simple) => {
+        const [, tag, type_name, checked] = simple.trim().match(/^(\w+)(?:\[type=(\w+)\])?(:checked)?$/);
+        return node.tag == tag && (!type_name || node.attrs.type == type_name) && (!checked || !!node.attrs.checked);
+    };
+    context.$ = Object.assign((selector, scope) => {
+        if (selector && selector.tag) return { attr: name => selector.attrs[name], val: () => selector.attrs.value, is: () => !!selector.attrs.checked };
+        const found = scope ? nodes.filter(node => String(selector).split(',').some(simple => matches(node, simple))) : [];
+        return { each: callback => found.forEach(node => callback.call(node)) };
+    }, { make: element });
+    assert.deepEqual(plain(account.serialize_preferences.call({ $modal: { find: () => $form } })), { email: 'priya@example.com' });
+});
+
+test('Change opens the field with the address kept until a new one is confirmed, and Cancel puts the keyboard back on Change', () => {
+    const { account, open, row } = account_dialog();
+    open(personal_email({ email: 'casey@home.example', confirmed: true }));
+    account.edit_personal_email(true, 'change');
+    assert.ok(spaced(row().text()).includes('casey@home.example stays your personal email until the new one is confirmed.'));
+    assert.equal(row().find('NB-account-personal-email-remove').length, 0);
+    account.edit_personal_email(false);
+    assert.equal(row().find('NB-account-personal-email-change').length, 1);
+    assert.equal(account.personal_email.focus, 'change');
+});
+
+// team_security.test.js: the staff User Admin dialog's Team block (media/js/newsblur/reader/reader_admin.js) drawn
+// from GET /team/staff's answer (apps/team/views.py _staff_response), its actions recorded for a test to answer.
+// Dates are written as the server writes them, in GMT; this test runs in Los Angeles, eight hours behind.
+function staff_dialog(data) {
+    const context = security_context();
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_admin.js'), context);
+    const sent = [];
+    const $team = element('div', { className: 'NB-admin-team' });
+    $team.empty = () => { $team.kids.length = 0; return $team; };
+    const field = () => $team.find('NB-admin-team-closed-email')[0];
+    const nothing = () => ({ length: 0, prop() { return this; }, first() { return this; }, focus() {} });
+    context.$ = Object.assign(selector => {
+        if (selector == '.NB-admin-team') return $team;
+        if (selector == '.NB-admin-team-closed-email' && field()) {
+            return { length: 1, val: () => field().attrs.value || '', first() { return this; }, focus() {} };
+        }
+        if (selector == '.NB-admin-action-closed-sites') return { length: 1, prop: () => false, first() { return this; }, focus() {} };
+        return nothing();
+    }, { make: element, trim: value => String(value == null ? '' : value).trim() });
+    const admin = Object.create(context.NEWSBLUR.ReaderUserAdmin.prototype);
+    admin.user = { get: () => 31 };
+    admin.model = { team_staff_action: (action, params, success, failure) => sent.push({ action, params: plain(params), success, failure }) };
+    admin.render_team(data);
+    return {
+        admin, sent, $team, type: value => { field().attrs.value = value; }, typed: () => field().attrs.value,
+        text: () => spaced($team.text()),
+    };
+}
+
+const closed_account = fields => Object.assign({
+    team_id: 1, team_name: 'Harbor Dispatch', closed_date: '2026-12-10 03:00:00.123456', personal_email_confirmed: true,
+    export_requested_date: null, export_sent_date: null,
+}, fields);
+const staff_read = closed => ({ code: 1, team: null, can_comp: false, closed_account: closed });
+
+test('the staff dialog says when and why an account closed, whether a personal email is confirmed, and when its sites went', () => {
+    const { text } = staff_dialog(staff_read(closed_account({ export_sent_date: '2026-12-11 04:30:00' })));
+    assert.ok(text().includes('Closed on December 9, 2026 when its seat on Harbor Dispatch ended.'), text());
+    assert.ok(text().includes('Personal email confirmed'), text());
+    assert.ok(text().includes('Sites asked for:Never'), text());
+    assert.ok(text().includes('Sites sent:December 10, 2026'), text());
+    // An account that isn't closed has no block.
+    assert.ok(!staff_dialog(staff_read(null)).text().includes('Closed account'));
+});
+
+test('a team lists its closed accounts by name with the day each closed, and has no such row when there are none', () => {
+    const team = accounts => ({
+        id: 1, name: 'Harbor Dispatch', role: 'member', owner: 'maya', plan: 'team_enterprise', status: 'active', seats_used: 3,
+        seat_limit: 10, max_seat_limit: 1000, billing_provider: null, billing_reference: null, paid_through: null, comped: true,
+        pending_plan: null, pending_owner: null, members: [{ username: 'maya', role: 'owner' }], closed_accounts: accounts,
+    });
+    const listed = staff_dialog({ code: 1, can_comp: false, closed_account: null, team: team([
+        { user_id: 26, username: 'jordan', closed_date: '2026-12-10 03:00:00', personal_email_confirmed: false, export_requested_date: null, export_sent_date: null },
+        { user_id: 27, username: 'noor', closed_date: '2026-12-08 12:00:00', personal_email_confirmed: true, export_requested_date: null, export_sent_date: null },
+    ]) }).text();
+    assert.ok(listed.includes('jordan, closed on December 9, 2026, no confirmed personal email'), listed);
+    assert.ok(listed.includes('noor, closed on December 8, 2026, personal email confirmed'), listed);
+    assert.ok(!staff_dialog({ code: 1, can_comp: false, closed_account: null, team: team([]) }).text().includes('Closed accounts:'));
+});
+
+test('"Send their sites" posts the address typed and shows the server\'s sentence, and a refusal keeps the address', () => {
+    const { admin, sent, type, typed, text } = staff_dialog(staff_read(closed_account()));
+    type(' casey@home.example ');
+    admin.send_closed_sites();
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [['closed_sites', { user_id: 31, email: 'casey@home.example' }]]);
+    const refusal = { code: -1, reason: 'invalid_email', message: 'That isn\'t an email address.' };
+    sent[0].failure(refusal);
+    assert.ok(text().includes(refusal.message), text());
+    assert.equal(typed(), ' casey@home.example ');
+
+    admin.send_closed_sites();
+    const message = 'Their sites are on their way to casey@home.example.';
+    sent[1].success(Object.assign(staff_read(closed_account({ export_sent_date: '2026-12-10 18:00:00' })), { message }));
+    assert.ok(text().includes(message), text());
+});
+
+test('"Open the account" asks first in place, and posts only once the question is answered', () => {
+    const { admin, sent, $team, text } = staff_dialog(staff_read(closed_account()));
+    assert.deepEqual($team.find('NB-admin-action-open-closed-confirm'), []);
+    admin.ask_open_closed(true);
+    assert.ok(text().includes('Open this account? It will hold no seat, and its owner can sign in with a password reset.'), text());
+    assert.deepEqual(sent, []);
+    admin.ask_open_closed(false);
+    assert.deepEqual($team.find('NB-admin-action-open-closed-confirm'), []);
+
+    admin.ask_open_closed(true);
+    admin.closed_action({ length: 1, prop: () => false }, 'open_closed_account', {});
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [['open_closed_account', { user_id: 31 }]]);
+    sent[0].success(Object.assign(staff_read(null), { message: 'The account is open. It holds no seat.' }));
+    assert.ok(text().includes('The account is open. It holds no seat.'), text());
+    assert.ok(!text().includes('Closed account'), text());
+});
+
+test('a member of a team that requires single sign-on reads so on Members, and nobody else does', () => {
+    const line = 'Your team signs in with single sign-on.';
+    const says = (state, role) => spaced(members_dialog(state, { role }).team_group().text()).includes(line);
+    assert.deepEqual([says(personal_email(), 'member'), says(personal_email(NOT_ASKED), 'member')], [true, true]);
+    assert.deepEqual([says(personal_email(NOT_ASKED), 'owner'), says(personal_email(NOT_ASKED), 'manager'), says(null, 'member')], [false, false, false]);
 });

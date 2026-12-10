@@ -37,6 +37,16 @@ _.extend(NEWSBLUR.ReaderTeamJoin, {
         }
     },
 
+    // reader_team_join.js: the tab's own storage, where the joined screen's single sign-on sentence waits for the
+    // page joining lands on (common/team_join.js remember_joined).
+    session_storage: function () {
+        try {
+            return window.sessionStorage;
+        } catch (e) {
+            return null;
+        }
+    },
+
     // reader_team_join.js: an invite link opened (views/feed_list_view.js load_url_next_param). Signed out, the
     // invite is kept in the browser and in the welcome page's login and signup forms, so it comes back to this screen
     // once the visitor has logged in or signed up (open_saved). Signed in, the link itself is enough.
@@ -123,8 +133,13 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
                 children = this.make_invite(state);
                 break;
             case 'joined':
-                children = [this.make_notice('info', this.team_sentence(gettext('You joined %(team)s'), state.team && state.team.name),
-                    gettext('Taking you to the team\'s folders...'))];
+                // reader_team_join.js: on a team that requires single sign-on, the server's sentence on how to sign
+                // in from now on, as sent, before the reader loads again.
+                children = [this.make_notice('info', this.team_sentence(gettext('You joined %(team)s'), state.team && state.team.name), null)
+                    .append(_.compact([
+                        state.sso_message && $.make('div', { className: 'NB-team-notice-text NB-team-join-sso' }).text(state.sso_message),
+                        $.make('div', { className: 'NB-team-notice-text' }).text(gettext('Taking you to the team\'s folders...'))
+                    ]))];
                 break;
             case 'already_member':
             case 'on_other_team':
@@ -311,6 +326,7 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
                 this.state = NEWSBLUR.team_join.accept_state(response, this.state);
                 this.render();
                 if (this.state.kind == 'joined') {
+                    NEWSBLUR.team_join.remember_joined(NEWSBLUR.ReaderTeamJoin.session_storage(), this.state.sso_message);
                     _.delay(function () { window.location.href = NEWSBLUR.team_join.JOINED_URL; }, 700);
                 }
                 return;
