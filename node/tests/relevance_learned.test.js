@@ -1014,24 +1014,48 @@ test('with no interests the tab says how they come about from where learning sta
 test('AI matching resting on the month\'s credits says until when and that ranking goes on; a plan without credits and a server without AI matching say nothing of credits, and the month\'s use is said in credits', () => {
     const now = new Date(2026, 11, 2, 15, 0);
     const matching = fields => Object.assign({ resting: false, reason: null, until: null,
-        used: { relevance_matching: 1240, relevance_interests: 135 }, available: true }, fields);
+        used: { relevance_matching: 1240 }, available: true }, fields);
     const resting = matching({ resting: true, reason: 'credits', until: '2027-01-01' });
+    // relevance_learned.test.js: learning interests spends no credits, so it carries on while matching rests, and the
+    // line says nothing of it, with a date or without.
     assert.equal(rules.interests_resting(resting, 'personal', 'en', now),
-        'AI matching is paused until January 1, 2027, and no new interests are learned until then. Stories are still ranked from your reading and training.');
+        'AI matching is paused until January 1, 2027. Stories are still ranked from your reading and training.');
     assert.equal(rules.interests_resting(matching({ resting: true, reason: 'credits', until: '2026-12-31' }), 'team', 'en', now),
-        "AI matching is paused until December 31, and no new interests are learned until then. Stories are still ranked from the team's reading and training.");
+        "AI matching is paused until December 31. Stories are still ranked from the team's reading and training.");
+    assert.equal(rules.interests_resting(matching({ resting: true, reason: 'credits' }), 'personal', 'en', now),
+        'AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.');
+    assert.equal(rules.interests_resting(matching({ resting: true, reason: 'credits', until: 'soon' }), 'team', 'en', now),
+        "AI matching is paused for the rest of the month. Stories are still ranked from the team's reading and training.");
     for (const quiet of [matching(), matching({ resting: true, reason: 'plan' }), { ...resting, available: false }, null]) {
         assert.equal(rules.interests_resting(quiet, 'personal', 'en', now), null);
     }
 
     const credits = rules.interests_credits(resting, false, 'en');
     assert.deepEqual(plain([credits.title, credits.note, credits.rows.map(row => [row.title, row.amount])]), ['Credits used this month', null, [
-        ['Matching stories with interests', '1,240 credits'], ['Learning and rewriting interests', '135 credits']]]);
-    assert.equal(rules.interests_credits(matching({ used: { relevance_matching: 1 } }), true, 'en').rows[1].amount, '0 credits');
+        ['Matching stories with interests', '1,240 credits']]]);
     assert.equal(rules.interests_credits(matching(), true, 'en').note,
         "Everyone on the team uses the team's credits, so these count all of the team's relevance.");
     assert.deepEqual([rules.interests_credits(matching({ resting: true, reason: 'plan' }), false, 'en'),
         rules.interests_credits(matching({ available: false }), false, 'en')], [null, null]);
+});
+
+test("the month's matching credits read as the Usage credits tab reads credits, whole or less than 1, in one row whatever else the answer carries", () => {
+    // relevance_learned.test.js: matching spends 0.05 credit a story (apps/analyzer/ai_credits.py
+    // RELEVANCE_STORIES_PER_CREDIT), and an answer from before learning was free still carries relevance_interests.
+    const amounts = used => {
+        const credits = rules.interests_credits({ resting: false, reason: null, until: null, used: used, available: true }, false, 'en');
+        return plain(credits.rows.map(row => [row.title, row.amount]));
+    };
+    const matching_row = amount => [['Matching stories with interests', amount]];
+    assert.deepEqual(amounts({ relevance_matching: 0.35 }), matching_row('Less than 1 credit'));
+    assert.deepEqual(amounts({ relevance_matching: 0.05 }), matching_row('Less than 1 credit'));
+    assert.deepEqual(amounts({ relevance_matching: 1 }), matching_row('1 credit'));
+    assert.deepEqual(amounts({ relevance_matching: 12.35 }), matching_row('12 credits'));
+    assert.deepEqual(amounts({ relevance_matching: 0 }), matching_row('0 credits'));
+    assert.deepEqual(amounts({ relevance_matching: 3.2, relevance_interests: 135 }), matching_row('3 credits'));
+    for (const missing of [{}, undefined, { relevance_matching: null }]) {
+        assert.deepEqual(amounts(missing), matching_row('0 credits'));
+    }
 });
 
 test('a side that learned nothing has nothing to go on only while no interest of it counts, on every tab, which asks its interests with its header', () => {

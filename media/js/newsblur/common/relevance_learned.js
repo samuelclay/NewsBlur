@@ -58,7 +58,7 @@
 
     // relevance_learned.js: the tabs the dialog draws, in order, each with the list its rows come from. Interests
     // comes first, so the dialog opens on it, and also says what relevance's AI work used of the month's credits
-    // (interests_credits), since that work is matching stories with interests and learning them. A later tab adds
+    // (interests_credits), since that work is matching stories with interests; learning them is free. A later tab adds
     // its own here, with its own list or none.
     function tabs() {
         return [
@@ -888,42 +888,45 @@
     }
 
     // relevance_learned.js: the line that says AI matching rests on the month's credits (apps/analyzer/ai_credits.py
-    // included_only_state, reason "credits"), until the day the month turns, and that learning interests rests with it
-    // and stories are still ranked from reading and training. A plan without credits (reason "plan") and a server
-    // without AI matching (available false) say nothing here.
+    // included_only_state, reason "credits"), until the day the month turns, and that stories are still ranked from
+    // reading and training. Learning interests carries on while matching rests, since it spends no credits. A plan
+    // without credits (reason "plan") and a server without AI matching (available false) say nothing here.
     function interests_resting(matching, scope, language, now) {
         if (!matching || matching.available === false || !matching.resting || matching.reason != 'credits') return null;
         var team = scope == TEAM;
         var until = parse_day(matching.until);
         if (!until) {
             return team ?
-                gettext("AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team's reading and training.") :
-                gettext('AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.');
+                gettext("AI matching is paused for the rest of the month. Stories are still ranked from the team's reading and training.") :
+                gettext('AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.');
         }
         return interpolate(team ?
-            gettext("AI matching is paused until %(date)s, and no new interests are learned until then. Stories are still ranked from the team's reading and training.") :
-            gettext('AI matching is paused until %(date)s, and no new interests are learned until then. Stories are still ranked from your reading and training.'),
+            gettext("AI matching is paused until %(date)s. Stories are still ranked from the team's reading and training.") :
+            gettext('AI matching is paused until %(date)s. Stories are still ranked from your reading and training.'),
             { date: date_label(until, now, language) }, true);
     }
 
-    // relevance_learned.js: what relevance's AI work used this month, in credits (the answer's matching.used): matching
-    // stories with interests, and learning interests from presses and rewriting those added by hand, which
-    // apps/relevance/interests.py both counts as relevance_interests. They are the credits of the account the work
-    // spends (apps/profile/models.py Profile.credits_profile), which on a team is the team's, everyone's relevance
-    // counted together, which on_team says. Nothing for a plan without credits or a server without AI matching.
+    // relevance_learned.js: what AI matching stories with interests used this month, in credits (the answer's
+    // matching.used, relevance_matching), the only part of relevance that spends any: learning interests from presses
+    // and rewriting those added by hand spend none. Matching spends a flat price a story
+    // (apps/analyzer/ai_credits.py RELEVANCE_STORIES_PER_CREDIT), so the figure moves in steps of 0.05, and it reads
+    // as the Usage credits tab reads credits (reader/reader_ai_credits.js credits_text): whole credits, and "Less than
+    // 1 credit" for a fraction under one. A figure the answer doesn't carry reads 0. They are the credits of the
+    // account the matching spends (apps/profile/models.py Profile.credits_profile), which on a team is the team's,
+    // everyone's matching counted together, which on_team says. Nothing for a plan without credits or a server
+    // without AI matching.
     function interests_credits(matching, on_team, language) {
         if (!matching || matching.available === false || matching.reason == 'plan') return null;
-        var used = matching.used || {};
-        var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
-        var amount = function (count) {
-            return interpolate(ngettext('%(count)s credit', '%(count)s credits', count || 0), { count: format(count) }, true);
-        };
+        var credits = Number((matching.used || {}).relevance_matching) || 0;
+        var under_one = credits > 0 && credits < 1;
+        var whole = Math.round(credits);
+        var count = under_one ? gettext('Less than 1') : whole.toLocaleString((language || 'en') + '-u-nu-latn');
         return {
             title: gettext('Credits used this month'),
             note: on_team ? gettext("Everyone on the team uses the team's credits, so these count all of the team's relevance.") : null,
             rows: [
-                { name: 'relevance_matching', title: gettext('Matching stories with interests'), amount: amount(used.relevance_matching) },
-                { name: 'relevance_interests', title: gettext('Learning and rewriting interests'), amount: amount(used.relevance_interests) }
+                { name: 'relevance_matching', title: gettext('Matching stories with interests'),
+                    amount: interpolate(ngettext('%(count)s credit', '%(count)s credits', under_one ? 1 : whole), { count: count }, true) }
             ]
         };
     }

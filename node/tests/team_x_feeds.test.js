@@ -310,3 +310,98 @@ test.describe('Test_team_x_feeds_owner_teammates', () => {
         assert.equal(empty.breakdown.kids.length, 3);
     });
 });
+
+// team_x_feeds.test.js: Sort by relevance's AI matching on the same tab, drawn by the same harness. The server sends
+// what matching took from the month (relevance_used, null for an account without Sort by relevance whose matching
+// took nothing), what classifiers took apart from it (classifier_used), and the price and pause line in prices
+// (apps/analyzer/ai_credits.py _usage_credits and prices).
+const RELEVANCE_PRICES = Object.assign({}, PRICES, { relevance_stories_per_credit: 20, relevance_included_percent: 80 });
+const PLAN_PAYS = 'Sort by relevance uses only the credits your plan includes and is never billed.';
+const TEAM_PLAN_PAYS = "Sort by relevance uses only the credits your team's plan includes and is never billed.";
+const PAUSES_AT_80 = ' It pauses for the month once 80% of them are used.';
+
+// team_x_feeds.test.js: the rate card's rows and the help lines under it, and the breakdown's rows (not its X feeds
+// lists), each row as its label and value.
+function credits_card(state, globals) {
+    const panel = page_context(globals).NEWSBLUR.AICredits.make_settings_panel(state, { invoices: [] });
+    const rates = panel.find('NB-ai-credits-rates')[0];
+    const breakdown = panel.find('NB-ai-credits-breakdown')[0];
+    const row = (label, value) => $row => [$row.find(label)[0].text(), $row.find(value)[0].text()];
+    return {
+        rates: rates.find('NB-ai-credits-rate-row').map(row('NB-ai-credits-rate-label', 'NB-ai-credits-rate-value')),
+        help: rates.find('NB-ai-credits-limit-help').map($help => $help.text()),
+        breakdown: breakdown.kids.filter(kid => kid.classes().includes('NB-ai-credits-breakdown-row'))
+            .map(row('NB-ai-credits-breakdown-label', 'NB-ai-credits-breakdown-value')),
+    };
+}
+
+// team_x_feeds.test.js: a month of 120 credits, 90 on X feeds and 30 on classifiers and matching together (ai_used),
+// as each server sends it: an older one without classifier_used and relevance_used.
+function relevance_state(fields) {
+    return credits_state(Object.assign({ prices: RELEVANCE_PRICES, is_managed_by_team_owner: false }, fields));
+}
+
+test.describe('Test_usage_credits_sort_by_relevance', () => {
+    test("an account with Sort by relevance reads its rate after the image classifier and its month's matching after the classifiers, at 0 as well as with some", () => {
+        for (const [relevance_used, shown] of [[0, '0 credits'], [2.35, '2 credits'], [0.15, 'Less than 1 credit']]) {
+            const card = credits_card(relevance_state({ classifier_used: 30 - relevance_used, relevance_used: relevance_used }), {});
+            assert.deepEqual(card.rates.slice(-3), [
+                ['Text classifier', '1 credit per 50 stories'],
+                ['Image classifier', '1 credit per 10 stories'],
+                ['Sort by relevance', '1 credit per 20 stories'],
+            ], String(relevance_used));
+            assert.deepEqual(card.help, [EACH_PAYS, PLAN_PAYS + PAUSES_AT_80], String(relevance_used));
+            assert.deepEqual(card.breakdown.map(([label]) => label), ['X feeds', 'Natural language classifiers', 'Sort by relevance']);
+            assert.equal(card.breakdown[2][1], shown);
+        }
+    });
+
+    test('an account without Sort by relevance, and a server that sends no figure, read the tab as before, and a figure without its price draws no rate', () => {
+        const before = credits_card(credits_state({ is_managed_by_team_owner: false }), {});
+        const without = credits_card(relevance_state({ classifier_used: 30, relevance_used: null }), {});
+        for (const card of [before, without]) {
+            assert.equal(card.rates[card.rates.length - 1][0], 'Image classifier');
+            assert.deepEqual(card.help, [EACH_PAYS]);
+            assert.deepEqual(card.breakdown, [['X feeds', '90 credits'], ['Natural language classifiers', '30 credits']]);
+        }
+        const unpriced = credits_card(credits_state({ is_managed_by_team_owner: false, classifier_used: 28.5, relevance_used: 1.5 }), {});
+        assert.equal(unpriced.rates[unpriced.rates.length - 1][0], 'Image classifier');
+        assert.deepEqual(unpriced.help, [EACH_PAYS]);
+        assert.deepEqual(unpriced.breakdown[2], ['Sort by relevance', '2 credits']);
+    });
+
+    test('the classifiers row leaves out what matching took when the server says what classifiers took', () => {
+        const card = credits_card(relevance_state({ classifier_used: 18, relevance_used: 12 }), {});
+        assert.deepEqual(card.breakdown, [
+            ['X feeds', '90 credits'], ['Natural language classifiers', '18 credits'], ['Sort by relevance', '12 credits'],
+        ]);
+    });
+
+    test("the classifiers row reads classifiers and matching together from a server that doesn't say what classifiers took", () => {
+        const older = credits_card(credits_state({ is_managed_by_team_owner: false }), {});
+        const oldest = credits_card(credits_state({ is_managed_by_team_owner: false, ai_used: undefined }), {});
+        for (const card of [older, oldest]) {
+            assert.deepEqual(card.breakdown[1], ['Natural language classifiers', '30 credits']);
+        }
+    });
+
+    test("the help line says the plan's credits pay for Sort by relevance, and the team's plan's for a teammate and a team's owner", () => {
+        assert.equal(credits_card(relevance_state({ relevance_used: 0 }), {}).help[1], PLAN_PAYS + PAUSES_AT_80);
+        const teammate = credits_card(relevance_state({ relevance_used: 0, is_managed_by_team_owner: true }), { team_role: 'member' });
+        const owner = credits_card(relevance_state({ relevance_used: 0 }), OWNER);
+        for (const card of [teammate, owner]) {
+            assert.equal(card.help[1], TEAM_PLAN_PAYS + PAUSES_AT_80);
+        }
+    });
+
+    test('the help line names the percent the server sends, and leaves the pause out when none is sent', () => {
+        const at = percent => Object.assign({}, RELEVANCE_PRICES, { relevance_included_percent: percent });
+        assert.equal(credits_card(relevance_state({ relevance_used: 0, prices: at(75) }), {}).help[1],
+            PLAN_PAYS + ' It pauses for the month once 75% of them are used.');
+        for (const percent of [undefined, null]) {
+            assert.equal(credits_card(relevance_state({ relevance_used: 0, prices: at(percent) }), {}).help[1], PLAN_PAYS);
+            const teammate = credits_card(relevance_state({ relevance_used: 0, prices: at(percent), is_managed_by_team_owner: true }), { team_role: 'member' });
+            assert.equal(teammate.help[1], TEAM_PLAN_PAYS);
+        }
+    });
+});

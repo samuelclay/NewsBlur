@@ -150,6 +150,15 @@ NEWSBLUR.AICredits = {
         return !!(state && state.is_managed_by_team_owner) || NEWSBLUR.Globals.team_role == 'owner';
     },
 
+    // reader_ai_credits.js: what Sort by relevance's AI matching took from the month (apps/analyzer/ai_credits.py
+    // _usage_credits relevance_used), 0 included, or null when there is nothing to show for it: an account without
+    // Sort by relevance whose matching took nothing this month, or a server that doesn't send the figure. On a team
+    // it is the team's, for its owner and every teammate.
+    relevance_used: function (state) {
+        if (!state || state.relevance_used === null || state.relevance_used === undefined) return null;
+        return Number(state.relevance_used);
+    },
+
     // "Dec 1" from "2026-12-01", in the interface language, without a timezone shift.
     format_day: function (iso) {
         var parts = (iso || '').split('-');
@@ -663,12 +672,19 @@ NEWSBLUR.AICredits = {
     // = Account dialog: Usage credits tab =
     // =====================================
 
-    // X feeds, each X feed, then natural language classifiers, in credits.
+    // X feeds, each X feed, then natural language classifiers, then Sort by relevance's AI matching while there is
+    // a figure for it (relevance_used), in credits.
     make_breakdown: function (state) {
         var self = this;
         var x = this.x_feeds_info(state);
         if (!Number(state.used || 0) && !state.is_usage_billing) return null;
         var ai_used = Number(state.ai_used !== undefined ? state.ai_used : Math.max(0, Number(state.used || 0) - x.used));
+        // reader_ai_credits.js: classifier_used leaves out what AI matching took, which has a row of its own, so the
+        // rows add up to the month (apps/analyzer/ai_credits.py _usage_credits). A server without it sends ai_used,
+        // classifiers and matching together, under the classifiers alone.
+        var classifier_used = state.classifier_used !== undefined && state.classifier_used !== null ?
+            Number(state.classifier_used) : ai_used;
+        var relevance_used = this.relevance_used(state);
         var make_row = function (label, value) {
             return $.make('div', { className: 'NB-ai-credits-breakdown-row' }, [
                 $.make('span', { className: 'NB-ai-credits-breakdown-label' }).text(label),
@@ -686,7 +702,10 @@ NEWSBLUR.AICredits = {
             var $teammates = this.make_x_teammates(state, x);
             if ($teammates) rows.push($teammates);
         }
-        rows.push(make_row(gettext('Natural language classifiers'), this.credits_text(ai_used)));
+        rows.push(make_row(gettext('Natural language classifiers'), this.credits_text(classifier_used)));
+        if (relevance_used !== null) {
+            rows.push(make_row(gettext('Sort by relevance'), this.credits_text(relevance_used)));
+        }
         return $.make('div', { className: 'NB-ai-credits-breakdown' }, rows);
     },
 
@@ -771,6 +790,12 @@ NEWSBLUR.AICredits = {
         };
         items.push({ label: gettext('Text classifier'), value: stories_per_credit(prices.text_classifier_stories_per_credit) });
         items.push({ label: gettext('Image classifier'), value: stories_per_credit(prices.image_classifier_stories_per_credit) });
+        // reader_ai_credits.js: Sort by relevance's AI matching spends a flat price a story too, shown with its help
+        // line while the month has a figure for it (relevance_used) and the server sends the price.
+        var shows_relevance = this.relevance_used(state) !== null && !!prices.relevance_stories_per_credit;
+        if (shows_relevance) {
+            items.push({ label: gettext('Sort by relevance'), value: stories_per_credit(prices.relevance_stories_per_credit) });
+        }
 
         var credit_usd = this.credit_usd(prices);
         var credits_per_dollar = credit_usd ? Math.round(1 / credit_usd) : 0;
@@ -794,7 +819,9 @@ NEWSBLUR.AICredits = {
                     gettext("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.") +
                     (this.is_team_x_billing(state) ?
                         ' ' + gettext("Your team pays once for each X feed's posts, however many teammates follow it.") :
-                        '')))
+                        ''))),
+                (shows_relevance && $.make('div', { className: 'NB-ai-credits-limit-help NB-ai-credits-relevance-help' },
+                    this.relevance_help_text(state, prices)))
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('What credits cost'),
@@ -802,6 +829,25 @@ NEWSBLUR.AICredits = {
                     gettext("Your plan's credits are used first."))
             ])
         ]);
+    },
+
+    // reader_ai_credits.js: the line under the rate card that says Sort by relevance's AI matching spends only the
+    // credits the plan includes and is never billed (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and the
+    // share of them used at which it pauses for the month (prices.relevance_included_percent), which is left out when
+    // the server doesn't send it. On a team they are the team's plan's credits (is_team_x_billing).
+    relevance_help_text: function (state, prices) {
+        var team = this.is_team_x_billing(state);
+        var percent = prices.relevance_included_percent;
+        if (percent === undefined || percent === null) {
+            return team ?
+                gettext("Sort by relevance uses only the credits your team's plan includes and is never billed.") :
+                gettext("Sort by relevance uses only the credits your plan includes and is never billed.");
+        }
+        return interpolate(team ?
+            gettext("Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once %(percent)s of them are used.") :
+            gettext("Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once %(percent)s of them are used."),
+            { percent: (Number(percent) / 100).toLocaleString(this.locale(), { style: 'percent', maximumFractionDigits: 0 }) },
+            true);
     },
 
     // reader_account.js: The Usage credits tab, rebuilt whenever usage_billing_history returns.
