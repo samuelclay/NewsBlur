@@ -296,11 +296,10 @@ class FetchFeed:
         # Set by should_skip_paid_proxy when the feed's only subscriber hasn't been seen in
         # a year (Feed.has_dormant_sole_subscriber), likewise never attempted
         self.skipped_for_dormant_subscriber = False
-        # Deferred X API v2 timeline cursor, zero-post lookup billing, and caller-denial flags
-        # (utils/twitter_fetcher.py). Preload Postgres eligibility on the caller thread before
-        # @timelimit(45) starts a daemon thread inside fetch().
+        # Deferred X API v2 timeline cursor and caller-denial flags (utils/twitter_fetcher.py).
+        # Preload Postgres eligibility on the caller thread before @timelimit(45) starts a
+        # daemon thread inside fetch().
         self.x_pending_commit = None
-        self.x_zero_post_billing = None
         self.x_skip_feed_update = False
         self.x_fetch_options = (
             preload_x_fetch_options(self.feed, self.options)
@@ -454,7 +453,6 @@ class FetchFeed:
         elif is_x_host(clean_address):
             twitter_fetcher = self.fetch_twitter(address)
             twitter_feed = twitter_fetcher["xml"]
-            self.x_zero_post_billing = twitter_fetcher.get("zero_post_billing")
             if twitter_fetcher["caller_denied"] or twitter_fetcher["fetch_skipped"]:
                 # Ineligible caller or concurrent in-flight poll: leave shared feed health
                 # and schedule untouched (utils/twitter_fetcher.py).
@@ -1004,7 +1002,6 @@ class FetchFeed:
             "status": twitter_fetcher.http_error_status,
             "error": twitter_fetcher.error_message,
             "pending_commit": twitter_fetcher.pending_state_commit,
-            "zero_post_billing": twitter_fetcher.pending_zero_post_billing,
         }
 
     def fetch_facebook(self):
@@ -2178,8 +2175,6 @@ class FeedFetcherWorker:
 
                 ffeed = FetchFeed(feed_id, self.options)
                 ret_feed, fetched_feed = ffeed.fetch()
-                if ffeed.x_zero_post_billing:
-                    charge_x_feed_commit(feed.pk, ffeed.x_zero_post_billing)
                 if ffeed.x_skip_feed_update:
                     self.options["_x_skip_schedule"] = True
                     continue

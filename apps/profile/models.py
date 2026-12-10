@@ -167,7 +167,16 @@ class Profile(models.Model):
 
     @property
     def ai_credits_json(self):
-        """This month's AI credits for templates/base.html NEWSBLUR.Globals.ai_credits."""
+        """This month's usage credits in millicents for templates/base.html
+        NEWSBLUR.Globals.ai_credits (apps/analyzer/ai_credits.py legacy_state)."""
+        from apps.analyzer import ai_credits
+
+        return json.encode(ai_credits.legacy_state(self))
+
+    @property
+    def usage_credits_json(self):
+        """This month's usage credits in credits (cents), apps/analyzer/ai_credits.py state, for
+        web code that reads the usage_credits payload."""
         from apps.analyzer import ai_credits
 
         return json.encode(ai_credits.state(self))
@@ -501,11 +510,14 @@ class Profile(models.Model):
             "has_found_friends": self.has_found_friends,
             "has_trained_intelligence": self.has_trained_intelligence,
             "dashboard_date": self.dashboard_date,
-            # models.py: Whether AI filters run on this account and how much of this month's
-            # AI credits are left, for the iOS and Android apps, which read user_profile from
-            # /reader/feeds. The web reads them from templates/base.html NEWSBLUR.Globals.
+            # models.py: Whether natural language classifiers run on this account and how much
+            # of this month's usage credits are left, for the iOS and Android apps, which read
+            # user_profile from /reader/feeds. usage_credits counts credits in cents and
+            # ai_credits in millicents for builds that count 1,000 credits to the cent
+            # (apps/analyzer/ai_credits.py payloads). The web reads them from
+            # templates/base.html NEWSBLUR.Globals.
             "can_use_ai_classifiers": self.can_use_ai_classifiers,
-            "ai_credits": ai_credits.state(self),
+            **ai_credits.payloads(self),
             "is_usage_billing": bool(self.is_usage_billing),
             "is_self_hosted_ai": self.is_self_hosted_ai,
             "usage_billing_limit": float(self.usage_billing_limit) if self.usage_billing_limit else None,
@@ -3540,17 +3552,17 @@ class Profile(models.Model):
 
         credits = ai_credits.state(self)
         forecast = credits["forecast"] or {}
+        included = int(credits["included"])
+        forecast_credits = int(math.ceil(forecast.get("credits") or credits["used"]))
         data = dict(
             user=self.user,
             reason=reason,
-            included=credits["included"],
-            included_display=localized_number(credits["included"]),
+            included=included,
+            included_display=localized_number(included),
             resets_on=datetime.datetime.strptime(credits["resets_on"], "%Y-%m-%d"),
             monthly_limit="%.2f" % (credits["monthly_limit"] or 0),
-            forecast_credits=int(math.ceil(forecast.get("credits") or credits["used"])),
-            forecast_credits_display=localized_number(
-                int(math.ceil(forecast.get("credits") or credits["used"]))
-            ),
+            forecast_credits=forecast_credits,
+            forecast_credits_display=localized_number(forecast_credits),
             forecast_overage="%.2f" % forecast.get("overage_usd", 0),
         )
         text = render_to_string("mail/email_ai_credits_paused.txt", data)
@@ -3570,9 +3582,7 @@ class Profile(models.Model):
         msg.send()
 
         MSentEmail.record(receiver_user_id=self.user.pk, email_type="ai_credits_paused_%s" % reason)
-        logging.user(
-            self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email)
-        )
+        logging.user(self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email))
 
     @in_account_language
     def send_new_premium_email(self, force=False):

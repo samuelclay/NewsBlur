@@ -4225,12 +4225,12 @@ def add_url(request):
             x_reason = x_url_denial_reason(request.user, url)
             payload = dict(code=-1, message=x_error, x_billing_reason=x_reason)
             if x_reason in ("billing_off", "limit"):
+                # views.py: usage_credits_prices in credits (cents); the x_* prices in millicents
+                # for app builds that count 1,000 credits to the cent (apps/analyzer/ai_credits.py).
                 payload.update(
                     requires_usage_billing=True,
-                    x_post_credits=ai_credits.x_post_credits(),
-                    x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
-                    x_lookup_credits=ai_credits.x_lookup_credits(),
-                    x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                    usage_credits_prices=ai_credits.prices(),
+                    **ai_credits.legacy_x_prices(),
                 )
             return payload
 
@@ -4263,10 +4263,8 @@ def add_url(request):
 
                     payload.update(
                         requires_usage_billing=True,
-                        x_post_credits=ai_credits.x_post_credits(),
-                        x_post_usd=round(ai_credits.x_post_microdollars() / 1_000_000, 4),
-                        x_lookup_credits=ai_credits.x_lookup_credits(),
-                        x_lookup_usd=round(ai_credits.x_lookup_microdollars() / 1_000_000, 4),
+                        usage_credits_prices=ai_credits.prices(),
+                        **ai_credits.legacy_x_prices(),
                     )
                 return payload
 
