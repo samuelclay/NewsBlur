@@ -836,10 +836,10 @@ msgstr "%(icon)s sind Artikel, die dir gefallen"
 msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
 msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
 msgstr[0] ""
-"%(included)s war in %(plan)s enthalten. Die übrigen %(over)s werden mit jeweils %(cents)s¢ berechnet: "
+"%(included)s waren in %(plan)s enthalten. Die übrigen %(over)s werden mit jeweils %(cents)s¢ berechnet: "
 "%(cost)s."
 msgstr[1] ""
-"%(included)s war in %(plan)s enthalten. Die übrigen %(over)s werden mit jeweils %(cents)s¢ berechnet: "
+"%(included)s waren in %(plan)s enthalten. Die übrigen %(over)s werden mit jeweils %(cents)s¢ berechnet: "
 "%(cost)s."
 
 #, python-format
