@@ -27,7 +27,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.api import social_auth
 from apps.notifications.checkups import DATE_FORMAT
@@ -399,7 +399,7 @@ def personal_email(request):
 @json.json_view
 def personal_email_add(request):
     """sso_views.py: add a personal email, or replace one, and mail its link; the same address again sends a new
-    link. The confirmed address stands until the new one's link is opened."""
+    link. The confirmed address stands until the new one is confirmed from its link."""
     user = get_user(request)
     reason = sso_recovery.add_personal_email(user, request.POST["email"])
     if reason:
@@ -429,21 +429,39 @@ def personal_email_remove(request):
 
 
 @never_cache
-@require_GET
+@require_http_methods(["GET", "POST"])
 def personal_email_confirm(request, token):
-    """sso_views.py: the link the personal email's mail carries, opened signed in or out: it confirms that row's
-    address and signs nobody in or out (apps/team/sso_recovery.py confirm_link)."""
-    outcome, address = sso_recovery.confirm_link(token)
-    if outcome == "confirmed":
+    """sso_views.py: the link the personal email's mail carries, signed in or out, in any browser. Opening it (GET)
+    confirms nothing and uses nothing up, however often: a link still good shows its address waiting and the button
+    "Confirm this address" (outcome waiting), any other the dead link page. The button posts here, and the POST
+    confirms that row's address (apps/team/sso_recovery.py confirm_link) when it comes from this page; a POST from
+    anywhere else reads the dead link page and leaves the link good. Neither signs anybody in or out."""
+    address = None
+    if request.method == "GET":
+        address = sso_recovery.link_address(token)
+        outcome = "waiting" if address else "dead"
+    elif not social_auth.is_same_origin_completion(request):
+        outcome = "dead"
+    else:
+        outcome, address = sso_recovery.confirm_link(token)
+    if outcome == "waiting":
+        text, status = str(sso_recovery.WAITING_MESSAGE) % {"email": address}, 200
+    elif outcome == "confirmed":
         text, status = str(sso_recovery.CONFIRMED_MESSAGE) % {"email": address}, 200
     elif outcome == "taken":
         text, status = str(sso_recovery.LINK_TAKEN_MESSAGE), 400
     else:
         text, status = str(sso_recovery.LINK_DEAD_MESSAGE), 400
     response = render(
-        request, "team/sso_personal_email.html", {"outcome": outcome, "message": text}, status=status
+        request,
+        "team/sso_personal_email.html",
+        {"outcome": outcome, "message": text, "confirm_path": request.path},
+        status=status,
     )
-    response["Referrer-Policy"] = "no-referrer"
+    # sso_views.py: same-origin tells no other site this page's address, which holds the link's token, and still lets
+    # the button's POST carry this site's Origin, which is_same_origin_completion reads; under no-referrer a browser
+    # posts a form's Origin as null.
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 

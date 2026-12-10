@@ -9,6 +9,8 @@ Ways this can fail, listed before the code (the brief's list):
 - an unconfirmed address gets a reset, an export, or becomes the account's email;
 - a link confirms twice, after 7 days, for another account, or after the address was replaced; the token is stored or
   logged; opening it signs someone in;
+- opening the link confirms the address or uses the link up, since some mail services open every link in a message
+  before its reader does; a post that doesn't come from the link's own page confirms, or uses the link up;
 - an address another account uses is accepted, or becomes the account's email after another account took it;
 - a reset goes to a personal email for a covered or closed account, or to the account's own email when a confirmed
   personal email exists; typing the personal email finds no account, or the wrong one;
@@ -16,6 +18,8 @@ Ways this can fail, listed before the code (the brief's list):
   happens;
 - closed sites go to an unconfirmed address, the account's own, a typed address without staff, or anyone who didn't
   just prove the account (a made up key, a key used twice, from another browser, an old one);
+- "Email me my sites" asks nothing when a browser presses it on a page that carries it, or a post from anywhere but
+  such a page asks;
 - the file holds a team's site; two exports go out in a day; an answer or a log line holds the address;
 - the password door's closed page changes what a wrong password, an active account or another inactive account reads;
 - a staff action works for non-staff; opening leaves the lock live, the fresh token or the account inactive; sending
@@ -60,6 +64,8 @@ RECOVERY_TEST_IDS = (
 FIRST_ID = 973000
 LAST_ID = 973499
 LINK = re.compile(r"/team/sso/personal_email/confirm/([\w-]+)")
+BUTTON = re.compile(r'<form method="post" action="([^"]+)" class="NB-sso-personal-email-confirm">')
+SITES_BUTTON = re.compile(r'<form method="post" action="([^"]+)" class="NB-sso-closed-sites">')
 KEY = re.compile(r'name="key" value="([^"]+)"')
 HELP = "samuel@newsblur.com"
 SENT = "We sent your sites to the personal email you added."
@@ -99,12 +105,44 @@ class RecoveryMixin(AccountsMixin):
         self.assertTrue(sent, address)
         return LINK.search(sent[-1].body).group(1)
 
+    def link_path(self, token):
+        return "/team/sso/personal_email/confirm/%s" % token
+
     def open_link(self, token, client=None):
-        return (client or self.client_for(None)).get("/team/sso/personal_email/confirm/%s" % token)
+        return (client or self.client_for(None)).get(self.link_path(token))
+
+    def form_headers(self, page):
+        """The headers a browser sends with a form posted to this site from page, a response of this site, as the Fetch
+        standard sets them from the page's Referrer-Policy: under no-referrer the form posts its Origin as null and no
+        Referer; under any other policy, this site's Origin and the page's address as Referer. Sec-Fetch-Site is
+        same-origin either way."""
+        headers = {"HTTP_SEC_FETCH_SITE": "same-origin"}
+        if page.get("Referrer-Policy") == "no-referrer":
+            headers["HTTP_ORIGIN"] = "null"
+        else:
+            headers.update(
+                HTTP_ORIGIN="http://testserver",
+                HTTP_REFERER="http://testserver%s" % page.request["PATH_INFO"],
+            )
+        return headers
+
+    def press(self, token, client=None, left_open=False):
+        """Press "Confirm this address" on the link's page in client, sending what a browser sends with that form
+        (form_headers). The link is opened now and its page must carry the button, unless left_open: a page opened
+        earlier, while the link was good, still has its button, so the press goes to the link's own address whatever
+        the link reads now."""
+        client = client or self.client_for(None)
+        page = self.open_link(token, client)
+        action = self.link_path(token)
+        if not left_open:
+            button = BUTTON.search(page.content.decode("utf-8"))
+            self.assertIsNotNone(button, self.page_reason(page))
+            action = button.group(1)
+        return client.post(action, **self.form_headers(page))
 
     def confirmed(self, user, address):
         self.assertEqual(self.add(user, address)["code"], 1)
-        self.assertEqual(self.open_link(self.token_sent_to(address)).status_code, 200)
+        self.assertEqual(self.press(self.token_sent_to(address)).status_code, 200)
         self.assertEqual(self.row_of(user).confirmed_email, address)
 
     def row_of(self, user):
@@ -125,9 +163,22 @@ class RecoveryMixin(AccountsMixin):
         found = KEY.search(page.content.decode("utf-8"))
         return found.group(1) if found else None
 
-    def ask(self, client, key, page=True):
-        data = {"key": key, "page": "1"} if page else {"key": key}
-        return self.committed(lambda: client.post("/team/sso/closed_sites", data))
+    def ask(self, client, shown_on, key=None, as_page=True):
+        """Press "Email me my sites" in client on shown_on, the page that carried the button: its form's action, the
+        page's key (or key in its place) and page=1, with the headers a browser sends from that page (form_headers).
+        as_page False leaves page=1 out, for the JSON answer."""
+        button = SITES_BUTTON.search(shown_on.content.decode("utf-8"))
+        self.assertIsNotNone(button, shown_on.status_code)
+        data = {"key": key or self.key_on(shown_on)}
+        if as_page:
+            data["page"] = "1"
+        headers = self.form_headers(shown_on)
+        return self.committed(lambda: client.post(button.group(1), data, **headers))
+
+    def app_ask(self, client, key):
+        """An app's ask with the key its JSON answer carried, posted as an app posts it: none of a browser's
+        headers."""
+        return self.committed(lambda: client.post("/team/sso/closed_sites", {"key": key}))
 
     def sites_mail(self):
         return [message for message in mail.outbox if message.subject == "Your NewsBlur sites"]
@@ -210,14 +261,37 @@ class Test_WhoIsAsked(RecoveryMixin, TestCase):
 
 @require_settings()
 class Test_TheLink(RecoveryMixin, TestCase):
-    def test_the_link_confirms_once_signed_out_and_signs_nobody_in(self):
+    def test_opening_the_link_however_often_confirms_nothing_and_shows_the_button(self):
+        user = self.existed("harboropen")
+        self.add(user, "open@home.example")
+        token = self.token_sent_to("open@home.example")
+        waiting = self.row_of(user)
+        anyone = self.client_for(None)
+        for _ in range(3):
+            page = self.open_link(token, anyone)
+            content = page.content.decode("utf-8")
+            self.assertEqual((page.status_code, self.page_reason(page)), (200, "waiting"))
+            self.assertIn("open@home.example", content)
+            self.assertNotIn(user.username, content)
+            self.assertEqual(BUTTON.search(content).group(1), self.link_path(token))
+            self.assertEqual(dict(page.cookies), {})
+        self.assertIsNone(self.signed_in_as(anyone))
+        row = self.row_of(user)
+        self.assertEqual(
+            (row.confirmed_email, row.confirmed_date, row.pending_email, row.token_hash, row.link_sent_date),
+            (None, None, "open@home.example", waiting.token_hash, waiting.link_sent_date),
+        )
+        self.assertEqual(self.page_reason(self.press(token, anyone)), "confirmed")
+
+    def test_the_button_confirms_once_signed_out_and_signs_nobody_in(self):
         user = self.existed("harborlink")
         with self.assertLogs("newsblur", level="INFO") as logs:
             self.assertEqual(self.add(user, "link@home.example")["code"], 1)
             token = self.token_sent_to("link@home.example")
             anyone = self.client_for(None)
-            page = self.open_link(token, anyone)
+            page = self.press(token, anyone)
         self.assertEqual((page.status_code, self.page_reason(page)), (200, "confirmed"))
+        self.assertEqual(dict(page.cookies), {})
         self.assertIsNone(self.signed_in_as(anyone))
         row = self.row_of(user)
         self.assertEqual(
@@ -227,8 +301,31 @@ class Test_TheLink(RecoveryMixin, TestCase):
         for line in logs.output:
             self.assertNotIn(token, line)
             self.assertNotIn("link@home.example", line)
-        again = self.open_link(token)
-        self.assertEqual((again.status_code, self.page_reason(again)), (400, "dead"))
+        for again in (self.press(token, left_open=True), self.open_link(token)):
+            self.assertEqual((again.status_code, self.page_reason(again)), (400, "dead"))
+        self.assertEqual(
+            TeamRecoveryEmail.objects.filter(pk=row.pk).values("email", "confirmed_date").get(),
+            {"email": "link@home.example", "confirmed_date": row.confirmed_date},
+        )
+
+    def test_only_a_press_from_our_own_page_confirms_and_any_other_post_leaves_the_link_good(self):
+        user = self.existed("harborcross")
+        self.add(user, "cross@home.example")
+        token = self.token_sent_to("cross@home.example")
+        waiting = self.row_of(user)
+        for headers in (
+            {"HTTP_SEC_FETCH_SITE": "cross-site"},
+            {"HTTP_ORIGIN": "https://elsewhere.example"},
+        ):
+            with self.subTest(headers):
+                page = self.client_for(None).post(self.link_path(token), **headers)
+                self.assertEqual((page.status_code, self.page_reason(page)), (400, "dead"))
+        row = self.row_of(user)
+        self.assertEqual(
+            (row.confirmed_email, row.pending_email, row.token_hash),
+            (None, "cross@home.example", waiting.token_hash),
+        )
+        self.assertEqual(self.page_reason(self.press(token)), "confirmed")
 
     def test_the_link_is_kept_only_as_its_hash(self):
         user = self.existed("harborhash")
@@ -243,8 +340,10 @@ class Test_TheLink(RecoveryMixin, TestCase):
         self.add(user, "first@home.example")
         first = self.token_sent_to("first@home.example")
         self.add(user, "second@home.example")
-        self.assertEqual(self.page_reason(self.open_link(first)), "dead")
-        self.assertEqual(self.open_link(self.token_sent_to("second@home.example")).status_code, 200)
+        for page in (self.open_link(first), self.press(first, left_open=True)):
+            self.assertEqual(self.page_reason(page), "dead")
+        self.assertEqual(self.row_of(user).pending_email, "second@home.example")
+        self.assertEqual(self.press(self.token_sent_to("second@home.example")).status_code, 200)
         # A replacement waits while the confirmed address stands.
         self.add(user, "third@home.example")
         row = self.row_of(user)
@@ -255,14 +354,15 @@ class Test_TheLink(RecoveryMixin, TestCase):
         TeamRecoveryEmail.objects.filter(pk=row.pk).update(
             link_sent_date=datetime.datetime.now() - datetime.timedelta(days=7, minutes=1)
         )
-        self.assertEqual(self.page_reason(self.open_link(third)), "dead")
+        for page in (self.open_link(third), self.press(third, left_open=True)):
+            self.assertEqual(self.page_reason(page), "dead")
         self.assertEqual(self.row_of(user).confirmed_email, "second@home.example")
 
-    def test_a_link_opened_in_another_accounts_browser_confirms_only_its_own_row(self):
+    def test_a_link_confirmed_in_another_accounts_browser_confirms_only_its_own_row(self):
         user = self.existed("harborowner")
         self.add(user, "mine@home.example")
         browser = self.client_for(self.member)
-        self.assertEqual(self.open_link(self.token_sent_to("mine@home.example"), browser).status_code, 200)
+        self.assertEqual(self.press(self.token_sent_to("mine@home.example"), browser).status_code, 200)
         self.assertEqual(self.signed_in_as(browser), self.member.pk)
         self.assertEqual(self.row_of(user).confirmed_email, "mine@home.example")
         self.assertIsNone(self.row_of(self.member))
@@ -314,20 +414,20 @@ class Test_TheAddress(RecoveryMixin, TestCase):
         user = self.existed("harborcheck")
         self.add(user, "check@home.example")
         User.objects.filter(pk=self.member.pk).update(email="check@home.example")
-        page = self.open_link(self.token_sent_to("check@home.example"))
+        page = self.press(self.token_sent_to("check@home.example"))
         self.assertEqual((page.status_code, self.page_reason(page)), (400, "taken"))
         row = self.row_of(user)
         self.assertEqual((row.confirmed_email, row.pending_email, row.token_hash), (None, None, None))
 
-    def test_two_accounts_may_wait_on_one_address_and_the_first_link_opened_takes_it(self):
+    def test_two_accounts_may_wait_on_one_address_and_the_first_confirmed_takes_it(self):
         first = self.existed("harborfirst")
         second = self.existed("harborsecond")
         self.assertEqual(self.add(first, "shared@home.example")["code"], 1)
         first_token = self.token_sent_to("shared@home.example")
         self.assertEqual(self.add(second, "shared@home.example")["code"], 1)
         second_token = self.token_sent_to("shared@home.example")
-        self.assertEqual(self.page_reason(self.open_link(first_token)), "confirmed")
-        page = self.open_link(second_token)
+        self.assertEqual(self.page_reason(self.press(first_token)), "confirmed")
+        page = self.press(second_token)
         self.assertEqual((page.status_code, self.page_reason(page)), (400, "taken"))
         row = self.row_of(second)
         self.assertEqual((row.confirmed_email, row.pending_email, row.token_hash), (None, None, None))
@@ -504,7 +604,7 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
         self.assertIsNone(self.signed_in_as(browser))
         mail.outbox = []
         with self.assertLogs("newsblur", level="INFO") as logs:
-            answer = self.ask(browser, self.key_on(page))
+            answer = self.ask(browser, page)
         self.assertEqual(answer.status_code, 200)
         self.assertIn(escape(SENT), answer.content.decode("utf-8"))
         self.assertNotIn("sites@home.example", answer.content.decode("utf-8"))
@@ -522,7 +622,7 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
         # A second ask the same day, from a fresh sign in, sends nothing.
         again = self.client_for(None)
         page = self.web_login(again, user)
-        answer = self.ask(again, self.key_on(page), page=False)
+        answer = self.ask(again, page, as_page=False)
         self.assertEqual(answer.json(), {"code": -1, "reason": "sites_sent_today", "message": SENT_TODAY})
         self.assertEqual(len(self.sites_mail()), 1)
 
@@ -535,7 +635,7 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
         lock.save(update_fields=["export_requested_date", "export_sent_date"])
         mail.outbox = []
         browser = self.client_for(None)
-        answer = self.ask(browser, self.key_on(self.web_login(browser, user)), page=False)
+        answer = self.ask(browser, self.web_login(browser, user), as_page=False)
         self.assertEqual(answer.json()["reason"], "sites_sent")
         self.assertEqual([message.to for message in self.sites_mail()], [["again@home.example"]])
         # The same ask's task delivered a second time sends nothing more.
@@ -545,18 +645,18 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
     def test_a_key_made_up_used_twice_from_another_browser_or_old_sends_nothing(self):
         user = self.closed_with_sites("harborkeys", "keys@home.example")
         browser = self.client_for(None)
-        key = self.key_on(self.web_login(browser, user))
-        self.assertEqual(self.ask(self.client_for(None), key).status_code, 400)
+        shown = self.web_login(browser, user)
+        self.assertEqual(self.ask(self.client_for(None), shown).status_code, 400)
         # The key went with the try from another browser.
-        self.assertEqual(self.ask(browser, key).status_code, 400)
-        self.assertEqual(self.ask(browser, "made-up-key").status_code, 400)
-        key = self.key_on(self.web_login(browser, user))
+        self.assertEqual(self.ask(browser, shown).status_code, 400)
+        self.assertEqual(self.ask(browser, shown, key="made-up-key").status_code, 400)
+        shown = self.web_login(browser, user)
         later = time.time() + 601
         with patch("django.core.cache.backends.locmem.time.time", return_value=later):
-            self.assertEqual(self.ask(browser, key).status_code, 400)
-        key = self.key_on(self.web_login(browser, user))
-        self.assertEqual(self.ask(browser, key).status_code, 200)
-        self.assertEqual(self.ask(browser, key).status_code, 400)
+            self.assertEqual(self.ask(browser, shown).status_code, 400)
+        shown = self.web_login(browser, user)
+        self.assertEqual(self.ask(browser, shown).status_code, 200)
+        self.assertEqual(self.ask(browser, shown).status_code, 400)
         self.assertEqual(len(self.sites_mail()), 1)
 
     def test_an_unconfirmed_or_missing_personal_email_reads_where_to_write(self):
@@ -565,7 +665,7 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
         self.assertEqual(self.remove_teammate(self.manager, user)["code"], 1)
         app = self.client_for(None, app=True)
         answer = self.app_login(app, user)
-        reply = self.ask(app, answer["closed_sites_key"], page=False).json()
+        reply = self.app_ask(app, answer["closed_sites_key"]).json()
         self.assertEqual(reply["reason"], "sites_no_personal_email")
         self.assertIn(HELP, reply["message"])
         self.assertEqual(self.sites_mail(), [])
@@ -573,32 +673,83 @@ class Test_ClosedSites(RecoveryMixin, TestCase):
 
     def test_every_door_carries_the_way_to_ask(self):
         user = self.closed_with_sites("harbordoors", "doors@home.example")
-        keys = []
+        pages = []
         for door in (self.web_login, self.account_login):
             browser = self.client_for(None)
-            keys.append((browser, self.key_on(door(browser, user))))
+            pages.append((browser, door(browser, user)))
+        browser = self.client_for(None)
+        pages.append((browser, self.again(user, browser)))
+        left, _ = self.left("harborleftdoor")
+        browser = self.client_for(None)
+        pages.append((browser, self.again(left, browser)))
+        keys = []
         for answer in (
             self.old_app_login(self.client_for(None, app=True), user),
             self.app_login(self.client_for(None, app=True), user),
         ):
-            keys.append((self.client_for(None, app=True), answer["closed_sites_key"]))
-        browser = self.client_for(None)
-        keys.append((browser, self.key_on(self.again(user, browser))))
-        left, _ = self.left("harborleftdoor")
-        browser = self.client_for(None)
-        join_page = self.again(left, browser)
-        keys.append((browser, self.key_on(join_page)))
+            keys.append(answer["closed_sites_key"])
         made, _ = self.made("harborhandoffdoor")
         _, page = self.app_again(made)
         handoff = self.landing_handoff(page["Location"])
         self.assertEqual(self.remove_teammate(self.manager, made)["code"], 1)
         _, status, answer = self.complete(handoff)
         self.assertEqual(status, 403)
-        keys.append((self.client_for(None, app=True), answer["closed_sites_key"]))
-        for client, key in keys:
+        keys.append(answer["closed_sites_key"])
+        for browser, page in pages:
+            with self.subTest(page=page.request["PATH_INFO"]):
+                self.assertTrue(self.key_on(page))
+                self.assertEqual(self.ask(browser, page, as_page=False).status_code, 200)
+        for key in keys:
             with self.subTest(key=bool(key)):
                 self.assertTrue(key)
-                self.assertEqual(self.ask(client, key, page=False).status_code, 200)
+                self.assertEqual(self.app_ask(self.client_for(None, app=True), key).status_code, 200)
+
+    def test_the_button_asks_from_each_page_that_carries_it(self):
+        removed = self.closed_with_sites("harborbuttonsignin", "buttonsignin@home.example")
+        door = self.closed_with_sites("harborbuttondoor", "buttondoor@home.example")
+        left, _ = self.made("harborbuttonjoin")
+        self.confirmed(left, "buttonjoin@home.example")
+        self.assertEqual(self.leave(left)["code"], 1)
+        for user, address, template, show in (
+            (door, "buttondoor@home.example", "team/sso_closed.html", self.web_login),
+            (
+                removed,
+                "buttonsignin@home.example",
+                "team/sso_signin.html",
+                lambda browser, user: self.again(user, browser),
+            ),
+            (
+                left,
+                "buttonjoin@home.example",
+                "team/sso_join.html",
+                lambda browser, user: self.again(user, browser),
+            ),
+        ):
+            with self.subTest(template):
+                mail.outbox = []
+                browser = self.client_for(None)
+                page = show(browser, user)
+                self.assertIn(template, [used.name for used in page.templates])
+                answer = self.ask(browser, page)
+                self.assertEqual((answer.status_code, self.page_reason(answer)), (200, "sites_sent"))
+                self.assertEqual([message.to for message in self.sites_mail()], [[address]])
+
+    def test_only_a_post_from_the_page_asks_and_any_other_leaves_its_key(self):
+        user = self.closed_with_sites("harborcrosssites", "crosssites@home.example")
+        browser = self.client_for(None)
+        page = self.web_login(browser, user)
+        data = {"key": self.key_on(page), "page": "1"}
+        for headers in (
+            {"HTTP_SEC_FETCH_SITE": "cross-site"},
+            {"HTTP_ORIGIN": "https://elsewhere.example"},
+        ):
+            with self.subTest(headers):
+                answer = self.committed(lambda: browser.post("/team/sso/closed_sites", data, **headers))
+                self.assertEqual((answer.status_code, self.page_reason(answer)), (400, "sites_expired"))
+        self.assertIsNone(self.lock_of(user).export_requested_date)
+        self.assertEqual(self.sites_mail(), [])
+        answer = self.ask(browser, page)
+        self.assertEqual((answer.status_code, self.page_reason(answer)), (200, "sites_sent"))
 
     def test_the_password_door_reads_as_before_for_everyone_else(self):
         user = self.closed_with_sites("harborelse")

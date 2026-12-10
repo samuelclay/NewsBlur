@@ -1532,5 +1532,9 @@ def _page(request, status=200, **context):
 
 def _render(request, template, status=200, **context):
     response = render(request, template, context, status=status)
-    response["Referrer-Policy"] = "no-referrer"
+    # sso_signin.py: a page carrying "Email me my sites" (templates/team/sso_closed_sites_button.html) is served
+    # same-origin, which tells no other site its address and still lets the button's POST carry this site's Origin,
+    # which apps/team/sso_views.py closed_sites reads; under no-referrer a browser posts a form's Origin as null. Every
+    # other page here is served no-referrer.
+    response["Referrer-Policy"] = "same-origin" if context.get("closed_sites_key") else "no-referrer"
     return response

@@ -10,10 +10,12 @@ verified_domain_of). Nobody else adds one. Whoever has a row may always read it 
 Adding. The address is held to the rule Account holds a changed email to (apps/profile/forms.py AccountSettingsForm):
 not the account's own and not another account's, and here also not another account's confirmed personal email, so an
 address typed on the forgot password page finds one account. It waits as pending_email, counting for nothing
-anywhere, until its link is opened. The link carries a random token kept only as its SHA-256, works once and for
-TeamRecoveryEmail.LINK_DAYS, and at most LINKS_PER_DAY links are sent a day for an account. Opening it works signed
-out, confirms that row's address and nothing else, and signs nobody in or out. A replacement waits the same way while
-the confirmed address stands, and adding another address, or the same one again, ends the link sent before.
+anywhere, until it is confirmed from its link. The link carries a random token kept only as its SHA-256, works once and for
+TeamRecoveryEmail.LINK_DAYS, and at most LINKS_PER_DAY links are sent a day for an account. Opening it confirms
+nothing and uses nothing up (link_address), however often, so a mail service that opens every link in a message
+before its reader does confirms nothing; the button on the page it opens confirms (confirm_link), signed in or out,
+that row's address and nothing else, and signs nobody in or out. A replacement waits the same way while the confirmed
+address stands, and adding another address, or the same one again, ends the link sent before.
 
 What a confirmed address does. A password reset of an account that is neither closed nor covered by Require single
 sign-on goes to it instead of the account's email, whichever of the two was typed (apps/profile/views.py
@@ -115,7 +117,9 @@ MESSAGES = {
     NOT_CLOSED: gettext_lazy("That account isn't closed."),
 }
 
-# sso_recovery.py: the page the link opens (templates/team/sso_personal_email.html).
+# sso_recovery.py: the page the link opens (templates/team/sso_personal_email.html), first with the address waiting
+# and the button that confirms it, then what the button did.
+WAITING_MESSAGE = gettext_lazy("%(email)s is waiting to be confirmed as your personal email.")
 CONFIRMED_MESSAGE = gettext_lazy("%(email)s is confirmed as your personal email. You can close this page.")
 LINK_DEAD_MESSAGE = gettext_lazy(
     "This link has expired or was already used. Add the address again from your account to get a new one."
@@ -288,21 +292,42 @@ def remove_personal_email(user):
     return None
 
 
-def confirm_link(token):
-    """Open a link: (CONFIRMED_MESSAGE's outcome "confirmed", the address) when its row's waiting address is now the
-    confirmed one, else ("dead", None) for a link unknown, used, replaced or older than LINK_DAYS, or ("taken", None)
-    when another account took the address meanwhile, which ends the link. Signs nobody in."""
+def _good_link_row(token, lock=False):
+    """The row token's link was sent for while that link is still good: its address waiting, sent within LINK_DAYS.
+    None for a link unknown, used, replaced or older. lock takes the row lock, inside the caller's transaction.
+    """
     if not token or len(token) > 128:
-        return "dead", None
+        return None
+    rows = TeamRecoveryEmail.objects.filter(token_hash=_hash(token))
+    if lock:
+        rows = rows.select_for_update()
+    row = rows.first()
+    if (
+        row is None
+        or not row.pending_email
+        or row.link_sent_date is None
+        or datetime.datetime.now() - row.link_sent_date > datetime.timedelta(days=TeamRecoveryEmail.LINK_DAYS)
+    ):
+        return None
+    return row
+
+
+def link_address(token):
+    """The address token's link waits to confirm while the link is still good, else None. It only reads: opening the
+    link (apps/team/sso_views.py personal_email_confirm, GET) shows this address and the button that confirms it.
+    """
+    row = _good_link_row(token)
+    return row.pending_email if row else None
+
+
+def confirm_link(token):
+    """The link's button: (CONFIRMED_MESSAGE's outcome "confirmed", the address) when its row's waiting address is
+    now the confirmed one, else ("dead", None) for a link unknown, used, replaced or older than LINK_DAYS, or
+    ("taken", None) when another account took the address meanwhile, which ends the link. Signs nobody in."""
     now = datetime.datetime.now()
     with transaction.atomic():
-        row = TeamRecoveryEmail.objects.select_for_update().filter(token_hash=_hash(token)).first()
-        if (
-            row is None
-            or not row.pending_email
-            or row.link_sent_date is None
-            or now - row.link_sent_date > datetime.timedelta(days=TeamRecoveryEmail.LINK_DAYS)
-        ):
+        row = _good_link_row(token, lock=True)
+        if row is None:
             return "dead", None
         user = User.objects.get(pk=row.user_id)
         address = row.pending_email
@@ -662,7 +687,10 @@ def closed_page(request, user, closed_message):
         {"message": closed_message, "closed_sites_key": closed_sites_key(request, user.pk)},
         status=403,
     )
-    response["Referrer-Policy"] = "no-referrer"
+    # sso_recovery.py: same-origin tells no other site this page's address and still lets the button's POST carry
+    # this site's Origin, which apps/team/sso_views.py closed_sites reads; under no-referrer a browser posts a form's
+    # Origin as null.
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 
