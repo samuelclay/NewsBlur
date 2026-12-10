@@ -408,6 +408,9 @@ def prices():
         "text_classifier_stories_per_credit": TEXT_STORIES_PER_CREDIT,
         "image_classifier_stories_per_credit": IMAGE_STORIES_PER_CREDIT,
         "relevance_stories_per_credit": RELEVANCE_STORIES_PER_CREDIT,
+        # ai_credits.py: the percent of the plan's included credits used at which AI matching pauses for the rest of
+        # the month (INCLUDED_ONLY_FRACTION), so a client says when without a number of its own.
+        "relevance_included_percent": int(round(INCLUDED_ONLY_FRACTION * 100)),
         "x_post_credits": float(X_POST_CREDITS),
         "x_media_post_credits": float(X_MEDIA_POST_CREDITS),
         "x_quoted_post_credits": float(X_QUOTED_POST_CREDITS),
@@ -1222,13 +1225,27 @@ def _snapshot(profile, include_x_feeds=False):
     r = _redis()
     used_micro, unbilled = 0, 0
     x_counts = {}
+    relevance_micro = 0
     has_charged = False
     x_feed_rows = []
     if not unlimited:
-        used_micro = int(r.get(_month_key(profile.user_id, month)) or 0)
+        # ai_credits.py: the month's total and the parts of it X and AI matching took are read in one transaction, so
+        # they describe the same moment and the part classifiers took (_usage_credits) is what is left of the total.
+        pipe = r.pipeline()
+        pipe.get(_month_key(profile.user_id, month))
+        pipe.hgetall(_x_month_key(profile.user_id, month))
+        pipe.hgetall(_included_only_key(profile.user_id, month))
+        used, x_hash, included_only = pipe.execute()
+        used_micro = int(used or 0)
+        x_counts = {_text(k): int(v or 0) for k, v in (x_hash or {}).items()}
+        # ai_credits.py: what AI matching took from the month is what _SPEND_INCLUDED_ONLY counted in it: all it spent,
+        # less what it spent past the included credits, which the month never took. It is the only
+        # INCLUDED_ONLY_FEATURES, so past_included is all its own.
+        included_only = {_text(k): int(v or 0) for k, v in (included_only or {}).items()}
+        relevance_micro = max(
+            0, included_only.get("relevance_matching", 0) - included_only.get("past_included", 0)
+        )
         unbilled = unbilled_millicents(profile)
-        x_hash = r.hgetall(_x_month_key(profile.user_id, month)) or {}
-        x_counts = {_text(k): int(v or 0) for k, v in x_hash.items()}
         has_charged = int(r.get(_paid_charges_key(profile.user_id)) or 0) > 0
         if include_x_feeds and x_counts.get("micro", 0) > 0:
             x_feed_rows = _x_feed_breakdown(r, profile.user_id, month)
@@ -1275,12 +1292,16 @@ def _snapshot(profile, include_x_feeds=False):
         x_reason = "limit" if reason == "limit" else None
     x_enabled = bool(getattr(settings, "X_API_BEARER_TOKEN", None))
     upgrade = None if unlimited else upgrade_credits(profile)
+    from apps.relevance.access import profile_has_relevance
+
     return {
         "include_x_feeds": include_x_feeds,
         "included": included,
         "included_micro": included_micro,
         "used_micro": used_micro,
         "x_micro": x_micro,
+        "relevance_micro": relevance_micro,
+        "has_relevance": profile_has_relevance(profile),
         "x_counts": x_counts,
         "x_feed_rows": x_feed_rows,
         "over_micro": over_micro,
@@ -1372,11 +1393,20 @@ def _usage_credits(snap):
             "overage_usd": snap["forecast"]["overage_usd"],
         }
     used_micro = snap["used_micro"]
+    relevance_micro = snap["relevance_micro"]
     payload = {
         "credit_usd": CREDIT_USD,
         "included": float(snap["included"]),
         "used": _credits(used_micro),
+        # ai_credits.py: everything but X, natural language classifiers and AI matching together, as released apps
+        # read it. classifier_used and relevance_used divide it, so the month is always classifier_used,
+        # relevance_used and x_used. relevance_used is None, a row no client shows, only when the account has no Sort
+        # by relevance (apps/relevance/access.py) and matching took nothing from its month: one that left Premium
+        # Archive, or a team that changed plans, after matching spent this month keeps that figure until the month
+        # turns.
         "ai_used": _credits(max(0, used_micro - x_micro)),
+        "classifier_used": _credits(max(0, used_micro - x_micro - relevance_micro)),
+        "relevance_used": _credits(relevance_micro) if snap["has_relevance"] or relevance_micro else None,
         "x_used": _credits(x_micro),
         "remaining": _credits(max(0, snap["included_micro"] - used_micro)),
         "overage_credits": _credits(snap["over_micro"]),

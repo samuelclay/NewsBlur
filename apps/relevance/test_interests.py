@@ -2,9 +2,10 @@
 learned from presses and edited by hand, a team's apart from a person's and carried at a hand over, stories asked
 about only where the answer can change their group, what a match and a miss do and Why names, and the credits matching
 spends: a flat price for each story asked, from the plan's included ones only, resting at the line, never past it, and
-never a charge, while learning and rewriting interests spend none and never rest. The decision model and
-the chat model are stood in for throughout (apps/analyzer/test_jev.py FakeJev and NoWaitTime, and the chat model as
-describe_filter's tests stand it in); nothing here reaches the network."""
+never a charge, shown on the credits screen apart from classifiers', while learning and rewriting interests spend none
+and never rest. The decision model and the chat model are stood in for throughout (apps/analyzer/test_jev.py
+FakeJev and NoWaitTime, and the chat model as describe_filter's tests stand it in); nothing here reaches the
+network."""
 
 import contextlib
 import datetime
@@ -20,7 +21,7 @@ from django.test import TestCase, override_settings
 from pymongo.collection import Collection
 
 from apps.analyzer import ai_credits, jev
-from apps.analyzer.test_ai_credits import DEC_10, isolate_ai_credits
+from apps.analyzer.test_ai_credits import DEC_10, isolate_ai_credits, spend_credits
 from apps.analyzer.test_jev import FakeJev, NoWaitTime
 from apps.ask_ai.providers import AnthropicProvider
 from apps.monitor.models import MLLMCost
@@ -283,6 +284,19 @@ class InterestHelpers:
             * ai_credits.MICRODOLLARS_PER_CREDIT
             // ai_credits.prices()["relevance_stories_per_credit"]
         )
+
+    def in_credits(self, micro):
+        """micro millionths of a dollar in credits, to two decimals, as the usage_credits payload sends amounts."""
+        return round(micro / ai_credits.MICRODOLLARS_PER_CREDIT, 2)
+
+    def credits_figures(self, user):
+        """{figure: credits} of how the month's credits divide, as the usage_credits payload sends them to the account
+        (apps/profile/models.py Profile.credits_payloads)."""
+        credits = Profile.objects.get(user=user).credits_payloads()["usage_credits"]
+        return {
+            figure: credits[figure]
+            for figure in ("used", "x_used", "ai_used", "classifier_used", "relevance_used")
+        }
 
     def formatted(self, stories):
         """stories, MStory documents, as a matching run is given them (Feed.format_stories)."""
@@ -1039,6 +1053,20 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
             self.assertEqual(self.run_matchings(), 1)
         four = self.spent_on(4)
         self.assertEqual(self.ledger(self.owner), (four, four, {"relevance_matching": four}))
+        # apps/relevance/test_interests.py: the credits screen shows what matching took apart from classifiers', the
+        # team's on the owner's credits, as the owner and every teammate see them.
+        for user in (self.owner, self.rosa):
+            self.assertEqual(
+                self.credits_figures(user),
+                {
+                    "used": self.in_credits(four),
+                    "x_used": 0.0,
+                    "ai_used": self.in_credits(four),
+                    "classifier_used": 0.0,
+                    "relevance_used": self.in_credits(four),
+                },
+                user.username,
+            )
 
         for story in garden:
             self.pressed(self.rosa, story, 1)
@@ -1056,6 +1084,126 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.assertEqual(self.ledger(self.owner), (four, four, {"relevance_matching": four}))
         self.assertEqual(self.ledger(self.rosa), (0, 0, {}))
         self.assertEqual(len(self.recorded_costs(interests.FEATURE)), 1)
+
+    def test_the_credits_screen_tells_matching_apart_and_leaves_it_out_only_when_it_took_nothing(self):
+        user, site = self.solo["archive"]
+        premium, _ = self.solo["premium"]
+        Profile.objects.filter(user=user).update(is_usage_billing=True, stripe_id="cus_relevance")
+        stories = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(3)]
+        self.added(user, "harbor")
+        key = self.key(user)
+        with self.asking({"harbor": ("harbor",)}):
+            outcome = matching.match_stories(key, learned_profile(key), self.formatted(stories))
+        self.assertEqual(outcome["asked"], 3)
+        for account in (user, premium):
+            spend_credits(account.pk, 2)
+        self.assertEqual(
+            ai_credits.spend_x(user.pk, site.pk, posts=1), ai_credits.x_charge_microdollars(posts=1)
+        )
+
+        classified, matched = 2 * ai_credits.MICRODOLLARS_PER_CREDIT, self.spent_on(3)
+        x = ai_credits.x_charge_microdollars(posts=1)
+        figures = self.credits_figures(user)
+        self.assertEqual(
+            figures,
+            {
+                "used": self.in_credits(classified + x + matched),
+                "x_used": self.in_credits(x),
+                "ai_used": self.in_credits(classified + matched),
+                "classifier_used": self.in_credits(classified),
+                "relevance_used": self.in_credits(matched),
+            },
+        )
+        self.assertEqual(
+            round(figures["classifier_used"] + figures["relevance_used"] + figures["x_used"], 2),
+            figures["used"],
+        )
+        # apps/relevance/test_interests.py: an account without Sort by relevance whose matching took nothing this
+        # month gets no figure for it, so no client shows it a row, and its classifiers' credits are the month's.
+        self.assertEqual(
+            self.credits_figures(premium),
+            {
+                "used": self.in_credits(classified),
+                "x_used": 0.0,
+                "ai_used": self.in_credits(classified),
+                "classifier_used": self.in_credits(classified),
+                "relevance_used": None,
+            },
+        )
+        # apps/relevance/test_interests.py: one that leaves Premium Archive after its matching spent keeps what
+        # matching took this month in a figure of its own, so the month's three parts still add up to it.
+        Profile.objects.filter(user=user).update(**PLANS["premium"])
+        moved = self.credits_figures(user)
+        self.assertEqual(moved, figures)
+        self.assertEqual(
+            round(moved["classifier_used"] + moved["relevance_used"] + moved["x_used"], 2), moved["used"]
+        )
+
+    def test_the_credits_screen_shows_the_month_before_or_after_requests_settling_meanwhile_never_a_mix(self):
+        user, site = self.solo["archive"]
+        Profile.objects.filter(user=user).update(is_usage_billing=True, stripe_id="cus_relevance")
+        spend_credits(user.pk, 2)
+        month = DEC_10.strftime("%Y-%m")
+        figures_kept_in = {
+            ai_credits._month_key(user.pk, month),
+            ai_credits._x_month_key(user.pk, month),
+            ai_credits._included_only_key(user.pk, month),
+        }
+        connect = ai_credits._redis
+        settled = []
+
+        def settle():
+            # apps/relevance/test_interests.py: a matching request and an X feed's posts settle what they spent.
+            if not settled:
+                settled.append(True)
+                ai_credits.spend(user.pk, matching.FEATURE, story_count=2)
+                ai_credits.spend_x(user.pk, site.pk, posts=1)
+
+        class SettlingMeanwhile:
+            """Redis as it is, except that requests settle the moment the month's figures start to be read: as a
+            pipeline is opened, or just after the first of them is read on its own."""
+
+            def __init__(self, r):
+                self.r = r
+
+            def __getattr__(self, name):
+                return getattr(self.r, name)
+
+            def pipeline(self, *args, **kwargs):
+                settle()
+                return self.r.pipeline(*args, **kwargs)
+
+            def get(self, name):
+                return self.read(name, self.r.get(name))
+
+            def hgetall(self, name):
+                return self.read(name, self.r.hgetall(name))
+
+            def read(self, name, value):
+                if name in figures_kept_in:
+                    settle()
+                return value
+
+        self.patch(ai_credits, "_redis", side_effect=lambda: SettlingMeanwhile(connect()))
+        figures = self.credits_figures(user)
+        self.assertEqual(settled, [True])
+        classified, matched = 2 * ai_credits.MICRODOLLARS_PER_CREDIT, self.spent_on(2)
+        before = {
+            "used": self.in_credits(classified),
+            "x_used": 0.0,
+            "ai_used": self.in_credits(classified),
+            "classifier_used": self.in_credits(classified),
+            "relevance_used": 0.0,
+        }
+        x = ai_credits.x_charge_microdollars(posts=1)
+        after = {
+            "used": self.in_credits(classified + x + matched),
+            "x_used": self.in_credits(x),
+            "ai_used": self.in_credits(classified + matched),
+            "classifier_used": self.in_credits(classified),
+            "relevance_used": self.in_credits(matched),
+        }
+        self.assertIn(figures, [before, after])
 
     def test_matching_spends_a_flat_price_for_each_story_asked_however_its_requests_divide_them(self):
         user, site = self.solo["archive"]
@@ -1107,7 +1255,15 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         stories = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(3)]
         self.added(user, "harbor")
         key = self.key(user)
-        line = ai_credits.included_only_line(Profile.objects.get(user=user))
+        # apps/relevance/test_interests.py: the line is where every client's rate card says matching pauses, its
+        # percent of the credits the plan includes.
+        credits = Profile.objects.get(user=user).credits_payloads()["usage_credits"]
+        line = int(
+            credits["included"]
+            * ai_credits.MICRODOLLARS_PER_CREDIT
+            * credits["prices"]["relevance_included_percent"]
+            // 100
+        )
         for room, asked in ((self.spent_on(3) - 1, 0), (self.spent_on(3), 3)):
             with self.subTest(room=room):
                 self.spend_month(user, line - room)
@@ -1261,6 +1417,18 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.assertEqual(
             (int(spent["relevance_matching"]), int(spent["past_included"])),
             (self.spent_on(1), self.spent_on(1)),
+        )
+        # apps/relevance/test_interests.py: matching's spending the month didn't take is none of the month's credits
+        # on the credits screen, every one of which classifiers took.
+        self.assertEqual(
+            self.credits_figures(user),
+            {
+                "used": self.in_credits(included + 20_000),
+                "x_used": 0.0,
+                "ai_used": self.in_credits(included + 20_000),
+                "classifier_used": self.in_credits(included + 20_000),
+                "relevance_used": 0.0,
+            },
         )
         self.assertEqual(ai_credits.unbilled_millicents(profile), 2000)
         with FakeStripeInvoices().installed():
