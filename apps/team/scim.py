@@ -11,10 +11,13 @@ entry or later answer holds the token.
 
 A request. The bearer token finds its team by its hash in one indexed lookup (_authenticate): no token, one in another
 form or an unknown one is 401 with WWW-Authenticate: Bearer; a team that is not an active Premium Team Enterprise team
-is 403; past REQUESTS_PER_MINUTE for one token, 429 with Retry-After. Every answer, errors included, is
-application/scim+json in SCIM's shapes. The views read no session, write none and set no cookie, and the site's per
-address count leaves /scim/ out (apps/profile/middleware.py IPRateTrackingMiddleware). A write takes the team row lock,
-as every seat change and sign in does, and checks the token and the plan again under it.
+is 403; past REQUESTS_PER_MINUTE for one token, 429 with Retry-After. An address's unknown tokens are counted for the
+minute: past FAILED_LOOKUPS_PER_MINUTE, its requests are 429 with Retry-After before any lookup, except those whose
+token was accepted lately (ACCEPTED_FOR), since a provider sends every team's requests from a few shared addresses.
+Every answer, errors included, is application/scim+json in SCIM's shapes. The views read no session, write none and
+set no cookie, and the site's own per address count, User-Agent check and ban check leave SCIM requests out
+(apps/profile/middleware.py SCIM_PATH_PREFIX). A write takes the team row lock, as every seat change and sign in does,
+and checks the token and the plan again under it.
 
 What a request never does: make an account, give a seat, bill, send mail, or change anything of an account. A record is
 tied to an account (TeamDirectoryUser.user) only by what the team's provider proved: here, the account of a live
@@ -62,6 +65,7 @@ from apps.team.sso_connection import SCIM_FIELDS, SCIM_TURNED_OFF
 from apps.team.sso_policy import is_enterprise
 from apps.team.sso_require import PROVIDER_NOT_SAVED, REASON_MESSAGES
 from utils import log as logging
+from utils.ip_rate_tracker import client_address
 
 SCIM_TOKEN_MADE = "scim_token_made"
 SCIM_OWNER_KEPT = "scim_owner_kept"
@@ -75,6 +79,11 @@ TOKEN_FORM = re.compile(r"\Ascim_[A-Za-z0-9_-]{43}\Z")
 MAX_AUTHORIZATION_LENGTH = 128
 HINT_LENGTH = 4
 REQUESTS_PER_MINUTE = 600
+# scim.py: how many tokens in the right form that no team holds one address may send in a minute
+# (_count_failed_lookup); past it, its requests are answered 429 before any lookup, but for a token accepted within
+# ACCEPTED_FOR (_note_request marks it).
+FAILED_LOOKUPS_PER_MINUTE = 60
+ACCEPTED_FOR = 60 * 60
 # scim.py: scim_last_request_date is written at most once in this long.
 LAST_REQUEST_EVERY = datetime.timedelta(minutes=1)
 MAX_BODY_BYTES = 64 * 1024
@@ -103,6 +112,7 @@ DETAILS = {
     "bad_token": "This token isn't valid. Make a new one in your NewsBlur team's Security settings.",
     "not_enterprise": "This team's plan doesn't include SCIM. It needs an active Premium Team Enterprise plan.",
     "rate_limited": "Too many requests for this token. Try again in a minute.",
+    "failed_lookups": "Too many tokens that aren't valid came from this address. Try again in a minute.",
     "no_user": "No such user.",
     "no_groups": "Groups are not provisioned. Turn off group provisioning for this app.",
     "not_found": "Not found.",
@@ -365,9 +375,12 @@ def _request(request, methods):
 
 def _authenticate(request):
     """(connection, None) for a request bearing a live token of an active Premium Team Enterprise team, within its
-    limit, or (None, the refusal). The token is checked by its form first, then found by its SHA-256 in one indexed
-    lookup (the hash is unique), compared in constant time. A request that passes notes when it came, at most once a
-    minute."""
+    limit, or (None, the refusal). The token is checked by its form first, before anything is read or written. Then
+    one cache read: the address's count of unknown tokens this minute, and whether this token was accepted lately. An
+    address past FAILED_LOOKUPS_PER_MINUTE is answered 429 there unless the token was; otherwise the token is found by
+    its SHA-256 in one indexed lookup (the hash is unique), compared in constant time. An unknown one is counted for
+    the address, and loses its mark if it had one. A request that passes notes when it came, at most once a minute,
+    and marks its token then."""
     header = request.META.get("HTTP_AUTHORIZATION", "")
     if not header:
         return None, _unauthorized(DETAILS["no_token"])
@@ -378,18 +391,60 @@ def _authenticate(request):
     if scheme.lower() != "bearer" or not TOKEN_FORM.match(token):
         return None, _unauthorized(DETAILS["bad_token"])
     digest = _digest(token)
+    now = time.time()
+    failed_key = _failed_lookups_key(request, now)
+    accepted_key = _accepted_key(digest)
+    held = cache.get_many([failed_key, accepted_key])
+    accepted = accepted_key in held
+    if not accepted and held.get(failed_key, 0) >= FAILED_LOOKUPS_PER_MINUTE:
+        return None, _too_many(DETAILS["failed_lookups"], _rest_of_minute(now))
     connection = TeamSSOConnection.objects.select_related("team").filter(scim_token_hash=digest).first()
     if connection is None or not secrets.compare_digest(connection.scim_token_hash, digest):
+        _count_failed_lookup(failed_key)
+        if accepted:
+            cache.delete(accepted_key)
         return None, _unauthorized(DETAILS["bad_token"])
     if not is_enterprise(connection.team):
         return None, _error(403, DETAILS["not_enterprise"])
     wait = _rate_limited(digest)
     if wait:
-        response = _error(429, DETAILS["rate_limited"])
-        response["Retry-After"] = str(wait)
-        return None, response
-    _note_request(connection)
+        return None, _too_many(DETAILS["rate_limited"], wait)
+    _note_request(connection, accepted_key)
     return connection, None
+
+
+def _too_many(detail, wait):
+    response = _error(429, detail)
+    response["Retry-After"] = str(wait)
+    return response
+
+
+def _rest_of_minute(now):
+    """The whole seconds left in the minute now falls in, at least one: the Retry-After of a count kept by minute."""
+    return max(1, int(60 - now % 60))
+
+
+def _failed_lookups_key(request, now):
+    """An address's count of unknown tokens for the minute, under a digest of the address the site's other limits
+    count by (utils/ip_rate_tracker.py client_address), as apps/api/social_auth.py rate_limited keys its own.
+    """
+    address = hashlib.sha256(client_address(request).encode("utf-8")).hexdigest()
+    return "scim:failed:%s:%s" % (address, int(now // 60))
+
+
+def _count_failed_lookup(key):
+    if cache.add(key, 1, 120):
+        return
+    try:
+        cache.incr(key)
+    except ValueError:
+        # scim.py: the count lapsed between add and incr.
+        cache.add(key, 1, 120)
+
+
+def _accepted_key(digest):
+    """A token's mark once accepted, under part of its hash, as _rate_limited keys its count."""
+    return "scim:accepted:%s" % digest[:32]
 
 
 def _rate_limited(digest):
@@ -408,15 +463,18 @@ def _rate_limited(digest):
         return None
     if count <= REQUESTS_PER_MINUTE:
         return None
-    return max(1, int(60 - now % 60))
+    return _rest_of_minute(now)
 
 
-def _note_request(connection):
+def _note_request(connection, accepted_key):
+    """Notes when the team's directory last sent a request, at most once in LAST_REQUEST_EVERY, and marks the token
+    accepted for ACCEPTED_FOR with it, so a served request writes nothing more than before."""
     now = datetime.datetime.now()
     last = connection.scim_last_request_date
     if last is not None and now - last < LAST_REQUEST_EVERY:
         return
     TeamSSOConnection.objects.filter(pk=connection.pk).update(scim_last_request_date=now)
+    cache.set(accepted_key, 1, ACCEPTED_FOR)
 
 
 def _digest(token):

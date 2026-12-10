@@ -20,6 +20,7 @@ The three lists these tests come from are in the S10 report; in short, it fails 
   active, or a record lets in someone on no verified domain, on another team or past the seat limit;
 - a team with no token pays any query at a sign in, or one with a token more than one."""
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -75,6 +76,9 @@ ENTRA = "Microsoft Azure AD SCIM Client"
 PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp"
 # apps/team/test_team_scim.py: the address a provider's request arrives from, as the load balancer records it.
 PROVIDER_ADDRESS = "198.51.100.40"
+ANOTHER_ADDRESS = "198.51.100.41"
+# apps/team/test_team_scim.py: a moment that starts a minute, for scim.py's clock.
+A_MINUTE = 1900000020.0
 INACTIVE_SENTENCE = "Your team's directory doesn't list you as active. Ask your administrator."
 
 
@@ -118,6 +122,11 @@ def patch_ops(*operations):
     return {"schemas": [PATCH_SCHEMA], "Operations": list(operations)}
 
 
+def unknown_token(number):
+    """A token in the right form that no team holds, one for each number."""
+    return "scim_" + ("unknown%s" % number).ljust(43, "x")
+
+
 class ScimMixin(AccountsMixin):
     """apps/team/test_team_scim.py: S9a's Harbor Dispatch (Premium Team Enterprise, provider saved, harbor.example
     verified) with SCIM on, its token made by its owner through the Security tab's endpoint."""
@@ -125,6 +134,16 @@ class ScimMixin(AccountsMixin):
     test_ids = SCIM_TEST_IDS
 
     def setUp(self):
+        # apps/team/test_team_scim.py: a cache store of the test's own, so what scim.py counts and marks there by
+        # token and by address starts empty, and is cleared with that store alone afterwards.
+        own_cache = override_settings(
+            CACHES={
+                "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": self.id()}
+            }
+        )
+        own_cache.enable()
+        self.addCleanup(own_cache.disable)
+        self.addCleanup(cache.clear)
         super().setUp()
         mail.outbox = []
         self.scim_token = self.make_token()
@@ -607,10 +626,9 @@ class Test_ScimRequests(ScimMixin, TestCase):
             with self.subTest(held=held[:12]):
                 self.assertNotIn(held, logged)
 
-    @override_settings(TEST_DEBUG=False)
-    def test_a_request_with_no_token_or_an_unknown_one_costs_one_lookup_and_writes_nothing(self):
-        """Through every middleware as in production: no query without a token in the right form, one indexed lookup
-        with one, nothing written to the database, Redis or the cache."""
+    @contextlib.contextmanager
+    def stores_spied(self):
+        """The Redis commands sent, and scim.py's calls of the cache, while it is open."""
         sent = []
         send = redis.connection.Connection.send_packed_command
 
@@ -618,21 +636,42 @@ class Test_ScimRequests(ScimMixin, TestCase):
             sent.append(command)
             return send(redis_connection, command, *args, **kwargs)
 
+        with patch.object(redis.connection.Connection, "send_packed_command", recorded), patch.object(
+            scim, "cache", wraps=cache
+        ) as scim_cache:
+            yield sent, scim_cache
+
+    def clock_at(self, seconds):
+        """Holds scim.py's clock this many seconds after A_MINUTE."""
+        if not hasattr(self, "clock"):
+            patcher = patch.object(scim, "time")
+            self.clock = patcher.start()
+            self.addCleanup(patcher.stop)
+        self.clock.time.return_value = A_MINUTE + seconds
+
+    def from_address(self, address, token, method="GET", body=None, **headers):
+        """A request of the provider from address with token ("" for none), and the queries it cost."""
+        with CaptureQueriesContext(connection) as queries:
+            response = self.scim(method, "Users", body, token=token, HTTP_X_FORWARDED_FOR=address, **headers)
+        return response, len(queries)
+
+    @override_settings(TEST_DEBUG=False)
+    def test_no_token_costs_nothing_an_unknown_one_a_lookup_and_a_count_and_a_served_one_one_more_read(self):
+        """Through every middleware as in production: without a token in the right form no query and nothing read or
+        written; an unknown one costs one indexed lookup and its address's count; a served request reads the cache
+        once besides its own limit, and marks its token only when it notes the request."""
         query = {"filter": 'userName eq "ana@harbor.example"'}
-        for header, lookups in (
-            (None, 0),
-            ("Bearer scim_short", 0),
-            ("Basic " + self.scim_token, 0),
-            ("Bearer scim_" + "C" * 43, 1),
+        for header, lookups, calls in (
+            (None, 0, []),
+            ("Bearer scim_short", 0, []),
+            ("Basic " + self.scim_token, 0, []),
+            ("Bearer " + unknown_token(0), 1, ["get_many", "add"]),
         ):
             with self.subTest(header=(header or "")[:12]):
-                del sent[:]
                 headers = {"HTTP_X_FORWARDED_FOR": PROVIDER_ADDRESS}
                 if header:
                     headers["HTTP_AUTHORIZATION"] = header
-                with patch.object(redis.connection.Connection, "send_packed_command", recorded), patch.object(
-                    scim, "cache", wraps=cache
-                ) as scim_cache, CaptureQueriesContext(connection) as queries:
+                with self.stores_spied() as (sent, scim_cache), CaptureQueriesContext(connection) as queries:
                     response = self.scim("GET", "Users", query, token="", **headers)
                 self.assertEqual(response.status_code, 401)
                 self.assertEqual(len(queries), lookups, [each["sql"] for each in queries])
@@ -640,7 +679,94 @@ class Test_ScimRequests(ScimMixin, TestCase):
                     self.assertIn('FROM "team_teamssoconnection"', queries[0]["sql"])
                     self.assertIn('"scim_token_hash" =', queries[0]["sql"])
                 self.assertEqual(sent, [])
-                self.assertEqual(scim_cache.method_calls, [])
+                self.assertEqual([call[0] for call in scim_cache.method_calls], calls)
+
+        reads, marks = [], []
+        for _ in range(2):
+            with self.stores_spied() as (sent, scim_cache):
+                response = self.scim("GET", "Users", query, HTTP_X_FORWARDED_FOR=PROVIDER_ADDRESS)
+            self.assertEqual(response.status_code, 200)
+            calls = [call[0] for call in scim_cache.method_calls]
+            reads.append(calls.count("get") + calls.count("get_many"))
+            marks.append(calls.count("set"))
+        self.assertEqual((reads, marks), ([1, 1], [1, 0]))
+
+    def test_an_address_past_its_limit_of_unknown_tokens_is_refused_before_any_lookup_until_its_minute_ends(
+        self,
+    ):
+        self.clock_at(15)
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            looked_up = [self.from_address(PROVIDER_ADDRESS, unknown_token(n)) for n in range(3)]
+            refused, refused_queries = self.from_address(PROVIDER_ADDRESS, unknown_token(3))
+            elsewhere = self.from_address(ANOTHER_ADDRESS, unknown_token(4))
+            self.clock_at(59)
+            late, late_queries = self.from_address(PROVIDER_ADDRESS, unknown_token(5))
+            self.clock_at(60)
+            next_minute = self.from_address(PROVIDER_ADDRESS, unknown_token(6))
+
+        self.assertEqual([(response.status_code, cost) for response, cost in looked_up], [(401, 1)] * 3)
+        self.error(refused, 429)
+        self.assertEqual((refused["Retry-After"], refused_queries), ("45", 0))
+        self.assertEqual((elsewhere[0].status_code, elsewhere[1]), (401, 1))
+        self.error(late, 429)
+        self.assertEqual((late["Retry-After"], late_queries), ("1", 0))
+        self.assertEqual((next_minute[0].status_code, next_minute[1]), (401, 1))
+
+    def test_a_token_accepted_lately_is_served_where_its_address_is_past_the_limit(self):
+        """A provider sends every team's requests from a few shared addresses: a token never accepted waits there for
+        the next minute, one accepted lately reads and writes as before."""
+        self.clock_at(15)
+        bayport = self.enterprise_with_token(self.other_team)
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            accepted = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+            for n in range(3):
+                self.from_address(PROVIDER_ADDRESS, unknown_token(n))
+            read = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+            written = self.from_address(
+                PROVIDER_ADDRESS, self.scim_token, "POST", okta_user("ana@harbor.example")
+            )[0]
+            never_accepted, its_queries = self.from_address(PROVIDER_ADDRESS, bayport)
+            self.clock_at(60)
+            next_minute = self.from_address(PROVIDER_ADDRESS, bayport)[0]
+
+        self.assertEqual((accepted.status_code, read.status_code, written.status_code), (200, 200, 201))
+        self.assertTrue(self.record("ana@harbor.example").active)
+        self.error(never_accepted, 429)
+        self.assertEqual(its_queries, 0)
+        self.assertEqual(next_minute.status_code, 200)
+
+    def test_no_token_or_one_in_the_wrong_form_is_never_counted_or_stored(self):
+        self.clock_at(15)
+        wrong = (
+            {},
+            {"HTTP_AUTHORIZATION": "Basic " + self.scim_token},
+            {"HTTP_AUTHORIZATION": "Bearer scim_short"},
+            {"HTTP_AUTHORIZATION": "Bearer " + unknown_token(0) + "A"},
+        )
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            with self.stores_spied() as (sent, scim_cache):
+                answers = [self.from_address(PROVIDER_ADDRESS, "", **headers) for headers in wrong * 3]
+            after = self.from_address(PROVIDER_ADDRESS, unknown_token(1))
+
+        self.assertEqual([(response.status_code, cost) for response, cost in answers], [(401, 0)] * 12)
+        self.assertEqual((sent, scim_cache.method_calls), ([], []))
+        self.assertEqual((after[0].status_code, after[1]), (401, 1))
+
+    def test_a_replaced_token_loses_its_mark_at_its_refusal_which_is_counted(self):
+        self.clock_at(15)
+        with patch.object(scim, "FAILED_LOOKUPS_PER_MINUTE", 3):
+            accepted = self.from_address(PROVIDER_ADDRESS, self.scim_token)[0]
+            replaced, self.scim_token = self.scim_token, self.make_token()
+            refused, refused_queries = self.from_address(PROVIDER_ADDRESS, replaced)
+            unknown = [self.from_address(PROVIDER_ADDRESS, unknown_token(n))[0].status_code for n in range(3)]
+            again, again_queries = self.from_address(PROVIDER_ADDRESS, replaced)
+
+        self.assertEqual((accepted.status_code, refused.status_code, refused_queries), (200, 401, 1))
+        # apps/team/test_team_scim.py: its refusal was counted, so the third unknown token is past the limit.
+        self.assertEqual(unknown, [401, 401, 429])
+        # And it lost its mark: it is refused before any lookup.
+        self.error(again, 429)
+        self.assertEqual(again_queries, 0)
 
 
 @require_settings()

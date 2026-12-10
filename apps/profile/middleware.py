@@ -17,7 +17,8 @@ from utils import log as logging
 # middleware.py: SCIM requests (apps/team/scim.py), matched by this path prefix alone. A team's identity provider
 # syncs many teams' directories from shared addresses, whatever client it uses, and the query of a SCIM request
 # holds a person's work email, so these requests are left out of the per address count, the User-Agent check and
-# the ban check, and nothing of them is logged here.
+# the ban check, and nothing of them is logged here. apps/team/scim.py limits them itself: each token's requests, and
+# each address's tokens that no team holds.
 SCIM_PATH_PREFIX = "/scim/v2/"
 
 
