@@ -70,6 +70,7 @@ urlpatterns = [
     url(r"^sso/domains/remove/?$", sso_views.domain_remove, name="team-sso-domains-remove"),
     url(r"^sso/provider/?$", sso_views.provider_choose, name="team-sso-provider"),
     url(r"^sso/oidc/?$", sso_views.oidc_save, name="team-sso-oidc"),
+    url(r"^sso/saml/?$", sso_views.saml_save, name="team-sso-saml"),
     url(r"^sso/remove/?$", sso_views.provider_remove, name="team-sso-remove"),
     url(r"^sso/joining/?$", sso_views.joining_save, name="team-sso-joining"),
     url(r"^sso/require/?$", sso_views.require_save, name="team-sso-require"),

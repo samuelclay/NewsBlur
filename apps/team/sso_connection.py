@@ -1,23 +1,27 @@
 """A Premium Team Enterprise team's connection to its identity provider (apps/team/models.py TeamSSOConnection) as its
 Security tab chooses, saves, removes and reads it (apps/team/sso_views.py), the owner's test sign in recorded on it
 (apps/team/sso_signin.py), and the daily check of the provider's settings (apps/team/tasks.py
-RefreshTeamSSOMetadata). OpenID Connect is the one protocol that can be saved: SAML is refused with saml_not_ready.
+RefreshTeamSSOMetadata). The provider is OpenID Connect's (save_oidc) or SAML's (save_saml, apps/team/sso_saml.py),
+and saving one of them replaces the other. A protocol is chosen before a provider is saved: once one is, choosing the
+other is refused with provider_saved, so a click never leaves the team without its way in.
 
 Only the team's owner changes any of it, under the team row lock, after apps/team/sso_policy.py says the team may use
 single sign-on. The client secret is sealed with TEAM_CHANNEL_KEYS (apps/team/channel_secrets.py): with no usable
 key a secret is refused, never stored in the clear, and it is never answered, logged or put in Activity. Activity
-names a provider by its protocol and its issuer's host alone."""
+names a provider by its protocol and its host alone (the OpenID Connect issuer's, the SAML sign in address's)."""
 
 import datetime
 import secrets
 
 from django.contrib.sites.models import Site
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
+from django.utils.formats import date_format
 from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import channel_secrets, sso_oidc
+from apps.team import channel_secrets, sso_oidc, sso_saml
 from apps.team.models import Team, TeamActivity, TeamMember, TeamSSOConnection
 from apps.team.notify_feedlist import person
 from apps.team.rates import dollars
@@ -30,10 +34,17 @@ SSO_CHECK_FAILING = "sso_check_failing"
 SSO_CHECK_RECOVERED = "sso_check_recovered"
 SSO_JOINING_CHANGED = "sso_joining_changed"
 
-SAML_NOT_READY = "saml_not_ready"
+# sso_connection.py: choosing the other protocol while a provider is saved (choose_protocol). Saving the other
+# protocol's provider replaces it instead.
+PROVIDER_SAVED = "provider_saved"
 # sso_connection.py: the provider can't be removed while the team requires single sign-on (apps/team/sso_require.py),
 # since teammates would have no way in left.
 REQUIRE_SSO_IS_ON = "require_sso_is_on"
+# sso_connection.py: the warning a SAML provider's answer carries while its signing certificates end within 30 days.
+CERTIFICATE_EXPIRING = "certificate_expiring"
+CERTIFICATE_EXPIRING_MESSAGE = gettext_lazy(
+    "That certificate expires on %(date)s. Ask your provider for the new one soon."
+)
 
 TEST_NOT_TRIED = "not_tried"
 TEST_WORKED = "worked"
@@ -64,6 +75,26 @@ PROVIDER_FIELDS = (
     "checked_date",
     "failing_since",
     "check_error",
+)
+# sso_connection.py: SAML's columns, emptied when an OpenID Connect provider replaces it (save_oidc).
+SAML_FIELDS = (
+    "idp_entity_id",
+    "idp_sso_url",
+    "idp_certificates",
+    "metadata_url",
+    "metadata_xml",
+    "metadata_refreshed_date",
+    "subject_source",
+)
+# sso_connection.py: OpenID Connect's columns, emptied when a SAML provider replaces it (save_saml), the client secret
+# with them.
+OIDC_FIELDS = (
+    "oidc_issuer",
+    "oidc_client_id",
+    "oidc_client_secret",
+    "oidc_client_secret_hint",
+    "oidc_discovery",
+    "oidc_discovery_refreshed_date",
 )
 TEST_FIELDS = (
     "tested_date",
@@ -101,8 +132,9 @@ TEST_EMAIL_NOTES = {
     ),
 }
 
-# sso_connection.py: why a test sign in didn't work, one sentence for each reason word of apps/team/sso_oidc.py and
-# apps/team/sso_signin.py, on the result page and in the Security tab's last result.
+# sso_connection.py: why a test sign in didn't work, one sentence for each reason word of apps/team/sso_oidc.py,
+# apps/team/sso_saml.py and apps/team/sso_signin.py, on the result page and in the Security tab's last result
+# (SAML_TEST_MESSAGES first for a SAML provider).
 TEST_MESSAGES = {
     "provider_refused": gettext_lazy("Your provider said no."),
     sso_oidc.TOKEN_FAILED: gettext_lazy(
@@ -122,6 +154,20 @@ TEST_MESSAGES = {
     sso_oidc.NONCE_MISMATCH: gettext_lazy("The response was for a different sign in. Try again."),
     sso_oidc.NO_SUBJECT: gettext_lazy("The response didn't say who you are."),
     "secrets_unavailable": gettext_lazy("Client secrets can't be used right now. Try again later."),
+    sso_saml.BAD_SIGNATURE: gettext_lazy("The signature didn't match the certificate we have."),
+    sso_saml.WRONG_REQUEST: gettext_lazy("The response was for a different sign in. Try again."),
+    sso_saml.REPLAYED: gettext_lazy("It was already used once."),
+    sso_saml.ENCRYPTED_ASSERTION: gettext_lazy(
+        "Your provider encrypted the response in a way NewsBlur can't open. Give your provider the certificate in "
+        "NewsBlur's metadata, or turn off assertion encryption for this app."
+    ),
+    sso_saml.RESPONSE_UNREADABLE: gettext_lazy("NewsBlur couldn't read your provider's response."),
+}
+# sso_connection.py: where a reason word a SAML provider shares with OpenID Connect reads differently.
+SAML_TEST_MESSAGES = {
+    sso_saml.WRONG_AUDIENCE: gettext_lazy(
+        "The response was for a different app. Check the Entity ID and ACS URL at your provider."
+    ),
 }
 
 # sso_connection.py: why the last check of the provider's settings failed, as the Security tab says it.
@@ -175,12 +221,11 @@ def set_joining(member, on):
 
 def choose_protocol(member, protocol):
     """Make the team's connection with its public_id for protocol, so the tab can show NewsBlur's details for the
-    provider before anything is saved. None, or a reason: invalid_protocol, saml_not_ready, or the owner refusals
-    (_locked_owner)."""
+    provider before anything is saved. None, or a reason: invalid_protocol, the owner refusals (_locked_owner), or
+    provider_saved for the other protocol while a provider is saved, which only saving the other protocol's provider
+    (or removing it) replaces."""
     if protocol not in (TeamSSOConnection.PROTOCOL_OIDC, TeamSSOConnection.PROTOCOL_SAML):
         return "invalid_protocol"
-    if protocol == TeamSSOConnection.PROTOCOL_SAML:
-        return SAML_NOT_READY
     with transaction.atomic():
         team, seat, reason = _locked_owner(member)
         if reason:
@@ -189,6 +234,8 @@ def choose_protocol(member, protocol):
         if connection is None:
             _new_connection(team, seat.user, protocol)
         elif connection.protocol != protocol:
+            if _has_provider(connection):
+                return PROVIDER_SAVED
             connection.protocol = protocol
             connection.save(update_fields=["protocol"])
     return None
@@ -245,6 +292,8 @@ def save_oidc(member, issuer, client_id, client_secret):
         keys_changed = (connection.oidc_discovery or {}).get("jwks_uri") != discovery["jwks_uri"]
         now = datetime.datetime.now()
         connection.protocol = TeamSSOConnection.PROTOCOL_OIDC
+        for field in SAML_FIELDS:
+            setattr(connection, field, None)
         connection.oidc_issuer = discovery["issuer"]
         connection.oidc_client_id = client_id
         if client_secret:
@@ -261,6 +310,81 @@ def save_oidc(member, issuer, client_id, client_secret):
             _clear_test(connection)
         connection.save()
         if provider_changed or keys_changed:
+            _forget_keys_on_commit(connection.pk)
+        TeamActivity.log(team, seat.user, SSO_PROVIDER_SAVED, **_provider_details(connection))
+    return None, None
+
+
+def save_saml(
+    member,
+    metadata_xml=None,
+    metadata_url=None,
+    entity_id=None,
+    sign_in_url=None,
+    certificate=None,
+    subject_source=None,
+):
+    """Save the team's SAML provider from the first of what the owner gave: its metadata document (pasted or
+    uploaded), its metadata address (fetched now, and again each day by refresh_connections), or its entity ID, sign in
+    address and signing certificate typed by hand (apps/team/sso_saml.py). subject_source says which value names each
+    person. Saving replaces an OpenID Connect provider, its client secret with it. A new entity ID, sign in address,
+    certificate or subject_source clears the last test sign in, which tested the old ones.
+
+    Returns (None, None), or (reason, extra): extra holds expired_date for certificate_expired, else it is None.
+    """
+    subject_source, reason = sso_saml.clean_subject_source(subject_source)
+    if reason:
+        return reason, None
+    address = None
+    if metadata_xml:
+        provider, reason, ended = sso_saml.parse_metadata(metadata_xml)
+    elif (metadata_url or "").strip():
+        address, reason = sso_saml.clean_metadata_url(metadata_url)
+        if reason:
+            return reason, None
+        document, reason = sso_saml.fetch_metadata(address)
+        if reason:
+            return reason, None
+        provider, reason, ended = sso_saml.parse_metadata(document)
+    elif any((value or "").strip() for value in (entity_id, sign_in_url, certificate)):
+        provider, reason, ended = sso_saml.provider_typed(entity_id, sign_in_url, certificate)
+    else:
+        return sso_saml.SAML_DETAILS_MISSING, None
+    if reason:
+        return reason, {"expired_date": _day(ended)} if ended else None
+    with transaction.atomic():
+        team, seat, reason = _locked_owner(member)
+        if reason:
+            return reason, None
+        connection = TeamSSOConnection.objects.filter(team=team).first()
+        if connection is None:
+            connection = _new_connection(team, seat.user, TeamSSOConnection.PROTOCOL_SAML)
+        provider_changed = (
+            connection.protocol != TeamSSOConnection.PROTOCOL_SAML
+            or connection.idp_entity_id != provider["entity_id"]
+            or connection.idp_sso_url != provider["sso_url"]
+            or connection.idp_certificates != provider["certificates"]
+            or connection.subject_source != subject_source
+        )
+        replaced_oidc = bool(connection.oidc_issuer)
+        now = datetime.datetime.now()
+        connection.protocol = TeamSSOConnection.PROTOCOL_SAML
+        connection.idp_entity_id = provider["entity_id"]
+        connection.idp_sso_url = provider["sso_url"]
+        connection.idp_certificates = provider["certificates"]
+        connection.metadata_url = address
+        connection.metadata_xml = provider["document"]
+        connection.metadata_refreshed_date = now if address else None
+        connection.subject_source = subject_source
+        for field in OIDC_FIELDS:
+            setattr(connection, field, None)
+        connection.checked_date = now
+        connection.failing_since = None
+        connection.check_error = None
+        if provider_changed:
+            _clear_test(connection)
+        connection.save()
+        if replaced_oidc:
             _forget_keys_on_commit(connection.pk)
         TeamActivity.log(team, seat.user, SSO_PROVIDER_SAVED, **_provider_details(connection))
     return None, None
@@ -294,19 +418,31 @@ def remove_provider(member):
     return None
 
 
-def record_test(connection_id, issuer, client_id, user, email, reason, email_note=None):
+def record_test(
+    connection_id,
+    issuer,
+    client_id,
+    user,
+    email,
+    reason,
+    email_note=None,
+    protocol=TeamSSOConnection.PROTOCOL_OIDC,
+):
     """Keep the outcome of the owner's test sign in on the connection, under the team row lock: when it worked, by
     whom, for which email, and why that email wouldn't count for a teammate (email_note, a key of TEST_EMAIL_NOTES, or
     None when it would); or when it didn't and why. Nothing is kept once the connection's provider is no longer the
-    one the test used. Returns whether it was kept."""
+    one the test used: for OpenID Connect the issuer and client id, for SAML the protocol and the entity ID (issuer).
+    Returns whether it was kept."""
     connection = TeamSSOConnection.objects.filter(pk=connection_id).first()
     if connection is None:
         return False
+    if protocol == TeamSSOConnection.PROTOCOL_SAML:
+        same_provider = {"protocol": TeamSSOConnection.PROTOCOL_SAML, "idp_entity_id": issuer}
+    else:
+        same_provider = {"oidc_issuer": issuer, "oidc_client_id": client_id}
     with transaction.atomic():
         Team.objects.select_for_update().filter(pk=connection.team_id).first()
-        connection = TeamSSOConnection.objects.filter(
-            pk=connection_id, oidc_issuer=issuer, oidc_client_id=client_id
-        ).first()
+        connection = TeamSSOConnection.objects.filter(pk=connection_id, **same_provider).first()
         if connection is None:
             return False
         now = datetime.datetime.now()
@@ -321,20 +457,25 @@ def record_test(connection_id, issuer, client_id, user, email, reason, email_not
     return True
 
 
-def test_message(reason):
+def test_message(reason, protocol=None):
+    if protocol == TeamSSOConnection.PROTOCOL_SAML:
+        message = SAML_TEST_MESSAGES.get(reason) or TEST_MESSAGES.get(
+            reason, TEST_MESSAGES[sso_saml.BAD_SIGNATURE]
+        )
+        return str(message)
     return str(TEST_MESSAGES.get(reason, TEST_MESSAGES[sso_oidc.BAD_TOKEN]))
 
 
 def refresh_connections():
-    """RefreshTeamSSOMetadata (apps/team/tasks.py): read the discovery document of every OpenID Connect provider an
-    active Premium Team Enterprise team saved, again. A failure keeps the last good document, marks the connection as
-    failing since its first failure and logs sso_check_failing once; the next success clears it with
-    sso_check_recovered. A connection whose check breaks is left as it was and never stops the others. Returns how
-    many were checked."""
+    """RefreshTeamSSOMetadata (apps/team/tasks.py): read the discovery document of every OpenID Connect provider, and
+    the metadata of every SAML provider saved from a metadata address, that an active Premium Team Enterprise team
+    saved, again. A failure keeps the last good document, marks the connection as failing since its first failure and
+    logs sso_check_failing once; the next success clears it with sso_check_recovered. A connection whose check breaks
+    is left as it was and never stops the others. Returns how many were checked."""
     connection_ids = list(
         TeamSSOConnection.objects.filter(
-            protocol=TeamSSOConnection.PROTOCOL_OIDC,
-            oidc_issuer__isnull=False,
+            Q(protocol=TeamSSOConnection.PROTOCOL_OIDC, oidc_issuer__isnull=False)
+            | Q(protocol=TeamSSOConnection.PROTOCOL_SAML, metadata_url__isnull=False),
             team__plan=Team.PLAN_TEAM_ENTERPRISE,
             team__status=Team.STATUS_ACTIVE,
             team__owner__isnull=False,
@@ -360,6 +501,8 @@ def _refresh_connection(connection_id):
     under the team row lock, as long as the team may still use single sign-on and its issuer is the one fetched.
     Returns 1 when it was checked, else 0."""
     row = TeamSSOConnection.objects.select_related("team").filter(pk=connection_id).first()
+    if row is not None and row.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return _refresh_saml_connection(row)
     if row is None or not row.oidc_issuer or not is_enterprise(row.team):
         return 0
     discovery, reason, _ = sso_oidc.read_discovery(row.oidc_issuer)
@@ -401,6 +544,72 @@ def _refresh_connection(connection_id):
     return 1
 
 
+def _refresh_saml_connection(row):
+    """A SAML connection's daily check (_refresh_connection): its metadata address fetched again with no lock held,
+    then under the team row lock, while the team may still use single sign-on and the connection still names that
+    address and that provider, the sign in address and certificates it lists now (a provider's rotation) written, or
+    the failure kept as OpenID Connect's is. Metadata naming another entity ID fails with entity_id_changed: replacing
+    the provider is the owner's to do. A rotation leaves the last test sign in as it was. Returns 1 when it was
+    checked, else 0."""
+    if not row.metadata_url or not is_enterprise(row.team):
+        return 0
+    provider = None
+    document, reason = sso_saml.fetch_metadata(row.metadata_url)
+    if not reason:
+        provider, reason, _ = sso_saml.parse_metadata(document)
+    if not reason and provider["entity_id"] != row.idp_entity_id:
+        reason = sso_saml.ENTITY_ID_CHANGED
+    with transaction.atomic():
+        team = Team.objects.select_for_update().filter(pk=row.team_id).first()
+        connection = TeamSSOConnection.objects.filter(pk=row.pk).first()
+        if team is None or connection is None or not is_enterprise(team):
+            return 0
+        if (
+            connection.protocol != TeamSSOConnection.PROTOCOL_SAML
+            or connection.metadata_url != row.metadata_url
+            or connection.idp_entity_id != row.idp_entity_id
+        ):
+            return 0
+        now = datetime.datetime.now()
+        connection.checked_date = now
+        if reason:
+            connection.check_error = reason
+            if connection.failing_since is None:
+                connection.failing_since = now
+                TeamActivity.log(team, None, SSO_CHECK_FAILING, **_provider_details(connection))
+        else:
+            if connection.failing_since is not None:
+                TeamActivity.log(team, None, SSO_CHECK_RECOVERED, **_provider_details(connection))
+            connection.failing_since = None
+            connection.check_error = None
+            connection.idp_sso_url = provider["sso_url"]
+            connection.idp_certificates = provider["certificates"]
+            connection.metadata_xml = provider["document"]
+            connection.metadata_refreshed_date = now
+        connection.save(
+            update_fields=[
+                "checked_date",
+                "check_error",
+                "failing_since",
+                "idp_sso_url",
+                "idp_certificates",
+                "metadata_xml",
+                "metadata_refreshed_date",
+            ]
+        )
+    return 1
+
+
+def provider_issuer(connection):
+    """The issuer of the provider the connection has saved, as identities are keyed by it (apps/team/sso_people.py
+    issuer_of): the SAML entity ID or the OpenID Connect issuer; None when no provider is saved."""
+    if connection is None or not _has_provider(connection):
+        return None
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return connection.idp_entity_id
+    return connection.oidc_issuer
+
+
 def _locked_owner(member):
     """(team, seat, None) with the team row locked and the seat read again under the lock, or (None, None, reason):
     not_found once the seat ended, enterprise_only for a team that may not use single sign-on (apps/team/sso_policy.py),
@@ -427,6 +636,9 @@ def _new_connection(team, user, protocol):
 
 
 def _has_provider(connection):
+    """Whether the connection has a provider saved for its protocol."""
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return bool(connection.idp_entity_id)
     return bool(connection.oidc_issuer)
 
 
@@ -446,19 +658,45 @@ def _forget_keys_on_commit(connection_id):
 
 
 def _provider_details(connection):
-    """How an Activity entry names a provider: its protocol and its issuer's host, never the client id or anything of
+    """How an Activity entry names a provider: its protocol and its host (the OpenID Connect issuer's, or the SAML
+    sign in address's, which names the provider better than an entity ID does), never the client id or anything of
     the secret."""
-    return {"protocol": connection.protocol, "issuer_host": sso_oidc.issuer_host(connection.oidc_issuer)}
+    return {"protocol": connection.protocol, "issuer_host": _provider_host(connection)}
+
+
+def _provider_host(connection):
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return sso_oidc.issuer_host(connection.idp_sso_url)
+    return sso_oidc.issuer_host(connection.oidc_issuer)
 
 
 def _provider_answer(connection, owner):
     oidc = connection.protocol == TeamSSOConnection.PROTOCOL_OIDC
+    saml = connection.protocol == TeamSSOConnection.PROTOCOL_SAML
+    ending = sso_saml.ending_soon(connection.idp_certificates) if saml else None
+    until = sso_saml.valid_until(connection.idp_certificates) if saml else None
     return {
         "protocol": connection.protocol,
-        "newsblur_details": {"redirect_uri": callback_url()} if oidc else {},
+        "newsblur_details": (
+            {"redirect_uri": callback_url()} if oidc else sso_saml.newsblur_details(connection.public_id)
+        ),
         "saved": _has_provider(connection),
-        "issuer": connection.oidc_issuer,
-        "issuer_host": sso_oidc.issuer_host(connection.oidc_issuer) or None,
+        "issuer": connection.idp_entity_id if saml else connection.oidc_issuer,
+        "issuer_host": _provider_host(connection) or None,
+        "sign_in_url": connection.idp_sso_url if saml else None,
+        "provider_metadata_url": connection.metadata_url if saml else None,
+        "metadata_refreshed_date": _date(connection.metadata_refreshed_date) if saml else None,
+        "subject_source": connection.subject_source if saml else None,
+        "certificate_valid_until": _date(until.replace(tzinfo=None)) if until else None,
+        "certificate_warning": (
+            {
+                "reason": CERTIFICATE_EXPIRING,
+                "message": str(CERTIFICATE_EXPIRING_MESSAGE) % {"date": _day(ending)},
+            }
+            if ending
+            else None
+        ),
+        "encryption_available": bool(sso_saml.key_pairs()) if saml else None,
         "client_id": connection.oidc_client_id,
         "client_secret_saved": bool(connection.oidc_client_secret),
         "client_secret_hint": connection.oidc_client_secret_hint if owner else None,
@@ -544,7 +782,9 @@ def _test_answer(connection):
         else None,
         "worked_date": _date(connection.tested_date),
         "reason": connection.last_test_error,
-        "message": test_message(connection.last_test_error) if state == TEST_FAILED else None,
+        "message": test_message(connection.last_test_error, connection.protocol)
+        if state == TEST_FAILED
+        else None,
         "email_note": _email_note_answer(connection.tested_email_note) if worked else None,
     }
 
@@ -567,3 +807,8 @@ def _check_message(connection):
 
 def _date(value):
     return value.strftime(DATE_FORMAT) if value else None
+
+
+def _day(value):
+    """A certificate's end as a sentence names it, like Jan 2, 2027."""
+    return date_format(value, "M j, Y") if value else ""

@@ -469,13 +469,9 @@ class Test_TeamSSOProviderGate(SSOOidcMixin, TestCase):
 
 @sso_settings()
 class Test_TeamSSOProviderSave(SSOOidcMixin, TestCase):
-    def test_choosing_openid_connect_makes_the_connection_with_its_redirect_address_and_saml_waits(self):
+    def test_choosing_openid_connect_makes_the_connection_with_its_redirect_address(self):
         self.assertIsNone(self.read(self.owner)["provider"])
         self.assertIsNone(self.read(self.manager)["provider"])
-        self.assertFalse(TeamSSOConnection.objects.filter(team=self.team).exists())
-
-        refused = self.choose(self.owner, "saml")
-        self.assert_refused(refused, "saml_not_ready")
         self.assertFalse(TeamSSOConnection.objects.filter(team=self.team).exists())
 
         chosen = self.choose(self.owner, "oidc")

@@ -32,7 +32,15 @@ remember and consume; the provider's callback takes the state once and answers 3
 has the session; finish checks the browser's verifier, and for a test that the same owner is still signed in, before
 the code is exchanged and the id token checked. A pending link to prove lives ten minutes too (thirty from the newest
 link mailed for it), in the browser that made it, and is taken once. Every step is rate limited as social_auth is, and every refusal shows its sentence with
-its reason word."""
+its reason word.
+
+A SAML connection (apps/team/sso_saml.py) is carried the same way: start keeps the same state, with the AuthnRequest's
+ID in place of the nonce and the code verifier, under the RelayState, and sends the request by HTTP-Redirect (or by a
+form post, for a provider that takes only that); the provider posts its response to the team's ACS (saml_acs), a
+cross site POST without the session cookie, which checks it, keeps the person it names (or why not) once and answers
+303 to finish, which acts exactly as after the OpenID Connect callback. A response the provider sends unasked (its app
+launcher) is accepted for a live connection and held to every other check; with no sign in started here there is no
+verifier to check, and _act_on still asks before changing the account this browser is signed in to."""
 
 import hashlib
 import secrets
@@ -43,13 +51,14 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.cache import cache
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.api import social_auth
@@ -63,6 +72,7 @@ from apps.team import (
     sso_oidc,
     sso_people,
     sso_recovery,
+    sso_saml,
 )
 from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
@@ -143,6 +153,9 @@ MAIL_SENT = "mail_sent"
 TOO_MANY_MAILS = "too_many_mails"
 OTHER_DEVICE = "other_device"
 PROVE_STATUS = {WRONG_PASSWORD: 400, TOO_MANY_MAILS: 429}
+RESPONSE_TOO_LARGE = "response_too_large"
+# sso_signin.py: the content type NewsBlur's SAML metadata is served as (saml_metadata).
+SAML_METADATA_TYPE = "application/samlmetadata+xml"
 
 # sso_signin.py: what someone sees when a step of the sign in refuses, besides not_found and not_allowed
 # (apps/team/views.py FAILURE_MESSAGES), enterprise_only (apps/team/sso_policy.py) and the test's outcomes
@@ -174,9 +187,12 @@ PAGE_MESSAGES = {
     sso_people.TRY_AGAIN: gettext_lazy(
         "Another NewsBlur account uses this sign in, or something changed. Try it again from your team's settings."
     ),
+    # sso_signin.py: a SAML provider's post to the ACS (saml_acs) longer than apps/team/sso_saml.py MAX_DOCUMENT.
+    RESPONSE_TOO_LARGE: gettext_lazy("Your provider's response was too large to read."),
 }
 
 REFUSAL_STATUS = {
+    RESPONSE_TOO_LARGE: 413,
     "rate_limited": 429,
     "signed_out": 401,
     "connection_not_found": 404,
@@ -309,7 +325,10 @@ def start(request, public_id):
             return _refusal(request, reason, connection=connection, purpose=purpose)
         if not _ready(connection):
             return _refusal(request, "not_set_up", purpose=purpose)
-        if channel_secrets.open_sealed(connection.oidc_client_secret) is None:
+        if (
+            connection.protocol == TeamSSOConnection.PROTOCOL_OIDC
+            and channel_secrets.open_sealed(connection.oidc_client_secret) is None
+        ):
             return _refusal(request, "secrets_unavailable", purpose=purpose)
     elif not _available(connection):
         return _refusal(request, "not_available", purpose=purpose, app=app)
@@ -318,6 +337,10 @@ def start(request, public_id):
     request.session[PURPOSE_SESSION_KEY] = purpose
     if app:
         request.session[APP_SESSION_KEY] = app["platform"]
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return _start_saml(
+            request, connection, purpose, None if app else _safe_next(request, next_url), app, verifier
+        )
     code_verifier, code_challenge = sso_oidc.pkce_pair()
     nonce = secrets.token_urlsafe(32)
     state = social_auth.remember(
@@ -349,6 +372,126 @@ def start(request, public_id):
         login_hint=hint,
     )
     response = HttpResponseRedirect(address)
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def _start_saml(request, connection, purpose, next_url, app, verifier):
+    """A SAML connection's start: the AuthnRequest's ID kept with what an OpenID Connect sign in keeps, under the
+    RelayState, for ten minutes, one use (apps/api/social_auth.py remember); then the request sent to the provider,
+    by HTTP-Redirect, or by a form this page posts for a provider that takes only HTTP-POST."""
+    request_id = sso_saml.new_request_id()
+    relay_state = social_auth.remember(
+        STATE_KIND,
+        {
+            "protocol": TeamSSOConnection.PROTOCOL_SAML,
+            "purpose": purpose,
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "team_id": connection.team_id,
+            "issuer": connection.idp_entity_id,
+            "client_id": None,
+            "user_id": request.user.pk,
+            "session_key": request.session.session_key,
+            "next": next_url,
+            "request_id": request_id,
+            "challenge": _challenge_of(verifier),
+            "app": app,
+        },
+    )
+    request_xml = sso_saml.authn_request(connection, request_id)
+    if sso_saml.posts_sign_in(connection):
+        return _render(
+            request,
+            "team/sso_saml_post.html",
+            address=connection.idp_sso_url,
+            saml_request=sso_saml.posted_request(request_xml),
+            relay_state=relay_state,
+        )
+    response = HttpResponseRedirect(sso_saml.redirect_address(connection, request_xml, relay_state))
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@never_cache
+@require_GET
+def saml_metadata(request, public_id):
+    """sso_signin.py: /sso/saml/<public_id>/metadata, NewsBlur's SAML metadata for one team's connection, which is
+    also its entity ID (apps/team/sso_saml.py sp_metadata). Answered for a SAML connection of a team that may use
+    single sign-on, before its provider is saved too, since the provider's app is often made from it."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited")
+    connection = (
+        TeamSSOConnection.objects.select_related("team")
+        .filter(public_id=public_id, protocol=TeamSSOConnection.PROTOCOL_SAML)
+        .first()
+    )
+    if connection is None or not is_enterprise(connection.team):
+        return _refusal(request, "connection_not_found")
+    return HttpResponse(sso_saml.sp_metadata(public_id), content_type=SAML_METADATA_TYPE)
+
+
+@csrf_exempt
+@never_cache
+@require_POST
+def saml_acs(request, public_id):
+    """sso_signin.py: /sso/saml/<public_id>/acs, where a team's SAML provider posts its response. The post comes from
+    the provider's site, so it carries neither the session cookie nor a CSRF token, and the response itself is what is
+    checked. This signs nobody in and touches no session: it takes the sign in kept under the RelayState once (one
+    started here, for this connection), or, with none, takes the response as one the provider sent unasked, which only
+    a sign in can be; checks it (apps/team/sso_saml.py check_response); keeps the person it names, or why not, once;
+    and answers 303 to finish, in the browser."""
+    if social_auth.rate_limited(request):
+        return _refusal(request, "rate_limited")
+    try:
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        length = 0
+    if length > sso_saml.MAX_DOCUMENT:
+        return _refusal(request, RESPONSE_TOO_LARGE)
+    connection = (
+        TeamSSOConnection.objects.select_related("team")
+        .filter(public_id=public_id, protocol=TeamSSOConnection.PROTOCOL_SAML)
+        .first()
+    )
+    if connection is None:
+        return _refusal(request, "connection_not_found")
+    relay_state = request.POST.get("RelayState", "")
+    context = social_auth.consume(STATE_KIND, relay_state) if relay_state else None
+    if context is None:
+        context = {
+            "protocol": TeamSSOConnection.PROTOCOL_SAML,
+            "purpose": PURPOSE_SIGNIN,
+            "connection_id": connection.pk,
+            "public_id": connection.public_id,
+            "team_id": connection.team_id,
+            "issuer": connection.idp_entity_id,
+            "client_id": None,
+            "next": None,
+            "request_id": None,
+            "challenge": None,
+            "app": None,
+            "unsolicited": True,
+        }
+    elif (
+        context.get("protocol") != TeamSSOConnection.PROTOCOL_SAML
+        or context.get("connection_id") != connection.pk
+        or context.get("purpose") not in PURPOSES
+    ):
+        return _refusal(request, "sign_in_expired")
+    purpose = context["purpose"]
+    if purpose == PURPOSE_TEST and enterprise_refusal(connection.team):
+        return _refusal(request, ENTERPRISE_ONLY, connection=connection, purpose=purpose)
+    if purpose == PURPOSE_SIGNIN and not _available(connection):
+        return _refusal(request, "not_available", purpose=purpose, app=context.get("app"))
+    if not _ready(connection) or not _same_provider(connection, context):
+        return _refusal(request, "provider_changed", purpose=purpose, app=context.get("app"))
+    person, reason = sso_saml.check_response(
+        connection, request.POST.get("SAMLResponse", ""), context.get("request_id")
+    )
+    result = social_auth.remember(RETURN_KIND, dict(context, person=person, reason=reason))
+    response = HttpResponseRedirect(reverse("sso-finish") + "?" + urlencode({"result": result}))
+    response.status_code = 303
     response["Referrer-Policy"] = "no-referrer"
     return response
 
@@ -391,11 +534,17 @@ def finish(request):
     if social_auth.rate_limited(request):
         return _refusal(request, "rate_limited")
     context = social_auth.consume(RETURN_KIND, request.GET.get("result", ""))
+    if context and context.get("unsolicited"):
+        # sso_signin.py: a SAML response the provider sent unasked (saml_acs): no sign in started in this browser, so
+        # there is no verifier to check, and only a sign in, which asks before changing the account signed in here.
+        if context.get("purpose") != PURPOSE_SIGNIN:
+            return _refusal(request, "other_browser")
+        return _finish_sign_in(request, context)
     verifier = request.session.get(VERIFIER_SESSION_KEY, "")
     if (
         not context
         or not verifier
-        or not secrets.compare_digest(context.get("challenge", ""), _challenge_of(verifier))
+        or not secrets.compare_digest(context.get("challenge") or "", _challenge_of(verifier))
     ):
         return _refusal(request, "other_browser")
     request.session.pop(VERIFIER_SESSION_KEY, None)
@@ -415,11 +564,7 @@ def finish(request):
     reason = _owner_refusal(request, connection)
     if reason:
         return _refusal(request, reason, connection=connection, purpose=PURPOSE_TEST)
-    if (
-        not _ready(connection)
-        or connection.oidc_issuer != context["issuer"]
-        or connection.oidc_client_id != context["client_id"]
-    ):
+    if not _ready(connection) or not _same_provider(connection, context):
         return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
     person, reason = _signed_in_person(connection, context)
     # sso_signin.py: the test still worked when the provider doesn't vouch for the email; the page and the Security
@@ -435,12 +580,14 @@ def finish(request):
         person and person["email"],
         reason,
         email_note=email_note,
+        protocol=connection.protocol,
     )
     logging.user(
         request, "~FCSingle sign-on test for team %s: %s" % (connection.team_id, reason or "it worked")
     )
     if reason:
-        return _page(request, reason=reason, message=sso_connection.test_message(reason), tried=True)
+        message = sso_connection.test_message(reason, connection.protocol)
+        return _page(request, reason=reason, message=message, tried=True)
     return _page(
         request,
         worked=True,
@@ -469,7 +616,7 @@ def _finish_sign_in(request, context):
         return _refusal(request, "connection_not_found", purpose=PURPOSE_SIGNIN, app=app)
     if not is_enterprise(connection.team) or not _ready(connection):
         return _refusal(request, "not_available", purpose=PURPOSE_SIGNIN, app=app)
-    if connection.oidc_issuer != context["issuer"] or connection.oidc_client_id != context["client_id"]:
+    if not _same_provider(connection, context):
         return _refusal(request, "provider_changed", purpose=PURPOSE_SIGNIN, app=app)
     person, reason = _signed_in_person(connection, context)
     if reason:
@@ -662,11 +809,7 @@ def link_owner(request):
     reason = _owner_refusal(request, connection)
     if reason:
         return _refusal(request, reason, connection=connection, purpose=PURPOSE_TEST)
-    if (
-        not _ready(connection)
-        or connection.oidc_issuer != context["issuer"]
-        or connection.oidc_client_id != context["client_id"]
-    ):
+    if not _ready(connection) or not _same_provider(connection, context):
         return _refusal(request, "provider_changed", purpose=PURPOSE_TEST)
     if _stamp(connection.tested_date) != context["tested"]:
         # sso_signin.py: a later test ran since, so this button is no longer its last test's.
@@ -1221,6 +1364,7 @@ def _owner_link(request, connection, context, person, email):
         {
             "connection_id": connection.pk,
             "public_id": connection.public_id,
+            "protocol": connection.protocol,
             "issuer": context["issuer"],
             "client_id": context["client_id"],
             "subject": person["subject"],
@@ -1394,12 +1538,12 @@ def _safe_next(request, value):
 
 def _available(connection):
     """Whether teammates can sign in through the connection now: a team that may use single sign-on, a provider
-    saved, and its client secret one this server can open."""
-    return (
-        is_enterprise(connection.team)
-        and _ready(connection)
-        and channel_secrets.open_sealed(connection.oidc_client_secret) is not None
-    )
+    saved, and for OpenID Connect its client secret one this server can open."""
+    if not is_enterprise(connection.team) or not _ready(connection):
+        return False
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return True
+    return channel_secrets.open_sealed(connection.oidc_client_secret) is not None
 
 
 def _sign_in_message(reason, team=None, user=None, signed_in=False):
@@ -1427,8 +1571,13 @@ def _sign_in_message(reason, team=None, user=None, signed_in=False):
 
 
 def _signed_in_person(connection, context):
-    """(who the provider says signed in, None) or (None, reason): the provider's refusal, then the code exchanged for
-    an id token and that token's checks (apps/team/sso_oidc.py)."""
+    """(who the provider says signed in, None) or (None, reason): for SAML, what the ACS (saml_acs) found when it
+    checked the response; for OpenID Connect, the provider's refusal, then the code exchanged for an id token and that
+    token's checks (apps/team/sso_oidc.py)."""
+    if context.get("protocol") == TeamSSOConnection.PROTOCOL_SAML:
+        if context.get("person"):
+            return context["person"], None
+        return None, context.get("reason") or sso_saml.BAD_SIGNATURE
     if context.get("provider_refused") or not context.get("code"):
         return None, "provider_refused"
     client_secret = channel_secrets.open_sealed(connection.oidc_client_secret)
@@ -1466,6 +1615,9 @@ def _owner_refusal(request, connection):
 
 
 def _ready(connection):
+    """Whether the connection has everything a sign in through its protocol needs saved."""
+    if connection.protocol == TeamSSOConnection.PROTOCOL_SAML:
+        return bool(connection.idp_entity_id and connection.idp_sso_url and connection.idp_certificates)
     return bool(
         connection.protocol == TeamSSOConnection.PROTOCOL_OIDC
         and connection.oidc_issuer
@@ -1473,6 +1625,17 @@ def _ready(connection):
         and connection.oidc_client_secret
         and connection.oidc_discovery
     )
+
+
+def _same_provider(connection, context):
+    """Whether the connection's provider is still the one a sign in, a test or its "Use this sign in for my account"
+    started with: for SAML its entity ID, for OpenID Connect its issuer and client id."""
+    if context.get("protocol") == TeamSSOConnection.PROTOCOL_SAML:
+        return (
+            connection.protocol == TeamSSOConnection.PROTOCOL_SAML
+            and connection.idp_entity_id == context.get("issuer")
+        )
+    return connection.oidc_issuer == context["issuer"] and connection.oidc_client_id == context["client_id"]
 
 
 def _challenge_of(verifier):

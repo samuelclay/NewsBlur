@@ -399,20 +399,21 @@ def _adapter():
     return None
 
 
-def _read_capped(response):
-    """(the answer's body, None), or (None, UNREADABLE) once it passes MAX_BODY, or (None, UNREACHABLE) once reading it
-    passes FETCH_DEADLINE. Reading stops there."""
+def _read_capped(response, limit=MAX_BODY):
+    """(the answer's body, None), or (None, UNREADABLE) once it passes limit bytes (MAX_BODY, or what
+    apps/team/sso_saml.py allows a SAML provider's metadata), or (None, UNREACHABLE) once reading it passes
+    FETCH_DEADLINE. Reading stops there."""
     try:
         length = int(response.headers.get("Content-Length") or 0)
     except (TypeError, ValueError):
         length = 0
-    if length > MAX_BODY:
+    if length > limit:
         return None, UNREADABLE
     deadline = time.monotonic() + FETCH_DEADLINE
     body = bytearray()
     for chunk in response.iter_content(chunk_size=READ_CHUNK):
         body.extend(chunk)
-        if len(body) > MAX_BODY:
+        if len(body) > limit:
             return None, UNREADABLE
         if time.monotonic() > deadline:
             return None, UNREACHABLE

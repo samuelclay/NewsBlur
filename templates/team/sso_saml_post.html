@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_saml_post.html: a sign in through a team's SAML provider that takes the request only by
+HTTP-POST (apps/team/sso_signin.py _start_saml). The form posts the request and its RelayState to the provider as soon
+as the page loads, and its button does the same for a browser that runs no script.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Single sign-on" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-saml-post">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% trans "Signing you in" %}</h1>
+        <p class="NB-static-card-tagline" role="status">{% trans "Taking you to your provider." %}</p>
+        <form method="post" action="{{ address }}" class="NB-sso-saml-post-form">
+            <input type="hidden" name="SAMLRequest" value="{{ saml_request }}" />
+            <input type="hidden" name="RelayState" value="{{ relay_state }}" />
+            <button type="submit" class="NB-static-card-submit">{% trans "Continue" %}</button>
+        </form>
+    </div>
+</div>
+<script>document.querySelector(".NB-sso-saml-post-form").submit();</script>
+{% endautoescape %}
+{% endblock %}

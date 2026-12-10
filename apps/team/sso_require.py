@@ -87,7 +87,7 @@ def blocking_reasons(team, connection):
     reasons = []
     if not sso_domains.counting_domains().filter(team_id=team.pk).exists():
         reasons.append(NO_VERIFIED_DOMAIN)
-    if connection is None or not connection.oidc_issuer:
+    if connection is None or not sso_connection.provider_issuer(connection):
         reasons.append(PROVIDER_NOT_SAVED)
         return reasons
     if not _tested_lately(connection):
@@ -254,7 +254,7 @@ def _linked_count(team, connection, user_ids):
     if not user_ids:
         return 0
     identities = TeamIdentity.objects.filter(team_id=team.pk, ended_date__isnull=True, user_id__in=user_ids)
-    issuer = connection and connection.oidc_issuer
+    issuer = sso_connection.provider_issuer(connection)
     if issuer:
         identities = identities.filter(issuer=issuer)
     return identities.values("user_id").distinct().count()

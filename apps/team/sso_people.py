@@ -218,10 +218,14 @@ def vouched_email(issuer, person):
       never sends it;
     - hd, when the provider sent it, is the email's own domain in any case;
     - on Google's issuer (GOOGLE_ISSUER), there is an hd.
-    person is what apps/team/sso_oidc.py check_id_token answered."""
+    A SAML provider's email is vouched for as it is: it was read from the signed assertion of the team's own provider,
+    which signs in only its own people (apps/team/sso_saml.py check_response), and SAML has no claims like these.
+    person is what apps/team/sso_oidc.py check_id_token or apps/team/sso_saml.py check_response answered."""
     email = clean_email(person.get("email"))
     if email is None:
         return None, None
+    if person.get("protocol") == TeamSSOConnection.PROTOCOL_SAML:
+        return email, None
     if "email_verified" in person and not _said_true(person["email_verified"]):
         return None, EMAIL_NOT_VERIFIED
     organization = person.get("hd")

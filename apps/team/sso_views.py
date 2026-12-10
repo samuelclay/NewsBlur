@@ -10,10 +10,12 @@ lock not_found, enterprise_only and not_allowed again, then domain_not_found, do
 verify_too_soon, record_not_found, record_mismatch and domain_taken.
 
 The team's identity provider (apps/team/sso_connection.py) is chosen, saved and removed the same way, its refusals
-after not_found, enterprise_only and not_allowed being what was sent (invalid_protocol, saml_not_ready,
-invalid_issuer, client_id_missing, invalid_client_id, invalid_client_secret, client_secret_missing,
-secrets_unavailable), what its discovery document says (apps/team/sso_oidc.py read_discovery), then under the team row
-lock the first three again and no_provider. Joining at first sign in is turned on and off the same way
+after not_found, enterprise_only and not_allowed being what was sent (invalid_protocol, invalid_issuer,
+client_id_missing, invalid_client_id, invalid_client_secret, client_secret_missing, secrets_unavailable; for SAML
+invalid_subject_source, saml_details_missing, invalid_metadata_url and what apps/team/sso_saml.py finds in the metadata
+or the details typed by hand), what its discovery document or its metadata address says, then under the team row lock
+the first three again, provider_saved for choosing the other protocol while a provider is saved, and no_provider.
+Joining at first sign in is turned on and off the same way
 (apps/team/sso_connection.py set_joining), refused with invalid_joining, then no_connection under the lock. So is
 Require single sign-on (apps/team/sso_require.py set_required), refused with invalid_require, then under the lock with
 the first of no_verified_domain, provider_not_saved, not_tested, test_email_not_counted and connection_failing; while
@@ -37,6 +39,7 @@ from apps.team import (
     sso_domains,
     sso_recovery,
     sso_require,
+    sso_saml,
     sso_sessions,
 )
 from apps.team.models import Team, TeamDomain, TeamMember
@@ -71,8 +74,42 @@ SSO_FAILURE_MESSAGES = {
     # sso_views.py: choosing, saving and removing the team's identity provider (apps/team/sso_connection.py).
     # %(issuer)s is the issuer the provider's own settings name.
     "invalid_protocol": gettext_lazy("Choose SAML 2.0 or OpenID Connect."),
-    "saml_not_ready": gettext_lazy(
-        "SAML 2.0 can't be set up here yet. If your provider offers OpenID Connect, choose that instead."
+    sso_connection.PROVIDER_SAVED: gettext_lazy(
+        "Remove your provider before choosing another protocol, or save the other protocol's provider to replace it."
+    ),
+    # sso_views.py: saving a SAML provider (apps/team/sso_saml.py). %(date)s is the day a certificate ended and
+    # %(certificate_limit)s how many signing certificates a provider may list.
+    sso_saml.SAML_DETAILS_MISSING: gettext_lazy(
+        "Give your provider's metadata URL, its metadata file, or its entity ID, sign in URL and signing certificate."
+    ),
+    sso_saml.METADATA_TOO_LARGE: gettext_lazy("That metadata is larger than 1 MB."),
+    sso_saml.METADATA_INVALID: gettext_lazy(
+        "We couldn't read that metadata. Check that it's the provider's SAML metadata XML."
+    ),
+    sso_saml.NO_IDENTITY_PROVIDER: gettext_lazy(
+        "That metadata doesn't describe a SAML identity provider. Check that it's your provider's metadata, not "
+        "NewsBlur's."
+    ),
+    sso_saml.SEVERAL_IDENTITY_PROVIDERS: gettext_lazy(
+        "That metadata describes more than one identity provider. Use the metadata of the app you made for NewsBlur."
+    ),
+    sso_saml.NO_SIGN_IN_ADDRESS: gettext_lazy("That metadata has no sign in URL NewsBlur can use."),
+    sso_saml.SIGN_IN_NOT_HTTPS: gettext_lazy("The sign in URL must start with https://."),
+    sso_saml.NO_SIGNING_CERTIFICATE: gettext_lazy("That metadata has no signing certificate."),
+    sso_saml.CERTIFICATE_MISSING: gettext_lazy("Paste your provider's signing certificate."),
+    sso_saml.CERTIFICATE_INVALID: gettext_lazy(
+        "That signing certificate can't be read. Copy it again from your provider."
+    ),
+    sso_saml.CERTIFICATE_EXPIRED: gettext_lazy("That certificate expired on %(date)s."),
+    sso_saml.TOO_MANY_CERTIFICATES: gettext_lazy(
+        "That metadata lists more than %(certificate_limit)s signing certificates."
+    ),
+    sso_saml.ENTITY_ID_MISSING: gettext_lazy("Type your provider's entity ID."),
+    sso_saml.INVALID_ENTITY_ID: gettext_lazy("That entity ID is too long or has spaces in it."),
+    sso_saml.SIGN_IN_URL_MISSING: gettext_lazy("Type your provider's sign in URL."),
+    sso_saml.INVALID_METADATA_URL: gettext_lazy("That isn't a metadata URL. It starts with https://."),
+    sso_saml.INVALID_SUBJECT_SOURCE: gettext_lazy(
+        "Type the name of the attribute that says who each person is."
     ),
     "invalid_issuer": gettext_lazy(
         "That isn't an issuer URL. It starts with https://, like https://acme.okta.com."
@@ -130,6 +167,8 @@ def _failure(reason, team_id=None, domain=None, **extra):
         "domain": sso_domains.display_name(domain or ""),
         "limit": TeamDomain.DOMAINS_PER_TEAM,
         "issuer": extra.get("other_issuer") or "",
+        "date": extra.get("expired_date") or "",
+        "certificate_limit": sso_saml.MAX_CERTIFICATES,
     }
     response = {"code": -1, "reason": reason, "message": str(message) % values}
     response.update(extra)
@@ -243,8 +282,8 @@ def domain_remove(request):
 @ajax_login_required
 @json.json_view
 def provider_choose(request):
-    """sso_views.py: choose the protocol of the team's identity provider (oidc; saml is refused with saml_not_ready),
-    which makes the team's connection, so NewsBlur's details for the provider show before anything is saved.
+    """sso_views.py: choose the protocol of the team's identity provider (saml or oidc), which makes the team's
+    connection, so NewsBlur's details for the provider show before anything is saved.
     """
     seat, refusal = _seat(request, request.POST, change=True)
     if refusal:
@@ -272,6 +311,35 @@ def oidc_save(request):
         return _failure(reason, team_id=seat.team_id, other_issuer=other_issuer)
     if reason:
         return _failure(reason, team_id=seat.team_id)
+    return _sso_response(seat)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def saml_save(request):
+    """sso_views.py: save the team's SAML provider from the first of what was sent: its metadata as a file
+    (metadata_file) or pasted (metadata_xml), its metadata address (metadata_url), or entity_id, sign_in_url and
+    certificate typed by hand; with subject_source, nameid (the default) or attribute:<name>. certificate_expired
+    carries expired_date. The answer's provider carries certificate_warning while its certificates end within 30 days.
+    """
+    seat, refusal = _seat(request, request.POST, change=True)
+    if refusal:
+        return refusal
+    upload = request.FILES.get("metadata_file")
+    if upload is not None and upload.size > sso_saml.MAX_DOCUMENT:
+        return _failure(sso_saml.METADATA_TOO_LARGE, team_id=seat.team_id)
+    reason, extra = sso_connection.save_saml(
+        seat,
+        metadata_xml=upload.read() if upload is not None else request.POST.get("metadata_xml"),
+        metadata_url=request.POST.get("metadata_url"),
+        entity_id=request.POST.get("entity_id"),
+        sign_in_url=request.POST.get("sign_in_url"),
+        certificate=request.POST.get("certificate"),
+        subject_source=request.POST.get("subject_source"),
+    )
+    if reason:
+        return _failure(reason, team_id=seat.team_id, **(extra or {}))
     return _sso_response(seat)
 
 
