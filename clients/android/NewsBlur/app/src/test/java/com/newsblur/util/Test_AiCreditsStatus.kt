@@ -2,6 +2,9 @@ package com.newsblur.util
 
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.AiCreditsForecast
+import com.newsblur.network.domain.PlanCredits
+import com.newsblur.network.domain.UsageCreditPrices
+import com.newsblur.network.domain.XFeedsUsage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,17 +12,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
-// Test_AiCreditsStatus.kt: apps/analyzer/ai_credits.py state() maps onto one credit state, each
-// state's trainer button goes where the AI credits spec says, and none leads to Stripe while
-// UsageBillingFeature.kt holds usage billing.
+// Test_AiCreditsStatus.kt: apps/analyzer/ai_credits.py's month maps onto one credit state, each
+// pause or warning offers what media/js/newsblur/reader/reader_ai_credits.js describe() offers and
+// nothing that leads to Stripe while UsageBillingFeature.kt holds usage billing, and every price
+// or plan amount on screen comes from the payload.
 class Test_AiCreditsStatus {
-    private val forecast = AiCreditsForecast(credits = 12_100.0, creditsPerDay = 400.0, runsOutOn = "2026-11-27", overageUsd = 0.11)
-    private val free = AiCredits(included = 0, isPaused = true, pauseReason = "plan", isBillingAvailable = true)
-    private val running = AiCredits(included = 10_000, used = 2_468.0, isBillingAvailable = true)
-    private val warning = running.copy(used = 8_400.0, isWarning = true, forecast = forecast)
-    private val pausedCredits = running.copy(used = 10_000.0, isWarning = true, isPaused = true, pauseReason = "credits", forecast = forecast)
-    private val billing = running.copy(used = 17_400.0, isUsageBilling = true, overageCredits = 7_400, overageUsd = 0.07, forecast = forecast)
-    private val pausedLimit = billing.copy(monthlyLimit = 0.05, isPaused = true, pauseReason = "limit")
+    private val plans = PlanCredits(premium = 10.0, archive = 100.0, pro = 1000.0)
+    private val prices =
+        UsageCreditPrices(
+            creditUsd = 0.01,
+            textStoriesPerCredit = 50.0,
+            imageStoriesPerCredit = 10.0,
+            xPostCredits = 1.0,
+            xMediaPostCredits = 2.0,
+            xQuotedPostCredits = 1.0,
+        )
+    private val forecast = AiCreditsForecast(credits = 121.0, creditsPerDay = 4.0, runsOutOn = "2026-11-27", overageUsd = 0.21)
+    private val free = AiCredits(included = 0.0, isPaused = true, pauseReason = "plan", isBillingAvailable = true)
+    private val running = AiCredits(included = 100.0, used = 24.68, isBillingAvailable = true, prices = prices, planCredits = plans)
+    private val warning = running.copy(used = 84.0, isWarning = true, forecast = forecast)
+    private val pausedCredits = running.copy(used = 100.0, isWarning = true, isPaused = true, pauseReason = "credits", forecast = forecast)
+    private val billing = running.copy(used = 174.0, billedCredits = 74.0, isUsageBilling = true, forecast = forecast)
+    private val pausedLimit = billing.copy(monthlyLimit = 0.74, isPaused = true, pauseReason = "limit")
     private val unlimited = AiCredits(isUnlimited = true)
 
     @Test
@@ -32,77 +46,124 @@ class Test_AiCreditsStatus {
         assertEquals(AiCreditsStage.PAUSED_LIMIT, AiCreditsStatus.stage(pausedLimit))
         assertEquals(AiCreditsStage.HIDDEN, AiCreditsStatus.stage(unlimited))
         assertEquals("Nothing synced yet", AiCreditsStage.HIDDEN, AiCreditsStatus.stage(null))
+        assertEquals(
+            "A pause this build doesn't know still reads as paused",
+            AiCreditsStage.PAUSED_CREDITS,
+            AiCreditsStatus.stage(running.copy(isPaused = true, pauseReason = "abuse")),
+        )
+        // ai_credits.py sets is_warning near the monthly limit too, but the plan's credits are long gone.
+        assertEquals(AiCreditsStage.USAGE_BILLING, AiCreditsStatus.stage(billing.copy(monthlyLimit = 1.0, isWarning = true)))
     }
 
     @Test
-    fun test_usage_billing_near_its_limit_is_still_billing_not_low_credits() {
-        // ai_credits.py sets is_warning near the monthly limit too, but the credits are long gone.
-        val nearLimit = billing.copy(monthlyLimit = 1.0, isWarning = true)
-
-        assertEquals(AiCreditsStage.USAGE_BILLING, AiCreditsStatus.stage(nearLimit))
-        assertEquals("Filters keep running, so the bar stays green", AiCreditsMeterLevel.NORMAL, AiCreditsStatus.meterLevel(nearLimit))
-        assertNull("Billed credits never run out", AiCreditsStatus.runsOutOn(nearLimit))
-    }
-
-    @Test
-    fun test_a_pause_this_build_does_not_know_still_reads_as_paused() {
-        assertEquals(AiCreditsStage.PAUSED_CREDITS, AiCreditsStatus.stage(running.copy(isPaused = true, pauseReason = "abuse")))
-    }
-
-    @Test
-    fun test_held_billing_leaves_only_the_upgrade_button() {
-        assertEquals(AiCreditsAction.UPGRADE, AiCreditsStatus.trainerAction(free, billingEnabled = false))
-        listOf(running, warning, pausedCredits, billing, pausedLimit, unlimited).forEach {
-            assertNull("$it", AiCreditsStatus.trainerAction(it, billingEnabled = false))
+    fun test_held_billing_describes_every_pause_without_an_offer() {
+        listOf(free, running, warning, pausedCredits, billing.copy(monthlyLimit = 1.0, isWarning = true), pausedLimit).forEach {
+            assertNull("$it", AiCreditsStatus.describe(it, offersBilling = false).action)
         }
+        val paused = AiCreditsStatus.describe(pausedCredits, offersBilling = false)
+        assertEquals("The pause still says when classifiers run again", AiCreditsStage.PAUSED_CREDITS, paused.pause)
+        assertEquals(AiCreditsStage.PAUSED_LIMIT, AiCreditsStatus.describe(pausedLimit, offersBilling = false).pause)
     }
 
     @Test
-    fun test_billing_switched_on_gives_each_state_its_button() {
-        assertEquals(AiCreditsAction.UPGRADE, AiCreditsStatus.trainerAction(free, billingEnabled = true))
-        assertNull(AiCreditsStatus.trainerAction(running, billingEnabled = true))
-        assertEquals(AiCreditsAction.SET_UP_BILLING, AiCreditsStatus.trainerAction(warning, billingEnabled = true))
-        assertEquals(AiCreditsAction.SET_UP_BILLING, AiCreditsStatus.trainerAction(pausedCredits, billingEnabled = true))
-        assertEquals(AiCreditsAction.MANAGE_BILLING, AiCreditsStatus.trainerAction(billing, billingEnabled = true))
-        assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.trainerAction(pausedLimit, billingEnabled = true))
+    fun test_billing_switched_on_gives_each_state_its_one_action() {
+        val low = AiCreditsStatus.describe(warning, offersBilling = true)
+        assertEquals(AiCreditsAction.SET_UP_BILLING, low.action)
+        assertTrue("Running low offers to keep classifiers running", low.keepsRunning)
+        assertEquals(AiCreditsForecastLine.RunsOut("2026-11-27"), low.forecast)
+
+        val paused = AiCreditsStatus.describe(pausedCredits, offersBilling = true)
+        assertEquals(AiCreditsAction.SET_UP_BILLING, paused.action)
+        assertFalse(paused.keepsRunning)
+        assertNull("Paused classifiers have no pace to forecast", paused.forecast)
+
+        assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.describe(pausedLimit, offersBilling = true).action)
+        val nearLimit = AiCreditsStatus.describe(billing.copy(monthlyLimit = 1.0, isWarning = true), offersBilling = true)
+        assertTrue(nearLimit.closeToLimit)
+        assertEquals(AiCreditsAction.CHANGE_LIMIT, nearLimit.action)
+        assertTrue("Usage billing without a warning has nothing to say", AiCreditsStatus.describe(billing, offersBilling = true).isEmpty)
         assertNull(
-            "A server without the credit price can't set billing up",
-            AiCreditsStatus.trainerAction(pausedCredits.copy(isBillingAvailable = false), billingEnabled = true),
+            "A server that doesn't offer usage billing gets no offer",
+            AiCreditsStatus.describe(pausedCredits.copy(isBillingAvailable = false), offersBilling = true).action,
         )
     }
 
     @Test
-    fun test_the_meter_fills_up_and_stays_full_past_the_credits() {
-        assertEquals(0.2468f, AiCreditsStatus.meterFraction(running), 0.0001f)
-        assertEquals(1f, AiCreditsStatus.meterFraction(billing), 0f)
-        assertEquals(AiCreditsMeterLevel.NORMAL, AiCreditsStatus.meterLevel(billing))
-        assertEquals(AiCreditsMeterLevel.WARNING, AiCreditsStatus.meterLevel(warning))
-        assertEquals(AiCreditsMeterLevel.PAUSED, AiCreditsStatus.meterLevel(pausedCredits))
-        assertEquals("Paused at the monthly limit is red, usage billing or not", AiCreditsMeterLevel.PAUSED, AiCreditsStatus.meterLevel(pausedLimit))
+    fun test_the_pace_line_appears_only_when_the_month_will_end_past_today() {
+        val ahead = running.copy(forecast = AiCreditsForecast(credits = 40.0))
+        assertEquals(AiCreditsForecastLine.Pace(40.0), AiCreditsStatus.forecastLine(ahead))
+        val roundsToUsed = running.copy(forecast = AiCreditsForecast(credits = 24.9))
+        assertNull("A pace that rounds to what's used says nothing", AiCreditsStatus.forecastLine(roundsToUsed))
+        assertNull(AiCreditsStatus.forecastLine(running))
     }
 
     @Test
-    fun test_the_meter_reads_past_the_plan_only_when_the_shown_numbers_are() {
-        assertTrue(AiCreditsStatus.isPastPlan(billing.copy(used = 12_340.0)))
-        assertEquals(2_340.0, AiCreditsStatus.pastPlanCredits(billing.copy(used = 12_340.0)), 0.0)
-        assertFalse("10,000.4 shows as 10,000 of 10,000", AiCreditsStatus.isPastPlan(running.copy(used = 10_000.4)))
-        assertEquals(0.0, AiCreditsStatus.pastPlanCredits(running.copy(used = 10_000.4)), 0.0)
-        assertTrue("10,000.6 shows as 10,001", AiCreditsStatus.isPastPlan(running.copy(used = 10_000.6)))
-        assertFalse("A free plan has no credits to be past", AiCreditsStatus.isPastPlan(billing.copy(included = 0)))
+    fun test_the_figure_counts_against_the_plan_only_within_it_and_without_usage_billing() {
+        assertTrue(AiCreditsStatus.figureCountsPlan(running))
+        val pastLine = running.copy(used = 101.0)
+        assertFalse("A batch past the plan's line reads as the month, never 101 of 100", AiCreditsStatus.figureCountsPlan(pastLine))
+        assertFalse(AiCreditsStatus.figureCountsPlan(billing.copy(used = 40.0, billedCredits = 0.0)))
+        val freeBilling = free.copy(isUsageBilling = true)
+        assertFalse("Usage billing on Free has no plan to count against", AiCreditsStatus.figureCountsPlan(freeBilling))
     }
 
     @Test
-    fun test_only_a_plan_with_credits_has_a_meter() {
-        assertTrue(AiCreditsStatus.showsMeter(pausedLimit))
-        assertFalse(AiCreditsStatus.showsMeter(free))
-        assertFalse(AiCreditsStatus.showsMeter(unlimited))
-        assertFalse("Usage billing without a plan has nothing to count against", AiCreditsStatus.showsMeter(billing.copy(included = 0)))
+    fun test_who_pays_follows_what_is_billed() {
+        assertNull(AiCreditsStatus.explain(running))
+        assertEquals(AiCreditsExplain.PAST_PLAN, AiCreditsStatus.explain(billing))
+        assertEquals(AiCreditsExplain.WITHIN_PLAN, AiCreditsStatus.explain(billing.copy(used = 66.0, billedCredits = 0.0)))
+        val billedOnly = free.copy(isUsageBilling = true, used = 45.0, billedCredits = 45.0)
+        assertEquals(AiCreditsExplain.BILLED_ONLY, AiCreditsStatus.explain(billedOnly))
+    }
+
+    @Test
+    fun test_the_plan_named_is_the_one_whose_credits_the_month_includes() {
+        // A reader who moved down to Premium Archive mid-month keeps that month's 100 credits.
+        assertEquals(AiCreditsPlan.ARCHIVE, AiCreditsStatus.planName(billing, isPro = true, isArchive = true))
+        assertEquals(AiCreditsPlan.PRO, AiCreditsStatus.planName(billing.copy(included = 1000.0), isPro = false, isArchive = true))
+        assertEquals(
+            "Without plan credits in the payload the account's plan decides",
+            AiCreditsPlan.ARCHIVE,
+            AiCreditsStatus.planName(billing.copy(planCredits = null), isPro = false, isArchive = true),
+        )
+        assertNull(AiCreditsStatus.planName(free, isPro = false, isArchive = false))
+    }
+
+    @Test
+    fun test_plan_amounts_come_only_from_the_payload() {
+        assertEquals(10.0, AiCreditsStatus.planCredits(running, AiCreditsPlan.PREMIUM)!!, 0.0)
+        assertEquals(1000.0, AiCreditsStatus.planCredits(running, AiCreditsPlan.PRO)!!, 0.0)
+        val older = running.copy(planCredits = null)
+        assertNull("An older server sends no plan amounts", AiCreditsStatus.planCredits(older, AiCreditsPlan.ARCHIVE))
+        assertNull("Nothing synced yet", AiCreditsStatus.planCredits(null, AiCreditsPlan.PREMIUM))
+    }
+
+    @Test
+    fun test_the_rate_card_has_a_row_for_each_price_sent_and_no_other() {
+        val xFeeds = running.copy(xFeeds = XFeedsUsage(enabled = true))
+        assertEquals(
+            listOf(
+                AiCreditsRate(AiCreditsRateKind.X_POST, 1.0),
+                AiCreditsRate(AiCreditsRateKind.X_MEDIA_POST, 2.0),
+                AiCreditsRate(AiCreditsRateKind.X_QUOTED_POST, 1.0),
+                AiCreditsRate(AiCreditsRateKind.TEXT_CLASSIFIER, 50.0),
+                AiCreditsRate(AiCreditsRateKind.IMAGE_CLASSIFIER, 10.0),
+            ),
+            AiCreditsStatus.rates(xFeeds),
+        )
+        assertEquals("A server without X feeds prices none", 2, AiCreditsStatus.rates(running).size)
+        // An older server's ai_credits only price an X post (AiCredits.fromLegacy).
+        val legacy = xFeeds.copy(prices = UsageCreditPrices(creditUsd = 0.01, xPostCredits = 0.75))
+        assertEquals(listOf(AiCreditsRate(AiCreditsRateKind.X_POST, 0.75)), AiCreditsStatus.rates(legacy))
+        assertTrue(AiCreditsStatus.rates(running.copy(prices = null)).isEmpty())
+        assertEquals(100, AiCreditsStatus.creditsPerDollar(running))
+        assertNull(AiCreditsStatus.creditsPerDollar(running.copy(prices = null)))
     }
 
     @Test
     fun test_only_premium_alone_gets_the_upgrade_line() {
-        val premium = AiCredits(included = 100, used = 20.0, upgradeCredits = 10_000)
-        assertEquals(10_000, AiCreditsStatus.upgradeCredits(premium))
+        val premium = AiCredits(included = 10.0, used = 2.0, upgradeCredits = 100.0)
+        assertEquals(100.0, AiCreditsStatus.upgradeCredits(premium)!!, 0.0)
         assertNull("Free, Archive and Pro send null", AiCreditsStatus.upgradeCredits(running))
         assertNull("Nothing synced yet", AiCreditsStatus.upgradeCredits(null))
         // ai_credits.py still sends upgrade_credits for Premium on a server that counts no credits.
@@ -110,40 +171,24 @@ class Test_AiCreditsStatus {
     }
 
     @Test
-    fun test_the_run_out_date_shows_only_while_credits_are_running_down() {
-        assertEquals("2026-11-27", AiCreditsStatus.runsOutOn(warning))
-        assertNull("Already paused", AiCreditsStatus.runsOutOn(pausedCredits))
-        assertNull(AiCreditsStatus.runsOutOn(running))
+    fun test_with_a_limit_the_pace_is_capped_at_it_and_said_only_past_what_is_billed() {
+        val limited = billing.copy(used = 110.0, billedCredits = 10.0, monthlyLimit = 0.5)
+        val pace = AiCreditsStatus.paceWithLimitCredits(limited)!!
+        assertEquals("121 at this pace is 21 past the plan, under the 50 credit limit", 21.0, pace, 1e-9)
+        val capped = billing.copy(billedCredits = 5.0, monthlyLimit = 0.1, forecast = forecast.copy(credits = 400.0))
+        assertEquals(10.0, AiCreditsStatus.paceWithLimitCredits(capped)!!, 1e-9)
+        assertNull("Already billed as much as the pace", AiCreditsStatus.paceWithLimitCredits(capped.copy(billedCredits = 10.0)))
+        assertNull("Without a limit the meter shows the pace", AiCreditsStatus.paceWithLimitCredits(billing))
     }
 
     @Test
-    fun test_the_billing_forecast_is_left_out_when_it_would_cost_nothing() {
-        assertEquals(0.11, AiCreditsStatus.billingForecastUsd(warning)!!, 0.0)
-        assertNull(AiCreditsStatus.billingForecastUsd(warning.copy(forecast = forecast.copy(overageUsd = 0.0))))
-        assertNull(AiCreditsStatus.billingForecastUsd(running))
-    }
-
-    @Test
-    fun test_credits_are_whole_numbers_grouped_in_the_reader_s_language() {
-        assertEquals("12,340", AiCreditsStatus.formatCredits(12_340.4, Locale.US))
-        assertEquals("An older server's decimals round to the nearest credit, not down", "88", AiCreditsStatus.formatCredits(87.5, Locale.US))
-        assertEquals("12.340", AiCreditsStatus.formatCredits(12_340.0, Locale.GERMANY))
-        assertEquals("100,000", AiCreditsStatus.formatPlanCredits(AiCreditsStatus.PRO_CREDITS, Locale.US))
-    }
-
-    @Test
-    fun test_the_billing_rate_follows_the_server_s_credit_price() {
-        assertEquals(1_000, AiCreditsStatus.creditsPerCent(running.copy(creditUsd = 0.00001)))
-        assertEquals("A price change reaches the wording without an app update", 500, AiCreditsStatus.creditsPerCent(running.copy(creditUsd = 0.00002)))
-    }
-
-    @Test
-    fun test_a_site_estimate_is_whole_credits_or_less_than_one() {
-        assertEquals(1_372, AiCreditsStatus.estimateCredits(1_371.6))
-        assertTrue(AiCreditsStatus.isUnderOneCredit(0.4))
-        assertFalse("0.6 rounds to one credit", AiCreditsStatus.isUnderOneCredit(0.6))
-        assertEquals(1, AiCreditsStatus.estimateCredits(0.6))
-        assertFalse(AiCreditsStatus.isUnderOneCredit(0.0))
-        assertNull("No stories last month, no estimate", AiCreditsStatus.estimateCredits(0.0))
+    fun test_a_fraction_of_a_credit_never_reads_as_zero() {
+        assertEquals("Less than 1", AiCreditsFormat.credits(0.02, Locale.US, "Less than 1"))
+        assertEquals("and picks the singular", 1, AiCreditsFormat.pluralCount(0.02))
+        assertEquals("0", AiCreditsFormat.credits(0.0, Locale.US, "Less than 1"))
+        assertEquals("Fractions round to the nearest credit, not down", "88", AiCreditsFormat.credits(87.5, Locale.US, "Less than 1"))
+        assertEquals("12.340", AiCreditsFormat.credits(12_340.0, Locale.GERMANY, "Less than 1"))
+        assertEquals("1", AiCreditsFormat.cents(1.0, 0.01, Locale.US))
+        assertEquals("A price change reaches the wording without an app update", "1,5", AiCreditsFormat.cents(1.0, 0.015, Locale.GERMANY))
     }
 }

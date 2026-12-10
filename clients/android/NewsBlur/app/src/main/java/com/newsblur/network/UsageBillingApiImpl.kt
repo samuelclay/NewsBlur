@@ -43,7 +43,7 @@ class UsageBillingApiImpl(
         return parse(response, UsageBillingSessionResponse())
     }
 
-    // UsageBillingApiImpl.kt: failures fall back to code -1 with no message, so the AI credits
+    // UsageBillingApiImpl.kt: failures fall back to code -1 with no message, so the usage credits
     // screen shows its own localized error.
     private inline fun <reified T> parse(
         response: APIResponse,

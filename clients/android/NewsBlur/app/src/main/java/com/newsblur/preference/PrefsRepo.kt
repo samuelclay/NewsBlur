@@ -23,6 +23,7 @@ import com.newsblur.domain.UserDetails
 import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.network.domain.CreditsEnvelope
 import com.newsblur.push.PushMessaging
 import com.newsblur.service.SubscriptionSyncService
 import com.newsblur.realtime.RealtimeUpdates
@@ -1123,16 +1124,24 @@ class PrefsRepo(
 
     fun getIsPro() = prefs.getBoolean(PrefConstants.IS_PRO, false)
 
-    /** This month's AI credits, saved whenever /reader/feeds or an AI credit endpoint sends them. */
-    fun setAiCredits(credits: AiCredits) {
-        prefs.edit { putString(PrefConstants.AI_CREDITS, Gson().toJson(credits)) }
+    /**
+     * This month's usage credits, saved whenever /reader/feeds or a credit endpoint sends them. The
+     * server's credit keys are kept as sent, so a payload with only ai_credits, from an older
+     * server, also clears any usage_credits and a stale month never wins.
+     */
+    fun setCreditsPayload(payload: CreditsEnvelope) {
+        if (payload.resolve() == null) return
+        prefs.edit {
+            putString(PrefConstants.USAGE_CREDITS, Gson().toJson(payload))
+            remove(PrefConstants.LEGACY_AI_CREDITS)
+        }
     }
 
     fun getAiCredits(): AiCredits? {
-        val json = prefs.getString(PrefConstants.AI_CREDITS, null) ?: return null
+        val json = prefs.getString(PrefConstants.USAGE_CREDITS, null) ?: return null
         // PrefsRepo.kt: a value saved in a shape this build can't read counts as not synced yet.
         return try {
-            Gson().fromJson(json, AiCredits::class.java)
+            Gson().fromJson(json, CreditsEnvelope::class.java)?.resolve()
         } catch (_: JsonParseException) {
             null
         }

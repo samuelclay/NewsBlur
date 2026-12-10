@@ -32,8 +32,11 @@ public class PrefConstants {
     public static final String IS_ARCHIVE_EXTRA = "is_archive_extra";
     public static final String IS_PRO = "is_pro";
     public static final String IS_STAFF = "is_staff";
-    // This month's AI credits from /reader/feeds user_profile, as JSON, see util/AiCreditsStatus.kt.
-    public static final String AI_CREDITS = "ai_credits";
+    // This month's usage credits as the server last sent them, /reader/feeds user_profile or a credit
+    // endpoint's usage_credits and ai_credits keys, as JSON (network/domain/AiCredits.kt CreditsEnvelope).
+    public static final String USAGE_CREDITS = "usage_credits";
+    // PrefConstants.java: where builds before usage_credits kept the older ai_credits payload alone.
+    public static final String LEGACY_AI_CREDITS = "ai_credits";
     // don't update key value for backward compat
 	public static final String SUBSCRIPTION_EXPIRE = "premium_expire";
 

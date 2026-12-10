@@ -5,7 +5,7 @@ import com.newsblur.network.domain.UsageBillingHistoryResponse
 import com.newsblur.network.domain.UsageBillingLimitResponse
 import com.newsblur.network.domain.UsageBillingSessionResponse
 
-/** Usage billing for AI credits past the plan's, used by activity/AiCreditsActivity.kt. */
+/** Usage billing for usage credits past the plan's, used by activity/AiCreditsActivity.kt. */
 interface UsageBillingApi {
     /** This month's credits and the usage billing invoices, or null when the request failed. */
     suspend fun getHistory(): UsageBillingHistoryResponse?

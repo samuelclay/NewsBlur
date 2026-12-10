@@ -460,16 +460,19 @@ people together to talk about the world.</string>
     <string name="premium_custom_rss">Custom RSS feeds for saved stories</string>
     <string name="premium_text_view">Text view conveniently extracts the story</string>
     <string name="premium_discover_related">Discover related stories and sites</string>
-    <!-- SubscriptionActivity.kt: Premium's AI filter line. %1$s is the monthly AI credits Premium includes, 100. -->
+    <!-- SubscriptionActivity.kt: Premium's natural language classifier line. %1$s is the monthly credits Premium includes, such as 10, from the server. -->
     <plurals name="premium_ai_credits">
         <item quantity="one">Natural language text and image classifiers, with %1$s credit a month</item>
         <item quantity="other">Natural language text and image classifiers, with %1$s credits a month</item>
     </plurals>
-    <!-- SubscriptionActivity.kt: Premium Archive's and Premium Pro's AI filter line. %1$s is the monthly AI credits the plan includes, 10,000 or 100,000. -->
+    <!-- SubscriptionActivity.kt: Premium Archive's and Premium Pro's natural language classifier line. %1$s is the monthly credits the plan includes, such as 100 or 1,000, from the server. -->
     <plurals name="plan_ai_credits">
         <item quantity="one">%1$s credit a month for natural language classifiers</item>
         <item quantity="other">%1$s credits a month for natural language classifiers</item>
     </plurals>
+    <!-- SubscriptionActivity.kt: premium_ai_credits and plan_ai_credits before the app has heard each plan's credits from the server. -->
+    <string name="premium_ai_classifiers">Natural language text and image classifiers</string>
+    <string name="plan_ai_credits_more">More credits a month for natural language classifiers</string>
     <string name="premium_shiloh">You feed Lyric, NewsBlur\'s hungry hound, for 6 days</string>
 
     <string name="archive_everything_premium">Everything in the premium subscription, of course</string>
@@ -1552,140 +1555,175 @@ people together to talk about the world.</string>
     <string name="ai_scope_folder_named">All sites in %1$s</string>
     <string name="ai_scope_requires_archive">Requires Premium Archive</string>
 
-    <!-- util/AiCreditsText.kt: AI credits, which every paid plan includes each month to run AI text and image filters
-         (apps/analyzer/ai_credits.py). A credit is about one story through a text filter, and a cent buys 1,000 of them.
-         Credit amounts are whole numbers such as 12,340, dates a short month and day such as Dec 1, and dollar amounts
-         such as $0.62. -->
+    <!-- util/AiCreditsText.kt: usage credits, which natural language classifiers and X feeds spend (apps/analyzer/ai_credits.py).
+         A credit is worth a cent, and each paid plan includes some every month. Credit amounts are whole numbers such as 12,340,
+         dates a short month and day such as Dec 1, a credit's price a number of cents such as 1, and dollar amounts such as $4.44. -->
     <string name="ai_credits_title">Usage credits</string>
-    <!-- AiCreditsText.kt: usage billing total on a Free plan with no included credits. %1$s is credits used, such as 9,000. -->
-    <plurals name="ai_credits_used_only">
-        <item quantity="one">%1$s credit used</item>
-        <item quantity="other">%1$s credits used</item>
+    <!-- AiCreditsText.kt: a credit amount under one credit, in place of the number: at the start of a line, and in the middle of a sentence. -->
+    <string name="ai_credits_less_than_one">Less than 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">less than 1</string>
+    <!-- AiCreditsText.kt: the plan whose credits the month includes, for ai_credits_explain_within and ai_credits_explain_past. -->
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <!-- activity/AiCreditsActivity.kt: the first section, the month's credits. -->
+    <string name="ai_credits_month_title">This month</string>
+    <string name="ai_credits_month_subtitle">Natural language classifiers and X feeds spend the same credits.</string>
+    <!-- AiCreditsText.kt: the month's figure without usage billing. %1$s is the credits used, such as 85, shown large, and %2$s the credits the plan includes, such as 100. The plural follows %2$s. -->
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">%1$s of your plan’s %2$s credit used</item>
+        <item quantity="other">%1$s of your plan’s %2$s credits used</item>
     </plurals>
-    <!-- AiCreditsText.kt: the credit meter. %1$s is the credits used this month, such as 7,340, and %2$s the credits the plan includes, such as 10,000. The plural follows %2$s. -->
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%1$s of %2$s credit used</item>
-        <item quantity="other">%1$s of %2$s credits used</item>
+    <!-- AiCreditsText.kt: the month's figure. %1$s is the credits used this month, such as 66, shown large. -->
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">%1$s credit this month</item>
+        <item quantity="other">%1$s credits this month</item>
     </plurals>
-    <!-- AiCreditsText.kt: the credit meter once more credits are used than the plan includes. %1$s is the credits used this month, such as 12,340, %2$s how many of those are past the plan's, such as 2,340, and %3$s the credits the plan includes, such as 10,000. The plural follows %3$s. -->
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s credits used, %2$s past your plan’s %3$s</item>
-        <item quantity="other">%1$s credits used, %2$s past your plan’s %3$s</item>
-    </plurals>
-    <!-- AiCreditsText.kt: beside the credit meter. %1$s is the 1st of next month, such as Dec 1. -->
+    <!-- AiCreditsText.kt: beside the month's figure. %1$s is the 1st of next month, such as Dec 1. -->
     <string name="ai_credits_resets">Resets %1$s</string>
-    <!-- AiCreditsText.kt: a free account that has or is typing an AI filter. %1$s, %2$s and %3$s are the monthly credits of Premium, Premium Archive and Premium Pro: 100, 10,000 and 100,000. -->
-    <string name="ai_credits_free">Natural language classifiers are saved but only run on Premium. Premium includes %1$s credits a month, Archive %2$s and Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Upgrade</string>
-    <!-- AiCreditsText.kt: a tappable line under a Premium reader's credits, in the trainer and on the credits screen, that opens the upgrade screen. %1$s is the monthly credits Premium Archive includes, 10,000. The plural follows %1$s. -->
+    <!-- AiCreditsText.kt: under the figure, usage billing on a plan without credits. %1$s is a credit's price in cents, such as 1, and %2$s what the month's credits cost, such as $0.45. -->
+    <string name="ai_credits_explain_billed">Billed at %1$s¢ each: %2$s.</string>
+    <!-- AiCreditsText.kt: under the figure with usage billing. %1$s is the plan's credits, such as 100, and %2$s the plan, ai_credits_plan_archive for example. The plural follows %1$s. -->
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">All within the %1$s that come with %2$s. Nothing billed so far.</item>
+        <item quantity="other">All within the %1$s that come with %2$s. Nothing billed so far.</item>
+    </plurals>
+    <!-- AiCreditsText.kt: under the figure with usage billing. %1$s is the plan's credits, such as 100, %2$s the plan, %3$s the credits billed past them, such as 444, %4$s a credit's price in cents, such as 1, and %5$s what they cost, such as $4.44. The plural follows %3$s. -->
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%1$s came with %2$s. The other %3$s is billed at %4$s¢ each: %5$s.</item>
+        <item quantity="other">%1$s came with %2$s. The other %3$s are billed at %4$s¢ each: %5$s.</item>
+    </plurals>
+    <!-- AiCreditsText.kt: under the meter with usage billing, the plan's part of it. %1$s is the plan's credits, such as 100. The plural follows %1$s. -->
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">Plan: all %1$s used</item>
+        <item quantity="other">Plan: all %1$s used</item>
+    </plurals>
+    <!-- AiCreditsText.kt: %1$s is the credits used, such as 40, and %2$s the plan's, such as 100. -->
+    <string name="ai_credits_meter_plan_partial">Plan: %1$s of %2$s</string>
+    <!-- AiCreditsText.kt: under the meter without usage billing. %1$s is the 1st of next month, such as Dec 1. -->
+    <string name="ai_credits_meter_none_left">None left until %1$s</string>
+    <!-- AiCreditsText.kt: %1$s is the plan's credits left, such as 15, and %2$s the 1st of next month. The plural follows %1$s. -->
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%1$s left until %2$s</item>
+        <item quantity="other">%1$s left until %2$s</item>
+    </plurals>
+    <!-- AiCreditsText.kt: under the meter with a monthly limit. %1$s is what's billed this month, such as $4.44, shown bold, and %2$s the limit, such as $20.00. -->
+    <string name="ai_credits_meter_of_limit">%1$s of your %2$s monthly limit</string>
+    <!-- AiCreditsText.kt: under the meter with usage billing and no limit. %1$s is what's billed this month, shown bold, %2$s what the month comes to at the reader's pace, and %3$s the 1st of next month. -->
+    <string name="ai_credits_meter_billed_pace">%1$s billed, about %2$s by %3$s at your pace</string>
+    <string name="ai_credits_meter_billed">%1$s billed</string>
+    <!-- AiCreditsText.kt: %1$s is the 1st of next month, such as Dec 1. -->
+    <string name="ai_credits_paused_until">Your natural language classifiers are paused until %1$s.</string>
+    <!-- AiCreditsText.kt: %1$s is the reader's monthly limit, such as $20.00, and %2$s the 1st of next month, such as Dec 1. -->
+    <string name="ai_credits_paused_limit">You reached your %1$s monthly limit. Natural language classifiers and X feeds are paused until %2$s.</string>
+    <!-- AiCreditsText.kt: %1$s is the reader's monthly limit, such as $20.00. -->
+    <string name="ai_credits_close_to_limit">You’re close to your %1$s monthly limit.</string>
+    <!-- AiCreditsText.kt: most of the plan's credits are used. %1$s is the day they run out at the last week's pace, such as Nov 27. -->
+    <string name="ai_credits_runs_out">At this pace your credits run out around %1$s.</string>
+    <!-- AiCreditsText.kt: %1$s is the credits the month comes to at the last week's pace, such as 80. -->
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">At this pace you’ll use about %1$s credit this month.</item>
+        <item quantity="other">At this pace you’ll use about %1$s credits this month.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Turn on usage billing</string>
+    <!-- AiCreditsText.kt: beside ai_credits_turn_on_billing. %1$s is a credit's price in cents, such as 1. -->
+    <string name="ai_credits_turn_on_note">%1$s¢ a credit past your plan’s.</string>
+    <string name="ai_credits_keep_running">Keep classifiers running</string>
+    <!-- AiCreditsText.kt: beside ai_credits_keep_running. %1$s is a credit's price in cents, such as 1. -->
+    <string name="ai_credits_keep_running_note">Past your plan’s credits, classifiers keep running at %1$s¢ a credit.</string>
+    <!-- AiCreditsText.kt: %1$s is what usage billing would cost this month at the reader's pace, such as $0.62. -->
+    <string name="ai_credits_billing_forecast">About %1$s this month at your pace.</string>
+    <string name="ai_credits_change_limit">Change limit</string>
+    <!-- AiCreditsText.kt: a tappable line under a Premium reader's credits, in the trainer and on the credits screen, that opens the upgrade screen. %1$s is the monthly credits Premium Archive includes, such as 100. The plural follows %1$s. -->
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">Upgrade to Premium Archive for %1$s credit a month.</item>
         <item quantity="other">Upgrade to Premium Archive for %1$s credits a month.</item>
     </plurals>
-    <!-- AiCreditsText.kt: %1$s is about how many credits one filter on this site uses a month, such as 1,400, from the stories it published last month. The plural follows %1$s. -->
+    <!-- fragment/AiClassifierSections.kt and SubscriptionActivity.kt: opens AiCreditsActivity.kt. -->
+    <string name="ai_credits_open">See credits</string>
+    <!-- AiCreditsText.kt: a free account, whose natural language classifiers save but don't run. -->
+    <string name="ai_credits_plan_only_premium">Natural language classifiers are saved but only run on Premium.</string>
+    <!-- AiCreditsText.kt: %1$s, %2$s and %3$s are the monthly credits of Premium, Premium Archive and Premium Pro, such as 10, 100 and 1,000. -->
+    <string name="ai_credits_plan_amounts">Premium includes %1$s credits a month, Premium Archive %2$s and Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">X feeds work on any plan, including Free, once usage billing is turned on.</string>
+    <string name="ai_credits_upgrade">Upgrade</string>
+    <!-- AiCreditsText.kt: %1$s is about how many credits one classifier on this site uses a month, such as 14, from the stories it published last month. The plural follows %1$s. -->
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">A text classifier on this site uses about %1$s credit a month</item>
-        <item quantity="other">A text classifier on this site uses about %1$s credits a month</item>
+        <item quantity="one">A text classifier on this site uses about %1$s credit a month.</item>
+        <item quantity="other">A text classifier on this site uses about %1$s credits a month.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">An image classifier on this site uses about %1$s credit a month</item>
-        <item quantity="other">An image classifier on this site uses about %1$s credits a month</item>
+        <item quantity="one">An image classifier on this site uses about %1$s credit a month.</item>
+        <item quantity="other">An image classifier on this site uses about %1$s credits a month.</item>
     </plurals>
-    <!-- AiCreditsText.kt: like ai_credits_text_estimate for a site that published almost nothing last month. -->
-    <string name="ai_credits_text_estimate_under_one">A text classifier on this site uses less than one credit a month</string>
-    <string name="ai_credits_image_estimate_under_one">An image classifier on this site uses less than one credit a month</string>
-    <!-- AiCreditsText.kt: most of the month's credits are used. %1$s is the day they run out at the last week's pace, such as Nov 27. -->
-    <string name="ai_credits_runs_out">At this pace your credits run out around %1$s.</string>
-    <!-- AiCreditsText.kt: %1$s is the 1st of next month, such as Dec 1, and %2$s the credits the plan includes, such as 10,000. The plural follows %2$s. -->
-    <plurals name="ai_credits_paused">
-        <item quantity="one">Your natural language classifiers are paused until %1$s. This month’s %2$s credit is used.</item>
-        <item quantity="other">Your natural language classifiers are paused until %1$s. This month’s %2$s credits are used.</item>
-    </plurals>
-    <!-- AiCreditsText.kt: %1$s is the reader's monthly limit, such as $5.00, and %2$s the 1st of next month, such as Dec 1. -->
-    <string name="ai_credits_paused_limit">Your usage credits reached your %1$s monthly limit. Natural language classifiers and X feeds are paused until %2$s.</string>
-    <!-- AiCreditsText.kt: %1$s is the credits the plan includes, such as 10,000, %2$s how many credits a cent buys, 1,000, and %3$s what credits past the plan's cost so far this month, such as $0.37. The plural follows %1$s. -->
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">Usage billing is on. Credits past your %1$s cost 1¢ per %2$s: %3$s so far this month.</item>
-        <item quantity="other">Usage billing is on. Credits past your %1$s cost 1¢ per %2$s: %3$s so far this month.</item>
-    </plurals>
-    <!-- AiCreditsText.kt: usage billing on a plan without credits. %1$s is how many credits a cent buys, 1,000, and %2$s what credits cost so far this month, such as $0.37. -->
-    <string name="ai_credits_billing_on_rate_no_plan">Usage billing is on. Credits cost 1¢ per %1$s: %2$s so far this month.</string>
-    <!-- AiCreditsText.kt: %1$s is what usage billing hasn't charged yet, such as $0.37, %2$s the smallest charge, $1.00, and %3$s the amount charged right away, $10.00. -->
-    <string name="ai_credits_unbilled">%1$s is waiting to be charged: at the start of next month if it’s at least %2$s, or right away at %3$s.</string>
-    <string name="ai_credits_keep_running">Keep classifiers running</string>
-    <!-- AiCreditsText.kt: %1$s is how many credits a cent buys, 1,000. -->
-    <string name="ai_credits_billing_rate">Past your credits, classifiers keep running at 1¢ per %1$s credits.</string>
-    <!-- AiCreditsText.kt: %1$s is what usage billing would cost this month at the reader's pace, such as $0.62. -->
-    <string name="ai_credits_billing_forecast">About %1$s this month at your pace.</string>
-    <string name="ai_credits_turn_on_billing">Turn on usage billing</string>
-    <!-- AiCreditsText.kt: describes ai_credits_turn_on_billing. %1$s is how many credits a cent buys, 1,000, and %2$s what it would cost this month at the reader's pace, such as $0.62. -->
-    <string name="ai_credits_turn_on_rate">1¢ per %1$s credits past your plan’s, about %2$s this month</string>
-    <!-- AiCreditsText.kt: %1$s is how many credits a cent buys, 1,000. -->
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ per %1$s credits past your plan’s</string>
-    <!-- AiCreditsText.kt: under ai_credits_turn_on_billing. %1$s is the 1st of next month, such as Dec 1. -->
-    <string name="ai_credits_or_wait">or wait until %1$s</string>
-    <string name="ai_credits_manage_billing">Manage billing</string>
-    <string name="ai_credits_change_limit">Change limit</string>
-    <!-- AiClassifierSections.kt and SubscriptionActivity.kt: opens AiCreditsActivity.kt. -->
-    <string name="ai_credits_open">See credits</string>
-    <!-- AiCreditsActivity.kt: %1$s is the credits the plan includes, such as 10,000. The plural follows %1$s. -->
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">Your plan includes %1$s credit a month. A credit is about one story through a text classifier; an image classifier uses about 10 credits a story. Credits reset on the 1st, and unused ones don’t carry over.</item>
-        <item quantity="other">Your plan includes %1$s credits a month. A credit is about one story through a text classifier; an image classifier uses about 10 credits a story. Credits reset on the 1st, and unused ones don’t carry over.</item>
-    </plurals>
-    <!-- AiCreditsActivity.kt: %1$s is the credits used by the end of the month at the last week's pace, such as 8,200, and %2$s the credits the plan includes, such as 10,000. The plural follows %2$s. -->
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">At this pace you’ll use about %1$s of your %2$s credit this month.</item>
-        <item quantity="other">At this pace you’ll use about %1$s of your %2$s credits this month.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">This server doesn’t count credits, so natural language classifiers and X feeds always run.</string>
+    <!-- AiCreditsText.kt: like ai_credits_text_estimate for a site that publishes too little to spend a whole credit. -->
+    <string name="ai_credits_text_estimate_under_one">A text classifier on this site uses less than one credit a month.</string>
+    <string name="ai_credits_image_estimate_under_one">An image classifier on this site uses less than one credit a month.</string>
+    <string name="ai_credits_unlimited">Natural language classifiers and X feeds run without credits on this server.</string>
     <string name="ai_credits_load_failed">Couldn’t load your credits. Pull down to try again.</string>
-    <!-- AiCreditsActivity.kt: breakdown of this month's shared credit pool between classifiers and X feeds. -->
-    <string name="ai_credits_breakdown_ai">Natural language classifiers</string>
+    <!-- AiCreditsActivity.kt: what the month's credits went to: X feeds, each X feed, then natural language classifiers. -->
     <string name="ai_credits_breakdown_x">X feeds</string>
+    <string name="ai_credits_breakdown_ai">Natural language classifiers</string>
+    <!-- AiCreditsText.kt: %1$s is a credit amount, such as 12. -->
     <plurals name="ai_credits_value_credits">
         <item quantity="one">%1$s credit</item>
         <item quantity="other">%1$s credits</item>
     </plurals>
-    <!-- AiCreditsActivity.kt: %1$s is credits used (such as 9,000), %2$s is USD cost (such as $0.09). -->
-    <string name="ai_credits_value_credits_usd">%1$s credits (%2$s)</string>
-    <!-- AiCreditsActivity.kt: per-feed X cost. %1$s is credits (9,000), %2$s is USD ($0.09). -->
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="one">%1$s post</item>
-        <item quantity="other">%1$s posts</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="one">%1$s profile lookup</item>
-        <item quantity="other">%1$s profile lookups</item>
-    </plurals>
-    <!-- AiCreditsActivity.kt: transparent rate card showing what credits cost for classifiers and X feeds. -->
+    <!-- AiCreditsActivity.kt: the rate card, from the prices the server sends. -->
     <string name="ai_credits_rates_title">What credits cost</string>
-    <string name="ai_credits_rate_credit_label">Credit rate</string>
-    <string name="ai_credits_rate_credit_value">1,000 credits = $0.01</string>
+    <string name="ai_credits_rates_subtitle">Your plan’s credits are used first.</string>
+    <!-- AiCreditsText.kt: %1$s is a credit's price in cents, such as 1, %2$s how many credits make a dollar, such as 100, and %3$s one dollar, $1. -->
+    <string name="ai_credits_rate_equals">1 credit = %1$s¢, so %2$s credits = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">X post</string>
+    <string name="ai_credits_rate_x_media_label">X post with photos or video</string>
+    <string name="ai_credits_rate_x_quoted_label">Quoted post</string>
+    <!-- AiCreditsText.kt: what a quoted post adds to an X post. %1$s is a credit amount, such as 1. -->
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s more credit</item>
+        <item quantity="other">%1$s more credits</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">Text classifier</string>
-    <string name="ai_credits_rate_text_value">~1.4 credits / story</string>
     <string name="ai_credits_rate_image_label">Image classifier</string>
-    <string name="ai_credits_rate_image_value">~10 credits / story</string>
-    <string name="ai_credits_rate_x_post_label">X post read</string>
-    <string name="ai_credits_rate_x_post_value">%1$s credits (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">X profile lookup</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s credits (%2$s) / 30 days</string>
-    <string name="ai_credits_rate_x_empty_label">Empty X check</string>
-    <string name="ai_credits_rate_x_empty_value">0 credits ($0.00)</string>
-    <string name="ai_credits_rates_note">X feeds require usage billing on any plan, have no per-account feed cap, and exclude replies and retweets by default. Plan credits reset on the 1st and are used first.</string>
-    <!-- AiCreditsActivity.kt: usage billing keeps classifiers running past the plan's credits and enables X feeds. -->
+    <!-- AiCreditsText.kt: what a classifier spends. %1$s is how many stories one credit covers, such as 50. The plural follows %1$s. -->
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">1 credit per %1$s story</item>
+        <item quantity="other">1 credit per %1$s stories</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.</string>
+    <!-- AiCreditsActivity.kt: usage billing keeps classifiers running past the plan's credits and pays for X feeds. -->
     <string name="usage_billing_title">Usage billing</string>
-    <!-- AiCreditsText.kt: %1$s is how many credits a cent buys, 1,000. -->
-    <string name="usage_billing_x_offer">Follow unlimited X accounts on any plan and keep natural language classifiers running past your plan’s credits at 1¢ per %1$s.</string>
-    <!-- AiCreditsActivity.kt: %1$s is the first immediate charge ($5.00), %2$s is subsequent immediate charge ($10.00), %3$s is the month-end minimum ($5.00). -->
-    <string name="usage_billing_terms">Your first charge runs right away at %1$s; subsequent charges run right away at %2$s. Any remaining balance of at least %3$s is charged at the start of next month; smaller amounts wait.</string>
+    <!-- AiCreditsActivity.kt: beside usage_billing_title, whether usage billing is on. -->
+    <string name="usage_billing_on">On</string>
+    <string name="usage_billing_off">Off</string>
+    <!-- AiCreditsText.kt: %1$s is the plan's credits, such as 100, and %2$s a credit's price in cents, such as 1. The plural follows %1$s. -->
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">Usage billing is on. Credits past your plan’s %1$s are billed at %2$s¢ each.</item>
+        <item quantity="other">Usage billing is on. Credits past your plan’s %1$s are billed at %2$s¢ each.</item>
+    </plurals>
+    <!-- AiCreditsText.kt: usage billing on a plan without credits. %1$s is a credit's price in cents, such as 1. -->
+    <string name="usage_billing_on_rate_no_plan">Usage billing is on. Credits are billed at %1$s¢ each.</string>
+    <!-- AiCreditsText.kt: %1$s is a charge this month, such as $10.00, and %2$s its date, such as Dec 4. -->
+    <string name="usage_billing_month_charge">%1$s was charged to your card on %2$s.</string>
+    <!-- AiCreditsText.kt: %1$s is what usage billing hasn't charged yet, such as $0.37, %2$s the amount charged right away, such as $10.00, and %3$s the smallest charge at the start of a month, such as $5.00. -->
+    <string name="usage_billing_waiting">%1$s is waiting to be charged: right away once it reaches %2$s, or at the start of next month if it’s at least %3$s.</string>
+    <!-- AiCreditsText.kt: %1$s is the amount charged right away, such as $5.00, and %2$s the smallest charge at the end of a month, such as $5.00. -->
+    <string name="usage_billing_cadence">Your card is charged when the total reaches %1$s, or at the end of a month that reaches %2$s. Smaller amounts wait.</string>
+    <!-- AiCreditsText.kt: with a monthly limit. %1$s is what the month comes to at the reader's pace, such as $7.20. -->
+    <string name="usage_billing_pace">At your pace, the month comes to about %1$s.</string>
     <string name="usage_billing_set_up">Set up usage billing</string>
+    <!-- AiCreditsText.kt: under usage_billing_set_up. %1$s is a credit's price in cents, such as 1. -->
+    <string name="usage_billing_offer">Follow X accounts on any plan, and keep natural language classifiers running past your plan’s credits, at %1$s¢ a credit.</string>
+    <string name="usage_billing_only_past">You only pay for credits past the ones that come with your plan.</string>
+    <string name="usage_billing_limit_any_time">Set a monthly limit, or turn usage billing off any time.</string>
     <!-- AiCreditsActivity.kt: opens Stripe's billing portal, where the card can be changed and invoices seen. -->
     <string name="usage_billing_manage">Update card on Stripe</string>
     <string name="usage_billing_cancel">Turn off usage billing</string>
-    <!-- AiCreditsActivity.kt: %1$s is the smallest charge, $5.00. -->
+    <!-- AiCreditsText.kt: under usage_billing_cancel. %1$s is the smallest charge, such as $5.00. -->
+    <string name="usage_billing_off_note">Turning this off pauses X feed updates and charges any unbilled balance of at least %1$s.</string>
+    <!-- AiCreditsActivity.kt: %1$s is the smallest charge, such as $5.00. -->
     <string name="usage_billing_cancel_confirm">Turn off usage billing? X feed updates stop, natural language classifiers pause once this month’s credits are used, and credits past your plan’s are charged now if they come to at least %1$s.</string>
+    <!-- AiCreditsActivity.kt: usage_billing_cancel_confirm from a server that doesn't send its smallest charge. -->
+    <string name="usage_billing_cancel_confirm_plain">Turn off usage billing? X feed updates stop, and natural language classifiers pause once this month’s credits are used.</string>
     <string name="usage_billing_cancel_keep">Keep it on</string>
     <string name="usage_billing_cancelled">Usage billing is off.</string>
     <string name="usage_billing_cancel_failed">Couldn’t turn off usage billing. Please try again.</string>
@@ -1693,24 +1731,20 @@ people together to talk about the world.</string>
     <string name="usage_billing_limit_hint">No limit</string>
     <string name="usage_billing_limit_help">Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.</string>
     <string name="usage_billing_limit_save">Save limit</string>
-    <string name="usage_billing_limit_saved">Monthly limit saved</string>
-    <string name="usage_billing_limit_cleared">Monthly limit removed</string>
+    <!-- AiCreditsActivity.kt: %1$s is the saved monthly limit, such as $20.00. -->
+    <string name="usage_billing_limit_saved_amount">Saved. Classifiers and X feeds pause at %1$s a month.</string>
+    <string name="usage_billing_limit_saved_none">Saved. No monthly limit.</string>
     <string name="usage_billing_limit_failed">Couldn’t save the monthly limit. Please try again.</string>
     <!-- AiCreditsActivity.kt: %1$s is an example amount, such as 10.50 or 10,50, in the language's decimal separator. -->
     <string name="usage_billing_limit_invalid">Enter the limit in dollars, such as %1$s.</string>
     <!-- AiCreditsText.kt: %1$s is the reader's monthly limit, such as $5.00. -->
     <string name="usage_billing_limit_read_only">Monthly limit: %1$s</string>
     <string name="usage_billing_no_limit">No monthly limit</string>
-    <string name="usage_billing_history_title">Usage billing history</string>
-    <string name="usage_billing_no_invoices">No usage billing invoices yet.</string>
+    <string name="usage_billing_history_title">Usage billing charges</string>
+    <string name="usage_billing_no_invoices">No usage billing charges yet.</string>
     <!-- AiCreditsActivity.kt: an invoice Stripe hasn't charged yet. -->
     <string name="usage_billing_upcoming">Upcoming</string>
     <string name="usage_billing_invoice">Invoice</string>
-    <!-- AiCreditsActivity.kt: how many AI credits an invoice line bills. %1$s is a whole number, such as 1,200. -->
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s credit</item>
-        <item quantity="other">%1$s credits</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Couldn’t reach Stripe. Please try again.</string>
     <string name="usage_billing_already_active">Usage billing is already set up.</string>
     <string name="usage_billing_activating">Turning on usage billing. This takes a few seconds once Stripe confirms your payment details.</string>
