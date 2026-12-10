@@ -46055,6 +46055,392 @@ button.NB-static-card-altlink {
     }
 }
 
+/* ========================== */
+/* = Single Sign-On Pages   = */
+/* ========================== */
+
+/* reader.css: every page of a sign in through a team's provider (templates/team/sso_*.html) is a frosted card
+   above, carrying its page's own class beside NB-static-card. These rules stay under those classes, so the
+   login, signup and Apple or Google pages keep their own look. Sides are logical (inline-start, start) so
+   Arabic and Hebrew mirror without help from utils/rtl_css.py. */
+:is(.NB-sso-closed, .NB-sso-find, .NB-sso-join, .NB-sso-link-session, .NB-sso-personal-email,
+    .NB-sso-prove, .NB-sso-result, .NB-sso-saml-post, .NB-sso-signin, .NB-sso-switch) {
+    overflow-wrap: anywhere;
+}
+
+/* templates/team/sso_*.html: a heading that takes two lines on a phone never leaves the "on" of "sign-on"
+   alone on the second. */
+:is(.NB-sso-closed, .NB-sso-find, .NB-sso-join, .NB-sso-link-session, .NB-sso-personal-email,
+    .NB-sso-prove, .NB-sso-result, .NB-sso-saml-post, .NB-sso-signin, .NB-sso-switch) .NB-static-card-title {
+    text-wrap: pretty;
+}
+
+/* templates/team/sso_*.html: the ways out ("Not now", "Back to login", "Cancel", "Email me a link" beside a
+   password) stay quiet links but are tall enough to tap, and read the same whether they are links or buttons. */
+:is(.NB-sso-closed, .NB-sso-find, .NB-sso-join, .NB-sso-link-session, .NB-sso-personal-email,
+    .NB-sso-prove, .NB-sso-switch) .NB-static-card-altlink {
+    margin: 8px 0 0;
+    padding: 12px 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 20px;
+}
+
+.NB-sso-prove form + .NB-static-card-altlink,
+.NB-sso-prove .NB-static-card-altlink + .NB-static-card-altlink {
+    margin-top: 0;
+}
+
+/* sso_find.html and sso_prove.html: labels sit over their fields the way the login form's placeholders sit
+   inside them. */
+.NB-sso-find .NB-static-card-field label,
+.NB-sso-prove .NB-static-card-field label {
+    display: block;
+    margin: 0 0 6px;
+    padding-inline-start: 4px;
+    text-align: start;
+    color: rgba(45, 38, 26, 0.7);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+/* sso_signin.html's Continue and Return to the app, and social_continue.html's way to single sign-on, are links
+   drawn as the card's button, so they outrank the static pages' link colours (body.NB-dark.NB-static a). */
+.NB-static-card.NB-sso-signin a.NB-static-card-submit,
+.NB-static-card a.NB-static-card-submit.NB-social-sso {
+    display: block;
+    color: white;
+    text-align: center;
+    text-decoration: none;
+}
+
+.NB-static-card.NB-sso-signin a.NB-static-card-submit:hover,
+.NB-static-card a.NB-static-card-submit.NB-social-sso:hover {
+    color: white;
+}
+
+.NB-sso-signin a.NB-static-card-submit:focus-visible,
+.NB-static-card a.NB-social-sso:focus-visible,
+:is(.NB-sso-closed, .NB-sso-find, .NB-sso-join, .NB-sso-link-session, .NB-sso-personal-email,
+    .NB-sso-prove, .NB-sso-result, .NB-sso-saml-post, .NB-sso-switch) .NB-static-card-submit:focus-visible {
+    outline: 2px solid #D9A621;
+    outline-offset: 3px;
+}
+
+/* templates/team/sso_*.html: one gold button a page. A second choice beside it is drawn like the Apple and
+   Google buttons: "Email me my sites" under Join (sso_join.html), "Return to the app" under "Email me my sites"
+   (sso_signin.html), and sso_saml_post.html's Continue, which only matters to a browser that runs no script. */
+.NB-sso-join .NB-sso-closed-sites .NB-static-card-submit,
+.NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return,
+.NB-sso-saml-post .NB-static-card-submit {
+    margin-top: 12px;
+    min-height: 50px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.65);
+    color: #2d261a;
+    font-family: 'Whitney SSm A', 'Whitney SSm B', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.NB-sso-join .NB-sso-closed-sites .NB-static-card-submit:hover,
+.NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return:hover,
+.NB-sso-saml-post .NB-static-card-submit:hover {
+    border-color: rgba(217, 166, 33, 0.4);
+    background: rgba(255, 255, 255, 0.85);
+    color: #2d261a;
+}
+
+.NB-sso-join .NB-sso-closed-sites .NB-static-card-submit:active,
+.NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return:active,
+.NB-sso-saml-post .NB-static-card-submit:active {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+/* templates/team/sso_*.html: what a page says back, by its tone: an error (a refusal, a failed test, a wrong
+   password), a note (what happens to a plan, why someone signed in wasn't joined), or a success (a test that
+   worked, a link sent, an address confirmed). A tagline that carries one of these trades its italic for the box. */
+.NB-sso-find-error,
+.NB-sso-prove-error,
+.NB-sso-signin .NB-sso-signin-refusal,
+.NB-sso-result:not([data-reason=""]) .NB-static-card-tagline,
+.NB-sso-closed:is([data-reason="sites_expired"], [data-reason="sites_try_later"], [data-reason="sites_no_personal_email"]) .NB-static-card-tagline,
+.NB-sso-personal-email:is([data-reason="taken"], [data-reason="dead"]) .NB-static-card-tagline,
+.NB-sso-signin .NB-sso-signin-notice,
+.NB-sso-join-closed,
+.NB-sso-join-own-plan,
+.NB-sso-join-required,
+.NB-sso-prove > p[role="status"]:not(.NB-sso-prove-sent),
+.NB-sso-result-email-note,
+.NB-sso-closed[data-reason="sites_sent_today"] .NB-static-card-tagline,
+.NB-sso-prove-sent,
+.NB-sso-result[data-reason=""] .NB-static-card-tagline,
+.NB-sso-closed[data-reason="sites_sent"] .NB-static-card-tagline,
+.NB-sso-personal-email[data-reason="confirmed"] .NB-static-card-tagline {
+    margin: 0 0 20px;
+    padding: 12px 16px;
+    border: 1px solid;
+    border-radius: 12px;
+    font-family: inherit;
+    font-style: normal;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+}
+
+.NB-sso-find-error,
+.NB-sso-prove-error,
+.NB-sso-signin .NB-sso-signin-refusal,
+.NB-sso-result:not([data-reason=""]) .NB-static-card-tagline,
+.NB-sso-closed:is([data-reason="sites_expired"], [data-reason="sites_try_later"], [data-reason="sites_no_personal_email"]) .NB-static-card-tagline,
+.NB-sso-personal-email:is([data-reason="taken"], [data-reason="dead"]) .NB-static-card-tagline {
+    border-color: rgba(196, 84, 48, 0.22);
+    background: rgba(214, 96, 58, 0.08);
+    color: #96391c;
+}
+
+.NB-sso-signin .NB-sso-signin-notice,
+.NB-sso-join-closed,
+.NB-sso-join-own-plan,
+.NB-sso-join-required,
+.NB-sso-prove > p[role="status"]:not(.NB-sso-prove-sent),
+.NB-sso-result-email-note,
+.NB-sso-closed[data-reason="sites_sent_today"] .NB-static-card-tagline {
+    border-color: rgba(217, 166, 33, 0.28);
+    background: rgba(217, 166, 33, 0.1);
+    color: #6b5413;
+}
+
+.NB-sso-prove-sent,
+.NB-sso-result[data-reason=""] .NB-static-card-tagline,
+.NB-sso-closed[data-reason="sites_sent"] .NB-static-card-tagline,
+.NB-sso-personal-email[data-reason="confirmed"] .NB-static-card-tagline {
+    border-color: rgba(92, 150, 58, 0.28);
+    background: rgba(110, 168, 70, 0.11);
+    color: #3b6420;
+}
+
+/* sso_join.html and sso_result.html: a note inside the page's sections reads with them, from the start side. */
+.NB-sso-join-own-plan,
+.NB-sso-join-required,
+.NB-sso-result-email-note {
+    text-align: start;
+}
+
+/* sso_join.html: what joining means, as short sections under the heading, each item its title over its
+   sentence. */
+.NB-sso-join h2 {
+    margin: 24px 0 12px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(138, 109, 27, 0.16);
+    color: #2d261a;
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: start;
+}
+
+.NB-sso-join .NB-static-card-tagline + h2 {
+    margin-top: 0;
+}
+
+.NB-sso-join p:not(.NB-static-card-tagline) {
+    margin: 0 0 14px;
+    color: rgba(58, 49, 34, 0.85);
+    font-size: 14px;
+    line-height: 20px;
+    text-align: start;
+}
+
+.NB-sso-join p strong {
+    display: block;
+    margin: 0 0 2px;
+    color: #2d261a;
+    font-weight: 600;
+}
+
+.NB-sso-join p.NB-sso-join-required,
+.NB-sso-join p.NB-sso-join-own-plan {
+    color: #6b5413;
+}
+
+.NB-sso-join p.NB-sso-join-required strong,
+.NB-dark .NB-sso-join p.NB-sso-join-required strong {
+    color: inherit;
+}
+
+.NB-sso-join p.NB-sso-join-required {
+    margin-top: 20px;
+}
+
+.NB-sso-join form {
+    margin-top: 24px;
+}
+
+.NB-sso-join form.NB-sso-closed-sites {
+    margin-top: 0;
+}
+
+/* sso_result.html: what the provider sent, as a list of names and values that wraps a long subject or
+   email inside the card. */
+.NB-sso-result-details {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 16px;
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.45);
+    text-align: start;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.NB-sso-result-details dt {
+    color: rgba(58, 49, 34, 0.6);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.NB-sso-result-details dd {
+    margin: 0;
+    min-width: 0;
+    color: #2d261a;
+}
+
+.NB-sso-result-details .NB-sso-result-subject {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+
+/* sso_result.html on the narrowest phones: each name sits over its value, so an ordinary email keeps the
+   whole width rather than breaking beside its name. */
+@media (max-width: 360px) {
+    .NB-sso-result-details {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0;
+    }
+
+    .NB-sso-result-details dd + dt {
+        margin-top: 10px;
+    }
+}
+
+.NB-sso-result > p:not([class]) {
+    margin: 0 0 4px;
+    color: rgba(58, 49, 34, 0.75);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.NB-sso-result-owner-link {
+    margin-top: 20px;
+}
+
+/* sso_saml_post.html is seen for a blink on its way to the provider: the heading and its sentence, and a
+   fallback Continue for a browser that runs no script. */
+.NB-sso-saml-post .NB-static-card-tagline {
+    margin-bottom: 20px;
+}
+
+/* Dark: the login card's own dark look (static_pages.css "Login card - dark mode"), carried to these pages. */
+.NB-dark .NB-sso-find .NB-static-card-field label,
+.NB-dark .NB-sso-prove .NB-static-card-field label {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.NB-dark .NB-sso-join .NB-sso-closed-sites .NB-static-card-submit,
+.NB-dark .NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return,
+.NB-dark .NB-sso-saml-post .NB-static-card-submit {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+}
+
+.NB-dark .NB-sso-join .NB-sso-closed-sites .NB-static-card-submit:hover,
+.NB-dark .NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return:hover,
+.NB-dark .NB-sso-saml-post .NB-static-card-submit:hover {
+    border-color: rgba(217, 166, 33, 0.5);
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+.NB-dark .NB-sso-join .NB-sso-closed-sites .NB-static-card-submit:active,
+.NB-dark .NB-sso-signin .NB-sso-closed-sites ~ a.NB-static-card-submit.NB-sso-app-return:active,
+.NB-dark .NB-sso-saml-post .NB-static-card-submit:active {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.NB-dark .NB-sso-find-error,
+.NB-dark .NB-sso-prove-error,
+.NB-dark .NB-sso-signin .NB-sso-signin-refusal,
+.NB-dark .NB-sso-result:not([data-reason=""]) .NB-static-card-tagline,
+.NB-dark .NB-sso-closed:is([data-reason="sites_expired"], [data-reason="sites_try_later"], [data-reason="sites_no_personal_email"]) .NB-static-card-tagline,
+.NB-dark .NB-sso-personal-email:is([data-reason="taken"], [data-reason="dead"]) .NB-static-card-tagline {
+    border-color: rgba(255, 150, 115, 0.3);
+    background: rgba(255, 140, 100, 0.12);
+    color: #FFC2A8;
+}
+
+.NB-dark .NB-sso-signin .NB-sso-signin-notice,
+.NB-dark .NB-sso-join-closed,
+.NB-dark .NB-sso-join-own-plan,
+.NB-dark .NB-sso-join-required,
+.NB-dark .NB-sso-prove > p[role="status"]:not(.NB-sso-prove-sent),
+.NB-dark .NB-sso-result-email-note,
+.NB-dark .NB-sso-closed[data-reason="sites_sent_today"] .NB-static-card-tagline,
+.NB-dark .NB-sso-join p.NB-sso-join-required,
+.NB-dark .NB-sso-join p.NB-sso-join-own-plan {
+    border-color: rgba(251, 219, 155, 0.25);
+    background: rgba(251, 219, 155, 0.1);
+    color: #FBDB9B;
+}
+
+.NB-dark .NB-sso-prove-sent,
+.NB-dark .NB-sso-result[data-reason=""] .NB-static-card-tagline,
+.NB-dark .NB-sso-closed[data-reason="sites_sent"] .NB-static-card-tagline,
+.NB-dark .NB-sso-personal-email[data-reason="confirmed"] .NB-static-card-tagline {
+    border-color: rgba(175, 225, 130, 0.28);
+    background: rgba(175, 225, 130, 0.12);
+    color: #CDEBB0;
+}
+
+.NB-dark .NB-sso-join h2 {
+    border-top-color: rgba(251, 219, 155, 0.18);
+}
+
+.NB-dark .NB-sso-join p:not(.NB-static-card-tagline) {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.NB-dark .NB-sso-join p strong {
+    color: white;
+}
+
+.NB-dark .NB-sso-result-details {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.NB-dark .NB-sso-result-details dt {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.NB-dark .NB-sso-result-details dd {
+    color: white;
+}
+
+.NB-dark .NB-sso-result > p:not([class]) {
+    color: rgba(255, 255, 255, 0.75);
+}
+
 /* ======================== */
 /* = Feed Options Popover = */
 /* ======================== */
@@ -58715,6 +59101,43 @@ span.NB-briefing-inline-favicon {
 .NB-dark .NB-social-signin-button small {
     background: rgba(251, 219, 155, 0.12);
     color: #FBDB9B;
+}
+
+/* accounts/social_buttons.html: "Sign in with single sign-on" (a link to /sso, apps/team/sso_find.py) is a third
+   button the size of Apple's and Google's on a quieter surface. As a link it would otherwise take the static
+   pages' link colour and weight (.NB-static a, and body.NB-dark.NB-static a in static_pages.css) or the
+   welcome page's underline, so these rules outrank those. */
+.NB-social-signin a.NB-social-signin-sso {
+    background: rgba(255, 255, 255, 0.3);
+    color: rgba(45, 38, 26, 0.82);
+    font-weight: 500;
+    text-decoration: none;
+}
+.NB-social-signin form + a.NB-social-signin-sso {
+    margin-top: 12px;
+}
+.NB-welcome-header-formcard .NB-social-signin a.NB-social-signin-sso {
+    background: rgba(255, 255, 255, 0.4);
+}
+.NB-social-signin a.NB-social-signin-sso:hover {
+    border-color: rgba(217, 166, 33, 0.4);
+    background: rgba(255, 255, 255, 0.85);
+    color: #2d261a;
+}
+.NB-social-signin a.NB-social-signin-sso:active {
+    background: rgba(255, 255, 255, 0.6);
+}
+.NB-dark .NB-social-signin a.NB-social-signin-sso {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.85);
+}
+.NB-dark .NB-social-signin a.NB-social-signin-sso:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(217, 166, 33, 0.5);
+    color: white;
+}
+.NB-dark .NB-social-signin a.NB-social-signin-sso:active {
+    background: rgba(255, 255, 255, 0.1);
 }
 
 /* social_continue.html separates existing-account linking from new-account creation. */
