@@ -99,7 +99,10 @@ class AiCreditsMonthView
             binding.monthFigureRow.isClickable = opens != null
             binding.monthFigureRow.background =
                 opens?.let { RippleDrawable(ColorStateList.valueOf(colors.badgeBackground), null, rounded(colors.badgeBackground)) }
-            binding.monthFigureRow.minimumHeight = if (opens != null) dp(36) else 0
+            // AiCreditsMonthView.kt: padding rather than a minimum height keeps a tappable row's text centered, since
+            // the row aligns baselines from the top.
+            val rowPadding = if (opens != null) dp(8) else 0
+            binding.monthFigureRow.setPadding(0, rowPadding, 0, rowPadding)
             val explain = text.explain(credits, options.isPro, options.isArchive)
             show(binding.monthExplain, explain, colors.textPrimary, if (compact) 12f else 14f)
 
@@ -115,6 +118,9 @@ class AiCreditsMonthView
                 val captionSize = if (compact) 11f else 12f
                 val planCaption = meter.planCaption?.let { swatched(text.planCaption(it), colors.meterPlan) }
                 show(binding.monthPlanCaption, planCaption, colors.textSecondary, captionSize)
+                // AiCreditsMonthView.kt: the plan caption wraps past half the screen, so at a large font size the budget
+                // caption beside it keeps room for whole words.
+                binding.monthPlanCaption.maxWidth = resources.displayMetrics.widthPixels / 2
                 val budget = emphasize(text.budgetCaption(meter.budgetCaption, credits), colors.textPrimary)
                 val budgetCaption = if (meter.mode == AiCreditsMeterMode.QUOTA) budget else swatched(budget, colors.toneColor(tone))
                 show(binding.monthBudgetCaption, budgetCaption, colors.textSecondary, captionSize)

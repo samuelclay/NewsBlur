@@ -27,7 +27,7 @@
 "%1$@ shared %2$@:\n \n%3$@" = "%1$@ hat %2$@ geteilt:\n \n%3$@";
 "%1$@ was charged to your card on %2$@." = "%1$@ wurde deiner Karte am %2$@ belastet.";
 "%1$@, %2$@" = "%1$@, %2$@";
-"%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@." = "%2$@ war in %3$@ enthalten. Die übrigen %4$@ werden mit %5$@¢ pro Einheit abgerechnet: %6$@.";
+"%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@." = "%2$@ waren in %3$@ enthalten. Die übrigen %4$@ werden mit %5$@¢ pro Einheit abgerechnet: %6$@.";
 "%2$@ credits" = "%2$@ Guthaben";
 "%2$@ credits a month for natural language classifiers" = "%2$@ Guthaben pro Monat für natürliche Sprachklassifikatoren";
 "%2$@ credits this month" = "%2$@ Credits diesen Monat";

@@ -12,8 +12,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="true"
-        android:gravity="center_vertical"
+        android:gravity="top"
         android:orientation="horizontal">
+
+        <!-- view_ai_credits_month.xml: top gravity lets the row align baselines, so "Resets Jan 1" sits on the
+             figure's first line, like the web and iOS, even when a longer language wraps the figure. -->
 
         <TextView
             android:id="@+id/month_figure"
@@ -36,6 +39,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_marginStart="4dp"
+            android:baseline="12dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_right"
             android:visibility="gone" />
@@ -71,7 +75,6 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="12dp"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
             android:saveEnabled="false"
             android:visibility="gone" />
 

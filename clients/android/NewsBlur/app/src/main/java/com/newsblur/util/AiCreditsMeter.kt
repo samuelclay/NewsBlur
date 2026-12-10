@@ -203,12 +203,53 @@ object AiCreditsMeter {
     ): Double = if (whole <= 0) 0.0 else (value / whole).coerceIn(0.0, 1.0)
 }
 
+/** Where one argument landed in [AiCreditsPlacedText.text], from [start] up to [end]. */
+data class AiCreditsTextRange(
+    val start: Int,
+    val end: Int,
+)
+
+/** A formatted sentence with each argument in place, and each argument's range, or null where a translation left it out. */
+data class AiCreditsPlacedText(
+    val text: String,
+    val ranges: List<AiCreditsTextRange?>,
+)
+
 /**
  * AiCreditsMeter.kt: credit amounts in words. Credits are whole numbers, grouped: "12,340".
  * Classifiers spend a fraction of a credit a story, so a month can hold less than one, which
  * util/AiCreditsText.kt writes as "Less than 1" instead of "0".
  */
 object AiCreditsFormat {
+    // AiCreditsMeter.kt: the Unicode private use area, which no translation contains.
+    private const val MARKER = 0xE000
+
+    /** One marker per argument, to format a sentence with before [place] puts the arguments in. */
+    @JvmStatic
+    fun markers(count: Int): Array<String> = Array(count) { (MARKER + it).toChar().toString() }
+
+    /**
+     * Puts each of [values] where [formatted] has its marker, so util/AiCreditsText.kt can style
+     * each argument wherever a translation put it. Markers are replaced left to right, so a longer
+     * value placed early never shifts the range of one already placed.
+     */
+    @JvmStatic
+    fun place(
+        formatted: String,
+        values: List<String>,
+    ): AiCreditsPlacedText {
+        val markers = markers(values.size)
+        val text = StringBuilder(formatted)
+        val ranges = MutableList<AiCreditsTextRange?>(values.size) { null }
+        val order = values.indices.filter { formatted.contains(markers[it]) }.sortedBy { formatted.indexOf(markers[it]) }
+        for (index in order) {
+            val at = text.indexOf(markers[index])
+            text.replace(at, at + 1, values[index])
+            ranges[index] = AiCreditsTextRange(at, at + values[index].length)
+        }
+        return AiCreditsPlacedText(text.toString(), ranges)
+    }
+
     /** Whether an amount is a fraction of one credit, which reads "Less than 1". */
     @JvmStatic
     fun isUnderOne(value: Double): Boolean = value > 0 && value < 1

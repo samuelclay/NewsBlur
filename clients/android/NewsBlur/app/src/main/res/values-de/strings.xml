@@ -1349,8 +1349,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
         <item quantity="other">Alles innerhalb der %1$s, die in %2$s enthalten sind. Bisher keine Kosten.</item>
     </plurals>
     <plurals name="ai_credits_explain_past">
-        <item quantity="one">%1$s war in %2$s enthalten. Die übrigen %3$s werden mit %4$s¢ pro Stück berechnet: %5$s.</item>
-        <item quantity="other">%1$s war in %2$s enthalten. Die übrigen %3$s werden mit jeweils %4$s¢ berechnet: %5$s.</item>
+        <item quantity="one">%1$s waren in %2$s enthalten. Die übrigen %3$s werden mit %4$s¢ pro Stück berechnet: %5$s.</item>
+        <item quantity="other">%1$s waren in %2$s enthalten. Die übrigen %3$s werden mit jeweils %4$s¢ berechnet: %5$s.</item>
     </plurals>
     <plurals name="ai_credits_meter_plan_all">
         <item quantity="one">Tarif: alle %1$s verbraucht</item>
@@ -1403,7 +1403,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="ai_credits_breakdown_x">X-Feeds</string>
     <string name="ai_credits_breakdown_ai">Klassifikatoren für natürliche Sprache</string>
     <plurals name="ai_credits_value_credits">
-        <item quantity="one">%1$s Guthaben</item>
+        <item quantity="one">%1$s Credit</item>
         <item quantity="other">%1$s Credits</item>
     </plurals>
     <string name="ai_credits_rates_title">Kosten der Credits</string>
