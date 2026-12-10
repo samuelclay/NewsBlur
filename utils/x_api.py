@@ -1,8 +1,9 @@
 """X API v2 pay-per-use client and monthly USD budget for individual X user feeds.
 
 X's hosted MCP server (https://api.x.com/mcp) wraps X API v2 on the same pay-per-use
-credit balance ($0.005 per Post read, $0.010 per User read, 0-result since_id polls
-free, 24h UTC deduplication soft guarantee, 3M Post reads/month self-serve cap).
+credit balance ($0.005 per Post read, $0.010 per User read, about $0.005 per media item
+returned, 0-result since_id polls free, 24h UTC deduplication soft guarantee, 3M Post
+reads/month self-serve cap).
 Calling https://api.x.com/2 directly lets NewsBlur control since_id, exclude
 replies/retweets, omit author_id expansions (saving $0.010/feed/day via cached user
 profiles), and read HTTP 402/429 and retry-after headers directly.
@@ -42,19 +43,24 @@ USER_AGENT = "NewsBlur/1.0 (+https://www.newsblur.com)"
 MILLS_PER_CENT = 10
 POST_READ_MILLS = 5  # $0.005 per Post returned
 USER_READ_MILLS = 10  # $0.010 per User returned
+# x_api.py: X's bill showed about half a cent for each media item a response returns under
+# includes.media, the same as a Post.
+MEDIA_READ_MILLS = 5
 MAX_MONTHLY_POST_READS = 3_000_000  # X self-serve pay-per-use monthly ceiling
 
 MIN_TIMELINE_RESULTS = 5  # X API v2 minimum max_results on /2/users/{id}/tweets
 MAX_TIMELINE_RESULTS = 100  # X API v2 maximum max_results on /2/users/{id}/tweets
+MAX_USERS_LOOKUP = 100  # X API v2 maximum IDs per GET /2/users?ids=... request
 
-TWEET_FIELDS = (
-    "created_at,entities,attachments,public_metrics,note_tweet,referenced_tweets,in_reply_to_user_id"
-)
+TWEET_FIELDS = "author_id,created_at,entities,attachments,public_metrics,note_tweet,referenced_tweets,in_reply_to_user_id"
 MEDIA_FIELDS = "type,url,preview_image_url,alt_text,variants,width,height"
 USER_FIELDS = "name,username,profile_image_url,description,protected"
-# Omit author_id on user timelines (cached in utils/twitter_fetcher.py) to avoid
-# paying $0.010/feed/day for an expanded User object on every active timeline.
-TIMELINE_EXPANSIONS = "attachments.media_keys"
+# Omit author_id and referenced_tweets.id.author_id on user timelines: X API v2 returns the
+# timeline owner in includes.users on every non-quote poll when either is requested, adding
+# $0.010/poll. Quoted authors are batch-resolved via a 30-day cache in utils/twitter_fetcher.py.
+TIMELINE_EXPANSIONS = (
+    "attachments.media_keys,referenced_tweets.id,referenced_tweets.id.attachments.media_keys"
+)
 
 NUMERIC_ID_RE = re.compile(r"^[0-9]{1,19}$")
 
@@ -62,6 +68,8 @@ NUMERIC_ID_RE = re.compile(r"^[0-9]{1,19}$")
 SCHEDULED = "scheduled"
 ONE_OFF = "one_off"
 SPEND_KINDS = (SCHEDULED, ONE_OFF)
+# x_api.py: What XApiBudget.spend and last_day_spend count for each kind, in this order.
+SPEND_UNITS = ("requests", "mills", "posts", "users", "media")
 
 # Why a request was not sent. See XApiResult.denied.
 DENIED_BUDGET = "budget"
@@ -70,8 +78,8 @@ DENIED_NOT_CONFIGURED = "not_configured"
 DENIED_CREDITS_EXHAUSTED = "credits_exhausted"
 
 # Redis keys (settings.REDIS_FEED_UPDATE_POOL).
-USAGE_KEY = "xapi:usage:%s"  # hash per UTC month (YYYYMM): mills, posts, users, requests
-SPEND_KEY = "xapi:spend:%s"  # hash per UTC day (YYYYMMDD): <kind>_{mills,posts,users,requests}
+USAGE_KEY = "xapi:usage:%s"  # hash per UTC month (YYYYMM): mills, posts, users, media, requests
+SPEND_KEY = "xapi:spend:%s"  # hash per UTC day (YYYYMMDD): <kind>_{mills,posts,users,media,requests}
 EVENTS_KEY = "xapi:events:%s"  # hash per UTC day (YYYYMMDD): <event_name> counts for Grafana
 RATE_LIMIT_KEY = "xapi:ratelimit"  # fixed one-minute window shared by every server
 EXHAUSTED_KEY = "xapi:credits_exhausted"  # temporary cooldown after HTTP 402
@@ -130,18 +138,18 @@ def int_header(headers, name):
 
 
 def count_billable_resources(payload, resource_kind):
-    """Count (posts, users) billed in a successful X API v2 JSON payload.
+    """Count (posts, users, media) billed in a successful X API v2 JSON payload.
 
     resource_kind is "post" for timeline responses (data is a list of Post dicts) or
-    "user" for single-user lookup responses (data is one User dict). Expanded users
-    and referenced tweets under includes are counted too so billing never drifts if
-    expansions change; includes.media is not billed as a Post or User read.
-    See utils/x_api.py.
+    "user" for single-user lookup responses (data is one User dict). Expanded users,
+    referenced tweets and media items under includes are counted too so the tally matches
+    X's bill and never drifts if expansions change. See utils/x_api.py.
     """
     if not isinstance(payload, dict):
-        return 0, 0
+        return 0, 0, 0
     posts = 0
     users = 0
+    media = 0
     data = payload.get("data")
     if resource_kind == "post":
         if isinstance(data, list):
@@ -163,12 +171,15 @@ def count_billable_resources(payload, resource_kind):
             inc_posts = includes.get(key)
             if isinstance(inc_posts, list):
                 posts += len(inc_posts)
+        inc_media = includes.get("media")
+        if isinstance(inc_media, list):
+            media += len(inc_media)
 
-    return posts, users
+    return posts, users, media
 
 
-def resources_cost_mills(posts, users):
-    return posts * POST_READ_MILLS + users * USER_READ_MILLS
+def resources_cost_mills(posts, users, media=0):
+    return posts * POST_READ_MILLS + users * USER_READ_MILLS + media * MEDIA_READ_MILLS
 
 
 def extract_api_error(body, status_code=None):
@@ -197,6 +208,7 @@ class XApiResult:
         payload=None,
         posts=0,
         users=0,
+        media=0,
         denied=None,
         error_title=None,
         error_message=None,
@@ -207,6 +219,7 @@ class XApiResult:
         self.payload = payload
         self.posts = posts
         self.users = users
+        self.media = media
         self.denied = denied
         self.error_title = error_title or ""
         self.error_message = error_message or ""
@@ -219,7 +232,7 @@ class XApiResult:
 
     @property
     def cost_mills(self):
-        return resources_cost_mills(self.posts, self.users)
+        return resources_cost_mills(self.posts, self.users, self.media)
 
     @property
     def throttled(self):
@@ -275,6 +288,7 @@ class XApiBudget:
             "mills": int(data.get("mills") or 0),
             "posts": int(data.get("posts") or 0),
             "users": int(data.get("users") or 0),
+            "media": int(data.get("media") or 0),
             "requests": int(data.get("requests") or 0),
             "limit_mills": self.monthly_limit_mills(),
             "post_limit": MAX_MONTHLY_POST_READS,
@@ -317,13 +331,15 @@ class XApiBudget:
             message = (
                 "X API v2 returned HTTP 402 (CreditsDepleted). X feed fetches are cooling down for "
                 "%s minutes.\n\n"
-                "Current month wholesale spend tracked by NewsBlur: $%.2f (%s posts, %s lookups, %s requests).\n"
+                "Current month wholesale spend tracked by NewsBlur: $%.2f "
+                "(%s posts, %s media, %s lookups, %s requests).\n"
                 "Top up your prepaid balance or enable auto-recharge in the X Developer Console.\n\n"
                 "This alert is throttled to once per hour."
                 % (
                     EXHAUSTED_COOLDOWN_SECONDS // 60,
                     spend_usd,
                     usage["posts"],
+                    usage["media"],
                     usage["users"],
                     usage["requests"],
                 )
@@ -351,6 +367,7 @@ class XApiBudget:
             milestone_usd = (milestone * soft_mills) / float(MILLS_PER_CENT * 100)
             soft_usd = soft_mills / float(MILLS_PER_CENT * 100)
             posts_used = int((counters or {}).get("posts") or 0)
+            media_used = int((counters or {}).get("media") or 0)
             users_used = int((counters or {}).get("users") or 0)
             requests_used = int((counters or {}).get("requests") or 0)
             projected_mills, _ = self.projected_month()
@@ -365,10 +382,10 @@ class XApiBudget:
                 "(step %d x $%.0f/month) in %s.\n\n"
                 "Wholesale spend so far: $%.2f\n"
                 "Projected month-end spend: $%.2f\n"
-                "Billable reads so far: %s posts, %s lookups, %s requests\n"
+                "Billable reads so far: %s posts, %s media, %s lookups, %s requests\n"
                 "Hard cap enforced: %s\n\n"
-                "X feeds are continuing to run because usage billing reimburses X spend at 1.5x. "
-                "Make sure your X Developer Console prepaid balance covers this pace, or set "
+                "X feeds keep running because readers pay for the posts they receive through usage "
+                "billing. Make sure your X Developer Console prepaid balance covers this pace, or set "
                 "X_API_HARD_BUDGET_CAP = True in newsblur_web/settings.py to hard-stop."
                 % (
                     milestone_usd,
@@ -378,6 +395,7 @@ class XApiBudget:
                     spend_usd,
                     projected_usd,
                     posts_used,
+                    media_used,
                     users_used,
                     requests_used,
                     self.hard_budget_cap_enabled(),
@@ -435,9 +453,9 @@ class XApiBudget:
         self._record_spend(day_key, kind, requests_delta=1, mills_delta=max_mills, posts_delta=max_posts)
         return Reservation(month, day_key, max_mills, max_posts)
 
-    def settle(self, kind, reservation, posts, users):
+    def settle(self, kind, reservation, posts, users, media=0):
         """True up the reservation against the resources X actually returned."""
-        actual_mills = resources_cost_mills(posts, users)
+        actual_mills = resources_cost_mills(posts, users, media)
         mills_delta = actual_mills - reservation.mills
         posts_delta = posts - reservation.posts
         key = self.usage_key(reservation.month)
@@ -449,6 +467,8 @@ class XApiBudget:
             pipe.hincrby(key, "posts", posts_delta)
         if users:
             pipe.hincrby(key, "users", users)
+        if media:
+            pipe.hincrby(key, "media", media)
         pipe.expire(key, USAGE_TTL)
         pipe.hgetall(key)
         results = pipe.execute()
@@ -460,10 +480,13 @@ class XApiBudget:
             mills_delta=mills_delta,
             posts_delta=posts_delta,
             users_delta=users,
+            media_delta=media,
         )
         self._maybe_notify_soft_budget(reservation.month, counters)
 
-    def _record_spend(self, day_key, kind, requests_delta=0, mills_delta=0, posts_delta=0, users_delta=0):
+    def _record_spend(
+        self, day_key, kind, requests_delta=0, mills_delta=0, posts_delta=0, users_delta=0, media_delta=0
+    ):
         pipe = self.r.pipeline(transaction=True)
         if requests_delta:
             pipe.hincrby(day_key, "%s_requests" % kind, requests_delta)
@@ -473,6 +496,8 @@ class XApiBudget:
             pipe.hincrby(day_key, "%s_posts" % kind, posts_delta)
         if users_delta:
             pipe.hincrby(day_key, "%s_users" % kind, users_delta)
+        if media_delta:
+            pipe.hincrby(day_key, "%s_media" % kind, media_delta)
         pipe.expire(day_key, SPEND_TTL)
         pipe.execute()
 
@@ -480,13 +505,13 @@ class XApiBudget:
         data = self.r.hgetall(self.spend_key(day)) or {}
         spent = {}
         for kind in SPEND_KINDS:
-            for unit in ("requests", "mills", "posts", "users"):
+            for unit in SPEND_UNITS:
                 field = "%s_%s" % (kind, unit)
                 spent[field] = int(data.get(field) or 0)
         return spent
 
     def last_day_spend(self, kind):
-        """(requests, mills, posts, users) spent by kind over roughly the last 24 hours."""
+        """(requests, mills, posts, users, media) spent by kind over roughly the last 24 hours."""
         now = self.now()
         today = self.spend(now)
         yesterday = self.spend(now - datetime.timedelta(days=1))
@@ -494,7 +519,7 @@ class XApiBudget:
         yesterday_share = 1 - (now - midnight).total_seconds() / 86400
         return tuple(
             today["%s_%s" % (kind, unit)] + yesterday["%s_%s" % (kind, unit)] * yesterday_share
-            for unit in ("requests", "mills", "posts", "users")
+            for unit in SPEND_UNITS
         )
 
     def record_event(self, event, count=1, day=None):
@@ -530,7 +555,7 @@ class XApiBudget:
         days_left = self.days_left()
         mills_per_day = posts_per_day = 0.0
         for kind in SPEND_KINDS:
-            _, kind_mills, kind_posts, _ = self.last_day_spend(kind)
+            _, kind_mills, kind_posts, _, _ = self.last_day_spend(kind)
             mills_per_day += kind_mills
             posts_per_day += kind_posts
         return (
@@ -611,8 +636,8 @@ class XApiClient:
         retry_after = int_header(response.headers, "retry-after")
         if response.status_code == 200:
             if isinstance(body, dict):
-                posts, users = count_billable_resources(body, resource_kind)
-                self.budget.settle(kind, reservation, posts=posts, users=users)
+                posts, users, media = count_billable_resources(body, resource_kind)
+                self.budget.settle(kind, reservation, posts=posts, users=users, media=media)
                 error_title, error_message = extract_api_error(body) if "data" not in body else ("", "")
                 if "data" not in body and body.get("errors"):
                     self.budget.record_event("error_4xx")
@@ -621,6 +646,7 @@ class XApiClient:
                     payload=body,
                     posts=posts,
                     users=users,
+                    media=media,
                     error_title=error_title,
                     error_message=error_message,
                 )
@@ -659,6 +685,28 @@ class XApiClient:
             params={"user.fields": USER_FIELDS},
             resource_kind="user",
             max_mills=USER_READ_MILLS,
+            kind=kind,
+            timeout=timeout,
+        )
+
+    def get_users_by_ids(self, user_ids, kind=SCHEDULED, timeout=15):
+        """Batch-fetch up to 100 X users by numeric ID via GET /2/users?ids=... (utils/x_api.py)."""
+        clean_ids = []
+        seen = set()
+        for raw_id in user_ids or []:
+            uid = str(raw_id or "").strip()
+            if uid and uid not in seen and NUMERIC_ID_RE.match(uid):
+                seen.add(uid)
+                clean_ids.append(uid)
+                if len(clean_ids) >= MAX_USERS_LOOKUP:
+                    break
+        if not clean_ids:
+            return XApiResult(status=200, payload={"data": []})
+        return self._get(
+            "/users",
+            params={"ids": ",".join(clean_ids), "user.fields": USER_FIELDS},
+            resource_kind="user",
+            max_mills=len(clean_ids) * USER_READ_MILLS,
             kind=kind,
             timeout=timeout,
         )

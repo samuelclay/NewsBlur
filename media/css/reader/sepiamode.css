@@ -6126,6 +6126,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-ai-credits-strip,
 :where(.NB-sepia) .NB-ai-credits-notice,
 :where(.NB-sepia) .NB-ai-credits-settings {
+    --ai-credits-plan: var(--nb-sepia-500);
     --ai-credits-track: var(--nb-sepia-200);
     --ai-credits-ink: var(--nb-sepia-800);
     --ai-credits-muted: var(--nb-sepia-700);

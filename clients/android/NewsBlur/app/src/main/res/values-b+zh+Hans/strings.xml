@@ -1299,7 +1299,10 @@
     <string name="ai_scope_global">所有网站</string>
     <string name="ai_scope_folder_named">%1$s 中的所有网站</string>
     <string name="ai_scope_requires_archive">需要高级归档版</string>
-    <string name="ai_credits_title">额度</string>
+    <string name="ai_credits_title">使用额度</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="other">已使用 %1$s 个积分</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="other">已使用 %1$s / %2$s 点数</item>
     </plurals>
@@ -1324,7 +1327,7 @@
     <plurals name="ai_credits_paused">
         <item quantity="other">你的自然语言分类器已暂停，直到 %1$s。本月的 %2$s 个额度已用完。</item>
     </plurals>
-    <string name="ai_credits_paused_limit">你的自然语言分类器已达到每月 %1$s 的额度上限，已暂停运行，直到 %2$s。</string>
+    <string name="ai_credits_paused_limit">你的使用额度已达到 %1$s 月度上限。自然语言分类器和 X 订阅源已暂停，直到 %2$s。</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">用量计费已开启。超出你的 %1$s 后，每 %2$s 收费 1¢：本月迄今已使用 %3$s。</item>
     </plurals>
@@ -1346,20 +1349,48 @@
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">按目前的使用速度，本月预计会用掉 %2$s 个点数中的约 %1$s 个。</item>
     </plurals>
-    <string name="ai_credits_unlimited">此服务器不计额度，因此自然语言分类器会一直运行。</string>
+    <string name="ai_credits_unlimited">此服务器不统计点数，因此自然语言分类器和 X 订阅源始终运行。</string>
     <string name="ai_credits_load_failed">无法加载你的额度。下拉以重试。</string>
+    <string name="ai_credits_breakdown_ai">自然语言分类器</string>
+    <string name="ai_credits_breakdown_x">X 订阅源</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="other">%1$s 点数</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s 个额度（%2$s）</string>
+    <string name="ai_credits_feed_value">%1$s（%2$s）</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="other">%1$s 条帖子</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="other">%1$s 次个人资料查询</item>
+    </plurals>
+    <string name="ai_credits_rates_title">点数收费标准</string>
+    <string name="ai_credits_rate_credit_label">额度费率</string>
+    <string name="ai_credits_rate_credit_value">1,000 个积分 = $0.01</string>
+    <string name="ai_credits_rate_text_label">文本分类器</string>
+    <string name="ai_credits_rate_text_value">约每篇文章 1.4 个积分</string>
+    <string name="ai_credits_rate_image_label">图像分类器</string>
+    <string name="ai_credits_rate_image_value">约 10 点数 / 篇文章</string>
+    <string name="ai_credits_rate_x_post_label">读取 X 帖子</string>
+    <string name="ai_credits_rate_x_post_value">%1$s 个积分（%2$s）</string>
+    <string name="ai_credits_rate_x_lookup_label">X 个人资料查询</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s 个积分（%2$s）/ 30 天</string>
+    <string name="ai_credits_rate_x_empty_label">无新动态的 X 检查</string>
+    <string name="ai_credits_rate_x_empty_value">0 个积分（$0.00）</string>
+    <string name="ai_credits_rates_note">任何套餐都必须开启按用量计费才能使用 X 订阅源；每个账户的订阅源数量没有上限，且默认不包括回复和转发。套餐积分每月 1 日重置，并优先使用。</string>
     <string name="usage_billing_title">按用量计费</string>
-    <string name="usage_billing_terms">每月初，如果你的账单金额达到 %1$s，系统会从你的银行卡扣款；如果金额达到 %2$s，则会立即扣款。较小的金额会留待之后月份结算。</string>
+    <string name="usage_billing_x_offer">任何套餐均可关注不限数量的 X 账户，并在套餐点数用完后继续运行自然语言分类器，每 %1$s 收费 1¢。</string>
+    <string name="usage_billing_terms">首次扣费会立即按 %1$s 执行；后续扣费会立即按 %2$s 执行。下月初会扣除不少于 %3$s 的剩余余额；较小金额则暂不扣费。</string>
     <string name="usage_billing_set_up">设置按用量计费</string>
     <string name="usage_billing_manage">在 Stripe 上更新银行卡</string>
     <string name="usage_billing_cancel">关闭按用量计费</string>
-    <string name="usage_billing_cancel_confirm">要关闭按用量计费吗？如果已超出套餐额度的用量达到 %1$s，现在就会收费；本月额度用完后，自然语言分类器将暂停。</string>
+    <string name="usage_billing_cancel_confirm">要关闭按用量计费吗？X 订阅源更新将停止；本月积分用完后，自然语言分类器会暂停；若超出套餐积分的费用达到 %1$s，现在就会扣款。</string>
     <string name="usage_billing_cancel_keep">继续开启</string>
     <string name="usage_billing_cancelled">按用量计费已关闭。</string>
     <string name="usage_billing_cancel_failed">无法关闭按用量计费。请重试。</string>
     <string name="usage_billing_limit_label">每月限额</string>
     <string name="usage_billing_limit_hint">无上限</string>
-    <string name="usage_billing_limit_help">按用量计费达到此额度时，分类器将暂停。留空表示不设上限。</string>
+    <string name="usage_billing_limit_help">使用费用达到上限后，分类器和 X 订阅源会暂停。留空表示不设上限。</string>
     <string name="usage_billing_limit_save">保存限额</string>
     <string name="usage_billing_limit_saved">每月限额已保存</string>
     <string name="usage_billing_limit_cleared">已取消每月上限</string>
@@ -1378,7 +1409,7 @@
     <string name="usage_billing_already_active">按用量计费已设置。</string>
     <string name="usage_billing_activating">正在开启按用量计费。Stripe 确认付款信息后，几秒钟内即可完成。</string>
     <string name="usage_billing_activating_slow">Stripe 仍在确认你的账单。请下拉，稍后再检查。</string>
-    <string name="usage_billing_setup_complete">已启用按用量计费。即使超出额度，你的自然语言分类器也会继续运行。</string>
+    <string name="usage_billing_setup_complete">按用量计费已开启。你可以关注 X 订阅源，并在套餐点数用完后继续运行自然语言分类器。</string>
     <string name="usage_billing_no_browser">请安装网页浏览器以设置按用量计费。</string>
     <string name="listen_story_button">收听</string>
     <string name="listen_resume">继续</string>

@@ -1349,7 +1349,12 @@
     <string name="ai_scope_global">כל האתרים</string>
     <string name="ai_scope_folder_named">כל האתרים בתיקייה %1$s</string>
     <string name="ai_scope_requires_archive">נדרש Premium Archive</string>
-    <string name="ai_credits_title">קרדיטים</string>
+    <string name="ai_credits_title">זיכויים לשימוש</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="one">%1$s קרדיט בשימוש</item>
+        <item quantity="other">נעשה שימוש ב־%1$s קרדיטים</item>
+        <item quantity="two">%1$s קרדיטים נוצלו</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="one">נעשה שימוש ב־%1$s מתוך %2$s קרדיט</item>
         <item quantity="other">נעשה שימוש ב־%1$s מתוך %2$s קרדיטים</item>
@@ -1386,7 +1391,7 @@
         <item quantity="other">המסווגים שלך בשפה טבעית מושהים עד %1$s. נוצלו %2$s הקרדיטים של החודש.</item>
         <item quantity="two">המסווגים שלך בשפה טבעית מושהים עד %1$s. נעשה שימוש בכל %2$s הקרדיטים של החודש.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">המסווגים שלך לעיבוד שפה טבעית הגיעו למכסה החודשית של %1$s והושהו עד %2$s.</string>
+    <string name="ai_credits_paused_limit">ניצלת את המכסה החודשית של %1$s זיכויי השימוש שלך. המסווגים בשפה טבעית ופידי X הושהו עד %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="one">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
         <item quantity="other">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
@@ -1414,20 +1419,54 @@
         <item quantity="other">בקצב הזה, החודש תנוצלנה בערך %1$s מתוך %2$s נקודות הקרדיט שלך.</item>
         <item quantity="two">בקצב הזה, תשתמשו בכ־%1$s מתוך %2$s הקרדיטים שלכם החודש.</item>
     </plurals>
-    <string name="ai_credits_unlimited">השרת הזה לא סופר קרדיטים, ולכן מסווגי שפה טבעית פועלים תמיד.</string>
+    <string name="ai_credits_unlimited">השרת הזה לא סופר קרדיטים, לכן מסווגי שפה טבעית ופידי X פועלים תמיד.</string>
     <string name="ai_credits_load_failed">לא ניתן לטעון את הקרדיטים שלך. משכו למטה כדי לנסות שוב.</string>
+    <string name="ai_credits_breakdown_ai">מסווגים בשפה טבעית</string>
+    <string name="ai_credits_breakdown_x">פידי X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s זיכוי</item>
+        <item quantity="other">%1$s קרדיטים</item>
+        <item quantity="two">%1$s קרדיטים</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s זיכויים (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="one">%1$s פוסט</item>
+        <item quantity="other">%1$s פוסטים</item>
+        <item quantity="two">%1$s פוסטים</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="one">חיפוש פרופיל אחד של %1$s</item>
+        <item quantity="other">%1$s חיפושי פרופיל</item>
+        <item quantity="two">%1$s חיפושי פרופיל</item>
+    </plurals>
+    <string name="ai_credits_rates_title">עלות הקרדיטים</string>
+    <string name="ai_credits_rate_credit_label">תעריף הזיכויים</string>
+    <string name="ai_credits_rate_credit_value">1,000 קרדיטים = $0.01</string>
+    <string name="ai_credits_rate_text_label">מסווג טקסט</string>
+    <string name="ai_credits_rate_text_value">כ־1.4 קרדיטים / כתבה</string>
+    <string name="ai_credits_rate_image_label">מסווג תמונות</string>
+    <string name="ai_credits_rate_image_value">כ־10 קרדיטים / כתבה</string>
+    <string name="ai_credits_rate_x_post_label">קריאת פוסט ב־X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s קרדיטים (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">חיפוש פרופיל X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s קרדיטים (%2$s) / 30 ימים</string>
+    <string name="ai_credits_rate_x_empty_label">בדיקת X ללא תוצאות</string>
+    <string name="ai_credits_rate_x_empty_value">0 קרדיטים ($0.00)</string>
+    <string name="ai_credits_rates_note">פידי X דורשים חיוב לפי שימוש בכל תוכנית, אין להם מגבלה על מספר הפידים לחשבון, והם מסננים תגובות וציוצים חוזרים כברירת מחדל. הקרדיטים של התוכנית מתאפסים ב־1 בחודש ומשמשים תחילה.</string>
     <string name="usage_billing_title">חיוב לפי שימוש</string>
-    <string name="usage_billing_terms">החיוב בכרטיס שלך מתבצע בתחילת כל חודש כשהסכום מגיע ל־%1$s לפחות, או מיד כשהוא מגיע ל־%2$s. סכומים קטנים יותר ימתינו לחודשים הבאים.</string>
+    <string name="usage_billing_x_offer">עקבו אחר מספר בלתי מוגבל של חשבונות X בכל תוכנית והמשיכו להפעיל מסווגי שפה טבעית גם לאחר ניצול הקרדיטים שבתוכנית, בעלות של 1¢ לכל %1$s.</string>
+    <string name="usage_billing_terms">החיוב הראשון יתבצע מיד בסך %1$s; החיובים הבאים יתבצעו מיד בסך %2$s. יתרה שנותרה של לפחות %3$s תחויב בתחילת החודש הבא; סכומים קטנים יותר ימתינו.</string>
     <string name="usage_billing_set_up">הגדרת חיוב לפי שימוש</string>
     <string name="usage_billing_manage">עדכון כרטיס ב-Stripe</string>
     <string name="usage_billing_cancel">הפסקת החיוב לפי שימוש</string>
-    <string name="usage_billing_cancel_confirm">להפסיק את החיוב לפי שימוש? חיובים שכבר חרגו ממכסת התוכנית שלך ייגבו עכשיו אם יגיעו ל־%1$s, והמסווגים בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש.</string>
+    <string name="usage_billing_cancel_confirm">לבטל את החיוב לפי שימוש? עדכוני פידי X ייפסקו, המסווגים בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש, וקרדיטים מעבר למכסה שבתוכנית שלך יחויבו עכשיו אם הסכום יגיע לפחות ל־%1$s.</string>
     <string name="usage_billing_cancel_keep">להשאיר פעיל</string>
     <string name="usage_billing_cancelled">החיוב לפי שימוש כבוי.</string>
     <string name="usage_billing_cancel_failed">לא ניתן להפסיק את החיוב לפי שימוש. נסו שוב.</string>
     <string name="usage_billing_limit_label">מגבלה חודשית</string>
     <string name="usage_billing_limit_hint">ללא הגבלה</string>
-    <string name="usage_billing_limit_help">המסווגים מושהים כשהחיוב לפי שימוש מגיע לסכום הזה. יש להשאיר ריק כדי לא להגדיר מגבלה.</string>
+    <string name="usage_billing_limit_help">המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה הזו. השאירו ריק ללא מגבלה.</string>
     <string name="usage_billing_limit_save">שמירת המגבלה</string>
     <string name="usage_billing_limit_saved">המגבלה החודשית נשמרה</string>
     <string name="usage_billing_limit_cleared">המגבלה החודשית הוסרה</string>
@@ -1448,7 +1487,7 @@
     <string name="usage_billing_already_active">החיוב לפי שימוש כבר מוגדר.</string>
     <string name="usage_billing_activating">הפעלת החיוב לפי שימוש. לאחר ש-Stripe יאשר את פרטי התשלום שלך, התהליך יימשך כמה שניות.</string>
     <string name="usage_billing_activating_slow">Stripe עדיין מאשרת את החיוב שלך. משכו למטה כדי לבדוק שוב בעוד רגע.</string>
-    <string name="usage_billing_setup_complete">חיוב לפי שימוש פעיל. המסווגים שלך לעיבוד שפה טבעית ימשיכו לפעול גם לאחר ניצול הקרדיטים.</string>
+    <string name="usage_billing_setup_complete">חיוב לפי שימוש פעיל. אפשר לעקוב אחר פידי X ולהמשיך להפעיל מסווגי שפה טבעית גם לאחר ניצול הקרדיטים.</string>
     <string name="usage_billing_no_browser">יש להתקין דפדפן אינטרנט כדי להגדיר חיוב לפי שימוש.</string>
     <string name="listen_story_button">האזנה</string>
     <string name="listen_resume">המשך</string>

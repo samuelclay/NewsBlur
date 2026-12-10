@@ -54,7 +54,7 @@ WRITTEN_REDIS_POOLS = ("REDIS_POOL", "REDIS_STORY_HASH_POOL", "REDIS_FEED_SUB_PO
 
 
 class Test_TeamCredits(TeamProMixin, TestCase):
-    """TeamProMixin's comped team, whose owner holds Premium Pro's 100,000 credits a month for everyone on it."""
+    """TeamProMixin's comped team, whose owner holds Premium Pro's 1,000 credits a month for everyone on it."""
 
     def setUp(self):
         # apps/team/test_credits.py: a sequence keeps its place through a test's rollback, so it goes back to where it
@@ -106,15 +106,21 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         return user
 
     def spend(self, user, credits, feature="story_classification"):
-        """apps/team/test_credits.py: one request of user's costing this many credits, recorded as the server records
-        every model request (utils/llm_costs.py record_usage). Input to claude-sonnet-5-5 costs $2 a million tokens,
-        a credit for every 5 tokens."""
+        """apps/team/test_credits.py: one request of user's costing this many credits (cents), recorded as the server
+        records every model request (utils/llm_costs.py record_usage): a classifier request reads enough stories at
+        its feature's flat price (apps/analyzer/ai_credits.py STORY_MICRODOLLARS)."""
+        per_credit = (
+            ai_credits.IMAGE_STORIES_PER_CREDIT
+            if feature == "vision_classification"
+            else ai_credits.TEXT_STORIES_PER_CREDIT
+        )
         LLMCostTracker.record_usage(
             provider="anthropic",
             model="claude-sonnet-5-5",
             feature=feature,
-            input_tokens=credits * 5,
+            input_tokens=100,
             user_id=user.pk,
+            metadata={"story_count": round(credits * per_credit)},
         )
 
     def own_site(self, user):
@@ -185,7 +191,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         owner's, each time from an account loaded afresh as every request loads it."""
         return Profile.objects.get(user=user).ai_credits_state()["included"]
 
-    def test_the_team_holds_10000_credits_for_each_person_active_in_the_month_and_never_fewer_than_100000(
+    def test_the_team_holds_100_credits_for_each_person_active_in_the_month_and_never_fewer_than_1000(
         self,
     ):
         self.places(self.team, 20)
@@ -212,7 +218,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             seen.append(self.included(teammates[10]))
             seen.append(self.included(outsider))
 
-        self.assertEqual(seen, [100_000, 100_000, 110_000, 120_000, 120_000, 100_000])
+        self.assertEqual(seen, [1_000, 1_000, 1_100, 1_200, 1_200, 1_000])
 
     def test_a_teammate_first_reading_after_the_teams_credits_ran_out_starts_its_filters_again_at_once(self):
         self.places(self.team, 20)
@@ -222,14 +228,14 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         with at(DEC_10):
             for user in teammates[:10]:
                 self.reads_in(user, 2026, 12)
-            self.spend(teammates[1], 110_000)
+            self.spend(teammates[1], 1_100)
             paused = (self.jev_requests(teammates[0], site), self.included(self.owner))
             # apps/team/test_credits.py: the eleventh reads by sharing a page, whose transaction records her month.
             self.shares(teammates[10], "pier-lights")
             resumed = (self.jev_requests(teammates[0], site), self.included(self.owner))
 
-        self.assertEqual(paused, (0, 110_000))
-        self.assertEqual(resumed, (1, 120_000))
+        self.assertEqual(paused, (0, 1_100))
+        self.assertEqual(resumed, (1, 1_200))
         self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "credits")])
 
     def test_the_credits_never_drop_when_the_utc_month_turns_inside_the_owners_own_month_east_or_west_of_utc(
@@ -279,8 +285,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             )
         ]
 
-        self.assertEqual(east, [130_000, 130_000, 100_000])
-        self.assertEqual(west, [130_000, 130_000, 100_000])
+        self.assertEqual(east, [1_300, 1_300, 1_000])
+        self.assertEqual(west, [1_300, 1_300, 1_000])
 
     def test_an_owner_whose_team_lapsed_has_their_own_plans_credits_again(self):
         owner = self.reader("proowner", "pro", premium_expire=self.now + self.days(200))
@@ -298,8 +304,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             deactivate_team(Team.objects.get(pk=team.pk))
             lapsed = (self.included(owner), self.included(teammates[0]))
 
-        self.assertEqual(on_the_team, 120_000)
-        self.assertEqual(lapsed, (100_000, 0))
+        self.assertEqual(on_the_team, 1_200)
+        self.assertEqual(lapsed, (1_000, 0))
 
     def test_after_a_hand_over_its_new_owner_counts_once_and_its_former_owner_as_a_teammate(self):
         self.places(self.team, 20)
@@ -315,8 +321,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             self.reads_in(self.owner, 2026, 12, day=20)
             after = (self.included(heir), self.included(self.owner))
 
-        self.assertEqual(before, 110_000)
-        self.assertEqual(after, (110_000, 110_000))
+        self.assertEqual(before, 1_100)
+        self.assertEqual(after, (1_100, 1_100))
 
     def test_a_teammates_requests_spend_the_owners_month_and_never_their_own(self):
         member = self.teammate("member", "premium")
@@ -325,16 +331,19 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         site = self.own_site(member)
 
         with at(DEC_10):
-            self.spend(member, 3_000)
-            self.spend(manager, 2_000, feature="classifier_description")
-            self.spend(self.owner, 1_000, feature="vision_classification")
-            self.spend(outsider, 40)
+            self.spend(member, 30)
+            # apps/team/test_credits.py: writing a classifier's description spends no one's credits
+            # (apps/analyzer/ai_credits.py STORY_MICRODOLLARS), so its row names no owner either.
+            self.spend(manager, 20, feature="classifier_description")
+            self.spend(self.owner, 10, feature="vision_classification")
+            self.spend(outsider, 0.4)
             # apps/team/test_credits.py: Ask AI is no classifier request and spends no one's credits.
-            self.spend(member, 50, feature="ask_ai")
+            self.spend(member, 0.5, feature="ask_ai")
             self.assertEqual(self.jev_requests(member, site), 1)
             counted = self.counted(self.owner, member, manager, outsider)
 
-        self.assertEqual(counted, {"owner": 6_002, "member": 0, "manager": 0, "outsider": 40})
+        # apps/team/test_credits.py: the Jev request read one story, 0.02 credits.
+        self.assertEqual(counted, {"owner": 40.02, "member": 0, "manager": 0, "outsider": 0.4})
         # apps/team/test_credits.py: each row keeps who made the request, and a teammate's names the owner whose
         # credits it spent. Every other row has no billed_user_id at all, which the release before teams reads.
         rows = [
@@ -345,7 +354,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             rows,
             [
                 (member.pk, self.owner.pk, "story_classification"),
-                (manager.pk, self.owner.pk, "classifier_description"),
+                (manager.pk, "none", "classifier_description"),
                 (self.owner.pk, "none", "vision_classification"),
                 (outsider.pk, "none", "story_classification"),
                 (member.pk, "none", "ask_ai"),
@@ -364,11 +373,11 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             return {user.username: self.jev_requests(user, sites[user.username]) for user in everyone}
 
         with at(DEC_10):
-            # apps/team/test_credits.py: 100,000 credits a month for the whole team, not for each seat.
-            self.spend(member, 60_000)
-            self.spend(manager, 39_000)
+            # apps/team/test_credits.py: 1,000 credits a month for the whole team, not for each seat.
+            self.spend(member, 600)
+            self.spend(manager, 390)
             self.assertEqual(requests(), {"owner": 1, "member": 1, "manager": 1, "outsider": 1})
-            self.spend(manager, 2_000)
+            self.spend(manager, 20)
             self.assertEqual(requests(), {"owner": 0, "member": 0, "manager": 0, "outsider": 1})
             self.assertEqual(
                 ai_credits.state(Profile.objects.get(user=self.owner))["pause_reason"], "credits"
@@ -391,23 +400,23 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         with FakeStripeInvoices().installed() as invoices:
             with at(DEC_10):
                 # apps/team/test_credits.py: before joining, credits past their own plan's on their own card: $5 at
-                # once, an account's first immediate charge (apps/analyzer/ai_credits.py immediate_charge_credits),
-                # then 600,000 that wait for the month's end, under the $10 of every later one.
-                self.spend(member, 100 + 500_000)
-                self.spend(member, 600_000)
+                # once, an account's first immediate charge (apps/analyzer/ai_credits.py immediate_charge_millicents),
+                # then $6 that waits for the month's end, under the $10 of every later one.
+                self.spend(member, 10 + 500)
+                self.spend(member, 600)
                 self.join(member)
                 # apps/team/test_credits.py: on the team, $10 past the owner's plan is charged to the owner right
                 # away, and the team keeps running.
-                self.spend(member, 100_000 + 1_000_000)
+                self.spend(member, 1_000 + 1_000)
                 self.assertEqual(self.jev_requests(member, site), 1)
                 # apps/team/test_credits.py: the owner's $16 limit pauses the team and caps the owner's bill.
-                self.spend(member, 600_000)
+                self.spend(member, 600)
                 self.assertEqual(self.jev_requests(member, site), 0)
                 owner = Profile.objects.get(user=self.owner)
                 self.assertEqual(ai_credits.state(owner)["pause_reason"], "limit")
                 unbilled = {
-                    "owner": ai_credits.unbilled_credits(owner),
-                    "member": ai_credits.unbilled_credits(Profile.objects.get(user=member)),
+                    "owner": ai_credits.unbilled_millicents(owner),
+                    "member": ai_credits.unbilled_millicents(Profile.objects.get(user=member)),
                 }
             with at(JAN_1):
                 ChargeMonthlyAICreditOverage()
@@ -416,8 +425,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         self.assertEqual(
             self.immediate_charges.call_args_list,
             [
-                call(member.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_CREDITS),
-                call(self.owner.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_CREDITS),
+                call(member.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_MILLICENTS),
+                call(self.owner.pk, ai_credits.FIRST_IMMEDIATE_CHARGE_MILLICENTS),
             ],
         )
         self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "limit")])
@@ -505,13 +514,17 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             history = json.decode(client.get("/profile/usage_billing_history").content)
             profile = Profile.objects.get(user=user)
             canonical = profile.canonical()
-            page = json.decode(profile.ai_credits_json)
+            page = json.decode(profile.usage_credits_json)
             # apps/team/test_credits.py: the credits tab alone also lists the month's X feeds site by site
             # (apps/profile/views.py usage_billing_history), and only on an account's own credits.
-            history_credits = dict(history["ai_credits"], x_feeds=dict(history["ai_credits"]["x_feeds"]))
+            history_credits = dict(
+                history["usage_credits"], x_feeds=dict(history["usage_credits"]["x_feeds"])
+            )
             x_feed_sites = history_credits["x_feeds"].pop("feeds", None)
-            self.assertEqual([history_credits, canonical["ai_credits"], page], [trainer["ai_credits"]] * 3)
-            credits = trainer["ai_credits"]
+            self.assertEqual(
+                [history_credits, canonical["usage_credits"], page], [trainer["usage_credits"]] * 3
+            )
+            credits = trainer["usage_credits"]
             return {
                 "lists_x_feed_sites": x_feed_sites is not None,
                 "used": credits["used"],
@@ -524,15 +537,15 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             }
 
         with at(DEC_10):
-            self.spend(member, 2_000)
-            self.spend(outsider, 30)
+            self.spend(member, 20)
+            self.spend(outsider, 0.3)
             seen_by = {user.username: seen(user) for user in (self.owner, member, outsider)}
 
         # apps/team/test_credits.py: a team is Premium Pro, so nobody on it is offered an upgrade, whatever plan of
         # their own a teammate keeps beside it.
         team = dict(
-            used=2_000,
-            included=100_000,
+            used=20,
+            included=1_000,
             is_usage_billing=(True, True),
             monthly_limit=(20.0, 20.0),
             upgrade_credits=None,
@@ -546,12 +559,12 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 "owner": dict(team, is_managed_by_team_owner=False, lists_x_feed_sites=True),
                 "member": dict(team, is_managed_by_team_owner=True, lists_x_feed_sites=False),
                 "outsider": dict(
-                    used=30,
-                    included=100,
+                    used=0.3,
+                    included=10,
                     is_usage_billing=(False, False),
                     monthly_limit=(None, None),
                     is_managed_by_team_owner=False,
-                    upgrade_credits=10_000,
+                    upgrade_credits=100,
                     charges=0,
                     lists_x_feed_sites=True,
                 ),
@@ -591,7 +604,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 self.assertEqual(test_prompt(member)["code"], 0)
             self.assertEqual(counts(), {"owner": 0, "member": 0, "manager": 0})
 
-            self.spend(manager, 100_000)
+            self.spend(manager, 1_000)
             with fake_jev(probability=0.9):
                 answers = [test_prompt(member)["code"] for _ in range(TEST_PROMPT_DAILY_LIMIT)]
                 refused = test_prompt(member)
@@ -609,13 +622,13 @@ class Test_TeamCredits(TeamProMixin, TestCase):
 
         with at(DEC_10):
             for user in (leaver, removed, lapsed):
-                self.spend(user, 1_000)
+                self.spend(user, 10)
             self.leave(leaver)
             self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=removed.pk)
-            self.spend(leaver, 200)
-            self.spend(removed, 30)
+            self.spend(leaver, 2)
+            self.spend(removed, 0.3)
             deactivate_team(self.team)
-            self.spend(lapsed, 40)
+            self.spend(lapsed, 0.4)
             counted = self.counted(self.owner, leaver, removed, lapsed)
             included = {
                 user.username: ai_credits.state(Profile.objects.get(user=user).credits_profile)["included"]
@@ -623,32 +636,32 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             }
 
         # apps/team/test_credits.py: what they spent on the team stays counted on the owner's account.
-        self.assertEqual(counted, {"owner": 3_000, "leaver": 200, "removed": 30, "lapsed": 40})
-        self.assertEqual(included, {"leaver": 100_000, "removed": 100, "lapsed": 100})
+        self.assertEqual(counted, {"owner": 30, "leaver": 2, "removed": 0.3, "lapsed": 0.4})
+        self.assertEqual(included, {"leaver": 1_000, "removed": 10, "lapsed": 10})
 
     def test_after_a_hand_over_the_new_owners_credits_are_asked_and_spent(self):
         heir = self.teammate("heir", "premium")
         member = self.teammate("member")
 
         with at(DEC_10):
-            self.spend(member, 4_000)
+            self.spend(member, 40)
             self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=heir.pk)
             self.post(heir, "accept_transfer", team_id=self.team.pk)
-            self.spend(member, 600)
-            self.spend(heir, 100)
+            self.spend(member, 6)
+            self.spend(heir, 1)
             counted = self.counted(self.owner, heir, member)
             member_sees = Profile.objects.get(user=member).ai_credits_state()
 
         # apps/team/test_credits.py: nothing carries over at the flip. What the team spent before it stays on the
         # previous owner's month.
-        self.assertEqual(counted, {"owner": 4_000, "heir": 700, "member": 0})
-        self.assertEqual((member_sees["used"], member_sees["included"]), (700, 100_000))
+        self.assertEqual(counted, {"owner": 40, "heir": 7, "member": 0})
+        self.assertEqual((member_sees["used"], member_sees["included"]), (7, 1_000))
 
 
 class Test_TeamCreditsAtOnce(ActiveTeammatesMixin, TransactionTestCase):
     """apps/team/test_credits.py: Harbor Dispatch, a comp, whose owner's credits another request counts while rosa's
-    first read of the month commits. Ten teammates who have since left it read this month, so the team holds 110,000
-    credits until rosa first reads and 120,000 from then."""
+    first read of the month commits. Ten teammates who have since left it read this month, so the team holds 1,100
+    credits until rosa first reads and 1,200 from then."""
 
     # apps/team/test_credits.py: ids of this file's own block, apart from Test_TeamCredits's.
     first_ids = (("auth_user", 936500), ("feeds", 993006500), ("team_team", 936500))
@@ -708,7 +721,7 @@ class Test_TeamCreditsAtOnce(ActiveTeammatesMixin, TransactionTestCase):
             sharing[0].join(timeout=10)
 
         self.assertEqual(shared, [True])
-        self.assertEqual((before, while_sharing, self.credits()), (110_000, 110_000, 120_000))
+        self.assertEqual((before, while_sharing, self.credits()), (1_100, 1_100, 1_200))
 
     def test_credits_counted_while_a_first_read_commits_are_never_served_after_it(self):
         set_many = team_credits.cache.set_many
@@ -726,4 +739,4 @@ class Test_TeamCreditsAtOnce(ActiveTeammatesMixin, TransactionTestCase):
             counted_while_she_read = self.credits()
 
         self.assertEqual(read, [True])
-        self.assertEqual((counted_while_she_read, self.credits()), (110_000, 120_000))
+        self.assertEqual((counted_while_she_read, self.credits()), (1_100, 1_200))

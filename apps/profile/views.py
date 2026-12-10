@@ -1609,9 +1609,9 @@ def stripe_checkout(request):
     return HttpResponseRedirect(checkout_session.url, status=303)
 
 
-# views.py: Usage billing lets AI filters keep running past the AI credits a reader's plan
-# includes each month, charged at cost, 1 cent per 1,000 credits, to a card the reader saves on
-# Stripe Checkout (apps/analyzer/ai_credits.py).
+# views.py: Usage billing lets natural language classifiers keep running past the usage credits
+# a reader's plan includes each month, and pays for X feeds, at 1 cent a credit, charged to a card
+# the reader saves on Stripe Checkout (apps/analyzer/ai_credits.py).
 # The iOS and Android apps post a platform to setup_usage_billing and manage_usage_billing
 # and get JSON with the Stripe URL back, since they open it in an in-app browser
 # (ASWebAuthenticationSession on iOS, a Custom Tab on Android) instead of following a
@@ -1813,17 +1813,17 @@ def cancel_usage_billing(request):
     # views.py: past the refusal the account spends its own credits, so its state is its own.
     profile = request.user.profile
     if profile.is_usage_billing:
-        ai_credits.charge_unbilled(profile, ai_credits.MINIMUM_CHARGE_CREDITS)
+        ai_credits.charge_unbilled(profile, ai_credits.MINIMUM_CHARGE_MILLICENTS)
         profile.refresh_from_db()
         if profile.is_usage_billing and (
-            ai_credits.unbilled_credits(profile) >= ai_credits.MINIMUM_CHARGE_CREDITS
+            ai_credits.unbilled_millicents(profile) >= ai_credits.MINIMUM_CHARGE_MILLICENTS
             or ai_credits.has_pending_invoices(profile)
         ):
-            logging.user(request, "~BR~FRCouldn't charge AI credits before turning off usage billing")
+            logging.user(request, "~BR~FRCouldn't charge usage credits before turning off usage billing")
             return {
                 "code": -1,
                 "message": gettext("Couldn't reach Stripe to charge what's due. Please try again."),
-                "ai_credits": profile.ai_credits_state(profile, include_x_feeds=True),
+                **profile.credits_payloads(profile, include_x_feeds=True),
             }
         from django.db import transaction
 
@@ -1832,7 +1832,7 @@ def cancel_usage_billing(request):
             Profile.objects.filter(pk=profile.pk).update(is_usage_billing=False)
             profile.is_usage_billing = False
         logging.user(request, "~BC~FBTurned off usage billing")
-    return {"code": 0, "ai_credits": profile.ai_credits_state(profile, include_x_feeds=True)}
+    return {"code": 0, **profile.credits_payloads(profile, include_x_feeds=True)}
 
 
 @require_GET
@@ -1869,11 +1869,22 @@ def _usage_invoice_lines(invoice, usage_price_ids):
     return lines
 
 
+def _invoice_usage_credits(invoice):
+    """The whole credits (cents) a usage credits invoice charged, from the millicents its
+    metadata keeps (apps/analyzer/ai_credits.py charge_unbilled), or None for an invoice from
+    the per-classification prices before credits."""
+    millicents = (invoice.metadata or {}).get("credits")
+    try:
+        return float(int(millicents) // ai_credits.MILLICENTS_PER_CREDIT)
+    except (TypeError, ValueError):
+        return None
+
+
 @ajax_login_required
 @json.json_view
 def usage_billing_history(request):
-    """This month's AI credits (apps/analyzer/ai_credits.py state) and the reader's charges for
-    AI credits past their plan's.
+    """This month's usage credits (apps/analyzer/ai_credits.py payloads) and the reader's charges
+    for credits past their plan's.
 
     views.py: a teammate on an active team gets the team's credits, which are the owner's
     (Profile.credits_profile), and no charges: those are the owner's own invoices.
@@ -1882,7 +1893,7 @@ def usage_billing_history(request):
     credits_profile = profile.credits_profile
     response = {
         "code": 0,
-        "ai_credits": profile.ai_credits_state(credits_profile, include_x_feeds=True),
+        **profile.credits_payloads(credits_profile, include_x_feeds=True),
         "invoices": [],
         # Charges come from invoices now, so there's no subscription invoice coming;
         # ai_credits["unbilled_usd"] is what's waiting. Kept for app builds that read it.
@@ -1908,6 +1919,7 @@ def usage_billing_history(request):
                         "hosted_invoice_url": inv.hosted_invoice_url,
                         "invoice_number": inv.number,
                         "line_items": line_items,
+                        "usage_credits": _invoice_usage_credits(inv),
                     }
                 )
     except stripe.error.StripeError as e:
@@ -1938,11 +1950,7 @@ def save_usage_billing_limit(request):
         profile.usage_billing_limit = None
         profile.save()
         logging.user(request, "~BC~FBCleared AI credit monthly limit")
-        return {
-            "code": 1,
-            "limit": None,
-            "ai_credits": profile.ai_credits_state(profile, include_x_feeds=True),
-        }
+        return {"code": 1, "limit": None, **profile.credits_payloads(profile, include_x_feeds=True)}
 
     try:
         limit = Decimal(limit_str)
@@ -1959,7 +1967,7 @@ def save_usage_billing_limit(request):
     return {
         "code": 1,
         "limit": float(profile.usage_billing_limit),
-        "ai_credits": profile.ai_credits_state(profile, include_x_feeds=True),
+        **profile.credits_payloads(profile, include_x_feeds=True),
     }
 
 

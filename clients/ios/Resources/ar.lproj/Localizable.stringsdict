@@ -26,28 +26,100 @@
 			<string>تعذّرت إضافة %1$@ من الخلاصات إلى %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_past_plan@</string>
-		<key>ai_credits_past_plan</key>
+		<string>%1$#@usage_credits_billed_past_plan@</string>
+		<key>usage_credits_billed_past_plan</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>تم استخدام %2$@ رصيدًا، وتجاوزت %3$@ الحدّ المشمول في خطتك وهو %4$@</string>
+			<string>يشمل %2$@ المتاح مع %3$@. تُحتسب الأرصدة المتبقية وعددها %4$@ بسعر %5$@ سنتًا لكل رصيد: %6$@.</string>
 			<key>many</key>
-			<string>تم استخدام %2$@ رصيدًا، وتجاوزت %3$@ الحدّ المشمول في خطتك وهو %4$@</string>
+			<string>تتضمن %3$@ عدد %2$@. وتُحتسب رسوم على %4$@ الأخرى بقيمة %5$@¢ لكل رصيد: %6$@.</string>
 			<key>one</key>
-			<string>استهلكت %2$@ من الأرصدة، وتجاوزت حد خطتك البالغ %4$@ بمقدار %3$@</string>
+			<string>تتضمن %3$@ عدد %2$@. ويُحتسب رسم على الرصيد الآخر (%4$@) بقيمة %5$@¢: %6$@.</string>
 			<key>other</key>
-			<string>استخدمت %2$@ رصيدًا، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
+			<string>يشمل %2$@ المتاح مع %3$@. تُحتسب الأرصدة المتبقية وعددها %4$@ بسعر %5$@ سنتًا لكل رصيد: %6$@.</string>
 			<key>two</key>
-			<string>استخدمت %2$@ رصيد، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
+			<string>شمل اشتراكك %2$@ مع %3$@. أما الرصيدان المتبقيان، وعددهما %4$@، فيُحتسبان بسعر %5$@¢ لكل رصيد: %6$@.</string>
 			<key>zero</key>
-			<string>استخدمت %2$@ رصيدًا، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
+			<string>شمل اشتراكك %2$@ مع %3$@. أما %4$@ المتبقية فتُحتسب بسعر %5$@¢ لكل رصيد: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_amount@</string>
+		<key>usage_credits_amount</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ أرصدة</string>
+			<key>many</key>
+			<string>%2$@ رصيدًا</string>
+			<key>one</key>
+			<string>%2$@ رصيد</string>
+			<key>other</key>
+			<string>%2$@ رصيدًا</string>
+			<key>two</key>
+			<string>%2$@ رصيدين</string>
+			<key>zero</key>
+			<string>%2$@ رصيد</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits a month for natural language classifiers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@plan_classifier_credits@</string>
+		<key>plan_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ رصيدًا شهريًا لمصنّفات اللغة الطبيعية</string>
+			<key>many</key>
+			<string>%2$@ رصيدًا شهريًا للمصنّفات اللغوية الطبيعية</string>
+			<key>one</key>
+			<string>%2$@ رصيد شهريًا للمصنّفات اللغوية الطبيعية</string>
+			<key>other</key>
+			<string>%2$@ رصيد شهريًا لمصنّفات اللغة الطبيعية</string>
+			<key>two</key>
+			<string>%2$@ رصيدين شهريًا لمصنّفات اللغة الطبيعية</string>
+			<key>zero</key>
+			<string>%2$@ رصيدًا شهريًا لمصنّفات اللغة الطبيعية</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits this month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_this_month@</string>
+		<key>usage_credits_this_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ أرصدة هذا الشهر</string>
+			<key>many</key>
+			<string>%2$@ رصيدًا هذا الشهر</string>
+			<key>one</key>
+			<string>%2$@ رصيد هذا الشهر</string>
+			<key>other</key>
+			<string>%2$@ رصيدًا هذا الشهر</string>
+			<key>two</key>
+			<string>%2$@ رصيدين هذا الشهر</string>
+			<key>zero</key>
+			<string>%2$@ رصيد هذا الشهر</string>
 		</dict>
 	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
@@ -74,28 +146,76 @@
 			<string>تجاوزت %2$@ مجلدات الحد %3$@ الآن:</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ credits used</key>
+	<key>%2$@ left until %3$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_used@</string>
-		<key>ai_credits_used</key>
+		<string>%1$#@usage_credits_left_until@</string>
+		<key>usage_credits_left_until</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>تم استخدام %2$@ من أصل %3$@ رصيد</string>
+			<string>يتبقى %2$@ حتى %3$@</string>
 			<key>many</key>
-			<string>استُخدم %2$@ من أصل %3$@ رصيدًا</string>
+			<string>يتبقى %2$@ حتى %3$@</string>
 			<key>one</key>
-			<string>استخدمت %2$@ من أصل %3$@ رصيد</string>
+			<string>يتبقى %2$@ حتى %3$@</string>
 			<key>other</key>
-			<string>استهلكت %2$@ من أصل %3$@ رصيدًا</string>
+			<string>تبقّى %2$@ حتى %3$@</string>
 			<key>two</key>
-			<string>تم استخدام %2$@ من أصل %3$@ رصيدًا</string>
+			<string>تبقّى %2$@ حتى %3$@</string>
 			<key>zero</key>
-			<string>استخدمت %2$@ من أصل %3$@ رصيد</string>
+			<string>تبقّى %2$@ حتى %3$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ more credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_more@</string>
+		<key>usage_credits_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ أرصدة إضافية</string>
+			<key>many</key>
+			<string>%2$@ رصيدًا إضافيًا</string>
+			<key>one</key>
+			<string>%2$@ رصيد إضافي</string>
+			<key>other</key>
+			<string>%2$@ رصيدًا إضافيًا</string>
+			<key>two</key>
+			<string>%2$@ رصيدين إضافيين</string>
+			<key>zero</key>
+			<string>%2$@ رصيد إضافي</string>
+		</dict>
+	</dict>
+	<key>%2$@ of your plan's %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_used@</string>
+		<key>usage_credits_plan_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>استخدمت %2$@ من أرصدة خطتك البالغة %3$@</string>
+			<key>many</key>
+			<string>استخدمت %2$@ من أرصدة %3$@ المتضمنة في خطتك</string>
+			<key>one</key>
+			<string>استهلكت %2$@ من رصيد خطتك البالغ %3$@</string>
+			<key>other</key>
+			<string>استخدمت %2$@ من أرصدة خطتك البالغة %3$@</string>
+			<key>two</key>
+			<string>استهلكت %2$@ من أرصدة خطتك البالغ عددها %3$@</string>
+			<key>zero</key>
+			<string>استهلكت %2$@ من أرصدة خطتك البالغة %3$@</string>
 		</dict>
 	</dict>
 	<key>%2$@ → %3$@ sites</key>
@@ -1778,28 +1898,52 @@
 			<string>+ %@ مواقع أخرى</string>
 		</dict>
 	</dict>
-	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<key>1 credit per %2$@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@text_filter_monthly_credits@</string>
-		<key>text_filter_monthly_credits</key>
+		<string>%1$#@usage_credits_stories_per_credit@</string>
+		<key>usage_credits_stories_per_credit</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
 			<key>many</key>
-			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
 			<key>one</key>
-			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيد شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
 			<key>other</key>
-			<string>يستخدم مصنّف النصوص في هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
 			<key>two</key>
-			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيد شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
 			<key>zero</key>
-			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
+			<string>رصيد واحد لكل %2$@ قصة</string>
+		</dict>
+	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_classifier_monthly_credits@</string>
+		<key>text_classifier_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ أرصدة شهريًا.</string>
+			<key>many</key>
+			<string>يستهلك المصنّف النصي على هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
+			<key>one</key>
+			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيد شهريًا.</string>
+			<key>other</key>
+			<string>يستهلك المصنّف النصي على هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
+			<key>two</key>
+			<string>يستهلك المصنّف النصي على هذا الموقع نحو %2$@ رصيدين شهريًا.</string>
+			<key>zero</key>
+			<string>يستهلك المصنّف النصي على هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1898,6 +2042,30 @@
 			<string>تمت إضافة %@ خلاصة.</string>
 		</dict>
 	</dict>
+	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_within_plan@</string>
+		<key>usage_credits_within_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>كل ذلك ضمن %2$@ المتاحة مع %3$@. لم تُحتسب أي رسوم حتى الآن.</string>
+			<key>many</key>
+			<string>كلها ضمن %2$@ المتاحة مع %3$@. لم تُفرض أي رسوم حتى الآن.</string>
+			<key>one</key>
+			<string>كل ذلك ضمن %2$@ المتاحة مع %3$@. لم تُحتسب أي رسوم حتى الآن.</string>
+			<key>other</key>
+			<string>كل ذلك ضمن %2$@ المتاحة مع %3$@. لم تُحتسب أي رسوم حتى الآن.</string>
+			<key>two</key>
+			<string>كل ذلك ضمن %2$@ المتاحة مع %3$@. لم تُحتسب أي رسوم حتى الآن.</string>
+			<key>zero</key>
+			<string>كل ذلك ضمن %2$@ المتضمنة في %3$@. لم تُحتسب أي رسوم حتى الآن.</string>
+		</dict>
+	</dict>
 	<key>Also published by %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1922,28 +2090,28 @@
 			<string>نُشر أيضًا على %@ موقع</string>
 		</dict>
 	</dict>
-	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@image_filter_monthly_credits@</string>
-		<key>image_filter_monthly_credits</key>
+		<string>%1$#@image_classifier_monthly_credits@</string>
+		<key>image_classifier_monthly_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>يستخدم مصنّف الصور في هذا الموقع نحو %2$@ أرصدة شهريًا</string>
+			<string>يستهلك مصنّف الصور في هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
 			<key>many</key>
-			<string>يستخدم مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
 			<key>one</key>
-			<string>يستخدم مصنّف الصور على هذا الموقع حوالي %2$@ رصيد شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيد شهريًا.</string>
 			<key>other</key>
-			<string>يستخدم مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيد شهريًا.</string>
 			<key>two</key>
-			<string>يستخدم مصنّف الصور على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيدين شهريًا.</string>
 			<key>zero</key>
-			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيد شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا.</string>
 		</dict>
 	</dict>
 	<key>Apply %@ changes</key>
@@ -2018,28 +2186,28 @@
 			<string>يصل %@</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ credits.</key>
+	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@forecast_monthly_credits@</string>
-		<key>forecast_monthly_credits</key>
+		<string>%1$#@usage_credits_forecast@</string>
+		<key>usage_credits_forecast</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
+			<string>بهذا المعدل، ستستخدم نحو %2$@ أرصدة هذا الشهر.</string>
 			<key>many</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
+			<string>وفق هذا المعدل، ستستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
 			<key>one</key>
-			<string>وفق هذا المعدل، سيُستخدم نحو %2$@ رصيد هذا الشهر.</string>
+			<string>بهذا المعدل، ستستخدم نحو %2$@ رصيد هذا الشهر.</string>
 			<key>other</key>
-			<string>وفق هذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
+			<string>وفق وتيرتك الحالية، ستستخدم نحو %2$@ رصيدًا هذا الشهر.</string>
 			<key>two</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيد هذا الشهر.</string>
+			<string>بهذا المعدل، ستستخدم نحو %2$@ رصيدين هذا الشهر.</string>
 			<key>zero</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
+			<string>وفقًا لهذا المعدل، ستستخدم نحو %2$@ رصيد هذا الشهر.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -2402,6 +2570,30 @@
 			<string>كتم %@ موقع</string>
 		</dict>
 	</dict>
+	<key>Natural language text and image classifiers, with %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@premium_classifier_credits@</string>
+		<key>premium_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>مصنّفات النصوص والصور باللغة الطبيعية، مع %2$@ رصيد شهريًا</string>
+			<key>many</key>
+			<string>مصنّفات النصوص والصور باللغة الطبيعية، مع %2$@ رصيدًا شهريًا</string>
+			<key>one</key>
+			<string>مصنّفات النصوص والصور باللغة الطبيعية، مع %2$@ رصيد شهريًا</string>
+			<key>other</key>
+			<string>مصنّفات اللغة الطبيعية النصية ومصنّفات الصور، مع %2$@ رصيدًا شهريًا</string>
+			<key>two</key>
+			<string>مصنّفات اللغة الطبيعية النصية ومصنّفات الصور، مع %2$@ رصيدين شهريًا</string>
+			<key>zero</key>
+			<string>مصنّفات النصوص والصور باللغة الطبيعية، مع %2$@ رصيد شهريًا</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2472,6 +2664,30 @@
 			<string>أقدم من %@ يومين</string>
 			<key>zero</key>
 			<string>أقدم من %@ يوم</string>
+		</dict>
+	</dict>
+	<key>Plan: all %2$@ used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_all_used@</string>
+		<key>usage_credits_plan_all_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>الخطة: استُخدمت جميع أرصدة %2$@</string>
+			<key>many</key>
+			<string>الخطة: استُهلكت الأرصدة البالغ عددها %2$@ بالكامل</string>
+			<key>one</key>
+			<string>الخطة: استُهلك الرصيد البالغ %2$@ بالكامل</string>
+			<key>other</key>
+			<string>الخطة: استُخدمت جميع أرصدة %2$@</string>
+			<key>two</key>
+			<string>الخطة: استُخدمت جميع الأرصدة البالغ عددها %2$@</string>
+			<key>zero</key>
+			<string>الخطة: استُخدمت جميع أرصدة %2$@</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -2786,30 +3002,6 @@
 			<string>لن تعود المواقع الـ%@ المتوقفة التي ألغى اشتراكك فيها.</string>
 		</dict>
 	</dict>
-	<key>This month's %@ credits are used.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@monthly_ai_credits_used@</string>
-		<key>monthly_ai_credits_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>few</key>
-			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
-			<key>many</key>
-			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
-			<key>one</key>
-			<string>تم استخدام رصيد هذا الشهر البالغ %@.</string>
-			<key>other</key>
-			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
-			<key>two</key>
-			<string>تم استخدام أرصدة هذا الشهر البالغة %@</string>
-			<key>zero</key>
-			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
-		</dict>
-	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2954,28 +3146,28 @@
 			<string>رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.</string>
 		</dict>
 	</dict>
-	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<key>Usage billing is on. Credits past your plan's %2$@ are billed at %3$@¢ each.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@usage_billing_included_credits@</string>
-		<key>usage_billing_included_credits</key>
+		<string>%1$#@usage_billing_plan_credits@</string>
+		<key>usage_billing_plan_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %2$@ لديك 1¢ لكل 1,000 رصيد، وقد بلغت التكلفة حتى الآن هذا الشهر %3$@.</string>
+			<string>الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %2$@ في خطتك بسعر %3$@¢ لكل رصيد.</string>
 			<key>many</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تُحاسب الأرصدة التي تتجاوز %2$@ بمقدار 1¢ لكل 1,000؛ وقد استهلكت حتى الآن هذا الشهر %3$@.</string>
+			<string>الفوترة حسب الاستخدام مفعّلة. تُحتسب رسوم على الأرصدة التي تتجاوز %2$@ المتضمنة في خطتك، بقيمة %3$@¢ لكل رصيد.</string>
 			<key>one</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %2$@ رصيد خطتك 1¢ لكل 1,000 رصيد؛ وقد استُخدم %3$@ حتى الآن هذا الشهر.</string>
+			<string>الفوترة حسب الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %2$@ في خطتك بسعر %3$@¢ لكل رصيد.</string>
 			<key>other</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %2$@ رصيد خطتك 1¢ لكل 1,000 رصيد؛ وقد استُخدم %3$@ حتى الآن هذا الشهر.</string>
+			<string>فوترة الاستخدام مفعّلة. تُحتسب الأرصدة التي تتجاوز %2$@ في خطتك بسعر %3$@ سنتًا لكل رصيد.</string>
 			<key>two</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %2$@ رصيد خطتك 1¢ لكل 1,000 رصيد؛ وقد استُخدم %3$@ حتى الآن هذا الشهر.</string>
+			<string>الفوترة حسب الاستخدام مفعّلة. تُحتسب رسوم الأرصدة التي تتجاوز %2$@ في خطتك بسعر %3$@ سنتًا لكل رصيد.</string>
 			<key>zero</key>
-			<string>الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة التي تتجاوز %2$@ رصيد خطتك 1¢ لكل 1,000 رصيد؛ وقد استُخدم %3$@ حتى الآن هذا الشهر.</string>
+			<string>الفوترة حسب الاستخدام مفعّلة. تُحتسب رسوم على الأرصدة التي تتجاوز %2$@ المتضمنة في خطتك، بقيمة %3$@¢ لكل رصيد.</string>
 		</dict>
 	</dict>
 	<key>You are subscribed to %@ sites</key>

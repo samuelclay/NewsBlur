@@ -590,22 +590,15 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             return;
         }
         var x = NEWSBLUR.AICredits.x_feeds_info(state);
-        if (!x.enabled) {
+        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py credits_payloads), whose
+        // usage billing only the team's owner turns on, so a teammate reads that in place of a link to turn it on.
+        var is_teammate = !!state.is_managed_by_team_owner;
+        // reader_add_feed.js: What X posts cost, from the usage_credits prices the server sends.
+        var text = NEWSBLUR.AICredits.x_prices_text(NEWSBLUR.AICredits.prices(state), is_teammate);
+        if (!x.enabled || !text) {
             $hint.addClass('NB-hidden').empty();
             return;
         }
-        var rates = {
-            post_credits: NEWSBLUR.AICredits.format_credits(x.post_credits),
-            post_usd: NEWSBLUR.AICredits.format_unit_usd(x.post_usd),
-            lookup_credits: NEWSBLUR.AICredits.format_credits(x.lookup_credits),
-            lookup_usd: NEWSBLUR.AICredits.format_unit_usd(x.lookup_usd)
-        };
-        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py ai_credits_state), whose
-        // usage billing only the team's owner turns on, so a teammate reads that in place of a link to turn it on.
-        var is_teammate = !!state.is_managed_by_team_owner;
-        var text = is_teammate ?
-            interpolate(gettext("X feeds use your team's usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."), rates, true) :
-            interpolate(gettext("X feeds use usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."), rates, true);
         $hint.empty().append(document.createTextNode(text));
         if (!state.is_usage_billing && is_teammate) {
             $hint.append(document.createTextNode(' ' + gettext("Your team's usage billing is off, and only your team's owner can turn it on.")));

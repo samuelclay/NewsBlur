@@ -1374,7 +1374,13 @@
     <string name="ai_scope_global">Все сайты</string>
     <string name="ai_scope_folder_named">Все сайты в %1$s</string>
     <string name="ai_scope_requires_archive">Требуется Premium Archive</string>
-    <string name="ai_credits_title">Кредиты</string>
+    <string name="ai_credits_title">Кредиты за использование</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="few">Использовано %1$s кредитов</item>
+        <item quantity="many">Использовано кредитов: %1$s</item>
+        <item quantity="one">Использован %1$s кредит</item>
+        <item quantity="other">Использовано %1$s кредитов</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="few">Использовано %1$s из %2$s кредитов</item>
         <item quantity="many">Использовано кредитов: %1$s из %2$s</item>
@@ -1417,7 +1423,7 @@
         <item quantity="one">Ваши классификаторы естественного языка приостановлены до %1$s. Кредит за этот месяц (%2$s) использован.</item>
         <item quantity="other">Классификаторы естественного языка приостановлены до %1$s. Кредиты на этот месяц (%2$s) израсходованы.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Классификаторы на естественном языке достигли месячного лимита %1$s и приостановлены до %2$s.</string>
+    <string name="ai_credits_paused_limit">Вы израсходовали кредиты до месячного лимита %1$s. Классификаторы естественного языка и X-ленты приостановлены до %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="few">Оплата по использованию включена. За кредиты сверх лимита %1$s взимается 1¢ за %2$s: за этот месяц начислено %3$s.</item>
         <item quantity="many">Оплата по факту использования включена. Кредиты сверх лимита вашего плана %1$s стоят 1¢ за %2$s: за этот месяц использовано %3$s.</item>
@@ -1448,20 +1454,57 @@
         <item quantity="one">При таком темпе в этом месяце будет использовано около %1$s из %2$s кредита.</item>
         <item quantity="other">При таком темпе за этот месяц будет использовано около %1$s из %2$s кредитов.</item>
     </plurals>
-    <string name="ai_credits_unlimited">На этом сервере кредиты не учитываются, поэтому классификаторы естественного языка работают постоянно.</string>
+    <string name="ai_credits_unlimited">Этот сервер не учитывает кредиты, поэтому классификаторы естественного языка и ленты X работают всегда.</string>
     <string name="ai_credits_load_failed">Не удалось загрузить данные о кредитах. Потяните вниз, чтобы попробовать ещё раз.</string>
+    <string name="ai_credits_breakdown_ai">Классификаторы естественного языка</string>
+    <string name="ai_credits_breakdown_x">Ленты X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="few">%1$s кредита</item>
+        <item quantity="many">%1$s кредитов</item>
+        <item quantity="one">%1$s кредит</item>
+        <item quantity="other">%1$s кредитов</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s кредитов (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="few">%1$s публикаций</item>
+        <item quantity="many">%1$s публикаций</item>
+        <item quantity="one">%1$s публикация</item>
+        <item quantity="other">%1$s публикаций</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="few">%1$s запросов профиля</item>
+        <item quantity="many">%1$s обращений к профилям</item>
+        <item quantity="one">%1$s запрос профиля</item>
+        <item quantity="other">%1$s запросов к профилям</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Стоимость кредитов</string>
+    <string name="ai_credits_rate_credit_label">Стоимость кредита</string>
+    <string name="ai_credits_rate_credit_value">1 000 кредитов = $0,01</string>
+    <string name="ai_credits_rate_text_label">Текстовый классификатор</string>
+    <string name="ai_credits_rate_text_value">~1,4 кредита за статью</string>
+    <string name="ai_credits_rate_image_label">Классификатор изображений</string>
+    <string name="ai_credits_rate_image_value">≈10 кредитов за статью</string>
+    <string name="ai_credits_rate_x_post_label">Чтение публикации X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s кредитов (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Поиск профиля X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s кредитов (%2$s) / 30 дней</string>
+    <string name="ai_credits_rate_x_empty_label">Проверка X без новых публикаций</string>
+    <string name="ai_credits_rate_x_empty_value">0 кредитов ($0,00)</string>
+    <string name="ai_credits_rates_note">Для лент X на любом тарифе требуется оплата по факту использования; ограничений на количество лент для аккаунта нет. Ответы и ретвиты по умолчанию исключены. Кредиты тарифа обновляются 1-го числа и расходуются в первую очередь.</string>
     <string name="usage_billing_title">Оплата по факту использования</string>
-    <string name="usage_billing_terms">С вашей карты списываются средства в начале каждого месяца, когда сумма достигает %1$s, или сразу после достижения %2$s. Меньшие суммы переносятся на следующие месяцы.</string>
+    <string name="usage_billing_x_offer">Подписывайтесь на неограниченное количество аккаунтов X на любом тарифе и продолжайте использовать классификаторы естественного языка после исчерпания кредитов тарифа — 1¢ за %1$s.</string>
+    <string name="usage_billing_terms">Первое списание произойдёт сразу — %1$s; последующие списания также будут происходить сразу — %2$s. Остаток не менее %3$s будет списан в начале следующего месяца; меньшие суммы подождут.</string>
     <string name="usage_billing_set_up">Настроить оплату по факту использования</string>
     <string name="usage_billing_manage">Обновить карту в Stripe</string>
     <string name="usage_billing_cancel">Отключить оплату за использование</string>
-    <string name="usage_billing_cancel_confirm">Отключить оплату за использование? Начисления за кредиты сверх лимита вашего плана будут списаны сейчас, если достигнут %1$s, а классификаторы естественного языка приостановятся, когда кредиты за этот месяц будут использованы.</string>
+    <string name="usage_billing_cancel_confirm">Отключить оплату по факту использования? Обновления лент X прекратятся, а классификаторы естественного языка приостановятся после использования кредитов за этот месяц. Кредиты сверх включённых в ваш тариф будут списаны сейчас, если их стоимость достигнет %1$s.</string>
     <string name="usage_billing_cancel_keep">Оставить включённой</string>
     <string name="usage_billing_cancelled">Оплата по факту использования отключена.</string>
     <string name="usage_billing_cancel_failed">Не удалось отключить оплату за использование. Попробуйте ещё раз.</string>
     <string name="usage_billing_limit_label">Месячный лимит</string>
     <string name="usage_billing_limit_hint">Без ограничений</string>
-    <string name="usage_billing_limit_help">Классификаторы приостанавливаются, когда расходы на использование достигают этого лимита. Оставьте поле пустым, чтобы не устанавливать лимит.</string>
+    <string name="usage_billing_limit_help">Классификаторы и ленты X приостанавливаются, когда расходы достигают этого лимита. Оставьте поле пустым, чтобы не устанавливать лимит.</string>
     <string name="usage_billing_limit_save">Сохранить лимит</string>
     <string name="usage_billing_limit_saved">Месячный лимит сохранён</string>
     <string name="usage_billing_limit_cleared">Месячный лимит снят</string>
@@ -1483,7 +1526,7 @@
     <string name="usage_billing_already_active">Оплата по факту использования уже настроена.</string>
     <string name="usage_billing_activating">Включаем оплату по факту использования. Это займёт несколько секунд после того, как Stripe подтвердит платёжные данные.</string>
     <string name="usage_billing_activating_slow">Stripe ещё подтверждает оплату. Потяните вниз, чтобы проверить ещё раз через мгновение.</string>
-    <string name="usage_billing_setup_complete">Оплата по факту использования включена. Классификаторы на естественном языке продолжат работать и после исчерпания кредитов.</string>
+    <string name="usage_billing_setup_complete">Оплата по факту использования включена. Вы можете подписываться на ленты X и продолжать использовать классификаторы естественного языка после исчерпания кредитов.</string>
     <string name="usage_billing_no_browser">Установите веб-браузер, чтобы настроить оплату по факту использования.</string>
     <string name="listen_story_button">Слушать</string>
     <string name="listen_resume">Продолжить</string>

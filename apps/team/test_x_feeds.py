@@ -56,8 +56,9 @@ FIRST_FEED_ID, LAST_FEED_ID = 993066000, 993066999
 FIRST_IDS = (("auth_user", FIRST_USER_ID), ("feeds", FIRST_FEED_ID), ("team_team", FIRST_USER_ID))
 WRITTEN_REDIS_POOLS = ("REDIS_POOL", "REDIS_STORY_HASH_POOL", "REDIS_FEED_SUB_POOL", "REDIS_FEED_UPDATE_POOL")
 
-# apps/team/test_x_feeds.py: a fetch's first page, one profile lookup (1,500 credits) and ten posts (750 each).
-FIRST_FETCH_CREDITS = 1_500 + 10 * 750
+# apps/team/test_x_feeds.py: a fetch's first page, ten posts at a credit each; its profile lookup is free
+# (apps/analyzer/ai_credits.py X_POST_CREDITS).
+FIRST_FETCH_CREDITS = 10 * 1
 
 
 class XFeedsMixin(TeamProMixin):
@@ -241,7 +242,7 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         # pay for, and nothing is charged to anyone.
         self.assertEqual((refreshed, scheduled, charged), ((403, 0), (403, 0), {}))
         self.assertEqual(self.own_x(self.owner, member), {"owner": 0, "member": 0})
-        self.assertEqual(ai_credits.unbilled_credits(Profile.objects.get(user=member)), 0)
+        self.assertEqual(ai_credits.unbilled_millicents(Profile.objects.get(user=member)), 0)
 
     def test_one_fetch_for_the_owner_and_two_teammates_is_one_charge_listed_under_the_feed(self):
         self.billing(self.owner)
@@ -253,18 +254,19 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         self.follow(bravo, feed)
 
         charged = self.fetched(feed)
-        credits = self.shown(self.owner)["ai_credits"]
+        credits = self.shown(self.owner)["usage_credits"]
 
-        self.assertEqual(charged, {self.owner.pk: FIRST_FETCH_CREDITS * 10})
-        self.assertEqual(self.own_x(self.owner, alpha, bravo), {"owner": 9_000, "alpha": 0, "bravo": 0})
+        self.assertEqual(charged, {self.owner.pk: FIRST_FETCH_CREDITS * 10_000})
+        self.assertEqual(self.own_x(self.owner, alpha, bravo), {"owner": 10, "alpha": 0, "bravo": 0})
         self.assertEqual(
-            [(row["feed_id"], row["credits"]) for row in credits["x_feeds"]["feeds"]], [(feed.pk, 9_000)]
+            [(row["feed_id"], row["credits"]) for row in credits["x_feeds"]["feeds"]], [(feed.pk, 10)]
         )
         self.assertNotIn("teammates", credits["x_feeds"])
 
     @override_settings(X_API_PRICE_MULTIPLIER=1.0002)
     def test_a_feed_only_teammates_follow_is_split_between_their_shares_and_never_named_to_the_owner(self):
-        # apps/team/test_x_feeds.py: a post at this markup costs 5,001 microdollars, which two can't split evenly.
+        # apps/team/test_x_feeds.py: a post costs a credit, 10,000 microdollars, whatever markup is set
+        # (apps/analyzer/ai_credits.py x_charge_microdollars), so two split it evenly.
         self.billing(self.owner)
         alpha = self.teammate("alpha")
         bravo = self.teammate("bravo")
@@ -277,29 +279,29 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         owner_sees = self.shown(self.owner)
         alpha_sees = self.shown(alpha)
 
-        self.assertEqual(charges, [{self.owner.pk: 5_001}, {self.owner.pk: 5_001}])
+        self.assertEqual(charges, [{self.owner.pk: 10_000}, {self.owner.pk: 10_000}])
         # apps/team/test_x_feeds.py: whole microdollars each, the remainder to the lowest user id.
         self.assertEqual(
-            x_feeds.x_shares(self.owner.pk, "2026-12"), {alpha.pk: (2_501, 1), bravo.pk: (2_500 + 5_001, 1)}
+            x_feeds.x_shares(self.owner.pk, "2026-12"), {alpha.pk: (5_000, 1), bravo.pk: (5_000 + 10_000, 1)}
         )
-        credits = owner_sees["ai_credits"]
+        credits = owner_sees["usage_credits"]
         self.assertEqual(credits["x_feeds"]["feeds"], [])
         self.assertEqual(
             credits["x_feeds"]["teammates"],
             [
-                {"user_id": bravo.pk, "username": "bravo", "credits": 750, "usd": 0.0075, "posts": 1},
-                {"user_id": alpha.pk, "username": "alpha", "credits": 250, "usd": 0.0025, "posts": 1},
+                {"user_id": bravo.pk, "username": "bravo", "credits": 1.5, "usd": 0.015, "posts": 1},
+                {"user_id": alpha.pk, "username": "alpha", "credits": 0.5, "usd": 0.005, "posts": 1},
             ],
         )
-        self.assertEqual(credits["x_used"], 1_000)
+        self.assertEqual(credits["x_used"], 2)
         answer = json.encode(owner_sees)
         for feed in (both, bravo_only):
             for detail in (feed.feed_title, feed.feed_address, str(feed.pk)):
                 self.assertNotIn(detail, answer)
         # apps/team/test_x_feeds.py: a teammate's answer stays the team's totals, with no sites and no shares.
-        self.assertEqual(alpha_sees["ai_credits"]["x_used"], 1_000)
-        self.assertNotIn("feeds", alpha_sees["ai_credits"]["x_feeds"])
-        self.assertNotIn("teammates", alpha_sees["ai_credits"]["x_feeds"])
+        self.assertEqual(alpha_sees["usage_credits"]["x_used"], 2)
+        self.assertNotIn("feeds", alpha_sees["usage_credits"]["x_feeds"])
+        self.assertNotIn("teammates", alpha_sees["usage_credits"]["x_feeds"])
 
     def test_an_x_site_in_a_team_folder_is_charged_once_to_the_owner_and_listed_under_it_whoever_reads_it(
         self,
@@ -317,10 +319,10 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
 
         refreshed = self.fetch(feed, user=alpha)
         scheduled = self.fetched(feed)
-        credits = self.shown(self.owner)["ai_credits"]
+        credits = self.shown(self.owner)["usage_credits"]
 
         self.assertEqual(refreshed, (200, 2))
-        self.assertEqual(scheduled, {self.owner.pk: FIRST_FETCH_CREDITS * 10})
+        self.assertEqual(scheduled, {self.owner.pk: FIRST_FETCH_CREDITS * 10_000})
         self.assertEqual(
             [(row["feed_id"], row["credits"]) for row in credits["x_feeds"]["feeds"]],
             [(feed.pk, 2 * FIRST_FETCH_CREDITS)],
@@ -349,9 +351,9 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
 
         self.assertEqual(
             charges,
-            [{self.owner.pk: 90_000}, {}, {outsider.pk: 90_000}, {}],
+            [{self.owner.pk: 100_000}, {}, {outsider.pk: 100_000}, {}],
         )
-        self.assertEqual(self.own_x(self.owner, outsider), {"owner": 9_000, "outsider": 9_000})
+        self.assertEqual(self.own_x(self.owner, outsider), {"owner": 10, "outsider": 10})
 
     def test_a_teammate_and_an_outsider_on_one_feed_are_each_charged_on_their_own_account(self):
         self.billing(self.owner)
@@ -368,21 +370,21 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         # apps/team/test_x_feeds.py: a refresh a teammate who doesn't follow the feed asks for is theirs to share.
         refreshed = self.fetched(feed, requesting_user_id=bravo.pk)
 
-        self.assertEqual(charged, {self.owner.pk: 90_000, outsider.pk: 90_000})
-        self.assertEqual(refreshed, {self.owner.pk: 90_000, outsider.pk: 90_000})
+        self.assertEqual(charged, {self.owner.pk: 100_000, outsider.pk: 100_000})
+        self.assertEqual(refreshed, {self.owner.pk: 100_000, outsider.pk: 100_000})
         self.assertEqual(
             self.own_x(self.owner, alpha, bravo, outsider),
-            {"owner": 18_000, "alpha": 0, "bravo": 0, "outsider": 18_000},
+            {"owner": 20, "alpha": 0, "bravo": 0, "outsider": 20},
         )
         self.assertEqual(
-            x_feeds.x_shares(self.owner.pk, "2026-12"), {alpha.pk: (135_000, 15), bravo.pk: (45_000, 5)}
+            x_feeds.x_shares(self.owner.pk, "2026-12"), {alpha.pk: (150_000, 15), bravo.pk: (50_000, 5)}
         )
         self.assertEqual(
-            [row["feed_id"] for row in self.shown(outsider)["ai_credits"]["x_feeds"]["feeds"]], [feed.pk]
+            [row["feed_id"] for row in self.shown(outsider)["usage_credits"]["x_feeds"]["feeds"]], [feed.pk]
         )
 
     def test_the_owners_limit_reached_by_a_teammates_feed_pauses_x_for_the_whole_team(self):
-        # apps/team/test_x_feeds.py: the team's 100,000 credits, then a cent of usage billing past them.
+        # apps/team/test_x_feeds.py: the team's 1,000 credits, then a cent of usage billing past them.
         self.billing(self.owner, limit=Decimal("0.01"))
         alpha = self.teammate("alpha")
         bravo = self.teammate("bravo")
@@ -391,13 +393,13 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         self.follow(alpha, feed)
         self.follow(bravo, own_feed)
 
-        first = self.fetched(feed, posts=135, lookups=0)
+        first = self.fetched(feed, posts=1_002, lookups=0)
         after = [self.fetched(feed), self.fetched(own_feed)]
         added = self.add_url(bravo, "https://x.com/otherwire")
         refreshed = self.fetch(own_feed, user=bravo)
         owner_added = self.add_url(self.owner, "https://x.com/otherwire")
 
-        self.assertEqual(first, {self.owner.pk: 135 * 7_500})
+        self.assertEqual(first, {self.owner.pk: 1_002 * 10_000})
         self.assertEqual(after, [{}, {}])
         self.assertEqual(refreshed, (403, 0))
         self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "limit")])
@@ -425,13 +427,13 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         deactivate_team(Team.objects.get(pk=self.team.pk))
         lapsed_team = self.fetched(feeds["lapsed"], lookups=0)
 
-        self.assertEqual(on_the_team, [{self.owner.pk: 75_000}] * 3)
-        self.assertEqual(off_the_team, [{leaver.pk: 75_000}, {}])
-        self.assertEqual(lapsed_team, {lapsed.pk: 75_000})
+        self.assertEqual(on_the_team, [{self.owner.pk: 100_000}] * 3)
+        self.assertEqual(off_the_team, [{leaver.pk: 100_000}, {}])
+        self.assertEqual(lapsed_team, {lapsed.pk: 100_000})
         # apps/team/test_x_feeds.py: what the team spent stays on the owner's month.
         self.assertEqual(
             self.own_x(self.owner, leaver, removed, lapsed),
-            {"owner": 22_500, "leaver": 7_500, "removed": 0, "lapsed": 7_500},
+            {"owner": 30, "leaver": 10, "removed": 0, "lapsed": 10},
         )
 
     def test_after_a_hand_over_x_charges_go_to_the_new_owners_month(self):
@@ -447,8 +449,8 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         self.post(heir, "accept_transfer", team_id=self.team.pk)
         after = self.fetched(feed, lookups=0)
 
-        self.assertEqual((before, after), ({self.owner.pk: 75_000}, {heir.pk: 75_000}))
-        self.assertEqual(self.own_x(self.owner, heir, member), {"owner": 7_500, "heir": 7_500, "member": 0})
+        self.assertEqual((before, after), ({self.owner.pk: 100_000}, {heir.pk: 100_000}))
+        self.assertEqual(self.own_x(self.owner, heir, member), {"owner": 10, "heir": 10, "member": 0})
 
     def test_turning_on_a_team_x_site_follows_the_teams_x_access(self):
         member = self.teammate("member")
@@ -542,7 +544,7 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
 
     def x_spender(self, username, plan):
         """apps/team/test_x_feeds.py: an account on no team with usage billing on, charged for one fetch of an X site
-        it follows, 9,000 credits."""
+        it follows, 10 credits."""
         reader = self.outsider(username, plan)
         self.billing(reader)
         feed = self.x_site(username)
@@ -572,7 +574,7 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
         costs["no pro"] = self.scrape()
 
         # apps/team/test_x_feeds.py: twelve people active on the team this month, its owner and eleven with a reader
-        # row, so it holds 120,000 credits (apps/team/credits.py active_people), more than Premium Pro's 100,000.
+        # row, so it holds 1,200 credits (apps/team/credits.py active_people), more than Premium Pro's 1,000.
         for number in range(11):
             TeamMonthlyReader.objects.create(
                 team=self.team,
@@ -588,8 +590,8 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
         mates_feed = self.x_site("matewire")
         self.follow(self.owner, owners_feed)
         self.follow(mate, mates_feed)
-        self.fetched(owners_feed, posts=100)
-        self.fetched(mates_feed, posts=100)
+        self.fetched(owners_feed, posts=765)
+        self.fetched(mates_feed, posts=765)
         for number in range(2):
             self.x_spender("pro%s" % number, "pro")
         costs["two pro on no team"] = self.scrape()
@@ -600,9 +602,9 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
         # apps/team/test_x_feeds.py: (queries, figures). Past its own two queries, for the accounts with usage billing
         # and their X sites, the scrape asks for the seats of all its Premium Pro accounts in one query
         # (apps/team/x_feeds.py x_payers), the owner and the teammate with usage billing of their own among them, and
-        # for the team's people once, for its owner. Both of the team's fetches, 76,500 credits each, are counted once,
-        # under the owner, 33,000 credits past the team's 120,000. Each account on no team spent 9,000 credits, inside
-        # its plan's.
+        # for the team's people once, for its owner. Both of the team's fetches, 765 credits each, are counted once,
+        # under the owner, 330 credits past the team's 1,200. Each account on no team spent 10 credits, inside its
+        # plan's.
         self.maxDiff = None
         self.assertEqual(
             costs,
@@ -611,7 +613,7 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
                     2,
                     {
                         "users_spending_x_month": "2",
-                        "billed_x_cents": "18.00",
+                        "billed_x_cents": "20.00",
                         "billed_x_overage_cents": "0.00",
                     },
                 ),
@@ -619,16 +621,16 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
                     2 + 2,
                     {
                         "users_spending_x_month": "5",
-                        "billed_x_cents": "189.00",
-                        "billed_x_overage_cents": "33.00",
+                        "billed_x_cents": "1570.00",
+                        "billed_x_overage_cents": "330.00",
                     },
                 ),
                 "six pro on no team": (
                     2 + 2,
                     {
                         "users_spending_x_month": "9",
-                        "billed_x_cents": "225.00",
-                        "billed_x_overage_cents": "33.00",
+                        "billed_x_cents": "1610.00",
+                        "billed_x_overage_cents": "330.00",
                     },
                 ),
             },
@@ -661,9 +663,9 @@ class Test_XFeedsCostOnNoTeam(XFeedsMixin, TestCase):
             costs,
             {
                 "preload, archive": (1, 2),
-                "charge, archive": (3, 32),
+                "charge, archive": (3, 30),
                 "preload, pro": (2, 1),
-                "charge, pro": (4, 16),
+                "charge, pro": (4, 15),
             },
         )
 

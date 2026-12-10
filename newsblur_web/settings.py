@@ -417,7 +417,7 @@ REDLISTEN_BACKGROUND_IN_DEBUG = False
 # Leave X_API_BEARER_TOKEN unset until configured in secrets.
 X_API_BEARER_TOKEN = None
 X_API_MONTHLY_BUDGET_CENTS = 50000  # $500/month soft budget (emails admins at each $500 milestone)
-X_API_HARD_BUDGET_CAP = False  # Soft cap by default because usage billing reimburses X spend at 1.5x
+X_API_HARD_BUDGET_CAP = False  # Soft cap by default because readers pay for X posts through usage billing
 X_API_BACKGROUND_SHARE = 0.90  # Reserve 10% for reader-requested adds/refreshes when hard cap is on
 X_API_REQUESTS_PER_MINUTE = 60
 X_API_BACKGROUND_IN_DEBUG = False
@@ -425,8 +425,6 @@ X_API_BACKGROUND_IN_DEBUG = False
 # with usage billing adds or manually refreshes them, unless flipped on explicitly.
 X_API_FETCH_LEGACY_FEEDS = False
 X_API_EXCLUDE_REPLIES_RETWEETS = True
-# Markup multiplier applied on top of wholesale X API v2 costs (1.5 = 50% profit on cost).
-X_API_PRICE_MULTIPLIER = 1.5
 
 ROOT_URLCONF = "newsblur_web.urls"
 INTERNAL_IPS = ("127.0.0.1",)

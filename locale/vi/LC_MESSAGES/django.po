@@ -347,23 +347,23 @@ msgstr "/tháng"
 msgid "/year"
 msgstr "/năm"
 
+msgid "1,000 credits a month for natural language classifiers"
+msgstr "1.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
+
 msgid "1,024 sites, full-text search, River of News, saved story tags, and text view"
 msgstr "1.024 trang web, tìm kiếm toàn văn, Dòng tin tức, thẻ bài viết đã lưu và chế độ xem văn bản"
 
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1.024 trang web, tìm kiếm, chế độ xem văn bản, dòng tin"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
+msgid "100 credits a month for natural language classifiers"
+msgstr "100 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 msgid "100 feeds"
 msgstr "100 nguồn cấp"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 nguồn, 3 nguồn cấp dữ liệu"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 msgid "12 sites"
 msgstr "12 trang web"
@@ -1036,32 +1036,30 @@ msgstr "Hãy hỏi cộng đồng hoặc tự mình dùng thử NewsBlur."
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"Với tốc độ hiện tại, tháng này dự kiến sẽ dùng khoảng %(credits_text)s tín dụng. Khi bật thanh toán theo "
-"mức sử dụng, số tín dụng vượt quá hạn mức trong gói sẽ tính phí 1 xu cho mỗi 1.000 tín dụng, tương đương "
-"khoảng $%(forecast_overage)s trong tháng này. Bạn có thể đặt giới hạn hàng tháng để chi phí không vượt quá "
-"mức bạn muốn."
+"Với tốc độ sử dụng hiện tại, tháng này sẽ dùng khoảng %(credits_text)s tín dụng. Với cách tính phí theo mức"
+" sử dụng, mỗi tín dụng vượt quá chi phí gói của bạn sẽ tính 1 xu, ước tính khoảng $%(forecast_overage)s "
+"trong tháng này. Bạn có thể đặt giới hạn hàng tháng để chi phí không bao giờ vượt quá mức bạn muốn."
 
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"Với tốc độ hiện tại, tháng này dự kiến sẽ dùng khoảng %(credits_text)s tín dụng. Khi bật thanh toán theo "
-"mức sử dụng, số tín dụng vượt quá hạn mức trong gói sẽ tính phí 1 xu cho mỗi 1.000 tín dụng, tương đương "
-"khoảng <b>$%(forecast_overage)s</b> trong tháng này. Bạn có thể đặt giới hạn hàng tháng để chi phí không "
-"vượt quá mức bạn muốn."
+"Với tốc độ sử dụng hiện tại, tháng này sẽ dùng khoảng %(credits_text)s tín dụng. Khi bật thanh toán theo "
+"mức sử dụng, mỗi tín dụng vượt quá gói sẽ có giá 1 xu, tổng cộng khoảng <b>$%(forecast_overage)s</b> trong "
+"tháng này. Bạn có thể đặt giới hạn hàng tháng để không phải trả quá số tiền mong muốn."
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "Xác thực sử dụng OAuth 2.0 &mdash; ứng dụng của bạn sẽ tự xử lý quy trình này."
@@ -1740,15 +1738,14 @@ msgstr "Xóa"
 
 msgid ""
 "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
-"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
-"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
-" your credits at 1 cent per 1,000 credits."
+"classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories "
+"through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers "
+"running past your credits at 1 cent a credit."
 msgstr ""
-"Mô tả bằng ngôn ngữ thông thường nội dung cần tập trung hoặc ẩn trong văn bản hay hình ảnh của bài viết. "
-"Các bộ phân loại ngôn ngữ tự nhiên chấm điểm bài viết giống như trình huấn luyện trí tuệ. Một tín dụng "
-"tương đương khoảng một bài viết được xử lý bằng bộ phân loại văn bản, còn bộ phân loại hình ảnh dùng khoảng"
-" 10 tín dụng cho mỗi bài viết. Tính năng thanh toán theo mức sử dụng giúp các bộ lọc tiếp tục chạy khi bạn "
-"đã dùng hết tín dụng, với mức phí 1 xu cho mỗi 1.000 tín dụng."
+"Mô tả bằng ngôn ngữ tự nhiên những gì cần tập trung vào hoặc ẩn trong văn bản hay hình ảnh của bài viết. Bộ"
+" phân loại ngôn ngữ tự nhiên chấm điểm bài viết giống như trình huấn luyện trí tuệ. Một tín dụng trị giá 1 "
+"xu và dùng được cho 50 bài viết qua bộ phân loại văn bản hoặc 10 bài viết qua bộ phân loại hình ảnh. Thanh "
+"toán theo mức sử dụng giúp bộ phân loại tiếp tục chạy sau khi hết tín dụng, với giá 1 xu mỗi tín dụng."
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "Hãy mô tả ngắn gọn nội dung bạn muốn đọc."
@@ -3659,8 +3656,8 @@ msgstr "Ứng dụng Android gốc"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Bộ phân loại ngôn ngữ tự nhiên không khả dụng trên máy chủ này"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 100 tín dụng mỗi tháng"
+msgid "Natural language text and image classifiers, with 10 credits a month"
+msgstr "Bộ phân loại văn bản ngôn ngữ tự nhiên và hình ảnh, với 10 tín dụng mỗi tháng"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Điều hướng mọi thứ mà không cần dùng chuột"
@@ -4406,6 +4403,9 @@ msgid ""
 msgstr ""
 "Chỉ 1,9%% người dùng Widgetsmith dùng Display Zoom &mdash; thấp hơn nhiều so với dự kiến. Điều này giúp anh"
 " ấy quyết định không hỗ trợ tính năng đó để giữ nền tiện ích trong suốt."
+
+msgid "Only individual X user profiles (x.com/username) are supported."
+msgstr "Chỉ hỗ trợ hồ sơ cá nhân trên X (x.com/username)."
 
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "Chỉ người dùng trả phí mới có thể chia sẻ nhiều bài viết mỗi ngày từ cùng một trang."
@@ -6450,6 +6450,22 @@ msgstr "Dùng thử NewsBlur"
 msgid "Turn on usage billing"
 msgstr "Bật tính phí theo mức sử dụng"
 
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, "
+"or %(media_post_cents)s¢ with photos or video."
+msgstr ""
+"Bật thanh toán theo mức sử dụng trong Tài khoản > Tín dụng sử dụng để theo dõi tài khoản X. Bài đăng X có "
+"giá %(post_cents)s¢ mỗi bài, hoặc %(media_post_cents)s¢ nếu có ảnh hoặc video."
+
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or "
+"%(media_post_cents)s¢ with photos or video."
+msgstr ""
+"Bật thanh toán theo mức sử dụng trong Tài khoản > Tín dụng sử dụng để làm mới nguồn cấp X. Bài đăng X có "
+"giá %(post_cents)s¢ mỗi bài, hoặc %(media_post_cents)s¢ nếu có ảnh hoặc video."
+
 msgid "Turn on usage billing:"
 msgstr "Bật tính phí theo mức sử dụng:"
 
@@ -6568,6 +6584,9 @@ msgstr "Nâng cấp lên gói đăng ký cao cấp để gửi hơn một bài v
 
 msgid "Upgrade to premium archive"
 msgstr "Nâng cấp lên Premium Archive"
+
+msgid "Usage billing isn't currently available for X feeds."
+msgstr "Hiện không hỗ trợ thanh toán theo mức sử dụng cho nguồn cấp X."
 
 msgid "Usage-based billing isn't available right now."
 msgstr "Hiện không thể thanh toán theo mức sử dụng."
@@ -6972,6 +6991,9 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Tác giả"
+
+msgid "X feeds are not currently available."
+msgstr "Hiện không hỗ trợ nguồn cấp X."
 
 msgid "XL"
 msgstr "XL"
@@ -7705,22 +7727,6 @@ msgstr "Mã quà tặng phải dài 12 ký tự."
 msgid "Your inbox stays clean"
 msgstr "Hộp thư đến luôn gọn gàng"
 
-#, python-format
-msgid ""
-"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
-"so they've stopped scoring new stories. They start again on %(date)s."
-msgstr ""
-"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng $%(monthly_limit)s mà bạn đặt cho "
-"phí sử dụng, nên đã ngừng chấm điểm các bài viết mới. Chúng sẽ hoạt động lại vào %(date)s."
-
-#, python-format
-msgid ""
-"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
-"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr ""
-"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng <b>$%(monthly_limit)s</b> mà bạn đặt"
-" cho phí sử dụng, nên đã ngừng chấm điểm các bài viết mới. Chúng sẽ hoạt động lại vào <b>%(date)s</b>."
-
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng"
 
@@ -7793,6 +7799,33 @@ msgstr "Gói đăng ký của bạn góp phần đáng kể vào việc tài tr�
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "Gói đăng ký của bạn góp phần chi trả cho các máy chủ lưu trữ và xử lý kho lưu trữ của bạn."
+
+#, python-format
+msgid ""
+"Your usage credits reached the $%(monthly_limit)s monthly limit you set for usage billing, so your natural "
+"language classifiers and X feeds are paused until %(date)s."
+msgstr ""
+"Tín dụng sử dụng của bạn đã chạm mức giới hạn hàng tháng $%(monthly_limit)s mà bạn đặt cho thanh toán theo "
+"mức sử dụng, nên bộ phân loại ngôn ngữ tự nhiên và nguồn cấp X sẽ tạm dừng cho đến %(date)s."
+
+#, python-format
+msgid ""
+"Your usage credits reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so your "
+"natural language classifiers and X feeds are paused until <b>%(date)s</b>."
+msgstr ""
+"Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng <b>$%(monthly_limit)s</b> mà bạn đặt cho thanh toán "
+"theo mức sử dụng, nên bộ phân loại ngôn ngữ tự nhiên và nguồn cấp X sẽ tạm dừng cho đến <b>%(date)s</b>."
+
+#, python-format
+msgid ""
+"Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X "
+"feeds updating."
+msgstr ""
+"Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng $%(limit)s. Tăng hoặc xóa giới hạn trong mục Tín dụng "
+"sử dụng để tiếp tục cập nhật nguồn cấp X."
+
+msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
+msgstr "Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng. Tăng hoặc xóa giới hạn trong mục Tín dụng sử dụng."
 
 msgctxt "joins the comment count and the share count"
 msgid "and"

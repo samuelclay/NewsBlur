@@ -8,6 +8,17 @@
 import SwiftUI
 import UIKit
 
+/// RelevanceLearnedView.swift: the colors relevance's screens (this file and RelevanceWhy.swift) take beside
+/// AICreditsPalette's (AICreditsView.swift), in all four themes: secondary text, the amber of a warning, the red of a
+/// dislike or a destructive action, and the paused notice's text and fill.
+enum RelevancePalette {
+    static var secondaryText: Color { Color.themed([0x6E6E73, 0x8B7B6B, 0xAEAEB2, 0x98989D]) }
+    static var amber: Color { Color.themed([0xE59A2F, 0xD98C24, 0xD9973A, 0xD9973A]) }
+    static var red: Color { Color.themed([0xD9534F, 0xC9483F, 0xD8605C, 0xD8605C]) }
+    static var pausedText: Color { Color.themed([0x8A1F1F, 0x8A1F1F, 0xFFC2C2, 0xFFC2C2]) }
+    static var pausedBackground: Color { Color.themed([0xFDE7E7, 0xF6DCD3, 0x4F2A2A, 0x3D2020]) }
+}
+
 /// RelevanceLearnedView.swift: "What relevance has learned", the screen where a person reviews what relevance learned
 /// from them (RelevanceLearnedModel.swift holds its state, RelevanceLearned.swift its rules). For someone on a team, a
 /// Yours | team switch at the top says whose relevance each side is and who teaches it. Under it the header card, then
@@ -78,7 +89,7 @@ struct RelevanceLearnedView: View {
             .accessibilityIdentifier("relevance-learned-scope")
             Text(Rules.sideNote(model.scope))
                 .font(.system(size: 13))
-                .foregroundColor(AICreditsPalette.secondaryText)
+                .foregroundColor(RelevancePalette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -109,7 +120,7 @@ struct RelevanceLearnedView: View {
                             if header.statusKind == "rebuilding" {
                                 ProgressView().controlSize(.mini)
                             } else {
-                                Image(systemName: "exclamationmark.triangle").foregroundColor(AICreditsPalette.amber)
+                                Image(systemName: "exclamationmark.triangle").foregroundColor(RelevancePalette.amber)
                             }
                             secondary(status)
                         }
@@ -156,14 +167,14 @@ struct RelevanceLearnedView: View {
             let groups = Rules.interestGroups(list.interests, pending: state.pending)
             if let resting = Rules.interestsResting(list.matching, scope: model.scope, now: Date()) {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "pause.circle").foregroundColor(AICreditsPalette.pausedText)
-                    Text(resting).font(.system(size: 14)).foregroundColor(AICreditsPalette.pausedText)
+                    Image(systemName: "pause.circle").foregroundColor(RelevancePalette.pausedText)
+                    Text(resting).font(.system(size: 14)).foregroundColor(RelevancePalette.pausedText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
                 // RelevanceLearnedView.swift: as wide as the cards below it (rowCard).
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(AICreditsPalette.pausedBackground))
+                .background(RoundedRectangle(cornerRadius: 10).fill(RelevancePalette.pausedBackground))
                 .accessibilityIdentifier("relevance-interests-resting")
             }
             secondary(Rules.interestsNote(model.scope))
@@ -218,7 +229,7 @@ struct RelevanceLearnedView: View {
                 if let draft {
                     editor(row, draft: draft, state: state)
                 } else if !row.description.isEmpty {
-                    Text(row.description).font(.system(size: 14)).foregroundColor(AICreditsPalette.secondaryText)
+                    Text(row.description).font(.system(size: 14)).foregroundColor(RelevancePalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let note = view.note { secondary(note) }
@@ -255,11 +266,11 @@ struct RelevanceLearnedView: View {
     func editor(_ row: RelevanceInterestRow, draft: RelevanceInterestState.Draft, state: RelevanceInterestState) -> some View {
         let saving = state.pending?.interestId == row.id && (state.pending?.label != nil || state.pending?.description != nil)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(NBLocalization.text("Label")).font(.system(size: 12)).foregroundColor(AICreditsPalette.secondaryText)
+            Text(NBLocalization.text("Label")).font(.system(size: 12)).foregroundColor(RelevancePalette.secondaryText)
             TextField("", text: Binding(get: { draft.label }, set: { model.updateEditor(row.id, label: $0) }))
                 .textFieldStyle(.roundedBorder)
                 .disabled(saving)
-            Text(NBLocalization.text("Description")).font(.system(size: 12)).foregroundColor(AICreditsPalette.secondaryText)
+            Text(NBLocalization.text("Description")).font(.system(size: 12)).foregroundColor(RelevancePalette.secondaryText)
             TextField("", text: Binding(get: { draft.description }, set: { model.updateEditor(row.id, description: $0) }),
                       axis: .vertical)
                 .lineLimit(2...4)
@@ -546,7 +557,7 @@ struct RelevanceLearnedView: View {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(AICreditsPalette.track)
-                        Capsule().fill(up ? AICreditsPalette.link : AICreditsPalette.secondaryText)
+                        Capsule().fill(up ? AICreditsPalette.link : RelevancePalette.secondaryText)
                             .frame(width: geometry.size.width * CGFloat(Rules.barWidth(row.affinity)) / 100)
                     }
                 }
@@ -578,7 +589,7 @@ struct RelevanceLearnedView: View {
                         Label(isTeam ? NBLocalization.text("Reset the team's relevance") : NBLocalization.text("Reset relevance"),
                               systemImage: "arrow.counterclockwise")
                     }
-                    .font(.system(size: 14)).foregroundColor(AICreditsPalette.red)
+                    .font(.system(size: 14)).foregroundColor(RelevancePalette.red)
                     .accessibilityIdentifier("relevance-reset")
                     secondary(state.done ?? NBLocalization.text("Resetting forgets presses and what relevance learned, never training."))
                 }
@@ -604,7 +615,7 @@ struct RelevanceLearnedView: View {
                         if let error = state.error { Text(error).font(.system(size: 13)).foregroundColor(AICreditsPalette.errorText) }
                         HStack(spacing: 10) {
                             Button(state.busy ? NBLocalization.text("Resetting...") : NBLocalization.text("Reset")) { model.confirmReset() }
-                                .buttonStyle(.borderedProminent).tint(AICreditsPalette.red).disabled(state.busy)
+                                .buttonStyle(.borderedProminent).tint(RelevancePalette.red).disabled(state.busy)
                                 .accessibilityIdentifier("relevance-reset-confirm")
                             Button(NBLocalization.text("Cancel")) { model.cancelReset() }
                                 .buttonStyle(.bordered).disabled(state.busy)
@@ -682,18 +693,18 @@ struct RelevanceLearnedView: View {
     }
 
     func secondary(_ text: String) -> some View {
-        Text(text).font(.system(size: 13)).foregroundColor(AICreditsPalette.secondaryText).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.system(size: 13)).foregroundColor(RelevancePalette.secondaryText).fixedSize(horizontal: false, vertical: true)
     }
 
     func tag(_ text: String) -> some View {
-        Text(text).font(.system(size: 11, weight: .medium)).foregroundColor(AICreditsPalette.secondaryText)
+        Text(text).font(.system(size: 11, weight: .medium)).foregroundColor(RelevancePalette.secondaryText)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(Capsule().fill(AICreditsPalette.track))
     }
 
     func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(.system(size: 12, weight: .semibold)).foregroundColor(AICreditsPalette.secondaryText)
+            Text(title.uppercased()).font(.system(size: 12, weight: .semibold)).foregroundColor(RelevancePalette.secondaryText)
             content()
         }
     }

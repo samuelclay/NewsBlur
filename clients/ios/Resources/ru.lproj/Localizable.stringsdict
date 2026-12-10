@@ -22,24 +22,84 @@
 			<string>Не удалось добавить ленты (%1$@) в папку «%2$@».</string>
 		</dict>
 	</dict>
-	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_past_plan@</string>
-		<key>ai_credits_past_plan</key>
+		<string>%1$#@usage_credits_billed_past_plan@</string>
+		<key>usage_credits_billed_past_plan</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Использовано %2$@ кредитов, превышен лимит вашего плана на %3$@ из %4$@</string>
+			<string>%2$@ включено в %3$@. Остальные %4$@ оплачиваются по %5$@¢ за каждый: %6$@.</string>
 			<key>many</key>
-			<string>Использовано %2$@ кредитов, превышен лимит вашего плана на %3$@ из %4$@</string>
+			<string>%2$@ включено в %3$@. Остальные %4$@ оплачиваются по %5$@ ¢ за каждый: %6$@.</string>
 			<key>one</key>
-			<string>Использовано %2$@ кредитов, превышен лимит %4$@ вашего плана на %3$@</string>
+			<string>%2$@ включено в %3$@. Остальной %4$@ оплачивается по %5$@ ¢ за каждый: %6$@.</string>
 			<key>other</key>
-			<string>Использовано кредитов: %2$@; сверх лимита вашего плана %4$@ на %3$@</string>
+			<string>%2$@ включено в %3$@. Остальные %4$@ оплачиваются по %5$@¢ за каждый: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_amount@</string>
+		<key>usage_credits_amount</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ кредита</string>
+			<key>many</key>
+			<string>%2$@ кредитов</string>
+			<key>one</key>
+			<string>%2$@ кредит</string>
+			<key>other</key>
+			<string>%2$@ кредитов</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits a month for natural language classifiers</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@plan_classifier_credits@</string>
+		<key>plan_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ кредита в месяц для классификаторов естественного языка</string>
+			<key>many</key>
+			<string>%2$@ кредитов в месяц на классификаторы естественного языка</string>
+			<key>one</key>
+			<string>%2$@ кредит в месяц для классификаторов естественного языка</string>
+			<key>other</key>
+			<string>%2$@ кредитов в месяц для классификаторов естественного языка</string>
+		</dict>
+	</dict>
+	<key>%2$@ credits this month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_this_month@</string>
+		<key>usage_credits_this_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%2$@ кредита в этом месяце</string>
+			<key>many</key>
+			<string>%2$@ кредитов в этом месяце</string>
+			<key>one</key>
+			<string>%2$@ кредит в этом месяце</string>
+			<key>other</key>
+			<string>%2$@ кредитов в этом месяце</string>
 		</dict>
 	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
@@ -62,24 +122,64 @@
 			<string>Папки %2$@ теперь находятся выше %3$@:</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ credits used</key>
+	<key>%2$@ left until %3$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@ai_credits_used@</string>
-		<key>ai_credits_used</key>
+		<string>%1$#@usage_credits_left_until@</string>
+		<key>usage_credits_left_until</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Использовано %2$@ из %3$@ кредитов</string>
+			<string>Осталось %2$@ до %3$@</string>
 			<key>many</key>
-			<string>Использовано %2$@ из %3$@ кредитов</string>
+			<string>До %3$@ осталось %2$@</string>
 			<key>one</key>
-			<string>Использовано %2$@ из %3$@ кредита</string>
+			<string>Остался %2$@ до %3$@</string>
 			<key>other</key>
-			<string>Использовано %2$@ из %3$@ кредитов</string>
+			<string>До %3$@ осталось %2$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ more credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_more@</string>
+		<key>usage_credits_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Ещё %2$@ кредита</string>
+			<key>many</key>
+			<string>Ещё %2$@ кредитов</string>
+			<key>one</key>
+			<string>%2$@ дополнительный кредит</string>
+			<key>other</key>
+			<string>Ещё %2$@ кредитов</string>
+		</dict>
+	</dict>
+	<key>%2$@ of your plan's %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_used@</string>
+		<key>usage_credits_plan_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Использовано %2$@ из %3$@ кредитов вашего плана</string>
+			<key>many</key>
+			<string>Использовано %2$@ из %3$@ кредитов вашего тарифа</string>
+			<key>one</key>
+			<string>Использован %2$@ из %3$@ кредита вашего тарифа</string>
+			<key>other</key>
+			<string>Использовано %2$@ из %3$@ кредитов вашего тарифа</string>
 		</dict>
 	</dict>
 	<key>%2$@ → %3$@ sites</key>
@@ -1482,24 +1582,44 @@
 			<string>+ ещё %@ сайтов</string>
 		</dict>
 	</dict>
-	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<key>1 credit per %2$@ stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@text_filter_monthly_credits@</string>
-		<key>text_filter_monthly_credits</key>
+		<string>%1$#@usage_credits_stories_per_credit@</string>
+		<key>usage_credits_stories_per_credit</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц</string>
+			<string>1 кредит на %2$@ статьи</string>
 			<key>many</key>
-			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц</string>
+			<string>1 кредит на %2$@ статей</string>
 			<key>one</key>
-			<string>Текстовый классификатор на этом сайте использует около %2$@ кредита в месяц</string>
+			<string>1 кредит за %2$@ статью</string>
 			<key>other</key>
-			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц</string>
+			<string>1 кредит на %2$@ статей</string>
+		</dict>
+	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_classifier_monthly_credits@</string>
+		<key>text_classifier_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц.</string>
+			<key>many</key>
+			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц.</string>
+			<key>one</key>
+			<string>Текстовый классификатор на этом сайте использует около %2$@ кредита в месяц.</string>
+			<key>other</key>
+			<string>Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1582,6 +1702,26 @@
 			<string>Добавлено %@ лент.</string>
 		</dict>
 	</dict>
+	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_within_plan@</string>
+		<key>usage_credits_within_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Всё укладывается в %2$@, входящие в %3$@. Пока списаний не было.</string>
+			<key>many</key>
+			<string>Всё в пределах %2$@, включённых в %3$@. Пока списаний не было.</string>
+			<key>one</key>
+			<string>Всё в пределах %2$@, включённых в %3$@. Списаний пока не было.</string>
+			<key>other</key>
+			<string>Всё в пределах %2$@, включённых в %3$@. Списаний пока не было.</string>
+		</dict>
+	</dict>
 	<key>Also published by %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1602,24 +1742,24 @@
 			<string>Также опубликовано на %@ других сайтах</string>
 		</dict>
 	</dict>
-	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@image_filter_monthly_credits@</string>
-		<key>image_filter_monthly_credits</key>
+		<string>%1$#@image_classifier_monthly_credits@</string>
+		<key>image_classifier_monthly_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Классификатор изображений на этом сайте расходует около %2$@ кредитов в месяц</string>
+			<string>Классификатор изображений на этом сайте использует около %2$@ кредитов в месяц.</string>
 			<key>many</key>
-			<string>Графический классификатор на этом сайте использует около %2$@ кредитов в месяц</string>
+			<string>Классификатор изображений на этом сайте использует около %2$@ кредитов в месяц.</string>
 			<key>one</key>
-			<string>Классификатор изображений на этом сайте использует около %2$@ кредита в месяц</string>
+			<string>Классификатор изображений на этом сайте использует около %2$@ кредита в месяц.</string>
 			<key>other</key>
-			<string>Графический классификатор на этом сайте использует около %2$@ кредитов в месяц</string>
+			<string>Классификатор изображений на этом сайте использует около %2$@ кредитов в месяц.</string>
 		</dict>
 	</dict>
 	<key>Apply %@ changes</key>
@@ -1682,24 +1822,24 @@
 			<string>Поступают %@</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ credits.</key>
+	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@forecast_monthly_credits@</string>
-		<key>forecast_monthly_credits</key>
+		<string>%1$#@usage_credits_forecast@</string>
+		<key>usage_credits_forecast</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>При таких темпах за этот месяц будет использовано около %2$@ кредитов.</string>
+			<string>При таком темпе в этом месяце будет использовано около %2$@ кредитов.</string>
 			<key>many</key>
-			<string>При таких темпах за этот месяц будет использовано около %2$@ кредитов.</string>
+			<string>При таком темпе в этом месяце будет использовано около %2$@ кредитов.</string>
 			<key>one</key>
 			<string>При таком темпе в этом месяце будет использован примерно %2$@ кредит.</string>
 			<key>other</key>
-			<string>При таком темпе за этот месяц будет использовано около %2$@ кредитов.</string>
+			<string>При таком темпе в этом месяце будет использовано около %2$@ кредитов.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -2002,6 +2142,26 @@
 			<string>Отключить %@ сайтов</string>
 		</dict>
 	</dict>
+	<key>Natural language text and image classifiers, with %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@premium_classifier_credits@</string>
+		<key>premium_classifier_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Классификаторы текста на естественном языке и изображений: %2$@ кредитов в месяц</string>
+			<key>many</key>
+			<string>Классификаторы текста и изображений на естественном языке, %2$@ кредитов в месяц</string>
+			<key>one</key>
+			<string>Текстовые и графические классификаторы естественного языка: %2$@ кредит в месяц</string>
+			<key>other</key>
+			<string>Текстовые и графические классификаторы естественного языка: %2$@ кредитов в месяц</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2060,6 +2220,26 @@
 			<string>Старше %@ дня</string>
 			<key>other</key>
 			<string>Старше чем %@ дней</string>
+		</dict>
+	</dict>
+	<key>Plan: all %2$@ used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_plan_all_used@</string>
+		<key>usage_credits_plan_all_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Тариф: использованы все %2$@</string>
+			<key>many</key>
+			<string>План: все %2$@ использованы</string>
+			<key>one</key>
+			<string>План: все %2$@ использованы</string>
+			<key>other</key>
+			<string>Тариф: использованы все %2$@</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -2322,26 +2502,6 @@
 			<string>%@ неработающих сайтов, от которых вы отписались, не будут восстановлены.</string>
 		</dict>
 	</dict>
-	<key>This month's %@ credits are used.</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@monthly_ai_credits_used@</string>
-		<key>monthly_ai_credits_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>few</key>
-			<string>Использовано %@ кредитов за этот месяц.</string>
-			<key>many</key>
-			<string>Использовано %@ кредитов за этот месяц.</string>
-			<key>one</key>
-			<string>Кредит на этот месяц (%@) использован.</string>
-			<key>other</key>
-			<string>Использовано %@ кредитов за этот месяц.</string>
-		</dict>
-	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2462,24 +2622,24 @@
 			<string>Перейдите на Premium Archive за %@ кредитов в месяц.</string>
 		</dict>
 	</dict>
-	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<key>Usage billing is on. Credits past your plan's %2$@ are billed at %3$@¢ each.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@usage_billing_included_credits@</string>
-		<key>usage_billing_included_credits</key>
+		<string>%1$#@usage_billing_plan_credits@</string>
+		<key>usage_billing_plan_credits</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Оплата по использованию включена. За кредиты сверх лимита %2$@ взимается 1¢ за 1 000: за этот месяц начислено %3$@.</string>
+			<string>Оплата по факту использования включена. Кредиты сверх лимита %2$@ вашего тарифа оплачиваются по %3$@¢ за штуку.</string>
 			<key>many</key>
-			<string>Оплата по факту использования включена. Кредиты сверх лимита вашего плана %2$@ стоят 1¢ за 1 000: за этот месяц использовано %3$@.</string>
+			<string>Оплата по факту использования включена. Кредиты сверх %2$@, включённых в ваш тариф, оплачиваются по %3$@ ¢ за каждый.</string>
 			<key>one</key>
-			<string>Оплата по факту включена. Кредиты сверх лимита вашего тарифа %2$@ стоят 1¢ за 1 000: в этом месяце использовано %3$@.</string>
+			<string>Оплата по факту использования включена. Кредиты сверх лимита %2$@ вашего тарифа оплачиваются по %3$@¢ за штуку.</string>
 			<key>other</key>
-			<string>Оплата по факту использования включена. Кредиты сверх лимита вашего плана %2$@ стоят 1¢ за 1 000: за этот месяц использовано %3$@.</string>
+			<string>Оплата по использованию включена. Кредиты сверх лимита вашего плана (%2$@) оплачиваются по %3$@¢ за каждый.</string>
 		</dict>
 	</dict>
 	<key>You are subscribed to %@ sites</key>

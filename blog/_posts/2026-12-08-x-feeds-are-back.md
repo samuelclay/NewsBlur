@@ -17,21 +17,22 @@ Because you only pay for the posts you fetch, X feeds are open to every NewsBlur
 1. Open **Account → Usage credits** on the web and click **Set up usage billing** to save a card on Stripe. You can add a monthly spending limit before or after turning it on.
 2. Open **Add Site** (**+** at the bottom of the sidebar) and paste any public profile address, like `https://x.com/newsblur`. Old `twitter.com/username` links work too and reuse existing feeds.
 
-<img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing the credit cost per post and per 30-day profile lookup along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing what an X post costs along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 If you still have older X feeds sitting paused in your sidebar, NewsBlur won't start charging for them on its own. Refresh one manually or re-add it once usage billing is on to wake it back up.
 
 ### What it costs
 
-Each X post delivered costs 750 credits ($0.0075), which is just under a penny per post, or about 133 posts per dollar. Credits are billed at 1¢ per 1,000 ($1 per 100,000) in the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (100 on Premium, 10,000 on Premium Archive, and 100,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.
+Each X post delivered costs 1 credit, and a credit is 1¢, so 100 credits is $1. A post with photos or video costs 2 credits, and a quoted post adds 1 more. Credits come from the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (10 on Premium, 100 on Premium Archive, and 1,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.
 
-- **X post:** 750 credits ($0.0075), just under a penny per post delivered.
-- **X profile lookup:** 1,500 credits ($0.015), run once when you add an account and cached for 30 days to pick up its name, bio, and avatar.
-- **Empty check:** 0 credits ($0.00) when an account has no new posts.
+- **X post:** 1 credit (1¢) per post delivered.
+- **X post with photos or video:** 2 credits.
+- **Quoted post:** 1 more credit when a post quotes another post.
+- **Profile lookups and empty checks:** free.
 
 Your first card charge runs right away once unbilled usage hits $5. After that, charges run right away at $10. At the end of the month, any remaining balance of at least $5 is billed, and anything smaller rolls over to a later month.
 
-<img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credit bar, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+<img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credits, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 ### How X feeds are fetched
 

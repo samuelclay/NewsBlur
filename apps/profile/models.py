@@ -255,35 +255,45 @@ class Profile(models.Model):
             or ai_credits.is_unlimited()
         )
 
-    def ai_credits_state(self, credits_profile=None, include_x_feeds=False):
-        """This month's credits as this account sees them (apps/analyzer/ai_credits.py state): those of the
-        account whose credits it spends (credits_profile, which a caller that has it passes). is_managed_by_team_owner
-        says that account is a team owner's other than this one, who alone turns usage billing on or off and sets its
-        limit (apps/profile/views.py _team_billing_refusal), so no client offers a teammate those controls.
+    def credits_payloads(self, credits_profile=None, include_x_feeds=False):
+        """This month's credits as this account sees them, in both payloads (apps/analyzer/ai_credits.py payloads:
+        usage_credits in credits, which are cents, and ai_credits in millicents): those of the account whose credits it
+        spends (credits_profile, which a caller that has it passes). is_managed_by_team_owner, in both, says that
+        account is a team owner's other than this one, who alone turns usage billing on or off and sets its limit
+        (apps/profile/views.py _team_billing_refusal), so no client offers a teammate those controls.
         include_x_feeds adds this month's X feeds site by site, and only to an account's own credits: on a team those
         sites are the owner's own subscriptions.
 
-        models.py: for the owner of an active team it also adds x_feeds.teammates, each teammate's share of what the
-        team spent this month on X feeds only teammates follow, which are never named (apps/team/x_feeds.py), once
-        there is any. The listed sites and the shares add up to the month's X credits."""
+        models.py: for the owner of an active team both payloads also get x_feeds.teammates, each teammate's share of
+        what the team spent this month on X feeds only teammates follow, which are never named (apps/team/x_feeds.py),
+        once there is any, in each payload's own credits. The listed sites and the shares add up to the month's X
+        credits."""
         from apps.analyzer import ai_credits
 
         credits_profile = credits_profile or self.credits_profile
         own_credits = credits_profile.user_id == self.user_id
-        credits = ai_credits.state(credits_profile, include_x_feeds=include_x_feeds and own_credits)
-        credits["is_managed_by_team_owner"] = not own_credits
+        payloads = ai_credits.payloads(credits_profile, include_x_feeds=include_x_feeds and own_credits)
+        for payload in payloads.values():
+            payload["is_managed_by_team_owner"] = not own_credits
+        credits = payloads["usage_credits"]
         team = include_x_feeds and own_credits and credits["x_used"] and credits_profile.credits_team
         if team and team.owner_id == self.user_id:
-            from apps.team.x_feeds import x_teammate_shares
+            from apps.team.x_feeds import x_teammate_shares, x_teammates
 
-            teammates = x_teammate_shares(self.user_id, credits["month"])
-            if teammates:
-                credits["x_feeds"]["teammates"] = teammates
-        return credits
+            shares = x_teammate_shares(self.user_id, credits["month"])
+            if shares:
+                credits["x_feeds"]["teammates"] = x_teammates(shares, ai_credits._credits)
+                payloads["ai_credits"]["x_feeds"]["teammates"] = x_teammates(shares, ai_credits._millicents)
+        return payloads
+
+    def ai_credits_state(self, credits_profile=None, include_x_feeds=False):
+        """credits_payloads' usage_credits alone, in credits (cents), as the web reads them."""
+        return self.credits_payloads(credits_profile, include_x_feeds=include_x_feeds)["usage_credits"]
 
     @property
-    def ai_credits_json(self):
-        """This month's AI credits for templates/base.html NEWSBLUR.Globals.ai_credits."""
+    def usage_credits_json(self):
+        """This month's usage credits in credits (cents), as this account sees them (ai_credits_state), for
+        templates/base.html NEWSBLUR.Globals.usage_credits."""
         return json.encode(self.ai_credits_state())
 
     @property
@@ -693,7 +703,7 @@ class Profile(models.Model):
         # pause is exactly can_use_ai_classifiers being false (apps/analyzer/ai_credits.py _pause_reason), as
         # reader_ai_credits.js reads it too.
         credits_profile = self.credits_profile
-        credits = self.ai_credits_state(credits_profile)
+        credit_payloads = self.credits_payloads(credits_profile)
         return {
             "is_premium": self.is_premium,
             "is_archive": self.is_archive,
@@ -711,11 +721,14 @@ class Profile(models.Model):
             "has_found_friends": self.has_found_friends,
             "has_trained_intelligence": self.has_trained_intelligence,
             "dashboard_date": self.dashboard_date,
-            # models.py: Whether AI filters run on this account and how much of this month's
-            # AI credits are left, for the iOS and Android apps, which read user_profile from
-            # /reader/feeds. The web reads them from templates/base.html NEWSBLUR.Globals.
-            "can_use_ai_classifiers": credits["pause_reason"] != "plan",
-            "ai_credits": credits,
+            # models.py: Whether natural language classifiers run on this account and how much
+            # of this month's usage credits are left, for the iOS and Android apps, which read
+            # user_profile from /reader/feeds. usage_credits counts credits in cents and
+            # ai_credits in millicents for builds that count 1,000 credits to the cent
+            # (apps/analyzer/ai_credits.py payloads). The web reads them from
+            # templates/base.html NEWSBLUR.Globals.
+            "can_use_ai_classifiers": credit_payloads["usage_credits"]["pause_reason"] != "plan",
+            **credit_payloads,
             "is_usage_billing": bool(credits_profile.is_usage_billing),
             "is_self_hosted_ai": self.is_self_hosted_ai,
             "usage_billing_limit": (
@@ -4112,17 +4125,17 @@ class Profile(models.Model):
 
         credits = ai_credits.state(self)
         forecast = credits["forecast"] or {}
+        included = int(credits["included"])
+        forecast_credits = int(math.ceil(forecast.get("credits") or credits["used"]))
         data = dict(
             user=self.user,
             reason=reason,
-            included=credits["included"],
-            included_display=localized_number(credits["included"]),
+            included=included,
+            included_display=localized_number(included),
             resets_on=datetime.datetime.strptime(credits["resets_on"], "%Y-%m-%d"),
             monthly_limit="%.2f" % (credits["monthly_limit"] or 0),
-            forecast_credits=int(math.ceil(forecast.get("credits") or credits["used"])),
-            forecast_credits_display=localized_number(
-                int(math.ceil(forecast.get("credits") or credits["used"]))
-            ),
+            forecast_credits=forecast_credits,
+            forecast_credits_display=localized_number(forecast_credits),
             forecast_overage="%.2f" % forecast.get("overage_usd", 0),
         )
         text = render_to_string("mail/email_ai_credits_paused.txt", data)

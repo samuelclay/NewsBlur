@@ -49,6 +49,16 @@ function page_context(globals) {
             Globals: Object.assign({}, globals),
             ReaderPopover: { extend: methods => methods },
             reader: { flags: {} },
+            // team_x_feeds.test.js: reader_utils.js interpolate_nodes, which the tab's month figure draws with: the
+            // message's text around each %(name)s, and the node given for it, a string or number as its text.
+            utils: {
+                interpolate_nodes: (message, nodes) => message.split(/(%\([a-z_]+\)s)/).filter(part => part).map(part => {
+                    const match = part.match(/^%\(([a-z_]+)\)s$/);
+                    if (!match || !(match[1] in nodes)) return part;
+                    const node = nodes[match[1]];
+                    return typeof node == 'string' || typeof node == 'number' ? String(node) : node;
+                }),
+            },
         },
         gettext: text => text,
         ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
@@ -65,14 +75,20 @@ function page_context(globals) {
     return { NEWSBLUR: context.NEWSBLUR, elements };
 }
 
-const X_FEEDS = { enabled: true, can_use: true, post_credits: 750, post_usd: 0.0075, lookup_credits: 1500, lookup_usd: 0.015 };
+// team_x_feeds.test.js: what credits cost, as apps/analyzer/ai_credits.py prices sends it: a credit is a cent.
+const PRICES = {
+    credit_usd: 0.01, text_classifier_stories_per_credit: 50, image_classifier_stories_per_credit: 10,
+    x_post_credits: 1, x_media_post_credits: 2, x_quoted_post_credits: 1,
+};
+const X_FEEDS = { enabled: true, can_use: true };
 
 // team_x_feeds.test.js: a credits state as apps/profile/models.py ai_credits_state sends it. A teammate's is the
 // team's (is_managed_by_team_owner); an older answer has no is_managed_by_team_owner at all.
 function credits_state(fields, x_feeds) {
     return Object.assign({
-        is_unlimited: false, included: 100000, used: 12000, x_used: 9000, ai_used: 3000, resets_on: '2027-01-01',
+        is_unlimited: false, included: 1000, used: 120, x_used: 90, ai_used: 30, resets_on: '2027-01-01',
         is_usage_billing: true, is_billing_available: false, is_paused: false, is_warning: false, pause_reason: null,
+        credit_usd: 0.01, prices: PRICES,
         x_feeds: Object.assign({}, X_FEEDS, x_feeds),
     }, fields);
 }
@@ -80,7 +96,7 @@ function credits_state(fields, x_feeds) {
 // team_x_feeds.test.js: the Add Site popover's hint as update_x_pricing_hint draws it for an X address typed in.
 function add_site_hint(state, globals) {
     const page = page_context(globals);
-    page.NEWSBLUR.Globals.ai_credits = state;
+    page.NEWSBLUR.Globals.usage_credits = state;
     const hint = element('div');
     const url = element('input');
     url.val = () => 'https://x.com/harbordispatch';
@@ -156,7 +172,7 @@ function credits_tab(state, globals) {
     const page = page_context(globals);
     const panel = page.NEWSBLUR.AICredits.make_settings_panel(state, { invoices: [] });
     const row = $row => ({
-        name: $row.find('NB-ai-credits-x-feed-name')[0].kids[0],
+        name: $row.find('NB-ai-credits-x-feed-name')[0].text(),
         meta: $row.find('NB-ai-credits-breakdown-meta').map(meta => meta.text()).join(''),
         value: $row.find('NB-ai-credits-breakdown-value')[0].text(),
     });
@@ -175,38 +191,40 @@ function credits_tab(state, globals) {
 }
 
 const SITES = [
-    { feed_id: 7001, feed_title: 'Harbor Pilot', credits: 3000, usd: 0.03, posts: 4 },
-    { feed_id: 7002, feed_title: 'Port Authority', credits: 750, usd: 0.0075, posts: 1 },
+    { feed_id: 7001, feed_title: 'Harbor Pilot', credits: 3, usd: 0.03, posts: 4 },
+    { feed_id: 7002, feed_title: 'Port Authority', credits: 0.75, usd: 0.0075, posts: 1 },
 ];
 const TEAMMATES = [
-    { user_id: 25, username: 'priya', credits: 2250, usd: 0.0225, posts: 3 },
-    { user_id: 966001, username: null, credits: 1500, usd: 0.015, posts: 2 },
-    { user_id: 27, username: 'noor', credits: 750, usd: 0.0075, posts: 1 },
+    { user_id: 25, username: 'priya', credits: 2.25, usd: 0.0225, posts: 3 },
+    { user_id: 966001, username: null, credits: 1.5, usd: 0.015, posts: 2 },
+    { user_id: 27, username: 'noor', credits: 0.75, usd: 0.0075, posts: 1 },
 ];
 const OWNER = { team_role: 'owner' };
-const TEAM_PAYS = "X feeds require usage billing on any plan, include no per-account feed cap, and exclude replies and retweets by default. Your team pays once for each X feed's posts, however many teammates follow it.";
-const EACH_PAYS = 'X feeds require usage billing on any plan, include no per-account feed cap, and exclude replies and retweets by default. Each active subscriber pays for their own X posts.';
+const EACH_PAYS = 'X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.';
+const TEAM_PAYS = EACH_PAYS + " Your team pays once for each X feed's posts, however many teammates follow it.";
+const TEAM_RATES = "X feeds use your team's usage credits: 1¢ a post, 2¢ with photos or video, and 1¢ more for a quoted post.";
+const RATES = 'X feeds use usage credits: 1¢ a post, 2¢ with photos or video, and 1¢ more for a quoted post. Checks that find nothing new are free.';
 
 test.describe('Test_team_x_feeds_add_site_hint', () => {
     test('a teammate whose team has usage billing off reads who turns it on, with nothing to open', () => {
         const hint = add_site_hint(credits_state({ is_managed_by_team_owner: true, is_usage_billing: false }), { team_role: 'member' });
         assert.equal(hint.hidden, false);
         assert.deepEqual(hint.links, []);
-        assert.match(hint.text, /^X feeds use your team's usage credits: 750 credits \(\$0\.0075\) per post, 1,500 \(\$0\.015\) per 30-day profile lookup\./);
+        assert.ok(hint.text.startsWith(TEAM_RATES), hint.text);
         assert.match(hint.text, /Your team's usage billing is off, and only your team's owner can turn it on\.$/);
     });
 
     test("a teammate whose team has usage billing on reads the rates on the team's credits and nothing more", () => {
         const hint = add_site_hint(credits_state({ is_managed_by_team_owner: true, is_usage_billing: true }), { team_role: 'manager' });
         assert.deepEqual(hint.links, []);
-        assert.equal(hint.text, "X feeds use your team's usage credits: 750 credits ($0.0075) per post, 1,500 ($0.015) per 30-day profile lookup. Empty checks are free.");
+        assert.equal(hint.text, TEAM_RATES + ' Checks that find nothing new are free.');
     });
 
     test("an account on no team and a team's owner keep the rates and the link to turn usage billing on", () => {
         const no_team = add_site_hint(credits_state({ is_usage_billing: false }), {});
         const owner = add_site_hint(credits_state({ is_usage_billing: false, is_managed_by_team_owner: false }), OWNER);
         for (const hint of [no_team, owner]) {
-            assert.equal(hint.text, 'X feeds use usage credits: 750 credits ($0.0075) per post, 1,500 ($0.015) per 30-day profile lookup. Empty checks are free.');
+            assert.equal(hint.text, RATES);
             assert.deepEqual(hint.links, [{ label: 'Turn on usage billing', className: 'NB-add-open-usage-credits' }]);
         }
     });
@@ -224,10 +242,10 @@ test.describe('Test_team_x_feeds_refused_add', () => {
     });
 
     test('an account on no team refused for its usage billing keeps the button and the rates', () => {
-        const billing_off = refused_add({ code: -1, message: 'Turn on usage billing to follow X accounts.', requires_usage_billing: true, x_billing_reason: 'billing_off', x_post_credits: 750, x_post_usd: 0.0075, x_lookup_credits: 1500, x_lookup_usd: 0.015 }, {});
+        const billing_off = refused_add({ code: -1, message: 'Turn on usage billing to follow X accounts.', requires_usage_billing: true, x_billing_reason: 'billing_off', usage_credits_prices: PRICES }, {});
         assert.deepEqual(billing_off.buttons, ['Open Usage credits']);
-        assert.deepEqual(billing_off.rates, ['750 credits ($0.0075)/post · 1,500 ($0.015)/30-day lookup']);
-        const limit = refused_add({ code: -1, message: 'Your usage credits reached your monthly limit.', requires_usage_billing: true, x_billing_reason: 'limit' }, OWNER);
+        assert.deepEqual(billing_off.rates, [RATES]);
+        const limit = refused_add({ code: -1, message: 'Your usage credits reached your monthly limit.', requires_usage_billing: true, x_billing_reason: 'limit', usage_credits_prices: PRICES }, OWNER);
         assert.deepEqual(limit.buttons, ['Change limit in Usage credits']);
         assert.equal(limit.rates.length, 1);
     });
@@ -240,7 +258,7 @@ test.describe('Test_team_x_feeds_refused_add', () => {
                 assert.deepEqual(place, { message: message, buttons: [], rates: 0 }, reason);
             }
         }
-        const no_team = refused_on_card_and_badge({ code: -1, message: 'Turn on usage billing to follow X accounts.', requires_usage_billing: true, x_billing_reason: 'billing_off' }, {});
+        const no_team = refused_on_card_and_badge({ code: -1, message: 'Turn on usage billing to follow X accounts.', requires_usage_billing: true, x_billing_reason: 'billing_off', usage_credits_prices: PRICES }, {});
         for (const place of [no_team.card, no_team.badge]) {
             assert.deepEqual(place.buttons, ['Open Usage credits']);
             assert.equal(place.rates, 1);
@@ -254,7 +272,7 @@ test.describe('Test_team_x_feeds_rates_note', () => {
         assert.equal(credits_tab(credits_state({ is_managed_by_team_owner: false }), OWNER).rates_note, TEAM_PAYS);
     });
 
-    test('an account on no team, and an older answer, read that each subscriber pays', () => {
+    test("an account on no team, and an older answer, read the note without the team's sentence", () => {
         assert.equal(credits_tab(credits_state({ is_managed_by_team_owner: false }), { team_role: null }).rates_note, EACH_PAYS);
         assert.equal(credits_tab(credits_state({}), {}).rates_note, EACH_PAYS);
     });
@@ -266,10 +284,12 @@ test.describe('Test_team_x_feeds_owner_teammates', () => {
         assert.deepEqual(tab.sites.map(site => site.name), ['Harbor Pilot', 'Port Authority']);
         assert.equal(tab.teammates.length, 1);
         assert.deepEqual(tab.teammates[0].heading, ["Your teammates' own X feeds"]);
+        // team_x_feeds.test.js: a row shows its credits alone, as each site's row does (reader_ai_credits.js
+        // make_x_usage_row), in whole credits or "Less than 1" (format_credits).
         assert.deepEqual(tab.teammates[0].rows, [
-            { name: 'priya', meta: ' · 3 posts', value: '2,250 ($0.0225)' },
-            { name: 'A former teammate', meta: ' · 2 posts', value: '1,500 ($0.015)' },
-            { name: 'noor', meta: ' · 1 post', value: '750 ($0.0075)' },
+            { name: 'priya', meta: '', value: '2' },
+            { name: 'A former teammate', meta: '', value: '2' },
+            { name: 'noor', meta: '', value: 'Less than 1' },
         ]);
         // team_x_feeds.test.js: noor's share and Port Authority have the same posts, credits and dollars.
         const port = tab.sites[1];

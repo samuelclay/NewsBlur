@@ -345,23 +345,23 @@ msgstr "/月"
 msgid "/year"
 msgstr "/年"
 
+msgid "1,000 credits a month for natural language classifiers"
+msgstr "每月 1,000 个额度，用于自然语言分类器"
+
 msgid "1,024 sites, full-text search, River of News, saved story tags, and text view"
 msgstr "1,024 个网站、全文搜索、新闻流、已保存文章的标签和文本视图"
 
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1,024 个网站、搜索、文本视图、新闻流"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "自然语言分类器每月 10,000 个额度"
+msgid "100 credits a month for natural language classifiers"
+msgstr "每月 100 个额度，用于自然语言分类器"
 
 msgid "100 feeds"
 msgstr "100 个订阅源"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 个来源，3 个订阅源"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "自然语言分类器每月 100,000 个额度"
 
 msgid "12 sites"
 msgstr "12 个网站"
@@ -967,28 +967,28 @@ msgstr "向社区求助，或亲自试试 NewsBlur。"
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"按目前的运行速度，本月预计会使用约 %(credits_text)s 个积分。启用按用量计费后，超出套餐额度的积分每 1,000 个收费 1 美分，本月预计需支付 "
-"$%(forecast_overage)s。你可以设置每月上限，确保费用不超过你的预期。"
+"按目前的使用速度，本月预计会用掉约 %(credits_text)s 个额度。按量计费时，超出套餐费用的额度每个收费 1 美分，本月预计约为 "
+"$%(forecast_overage)s。你可以设置月度上限，确保费用不会超过预期。"
 
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"按目前的运行速度，本月预计会使用约 %(credits_text)s 个积分。启用按用量计费后，超出套餐额度的积分每 1,000 个收费 1 美分，本月预计需支付 "
-"<b>$%(forecast_overage)s</b>。你可以设置每月上限，确保费用不超过你的预期。"
+"按目前的运行速度，本月预计会使用约 %(credits_text)s 点数。开启按用量计费后，超出套餐包含点数的部分每点数收费 1 美分，预计本月需支付约 "
+"<b>$%(forecast_overage)s</b>。你可以设置月度上限，确保费用不会超过预期。"
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "身份验证使用 OAuth 2.0 &mdash; 客户端会自动处理整个流程。"
@@ -1627,12 +1627,12 @@ msgstr "删除"
 
 msgid ""
 "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
-"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
-"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
-" your credits at 1 cent per 1,000 credits."
+"classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories "
+"through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers "
+"running past your credits at 1 cent a credit."
 msgstr ""
-"用通俗语言描述你想在文章文本或图片中聚焦或隐藏的内容。自然语言分类器会像智能训练器一样为文章评分。文本分类器处理一篇文章约消耗 1 个额度，图像分类器处理一篇文章约消耗 10 "
-"个额度。启用按用量计费后，超出额度的筛选器仍会继续运行，每 1,000 个额度收费 1 美分。"
+"用日常语言描述你想聚焦或隐藏的内容，可以针对文章文本或图像。自然语言分类器会像智能训练器一样为文章评分。1 个积分为 1 美分，可通过文本分类器处理 50 篇文章，或通过图像分类器处理 10 "
+"篇文章。按用量计费可让分类器在积分用完后继续运行，每个积分收费 1 美分。"
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "用几个词描述你想读的内容。"
@@ -3392,8 +3392,8 @@ msgstr "Android 原生应用"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "此服务器不提供自然语言分类器"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "自然语言文本和图像分类器，每月含 100 个积分"
+msgid "Natural language text and image classifiers, with 10 credits a month"
+msgstr "自然语言文本和图像分类器，每月含 10 点数"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "无需触碰鼠标即可浏览所有内容"
@@ -4034,6 +4034,9 @@ msgid ""
 "Only 1.9%% of Widgetsmith users use Display Zoom &mdash; way lower than expected. Helped him decide not to "
 "support it for clear widget backgrounds."
 msgstr "Widgetsmith 用户中只有 1.9%% 使用显示缩放 &mdash; 远低于预期。这让他决定在透明小组件背景功能中不支持显示缩放。"
+
+msgid "Only individual X user profiles (x.com/username) are supported."
+msgstr "仅支持个人 X 用户主页（x.com/username）。"
 
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "只有高级用户才能每天分享来自同一网站的多篇文章。"
@@ -5956,6 +5959,18 @@ msgstr "试用 NewsBlur"
 msgid "Turn on usage billing"
 msgstr "启用按量计费"
 
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, "
+"or %(media_post_cents)s¢ with photos or video."
+msgstr "前往“账户 > 用量点数”开启按用量计费，以关注 X 账户。每条 X 帖子收费 %(post_cents)s¢，含照片或视频的帖子收费 %(media_post_cents)s¢。"
+
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or "
+"%(media_post_cents)s¢ with photos or video."
+msgstr "前往“账户 > 用量点数”开启按用量计费，以刷新 X 订阅源。每条 X 帖子收费 %(post_cents)s¢，含照片或视频的帖子收费 %(media_post_cents)s¢。"
+
 msgid "Turn on usage billing:"
 msgstr "启用按量计费："
 
@@ -6063,6 +6078,9 @@ msgstr "升级到高级版订阅，即可每天通过电子邮件发送多于一
 
 msgid "Upgrade to premium archive"
 msgstr "升级到高级归档版"
+
+msgid "Usage billing isn't currently available for X feeds."
+msgstr "目前无法为 X 订阅源启用按用量计费。"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "目前无法使用按用量计费。"
@@ -6430,6 +6448,9 @@ msgstr "编写正则表达式，以匹配标题、正文和 URL。为专业用�
 
 msgid "Writer"
 msgstr "作者"
+
+msgid "X feeds are not currently available."
+msgstr "目前无法使用 X 订阅源。"
 
 msgid "XL"
 msgstr "XL"
@@ -7067,18 +7088,6 @@ msgstr "礼品码应为 12 个字符。"
 msgid "Your inbox stays clean"
 msgstr "让你的收件箱保持整洁"
 
-#, python-format
-msgid ""
-"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
-"so they've stopped scoring new stories. They start again on %(date)s."
-msgstr "你的自然语言分类器已达到你设置的 $%(monthly_limit)s 月度使用量计费上限，因此已停止为新文章评分。它们将于 %(date)s 恢复运行。"
-
-#, python-format
-msgid ""
-"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
-"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr "你的自然语言分类器已达到你设置的每月 <b>$%(monthly_limit)s</b> 上限，因此已停止为新文章评分。它们将于 <b>%(date)s</b> 恢复运行。"
-
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "你的自然语言分类器已达到月度上限"
 
@@ -7145,6 +7154,27 @@ msgstr "你的订阅为 NewsBlur 的进一步开发提供了很大支持。"
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "你的订阅费用用于支付存储和处理归档内容的服务器开支。"
+
+#, python-format
+msgid ""
+"Your usage credits reached the $%(monthly_limit)s monthly limit you set for usage billing, so your natural "
+"language classifiers and X feeds are paused until %(date)s."
+msgstr "你的使用积分已达到你为按用量计费设置的每月上限 $%(monthly_limit)s，因此自然语言分类器和 X 订阅源已暂停，直到 %(date)s。"
+
+#, python-format
+msgid ""
+"Your usage credits reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so your "
+"natural language classifiers and X feeds are paused until <b>%(date)s</b>."
+msgstr "你的用量点数已达到为按用量计费设置的月度上限 <b>$%(monthly_limit)s</b>，因此自然语言分类器和 X 订阅源已暂停，直到 <b>%(date)s</b>。"
+
+#, python-format
+msgid ""
+"Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X "
+"feeds updating."
+msgstr "你的使用额度已达到每月 $%(limit)s 的限额。请在“使用额度”中提高或取消限额，以继续更新 X 订阅源。"
+
+msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
+msgstr "你的用量点数已达到月度上限。可在“用量点数”中提高或移除上限。"
 
 msgctxt "joins the comment count and the share count"
 msgid "and"

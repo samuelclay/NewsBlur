@@ -1299,7 +1299,10 @@
     <string name="ai_scope_global">เว็บไซต์ทั้งหมด</string>
     <string name="ai_scope_folder_named">ทุกเว็บไซต์ใน %1$s</string>
     <string name="ai_scope_requires_archive">ต้องใช้ Premium Archive</string>
-    <string name="ai_credits_title">เครดิต</string>
+    <string name="ai_credits_title">เครดิตการใช้งาน</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="other">ใช้ไป %1$s เครดิต</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="other">ใช้เครดิตไปแล้ว %1$s จาก %2$s หน่วย</item>
     </plurals>
@@ -1324,7 +1327,7 @@
     <plurals name="ai_credits_paused">
         <item quantity="other">ตัวจำแนกภาษาธรรมชาติหยุดทำงานชั่วคราวจนถึง %1$s เครดิต %2$s ของเดือนนี้ถูกใช้หมดแล้ว</item>
     </plurals>
-    <string name="ai_credits_paused_limit">ตัวจำแนกภาษาธรรมชาติใช้เครดิตครบตามขีดจำกัดรายเดือน %1$s แล้ว และหยุดทำงานชั่วคราวจนถึง %2$s</string>
+    <string name="ai_credits_paused_limit">เครดิตการใช้งานของคุณถึงขีดจำกัดรายเดือน %1$s แล้ว ตัวจำแนกภาษาธรรมชาติและฟีด X จะหยุดทำงานจนถึง %2$s</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">เปิดการเรียกเก็บเงินตามการใช้งานแล้ว เครดิตที่เกิน %1$s คิดราคา 1¢ ต่อ %2$s: เดือนนี้ใช้ไปแล้ว %3$s</item>
     </plurals>
@@ -1346,20 +1349,48 @@
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">หากใช้อัตรานี้ เดือนนี้จะใช้เครดิตประมาณ %1$s จาก %2$s เครดิต</item>
     </plurals>
-    <string name="ai_credits_unlimited">เซิร์ฟเวอร์นี้ไม่นับเครดิต ตัวจำแนกภาษาธรรมชาติจึงทำงานได้ตลอด</string>
+    <string name="ai_credits_unlimited">เซิร์ฟเวอร์นี้ไม่นับเครดิต ตัวจำแนกภาษาธรรมชาติและฟีด X จึงทำงานได้เสมอ</string>
     <string name="ai_credits_load_failed">โหลดเครดิตไม่สำเร็จ ดึงลงเพื่อ ลองอีกครั้ง</string>
+    <string name="ai_credits_breakdown_ai">ระบบจำแนกภาษาธรรมชาติ</string>
+    <string name="ai_credits_breakdown_x">ฟีด X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="other">%1$s เครดิต</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s เครดิต (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="other">%1$s โพสต์</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="other">การค้นหาโปรไฟล์ %1$s ครั้ง</item>
+    </plurals>
+    <string name="ai_credits_rates_title">ค่าใช้จ่ายของเครดิต</string>
+    <string name="ai_credits_rate_credit_label">อัตราค่าเครดิต</string>
+    <string name="ai_credits_rate_credit_value">1,000 เครดิต = $0.01</string>
+    <string name="ai_credits_rate_text_label">ตัวจำแนกข้อความ</string>
+    <string name="ai_credits_rate_text_value">ประมาณ 1.4 เครดิตต่อบทความ</string>
+    <string name="ai_credits_rate_image_label">ตัวจำแนกรูปภาพ</string>
+    <string name="ai_credits_rate_image_value">ประมาณ 10 เครดิต / บทความ</string>
+    <string name="ai_credits_rate_x_post_label">การอ่านโพสต์ X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s เครดิต (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">ค้นหาโปรไฟล์ X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s เครดิต (%2$s) / 30 วัน</string>
+    <string name="ai_credits_rate_x_empty_label">การตรวจสอบ X ที่ไม่พบรายการใหม่</string>
+    <string name="ai_credits_rate_x_empty_value">0 เครดิต ($0.00)</string>
+    <string name="ai_credits_rates_note">ฟีด X ต้องเปิดการเรียกเก็บเงินตามการใช้งานในทุกแผน ไม่มีการจำกัดจำนวนฟีดต่อบัญชี และไม่นับการตอบกลับกับการรีโพสต์ตามค่าเริ่มต้น เครดิตในแผนจะรีเซ็ตทุกวันที่ 1 และนำมาใช้ก่อน</string>
     <string name="usage_billing_title">การเรียกเก็บเงินตามการใช้งาน</string>
-    <string name="usage_billing_terms">ระบบจะเรียกเก็บเงินจากบัตรของคุณเมื่อต้นเดือนเมื่อยอดถึง %1$s หรือเรียกเก็บทันทีเมื่อยอดถึง %2$s ยอดที่ต่ำกว่านี้จะรอเรียกเก็บในเดือนถัดไป</string>
+    <string name="usage_billing_x_offer">ติดตามบัญชี X ได้ไม่จำกัดจำนวนในทุกแผน และใช้งานตัวจำแนกภาษาธรรมชาติต่อได้เมื่อใช้เครดิตตามแผนครบแล้ว ในราคา 1¢ ต่อ %1$s</string>
+    <string name="usage_billing_terms">เรียกเก็บเงินครั้งแรกทันทีที่ %1$s และเรียกเก็บครั้งถัดไปทันทีที่ %2$s ยอดคงเหลืออย่างน้อย %3$s จะถูกเรียกเก็บเมื่อต้นเดือนหน้า ส่วนยอดที่น้อยกว่านั้นจะรอ</string>
     <string name="usage_billing_set_up">ตั้งค่าการเรียกเก็บเงินตามการใช้งาน</string>
     <string name="usage_billing_manage">อัปเดตบัตรบน Stripe</string>
     <string name="usage_billing_cancel">ปิดการเรียกเก็บเงินตามการใช้งาน</string>
-    <string name="usage_billing_cancel_confirm">ปิดการคิดค่าบริการตามการใช้งานหรือไม่? หากยอดเกินเครดิตที่รวมอยู่ในแพ็กเกจของคุณถึง %1$s ระบบจะเรียกเก็บเงินทันที และตัวจำแนกภาษาธรรมชาติจะหยุดชั่วคราวเมื่อใช้เครดิตของเดือนนี้หมด</string>
+    <string name="usage_billing_cancel_confirm">ปิดการเรียกเก็บเงินตามการใช้งานหรือไม่? การอัปเดตฟีด X จะหยุด และระบบจำแนกภาษาธรรมชาติจะหยุดชั่วคราวเมื่อใช้เครดิตของเดือนนี้หมด ส่วนเครดิตที่เกินจากแผนจะถูกเรียกเก็บทันที หากยอดถึงอย่างน้อย %1$s</string>
     <string name="usage_billing_cancel_keep">เปิดไว้ต่อ</string>
     <string name="usage_billing_cancelled">ปิดการเรียกเก็บเงินตามการใช้งานแล้ว</string>
     <string name="usage_billing_cancel_failed">ปิดการเรียกเก็บเงินตามการใช้งานไม่สำเร็จ โปรดลองอีกครั้ง</string>
     <string name="usage_billing_limit_label">ขีดจำกัดรายเดือน</string>
     <string name="usage_billing_limit_hint">ไม่จำกัด</string>
-    <string name="usage_billing_limit_help">ตัวจำแนกจะหยุดชั่วคราวเมื่อการคิดค่าบริการตามการใช้งานถึงขีดจำกัด เว้นว่างไว้หากไม่ต้องการจำกัด</string>
+    <string name="usage_billing_limit_help">ระบบจำแนกและฟีด X จะหยุดชั่วคราวเมื่อการเรียกเก็บเงินตามการใช้งานถึงขีดจำกัดนี้ เว้นว่างไว้หากไม่ต้องการจำกัด</string>
     <string name="usage_billing_limit_save">บันทึกขีดจำกัด</string>
     <string name="usage_billing_limit_saved">บันทึกขีดจำกัดรายเดือนแล้ว</string>
     <string name="usage_billing_limit_cleared">นำขีดจำกัดรายเดือนออกแล้ว</string>
@@ -1378,7 +1409,7 @@
     <string name="usage_billing_already_active">ตั้งค่าการเรียกเก็บเงินตามการใช้งานไว้แล้ว</string>
     <string name="usage_billing_activating">กำลังเปิดการเรียกเก็บเงินตามการใช้งาน เมื่อ Stripe ยืนยันรายละเอียดการชำระเงินแล้วจะใช้เวลาไม่กี่วินาที</string>
     <string name="usage_billing_activating_slow">Stripe ยังยืนยันการเรียกเก็บเงินของคุณอยู่ ดึงหน้าจอลงเพื่อตรวจสอบอีกครั้งในอีกสักครู่</string>
-    <string name="usage_billing_setup_complete">เปิดการคิดค่าบริการตามการใช้งานแล้ว ตัวจำแนกภาษาธรรมชาติจะทำงานต่อแม้ใช้เครดิตหมด</string>
+    <string name="usage_billing_setup_complete">เปิดการเรียกเก็บเงินตามการใช้งานแล้ว คุณติดตามฟีด X และใช้งานตัวจำแนกภาษาธรรมชาติต่อได้แม้ใช้เครดิตตามแผนครบแล้ว</string>
     <string name="usage_billing_no_browser">ติดตั้งเว็บเบราว์เซอร์เพื่อตั้งค่าการเรียกเก็บเงินตามการใช้งาน</string>
     <string name="listen_story_button">ฟัง</string>
     <string name="listen_resume">เล่นต่อ</string>

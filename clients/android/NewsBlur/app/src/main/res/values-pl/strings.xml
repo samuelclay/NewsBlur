@@ -1374,7 +1374,13 @@
     <string name="ai_scope_global">Wszystkie witryny</string>
     <string name="ai_scope_folder_named">Wszystkie witryny w %1$s</string>
     <string name="ai_scope_requires_archive">Wymaga Premium Archive</string>
-    <string name="ai_credits_title">Kredyty</string>
+    <string name="ai_credits_title">Kredyty za użycie</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="few">Wykorzystano %1$s kredyty</item>
+        <item quantity="many">Wykorzystano %1$s kredytów</item>
+        <item quantity="one">Wykorzystano %1$s kredyt</item>
+        <item quantity="other">Wykorzystano %1$s kredytów</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="few">Wykorzystano %1$s z %2$s kredytu</item>
         <item quantity="many">Wykorzystano %1$s z %2$s kredytów</item>
@@ -1417,7 +1423,7 @@
         <item quantity="one">Klasyfikatory języka naturalnego są wstrzymane do %1$s. Wykorzystano %2$s kredyt z tego miesiąca.</item>
         <item quantity="other">Klasyfikatory języka naturalnego są wstrzymane do %1$s. Wykorzystano %2$s kredytów na ten miesiąc.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Klasyfikatory języka naturalnego osiągnęły Twój miesięczny limit %1$s i zostały wstrzymane do %2$s.</string>
+    <string name="ai_credits_paused_limit">Wykorzystano wszystkie kredyty: osiągnięto miesięczny limit %1$s. Klasyfikatory języka naturalnego i kanały X zostały wstrzymane do %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="few">Rozliczanie według użycia jest włączone. Kredyty powyżej limitu %1$s kosztują 1¢ za %2$s: dotychczas w tym miesiącu %3$s.</item>
         <item quantity="many">Rozliczanie według użycia jest włączone. Kredyty ponad limit %1$s kosztują 1¢ za %2$s: %3$s w tym miesiącu.</item>
@@ -1448,20 +1454,57 @@
         <item quantity="one">Przy obecnym tempie w tym miesiącu wykorzystasz około %1$s z %2$s kredytu.</item>
         <item quantity="other">Przy obecnym tempie w tym miesiącu wykorzystasz około %1$s z %2$s kredytów.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Ten serwer nie nalicza kredytów, więc klasyfikatory języka naturalnego zawsze działają.</string>
+    <string name="ai_credits_unlimited">Ten serwer nie zlicza kredytów, więc klasyfikatory języka naturalnego i kanały X działają bez ograniczeń.</string>
     <string name="ai_credits_load_failed">Nie udało się wczytać liczby kredytów. Pociągnij w dół, aby spróbować ponownie.</string>
+    <string name="ai_credits_breakdown_ai">Klasyfikatory języka naturalnego</string>
+    <string name="ai_credits_breakdown_x">Kanały X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="few">%1$s kredyty</item>
+        <item quantity="many">%1$s kredytów</item>
+        <item quantity="one">%1$s kredyt</item>
+        <item quantity="other">%1$s kredytów</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s kredytów (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="few">%1$s posty</item>
+        <item quantity="many">%1$s postów</item>
+        <item quantity="one">%1$s post</item>
+        <item quantity="other">%1$s postów</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="few">%1$s wyszukiwania profilu</item>
+        <item quantity="many">%1$s wyszukiwań profilu</item>
+        <item quantity="one">%1$s wyszukanie profilu</item>
+        <item quantity="other">%1$s wyszukiwań profili</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Ile kosztują kredyty</string>
+    <string name="ai_credits_rate_credit_label">Stawka kredytów</string>
+    <string name="ai_credits_rate_credit_value">1000 kredytów = 0,01 $</string>
+    <string name="ai_credits_rate_text_label">Klasyfikator tekstu</string>
+    <string name="ai_credits_rate_text_value">~1,4 kredytu / artykuł</string>
+    <string name="ai_credits_rate_image_label">Klasyfikator obrazów</string>
+    <string name="ai_credits_rate_image_value">~10 kredytów / artykuł</string>
+    <string name="ai_credits_rate_x_post_label">Odczytanie posta na X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s kredytów (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Wyszukiwanie profilu na X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s kredytów (%2$s) / 30 dni</string>
+    <string name="ai_credits_rate_x_empty_label">Sprawdzenie X bez nowych postów</string>
+    <string name="ai_credits_rate_x_empty_value">0 kredytów (0,00 $)</string>
+    <string name="ai_credits_rates_note">Kanały X wymagają włączenia rozliczeń za użycie w każdym planie, nie mają limitu kanałów na konto, a odpowiedzi i reposty są domyślnie wykluczone. Kredyty planu odnawiają się pierwszego dnia miesiąca i są wykorzystywane w pierwszej kolejności.</string>
     <string name="usage_billing_title">Rozliczanie według użycia</string>
-    <string name="usage_billing_terms">Twoja karta zostanie obciążona na początku każdego miesiąca, gdy kwota wyniesie co najmniej %1$s, albo od razu, gdy osiągnie %2$s. Mniejsze kwoty zostaną rozliczone w kolejnych miesiącach.</string>
+    <string name="usage_billing_x_offer">Obserwuj nieograniczoną liczbę kont X w każdym planie i korzystaj z klasyfikatorów języka naturalnego po wykorzystaniu kredytów planu — 1¢ za %1$s.</string>
+    <string name="usage_billing_terms">Pierwsza opłata zostanie pobrana od razu: %1$s; kolejne opłaty będą pobierane od razu: %2$s. Pozostała kwota wynosząca co najmniej %3$s zostanie pobrana na początku przyszłego miesiąca; mniejsze kwoty poczekają.</string>
     <string name="usage_billing_set_up">Skonfiguruj rozliczanie za użycie</string>
     <string name="usage_billing_manage">Zaktualizuj kartę w Stripe</string>
     <string name="usage_billing_cancel">Wyłącz rozliczanie według użycia</string>
-    <string name="usage_billing_cancel_confirm">Wyłączyć rozliczanie za wykorzystanie? Opłaty za kredyty przekraczające limit Twojego planu zostaną naliczone teraz, jeśli osiągną %1$s, a klasyfikatory języka naturalnego wstrzymają działanie po wykorzystaniu kredytów z tego miesiąca.</string>
+    <string name="usage_billing_cancel_confirm">Wyłączyć rozliczenia za użycie? Aktualizacje kanałów X zostaną zatrzymane, a klasyfikatory języka naturalnego wstrzymane po wykorzystaniu kredytów na ten miesiąc. Opłaty za wykorzystane kredyty ponad limit planu zostaną naliczone teraz, jeśli wyniosą co najmniej %1$s.</string>
     <string name="usage_billing_cancel_keep">Pozostaw włączone</string>
     <string name="usage_billing_cancelled">Rozliczanie za użycie jest wyłączone.</string>
     <string name="usage_billing_cancel_failed">Nie udało się wyłączyć rozliczania według użycia. Spróbuj ponownie.</string>
     <string name="usage_billing_limit_label">Limit miesięczny</string>
     <string name="usage_billing_limit_hint">Bez limitu</string>
-    <string name="usage_billing_limit_help">Klasyfikatory są wstrzymywane po osiągnięciu tego limitu rozliczeń za użycie. Pozostaw puste, aby nie ustawiać limitu.</string>
+    <string name="usage_billing_limit_help">Klasyfikatory i kanały X zostaną wstrzymane po osiągnięciu tego limitu rozliczeń za użycie. Pozostaw puste, aby nie ustawiać limitu.</string>
     <string name="usage_billing_limit_save">Zapisz limit</string>
     <string name="usage_billing_limit_saved">Zapisano miesięczny limit</string>
     <string name="usage_billing_limit_cleared">Usunięto limit miesięczny</string>
@@ -1483,7 +1526,7 @@
     <string name="usage_billing_already_active">Rozliczanie według użycia jest już skonfigurowane.</string>
     <string name="usage_billing_activating">Włączanie rozliczania za użycie. Zajmie to kilka sekund po potwierdzeniu przez Stripe danych płatności.</string>
     <string name="usage_billing_activating_slow">Stripe nadal potwierdza Twoje rozliczenie. Przeciągnij w dół, aby za chwilę sprawdzić ponownie.</string>
-    <string name="usage_billing_setup_complete">Rozliczanie według użycia jest włączone. Twoje klasyfikatory języka naturalnego będą działać także po wykorzystaniu kredytów.</string>
+    <string name="usage_billing_setup_complete">Rozliczenia za użycie są włączone. Możesz obserwować kanały X i korzystać z klasyfikatorów języka naturalnego po wykorzystaniu kredytów.</string>
     <string name="usage_billing_no_browser">Zainstaluj przeglądarkę internetową, aby skonfigurować rozliczanie według użycia.</string>
     <string name="listen_story_button">Słuchaj</string>
     <string name="listen_resume">Wznów</string>

@@ -264,8 +264,14 @@ class InterestHelpers:
         return answered
 
     def month_used(self, user):
-        """(what the account's month has spent in credits, by INCLUDED_ONLY feature)."""
-        return ai_credits.included_only_state(Profile.objects.get(user=user))["used"]
+        """(what the account's month has spent in microdollars, by INCLUDED_ONLY feature). A fake Jev request costs
+        far less than the hundredth of a credit included_only_state rounds its credits to, so this reads the counts it
+        reads them from."""
+        profile = Profile.objects.get(user=user)
+        month = ai_credits._month(ai_credits._now_local(profile))
+        r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        spent = r.hgetall(ai_credits._included_only_key(profile.user_id, month))
+        return {feature: int(spent.get(feature) or 0) for feature in ai_credits.INCLUDED_ONLY_FEATURES}
 
     def spend_month(self, user, micro):
         """The account's month as having spent micro millionths of a dollar."""
@@ -1085,9 +1091,12 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.open_list(user, site)
 
         def classifiers_spend(number):
-            # apps/relevance/test_interests.py: with the request out, its credits reserved, classifiers spend 2,000
-            # credits past the plan.
-            ai_credits.spend(user.pk, "story_classification", (included // 2 + 20_000) / 1_000_000)
+            # apps/relevance/test_interests.py: with the request out, its credits reserved, classifiers spend 2
+            # credits past the plan, reading stories at their flat price.
+            story_micro = ai_credits.STORY_MICRODOLLARS["story_classification"]
+            ai_credits.spend(
+                user.pk, "story_classification", story_count=(included // 2 + 20_000) // story_micro
+            )
 
         with self.asking({"harbor": ("harbor",)}, meanwhile=classifiers_spend):
             self.assertEqual(self.run_matchings(), 1)
@@ -1097,9 +1106,9 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.assertEqual(int(r.get(ai_credits._month_key(user.pk, month))), included + 20_000)
         spent = r.hgetall(ai_credits._included_only_key(user.pk, month))
         self.assertEqual(int(spent["past_included"]), int(spent["relevance_matching"]))
-        self.assertEqual(ai_credits.unbilled_credits(profile), 2000)
+        self.assertEqual(ai_credits.unbilled_millicents(profile), 2000)
         with FakeStripeInvoices().installed():
-            self.assertEqual(ai_credits.charge_unbilled(profile, minimum_credits=1), 2000)
+            self.assertEqual(ai_credits.charge_unbilled(profile, minimum_millicents=1), 2000)
         self.assertEqual([task.call_count for task in queued], [0, 0])
 
     def test_learning_holds_its_reservation_until_its_spending_is_counted(self):
@@ -1112,7 +1121,7 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         counted = ai_credits.spend
         meanwhile = []
 
-        def spending(user_id, feature, cost_usd):
+        def spending(user_id, feature, story_count=1, cost_usd=0):
             # apps/relevance/test_interests.py: another request asking for what is left below the line, at the moment
             # learning's spending is about to be counted.
             if feature == interests.FEATURE:
@@ -1121,7 +1130,7 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
                 )
                 meanwhile.append(hold)
                 ai_credits.release_included_only(hold)
-            return counted(user_id, feature, cost_usd)
+            return counted(user_id, feature, story_count=story_count, cost_usd=cost_usd)
 
         self.patch(ai_credits, "spend", side_effect=spending)
         with self.chat_model(

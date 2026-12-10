@@ -1,6 +1,6 @@
 """How many people a team's credits for natural language classifiers are sized for (apps/analyzer/ai_credits.py
-team_credits). Everyone on an active team spends its owner's monthly credits, and they come to 10,000 for each person
-active on the team, never fewer than 100,000.
+team_credits). Everyone on an active team spends its owner's monthly credits, and they come to 100 for each person
+active on the team, never fewer than 1,000.
 
 The owner's credit month is their own calendar month, in their time zone, while the team's billing counts a teammate
 as active in a calendar month in UTC (apps/team/models.py TeamMonthlyReader, apps/team/months.py). So the people are

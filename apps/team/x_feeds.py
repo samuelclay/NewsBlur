@@ -128,24 +128,34 @@ def x_shares(user_id, month):
 
 
 def x_teammate_shares(user_id, month):
-    """The answer's x_feeds.teammates for a team owner (apps/profile/models.py Profile.ai_credits_state): each teammate's
-    share of what the team spent this month on X feeds only teammates follow, most first, with their username, credits,
-    dollars and posts, and never a feed. A teammate who has since left keeps their row for the month."""
+    """For a team owner (apps/profile/models.py Profile.credits_payloads): each teammate's share of what the team spent
+    this month on X feeds only teammates follow, most first, with their username, microdollars and posts, and never a
+    feed. A teammate who has since left keeps their row for the month."""
     shares = x_shares(user_id, month)
     if not shares:
         return []
     usernames = dict(User.objects.filter(pk__in=list(shares)).values_list("pk", "username"))
     ordered = sorted(shares.items(), key=lambda share: (-share[1][0], share[0]))
     return [
-        {
-            "user_id": share_user_id,
-            "username": usernames.get(share_user_id),
-            "credits": ai_credits._credits(micro),
-            "usd": round(micro / 1_000_000, 4),
-            "posts": posts,
-        }
+        {"user_id": share_user_id, "username": usernames.get(share_user_id), "micro": micro, "posts": posts}
         for share_user_id, (micro, posts) in ordered
         if micro > 0
+    ]
+
+
+def x_teammates(shares, credits):
+    """x_teammate_shares as one payload's x_feeds.teammates, with credits, dollars and posts: credits turns microdollars
+    into that payload's credits (apps/analyzer/ai_credits.py _credits for usage_credits, in cents, and _millicents for
+    ai_credits)."""
+    return [
+        {
+            "user_id": share["user_id"],
+            "username": share["username"],
+            "credits": credits(share["micro"]),
+            "usd": round(share["micro"] / 1_000_000, 4),
+            "posts": share["posts"],
+        }
+        for share in shares
     ]
 
 

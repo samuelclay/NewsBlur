@@ -74,7 +74,7 @@ struct RelevanceText: Equatable {
             var piece = AttributedString(part.text)
             if part.strong || part.trained != nil { piece.font = .system(size: 15, weight: .semibold) }
             if let trained = part.trained {
-                piece.foregroundColor = trained == "like" ? AICreditsPalette.green : AICreditsPalette.red
+                piece.foregroundColor = trained == "like" ? AICreditsPalette.green : RelevancePalette.red
             }
             result += piece
         }
@@ -718,8 +718,8 @@ struct RelevanceWhyView: View {
         case let .explained(explained):
             HStack(spacing: 6) {
                 Image(systemName: explained.team ? "person.3" : "arrow.up.arrow.down")
-                    .foregroundColor(AICreditsPalette.secondaryText)
-                Text(explained.tasteText).foregroundColor(AICreditsPalette.secondaryText)
+                    .foregroundColor(RelevancePalette.secondaryText)
+                Text(explained.tasteText).foregroundColor(RelevancePalette.secondaryText)
                 if let name = explained.teamName {
                     Text(name).fontWeight(.semibold).foregroundColor(AICreditsPalette.text)
                 }
@@ -742,7 +742,7 @@ struct RelevanceWhyView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: RelevanceWhyRules.symbol(line.icon))
                 .foregroundColor(line.tone == "like" ? AICreditsPalette.green :
-                    line.tone == "dislike" ? AICreditsPalette.red : AICreditsPalette.secondaryText)
+                    line.tone == "dislike" ? RelevancePalette.red : RelevancePalette.secondaryText)
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 5) {
                 Text(line.sentence.attributed)
@@ -750,14 +750,14 @@ struct RelevanceWhyView: View {
                     .foregroundColor(AICreditsPalette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if let facts = line.facts {
-                    Text(facts).font(.system(size: 13)).foregroundColor(AICreditsPalette.secondaryText)
+                    Text(facts).font(.system(size: 13)).foregroundColor(RelevancePalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(Array(line.examples.enumerated()), id: \.offset) { _, example in
                     exampleRow(example)
                 }
                 if let note = line.note {
-                    Text(note).font(.system(size: 13)).italic().foregroundColor(AICreditsPalette.secondaryText)
+                    Text(note).font(.system(size: 13)).italic().foregroundColor(RelevancePalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if line.editTraining {
@@ -788,7 +788,7 @@ struct RelevanceWhyView: View {
                 if example.expired { Text(NBLocalization.text("No longer in your feeds")) }
             }
             .font(.system(size: 12))
-            .foregroundColor(AICreditsPalette.secondaryText)
+            .foregroundColor(RelevancePalette.secondaryText)
         }
         .padding(.leading, 4)
     }

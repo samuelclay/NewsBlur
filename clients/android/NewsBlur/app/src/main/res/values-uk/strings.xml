@@ -1374,7 +1374,13 @@
     <string name="ai_scope_global">Усі сайти</string>
     <string name="ai_scope_folder_named">Усі сайти в %1$s</string>
     <string name="ai_scope_requires_archive">Потрібна підписка Premium Archive</string>
-    <string name="ai_credits_title">Кредити</string>
+    <string name="ai_credits_title">Кредити за використання</string>
+    <plurals name="ai_credits_used_only">
+        <item quantity="few">Використано %1$s кредитів</item>
+        <item quantity="many">Використано %1$s кредитів</item>
+        <item quantity="one">Використано %1$s кредит</item>
+        <item quantity="other">Використано %1$s кредитів</item>
+    </plurals>
     <plurals name="ai_credits_meter">
         <item quantity="few">Використано %1$s із %2$s кредитів</item>
         <item quantity="many">Використано %1$s із %2$s кредитів</item>
@@ -1417,7 +1423,7 @@
         <item quantity="one">Класифікатори природної мови призупинено до %1$s. Цього місяця використано %2$s кредит.</item>
         <item quantity="other">Класифікатори природної мови призупинені до %1$s. Кредити на цей місяць (%2$s) використано.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Ваші класифікатори природною мовою досягли місячного ліміту %1$s і призупинені до %2$s.</string>
+    <string name="ai_credits_paused_limit">Ви досягли місячного ліміту в %1$s кредитів. Класифікатори природної мови та X-стрічки призупинено до %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="few">Оплату за використання ввімкнено. Кредити понад ваш ліміт %1$s коштують 1¢ за %2$s: цього місяця використано %3$s.</item>
         <item quantity="many">Оплата за використання ввімкнена. Кредити понад ліміт вашого %1$s коштують 1¢ за %2$s: цього місяця використано %3$s.</item>
@@ -1448,20 +1454,57 @@
         <item quantity="one">За таких темпів цього місяця ви використаєте приблизно %1$s із %2$s кредиту.</item>
         <item quantity="other">За нинішнього темпу цього місяця буде використано близько %1$s із ваших %2$s кредитів.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Цей сервер не обмежує кількість кредитів, тож класифікатори природної мови працюють завжди.</string>
+    <string name="ai_credits_unlimited">Цей сервер не обліковує кредити, тому класифікатори природної мови та стрічки X працюють завжди.</string>
     <string name="ai_credits_load_failed">Не вдалося завантажити ваші кредити. Потягніть униз, щоб спробувати ще раз.</string>
+    <string name="ai_credits_breakdown_ai">Класифікатори природної мови</string>
+    <string name="ai_credits_breakdown_x">Стрічки X</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="few">%1$s кредити</item>
+        <item quantity="many">%1$s кредитів</item>
+        <item quantity="one">%1$s кредит</item>
+        <item quantity="other">%1$s кредитів</item>
+    </plurals>
+    <string name="ai_credits_value_credits_usd">%1$s кредитів (%2$s)</string>
+    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
+    <plurals name="ai_credits_x_posts">
+        <item quantity="few">%1$s дописів</item>
+        <item quantity="many">%1$s дописів</item>
+        <item quantity="one">%1$s допис</item>
+        <item quantity="other">%1$s дописів</item>
+    </plurals>
+    <plurals name="ai_credits_x_lookups">
+        <item quantity="few">%1$s пошуки профілю</item>
+        <item quantity="many">%1$s пошуків профілів</item>
+        <item quantity="one">%1$s пошук профілю</item>
+        <item quantity="other">%1$s перевірок профілів</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Вартість кредитів</string>
+    <string name="ai_credits_rate_credit_label">Тариф за кредит</string>
+    <string name="ai_credits_rate_credit_value">1 000 кредитів = $0,01</string>
+    <string name="ai_credits_rate_text_label">Текстовий класифікатор</string>
+    <string name="ai_credits_rate_text_value">~1,4 кредиту / статтю</string>
+    <string name="ai_credits_rate_image_label">Класифікатор зображень</string>
+    <string name="ai_credits_rate_image_value">~10 кредитів / статтю</string>
+    <string name="ai_credits_rate_x_post_label">Читання допису X</string>
+    <string name="ai_credits_rate_x_post_value">%1$s кредитів (%2$s)</string>
+    <string name="ai_credits_rate_x_lookup_label">Запит профілю в X</string>
+    <string name="ai_credits_rate_x_lookup_value">%1$s кредитів (%2$s) / 30 днів</string>
+    <string name="ai_credits_rate_x_empty_label">Перевірка X без нових дописів</string>
+    <string name="ai_credits_rate_x_empty_value">0 кредитів ($0,00)</string>
+    <string name="ai_credits_rates_note">Для стрічок X потрібна оплата за використання на будь-якому плані. Обмеження кількості стрічок на обліковий запис немає; відповіді й ретвіти за замовчуванням не враховуються. Кредити плану оновлюються першого числа й використовуються насамперед.</string>
     <string name="usage_billing_title">Оплата за використання</string>
-    <string name="usage_billing_terms">Кошти з картки списуються на початку кожного місяця, щойно сума сягне %1$s, або відразу, коли вона досягне %2$s. Менші суми переносяться на наступні місяці.</string>
+    <string name="usage_billing_x_offer">Стежте за необмеженою кількістю облікових записів X на будь-якому плані та запускайте класифікатори природної мови після вичерпання кредитів плану — 1¢ за %1$s.</string>
+    <string name="usage_billing_terms">Перше списання відбудеться одразу — %1$s; наступні списання також відбуватимуться одразу — %2$s. Залишок щонайменше %3$s буде списано на початку наступного місяця; менші суми зачекають.</string>
     <string name="usage_billing_set_up">Налаштувати оплату за використання</string>
     <string name="usage_billing_manage">Оновити картку в Stripe</string>
     <string name="usage_billing_cancel">Вимкнути оплату за використання</string>
-    <string name="usage_billing_cancel_confirm">Вимкнути оплату за використання? Перевищення ліміту вашого плану вже буде списано, якщо сума сягне %1$s, а класифікатори природної мови призупиняться, щойно кредити цього місяця буде використано.</string>
+    <string name="usage_billing_cancel_confirm">Вимкнути оплату за використання? Оновлення стрічок X припиняться, класифікатори природної мови призупиняться після використання кредитів цього місяця, а кредити понад ліміт вашого тарифного плану буде списано негайно, якщо сума сягне %1$s.</string>
     <string name="usage_billing_cancel_keep">Залишити ввімкненим</string>
     <string name="usage_billing_cancelled">Оплату за використання вимкнено.</string>
     <string name="usage_billing_cancel_failed">Не вдалося вимкнути оплату за використання. Спробуйте ще раз.</string>
     <string name="usage_billing_limit_label">Місячний ліміт</string>
     <string name="usage_billing_limit_hint">Без обмежень</string>
-    <string name="usage_billing_limit_help">Класифікатори призупиняються, коли сума витрат на оплату за використання досягає цього ліміту. Залиште поле порожнім, щоб не встановлювати ліміт.</string>
+    <string name="usage_billing_limit_help">Класифікатори та стрічки X призупиняються, коли використання досягає цього ліміту. Щоб не встановлювати обмеження, залиште поле порожнім.</string>
     <string name="usage_billing_limit_save">Зберегти ліміт</string>
     <string name="usage_billing_limit_saved">Місячний ліміт збережено</string>
     <string name="usage_billing_limit_cleared">Місячний ліміт скасовано</string>
@@ -1483,7 +1526,7 @@
     <string name="usage_billing_already_active">Оплату за використання вже налаштовано.</string>
     <string name="usage_billing_activating">Увімкнення оплати за використання. Після підтвердження Stripe платіжних даних це триватиме кілька секунд.</string>
     <string name="usage_billing_activating_slow">Stripe ще підтверджує оплату. Потягніть униз, щоб за мить перевірити ще раз.</string>
-    <string name="usage_billing_setup_complete">Оплату за використання ввімкнено. Ваші класифікатори природною мовою продовжують працювати після вичерпання кредитів.</string>
+    <string name="usage_billing_setup_complete">Оплату за використання увімкнено. Ви можете стежити за стрічками X і запускати класифікатори природної мови навіть після вичерпання кредитів.</string>
     <string name="usage_billing_no_browser">Установіть веббраузер, щоб налаштувати оплату за використання.</string>
     <string name="listen_story_button">Слухати</string>
     <string name="listen_resume">Продовжити</string>
