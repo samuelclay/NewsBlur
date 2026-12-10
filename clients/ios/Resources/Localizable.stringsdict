@@ -5170,5 +5170,21 @@
 			<string>Your plan has room for %@ more sites.</string>
 		</dict>
 	</dict>
+	<key>A team can add up to %@ domains.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_domains_limit@</string>
+		<key>team_sso_domains_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>A team can add up to %@ domain.</string>
+			<key>other</key>
+			<string>A team can add up to %@ domains.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

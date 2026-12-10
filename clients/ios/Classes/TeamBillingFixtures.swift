@@ -19,6 +19,10 @@ enum TeamBillingFixtures {
         if let notify = UserDefaults.standard.string(forKey: "team_notify_fixture") {
             return TeamNotifyFixtureRequests(state: notify)
         }
+        // TeamBillingFixtures.swift: the Security tab's answers (TeamSecurityFixtures.swift).
+        if let security = UserDefaults.standard.string(forKey: TeamSecurityFixtures.key) {
+            return TeamSecurityFixtureRequests(state: security)
+        }
         let billing = UserDefaults.standard.string(forKey: "team_billing_fixture")
         let folders = UserDefaults.standard.string(forKey: "team_folders_fixture")
         if billing != nil || folders != nil {

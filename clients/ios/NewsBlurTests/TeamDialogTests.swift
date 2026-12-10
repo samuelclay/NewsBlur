@@ -259,7 +259,8 @@ import XCTest
     /// Rule: Billing is the owner's alone. A manager or member gets no Billing tab, even from an answer that carried
     /// billing, and is shown Members if Billing was asked for; they read who pays in Members instead.
     func test_onlyTheOwnerGetsTheBillingTab() throws {
-        XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")), [.members, .folders, .coverage, .notifications, .activity, .billing])
+        XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")),
+                       [.members, .folders, .coverage, .notifications, .security, .activity, .billing])
         for role in ["manager", "member"] {
             var json = teamJSON("owner", provider: "stripe")
             json["role"] = role

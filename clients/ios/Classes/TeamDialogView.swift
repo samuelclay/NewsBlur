@@ -98,6 +98,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let rules: TeamRuleEditorModel
     /// What is done to the team's channels in the Notifications tab (TeamChannelActions.swift).
     let channels: TeamChannelsModel
+    /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
+    let security: TeamSecurityModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -130,6 +132,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.notifications = TeamNotifyModel(requests: requests, viewerId: viewer.userId)
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
+        self.security = TeamSecurityModel(requests: requests)
+        security.dialog = self
         folders.dialog = self
         rules.dialog = self
         rules.folders = folders
@@ -169,6 +173,15 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     private func showNotifications() {
         guard tab == .notifications, let team else { return }
         notifications.load(teamId: team.id)
+    }
+
+    /// The Security tab reads GET /team/sso whenever it is shown to the team's owner or a manager, and again each time
+    /// the team is read while it shows. A member, and an account on no team, ask nothing; a reader who stops being the
+    /// owner or a manager while it shows leaves it.
+    private func showSecurity() {
+        guard tab == .security else { return }
+        guard let team, TeamSecurityRules.visible(team) else { return security.tabLeft() }
+        security.show(teamId: team.id, role: team.role)
     }
 
     deinit {
@@ -215,6 +228,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             if self.tab == .activity, self.activityStale { self.loadActivity(page: 1) }
             if self.team != nil { self.folders.show(self.tab) }
             self.showNotifications()
+            self.showSecurity()
         }
     }
 
@@ -240,6 +254,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
 
     func select(_ tab: TeamDialogTab) {
         let left = self.tab == .notifications && tab != .notifications
+        let leftSecurity = self.tab == .security && tab != .security
         self.tab = tab
         if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
         if team != nil { folders.show(tab) }
@@ -248,6 +263,10 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         if left { channels.tabLeft() }
         if tab == .notifications { channels.tabShown() }
         showNotifications()
+        // TeamDialogView.swift: leaving the Security tab empties the client secret's field and stops the test sign in's
+        // reading again; coming back reads the tab again.
+        if leftSecurity { security.tabLeft() }
+        showSecurity()
     }
 
     /// "Add a channel" in a rule's "Also post to": the Notifications tab with the Channels group's "Add a channel"
@@ -692,6 +711,7 @@ struct TeamDialogView: View {
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
                 case .notifications: TeamNotificationsTab(dialog: model, model: model.notifications, team: team)
+                case .security: TeamSecurityTab(dialog: model, model: model.security, team: team)
                 case .billing:
                     if let billing = model.billingTab() {
                         TeamBillingTabView(team: team, tab: billing, webPlans: model.webPlans)

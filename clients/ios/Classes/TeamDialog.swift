@@ -177,7 +177,7 @@ struct TeamSeatControls: Equatable {
 
 /// The tabs of the dialog, in the web's order (reader_team.js tabs).
 enum TeamDialogTab: String, CaseIterable, Identifiable {
-    case members, folders, coverage, notifications, activity, billing
+    case members, folders, coverage, notifications, security, activity, billing
 
     var id: String { rawValue }
 
@@ -187,6 +187,7 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
         case .folders: return NBLocalization.text("Folders")
         case .coverage: return NBLocalization.text("Coverage")
         case .notifications: return NBLocalization.text("Notifications")
+        case .security: return NBLocalization.text("Security")
         case .activity: return NBLocalization.text("Activity")
         case .billing: return NBLocalization.text("Billing")
         }
@@ -253,11 +254,17 @@ enum TeamDialogRules {
                                    handOver: owner, leave: !owner, fullActivity: manager)
     }
 
-    /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing
-    /// (reader_team.js tabs). Before the team is read there is no Billing. Read from the role and the payload, with
-    /// nothing formatted, since the tab bar asks on every redraw.
+    /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing, and Security
+    /// the owner's and managers' (reader_team.js tabs). Before the team is read there is neither. Read from the role and
+    /// the payload, with nothing formatted, since the tab bar asks on every redraw.
     static func tabs(_ team: TeamDialogTeam?) -> [TeamDialogTab] {
-        TeamDialogTab.allCases.filter { tab in tab != .billing || TeamBillingRules.isShown(team) }
+        TeamDialogTab.allCases.filter { tab in
+            switch tab {
+            case .billing: return TeamBillingRules.isShown(team)
+            case .security: return TeamSecurityRules.visible(team)
+            default: return true
+            }
+        }
     }
 
     /// The tab drawn: the one picked, or Members when the viewer doesn't get it, as a manager or member doesn't get
