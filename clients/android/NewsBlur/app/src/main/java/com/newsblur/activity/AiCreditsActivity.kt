@@ -406,6 +406,11 @@ class AiCreditsActivity : NbActivity() {
 
     private fun render() {
         val credits = credits
+        // AiCreditsActivity.kt: a server that runs without credits has no month to describe, so the card is
+        // titled "Usage credits" with no subtitle, like the web tab and iOS.
+        val unlimited = credits?.isUnlimited == true
+        binding.creditsTitle.setText(if (unlimited) R.string.ai_credits_title else R.string.ai_credits_month_title)
+        binding.creditsSubtitle.isVisible = !unlimited
         if (credits == null || credits.isUnlimited) {
             binding.creditsMonth.isVisible = false
             binding.creditsPlanLine.isVisible = false
