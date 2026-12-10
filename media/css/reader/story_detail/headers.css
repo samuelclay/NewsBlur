@@ -518,12 +518,35 @@ body.NB-sd-header-ledger .NB-feed-story {
  * runs straight whatever the site is called. ---- */
 
 body.NB-sd-header-margin .NB-feed-story {
+    /* headers.css: keep the full-width horizontal chrome (28px start = 3px selected bar + 25px
+     * padding, 236px sideoptions gutter) on .NB-feed-story-header so .NB-feed-story-header-info
+     * aligns as one unit matching .NB-story-content-positioning-wrapper across every Story position. */
     & .NB-feed-story-header {
         container-type: inline-size;
+        padding: 0 236px 0 25px;
+        border-left: 3px solid transparent;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    &.NB-selected .NB-feed-story-header {
+        border-left-color: #EBAA74;
     }
 
     & .NB-feed-story-header-info {
-        border-bottom: 1px solid var(--sd-rule);
+        max-width: 700px;
+        margin: 0;
+        padding: 22px 0 20px !important;
+        border: none;
+        overflow: visible;
+    }
+
+    & .NB-feed-story-header .NB-feed-story-preface,
+    & .NB-feed-story-header .NB-feed-story-title-container,
+    & .NB-feed-story-header .NB-feed-story-date-line,
+    & .NB-feed-story-header .NB-feed-story-starred-date {
+        max-width: none;
+        margin-left: 0;
+        margin-right: 0;
     }
 
     & .NB-feed-story-preface {
@@ -542,39 +565,81 @@ body.NB-sd-header-margin .NB-feed-story {
     }
 }
 
-@container (min-width: 560px) {
-    body.NB-sd-header-margin .NB-feed-story {
+body.NB-sd-header-margin.NB-narrow-content .NB-feed-story .NB-feed-story-header,
+body.NB-sd-header-margin .NB-narrow-content .NB-feed-story .NB-feed-story-header {
+    padding-right: 28px;
+}
+
+body.NB-sd-header-margin.NB-pref-story-position-center .NB-feed-story .NB-feed-story-header-info {
+    margin: 0 auto;
+}
+
+body.NB-sd-header-margin.NB-pref-story-position-right .NB-feed-story .NB-feed-story-header-info {
+    margin: 0 0 0 auto;
+}
+
+body.NB-sd-header-margin.NB-pref-story-position-stretch .NB-feed-story .NB-feed-story-header-info {
+    max-width: none;
+    margin: 0;
+}
+
+@container (min-width: 480px) {
+    body.NB-sd-header-margin .NB-feed-story .NB-feed-story-header {
         & .NB-feed-story-header-info {
             display: grid;
-            grid-template-columns: 150px minmax(0, 1fr);
+            grid-template-columns: fit-content(180px) minmax(0, 1fr);
             grid-template-rows: auto 1fr;
-            column-gap: 30px;
+            column-gap: 20px;
         }
 
         & .NB-feed-story-header-info > * {
             grid-column: 2;
         }
 
+        /* headers.css: draw one continuous vertical divider on the title side so preface and a
+         * zoomed date-line can never split the border or drift apart. */
         & .NB-feed-story-title-container {
             grid-row: 1 / span 2;
-            align-self: start;
+            align-self: stretch;
+            padding-inline-start: 28px;
+            border-inline-start: 1px solid var(--sd-rule-strong);
+        }
+
+        & a.NB-feed-story-title {
+            margin-top: 0;
+        }
+
+        & .NB-feed-story-sentiment {
+            inset-inline-start: 6px;
+        }
+
+        & .NB-feed-story-manage-icon {
+            inset-inline-start: 0;
+        }
+
+        & .NB-feed-story-starred-date {
+            grid-column: 2;
+            grid-row: 3;
+            align-self: stretch;
+            margin-top: 0;
+            padding-top: 8px;
+            padding-inline-start: 28px;
+            border-inline-start: 1px solid var(--sd-rule-strong);
         }
 
         & .NB-feed-story-preface,
         & .NB-feed-story-date-line {
             grid-column: 1;
+            justify-self: end;
             min-width: 0;
-            max-width: none;
+            max-width: 100%;
             overflow-wrap: anywhere;
-            margin-left: 0;
-            margin-right: 0;
-            padding-inline-end: 20px;
-            border-inline-end: 1px solid var(--sd-rule-strong);
             text-align: end;
         }
 
         & .NB-feed-story-preface {
             grid-row: 1;
+            width: 100%;
             margin-bottom: 0;
         }
 
@@ -589,10 +654,6 @@ body.NB-sd-header-margin .NB-feed-story {
             -webkit-line-clamp: 2;
             line-clamp: 2;
             overflow: hidden;
-            /* The ellipsis of a name cut at two lines is drawn past the text's end edge, so the
-             * box reaches into the column's padding to keep it from being clipped. */
-            margin-inline-end: -1em;
-            padding-inline-end: 1em;
         }
 
         & .NB-feed-story-site-mark .feed_favicon {
@@ -613,10 +674,21 @@ body.NB-sd-header-margin .NB-feed-story {
             padding-top: 4px;
         }
 
+        & .NB-feed-story-date-line > * {
+            flex-basis: auto;
+            max-width: 100%;
+        }
+
         /* reader.css starts the date and author at the row's top edge; in the column they end it. */
         & .NB-feed-story-date,
         & .NB-feed-story-author-wrapper {
             align-self: flex-end;
+            max-width: 100%;
+        }
+
+        & .NB-feed-story-author {
+            flex: 0 1 auto;
+            min-width: 0;
             max-width: 100%;
         }
 
@@ -638,11 +710,34 @@ body.NB-sd-header-margin .NB-feed-story {
         }
 
         & .NB-feed-story-tags {
+            display: flex;
             flex-direction: column;
             align-items: flex-end;
             gap: 1px;
             flex-basis: auto;
             max-width: 100%;
+        }
+
+        & .NB-feed-story-tag {
+            margin: 0 !important;
+            min-width: 0;
+            max-width: 100%;
+        }
+    }
+
+    /* headers.css: .NB-feed-story-author and .NB-feed-story-tag use flex gap: 2px before the
+     * hover-only .NB-pill-view-classifier button, so cancel that 2px gap while the button is
+     * collapsed at 0 width to keep every right-aligned metadata row flush with the feed title. */
+    body.NB-sd-header-margin.NB-sd-related-hover .NB-feed-story .NB-feed-story-header {
+        & .NB-pill-view-classifier {
+            margin-inline-start: -2px;
+            transition: width 0.12s ease-out, flex-basis 0.12s ease-out, margin-inline-start 0.12s ease-out, opacity 0.12s ease-out;
+        }
+
+        & .NB-feed-story-tag:hover .NB-pill-view-classifier,
+        & .NB-feed-story-author:hover .NB-pill-view-classifier,
+        & .NB-pill-view-classifier:focus-visible {
+            margin-inline-start: 0;
         }
     }
 }
