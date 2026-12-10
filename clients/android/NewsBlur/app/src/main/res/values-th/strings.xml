@@ -466,6 +466,8 @@
     <plurals name="plan_ai_credits">
         <item quantity="other">เครดิต %1$s หน่วยต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ</item>
     </plurals>
+    <string name="premium_ai_classifiers">ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ</string>
+    <string name="plan_ai_credits_more">เครดิตรายเดือนเพิ่มเติมสำหรับตัวจำแนกภาษาธรรมชาติ</string>
     <string name="premium_shiloh">คุณป้อนอาหารให้ Lyric สุนัขล่าเนื้อผู้หิวโหยของ NewsBlur เป็นเวลา 6 วัน</string>
     <string name="archive_everything_premium">แน่นอนว่าได้ทุกอย่างในแพ็กเกจพรีเมียม</string>
     <string name="archive_enable_sites">ติดตามเว็บไซต์ได้สูงสุด 4,096 แห่ง</string>
@@ -1300,91 +1302,109 @@
     <string name="ai_scope_folder_named">ทุกเว็บไซต์ใน %1$s</string>
     <string name="ai_scope_requires_archive">ต้องใช้ Premium Archive</string>
     <string name="ai_credits_title">เครดิตการใช้งาน</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="other">ใช้ไป %1$s เครดิต</item>
+    <string name="ai_credits_less_than_one">น้อยกว่า 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">น้อยกว่า 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">เดือนนี้</string>
+    <string name="ai_credits_month_subtitle">ตัวจำแนกภาษาธรรมชาติและฟีด X ใช้เครดิตเท่ากัน</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="other">ใช้เครดิตไป %1$s จากทั้งหมด %2$s ในแพ็กเกจ</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="other">ใช้เครดิตไปแล้ว %1$s จาก %2$s หน่วย</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="other">ใช้ไปแล้ว %1$s เครดิต เกิน %3$s ของแพ็กเกจอยู่ %2$s</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="other">%1$s เครดิตในเดือนนี้</item>
     </plurals>
     <string name="ai_credits_resets">รีเซ็ต %1$s</string>
-    <string name="ai_credits_free">บันทึกตัวจำแนกภาษาธรรมชาติแล้ว แต่ใช้งานได้เฉพาะบน Premium เท่านั้น Premium มีเครดิต %1$s ต่อเดือน Archive มี %2$s และ Pro มี %3$s</string>
-    <string name="ai_credits_upgrade">อัปเกรด</string>
+    <string name="ai_credits_explain_billed">คิดเครดิตละ %1$s¢: %2$s</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="other">ทั้งหมดอยู่ภายใน %1$s ที่มาพร้อมกับ %2$s ยังไม่มีการเรียกเก็บเงิน</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="other">แพ็กเกจของคุณมี %2$s ซึ่งรวม %1$s เครดิต ส่วนอีก %3$s เครดิตจะคิดเครดิตละ %4$s¢: %5$s</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="other">แพ็กเกจ: ใช้ครบ %1$s แล้ว</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">แพ็กเกจ: %1$s จาก %2$s</string>
+    <string name="ai_credits_meter_none_left">เครดิตหมดจนถึง %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="other">เหลือ %1$s ก่อนถึง %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s จากขีดจำกัดรายเดือน %2$s</string>
+    <string name="ai_credits_meter_billed_pace">เรียกเก็บเงินแล้ว %1$s คาดว่าจะอยู่ที่ประมาณ %2$s ภายใน %3$s ตามอัตราการใช้งานปัจจุบัน</string>
+    <string name="ai_credits_meter_billed">เรียกเก็บเงินแล้ว %1$s</string>
+    <string name="ai_credits_paused_until">ตัวจำแนกภาษาธรรมชาติจะหยุดชั่วคราวจนถึง %1$s</string>
+    <string name="ai_credits_paused_limit">ใช้เครดิตรายเดือนครบ %1$s แล้ว ตัวจำแนกภาษาธรรมชาติและฟีด X จะหยุดทำงานจนถึง %2$s</string>
+    <string name="ai_credits_close_to_limit">ใกล้ถึงขีดจำกัดรายเดือน %1$s แล้ว</string>
+    <string name="ai_credits_runs_out">หากใช้อัตรานี้ เครดิตจะหมดประมาณ %1$s</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="other">หากใช้งานในอัตรานี้ จะใช้เครดิตประมาณ %1$s ในเดือนนี้</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">เปิดการเรียกเก็บเงินตามการใช้งาน</string>
+    <string name="ai_credits_turn_on_note">เครดิตละ %1$s¢ เมื่อใช้เกินแพ็กเกจ</string>
+    <string name="ai_credits_keep_running">ให้ตัวจำแนกทำงานต่อ</string>
+    <string name="ai_credits_keep_running_note">เมื่อใช้เครดิตเกินแพ็กเกจ ตัวจำแนกจะทำงานต่อโดยคิดเครดิตละ %1$s¢</string>
+    <string name="ai_credits_billing_forecast">คาดว่าจะใช้ประมาณ %1$s ในเดือนนี้ตามอัตราการใช้งานปัจจุบัน</string>
+    <string name="ai_credits_change_limit">เปลี่ยนขีดจำกัด</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="other">อัปเกรดเป็น Premium Archive เพื่อรับ %1$s เครดิตต่อเดือน</item>
     </plurals>
+    <string name="ai_credits_open">ดูเครดิต</string>
+    <string name="ai_credits_plan_only_premium">บันทึกตัวจำแนกภาษาธรรมชาติแล้ว แต่ใช้งานได้เฉพาะ Premium</string>
+    <string name="ai_credits_plan_amounts">Premium รวม %1$s เครดิตต่อเดือน, Premium Archive %2$s และ Premium Pro %3$s</string>
+    <string name="ai_credits_x_any_plan">ฟีด X ใช้งานได้กับทุกแพ็กเกจ รวมถึง Free เมื่อเปิดการเรียกเก็บเงินตามการใช้งาน</string>
+    <string name="ai_credits_upgrade">อัปเกรด</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="other">ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้ประมาณ %1$s เครดิตต่อเดือน</item>
+        <item quantity="other">ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้เครดิตประมาณ %1$s ต่อเดือน</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="other">ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้เครดิตประมาณ %1$s ต่อเดือน</item>
+        <item quantity="other">ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้ประมาณ %1$s เครดิตต่อเดือน</item>
     </plurals>
     <string name="ai_credits_text_estimate_under_one">ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 เครดิตต่อเดือน</string>
     <string name="ai_credits_image_estimate_under_one">ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 เครดิตต่อเดือน</string>
-    <string name="ai_credits_runs_out">หากใช้อัตรานี้ เครดิตจะหมดประมาณ %1$s</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="other">ตัวจำแนกภาษาธรรมชาติหยุดทำงานชั่วคราวจนถึง %1$s เครดิต %2$s ของเดือนนี้ถูกใช้หมดแล้ว</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">เครดิตการใช้งานของคุณถึงขีดจำกัดรายเดือน %1$s แล้ว ตัวจำแนกภาษาธรรมชาติและฟีด X จะหยุดทำงานจนถึง %2$s</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="other">เปิดการเรียกเก็บเงินตามการใช้งานแล้ว เครดิตที่เกิน %1$s คิดราคา 1¢ ต่อ %2$s: เดือนนี้ใช้ไปแล้ว %3$s</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">เปิดการคิดค่าบริการตามการใช้งาน เครดิตราคา 1¢ ต่อ %1$s: ใช้ไปแล้ว %2$s ในเดือนนี้</string>
-    <string name="ai_credits_unbilled">ยอด %1$s รอเรียกเก็บ: เมื่อต้นเดือนหน้าหากยอดอย่างน้อย %2$s หรือเรียกเก็บทันทีที่ %3$s</string>
-    <string name="ai_credits_keep_running">ให้ตัวจำแนกทำงานต่อ</string>
-    <string name="ai_credits_billing_rate">เมื่อใช้เครดิตเกินจำนวนที่มี ตัวจำแนกจะทำงานต่อโดยคิดค่าบริการ 1¢ ต่อ %1$s เครดิต</string>
-    <string name="ai_credits_billing_forecast">คาดว่าจะใช้ประมาณ %1$s ในเดือนนี้ตามอัตราการใช้งานปัจจุบัน</string>
-    <string name="ai_credits_turn_on_billing">เปิดการเรียกเก็บเงินตามการใช้งาน</string>
-    <string name="ai_credits_turn_on_rate">คิดเครดิตละ 1¢ สำหรับ %1$s เครดิตที่เกินจากแพ็กเกจของคุณ ประมาณ %2$s ในเดือนนี้</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ ต่อ %1$s เครดิต เมื่อใช้เกินจำนวนที่รวมไว้ในแพ็กเกจ</string>
-    <string name="ai_credits_or_wait">หรือรอจนถึง %1$s</string>
-    <string name="ai_credits_manage_billing">จัดการการเรียกเก็บเงิน</string>
-    <string name="ai_credits_change_limit">เปลี่ยนขีดจำกัด</string>
-    <string name="ai_credits_open">ดูเครดิต</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="other">แพ็กเกจของคุณมีเครดิต %1$s หน่วยต่อเดือน เครดิต 1 หน่วยใช้กับบทความผ่านตัวจำแนกข้อความได้ประมาณ 1 บทความ ส่วนตัวจำแนกรูปภาพใช้ประมาณ 10 เครดิตต่อบทความ เครดิตจะรีเซ็ตในวันที่ 1 และเครดิตที่ไม่ได้ใช้จะไม่ทบไปเดือนถัดไป</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="other">หากใช้อัตรานี้ เดือนนี้จะใช้เครดิตประมาณ %1$s จาก %2$s เครดิต</item>
-    </plurals>
-    <string name="ai_credits_unlimited">เซิร์ฟเวอร์นี้ไม่นับเครดิต ตัวจำแนกภาษาธรรมชาติและฟีด X จึงทำงานได้เสมอ</string>
+    <string name="ai_credits_unlimited">ตัวจำแนกภาษาธรรมชาติและฟีด X ใช้งานได้โดยไม่เสียเครดิตบนเซิร์ฟเวอร์นี้</string>
     <string name="ai_credits_load_failed">โหลดเครดิตไม่สำเร็จ ดึงลงเพื่อ ลองอีกครั้ง</string>
-    <string name="ai_credits_breakdown_ai">ระบบจำแนกภาษาธรรมชาติ</string>
     <string name="ai_credits_breakdown_x">ฟีด X</string>
+    <string name="ai_credits_breakdown_ai">ระบบจำแนกภาษาธรรมชาติ</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="other">%1$s เครดิต</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s เครดิต (%2$s)</string>
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="other">%1$s โพสต์</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="other">การค้นหาโปรไฟล์ %1$s ครั้ง</item>
-    </plurals>
     <string name="ai_credits_rates_title">ค่าใช้จ่ายของเครดิต</string>
-    <string name="ai_credits_rate_credit_label">อัตราค่าเครดิต</string>
-    <string name="ai_credits_rate_credit_value">1,000 เครดิต = $0.01</string>
+    <string name="ai_credits_rates_subtitle">ระบบจะใช้เครดิตในแพ็กเกจก่อน</string>
+    <string name="ai_credits_rate_equals">1 เครดิต = %1$s¢ ดังนั้น %2$s เครดิต = %3$s</string>
+    <string name="ai_credits_rate_x_post_label">โพสต์ X</string>
+    <string name="ai_credits_rate_x_media_label">โพสต์ X ที่มีรูปภาพหรือวิดีโอ</string>
+    <string name="ai_credits_rate_x_quoted_label">โพสต์ที่อ้างอิง</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="other">เครดิตเพิ่มเติม %1$s เครดิต</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">ตัวจำแนกข้อความ</string>
-    <string name="ai_credits_rate_text_value">ประมาณ 1.4 เครดิตต่อบทความ</string>
     <string name="ai_credits_rate_image_label">ตัวจำแนกรูปภาพ</string>
-    <string name="ai_credits_rate_image_value">ประมาณ 10 เครดิต / บทความ</string>
-    <string name="ai_credits_rate_x_post_label">การอ่านโพสต์ X</string>
-    <string name="ai_credits_rate_x_post_value">%1$s เครดิต (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">ค้นหาโปรไฟล์ X</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s เครดิต (%2$s) / 30 วัน</string>
-    <string name="ai_credits_rate_x_empty_label">การตรวจสอบ X ที่ไม่พบรายการใหม่</string>
-    <string name="ai_credits_rate_x_empty_value">0 เครดิต ($0.00)</string>
-    <string name="ai_credits_rates_note">ฟีด X ต้องเปิดการเรียกเก็บเงินตามการใช้งานในทุกแผน ไม่มีการจำกัดจำนวนฟีดต่อบัญชี และไม่นับการตอบกลับกับการรีโพสต์ตามค่าเริ่มต้น เครดิตในแผนจะรีเซ็ตทุกวันที่ 1 และนำมาใช้ก่อน</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="other">1 เครดิตต่อบทความ %1$s รายการ</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">ฟีด X ต้องเปิดการเรียกเก็บเงินตามการใช้งานในทุกแพ็กเกจ การตรวจสอบบัญชีที่ไม่มีรายการใหม่ไม่มีค่าใช้จ่าย และไม่นับการตอบกลับกับการรีโพสต์</string>
     <string name="usage_billing_title">การเรียกเก็บเงินตามการใช้งาน</string>
-    <string name="usage_billing_x_offer">ติดตามบัญชี X ได้ไม่จำกัดจำนวนในทุกแผน และใช้งานตัวจำแนกภาษาธรรมชาติต่อได้เมื่อใช้เครดิตตามแผนครบแล้ว ในราคา 1¢ ต่อ %1$s</string>
-    <string name="usage_billing_terms">เรียกเก็บเงินครั้งแรกทันทีที่ %1$s และเรียกเก็บครั้งถัดไปทันทีที่ %2$s ยอดคงเหลืออย่างน้อย %3$s จะถูกเรียกเก็บเมื่อต้นเดือนหน้า ส่วนยอดที่น้อยกว่านั้นจะรอ</string>
+    <string name="usage_billing_on">เปิด</string>
+    <string name="usage_billing_off">ปิด</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="other">เปิดการเรียกเก็บเงินตามการใช้งานอยู่ เครดิตที่เกิน %1$s ของแพ็กเกจจะคิดเครดิตละ %2$s¢</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">เปิดการเรียกเก็บเงินตามการใช้งานอยู่ คิดเครดิตละ %1$s¢</string>
+    <string name="usage_billing_month_charge">เรียกเก็บเงิน %1$s จากบัตรเมื่อวันที่ %2$s</string>
+    <string name="usage_billing_waiting">รอเรียกเก็บเงิน %1$s: เรียกเก็บทันทีเมื่อถึง %2$s หรือเมื่อต้นเดือนหน้าหากมียอดอย่างน้อย %3$s</string>
+    <string name="usage_billing_cadence">ระบบจะเรียกเก็บเงินจากบัตรเมื่อยอดรวมถึง %1$s หรือเมื่อสิ้นเดือนที่ยอดถึง %2$s ยอดที่น้อยกว่านี้จะรอเรียกเก็บ</string>
+    <string name="usage_billing_pace">หากใช้งานในอัตรานี้ ยอดรวมทั้งเดือนจะอยู่ที่ประมาณ %1$s</string>
     <string name="usage_billing_set_up">ตั้งค่าการเรียกเก็บเงินตามการใช้งาน</string>
+    <string name="usage_billing_offer">ติดตามบัญชี X ได้ทุกแพ็กเกจ และใช้งานตัวจำแนกภาษาธรรมชาติต่อได้แม้ใช้เครดิตในแพ็กเกจหมดแล้ว โดยคิดเครดิตละ %1$s¢</string>
+    <string name="usage_billing_only_past">จ่ายเฉพาะเครดิตที่เกินจำนวนที่รวมอยู่ในแพ็กเกจ</string>
+    <string name="usage_billing_limit_any_time">กำหนดขีดจำกัดรายเดือน หรือปิดการเรียกเก็บเงินตามการใช้งานได้ทุกเมื่อ</string>
     <string name="usage_billing_manage">อัปเดตบัตรบน Stripe</string>
     <string name="usage_billing_cancel">ปิดการเรียกเก็บเงินตามการใช้งาน</string>
+    <string name="usage_billing_off_note">เมื่อปิดตัวเลือกนี้ การอัปเดตฟีด X จะหยุดชั่วคราว และจะเรียกเก็บยอดค้างชำระที่ยังไม่ได้เรียกเก็บตั้งแต่ %1$s ขึ้นไป</string>
     <string name="usage_billing_cancel_confirm">ปิดการเรียกเก็บเงินตามการใช้งานหรือไม่? การอัปเดตฟีด X จะหยุด และระบบจำแนกภาษาธรรมชาติจะหยุดชั่วคราวเมื่อใช้เครดิตของเดือนนี้หมด ส่วนเครดิตที่เกินจากแผนจะถูกเรียกเก็บทันที หากยอดถึงอย่างน้อย %1$s</string>
+    <string name="usage_billing_cancel_confirm_plain">ปิดการคิดเงินตามการใช้งานหรือไม่ การอัปเดตฟีด X จะหยุด และตัวจำแนกภาษาธรรมชาติจะหยุดทำงานเมื่อใช้เครดิตของเดือนนี้หมด</string>
     <string name="usage_billing_cancel_keep">เปิดไว้ต่อ</string>
     <string name="usage_billing_cancelled">ปิดการเรียกเก็บเงินตามการใช้งานแล้ว</string>
     <string name="usage_billing_cancel_failed">ปิดการเรียกเก็บเงินตามการใช้งานไม่สำเร็จ โปรดลองอีกครั้ง</string>
@@ -1392,19 +1412,16 @@
     <string name="usage_billing_limit_hint">ไม่จำกัด</string>
     <string name="usage_billing_limit_help">ระบบจำแนกและฟีด X จะหยุดชั่วคราวเมื่อการเรียกเก็บเงินตามการใช้งานถึงขีดจำกัดนี้ เว้นว่างไว้หากไม่ต้องการจำกัด</string>
     <string name="usage_billing_limit_save">บันทึกขีดจำกัด</string>
-    <string name="usage_billing_limit_saved">บันทึกขีดจำกัดรายเดือนแล้ว</string>
-    <string name="usage_billing_limit_cleared">นำขีดจำกัดรายเดือนออกแล้ว</string>
+    <string name="usage_billing_limit_saved_amount">บันทึกแล้ว ตัวจำแนกและฟีด X จะหยุดทำงานเมื่อถึง %1$s ต่อเดือน</string>
+    <string name="usage_billing_limit_saved_none">บันทึกแล้ว ไม่มีจำกัดรายเดือน</string>
     <string name="usage_billing_limit_failed">บันทึกขีดจำกัดรายเดือนไม่สำเร็จ โปรดลองอีกครั้ง</string>
     <string name="usage_billing_limit_invalid">ป้อนขีดจำกัดเป็นดอลลาร์ เช่น %1$s</string>
     <string name="usage_billing_limit_read_only">ขีดจำกัดรายเดือน: %1$s</string>
     <string name="usage_billing_no_limit">ไม่จำกัดรายเดือน</string>
-    <string name="usage_billing_history_title">ประวัติการเรียกเก็บเงินตามการใช้งาน</string>
-    <string name="usage_billing_no_invoices">ยังไม่มีใบแจ้งหนี้การเรียกเก็บเงินตามการใช้งาน</string>
+    <string name="usage_billing_history_title">ค่าใช้จ่ายจากการคิดเงินตามการใช้งาน</string>
+    <string name="usage_billing_no_invoices">ยังไม่มีการเรียกเก็บเงินตามการใช้งาน</string>
     <string name="usage_billing_upcoming">ที่กำลังจะเรียกเก็บ</string>
     <string name="usage_billing_invoice">ใบแจ้งหนี้</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="other">%1$s เครดิต</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">ติดต่อ Stripe ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="usage_billing_already_active">ตั้งค่าการเรียกเก็บเงินตามการใช้งานไว้แล้ว</string>
     <string name="usage_billing_activating">กำลังเปิดการเรียกเก็บเงินตามการใช้งาน เมื่อ Stripe ยืนยันรายละเอียดการชำระเงินแล้วจะใช้เวลาไม่กี่วินาที</string>

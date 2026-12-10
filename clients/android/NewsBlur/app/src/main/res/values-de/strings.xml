@@ -471,6 +471,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
         <item quantity="one">%1$s Credit pro Monat für Klassifikatoren für natürliche Sprache</item>
         <item quantity="other">%1$s Credits pro Monat für Klassifikatoren für natürliche Sprache</item>
     </plurals>
+    <string name="premium_ai_classifiers">Klassifikatoren für natürliche Sprache und Bilder</string>
+    <string name="plan_ai_credits_more">Mehr Credits pro Monat für Klassifikatoren für natürliche Sprache</string>
     <string name="premium_shiloh">Du fütterst Lyric, den hungrigen Hund von NewsBlur, 6 Tage lang</string>
     <string name="archive_everything_premium">Natürlich alles aus dem Premium-Abonnement</string>
     <string name="archive_enable_sites">Bis zu 4.096 Websites folgen</string>
@@ -1325,104 +1327,123 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="ai_scope_folder_named">Alle Websites in %1$s</string>
     <string name="ai_scope_requires_archive">Erfordert Premium Archive</string>
     <string name="ai_credits_title">Nutzungsguthaben</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="one">%1$s Credit verwendet</item>
-        <item quantity="other">%1$s Credits verwendet</item>
+    <string name="ai_credits_less_than_one">Weniger als 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">weniger als 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Diesen Monat</string>
+    <string name="ai_credits_month_subtitle">Klassifikatoren für natürliche Sprache und X-Feeds verbrauchen gleich viele Credits.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">%1$s deines Tarifguthabens von %2$s verbraucht</item>
+        <item quantity="other">%1$s von den %2$s Credits deines Tarifs verbraucht</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%1$s von %2$s Credit verbraucht</item>
-        <item quantity="other">%1$s von %2$s Credits verbraucht</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s Credits verbraucht, %2$s über dem Kontingent von %3$s deines Tarifs</item>
-        <item quantity="other">%1$s Guthabenpunkte verbraucht, %2$s über den %3$s deines Tarifs</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">%1$s Credit diesen Monat</item>
+        <item quantity="other">%1$s Credits diesen Monat</item>
     </plurals>
     <string name="ai_credits_resets">Wird am %1$s zurückgesetzt</string>
-    <string name="ai_credits_free">Klassifikatoren für natürliche Sprache werden gespeichert, laufen aber nur mit Premium. Premium umfasst %1$s Credits pro Monat, Archive %2$s und Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Upgrade</string>
+    <string name="ai_credits_explain_billed">Abgerechnet werden jeweils %1$s¢: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">Alles liegt innerhalb der %1$s, die in %2$s enthalten sind. Bisher wurde nichts abgerechnet.</item>
+        <item quantity="other">Alles innerhalb der %1$s, die in %2$s enthalten sind. Bisher keine Kosten.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%1$s war in %2$s enthalten. Die übrigen %3$s werden mit %4$s¢ pro Stück berechnet: %5$s.</item>
+        <item quantity="other">%1$s war in %2$s enthalten. Die übrigen %3$s werden mit jeweils %4$s¢ berechnet: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">Tarif: alle %1$s verbraucht</item>
+        <item quantity="other">Tarif: alle %1$s verbraucht</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Tarif: %1$s von %2$s</string>
+    <string name="ai_credits_meter_none_left">Keine mehr bis %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">Noch %1$s bis %2$s</item>
+        <item quantity="other">Noch %1$s bis %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s deines monatlichen Limits von %2$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s abgerechnet, bei deinem aktuellen Verbrauch bis %3$s voraussichtlich etwa %2$s</string>
+    <string name="ai_credits_meter_billed">%1$s abgerechnet</string>
+    <string name="ai_credits_paused_until">Deine Klassifikatoren für natürliche Sprache sind bis %1$s pausiert.</string>
+    <string name="ai_credits_paused_limit">Du hast dein monatliches Limit von %1$s erreicht. Klassifikatoren für natürliche Sprache und X-Feeds sind bis %2$s pausiert.</string>
+    <string name="ai_credits_close_to_limit">Du bist nahe an deinem monatlichen Limit von %1$s.</string>
+    <string name="ai_credits_runs_out">Bei diesem Verbrauch sind deine Credits etwa am %1$s aufgebraucht.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">Bei diesem Tempo wirst du diesen Monat etwa %1$s Credit verbrauchen.</item>
+        <item quantity="other">Bei diesem Tempo wirst du diesen Monat etwa %1$s Credits verbrauchen.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Nutzungsabhängige Abrechnung aktivieren</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ pro Credit über das Limit deines Tarifs hinaus.</string>
+    <string name="ai_credits_keep_running">Klassifikatoren weiterlaufen lassen</string>
+    <string name="ai_credits_keep_running_note">Sind die Credits deines Tarifs aufgebraucht, laufen die Klassifikatoren für %1$s¢ pro Credit weiter.</string>
+    <string name="ai_credits_billing_forecast">Bei diesem Tempo diesen Monat etwa %1$s.</string>
+    <string name="ai_credits_change_limit">Limit ändern</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">Upgrade auf Premium Archive für %1$s Credit pro Monat.</item>
         <item quantity="other">Upgrade auf Premium Archive für %1$s Credits pro Monat.</item>
     </plurals>
+    <string name="ai_credits_open">Credits ansehen</string>
+    <string name="ai_credits_plan_only_premium">Klassifikatoren für natürliche Sprache werden gespeichert, aber nur mit Premium ausgeführt.</string>
+    <string name="ai_credits_plan_amounts">Premium umfasst %1$s Credits pro Monat, Premium Archive %2$s und Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">X-Feeds funktionieren mit jedem Tarif, einschließlich Free, sobald die nutzungsbasierte Abrechnung aktiviert ist.</string>
+    <string name="ai_credits_upgrade">Upgrade</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">Ein Textklassifikator auf dieser Website verbraucht etwa %1$s Guthabenpunkt pro Monat</item>
-        <item quantity="other">Ein Textklassifikator auf dieser Website verbraucht etwa %1$s Guthabenpunkte pro Monat</item>
+        <item quantity="one">Ein Text-Klassifikator auf dieser Website verbraucht etwa %1$s Credit pro Monat.</item>
+        <item quantity="other">Ein Textklassifikator auf dieser Website verbraucht etwa %1$s Credits pro Monat.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">Ein Bild-Klassifikator auf dieser Website verbraucht etwa %1$s Credit pro Monat</item>
-        <item quantity="other">Ein Bildklassifikator auf dieser Website verbraucht etwa %1$s Credits pro Monat</item>
+        <item quantity="one">Ein Bildklassifikator auf dieser Website verbraucht etwa %1$s Credit pro Monat.</item>
+        <item quantity="other">Ein Bild-Klassifikator auf dieser Website verbraucht etwa %1$s Credits pro Monat.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Ein Textklassifikator auf dieser Website verbraucht weniger als einen Credit pro Monat</string>
-    <string name="ai_credits_image_estimate_under_one">Ein Bildklassifikator auf dieser Website verbraucht weniger als einen Credit pro Monat</string>
-    <string name="ai_credits_runs_out">Bei diesem Verbrauch sind deine Credits etwa am %1$s aufgebraucht.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">Deine Klassifikatoren für natürliche Sprache sind bis zum %1$s pausiert. Das Guthaben von %2$s für diesen Monat ist aufgebraucht.</item>
-        <item quantity="other">Deine Klassifikatoren für natürliche Sprache sind bis %1$s pausiert. Die %2$s Credits dieses Monats sind aufgebraucht.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Dein Nutzungsguthaben hat dein monatliches Limit von %1$s erreicht. Klassifikatoren für natürliche Sprache und X-Feeds sind bis %2$s pausiert.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">Die nutzungsabhängige Abrechnung ist aktiviert. Credits über deinem Kontingent von %1$s kosten 1¢ pro %2$s: diesen Monat bisher %3$s.</item>
-        <item quantity="other">Die nutzungsabhängige Abrechnung ist aktiviert. Credits über deinem Kontingent von %1$s kosten 1¢ pro %2$s: diesen Monat bisher %3$s.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Die nutzungsbasierte Abrechnung ist aktiviert. Credits kosten 1¢ pro %1$s: diesen Monat bisher %2$s.</string>
-    <string name="ai_credits_unbilled">%1$s wird noch abgerechnet: zu Beginn des nächsten Monats, wenn der Betrag mindestens %2$s beträgt, oder sofort bei %3$s.</string>
-    <string name="ai_credits_keep_running">Klassifikatoren weiterlaufen lassen</string>
-    <string name="ai_credits_billing_rate">Wenn du dein Guthaben überschreitest, laufen die Klassifikatoren weiter und kosten 1¢ pro %1$s Guthabenpunkte.</string>
-    <string name="ai_credits_billing_forecast">Bei diesem Tempo diesen Monat etwa %1$s.</string>
-    <string name="ai_credits_turn_on_billing">Nutzungsabhängige Abrechnung aktivieren</string>
-    <string name="ai_credits_turn_on_rate">1¢ pro %1$s Credits über dein Abo-Kontingent hinaus, diesen Monat etwa %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1 ¢ pro %1$s Guthabenpunkte über dein Tarifguthaben hinaus</string>
-    <string name="ai_credits_or_wait">oder bis zum %1$s warten</string>
-    <string name="ai_credits_manage_billing">Abrechnung verwalten</string>
-    <string name="ai_credits_change_limit">Limit ändern</string>
-    <string name="ai_credits_open">Credits ansehen</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">Dein Tarif umfasst %1$s Guthabenpunkt pro Monat. Ein Guthabenpunkt reicht für etwa einen Artikel mit einem Textklassifikator; ein Bildklassifikator verbraucht etwa 10 Guthabenpunkte pro Artikel. Dein Guthaben wird am 1. zurückgesetzt. Nicht verbrauchtes Guthaben verfällt.</item>
-        <item quantity="other">Dein Tarif umfasst %1$s Credits pro Monat. Ein Credit entspricht etwa einem Artikel, der durch einen Textklassifikator läuft; ein Bildklassifikator verbraucht etwa 10 Credits pro Artikel. Die Credits werden am 1. zurückgesetzt und nicht verbrauchte Credits verfallen.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">Bei diesem Tempo verbrauchst du diesen Monat etwa %1$s deines Guthabens von %2$s.</item>
-        <item quantity="other">Bei diesem Tempo verbrauchst du diesen Monat voraussichtlich %1$s deiner %2$s Credits.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Auf diesem Server werden keine Credits gezählt. Natürlichsprachliche Klassifikatoren und X-Feeds laufen daher immer.</string>
+    <string name="ai_credits_text_estimate_under_one">Ein Text-Klassifikator auf dieser Website verbraucht weniger als einen Credit pro Monat.</string>
+    <string name="ai_credits_image_estimate_under_one">Ein Bildklassifikator auf dieser Website verbraucht weniger als einen Credit pro Monat.</string>
+    <string name="ai_credits_unlimited">Klassifikatoren für natürliche Sprache und X-Feeds laufen auf diesem Server ohne Credits.</string>
     <string name="ai_credits_load_failed">Deine Credits konnten nicht geladen werden. Zieh zum Aktualisieren nach unten.</string>
-    <string name="ai_credits_breakdown_ai">Klassifikatoren für natürliche Sprache</string>
     <string name="ai_credits_breakdown_x">X-Feeds</string>
+    <string name="ai_credits_breakdown_ai">Klassifikatoren für natürliche Sprache</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="one">%1$s Guthaben</item>
         <item quantity="other">%1$s Credits</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s Guthaben (%2$s)</string>
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="one">%1$s Beitrag</item>
-        <item quantity="other">%1$s Posts</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="one">%1$s Profilabfrage</item>
-        <item quantity="other">%1$s Profilabfragen</item>
-    </plurals>
     <string name="ai_credits_rates_title">Kosten der Credits</string>
-    <string name="ai_credits_rate_credit_label">Guthabenpreis</string>
-    <string name="ai_credits_rate_credit_value">1.000 Credits = 0,01 $</string>
+    <string name="ai_credits_rates_subtitle">Zuerst werden die Credits deines Tarifs verbraucht.</string>
+    <string name="ai_credits_rate_equals">1 Credit = %1$s¢, also %2$s Credits = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">X-Beitrag</string>
+    <string name="ai_credits_rate_x_media_label">X-Beitrag mit Fotos oder Video</string>
+    <string name="ai_credits_rate_x_quoted_label">Zitierter Beitrag</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s zusätzlicher Credit</item>
+        <item quantity="other">%1$s zusätzliche Credits</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">Textklassifikator</string>
-    <string name="ai_credits_rate_text_value">ca. 1,4 Credits / Artikel</string>
     <string name="ai_credits_rate_image_label">Bildklassifikator</string>
-    <string name="ai_credits_rate_image_value">~10 Credits / Artikel</string>
-    <string name="ai_credits_rate_x_post_label">Gelesener X-Beitrag</string>
-    <string name="ai_credits_rate_x_post_value">%1$s Credits (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">X-Profilabfrage</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s Credits (%2$s) / 30 Tage</string>
-    <string name="ai_credits_rate_x_empty_label">Leere X-Prüfung</string>
-    <string name="ai_credits_rate_x_empty_value">0 Credits (0,00 $)</string>
-    <string name="ai_credits_rates_note">Für X-Feeds ist bei jedem Tarif die nutzungsabhängige Abrechnung erforderlich. Es gibt keine Obergrenze für Feeds pro Konto; Antworten und Retweets sind standardmäßig ausgeschlossen. Die Tarif-Credits werden am 1. zurückgesetzt und zuerst verwendet.</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">1 Credit pro %1$s Artikel</item>
+        <item quantity="other">1 Credit pro %1$s Artikel</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">Für X-Feeds ist bei jedem Tarif eine nutzungsabhängige Abrechnung erforderlich. Die Prüfung eines Kontos ohne neue Inhalte ist kostenlos; Antworten und Retweets werden nicht mitgezählt.</string>
     <string name="usage_billing_title">Abrechnung nach Nutzung</string>
-    <string name="usage_billing_x_offer">Folge mit jedem Tarif unbegrenzt vielen X-Konten und lass natürlichsprachliche Klassifikatoren auch nach Ausschöpfung deiner Tarif-Credits weiterlaufen – für 1¢ pro %1$s.</string>
-    <string name="usage_billing_terms">Die erste Abbuchung erfolgt sofort über %1$s; spätere Abbuchungen erfolgen sofort über %2$s. Ein Restbetrag von mindestens %3$s wird zu Beginn des nächsten Monats abgebucht; kleinere Beträge werden später abgebucht.</string>
+    <string name="usage_billing_on">Ein</string>
+    <string name="usage_billing_off">Aus</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">Die nutzungsbasierte Abrechnung ist aktiviert. Credits über die %1$s deines Tarifs hinaus werden mit %2$s¢ pro Credit berechnet.</item>
+        <item quantity="other">Die nutzungsbasierte Abrechnung ist aktiviert. Credits über %1$s deines Tarifs werden mit jeweils %2$s¢ berechnet.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">Die nutzungsbasierte Abrechnung ist aktiviert. Credits werden mit %1$s¢ pro Stück berechnet.</string>
+    <string name="usage_billing_month_charge">%1$s wurde am %2$s von deiner Karte abgebucht.</string>
+    <string name="usage_billing_waiting">%1$s wird noch nicht abgerechnet: sofort, sobald der Betrag %2$s erreicht, oder zu Beginn des nächsten Monats, wenn er mindestens %3$s beträgt.</string>
+    <string name="usage_billing_cadence">Deine Karte wird belastet, sobald der Gesamtbetrag %1$s erreicht oder am Ende eines Monats, in dem er %2$s erreicht. Kleinere Beträge werden zurückgestellt.</string>
+    <string name="usage_billing_pace">Bei deinem aktuellen Verbrauch ergibt sich für den Monat ein Betrag von etwa %1$s.</string>
     <string name="usage_billing_set_up">Nutzungsabhängige Abrechnung einrichten</string>
+    <string name="usage_billing_offer">Folge X-Konten mit jedem Tarif und lass Klassifikatoren für natürliche Sprache auch dann weiterlaufen, wenn die Credits deines Tarifs aufgebraucht sind – für %1$s¢ pro Credit.</string>
+    <string name="usage_billing_only_past">Du zahlst nur für Credits, die über die in deinem Tarif enthaltenen hinausgehen.</string>
+    <string name="usage_billing_limit_any_time">Lege ein monatliches Limit fest oder deaktiviere die nutzungsbasierte Abrechnung jederzeit.</string>
     <string name="usage_billing_manage">Karte bei Stripe aktualisieren</string>
     <string name="usage_billing_cancel">Nutzungsabhängige Abrechnung deaktivieren</string>
+    <string name="usage_billing_off_note">Wenn du dies deaktivierst, werden X-Feed-Aktualisierungen pausiert und ein noch nicht abgerechneter Restbetrag von mindestens %1$s wird abgebucht.</string>
     <string name="usage_billing_cancel_confirm">Nutzungsbasierte Abrechnung deaktivieren? X-Feed-Aktualisierungen werden gestoppt, Klassifikatoren für natürliche Sprache pausieren, sobald die Credits dieses Monats aufgebraucht sind, und bereits angefallene Kosten, die über dein Tarifguthaben hinausgehen, werden jetzt abgebucht, sofern sie mindestens %1$s betragen.</string>
+    <string name="usage_billing_cancel_confirm_plain">Nutzungsabhängige Abrechnung deaktivieren? X-Feed-Aktualisierungen werden gestoppt und Klassifikatoren für natürliche Sprache pausiert, sobald die Credits dieses Monats aufgebraucht sind.</string>
     <string name="usage_billing_cancel_keep">Aktiviert lassen</string>
     <string name="usage_billing_cancelled">Abrechnungsbasierte Nutzung ist deaktiviert.</string>
     <string name="usage_billing_cancel_failed">Die nutzungsabhängige Abrechnung konnte nicht deaktiviert werden. Bitte versuche es erneut.</string>
@@ -1430,20 +1451,16 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="usage_billing_limit_hint">Kein Limit</string>
     <string name="usage_billing_limit_help">Klassifikatoren und X-Feeds werden pausiert, sobald die nutzungsbasierte Abrechnung diesen Wert erreicht. Lass das Feld leer, wenn kein Limit gelten soll.</string>
     <string name="usage_billing_limit_save">Limit speichern</string>
-    <string name="usage_billing_limit_saved">Monatliches Limit gespeichert</string>
-    <string name="usage_billing_limit_cleared">Monatslimit entfernt</string>
+    <string name="usage_billing_limit_saved_amount">Gespeichert. Klassifikatoren und X-Feeds werden bei %1$s pro Monat pausiert.</string>
+    <string name="usage_billing_limit_saved_none">Gespeichert. Kein monatliches Limit.</string>
     <string name="usage_billing_limit_failed">Das Monatslimit konnte nicht gespeichert werden. Bitte versuche es erneut.</string>
     <string name="usage_billing_limit_invalid">Gib das Limit in Dollar ein, zum Beispiel %1$s.</string>
     <string name="usage_billing_limit_read_only">Monatslimit: %1$s</string>
     <string name="usage_billing_no_limit">Kein Monatslimit</string>
-    <string name="usage_billing_history_title">Abrechnungsverlauf nach Nutzung</string>
-    <string name="usage_billing_no_invoices">Noch keine Rechnungen für die nutzungsbasierte Abrechnung.</string>
+    <string name="usage_billing_history_title">Kosten der nutzungsabhängigen Abrechnung</string>
+    <string name="usage_billing_no_invoices">Bisher sind keine nutzungsbasierten Gebühren angefallen.</string>
     <string name="usage_billing_upcoming">Demnächst</string>
     <string name="usage_billing_invoice">Rechnung</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s Credit</item>
-        <item quantity="other">%1$s Credits</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe konnte nicht erreicht werden. Bitte versuche es erneut.</string>
     <string name="usage_billing_already_active">Die nutzungsbasierte Abrechnung ist bereits eingerichtet.</string>
     <string name="usage_billing_activating">Nutzungsabhängige Abrechnung wird aktiviert. Sobald Stripe deine Zahlungsdaten bestätigt hat, dauert es nur wenige Sekunden.</string>

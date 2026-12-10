@@ -471,6 +471,8 @@
         <item quantity="one">प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने %1$s क्रेडिट</item>
         <item quantity="other">प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %1$s क्रेडिट</item>
     </plurals>
+    <string name="premium_ai_classifiers">प्राकृतिक भाषा के टेक्स्ट और इमेज क्लासिफ़ायर</string>
+    <string name="plan_ai_credits_more">प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने ज़्यादा क्रेडिट</string>
     <string name="premium_shiloh">आप NewsBlur के भूखे शिकारी कुत्ते Lyric को 6 दिनों तक खाना खिलाते हैं</string>
     <string name="archive_everything_premium">प्रीमियम सदस्यता में सब कुछ शामिल है, ज़ाहिर है</string>
     <string name="archive_enable_sites">4,096 साइटों तक फ़ॉलो करें</string>
@@ -1325,104 +1327,123 @@
     <string name="ai_scope_folder_named">%1$s की सभी साइटें</string>
     <string name="ai_scope_requires_archive">Premium Archive आवश्यक है</string>
     <string name="ai_credits_title">उपयोग क्रेडिट</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="one">%1$s क्रेडिट इस्तेमाल हुआ</item>
-        <item quantity="other">%1$s क्रेडिट इस्तेमाल हुए</item>
+    <string name="ai_credits_less_than_one">1 से कम</string>
+    <string name="ai_credits_less_than_one_in_sentence">1 से कम</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">इस महीने</string>
+    <string name="ai_credits_month_subtitle">प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड समान क्रेडिट इस्तेमाल करते हैं।</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">आपके प्लान के %2$s क्रेडिट में से %1$s उपयोग हुआ</item>
+        <item quantity="other">आपके प्लान के %2$s क्रेडिट में से %1$s उपयोग हुए</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%2$s में से %1$s क्रेडिट इस्तेमाल हुआ</item>
-        <item quantity="other">%2$s में से %1$s क्रेडिट इस्तेमाल हुए</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s क्रेडिट इस्तेमाल हुए, आपके प्लान के %3$s से %2$s अधिक</item>
-        <item quantity="other">%1$s क्रेडिट इस्तेमाल हुए, आपके प्लान के %3$s से %2$s ज़्यादा</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">इस महीने %1$s क्रेडिट</item>
+        <item quantity="other">इस महीने %1$s क्रेडिट</item>
     </plurals>
     <string name="ai_credits_resets">%1$s को रीसेट होगा</string>
-    <string name="ai_credits_free">प्राकृतिक भाषा क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में हर महीने %1$s क्रेडिट शामिल हैं, Archive में %2$s और Pro में %3$s।</string>
-    <string name="ai_credits_upgrade">अपग्रेड करें</string>
+    <string name="ai_credits_explain_billed">हर एक का शुल्क %1$s¢: %2$s।</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">%2$s के साथ मिले %1$s क्रेडिट की सीमा के भीतर। अब तक कोई बिल नहीं लिया गया।</item>
+        <item quantity="other">%2$s के साथ मिलने वाले %1$s क्रेडिट की सीमा के भीतर। अब तक कोई शुल्क नहीं लगा।</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%2$s के साथ %1$s क्रेडिट मिला। बाकी %3$s क्रेडिट के लिए हर क्रेडिट पर %4$s¢ का शुल्क लिया जाएगा: %5$s।</item>
+        <item quantity="other">%2$s के साथ %1$s क्रेडिट मिले। बाकी %3$s क्रेडिट के लिए हर क्रेडिट पर %4$s¢ का शुल्क लिया जाएगा: %5$s।</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">प्लान: सभी %1$s इस्तेमाल हो चुके हैं</item>
+        <item quantity="other">प्लान: सभी %1$s इस्तेमाल हो चुके हैं</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">प्लान: %2$s में से %1$s</string>
+    <string name="ai_credits_meter_none_left">%1$s तक कोई क्रेडिट नहीं बचा</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%2$s तक %1$s बाकी</item>
+        <item quantity="other">%2$s तक %1$s बाकी</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">आपकी %2$s की मासिक सीमा में से %1$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s का बिल लिया गया; आपकी मौजूदा गति से %3$s तक लगभग %2$s होगा</string>
+    <string name="ai_credits_meter_billed">%1$s का बिल लिया गया</string>
+    <string name="ai_credits_paused_until">आपके प्राकृतिक भाषा के क्लासिफ़ायर %1$s तक रुके रहेंगे।</string>
+    <string name="ai_credits_paused_limit">आपकी %1$s मासिक सीमा पूरी हो गई है। प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड %2$s तक रुके रहेंगे।</string>
+    <string name="ai_credits_close_to_limit">आपकी %1$s की मासिक सीमा लगभग पूरी हो गई है।</string>
+    <string name="ai_credits_runs_out">इसी रफ़्तार से आपके क्रेडिट लगभग %1$s तक ख़त्म हो जाएँगे।</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">इसी रफ़्तार से इस महीने आप लगभग %1$s क्रेडिट इस्तेमाल करेंगे।</item>
+        <item quantity="other">इसी रफ़्तार से इस महीने आप लगभग %1$s क्रेडिट इस्तेमाल करेंगे।</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">उपयोग-आधारित बिलिंग चालू करें</string>
+    <string name="ai_credits_turn_on_note">आपके प्लान की सीमा से अधिक हर क्रेडिट पर %1$s¢।</string>
+    <string name="ai_credits_keep_running">क्लासिफ़ायर चालू रखें</string>
+    <string name="ai_credits_keep_running_note">आपके प्लान के क्रेडिट समाप्त होने के बाद भी क्लासिफ़ायर चलते रहेंगे; हर क्रेडिट पर %1$s¢ का शुल्क लगेगा।</string>
+    <string name="ai_credits_billing_forecast">आपकी मौजूदा रफ़्तार से इस महीने लगभग %1$s।</string>
+    <string name="ai_credits_change_limit">सीमा बदलें</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">%1$s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।</item>
         <item quantity="other">%1$s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।</item>
     </plurals>
+    <string name="ai_credits_open">क्रेडिट देखें</string>
+    <string name="ai_credits_plan_only_premium">प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं।</string>
+    <string name="ai_credits_plan_amounts">Premium में हर महीने %1$s क्रेडिट शामिल हैं, Premium Archive में %2$s और Premium Pro में %3$s।</string>
+    <string name="ai_credits_x_any_plan">उपयोग-आधारित बिलिंग चालू होने पर X फ़ीड किसी भी प्लान पर, Free सहित, काम करते हैं।</string>
+    <string name="ai_credits_upgrade">अपग्रेड करें</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
-        <item quantity="other">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
+        <item quantity="one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है।</item>
+        <item quantity="other">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट का उपयोग करता है।</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
-        <item quantity="other">इस साइट पर एक छवि क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
+        <item quantity="one">इस साइट पर इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट का उपयोग करता है।</item>
+        <item quantity="other">इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है।</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है</string>
-    <string name="ai_credits_image_estimate_under_one">इस साइट पर एक छवि क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है</string>
-    <string name="ai_credits_runs_out">इसी रफ़्तार से आपके क्रेडिट लगभग %1$s तक ख़त्म हो जाएँगे।</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">आपके प्राकृतिक भाषा क्लासिफ़ायर %1$s तक रुके हुए हैं। इस महीने का %2$s क्रेडिट इस्तेमाल हो चुका है।</item>
-        <item quantity="other">आपके प्राकृतिक भाषा क्लासिफ़ायर %1$s तक रुके हुए हैं। इस महीने के %2$s क्रेडिट इस्तेमाल हो चुके हैं।</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">आपके उपयोग क्रेडिट की %1$s मासिक सीमा पूरी हो गई है। प्राकृतिक भाषा क्लासिफ़ायर और X फ़ीड %2$s तक रोक दिए गए हैं।</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">इस्तेमाल के आधार पर बिलिंग चालू है। आपके %1$s में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर %2$s के लिए 1¢ लगता है: इस महीने अब तक %3$s।</item>
-        <item quantity="other">इस्तेमाल के आधार पर बिलिंग चालू है। आपके %1$s में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर %2$s के लिए 1¢ लगता है: इस महीने अब तक %3$s।</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">उपयोग-आधारित बिलिंग चालू है। प्रति %1$s क्रेडिट की क़ीमत 1¢ है: इस महीने अब तक %2$s।</string>
-    <string name="ai_credits_unbilled">%1$s का शुल्क लिया जाना बाकी है: अगले महीने की शुरुआत में, यदि यह कम से कम %2$s हो, या तुरंत %3$s पर।</string>
-    <string name="ai_credits_keep_running">क्लासिफ़ायर चालू रखें</string>
-    <string name="ai_credits_billing_rate">आपके क्रेडिट खत्म होने के बाद, क्लासिफ़ायर हर %1$s क्रेडिट पर 1¢ की दर से चलते रहेंगे।</string>
-    <string name="ai_credits_billing_forecast">आपकी मौजूदा रफ़्तार से इस महीने लगभग %1$s।</string>
-    <string name="ai_credits_turn_on_billing">उपयोग-आधारित बिलिंग चालू करें</string>
-    <string name="ai_credits_turn_on_rate">आपकी योजना में शामिल क्रेडिट से अधिक उपयोग पर %1$s के लिए 1¢, इस महीने लगभग %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर %1$s क्रेडिट के लिए 1¢</string>
-    <string name="ai_credits_or_wait">या %1$s तक प्रतीक्षा करें</string>
-    <string name="ai_credits_manage_billing">बिलिंग प्रबंधित करें</string>
-    <string name="ai_credits_change_limit">सीमा बदलें</string>
-    <string name="ai_credits_open">क्रेडिट देखें</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">आपके प्लान में हर महीने %1$s क्रेडिट शामिल है। टेक्स्ट क्लासिफ़ायर से लगभग एक लेख के लिए एक क्रेडिट लगता है; छवि क्लासिफ़ायर से एक लेख के लिए लगभग 10 क्रेडिट लगते हैं। क्रेडिट हर महीने की 1 तारीख को रीसेट होते हैं और इस्तेमाल न किए गए क्रेडिट आगे नहीं जुड़ते।</item>
-        <item quantity="other">आपके प्लान में हर महीने %1$s क्रेडिट शामिल हैं। एक क्रेडिट से टेक्स्ट क्लासिफ़ायर लगभग एक लेख का विश्लेषण करता है; छवि क्लासिफ़ायर एक लेख के लिए लगभग 10 क्रेडिट इस्तेमाल करता है। क्रेडिट हर महीने की 1 तारीख़ को रीसेट होते हैं और इस्तेमाल न किए गए क्रेडिट आगे नहीं जुड़ते।</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">इस गति से आप इस महीने अपने %2$s क्रेडिट का लगभग %1$s इस्तेमाल करेंगे।</item>
-        <item quantity="other">इसी रफ़्तार से, इस महीने आप अपने %2$s क्रेडिट में से लगभग %1$s इस्तेमाल करेंगे।</item>
-    </plurals>
-    <string name="ai_credits_unlimited">यह सर्वर क्रेडिट नहीं गिनता, इसलिए प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड हमेशा चलते रहते हैं।</string>
+    <string name="ai_credits_text_estimate_under_one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है।</string>
+    <string name="ai_credits_image_estimate_under_one">इस साइट पर इमेज क्लासिफ़ायर हर महीने 1 से कम क्रेडिट का उपयोग करता है।</string>
+    <string name="ai_credits_unlimited">इस सर्वर पर प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड बिना क्रेडिट के चलते हैं।</string>
     <string name="ai_credits_load_failed">आपके क्रेडिट लोड नहीं हो सके। फिर से कोशिश करने के लिए नीचे खींचें।</string>
-    <string name="ai_credits_breakdown_ai">प्राकृतिक भाषा क्लासिफ़ायर</string>
     <string name="ai_credits_breakdown_x">X फ़ीड</string>
+    <string name="ai_credits_breakdown_ai">प्राकृतिक भाषा क्लासिफ़ायर</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="one">%1$s क्रेडिट</item>
         <item quantity="other">%1$s क्रेडिट</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s क्रेडिट (%2$s)</string>
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="one">%1$s पोस्ट</item>
-        <item quantity="other">%1$s पोस्ट</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="one">%1$s प्रोफ़ाइल लुकअप</item>
-        <item quantity="other">%1$s प्रोफ़ाइल लुकअप</item>
-    </plurals>
     <string name="ai_credits_rates_title">क्रेडिट की लागत</string>
-    <string name="ai_credits_rate_credit_label">क्रेडिट दर</string>
-    <string name="ai_credits_rate_credit_value">1,000 क्रेडिट = $0.01</string>
+    <string name="ai_credits_rates_subtitle">आपके प्लान के क्रेडिट पहले इस्तेमाल होते हैं।</string>
+    <string name="ai_credits_rate_equals">1 क्रेडिट = %1$s¢, इसलिए %2$s क्रेडिट = %3$s।</string>
+    <string name="ai_credits_rate_x_post_label">X पोस्ट</string>
+    <string name="ai_credits_rate_x_media_label">फ़ोटो या वीडियो वाली X पोस्ट</string>
+    <string name="ai_credits_rate_x_quoted_label">उद्धृत पोस्ट</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s अतिरिक्त क्रेडिट</item>
+        <item quantity="other">%1$s अतिरिक्त क्रेडिट</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">टेक्स्ट क्लासिफ़ायर</string>
-    <string name="ai_credits_rate_text_value">लगभग 1.4 क्रेडिट / लेख</string>
     <string name="ai_credits_rate_image_label">इमेज क्लासिफ़ायर</string>
-    <string name="ai_credits_rate_image_value">लगभग 10 क्रेडिट प्रति लेख</string>
-    <string name="ai_credits_rate_x_post_label">X पोस्ट पढ़ना</string>
-    <string name="ai_credits_rate_x_post_value">%1$s क्रेडिट (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">X प्रोफ़ाइल खोज</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s क्रेडिट (%2$s) / 30 दिन</string>
-    <string name="ai_credits_rate_x_empty_label">खाली X जाँच</string>
-    <string name="ai_credits_rate_x_empty_value">0 क्रेडिट ($0.00)</string>
-    <string name="ai_credits_rates_note">X फ़ीड के लिए किसी भी योजना पर उपयोग के अनुसार बिलिंग ज़रूरी है। प्रति खाते फ़ीड की कोई सीमा नहीं है और डिफ़ॉल्ट रूप से जवाब और रीट्वीट शामिल नहीं होते। योजना के क्रेडिट हर महीने की 1 तारीख़ को रीसेट होते हैं और पहले इस्तेमाल किए जाते हैं।</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">हर %1$s लेख पर 1 क्रेडिट</item>
+        <item quantity="other">%1$s लेखों पर 1 क्रेडिट</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">किसी भी प्लान पर X फ़ीड के लिए उपयोग-आधारित बिलिंग ज़रूरी है। जिस खाते में कुछ नया नहीं है, उसे जाँचने का कोई शुल्क नहीं है; जवाब और रीट्वीट इसमें शामिल नहीं हैं।</string>
     <string name="usage_billing_title">इस्तेमाल के आधार पर बिलिंग</string>
-    <string name="usage_billing_x_offer">किसी भी योजना पर असीमित X खाते फ़ॉलो करें और योजना के क्रेडिट समाप्त होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर चलाएँ। प्रति %1$s 1¢ लगेगा।</string>
-    <string name="usage_billing_terms">आपका पहला शुल्क %1$s पर तुरंत लिया जाएगा; इसके बाद के शुल्क %2$s पर तुरंत लिए जाएँगे। अगले महीने की शुरुआत में %3$s या उससे अधिक की बाकी राशि का शुल्क लिया जाएगा; इससे कम राशि के लिए इंतज़ार किया जाएगा।</string>
+    <string name="usage_billing_on">चालू</string>
+    <string name="usage_billing_off">बंद</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">उपयोग-आधारित बिलिंग चालू है। आपके प्लान के %1$s से अधिक क्रेडिट पर हर क्रेडिट के लिए %2$s¢ का शुल्क लिया जाएगा।</item>
+        <item quantity="other">उपयोग-आधारित बिलिंग चालू है। आपके प्लान के %1$s से अधिक क्रेडिट पर हर क्रेडिट के लिए %2$s¢ का शुल्क लिया जाएगा।</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">उपयोग-आधारित बिलिंग चालू है। हर क्रेडिट पर %1$s¢ का शुल्क लिया जाएगा।</string>
+    <string name="usage_billing_month_charge">%1$s का शुल्क %2$s को आपके कार्ड से लिया गया।</string>
+    <string name="usage_billing_waiting">%1$s से शुल्क लिया जाना बाकी है: %2$s तक पहुँचते ही, या अगले महीने की शुरुआत में, यदि यह कम से कम %3$s हो।</string>
+    <string name="usage_billing_cadence">कुल राशि %1$s तक पहुँचने पर, या %2$s तक पहुँचने वाले महीने के अंत में, आपके कार्ड से शुल्क लिया जाएगा। इससे कम राशि का शुल्क बाद में लिया जाएगा।</string>
+    <string name="usage_billing_pace">आपकी मौजूदा गति से महीने का कुल लगभग %1$s होगा।</string>
     <string name="usage_billing_set_up">उपयोग-आधारित बिलिंग सेट अप करें</string>
+    <string name="usage_billing_offer">किसी भी प्लान पर X खातों को फ़ॉलो करें और अपने प्लान के क्रेडिट खत्म होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर चलाते रहें। हर क्रेडिट का शुल्क %1$s¢ है।</string>
+    <string name="usage_billing_only_past">आप केवल अपने प्लान में शामिल क्रेडिट से अधिक के लिए भुगतान करते हैं।</string>
+    <string name="usage_billing_limit_any_time">मासिक सीमा तय करें, या उपयोग-आधारित बिलिंग कभी भी बंद करें।</string>
     <string name="usage_billing_manage">Stripe पर कार्ड अपडेट करें</string>
     <string name="usage_billing_cancel">उपयोग-आधारित बिलिंग बंद करें</string>
+    <string name="usage_billing_off_note">इसे बंद करने पर X फ़ीड अपडेट रुक जाएँगे और कम से कम %1$s की कोई भी अवैतनिक शेष राशि वसूल की जाएगी।</string>
     <string name="usage_billing_cancel_confirm">उपयोग बिलिंग बंद करें? इस महीने के क्रेडिट इस्तेमाल होने पर X फ़ीड अपडेट रुक जाएँगे और प्राकृतिक भाषा क्लासिफ़ायर ठहर जाएँगे। आपके प्लान में शामिल क्रेडिट से अधिक का शुल्क अभी लिया जाएगा, यदि वह कम से कम %1$s हो।</string>
+    <string name="usage_billing_cancel_confirm_plain">उपयोग-आधारित बिलिंग बंद करें? X फ़ीड के अपडेट रुक जाएँगे और इस महीने के क्रेडिट खत्म होने पर प्राकृतिक भाषा के क्लासिफ़ायर रुक जाएँगे।</string>
     <string name="usage_billing_cancel_keep">इसे चालू रखें</string>
     <string name="usage_billing_cancelled">इस्तेमाल के आधार पर बिलिंग बंद है।</string>
     <string name="usage_billing_cancel_failed">उपयोग-आधारित बिलिंग बंद नहीं हो सकी। कृपया फिर से कोशिश करें।</string>
@@ -1430,20 +1451,16 @@
     <string name="usage_billing_limit_hint">कोई सीमा नहीं</string>
     <string name="usage_billing_limit_help">उपयोग बिलिंग की सीमा पूरी होने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।</string>
     <string name="usage_billing_limit_save">सीमा सहेजें</string>
-    <string name="usage_billing_limit_saved">मासिक सीमा सहेजी गई</string>
-    <string name="usage_billing_limit_cleared">मासिक सीमा हटा दी गई</string>
+    <string name="usage_billing_limit_saved_amount">सहेज लिया गया। क्लासिफ़ायर और X फ़ीड हर महीने %1$s पर रुक जाते हैं।</string>
+    <string name="usage_billing_limit_saved_none">सहेजा गया। कोई मासिक सीमा नहीं।</string>
     <string name="usage_billing_limit_failed">मासिक सीमा सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।</string>
     <string name="usage_billing_limit_invalid">डॉलर में सीमा दर्ज करें, जैसे %1$s।</string>
     <string name="usage_billing_limit_read_only">मासिक सीमा: %1$s</string>
     <string name="usage_billing_no_limit">कोई मासिक सीमा नहीं</string>
-    <string name="usage_billing_history_title">उपयोग बिलिंग का इतिहास</string>
-    <string name="usage_billing_no_invoices">उपयोग-आधारित बिलिंग के कोई इनवॉइस अभी तक नहीं हैं।</string>
+    <string name="usage_billing_history_title">उपयोग-आधारित बिलिंग के शुल्क</string>
+    <string name="usage_billing_no_invoices">अभी तक उपयोग-आधारित बिलिंग का कोई शुल्क नहीं लिया गया है।</string>
     <string name="usage_billing_upcoming">आगामी</string>
     <string name="usage_billing_invoice">चालान</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s क्रेडिट</item>
-        <item quantity="other">%1$s क्रेडिट</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe से संपर्क नहीं हो सका। कृपया फिर से कोशिश करें।</string>
     <string name="usage_billing_already_active">उपयोग के लिए बिलिंग पहले से सेट अप है।</string>
     <string name="usage_billing_activating">उपयोग-आधारित बिलिंग चालू हो रही है। Stripe द्वारा आपके भुगतान विवरण की पुष्टि करने के बाद इसमें कुछ सेकंड लगेंगे।</string>

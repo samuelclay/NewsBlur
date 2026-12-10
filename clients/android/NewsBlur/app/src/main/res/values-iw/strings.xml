@@ -476,6 +476,8 @@
         <item quantity="other">%1$s קרדיטים בחודש למסווגים לשפה טבעית</item>
         <item quantity="two">%1$s קרדיטים בחודש למסווגי שפה טבעית</item>
     </plurals>
+    <string name="premium_ai_classifiers">מסווגי טקסט ותמונות בשפה טבעית</string>
+    <string name="plan_ai_credits_more">יותר זיכויים בחודש למסווגי שפה טבעית</string>
     <string name="premium_shiloh">אתם מאכילים את ליריק, כלב הציד הרעב של NewsBlur, במשך 6 ימים</string>
     <string name="archive_everything_premium">כמובן, כל מה שכלול במינוי Premium</string>
     <string name="archive_enable_sites">עקבו אחר עד 4,096 אתרים</string>
@@ -1350,117 +1352,137 @@
     <string name="ai_scope_folder_named">כל האתרים בתיקייה %1$s</string>
     <string name="ai_scope_requires_archive">נדרש Premium Archive</string>
     <string name="ai_credits_title">זיכויים לשימוש</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="one">%1$s קרדיט בשימוש</item>
-        <item quantity="other">נעשה שימוש ב־%1$s קרדיטים</item>
-        <item quantity="two">%1$s קרדיטים נוצלו</item>
+    <string name="ai_credits_less_than_one">פחות מ־1</string>
+    <string name="ai_credits_less_than_one_in_sentence">פחות מ־1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">החודש</string>
+    <string name="ai_credits_month_subtitle">מסווגי שפה טבעית ופידי X צורכים את אותם זיכויים.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">נוצלו %1$s מתוך קרדיט ה־%2$s של התוכנית שלך</item>
+        <item quantity="other">נוצלו %1$s מתוך %2$s הקרדיטים של התוכנית שלך</item>
+        <item quantity="two">נוצלו %1$s מתוך %2$s הקרדיטים של התוכנית שלך</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">נעשה שימוש ב־%1$s מתוך %2$s קרדיט</item>
-        <item quantity="other">נעשה שימוש ב־%1$s מתוך %2$s קרדיטים</item>
-        <item quantity="two">נעשה שימוש ב־%1$s מתוך %2$s קרדיטים</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">נוצלו %1$s קרדיטים, %2$s מעבר למכסת %3$s הכלולה במינוי שלך</item>
-        <item quantity="other">נעשה שימוש ב־%1$s קרדיטים, %2$s מעבר ל־%3$s שכלולים בתוכנית שלך</item>
-        <item quantity="two">נוצלו %1$s קרדיטים, %2$s מעבר למכסת %3$s הכלולה במינוי שלך</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">%1$s קרדיט החודש</item>
+        <item quantity="other">%1$s זיכויים החודש</item>
+        <item quantity="two">%1$s זיכויים החודש</item>
     </plurals>
     <string name="ai_credits_resets">האיפוס יתבצע %1$s</string>
-    <string name="ai_credits_free">המסווגים לעיבוד שפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל %1$s קרדיטים בחודש, Archive כולל %2$s ו־Pro כולל %3$s.</string>
-    <string name="ai_credits_upgrade">שדרוג</string>
+    <string name="ai_credits_explain_billed">חיוב של %1$s¢ לכל אחד: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">הכול במסגרת ה־%1$s שכלולים ב־%2$s. עדיין לא חויבת.</item>
+        <item quantity="other">הכול במסגרת %1$s הזיכויים שמגיעים עם %2$s. עדיין לא חויבת.</item>
+        <item quantity="two">הכול במסגרת ה־%1$s שכלולים ב־%2$s. עדיין לא חויבת.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%1$s כלול ב־%2$s. יתרת %3$s מחויבת בתעריף של %4$s¢ לקרדיט: %5$s.</item>
+        <item quantity="other">%1$s כלולים ב־%2$s. יתרת %3$s מחויבת בתעריף של %4$s¢ לקרדיט: %5$s.</item>
+        <item quantity="two">%1$s הגיעו עם %2$s. יתר %3$s הזיכויים מחויבים ב־%4$s¢ כל אחד: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">המינוי: כל %1$s הזיכוי נוצל</item>
+        <item quantity="other">המינוי: כל %1$s הזיכויים נוצלו</item>
+        <item quantity="two">התוכנית: כל %1$s נוצלו</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">תוכנית: %1$s מתוך %2$s</string>
+    <string name="ai_credits_meter_none_left">לא נותרו זיכויים עד %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">נותר %1$s עד %2$s</item>
+        <item quantity="other">נותרו %1$s עד %2$s</item>
+        <item quantity="two">נותרו %1$s עד %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s מתוך המגבלה החודשית שלך, %2$s</string>
+    <string name="ai_credits_meter_billed_pace">חויבו %1$s, בקצב הנוכחי צפויים להגיע לכ־%2$s עד %3$s</string>
+    <string name="ai_credits_meter_billed">%1$s חויבו</string>
+    <string name="ai_credits_paused_until">המסווגים שלך בשפה טבעית מושהים עד %1$s.</string>
+    <string name="ai_credits_paused_limit">הגעת למגבלה החודשית שלך: %1$s. המסווגים בשפה טבעית ופידי X מושהים עד %2$s.</string>
+    <string name="ai_credits_close_to_limit">כמעט הגעת למגבלה החודשית של %1$s.</string>
+    <string name="ai_credits_runs_out">בקצב הזה, הקרדיטים שלך ייגמרו בסביבות %1$s.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">בקצב הזה, השימוש החודשי שלך יעמוד על כ־%1$s זיכוי.</item>
+        <item quantity="other">בקצב הזה, השימוש החודשי שלך יעמוד על כ־%1$s זיכויים.</item>
+        <item quantity="two">בקצב הזה, השימוש החודשי שלך יעמוד על כ־%1$s זיכויים.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">הפעלת חיוב לפי שימוש</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ לזכות מעבר למכסה של המינוי שלך.</string>
+    <string name="ai_credits_keep_running">השארת המסווגים פעילים</string>
+    <string name="ai_credits_keep_running_note">לאחר ניצול הקרדיטים שבתוכנית שלך, המסווגים ימשיכו לפעול בתעריף של %1$s¢ לקרדיט.</string>
+    <string name="ai_credits_billing_forecast">בקצב שלך, החודש צפויים לשמש בערך %1$s.</string>
+    <string name="ai_credits_change_limit">שינוי המגבלה</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">שדרוג ל־Premium Archive תמורת %1$s קרדיט בחודש.</item>
         <item quantity="other">שדרוג ל־Premium Archive תמורת %1$s קרדיטים בחודש.</item>
         <item quantity="two">שדרוג ל־Premium Archive תמורת %1$s קרדיטים בחודש.</item>
     </plurals>
+    <string name="ai_credits_open">הצגת הקרדיטים</string>
+    <string name="ai_credits_plan_only_premium">המסווגים בשפה טבעית נשמרים, אבל פועלים רק בתוכנית Premium.</string>
+    <string name="ai_credits_plan_amounts">Premium כולל %1$s זיכויים בחודש, Premium Archive כולל %2$s ו־Premium Pro כולל %3$s.</string>
+    <string name="ai_credits_x_any_plan">פידי X פועלים בכל מינוי, כולל Free, לאחר הפעלת החיוב לפי שימוש.</string>
+    <string name="ai_credits_upgrade">שדרוג</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיט בחודש</item>
-        <item quantity="other">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
-        <item quantity="two">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
+        <item quantity="one">מסווג טקסט באתר הזה משתמש בכ־%1$s זיכוי בחודש.</item>
+        <item quantity="other">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש.</item>
+        <item quantity="two">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">מסווג תמונות באתר הזה משתמש בכ־%1$s קרדיט בחודש</item>
-        <item quantity="other">מסווג תמונות באתר הזה משתמש בכ-%1$s קרדיטים בחודש</item>
-        <item quantity="two">מסווג תמונות באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
+        <item quantity="one">מסווג תמונות באתר הזה משתמש בכ־%1$s קרדיט בחודש.</item>
+        <item quantity="other">מסווג תמונות באתר הזה משתמש בכ־%1$s זיכויים בחודש.</item>
+        <item quantity="two">מסווג תמונות באתר הזה משתמש בכ־%1$s זיכויים בחודש.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">מסווג טקסט באתר הזה משתמש בפחות מקרדיט אחד בחודש</string>
-    <string name="ai_credits_image_estimate_under_one">מסווג תמונות באתר הזה משתמש בפחות מקרדיט אחד בחודש</string>
-    <string name="ai_credits_runs_out">בקצב הזה, הקרדיטים שלך ייגמרו בסביבות %1$s.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">המסווגים שלך בשפה טבעית מושהים עד %1$s. נעשה שימוש בקרדיט %2$s של החודש.</item>
-        <item quantity="other">המסווגים שלך בשפה טבעית מושהים עד %1$s. נוצלו %2$s הקרדיטים של החודש.</item>
-        <item quantity="two">המסווגים שלך בשפה טבעית מושהים עד %1$s. נעשה שימוש בכל %2$s הקרדיטים של החודש.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">ניצלת את המכסה החודשית של %1$s זיכויי השימוש שלך. המסווגים בשפה טבעית ופידי X הושהו עד %2$s.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
-        <item quantity="other">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
-        <item quantity="two">חיוב לפי שימוש מופעל. נקודות זכות מעבר ל־%1$s עולות 1¢ לכל %2$s: %3$s עד כה החודש.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">חיוב לפי שימוש פעיל. עלות הקרדיטים היא סנט אחד לכל %1$s: %2$s עד כה החודש.</string>
-    <string name="ai_credits_unbilled">%1$s ממתין לחיוב: בתחילת החודש הבא אם הסכום יגיע לפחות ל־%2$s, או מיד כשיגיע ל־%3$s.</string>
-    <string name="ai_credits_keep_running">השארת המסווגים פעילים</string>
-    <string name="ai_credits_billing_rate">מעבר לקרדיטים שכלולים בתוכנית שלך, המסווגים ממשיכים לפעול בעלות של סנט אחד לכל %1$s קרדיטים.</string>
-    <string name="ai_credits_billing_forecast">בקצב שלך, החודש צפויים לשמש בערך %1$s.</string>
-    <string name="ai_credits_turn_on_billing">הפעלת חיוב לפי שימוש</string>
-    <string name="ai_credits_turn_on_rate">1¢ לכל %1$s קרדיטים מעבר למכסה בתוכנית שלך, בערך %2$s החודש</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ לכל %1$s נקודות זכות מעבר ל־</string>
-    <string name="ai_credits_or_wait">או להמתין עד %1$s</string>
-    <string name="ai_credits_manage_billing">ניהול חיובים</string>
-    <string name="ai_credits_change_limit">שינוי המגבלה</string>
-    <string name="ai_credits_open">הצגת הקרדיטים</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">התוכנית שלך כוללת %1$s קרדיט בחודש. קרדיט אחד מאפשר לסווג בערך כתבה אחת באמצעות מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכל כתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
-        <item quantity="other">התוכנית שלך כוללת %1$s קרדיטים בחודש. קרדיט אחד מספיק בערך לכתבה אחת דרך מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכתבה. הקרדיטים מתאפסים בראשון לחודש, וקרדיטים שלא נוצלו אינם עוברים לחודש הבא.</item>
-        <item quantity="two">התוכנית שלך כוללת %1$s קרדיטים בחודש. קרדיט אחד מאפשר לסווג בערך כתבה אחת באמצעות מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכל כתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">בקצב הזה ייעשה החודש שימוש בכ־%1$s מתוך קרדיט ה־%2$s שלך.</item>
-        <item quantity="other">בקצב הזה, החודש תנוצלנה בערך %1$s מתוך %2$s נקודות הקרדיט שלך.</item>
-        <item quantity="two">בקצב הזה, תשתמשו בכ־%1$s מתוך %2$s הקרדיטים שלכם החודש.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">השרת הזה לא סופר קרדיטים, לכן מסווגי שפה טבעית ופידי X פועלים תמיד.</string>
+    <string name="ai_credits_text_estimate_under_one">מסווג טקסט באתר הזה משתמש בפחות מזיכוי אחד בחודש.</string>
+    <string name="ai_credits_image_estimate_under_one">מסווג תמונות באתר הזה משתמש בפחות מקרדיט אחד בחודש.</string>
+    <string name="ai_credits_unlimited">מסווגים בשפה טבעית ופידי X פועלים בשרת הזה ללא שימוש בקרדיטים.</string>
     <string name="ai_credits_load_failed">לא ניתן לטעון את הקרדיטים שלך. משכו למטה כדי לנסות שוב.</string>
-    <string name="ai_credits_breakdown_ai">מסווגים בשפה טבעית</string>
     <string name="ai_credits_breakdown_x">פידי X</string>
+    <string name="ai_credits_breakdown_ai">מסווגים בשפה טבעית</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="one">%1$s זיכוי</item>
         <item quantity="other">%1$s קרדיטים</item>
         <item quantity="two">%1$s קרדיטים</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s זיכויים (%2$s)</string>
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="one">%1$s פוסט</item>
-        <item quantity="other">%1$s פוסטים</item>
-        <item quantity="two">%1$s פוסטים</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="one">חיפוש פרופיל אחד של %1$s</item>
-        <item quantity="other">%1$s חיפושי פרופיל</item>
-        <item quantity="two">%1$s חיפושי פרופיל</item>
-    </plurals>
     <string name="ai_credits_rates_title">עלות הקרדיטים</string>
-    <string name="ai_credits_rate_credit_label">תעריף הזיכויים</string>
-    <string name="ai_credits_rate_credit_value">1,000 קרדיטים = $0.01</string>
+    <string name="ai_credits_rates_subtitle">הזיכויים של המינוי שלך מנוצלים תחילה.</string>
+    <string name="ai_credits_rate_equals">זיכוי אחד = %1$s¢, לכן %2$s זיכויים = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">פוסט ב־X</string>
+    <string name="ai_credits_rate_x_media_label">פוסט ב־X עם תמונות או סרטון</string>
+    <string name="ai_credits_rate_x_quoted_label">פוסט מצוטט</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">עוד %1$s זיכוי</item>
+        <item quantity="other">עוד %1$s זיכויים</item>
+        <item quantity="two">%1$s קרדיטים נוספים</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">מסווג טקסט</string>
-    <string name="ai_credits_rate_text_value">כ־1.4 קרדיטים / כתבה</string>
     <string name="ai_credits_rate_image_label">מסווג תמונות</string>
-    <string name="ai_credits_rate_image_value">כ־10 קרדיטים / כתבה</string>
-    <string name="ai_credits_rate_x_post_label">קריאת פוסט ב־X</string>
-    <string name="ai_credits_rate_x_post_value">%1$s קרדיטים (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">חיפוש פרופיל X</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s קרדיטים (%2$s) / 30 ימים</string>
-    <string name="ai_credits_rate_x_empty_label">בדיקת X ללא תוצאות</string>
-    <string name="ai_credits_rate_x_empty_value">0 קרדיטים ($0.00)</string>
-    <string name="ai_credits_rates_note">פידי X דורשים חיוב לפי שימוש בכל תוכנית, אין להם מגבלה על מספר הפידים לחשבון, והם מסננים תגובות וציוצים חוזרים כברירת מחדל. הקרדיטים של התוכנית מתאפסים ב־1 בחודש ומשמשים תחילה.</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">זיכוי אחד לכל %1$s כתבה</item>
+        <item quantity="other">קרדיט אחד לכל %1$s כתבות</item>
+        <item quantity="two">קרדיט אחד לכל %1$s כתבות</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">כדי שפידי X יפעלו, צריך להפעיל חיוב לפי שימוש בכל מינוי. בדיקת חשבון שאין בו תוכן חדש היא בחינם, ותשובות וציוצים מחדש אינם נכללים.</string>
     <string name="usage_billing_title">חיוב לפי שימוש</string>
-    <string name="usage_billing_x_offer">עקבו אחר מספר בלתי מוגבל של חשבונות X בכל תוכנית והמשיכו להפעיל מסווגי שפה טבעית גם לאחר ניצול הקרדיטים שבתוכנית, בעלות של 1¢ לכל %1$s.</string>
-    <string name="usage_billing_terms">החיוב הראשון יתבצע מיד בסך %1$s; החיובים הבאים יתבצעו מיד בסך %2$s. יתרה שנותרה של לפחות %3$s תחויב בתחילת החודש הבא; סכומים קטנים יותר ימתינו.</string>
+    <string name="usage_billing_on">פעיל</string>
+    <string name="usage_billing_off">כבוי</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s של התוכנית שלך מחויבים בתעריף של %2$s¢ לקרדיט.</item>
+        <item quantity="other">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s של התוכנית שלך מחויבים בתעריף של %2$s¢ לקרדיט.</item>
+        <item quantity="two">חיוב לפי שימוש מופעל. זיכויים מעבר למכסת המינוי שלך, %1$s, מחויבים ב־%2$s¢ כל אחד.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">חיוב לפי שימוש מופעל. כל זיכוי מחויב ב־%1$s¢.</string>
+    <string name="usage_billing_month_charge">%1$s חויבו בכרטיס שלך בתאריך %2$s.</string>
+    <string name="usage_billing_waiting">%1$s ממתינים לחיוב: מיד כשהם יגיעו ל־%2$s, או בתחילת החודש הבא אם הסכום יגיע לפחות ל־%3$s.</string>
+    <string name="usage_billing_cadence">החיוב בכרטיס מתבצע כשהסכום הכולל מגיע ל־%1$s, או בסוף חודש שבו הסכום מגיע ל־%2$s. סכומים נמוכים יותר ממתינים.</string>
+    <string name="usage_billing_pace">בקצב הנוכחי, הסכום החודשי יגיע לכ־%1$s.</string>
     <string name="usage_billing_set_up">הגדרת חיוב לפי שימוש</string>
+    <string name="usage_billing_offer">אפשר לעקוב אחר חשבונות X בכל מינוי ולהמשיך להפעיל מסווגי שפה טבעית גם אחרי שמכסת הזיכויים של המינוי נגמרת, בתעריף של %1$s¢ לזיכוי.</string>
+    <string name="usage_billing_only_past">משלמים רק על קרדיטים מעבר לאלה שכלולים בתוכנית שלך.</string>
+    <string name="usage_billing_limit_any_time">אפשר להגדיר מגבלה חודשית או להשבית את החיוב לפי שימוש בכל עת.</string>
     <string name="usage_billing_manage">עדכון כרטיס ב-Stripe</string>
     <string name="usage_billing_cancel">הפסקת החיוב לפי שימוש</string>
+    <string name="usage_billing_off_note">כיבוי האפשרות הזו יפסיק את עדכוני פידי X ויחייב יתרה שטרם חויבה בסכום של לפחות %1$s.</string>
     <string name="usage_billing_cancel_confirm">לבטל את החיוב לפי שימוש? עדכוני פידי X ייפסקו, המסווגים בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש, וקרדיטים מעבר למכסה שבתוכנית שלך יחויבו עכשיו אם הסכום יגיע לפחות ל־%1$s.</string>
+    <string name="usage_billing_cancel_confirm_plain">לבטל את חיוב השימוש? עדכוני פידי X ייפסקו, והמסווגים בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש.</string>
     <string name="usage_billing_cancel_keep">להשאיר פעיל</string>
     <string name="usage_billing_cancelled">החיוב לפי שימוש כבוי.</string>
     <string name="usage_billing_cancel_failed">לא ניתן להפסיק את החיוב לפי שימוש. נסו שוב.</string>
@@ -1468,21 +1490,16 @@
     <string name="usage_billing_limit_hint">ללא הגבלה</string>
     <string name="usage_billing_limit_help">המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה הזו. השאירו ריק ללא מגבלה.</string>
     <string name="usage_billing_limit_save">שמירת המגבלה</string>
-    <string name="usage_billing_limit_saved">המגבלה החודשית נשמרה</string>
-    <string name="usage_billing_limit_cleared">המגבלה החודשית הוסרה</string>
+    <string name="usage_billing_limit_saved_amount">נשמר. המסווגים ופידי X מושהים כשמגיעים ל־%1$s בחודש.</string>
+    <string name="usage_billing_limit_saved_none">נשמר. אין מגבלה חודשית.</string>
     <string name="usage_billing_limit_failed">לא ניתן לשמור את המגבלה החודשית. נסו שוב.</string>
     <string name="usage_billing_limit_invalid">יש להזין את המגבלה בדולרים, למשל %1$s.</string>
     <string name="usage_billing_limit_read_only">מגבלה חודשית: %1$s</string>
     <string name="usage_billing_no_limit">ללא מגבלה חודשית</string>
-    <string name="usage_billing_history_title">היסטוריית חיוב לפי שימוש</string>
-    <string name="usage_billing_no_invoices">עדיין אין חשבוניות חיוב לפי שימוש.</string>
+    <string name="usage_billing_history_title">חיובים לפי שימוש</string>
+    <string name="usage_billing_no_invoices">עדיין לא חויבו תשלומים לפי שימוש.</string>
     <string name="usage_billing_upcoming">בקרוב</string>
     <string name="usage_billing_invoice">חשבונית</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s נקודת קרדיט</item>
-        <item quantity="other">%1$s נקודות קרדיט</item>
-        <item quantity="two">%1$s קרדיטים</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">לא ניתן להתחבר ל-Stripe. נסו שוב.</string>
     <string name="usage_billing_already_active">החיוב לפי שימוש כבר מוגדר.</string>
     <string name="usage_billing_activating">הפעלת החיוב לפי שימוש. לאחר ש-Stripe יאשר את פרטי התשלום שלך, התהליך יימשך כמה שניות.</string>
