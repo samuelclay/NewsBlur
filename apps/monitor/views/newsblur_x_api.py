@@ -46,6 +46,7 @@ class XApiUsage(View):
             "posts_limit": usage["post_limit"],
             "posts_background_cap": background_posts,
             "users_used": usage["users"],
+            "media_used": usage["media"],
             "requests_used": usage["requests"],
             "credits_exhausted": int(budget.credits_exhausted()),
         }
@@ -58,7 +59,7 @@ class XApiUsage(View):
 
         spend = budget.spend()
         for kind in SPEND_KINDS:
-            for unit in ("requests", "posts", "users"):
+            for unit in ("requests", "posts", "users", "media"):
                 value = spend["%s_%s" % (kind, unit)]
                 formatted_data[
                     f"today_{kind}_{unit}"
@@ -68,7 +69,7 @@ class XApiUsage(View):
                 f"today_{kind}_cents"
             ] = f'{chart_name}{{metric="today_cents",kind="{kind}"}} {cents_today:.1f}'
 
-            last_req, last_mills, last_posts, last_users = budget.last_day_spend(kind)
+            last_req, last_mills, last_posts, last_users, last_media = budget.last_day_spend(kind)
             formatted_data[
                 f"last_day_{kind}_requests"
             ] = f'{chart_name}{{metric="last_day_requests",kind="{kind}"}} {last_req:.0f}'
@@ -78,6 +79,9 @@ class XApiUsage(View):
             formatted_data[
                 f"last_day_{kind}_users"
             ] = f'{chart_name}{{metric="last_day_users",kind="{kind}"}} {last_users:.0f}'
+            formatted_data[
+                f"last_day_{kind}_media"
+            ] = f'{chart_name}{{metric="last_day_media",kind="{kind}"}} {last_media:.0f}'
             formatted_data[
                 f"last_day_{kind}_cents"
             ] = f'{chart_name}{{metric="last_day_cents",kind="{kind}"}} {last_mills / float(MILLS_PER_CENT):.1f}'
@@ -231,6 +235,7 @@ class XApiUsage(View):
         billed_cents = billing["micro"] / MICRODOLLARS_PER_CENT
         overage_cents = billing["overage_micro"] / MICRODOLLARS_PER_CENT
         included_cents = billing["included_micro"] / MICRODOLLARS_PER_CENT
+        # newsblur_x_api.py: A credit is a cent, so billed_x_credits counts whole cents billed.
         billed_credits = billing["micro"] // ai_credits.MICRODOLLARS_PER_CREDIT
 
         lines[
@@ -246,5 +251,11 @@ class XApiUsage(View):
         ] = f'{chart_name}{{metric="billed_x_included_cents"}} {included_cents:.2f}'
         lines["billed_x_credits"] = f'{chart_name}{{metric="billed_x_credits"}} {billed_credits}'
         lines["billed_x_posts"] = f'{chart_name}{{metric="billed_x_posts"}} {billing["posts"]}'
+        lines[
+            "billed_x_media_posts"
+        ] = f'{chart_name}{{metric="billed_x_media_posts"}} {billing["media_posts"]}'
+        lines[
+            "billed_x_quoted_posts"
+        ] = f'{chart_name}{{metric="billed_x_quoted_posts"}} {billing["quoted_posts"]}'
         lines["billed_x_lookups"] = f'{chart_name}{{metric="billed_x_lookups"}} {billing["lookups"]}'
         return lines

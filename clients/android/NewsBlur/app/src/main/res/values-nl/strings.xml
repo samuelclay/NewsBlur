@@ -644,6 +644,8 @@ om over de wereld te praten.</string>
         <item quantity="one">%1$s credit per maand voor classifiers in natuurlijke taal</item>
         <item quantity="other">%1$s credits per maand voor classifiers voor natuurlijke taal</item>
     </plurals>
+    <string name="premium_ai_classifiers">Classifiers in natuurlijke taal voor tekst en afbeeldingen</string>
+    <string name="plan_ai_credits_more">Meer credits per maand voor classifiers in natuurlijke taal</string>
     <string name="premium_shiloh">Je voedt Lyric, de hongerige hond van NewsBlur, gedurende 6 dagen</string>
     <string name="archive_everything_premium">Natuurlijk alles uit het Premium-abonnement</string>
     <string name="archive_enable_sites">Volg tot 4.096 sites</string>
@@ -1497,96 +1499,146 @@ om over de wereld te praten.</string>
     <string name="ai_scope_global">Alle sites</string>
     <string name="ai_scope_folder_named">Alle sites in %1$s</string>
     <string name="ai_scope_requires_archive">Vereist Premium Archive</string>
-    <string name="ai_credits_title">Credits</string>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%1$s van %2$s credit gebruikt</item>
-        <item quantity="other">%1$s van %2$s credits gebruikt</item>
+    <string name="ai_credits_title">Gebruikscredits</string>
+    <string name="ai_credits_less_than_one">Minder dan 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">minder dan 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Deze maand</string>
+    <string name="ai_credits_month_subtitle">Classifiers in natuurlijke taal en X-feeds gebruiken evenveel credits.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">%1$s van de %2$s credits van je abonnement gebruikt</item>
+        <item quantity="other">%1$s van de %2$s credits van je abonnement gebruikt</item>
     </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s credits gebruikt, %2$s boven de %3$s van je abonnement</item>
-        <item quantity="other">%1$s credits gebruikt, %2$s boven de %3$s van je abonnement</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">%1$s credit deze maand</item>
+        <item quantity="other">%1$s credits deze maand</item>
     </plurals>
     <string name="ai_credits_resets">Wordt opnieuw ingesteld op %1$s</string>
-    <string name="ai_credits_free">Classifiers in natuurlijke taal worden opgeslagen, maar draaien alleen op Premium. Premium bevat %1$s credits per maand, Archive %2$s en Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Upgraden</string>
+    <string name="ai_credits_explain_billed">Berekend tegen %1$s¢ per stuk: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">Alles valt binnen de %1$s die bij %2$s zijn inbegrepen. Tot nu toe is er niets gefactureerd.</item>
+        <item quantity="other">Alles valt binnen de %1$s die bij %2$s inbegrepen zijn. Er zijn nog geen kosten in rekening gebracht.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%1$s is inbegrepen bij %2$s. De overige %3$s wordt gefactureerd tegen %4$s¢: %5$s.</item>
+        <item quantity="other">%1$s is inbegrepen bij %2$s. De overige %3$s worden gefactureerd tegen %4$s¢ per stuk: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">Abonnement: alle %1$s gebruikt</item>
+        <item quantity="other">Abonnement: alle %1$s gebruikt</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Abonnement: %1$s van %2$s</string>
+    <string name="ai_credits_meter_none_left">Geen credits meer tot %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%1$s over tot %2$s</item>
+        <item quantity="other">%1$s over tot %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s van je maandlimiet van %2$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s gefactureerd, met je huidige tempo ongeveer %2$s tegen %3$s</string>
+    <string name="ai_credits_meter_billed">%1$s gefactureerd</string>
+    <string name="ai_credits_paused_until">Je classifiers voor natuurlijke taal zijn gepauzeerd tot %1$s.</string>
+    <string name="ai_credits_paused_limit">Je hebt je maandlimiet van %1$s bereikt. Classifiers in natuurlijke taal en X-feeds zijn gepauzeerd tot %2$s.</string>
+    <string name="ai_credits_close_to_limit">Je zit dicht bij je maandlimiet van %1$s.</string>
+    <string name="ai_credits_runs_out">Bij dit tempo is je tegoed rond %1$s op.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">In dit tempo gebruik je deze maand ongeveer %1$s credit.</item>
+        <item quantity="other">In dit tempo gebruik je deze maand ongeveer %1$s credits.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Betalen op basis van gebruik inschakelen</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ per credit boven die van je abonnement.</string>
+    <string name="ai_credits_keep_running">Classifiers actief houden</string>
+    <string name="ai_credits_keep_running_note">Boven het aantal credits van je abonnement blijven classifiers werken tegen %1$s¢ per credit.</string>
+    <string name="ai_credits_billing_forecast">Bij dit tempo deze maand ongeveer %1$s.</string>
+    <string name="ai_credits_change_limit">Limiet wijzigen</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">Upgrade naar Premium Archive voor %1$s credit per maand.</item>
         <item quantity="other">Upgrade naar Premium Archive voor %1$s credits per maand.</item>
     </plurals>
+    <string name="ai_credits_open">Credits bekijken</string>
+    <string name="ai_credits_plan_only_premium">Classifiers voor natuurlijke taal worden opgeslagen, maar worden alleen uitgevoerd met Premium.</string>
+    <string name="ai_credits_plan_amounts">Premium bevat %1$s credits per maand, Premium Archive %2$s en Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">X-feeds werken met elk abonnement, ook Free, zodra facturering op basis van gebruik is ingeschakeld.</string>
+    <string name="ai_credits_upgrade">Upgraden</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">Een tekstclassifier op deze site gebruikt ongeveer %1$s credit per maand</item>
-        <item quantity="other">Een tekstclassifier op deze site gebruikt ongeveer %1$s credits per maand</item>
+        <item quantity="one">Een tekstclassifier op deze site gebruikt ongeveer %1$s credit per maand.</item>
+        <item quantity="other">Een tekstclassifier op deze site gebruikt ongeveer %1$s credits per maand.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credit per maand</item>
-        <item quantity="other">Een imageclassifier op deze site gebruikt ongeveer %1$s credits per maand</item>
+        <item quantity="one">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credit per maand.</item>
+        <item quantity="other">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credits per maand.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Een tekstclassifier op deze site gebruikt minder dan één credit per maand</string>
-    <string name="ai_credits_image_estimate_under_one">Een afbeeldingsclassifier op deze site gebruikt minder dan één credit per maand</string>
-    <string name="ai_credits_runs_out">Bij dit tempo is je tegoed rond %1$s op.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">Je classifiers in natuurlijke taal zijn gepauzeerd tot %1$s. De %2$s credit van deze maand is gebruikt.</item>
-        <item quantity="other">Je classifiers voor natuurlijke taal zijn gepauzeerd tot %1$s. De %2$s credits van deze maand zijn op.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Je classifiers in natuurlijke taal hebben je maandelijkse limiet van %1$s bereikt en zijn gepauzeerd tot %2$s.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">Betalen naar gebruik is ingeschakeld. Credits boven je %1$s kosten 1¢ per %2$s: deze maand tot nu toe %3$s.</item>
-        <item quantity="other">Betalen naar gebruik is ingeschakeld. Credits boven je %1$s kosten 1¢ per %2$s: deze maand tot nu toe %3$s.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Facturering op basis van gebruik is ingeschakeld. Credits kosten 1¢ per %1$s: tot nu toe deze maand %2$s.</string>
-    <string name="ai_credits_unbilled">Er staat %1$s klaar om in rekening te worden gebracht: aan het begin van volgende maand als het minstens %2$s is, of meteen bij %3$s.</string>
-    <string name="ai_credits_keep_running">Classifiers actief houden</string>
-    <string name="ai_credits_billing_rate">Boven je creditlimiet blijven classifiers actief voor 1¢ per %1$s credits.</string>
-    <string name="ai_credits_billing_forecast">Bij dit tempo deze maand ongeveer %1$s.</string>
-    <string name="ai_credits_turn_on_billing">Betalen op basis van gebruik inschakelen</string>
-    <string name="ai_credits_turn_on_rate">1¢ per %1$s credits boven je abonnementslimiet; deze maand ongeveer %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ per %1$s tegoed boven je abonnement</string>
-    <string name="ai_credits_or_wait">of wacht tot %1$s</string>
-    <string name="ai_credits_manage_billing">Facturering beheren</string>
-    <string name="ai_credits_change_limit">Limiet wijzigen</string>
-    <string name="ai_credits_open">Credits bekijken</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">Je abonnement bevat %1$s credit per maand. Met één credit kun je ongeveer één artikel door een tekstclassifier halen; een afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel. Credits worden op de 1e van de maand gereset en ongebruikte credits worden niet meegenomen.</item>
-        <item quantity="other">Je abonnement bevat %1$s credits per maand. Eén credit is ongeveer genoeg voor één artikel via een tekstclassifier; een afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel. Credits worden op de 1e van de maand aangevuld en ongebruikte credits vervallen.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">In dit tempo gebruik je deze maand ongeveer %1$s van je tegoed van %2$s.</item>
-        <item quantity="other">In dit tempo gebruik je deze maand ongeveer %1$s van je %2$s credits.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Deze server telt geen credits, dus classifiers voor natuurlijke taal zijn altijd actief.</string>
+    <string name="ai_credits_text_estimate_under_one">Een tekstclassifier op deze site gebruikt minder dan één credit per maand.</string>
+    <string name="ai_credits_image_estimate_under_one">Een afbeeldingsclassifier op deze site gebruikt minder dan één credit per maand.</string>
+    <string name="ai_credits_unlimited">Classifiers voor natuurlijke taal en X-feeds werken op deze server zonder credits.</string>
     <string name="ai_credits_load_failed">Je credits konden niet worden geladen. Trek omlaag om het opnieuw te proberen.</string>
+    <string name="ai_credits_breakdown_x">X-feeds</string>
+    <string name="ai_credits_breakdown_ai">Classifiers voor natuurlijke taal</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s credit</item>
+        <item quantity="other">%1$s credits</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Wat credits kosten</string>
+    <string name="ai_credits_rates_subtitle">De credits van je abonnement worden eerst gebruikt.</string>
+    <string name="ai_credits_rate_equals">1 credit = %1$s¢, dus %2$s credits = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">X-bericht</string>
+    <string name="ai_credits_rate_x_media_label">X-bericht met foto\'s of video</string>
+    <string name="ai_credits_rate_x_quoted_label">Geciteerd bericht</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s extra credit</item>
+        <item quantity="other">%1$s extra credits</item>
+    </plurals>
+    <string name="ai_credits_rate_text_label">Tekstclassifier</string>
+    <string name="ai_credits_rate_image_label">Afbeeldingsclassifier</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">1 credit per %1$s artikel</item>
+        <item quantity="other">1 credit per %1$s artikelen</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">Voor X-feeds is op elk abonnement een gebruiksvergoeding van toepassing. Een account controleren waarop niets nieuws staat, is gratis. Reacties en retweets tellen niet mee.</string>
     <string name="usage_billing_title">Facturering op basis van verbruik</string>
-    <string name="usage_billing_terms">Je kaart wordt aan het begin van elke maand belast zodra het bedrag minstens %1$s is, of meteen zodra het %2$s bereikt. Kleinere bedragen worden meegenomen naar volgende maanden.</string>
+    <string name="usage_billing_on">Aan</string>
+    <string name="usage_billing_off">Uit</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">Facturering op basis van gebruik is ingeschakeld. Credits boven de %1$s van je abonnement worden gefactureerd tegen %2$s¢ per stuk.</item>
+        <item quantity="other">Facturering op basis van gebruik is ingeschakeld. Credits boven de %1$s van je abonnement worden gefactureerd tegen %2$s¢ per stuk.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">Facturering op basis van gebruik is ingeschakeld. Credits worden gefactureerd tegen %1$s¢ per stuk.</string>
+    <string name="usage_billing_month_charge">%1$s is op %2$s van je kaart afgeschreven.</string>
+    <string name="usage_billing_waiting">%1$s wordt nog gefactureerd: direct zodra het %2$s bereikt, of aan het begin van de volgende maand als het ten minste %3$s bedraagt.</string>
+    <string name="usage_billing_cadence">Je kaart wordt belast zodra het totaal %1$s bereikt, of aan het einde van een maand waarin het %2$s bereikt. Kleinere bedragen blijven openstaan.</string>
+    <string name="usage_billing_pace">Met je huidige tempo komt het maandbedrag uit op ongeveer %1$s.</string>
     <string name="usage_billing_set_up">Betalen op basis van gebruik instellen</string>
+    <string name="usage_billing_offer">Volg X-accounts met elk abonnement en laat classifiers in natuurlijke taal ook draaien als je de credits van je abonnement hebt verbruikt, voor %1$s¢ per credit.</string>
+    <string name="usage_billing_only_past">Je betaalt alleen voor credits boven het aantal dat bij je abonnement is inbegrepen.</string>
+    <string name="usage_billing_limit_any_time">Stel een maandlimiet in of schakel facturering op basis van gebruik op elk gewenst moment uit.</string>
     <string name="usage_billing_manage">Kaart bijwerken op Stripe</string>
     <string name="usage_billing_cancel">Betalen op basis van gebruik uitschakelen</string>
-    <string name="usage_billing_cancel_confirm">Facturering op basis van gebruik uitschakelen? Credits die je al boven de limiet van je abonnement hebt gebruikt, worden nu in rekening gebracht als ze %1$s bedragen. Classifiers in natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn.</string>
+    <string name="usage_billing_off_note">Als je dit uitschakelt, worden X-feedupdates gepauzeerd en wordt een niet-gefactureerd saldo van ten minste %1$s alsnog in rekening gebracht.</string>
+    <string name="usage_billing_cancel_confirm">Gebruiksbetaling uitschakelen? X-feedupdates stoppen en classifiers voor natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn. Credits boven het inbegrepen aantal van je abonnement worden nu in rekening gebracht als ze samen minstens %1$s bedragen.</string>
+    <string name="usage_billing_cancel_confirm_plain">Gebruikskosten uitschakelen? Updates van X-feeds stoppen en classifiers in natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn.</string>
     <string name="usage_billing_cancel_keep">Ingeschakeld laten</string>
     <string name="usage_billing_cancelled">Facturering op basis van verbruik is uitgeschakeld.</string>
     <string name="usage_billing_cancel_failed">Betalen op basis van gebruik uitschakelen is niet gelukt. Probeer het opnieuw.</string>
     <string name="usage_billing_limit_label">Maandlimiet</string>
     <string name="usage_billing_limit_hint">Geen limiet</string>
-    <string name="usage_billing_limit_help">Classifiers worden gepauzeerd zodra de facturering op basis van gebruik deze limiet bereikt. Laat leeg voor geen limiet.</string>
+    <string name="usage_billing_limit_help">Classifiers en X-feeds worden gepauzeerd zodra de gebruiksbetaling deze limiet bereikt. Laat leeg voor geen limiet.</string>
     <string name="usage_billing_limit_save">Limiet opslaan</string>
-    <string name="usage_billing_limit_saved">Maandlimiet opgeslagen</string>
-    <string name="usage_billing_limit_cleared">Maandlimiet verwijderd</string>
+    <string name="usage_billing_limit_saved_amount">Opgeslagen. Classifiers en X-feeds worden gepauzeerd bij %1$s per maand.</string>
+    <string name="usage_billing_limit_saved_none">Opgeslagen. Geen maandlimiet.</string>
     <string name="usage_billing_limit_failed">De maandlimiet kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="usage_billing_limit_invalid">Voer de limiet in dollars in, bijvoorbeeld %1$s.</string>
     <string name="usage_billing_limit_read_only">Maandlimiet: %1$s</string>
     <string name="usage_billing_no_limit">Geen maandlimiet</string>
-    <string name="usage_billing_history_title">Overzicht van gebruikskosten</string>
-    <string name="usage_billing_no_invoices">Nog geen facturen voor gebruik.</string>
+    <string name="usage_billing_history_title">Kosten voor gebruik</string>
+    <string name="usage_billing_no_invoices">Er zijn nog geen kosten voor gebruik in rekening gebracht.</string>
     <string name="usage_billing_upcoming">Aankomend</string>
     <string name="usage_billing_invoice">Factuur</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s credit</item>
-        <item quantity="other">%1$s credits</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe is niet bereikbaar. Probeer het opnieuw.</string>
     <string name="usage_billing_already_active">Betalen op basis van gebruik is al ingesteld.</string>
     <string name="usage_billing_activating">Betalen op basis van gebruik inschakelen. Dit duurt een paar seconden zodra Stripe je betaalgegevens heeft bevestigd.</string>
     <string name="usage_billing_activating_slow">Stripe is je betaling nog aan het bevestigen. Trek over een moment omlaag om opnieuw te controleren.</string>
-    <string name="usage_billing_setup_complete">Facturering op basis van gebruik is ingeschakeld. Je classifiers in natuurlijke taal blijven draaien als je credits op zijn.</string>
+    <string name="usage_billing_setup_complete">Betalen naar gebruik is ingeschakeld. Je kunt X-feeds volgen en classifiers voor natuurlijke taal actief houden wanneer je credits op zijn.</string>
     <string name="usage_billing_no_browser">Installeer een webbrowser om facturering op basis van verbruik in te stellen.</string>
     <string name="listen_story_button">Luisteren</string>
     <string name="listen_resume">Hervatten</string>

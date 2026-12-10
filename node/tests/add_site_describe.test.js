@@ -715,10 +715,19 @@ function load_x_billing_sandbox(server_response) {
                 is_premium: false,
                 is_archive: false,
                 is_pro: false,
-                ai_credits: {
-                    counted: true,
+                usage_credits: {
+                    is_unlimited: false,
                     is_usage_billing: false,
-                    x_feeds: { enabled: true, post_credits: 750, post_usd: 0.0075, lookup_credits: 1500, lookup_usd: 0.015 }
+                    credit_usd: 0.01,
+                    prices: {
+                        credit_usd: 0.01,
+                        text_classifier_stories_per_credit: 50,
+                        image_classifier_stories_per_credit: 10,
+                        x_post_credits: 1.0,
+                        x_media_post_credits: 2.0,
+                        x_quoted_post_credits: 1.0
+                    },
+                    x_feeds: { enabled: true, can_use: false, pause_reason: 'billing_off', used: 0, posts: 0 }
                 }
             },
             ReaderPopover: Backbone.View.extend({}),

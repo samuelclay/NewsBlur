@@ -128,7 +128,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-10 NB-feature-classifiers' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('Natural language text and image classifiers, with 100 credits a month')
+                            this.make_classifier_credits_text('premium')
                         ])
                     ]),
                     $.make('div', { className: 'NB-premium-tier-actions' }, [
@@ -165,7 +165,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-20 NB-feature-classifiers NB-feature-archive-credits' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('10,000 credits a month for natural language classifiers')
+                            this.make_classifier_credits_text('archive')
                         ]),
                         $.make('li', { className: 'NB-16 NB-feature-training-scope' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
@@ -266,7 +266,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-7 NB-feature-classifiers' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('100,000 credits a month for natural language classifiers')
+                            this.make_classifier_credits_text('pro')
                         ]),
                         $.make('li', { className: 'NB-feature-oauth' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
@@ -371,6 +371,33 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         // An Archive subscriber who came here from Listen has used up their hour, so start on 10 hours.
         if (NEWSBLUR.Globals.is_archive && this.options.highlight_feature == 'listen') return 10;
         return 1;
+    },
+
+    // reader_premium_upgrade.js: Each tier's natural language classifier bullet, with the plan's
+    // monthly credits from the usage_credits payload (apps/analyzer/ai_credits.py plan_credits),
+    // so a change to a plan's credits needs no web release. A page without the payload names the
+    // feature without a number.
+    make_classifier_credits_text: function (plan) {
+        var plans = NEWSBLUR.AICredits && NEWSBLUR.AICredits.plan_credits();
+        var credits = plans ? Number(plans[plan] || 0) : 0;
+        if (!credits) {
+            return plan === 'premium' ?
+                gettext('Natural language text and image classifiers') :
+                gettext('More credits a month for natural language classifiers');
+        }
+        var count = NEWSBLUR.AICredits.format_credits(credits);
+        if (plan === 'premium') {
+            return interpolate(ngettext(
+                'Natural language text and image classifiers, with %(count)s credit a month',
+                'Natural language text and image classifiers, with %(count)s credits a month',
+                credits
+            ), { count: count }, true);
+        }
+        return interpolate(ngettext(
+            '%(count)s credit a month for natural language classifiers',
+            '%(count)s credits a month for natural language classifiers',
+            credits
+        ), { count: count }, true);
     },
 
     make_archive_listen_feature: function () {

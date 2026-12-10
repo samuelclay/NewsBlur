@@ -68,7 +68,6 @@ BASE_X_SETTINGS = dict(
     X_API_BACKGROUND_IN_DEBUG=False,
     X_API_FETCH_LEGACY_FEEDS=False,
     X_API_EXCLUDE_REPLIES_RETWEETS=True,
-    X_API_PRICE_MULTIPLIER=1.5,
 )
 
 
@@ -177,7 +176,8 @@ class Test_XApiBudgetAndClient(TestCase):
             self.assertIn("402", mock_mail.call_args.args[0])
 
     def test_reserve_settles_against_actual_resources_including_expansions(self):
-        # 2 posts + 1 expanded tweet = 3 posts (15 mills); 1 expanded user = 10 mills; media = 0.
+        # 2 posts + 1 expanded tweet = 3 posts (15 mills); 1 expanded user = 10 mills; X bills each
+        # media item returned like a post, so 1 photo = 5 mills.
         payload = {
             "data": [_sample_tweet("1"), _sample_tweet("2")],
             "includes": {
@@ -190,9 +190,10 @@ class Test_XApiBudgetAndClient(TestCase):
             result = self.client_api.get_user_tweets("42", max_results=20, kind=SCHEDULED)
 
         self.assertTrue(result.ok)
-        self.assertEqual((result.posts, result.users, result.cost_mills), (3, 1, 25))
+        self.assertEqual((result.posts, result.users, result.media, result.cost_mills), (3, 1, 1, 30))
         usage = self.budget.usage()
-        self.assertEqual((usage["mills"], usage["posts"], usage["users"]), (25, 3, 1))
+        self.assertEqual((usage["mills"], usage["posts"], usage["users"], usage["media"]), (30, 3, 1, 1))
+        self.assertEqual(self.budget.spend()["scheduled_media"], 1)
 
         # Empty since_id response settles to 0 mills.
         with patch(
@@ -201,7 +202,7 @@ class Test_XApiBudgetAndClient(TestCase):
             empty = self.client_api.get_user_tweets("42", since_id="2", max_results=20, kind=SCHEDULED)
         self.assertTrue(empty.ok)
         self.assertEqual(empty.cost_mills, 0)
-        self.assertEqual(self.budget.usage()["mills"], 25)
+        self.assertEqual(self.budget.usage()["mills"], 30)
 
     def test_http_402_triggers_credits_exhausted_cooldown(self):
         error_body = {"title": "CreditsDepleted", "detail": "Insufficient credits"}
@@ -366,7 +367,9 @@ class Test_TwitterFetcherV2(TestCase):
         # Once the sole billed subscriber hits their monthly limit, scheduled fetches pause too.
         self.free_billed_user.profile.usage_billing_limit = Decimal("0.01")
         self.free_billed_user.profile.save()
-        ai_credits.spend_x(self.free_billed_user.pk, feed.pk, posts=2, lookups=0, charge_id="cap-hit")
+        # New accounts start on a Premium trial, whose 10 included credits come first: 12 posts
+        # run 2 cents past them, over the 1 cent limit.
+        ai_credits.spend_x(self.free_billed_user.pk, feed.pk, posts=12, charge_id="cap-hit")
         with patch("utils.x_api.requests.get") as mock_get:
             f_capped = self._make_fetcher(feed)
             self.assertIsNone(f_capped.fetch())
@@ -733,8 +736,8 @@ class Test_TwitterFetcherV2(TestCase):
             self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
             self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 0)
 
-            # Retry sends since_id=100 again; profile is already cached from run 1, so only the
-            # 1 delivered post (750 credits) is billed once ProcessFeed returns clean FEED_OK.
+            # Retry sends since_id=100 again, and only the 1 delivered post (1 credit) is billed
+            # once ProcessFeed returns clean FEED_OK.
             def _ok_process(pfeed_self):
                 pfeed_self.feed = feed
                 pfeed_self.lease_lost = False
@@ -748,7 +751,7 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertEqual(mock_get.call_args_list[2].kwargs["params"]["since_id"], "100")
         self.assertEqual(mock_get.call_args_list[3].kwargs["params"]["since_id"], "100")
         self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
-        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 750)
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 1)
         # A slower worker with stale expected cursor/token cannot overwrite pagination progress.
         self.assertFalse(
             commit_x_feed_state(
@@ -779,7 +782,7 @@ class Test_TwitterFetcherV2(TestCase):
             self.assertTrue(stale_empty.not_modified)
         self.assertIn('"pending_next_token": "newer_tok"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
 
-    def test_shared_feed_charges_full_markup_per_billed_subscriber_and_initial_zero_post_lookup(self):
+    def test_shared_feed_charges_each_billed_subscriber_for_posts_and_media_but_not_lookups(self):
         feed = Feed.objects.create(
             feed_address="https://x.com/sharedx", feed_title="@sharedx on X", fetched_once=False
         )
@@ -790,10 +793,17 @@ class Test_TwitterFetcherV2(TestCase):
             User.objects.create_user(username="caller_x", password="pw")
         )
 
+        # 3 of the 10 posts have their own photo; a fourth names a photo X didn't return.
         tweets = [_sample_tweet(str(1000 + i)) for i in range(10)]
+        for i, tweet in enumerate(tweets[:4]):
+            tweet["attachments"] = {"media_keys": ["3_%s" % i]}
+        photos = [
+            {"media_key": "3_%s" % i, "type": "photo", "url": "https://pbs.twimg.com/media/%s.jpg" % i}
+            for i in range(3)
+        ]
         responses = [
             _make_response(200, _sample_user_body(username="sharedx")),
-            _make_response(200, {"data": tweets}),
+            _make_response(200, {"data": tweets, "includes": {"media": photos}}),
         ]
         with patch("utils.x_api.requests.get", side_effect=responses):
             fetcher = self._make_fetcher(
@@ -806,20 +816,20 @@ class Test_TwitterFetcherV2(TestCase):
             # Replaying the exact same commit must not double-charge.
             charge_x_feed_commit(feed.pk, pending)
 
-        # 10 posts * 750 + 1 profile lookup * 1,500 = 9,000 credits ($0.09) per eligible user.
+        # 7 plain posts * 1 + 3 photo posts * 2 = 13 credits ($0.13) per eligible user; the
+        # profile lookup costs readers nothing.
         for user in (self.free_billed_user, self.archive_billed_user, caller_not_yet_sub):
             st = ai_credits.state(user.profile, include_x_feeds=True)
-            self.assertEqual(st["x_used"], 9000)
-            self.assertEqual(st["x_feeds"]["posts"], 10)
-            self.assertEqual(st["x_feeds"]["lookups"], 1)
-            self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.09)
+            self.assertEqual(st["x_used"], 13)
+            self.assertEqual((st["x_feeds"]["posts"], st["x_feeds"]["media_posts"]), (10, 3))
+            self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.13)
             self.assertEqual(len(st["x_feeds"]["feeds"]), 1)
             self.assertEqual(st["x_feeds"]["feeds"][0]["feed_id"], feed.pk)
-            self.assertEqual(st["x_feeds"]["feeds"][0]["credits"], 9000)
+            self.assertEqual(st["x_feeds"]["feeds"][0]["credits"], 13)
         # Unbilled legacy Archive subscriber is charged nothing.
         self.assertEqual(ai_credits.state(self.archive_unbilled_user.profile)["x_used"], 0)
 
-        # A brand-new account with 0 posts still bills the 1,500-credit profile lookup once.
+        # A brand-new account with 0 posts costs nothing, though NewsBlur looks its profile up.
         empty_feed = Feed.objects.create(feed_address="https://x.com/noposts", fetched_once=False)
         self._subscribe_billed(empty_feed, self.free_billed_user)
         with patch(
@@ -830,7 +840,18 @@ class Test_TwitterFetcherV2(TestCase):
             ],
         ):
             self.assertIsNotNone(self._make_fetcher(empty_feed).fetch())
-        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 10500)
+        self.assertEqual(ai_credits.state(self.free_billed_user.profile)["x_used"], 13)
+
+    def test_a_billing_dict_from_before_media_and_quote_prices_still_bills(self):
+        """A fetch that ran on a worker with the code from before media and quoted posts were
+        priced apart leaves posts and lookups only. Its posts bill at the plain price."""
+        feed = Feed.objects.create(feed_address="https://x.com/oldbilling", fetched_once=False)
+        self._subscribe_billed(feed)
+        old_billing = {"posts": 3, "lookups": 1, "requesting_user_id": None, "charge_id": "old-worker"}
+        charge_x_feed_commit(feed.pk, {"since_id": "130", "billing": old_billing})
+        st = ai_credits.state(self.free_billed_user.profile)
+        self.assertEqual(st["x_used"], 3)
+        self.assertEqual(st["x_feeds"]["posts"], 3)
 
     def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
         feed = Feed.objects.create(feed_address="https://x.com/busyuser", fetched_once=True)
@@ -1119,15 +1140,18 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertIn('href="https://x.com/deletedacct/status/999999999999"', missing_entry.summary)
         self.assertIn("x.com/deletedacct/status/999", missing_entry.title)
 
-        # Billing parity: 3 timeline posts + 2 expanded tweets = 5 posts (25 mills wholesale, 3,750 credits)
-        # + 1 batch user lookup (10 mills wholesale, 1,500 credits) = 35 mills -> 5,250 credits ($0.0525).
+        # Wholesale: 3 timeline posts + 2 expanded tweets = 5 posts (25 mills) + 1 photo (5 mills)
+        # + 1 batch user lookup (10 mills) = 40 mills. The reader pays for the 3 posts delivered
+        # and the 2 quotes expanded into them, whatever media the quoted post has: 5 credits
+        # ($0.05). The missing quote isn't expanded, and the quoted author's lookup is free.
         usage = self.budget.usage()
-        self.assertEqual((usage["posts"], usage["users"], usage["mills"]), (5, 1, 35))
+        self.assertEqual((usage["posts"], usage["users"], usage["media"], usage["mills"]), (5, 1, 1, 40))
         st = ai_credits.state(self.free_billed_user.profile, include_x_feeds=True)
-        self.assertEqual(st["x_used"], 5250)
-        self.assertEqual(st["x_feeds"]["posts"], 5)
-        self.assertEqual(st["x_feeds"]["lookups"], 1)
-        self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.0525)
+        self.assertEqual(st["x_used"], 5)
+        self.assertEqual(
+            (st["x_feeds"]["posts"], st["x_feeds"]["media_posts"], st["x_feeds"]["quoted_posts"]), (3, 0, 2)
+        )
+        self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.05)
         # Quoted author is cached for 30 days by both username and user_id.
         self.assertEqual(self._make_fetcher(feed)._get_cached_profile("tavus")["id"], "777")
         self.assertEqual(self._make_fetcher(feed)._get_cached_profile_by_id("777")["username"], "tavus")
@@ -1165,8 +1189,9 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertIn(
             "Tavus AI (@tavus)", feedparser.parse(xml_repeat, sanitize_html=False).entries[0].summary
         )
-        self.assertEqual(pending_repeat["billing"]["posts"], 2)
-        self.assertEqual(pending_repeat["billing"]["lookups"], 0)
+        self.assertEqual(
+            (pending_repeat["billing"]["posts"], pending_repeat["billing"]["quoted_posts"]), (1, 1)
+        )
 
         # 5. If batch /2/users is throttled (429), the fetch still succeeds with URL-parsed @handle fallback.
         fallback_payload = {
@@ -1203,8 +1228,13 @@ class Test_TwitterFetcherV2(TestCase):
         fb_entry = feedparser.parse(xml_fb, sanitize_html=False).entries[0]
         self.assertIn("Quoted despite 429", fb_entry.summary)
         self.assertIn("@fallbackuser", fb_entry.summary)
-        self.assertEqual(f_fb.pending_state_commit["billing"]["posts"], 2)
-        self.assertEqual(f_fb.pending_state_commit["billing"]["lookups"], 0)
+        self.assertEqual(
+            (
+                f_fb.pending_state_commit["billing"]["posts"],
+                f_fb.pending_state_commit["billing"]["quoted_posts"],
+            ),
+            (1, 1),
+        )
 
 
 @override_settings(**BASE_X_SETTINGS)
@@ -1229,7 +1259,8 @@ class Test_XSubscriptionGating(TestCase):
         )
         self.assertEqual((code, us), (-1, None))
         self.assertIn("usage billing", msg.lower())
-        self.assertIn("750", msg)
+        # Old app builds count 1,000 credits to the cent, so the sentence quotes cents.
+        self.assertIn("1¢ each, or 2¢ with photos or video", msg)
         self.assertNotIn("twitter", msg.lower())
 
         with override_settings(X_API_BEARER_TOKEN=None):
@@ -1281,10 +1312,11 @@ class Test_XSubscriptionGating(TestCase):
         self.assertEqual(payload["code"], -1)
         self.assertTrue(payload["requires_usage_billing"])
         self.assertEqual(payload["x_billing_reason"], "billing_off")
-        self.assertEqual(payload["x_post_credits"], 750)
-        self.assertAlmostEqual(payload["x_post_usd"], 0.0075)
-        self.assertEqual(payload["x_lookup_credits"], 1500)
-        self.assertAlmostEqual(payload["x_lookup_usd"], 0.015)
+        self.assertEqual(payload["x_post_credits"], 1000)
+        self.assertAlmostEqual(payload["x_post_usd"], 0.01)
+        self.assertEqual(payload["x_lookup_credits"], 0)
+        self.assertEqual(payload["usage_credits_prices"]["x_post_credits"], 1)
+        self.assertEqual(payload["usage_credits_prices"]["x_media_post_credits"], 2)
         self.assertFalse(UserSubscriptionFolders.objects.filter(user=self.archive_unbilled_user).exists())
 
         # /reader/add_url reports x_billing_reason="limit" when monthly cap is reached.
@@ -1292,7 +1324,8 @@ class Test_XSubscriptionGating(TestCase):
             User.objects.create_user(username="limited_sub", password="pw"),
             limit=Decimal("0.01"),
         )
-        ai_credits.spend_x(limited_user.pk, u1.feed_id, posts=2, lookups=0, charge_id="limit-add")
+        # Past the Premium trial's 10 included credits and the 1 cent limit.
+        ai_credits.spend_x(limited_user.pk, u1.feed_id, posts=12, charge_id="limit-add")
         self.client.force_login(limited_user)
         with patch("apps.reader.views.validate_public_url"):
             limit_resp = self.client.post("/reader/add_url", {"url": "https://x.com/fourthuser"})

@@ -1,11 +1,12 @@
-/* ============== */
-/* = AI credits = */
-/* ============== */
+/* ================= */
+/* = Usage credits = */
+/* ================= */
 
-/* ai_credits.css: The month bar, the trainer strip, the account dialog's AI credits tab and the
-   notice when credits run low (media/js/newsblur/reader/reader_ai_credits.js). The bar's tones
-   reuse the intelligence colors over a light gray track: focus green, the trainer's amber and
-   hidden red. */
+/* ai_credits.css: The month's figure and budget meter, the trainer strip, the account dialog's
+   Usage credits tab and the notice when credits run low (media/js/newsblur/reader/reader_ai_credits.js).
+   The meter's tones reuse the intelligence colors over a light gray track: focus green, the
+   trainer's amber and hidden red. The plan's own stretch of the meter is a quiet slate.
+   darkmode.css, graymode.css and sepiamode.css override these variables. */
 
 .NB-ai-credits-strip,
 .NB-ai-credits-notice,
@@ -13,6 +14,7 @@
     --ai-credits-ok: #34912E;
     --ai-credits-warn: #C98A0B;
     --ai-credits-out: #A90103;
+    --ai-credits-plan: #8FA3B8;
     --ai-credits-track: #E6E7E2;
     --ai-credits-ink: #3F4446;
     --ai-credits-muted: #8E8F88;
@@ -26,6 +28,7 @@
     --ai-credits-ok: #4CAF46;
     --ai-credits-warn: #E0A33A;
     --ai-credits-out: #E0605C;
+    --ai-credits-plan: #7C93AB;
     --ai-credits-track: #3A3E40;
     --ai-credits-ink: #D9DADB;
     --ai-credits-muted: #8F9293;
@@ -37,81 +40,207 @@
 .NB-ai-credits-tone-warn { --ai-credits-tone: var(--ai-credits-warn); }
 .NB-ai-credits-tone-out { --ai-credits-tone: var(--ai-credits-out); }
 
-/* The month bar */
+/* The month's figure leads the tab, the strip and the notice: the month's credits, when they
+   reset, and one sentence that says who pays for them. */
 
-.NB-ai-credits-bar {
-    position: relative;
-    height: 8px;
-    margin: 6px 0 8px;
-    border-radius: 4px;
-    background: var(--ai-credits-track);
-}
-
-.NB-ai-credits-bar-large {
-    height: 12px;
-    border-radius: 6px;
-    margin: 8px 0 12px;
-}
-
-.NB-ai-credits-bar-used,
-.NB-ai-credits-bar-forecast {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    border-radius: inherit;
-}
-
-.NB-ai-credits-bar-used {
-    background: var(--ai-credits-tone);
-    transition: width 0.4s ease-out;
-}
-
-/* Where this pace ends the month: striped, so it reads as a projection, not a fact. */
-.NB-ai-credits-bar-forecast {
-    background: repeating-linear-gradient(
-        -45deg,
-        var(--ai-credits-tone) 0 2px,
-        transparent 2px 5px
-    );
-    opacity: 0.45;
-}
-
-/* The plan's credits end here. */
-.NB-ai-credits-bar-notch {
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--ai-credits-ink);
-    border-radius: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .NB-ai-credits-bar-used {
-        transition: none;
-    }
-}
-
-/* Text shared by the strip, the notice and the tab */
-
-.NB-ai-credits-strip-heading {
+.NB-ai-credits-figure {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
+    color: var(--ai-credits-ink);
+    text-decoration: none;
 }
 
-.NB-ai-credits-summary {
-    font-weight: 600;
+a.NB-ai-credits-figure,
+a.NB-ai-credits-figure:hover {
     color: var(--ai-credits-ink);
+    text-decoration: none;
+}
+
+.NB-ai-credits-figure-sentence {
+    color: var(--ai-credits-ink);
+    font-size: 13px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+.NB-ai-credits-figure-number {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-ai-credits-figure-explain {
+    margin: 4px 0 0;
+    color: var(--ai-credits-ink);
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-ai-credits-strip .NB-ai-credits-figure-number,
+.NB-ai-credits-notice .NB-ai-credits-figure-number {
+    font-size: 15px;
+}
+
+.NB-ai-credits-strip .NB-ai-credits-figure-sentence,
+.NB-ai-credits-notice .NB-ai-credits-figure-sentence {
+    font-size: 12px;
 }
 
 .NB-ai-credits-resets {
     color: var(--ai-credits-muted);
+    font-weight: normal;
     white-space: nowrap;
+}
+
+.NB-ai-credits-chevron {
+    margin-left: 4px;
+    color: var(--ai-credits-muted);
+    font-size: 16px;
+    line-height: 1;
+}
+
+a.NB-ai-credits-figure:hover .NB-ai-credits-chevron {
+    color: var(--ai-credits-ink);
+}
+
+/* ==================== */
+/* = The budget meter = */
+/* ==================== */
+
+/* The month's spending against the reader's own budget: the credits that come with the plan,
+   then what usage billing adds, up to the monthly limit. The plan's part is a short quiet
+   stretch at the start, so using it up never reads as a full bar. */
+
+.NB-ai-credits-meter {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    height: 12px;
+    margin: 12px 0 6px;
+}
+
+.NB-ai-credits-meter-compact {
+    height: 8px;
+    margin: 8px 0 4px;
+}
+
+.NB-ai-credits-meter-zone {
+    position: relative;
+    overflow: hidden;
+    min-width: 10px;
+    border-radius: 3px;
+    background: var(--ai-credits-track);
+}
+
+.NB-ai-credits-meter-zone:first-child {
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+}
+
+.NB-ai-credits-meter-zone:last-child {
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+/* No monthly limit: the bar has no far end to fill, so it fades out instead of stopping. */
+.NB-ai-credits-meter-open .NB-ai-credits-meter-zone:last-child {
+    -webkit-mask-image: linear-gradient(to right, #000 62%, transparent);
+    mask-image: linear-gradient(to right, #000 62%, transparent);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.NB-ai-credits-meter-fill,
+.NB-ai-credits-meter-forecast {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.NB-ai-credits-meter-fill {
+    background: var(--ai-credits-tone);
+    transition: width 0.4s ease-out;
+}
+
+.NB-ai-credits-meter-zone-plan .NB-ai-credits-meter-fill {
+    background: var(--ai-credits-plan);
+}
+
+/* Plan credits alone, with no usage billing: running out pauses classifiers, so the bar warns. */
+.NB-ai-credits-meter-quota .NB-ai-credits-meter-zone-plan .NB-ai-credits-meter-fill {
+    background: var(--ai-credits-tone);
+}
+
+/* Where the last week's pace ends the month: striped, a projection and not a fact. */
+.NB-ai-credits-meter-forecast {
+    background: repeating-linear-gradient(-45deg, var(--ai-credits-tone) 0 2px, transparent 2px 5px);
+    opacity: 0.4;
+}
+
+.NB-ai-credits-meter-zone-plan .NB-ai-credits-meter-forecast {
+    background: repeating-linear-gradient(-45deg, var(--ai-credits-plan) 0 2px, transparent 2px 5px);
+}
+
+.NB-ai-credits-meter-quota .NB-ai-credits-meter-zone-plan .NB-ai-credits-meter-forecast {
+    background: repeating-linear-gradient(-45deg, var(--ai-credits-tone) 0 2px, transparent 2px 5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-ai-credits-meter-fill {
+        transition: none;
+    }
+}
+
+.NB-ai-credits-meter-captions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ai-credits-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The plan's caption stays on one line, and the budget's wraps in whatever width is left, so a
+   narrow strip or notice still reads left to right. */
+.NB-ai-credits-meter-caption-plan {
+    flex: none;
+    white-space: nowrap;
+}
+
+.NB-ai-credits-meter-caption-budget {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: right;
+}
+
+.NB-ai-credits-meter-captions b {
+    color: var(--ai-credits-ink);
+    font-weight: 600;
+}
+
+.NB-ai-credits-swatch {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 2px;
+    background: var(--ai-credits-tone);
+}
+
+.NB-ai-credits-swatch-plan {
+    background: var(--ai-credits-plan);
+}
+
+/* Text shared by the strip, the notice and the tab */
+
+.NB-ai-credits-description {
+    margin: 8px 0 0;
 }
 
 .NB-ai-credits-title {
@@ -127,7 +256,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* reader_ai_credits.js make_plan_line: a free account without usage billing has no meter, so
+   the line keeps its own distance from the figure. */
+.NB-ai-credits-plan-line {
+    margin-top: 10px;
+}
+
 /* reader_ai_credits.js make_upgrade_line: Premium Archive's credits, offered to Premium readers. */
+.NB-ai-credits-upgrade {
+    margin-top: 8px;
+}
+
 .NB-ai-credits-upgrade a.NB-ai-credits-upgrade-link {
     font-weight: 600;
     text-decoration: none;
@@ -269,22 +408,13 @@
     border-top: 1px solid var(--ai-credits-track);
 }
 
-.NB-ai-credits-strip .NB-ai-credits-strip-heading {
-    text-decoration: none;
-    color: inherit;
+.NB-ai-credits-strip .NB-ai-credits-action,
+.NB-ai-credits-notice .NB-ai-credits-action {
+    margin-top: 6px;
 }
 
-.NB-ai-credits-chevron {
-    color: var(--ai-credits-muted);
-    font-size: 16px;
-    line-height: 1;
-}
-
-.NB-ai-credits-strip .NB-ai-credits-strip-heading:hover .NB-ai-credits-chevron {
-    color: var(--ai-credits-ink);
-}
-
-.NB-ai-credits-strip .NB-ai-credits-action {
+.NB-ai-credits-strip .NB-ai-credits-description,
+.NB-ai-credits-notice .NB-ai-credits-description {
     margin-top: 6px;
 }
 
@@ -299,7 +429,7 @@
     color: #8F9293;
 }
 
-/* The account dialog's AI credits tab */
+/* The account dialog's Usage credits tab */
 
 .NB-ai-credits-settings {
     font-size: 13px;
@@ -358,6 +488,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.NB-ai-credits-breakdown-row .NB-ai-credits-breakdown-value,
+.NB-ai-credits-x-feed-row .NB-ai-credits-breakdown-value {
+    min-width: 28px;
+    text-align: right;
+}
+
+/* The rate card's first line: what a credit is worth. */
+.NB-ai-credits-rate-equals {
+    margin: 0 0 8px;
+    color: var(--ai-credits-ink);
+    font-weight: 600;
 }
 
 .NB-ai-credits-rates-list {
@@ -625,11 +768,8 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-.NB-ai-credits-notice-title {
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--ai-credits-ink);
+/* The figure's reset date makes room for the close button. */
+.NB-ai-credits-notice .NB-ai-credits-figure {
     padding-right: 20px;
 }
 

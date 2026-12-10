@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- view/AiCreditsMonthView.kt: the month's usage credits as one figure, who pays for them, the meter and its captions, any
+     pause or warning with its one action, and the upgrade line. The credits screen, the trainer and the Premium screen share it. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:id="@+id/month_figure_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/month_figure"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFeatureSettings="tnum"
+            android:saveEnabled="false" />
+
+        <TextView
+            android:id="@+id/month_resets"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:saveEnabled="false" />
+
+        <ImageView
+            android:id="@+id/month_chevron"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="4dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/month_explain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFeatureSettings="tnum"
+        android:lineSpacingMultiplier="1.1"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+    <com.newsblur.view.AiCreditsMeterView
+        android:id="@+id/month_meter"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_marginTop="12dp" />
+
+    <LinearLayout
+        android:id="@+id/month_captions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/month_plan_caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:saveEnabled="false"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/month_budget_caption"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFeatureSettings="tnum"
+            android:gravity="end"
+            android:saveEnabled="false" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/month_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/month_lines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFeatureSettings="tnum"
+        android:lineSpacingMultiplier="1.1"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/month_action"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:letterSpacing="0"
+        android:paddingHorizontal="14dp"
+        android:saveEnabled="false"
+        android:textAllCaps="false"
+        android:textSize="13sp"
+        android:visibility="gone"
+        app:cornerRadius="6dp" />
+
+    <TextView
+        android:id="@+id/month_action_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+    <!-- activity/AiCreditsActivity.kt puts the month's breakdown here, between the description and the upgrade line. -->
+    <LinearLayout
+        android:id="@+id/month_extra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <!-- Premium alone: Premium Archive's credits, opening the upgrade screen. -->
+    <TextView
+        android:id="@+id/month_upgrade"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="6dp"
+        android:saveEnabled="false"
+        android:visibility="gone" />
+
+</merge>

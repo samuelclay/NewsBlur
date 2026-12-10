@@ -542,20 +542,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             return;
         }
         var x = NEWSBLUR.AICredits.x_feeds_info(state);
-        if (!x.enabled) {
+        // reader_add_feed.js: What X posts cost, from the usage_credits prices the server sends.
+        var text = NEWSBLUR.AICredits.x_prices_text(NEWSBLUR.AICredits.prices(state));
+        if (!x.enabled || !text) {
             $hint.addClass('NB-hidden').empty();
             return;
         }
-        var text = interpolate(
-            gettext("X feeds use usage credits: %(post_credits)s credits (%(post_usd)s) per post, %(lookup_credits)s (%(lookup_usd)s) per 30-day profile lookup. Empty checks are free."),
-            {
-                post_credits: NEWSBLUR.AICredits.format_credits(x.post_credits),
-                post_usd: NEWSBLUR.AICredits.format_unit_usd(x.post_usd),
-                lookup_credits: NEWSBLUR.AICredits.format_credits(x.lookup_credits),
-                lookup_usd: NEWSBLUR.AICredits.format_unit_usd(x.lookup_usd)
-            },
-            true
-        );
         $hint.empty().append(document.createTextNode(text));
         if (!state.is_usage_billing) {
             $hint.append($.make('a', { href: '#', className: 'NB-add-open-usage-credits' }, gettext('Turn on usage billing')));

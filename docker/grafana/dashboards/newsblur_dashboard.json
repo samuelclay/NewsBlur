@@ -14983,7 +14983,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Monthly wholesale X API v2 cost compared against total reader-billed X credits value (at 1.5x per active usage-billed subscriber), split into Stripe-billable overage and credits absorbed by included monthly plan allowances. See apps/analyzer/ai_credits.py.",
+   "description": "Monthly wholesale X API v2 cost (posts, media and profile lookups) compared against what readers are billed for X posts (1 credit = 1 cent a post, 2 with photos or video, 1 more for an expanded quote, for each active usage-billed subscriber), split into Stripe-billable overage and credits covered by included monthly plan allowances. See apps/analyzer/ai_credits.py.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -15049,7 +15049,7 @@
      },
      "expr": "x_api{metric=\"billed_x_cents\"} / 100",
      "interval": "5m",
-     "legendFormat": "reader-billed gross (1.5x/sub)",
+     "legendFormat": "reader-billed gross (per sub)",
      "refId": "A"
     },
     {
@@ -15091,7 +15091,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Average active usage-billed subscribers per live X feed and monthly gross/cash revenue multiples over wholesale X API cost. Single-subscriber gross multiple is ~1.5x and rises linearly with shared-feed fan-out.",
+   "description": "Average active usage-billed subscribers per live X feed and monthly gross/cash revenue multiples over wholesale X API cost. A single subscriber's gross multiple is about 2x on a post with no more than one photo or video, lower on posts with several, and rises linearly with shared-feed fan-out.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -15483,7 +15483,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Billable post reads ($0.005 wholesale), user lookups ($0.010 wholesale), and total X API requests since midnight UTC, split by scheduled vs one_off.",
+   "description": "Billable post reads ($0.005 wholesale), media items ($0.005 wholesale each), user lookups ($0.010 wholesale), and total X API requests since midnight UTC, split by scheduled vs one_off.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -15567,13 +15567,23 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
+     "expr": "x_api{metric=\"today_media\"}",
+     "interval": "5m",
+     "legendFormat": "media {{kind}}",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
      "expr": "x_api{metric=\"today_requests\"}",
      "interval": "5m",
      "legendFormat": "requests {{kind}}",
      "refId": "C"
     }
    ],
-   "title": "Posts, lookups & requests today by kind",
+   "title": "Posts, media, lookups & requests today by kind",
    "type": "timeseries"
   },
   {

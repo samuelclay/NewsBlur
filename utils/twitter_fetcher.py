@@ -7,12 +7,14 @@ usage billing is turned on (apps/analyzer/ai_credits.py):
   * Only individual X user profile feeds (x.com/<username> and legacy twitter.com/<username>)
     are supported. Lists and search feeds are refused without hitting ScrapingBee.
   * User profiles (id, name, username, avatar, bio, protected) are cached in Redis for
-    30 days so routine polls skip the $0.010 User read and omit expansions=author_id.
+    30 days so routine polls skip X's $0.010 User read and omit expansions=author_id.
   * Timeline polls pass since_id (stored in Redis with an MStory tweet:<id> fallback),
     so empty polls return 0 posts ($0) and record HTTP 304 (FEED_SAME).
   * Each active usage-billed subscriber (plus any requesting caller on add/refresh) is
-    charged 1.5x wholesale cost (750 credits / $0.0075 per post, 1,500 credits / $0.015
-    per 30-day profile lookup) after stories are persisted and the cursor commits.
+    charged for the posts delivered after stories are persisted and the cursor commits:
+    1 credit (1 cent) a post, 2 for a post with its own photos or video, and 1 more for
+    each quoted post expanded into one (apps/analyzer/ai_credits.py). Profile lookups and
+    checks that find nothing new cost readers nothing.
   * Replies and retweets are excluded by default (settings.X_API_EXCLUDE_REPLIES_RETWEETS),
     and each feed is capped at FEED_MAX_POSTS_PER_DAY posts per UTC day.
   * Dormant legacy feeds stay paused in the background until a reader with usage billing
@@ -248,12 +250,43 @@ def legacy_x_user_urls(username):
     return list(dict.fromkeys(candidates))
 
 
-def _format_post_usd(microdollars):
-    usd = microdollars / 1_000_000.0
-    text = ("%.4f" % usd).rstrip("0").rstrip(".")
-    if "." in text and len(text.split(".", 1)[1]) < 2:
-        text = "%.2f" % usd
-    return "$%s" % text
+def _format_cents(credits):
+    """A price in credits as cents for a sentence every client shows, such as 1 or 1.5; old app
+    builds count 1,000 credits to the cent, so these sentences never quote credits."""
+    from apps.analyzer import ai_credits
+
+    return "%g" % round(credits * ai_credits.CREDIT_USD * 100, 4)
+
+
+def _quoted_post_id(tweet):
+    """The id of the post a tweet quotes, or None."""
+    referenced = tweet.get("referenced_tweets") or tweet.get("referenced_posts") or []
+    for ref in referenced:
+        if isinstance(ref, dict) and ref.get("type") == "quoted" and ref.get("id"):
+            return str(ref["id"])
+    return None
+
+
+def billable_post_counts(tweets, media_by_key, quoted_tweets_by_id):
+    """(media_posts, quoted_posts) among the posts a fetch delivers, for the prices in
+    apps/analyzer/ai_credits.py spend_x.
+
+    twitter_fetcher.py: A media post has its own photo, video or GIF among the media X returned.
+    A quoted post counts once for each delivered post it's expanded into (tweet_story embeds it),
+    whatever media it has; a quote of a post X didn't return isn't expanded and costs nothing.
+    """
+    media_posts = 0
+    quoted_posts = 0
+    for tweet in tweets:
+        if not isinstance(tweet, dict):
+            continue
+        media_keys = (tweet.get("attachments") or {}).get("media_keys") or []
+        if any(key in media_by_key for key in media_keys):
+            media_posts += 1
+        quoted_id = _quoted_post_id(tweet)
+        if quoted_id and isinstance(quoted_tweets_by_id.get(quoted_id), dict):
+            quoted_posts += 1
+    return media_posts, quoted_posts
 
 
 def user_can_use_x(user, refresh_profile=False):
@@ -339,19 +372,19 @@ def x_access_error(user, target_username=None, refresh_profile=False, for_refres
             ) % {"limit": ("%.2f" % float(limit))}
         return gettext("Your usage credits reached your monthly limit. Raise or remove it in Usage credits.")
     params = {
-        "post_credits": "{:,}".format(ai_credits.x_post_credits()),
-        "post_usd": _format_post_usd(ai_credits.x_post_microdollars()),
+        "post_cents": _format_cents(ai_credits.X_POST_CREDITS),
+        "media_post_cents": _format_cents(ai_credits.X_MEDIA_POST_CREDITS),
     }
     if for_refresh:
         return (
             gettext(
-                "Turn on usage billing in Account > Usage credits to refresh X feeds (%(post_credits)s credits / %(post_usd)s per post)."
+                "Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or %(media_post_cents)s¢ with photos or video."
             )
             % params
         )
     return (
         gettext(
-            "Turn on usage billing in Account > Usage credits to follow X accounts (%(post_credits)s credits / %(post_usd)s per post)."
+            "Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, or %(media_post_cents)s¢ with photos or video."
         )
         % params
     )
@@ -385,16 +418,17 @@ def eligible_x_subscriber_ids(feed_id):
     return [sub.user_id for sub in subs if ai_credits.can_run_x(sub.user.profile)]
 
 
-def charge_x_feed_subscribers(feed_id, posts=0, lookups=0, requesting_user_id=None, charge_id=None):
-    """Bill full 1.5x X read cost to each active eligible subscriber (and any requesting caller).
+def charge_x_feed_subscribers(
+    feed_id, posts=0, media_posts=0, quoted_posts=0, requesting_user_id=None, charge_id=None
+):
+    """Bill the posts delivered to each active eligible subscriber (and any requesting caller) at
+    the prices in apps/analyzer/ai_credits.py spend_x.
 
-    Called after stories persist and the cursor commits (or on a 0-post initial profile lookup).
-    Uses charge_id idempotency in ai_credits.spend_x so retries never double-charge.
-    See utils/twitter_fetcher.py.
+    Called after stories persist and the cursor commits. Uses charge_id idempotency in
+    ai_credits.spend_x so retries never double-charge. See utils/twitter_fetcher.py.
     """
     posts = max(0, int(posts or 0))
-    lookups = max(0, int(lookups or 0))
-    if not (posts or lookups):
+    if not posts:
         return {}
     from apps.analyzer import ai_credits
     from apps.profile.models import Profile
@@ -413,7 +447,14 @@ def charge_x_feed_subscribers(feed_id, posts=0, lookups=0, requesting_user_id=No
 
     charged = {}
     for uid in sorted(recipient_ids):
-        micro = ai_credits.spend_x(uid, feed_id, posts=posts, lookups=lookups, charge_id=charge_id)
+        micro = ai_credits.spend_x(
+            uid,
+            feed_id,
+            posts=posts,
+            media_posts=media_posts,
+            quoted_posts=quoted_posts,
+            charge_id=charge_id,
+        )
         if micro:
             charged[uid] = micro
     return charged
@@ -428,7 +469,6 @@ def preload_x_fetch_options(feed, options):
     from apps.analyzer import ai_credits
 
     opts = dict(options or {})
-    opts["_x_defer_zero_post_billing"] = True
     user_id = opts.get("requesting_user_id")
     if user_id is not None:
         if user_id:
@@ -444,7 +484,11 @@ def preload_x_fetch_options(feed, options):
 
 
 def charge_x_feed_commit(feed_id, pending_commit):
-    """Bill subscribers for a committed pending_state_commit produced by TwitterFetcher."""
+    """Bill subscribers for a committed pending_state_commit produced by TwitterFetcher.
+
+    twitter_fetcher.py: A billing dict from before media and quoted posts were priced apart
+    has neither count, and its posts are billed at the plain post price. Its lookups are free.
+    """
     if not pending_commit or not isinstance(pending_commit, dict):
         return {}
     billing = pending_commit.get("billing")
@@ -453,7 +497,8 @@ def charge_x_feed_commit(feed_id, pending_commit):
     return charge_x_feed_subscribers(
         feed_id,
         posts=billing.get("posts", 0),
-        lookups=billing.get("lookups", 0),
+        media_posts=billing.get("media_posts", 0),
+        quoted_posts=billing.get("quoted_posts", 0),
         requesting_user_id=billing.get("requesting_user_id"),
         charge_id=billing.get("charge_id"),
     )
@@ -739,7 +784,6 @@ class TwitterFetcher:
         self.error_message = None
         self.retry_after = None
         self.pending_state_commit = None
-        self.pending_zero_post_billing = None
 
     def commit_state(self):
         """Commit pending_state_commit for this feed once stories are persisted."""
@@ -876,11 +920,11 @@ class TwitterFetcher:
     def _resolve_quoted_authors(self, tweets, quoted_tweets_by_id, users_by_id, kind):
         """Populate users_by_id for quoted tweets via 30-day cache + batch /2/users lookup.
 
-        Returns billable User reads performed. Network or throttle failures fall back to
-        URL-parsed @handles so already-fetched tweets still deliver. See utils/twitter_fetcher.py.
+        Network or throttle failures fall back to URL-parsed @handles so already-fetched tweets
+        still deliver. Readers aren't charged for these lookups. See utils/twitter_fetcher.py.
         """
         if not quoted_tweets_by_id:
-            return 0
+            return
 
         needed_ids = []
         seen_needed = set()
@@ -936,9 +980,8 @@ class TwitterFetcher:
             missing_ids.append(author_id)
 
         if not missing_ids:
-            return 0
+            return
 
-        batch_lookups_billed = 0
         for offset in range(0, len(missing_ids), MAX_USERS_LOOKUP):
             chunk = missing_ids[offset : offset + MAX_USERS_LOOKUP]
             user_result = self.client.get_users_by_ids(chunk, kind=kind)
@@ -948,12 +991,10 @@ class TwitterFetcher:
                     % (user_result.status or user_result.denied, user_result.error_message)
                 )
                 break
-            batch_lookups_billed += int(user_result.users or 0)
             for inc_user in user_result.payload.get("data") or []:
                 if isinstance(inc_user, dict) and inc_user.get("id"):
                     saved = self._save_cached_profile(inc_user.get("username") or "", inc_user)
                     users_by_id[str(saved["id"])] = saved
-        return batch_lookups_billed
 
     def _resolve_since_id(self, state):
         stored = state.get("since_id")
@@ -1003,7 +1044,6 @@ class TwitterFetcher:
         self.error_message = None
         self.retry_after = None
         self.pending_state_commit = None
-        self.pending_zero_post_billing = None
 
         if address:
             self.address = address
@@ -1049,7 +1089,6 @@ class TwitterFetcher:
             return self._fail(429, "X feed daily post cap reached", rate_limited=True)
 
         profile = self._get_cached_profile(username)
-        user_lookups_billed = 0
         if profile:
             self._record_event("profile_cache_hit")
         else:
@@ -1068,7 +1107,6 @@ class TwitterFetcher:
                 status = _map_api_error_status(user_result)
                 return self._fail(status, user_result.error_message or "X user lookup failed")
             profile = self._save_cached_profile(username, user_result.payload["data"])
-            user_lookups_billed = 1
 
         if profile.get("protected"):
             _settle_daily_posts(self.r, feed_id, today, first_claim, 0)
@@ -1080,8 +1118,6 @@ class TwitterFetcher:
         media_by_key = {}
         quoted_tweets_by_id = {}
         users_by_id = {str(profile["id"]): profile}
-        posts_billed = 0
-        lookups_billed = user_lookups_billed
 
         starting_state_since = state.get("since_id") or None
         starting_state_token = state.get("pending_next_token") or None
@@ -1126,9 +1162,6 @@ class TwitterFetcher:
 
                 page_tweets = payload.get("data") or []
                 page_posts_billed = timeline_result.posts or len(page_tweets)
-                page_users_billed = int(timeline_result.users or 0)
-                posts_billed += page_posts_billed
-                lookups_billed += page_users_billed
                 _settle_daily_posts(self.r, feed_id, today, page_claim, page_posts_billed)
                 for tweet in page_tweets:
                     tweet_id = str(tweet.get("id") or "")
@@ -1215,19 +1248,9 @@ class TwitterFetcher:
             }
             if interval_high_water:
                 commit_payload["since_id"] = str(interval_high_water)
-            if commit_x_feed_state(feed_id, commit_payload, r=self.r) and user_lookups_billed:
-                zero_billing = {
-                    "billing": {
-                        "posts": 0,
-                        "lookups": user_lookups_billed,
-                        "requesting_user_id": req_user_id,
-                        "charge_id": uuid.uuid4().hex,
-                    }
-                }
-                if self.options.get("_x_defer_zero_post_billing"):
-                    self.pending_zero_post_billing = zero_billing
-                else:
-                    charge_x_feed_commit(feed_id, zero_billing)
+            # A check that finds nothing new, and the profile lookup a new feed needs, cost
+            # readers nothing (apps/analyzer/ai_credits.py).
+            commit_x_feed_state(feed_id, commit_payload, r=self.r)
             if since_id:
                 self._record_event("fetch_not_modified_304")
                 self.not_modified = True
@@ -1235,7 +1258,7 @@ class TwitterFetcher:
             self._record_event("fetch_ok_empty")
             return self._build_atom_feed(profile, [], {})
 
-        lookups_billed += self._resolve_quoted_authors(all_tweets, quoted_tweets_by_id, users_by_id, kind)
+        self._resolve_quoted_authors(all_tweets, quoted_tweets_by_id, users_by_id, kind)
 
         # Mark enabled now since an authorized fetch completed, but defer advancing
         # since_id / pending_next_token and charging subscribers until ProcessFeed stores them.
@@ -1243,9 +1266,11 @@ class TwitterFetcher:
             state["enabled"] = True
             _save_feed_state(self.r, feed_id, state)
 
+        media_posts, quoted_posts = billable_post_counts(all_tweets, media_by_key, quoted_tweets_by_id)
         billing_payload = {
-            "posts": posts_billed,
-            "lookups": lookups_billed,
+            "posts": len(all_tweets),
+            "media_posts": media_posts,
+            "quoted_posts": quoted_posts,
             "requesting_user_id": req_user_id,
             "charge_id": uuid.uuid4().hex,
         }

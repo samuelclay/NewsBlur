@@ -1,36 +1,33 @@
 package com.newsblur.util
 
 import android.content.Context
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.format.DateFormat
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
+import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** The colors a notice takes from design/AiClassifierPalette.kt. */
-enum class AiCreditsNoticeStyle {
-    UPGRADE,
-    WARNING,
-    PAUSED,
-    BILLING,
-}
-
-/** One credit state's notice: its statement, an optional detail and button, and a closing line. */
-data class AiCreditsNotice(
-    val style: AiCreditsNoticeStyle,
-    val message: String,
-    val detail: String? = null,
-    val action: AiCreditsAction? = null,
+/** The words for one AiCreditsDescription: a title, lines, and the action's label and note. */
+data class AiCreditsDescriptionText(
+    val title: String? = null,
+    val lines: List<String> = emptyList(),
     val actionLabel: String? = null,
-    val secondary: String? = null,
+    val actionNote: String? = null,
 )
 
 /**
- * AiCreditsText.kt: the AI credits wording from strings.xml, filled in with the reader's numbers,
- * dollars and dates in the app's language, for fragment/AiClassifierSections.kt,
- * activity/AiCreditsActivity.kt and the Premium screen. Which state applies comes from
- * AiCreditsStatus.kt.
+ * AiCreditsText.kt: the usage credit wording from strings.xml, filled in with the reader's
+ * numbers, dollars and dates in the app's language, for view/AiCreditsMonthView.kt,
+ * activity/AiCreditsActivity.kt, fragment/AiClassifierSections.kt and the Premium screen. Which
+ * sentence applies comes from util/AiCreditsStatus.kt and util/AiCreditsMeter.kt, and every
+ * sentence matches media/js/newsblur/reader/reader_ai_credits.js.
  */
 class AiCreditsText(
     private val context: Context,
@@ -41,34 +38,27 @@ class AiCreditsText(
     val locale: Locale
         get() = resources.configuration.locales[0]
 
-    fun credits(value: Double): String = AiCreditsStatus.formatCredits(value, locale)
+    /** "12,340", or "Less than 1" for a fraction of a credit. */
+    fun credits(value: Double): String = AiCreditsFormat.credits(value, locale, context.getString(R.string.ai_credits_less_than_one))
 
-    fun planCredits(value: Int): String = AiCreditsStatus.formatPlanCredits(value, locale)
+    /** [credits] for the middle of a sentence: "less than 1". */
+    fun creditsInSentence(value: Double): String =
+        AiCreditsFormat.credits(value, locale, context.getString(R.string.ai_credits_less_than_one_in_sentence))
+
+    /** "12 credits", "1 credit", "Less than 1 credit". */
+    fun creditsCount(value: Double): String =
+        resources.getQuantityString(R.plurals.ai_credits_value_credits, AiCreditsFormat.pluralCount(value), credits(value))
 
     fun dollars(amount: Double): String = UsageBilling.formatDollars(amount, locale)
 
-    fun unitDollars(amount: Double): String = UsageBilling.formatUnitDollars(amount, locale)
+    /** A credit amount as the number of cents it costs, "1" for "1¢". */
+    fun cents(
+        credits: Double,
+        creditUsd: Double,
+    ): String = AiCreditsFormat.cents(credits, creditUsd, locale)
 
-    /** "9,000 credits used", for usage billing on a Free plan without included monthly credits. */
-    fun usedOnly(credits: AiCredits): String {
-        val rounded = Math.round(credits.used).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-        return resources.getQuantityString(R.plurals.ai_credits_used_only, rounded, credits(credits.used))
-    }
-
-    fun creditsCount(value: Double): String {
-        val rounded = Math.round(value).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-        return resources.getQuantityString(R.plurals.ai_credits_value_credits, rounded, credits(value))
-    }
-
-    fun xBillingOffer(credits: AiCredits): String = context.getString(R.string.usage_billing_x_offer, creditsPerCent(credits))
-
-    fun chargeTerms(credits: AiCredits): String =
-        context.getString(
-            R.string.usage_billing_terms,
-            dollars(credits.firstImmediateChargeUsd),
-            dollars(credits.subsequentImmediateChargeUsd),
-            dollars(credits.minimumChargeUsd),
-        )
+    /** What one credit costs in cents. */
+    fun creditCents(credits: AiCredits): String = cents(1.0, credits.creditUsd)
 
     /** A YYYY-MM-DD date as a short month and day, such as Dec 1. */
     fun shortDate(iso: String?): String = formatDate(iso, "MMMd")
@@ -79,195 +69,340 @@ class AiCreditsText(
     ): String {
         val date =
             try {
-                iso?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(it) }
+                iso?.takeIf { it.length >= 10 }?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(it.substring(0, 10)) }
             } catch (_: ParseException) {
                 null
             } ?: return ""
         return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
     }
 
-    /** "12,340 of 10,000 AI credits used", or "12,340 AI credits used, 2,340 past your plan's 10,000". */
-    fun meter(credits: AiCredits): String =
-        if (AiCreditsStatus.isPastPlan(credits)) {
-            resources.getQuantityString(
-                R.plurals.ai_credits_meter_past,
-                credits.included,
-                credits(credits.used),
-                credits(AiCreditsStatus.pastPlanCredits(credits)),
-                planCredits(credits.included),
-            )
+    fun planName(plan: AiCreditsPlan): String =
+        context.getString(
+            when (plan) {
+                AiCreditsPlan.PREMIUM -> R.string.ai_credits_plan_premium
+                AiCreditsPlan.ARCHIVE -> R.string.ai_credits_plan_archive
+                AiCreditsPlan.PRO -> R.string.ai_credits_plan_pro
+            },
+        )
+
+    // The month figure
+
+    /**
+     * "66 credits this month", or "85 of your plan's 100 credits used" without usage billing,
+     * with the used credits [numberScale] times the sentence's size.
+     */
+    fun figure(
+        credits: AiCredits,
+        numberScale: Float,
+    ): CharSequence {
+        val number = Arg(credits(credits.used), RelativeSizeSpan(numberScale))
+        return if (AiCreditsStatus.figureCountsPlan(credits)) {
+            compose(listOf(number, Arg(credits(credits.included)))) { m ->
+                resources.getQuantityString(R.plurals.ai_credits_figure_plan, AiCreditsFormat.pluralCount(credits.included), m[0], m[1])
+            }
         } else {
-            resources.getQuantityString(R.plurals.ai_credits_meter, credits.included, credits(credits.used), planCredits(credits.included))
+            compose(listOf(number)) { m ->
+                resources.getQuantityString(R.plurals.ai_credits_figure_month, AiCreditsFormat.pluralCount(credits.used), m[0])
+            }
         }
+    }
 
     /** "Resets Dec 1". */
     fun resets(credits: AiCredits): String = context.getString(R.string.ai_credits_resets, shortDate(credits.resetsOn))
 
-    fun free(): String =
-        context.getString(
-            R.string.ai_credits_free,
-            planCredits(AiCreditsStatus.PREMIUM_CREDITS),
-            planCredits(AiCreditsStatus.ARCHIVE_CREDITS),
-            planCredits(AiCreditsStatus.PRO_CREDITS),
-        )
+    /** Who pays for the month's credits, with usage billing, or null without it. */
+    fun explain(
+        credits: AiCredits,
+        isPro: Boolean,
+        isArchive: Boolean,
+    ): String? {
+        val explain = AiCreditsStatus.explain(credits) ?: return null
+        val cost = dollars(credits.usd(credits.billedCredits))
+        val plan = AiCreditsStatus.planName(credits, isPro, isArchive)?.let(::planName).orEmpty()
+        return when (explain) {
+            AiCreditsExplain.BILLED_ONLY -> context.getString(R.string.ai_credits_explain_billed, creditCents(credits), cost)
+            AiCreditsExplain.WITHIN_PLAN ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_explain_within,
+                    AiCreditsFormat.pluralCount(credits.included),
+                    credits(credits.included),
+                    plan,
+                )
+            AiCreditsExplain.PAST_PLAN ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_explain_past,
+                    AiCreditsFormat.pluralCount(credits.billedCredits),
+                    credits(credits.included),
+                    plan,
+                    creditsInSentence(credits.billedCredits),
+                    creditCents(credits),
+                    cost,
+                )
+        }
+    }
 
-    /** "Upgrade to Premium Archive for 10,000 credits a month." on Premium alone, or null on any other plan. */
-    fun upgrade(credits: AiCredits?): String? =
-        AiCreditsStatus.upgradeCredits(credits)?.let {
-            resources.getQuantityString(R.plurals.ai_credits_upgrade_archive, it, planCredits(it))
+    // The meter's captions
+
+    fun planCaption(caption: AiCreditsPlanCaption): String =
+        when (caption) {
+            is AiCreditsPlanCaption.AllUsed ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_meter_plan_all,
+                    AiCreditsFormat.pluralCount(caption.included),
+                    credits(caption.included),
+                )
+            is AiCreditsPlanCaption.Partial ->
+                context.getString(R.string.ai_credits_meter_plan_partial, creditsInSentence(caption.used), credits(caption.included))
         }
 
-    /** What a text or image filter on this site spends a month, or null without stories to estimate from. */
+    /** The budget's caption, with what's billed in bold, as the web's captions have it. */
+    fun budgetCaption(
+        caption: AiCreditsBudgetCaption,
+        credits: AiCredits,
+    ): CharSequence {
+        val day = shortDate(credits.resetsOn)
+        return when (caption) {
+            AiCreditsBudgetCaption.NoneLeft -> context.getString(R.string.ai_credits_meter_none_left, day)
+            is AiCreditsBudgetCaption.Left ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_meter_left,
+                    AiCreditsFormat.pluralCount(caption.remaining),
+                    credits(caption.remaining),
+                    day,
+                )
+            is AiCreditsBudgetCaption.OfLimit ->
+                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.limitUsd)))) { m ->
+                    context.getString(R.string.ai_credits_meter_of_limit, m[0], m[1])
+                }
+            is AiCreditsBudgetCaption.Billed ->
+                compose(listOf(bold(dollars(caption.billedUsd)))) { m -> context.getString(R.string.ai_credits_meter_billed, m[0]) }
+            is AiCreditsBudgetCaption.BilledWithPace ->
+                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.forecastUsd)), Arg(day))) { m ->
+                    context.getString(R.string.ai_credits_meter_billed_pace, m[0], m[1], m[2])
+                }
+        }
+    }
+
+    // Pauses, warnings, pace
+
+    /**
+     * The words for the month's pause or warning. [onCreditsScreen] leaves the month's cost out
+     * of the offer's note, since the usage billing section right below already says it.
+     */
+    fun description(
+        credits: AiCredits,
+        description: AiCreditsDescription,
+        onCreditsScreen: Boolean,
+    ): AiCreditsDescriptionText {
+        val day = shortDate(credits.resetsOn)
+        val limit = dollars(credits.monthlyLimit ?: 0.0)
+        val title =
+            when (description.pause) {
+                AiCreditsStage.PAUSED_CREDITS -> context.getString(R.string.ai_credits_paused_until, day)
+                AiCreditsStage.PAUSED_LIMIT -> context.getString(R.string.ai_credits_paused_limit, limit, day)
+                else -> null
+            }
+        val lines =
+            buildList {
+                if (description.closeToLimit) add(context.getString(R.string.ai_credits_close_to_limit, limit))
+                description.forecast?.let { add(forecastLine(it)) }
+            }
+        val cents = creditCents(credits)
+        val (label, note) =
+            when (description.action) {
+                null -> null to null
+                AiCreditsAction.CHANGE_LIMIT -> context.getString(R.string.ai_credits_change_limit) to null
+                AiCreditsAction.UPGRADE -> context.getString(R.string.ai_credits_upgrade) to null
+                AiCreditsAction.SET_UP_BILLING ->
+                    if (description.keepsRunning) {
+                        val cost = if (onCreditsScreen) null else forecastCost(credits)
+                        context.getString(R.string.ai_credits_keep_running) to
+                            listOfNotNull(context.getString(R.string.ai_credits_keep_running_note, cents), cost).joinToString(" ")
+                    } else {
+                        context.getString(R.string.ai_credits_turn_on_billing) to context.getString(R.string.ai_credits_turn_on_note, cents)
+                    }
+            }
+        return AiCreditsDescriptionText(title, lines, label, note)
+    }
+
+    private fun forecastLine(line: AiCreditsForecastLine): String =
+        when (line) {
+            is AiCreditsForecastLine.RunsOut -> context.getString(R.string.ai_credits_runs_out, shortDate(line.date))
+            is AiCreditsForecastLine.Pace ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_pace_month,
+                    AiCreditsFormat.pluralCount(line.credits),
+                    credits(line.credits),
+                )
+        }
+
+    /** "About $0.62 this month at your pace.", or null when usage billing wouldn't add anything. */
+    fun forecastCost(credits: AiCredits): String? =
+        AiCreditsStatus.forecastOverCredits(credits)?.let {
+            context.getString(R.string.ai_credits_billing_forecast, dollars(credits.usd(it)))
+        }
+
+    /** "Upgrade to Premium Archive for 100 credits a month." on Premium alone, or null on any other plan. */
+    fun upgrade(credits: AiCredits?): String? =
+        AiCreditsStatus.upgradeCredits(credits)?.let {
+            resources.getQuantityString(R.plurals.ai_credits_upgrade_archive, AiCreditsFormat.pluralCount(it), credits(it))
+        }
+
+    // A free account
+
+    /** "Premium includes 10 credits a month, ...", or null when the server didn't send each plan's credits. */
+    fun planAmounts(credits: AiCredits?): String? {
+        val plans = credits?.planCredits ?: return null
+        return context.getString(R.string.ai_credits_plan_amounts, credits(plans.premium), credits(plans.archive), credits(plans.pro))
+    }
+
+    /**
+     * A free account's line: classifiers wait for Premium, and, on the credits screen where usage
+     * billing is offered, X feeds wait for usage billing.
+     */
+    fun freePlan(
+        credits: AiCredits?,
+        mentionsXFeeds: Boolean,
+    ): String =
+        listOfNotNull(
+            context.getString(R.string.ai_credits_plan_only_premium),
+            planAmounts(credits),
+            context.getString(R.string.ai_credits_x_any_plan).takeIf { mentionsXFeeds },
+        ).joinToString(" ")
+
+    /** What a text or image classifier on this site spends a month, or null without stories to estimate from. */
     fun estimate(
         creditsPerMonth: Double,
         imagePrompt: Boolean,
     ): String? {
-        if (AiCreditsStatus.isUnderOneCredit(creditsPerMonth)) {
-            val underOne = if (imagePrompt) R.string.ai_credits_image_estimate_under_one else R.string.ai_credits_text_estimate_under_one
-            return context.getString(underOne)
+        if (AiCreditsFormat.isUnderOne(creditsPerMonth)) {
+            return context.getString(
+                if (imagePrompt) R.string.ai_credits_image_estimate_under_one else R.string.ai_credits_text_estimate_under_one,
+            )
         }
-        val amount = AiCreditsStatus.estimateCredits(creditsPerMonth) ?: return null
+        if (creditsPerMonth <= 0) return null
         val res = if (imagePrompt) R.plurals.ai_credits_image_estimate else R.plurals.ai_credits_text_estimate
-        return resources.getQuantityString(res, amount, planCredits(amount))
+        return resources.getQuantityString(res, AiCreditsFormat.pluralCount(creditsPerMonth), credits(creditsPerMonth))
     }
 
-    /** "1,000", the credits a cent buys under usage billing. */
-    fun creditsPerCent(credits: AiCredits): String = planCredits(AiCreditsStatus.creditsPerCent(credits))
+    // The rate card
 
-    /** "Past your credits, filters keep running at 1¢ per 1,000 credits." */
-    fun billingExplainer(credits: AiCredits): String = context.getString(R.string.ai_credits_billing_rate, creditsPerCent(credits))
-
-    /** "At this pace your credits run out around Nov 27." while that's still ahead. */
-    fun runsOut(credits: AiCredits): String? =
-        AiCreditsStatus.runsOutOn(credits)?.let { context.getString(R.string.ai_credits_runs_out, shortDate(it)) }
-
-    /** The month at this pace on the AI credits screen, when it doesn't run out first. */
-    fun forecastMonth(credits: AiCredits): String? {
-        runsOut(credits)?.let { return it }
-        val forecast = credits.forecast ?: return null
-        if (!AiCreditsStatus.isRunning(credits) || credits.included <= 0 || credits.isUsageBilling) return null
-        return resources.getQuantityString(
-            R.plurals.ai_credits_forecast_month,
-            credits.included,
-            credits(forecast.credits),
-            planCredits(credits.included),
+    /** "1 credit = 1¢, so 100 credits = $1.", or null without a credit price. */
+    fun rateEquals(credits: AiCredits): String? {
+        val prices = credits.prices ?: return null
+        val perDollar = AiCreditsStatus.creditsPerDollar(credits) ?: return null
+        return context.getString(
+            R.string.ai_credits_rate_equals,
+            cents(1.0, prices.creditUsd),
+            NumberFormat.getIntegerInstance(locale).format(perDollar),
+            UsageBilling.formatWholeDollars(1.0, locale),
         )
     }
 
-    fun planSummary(credits: AiCredits): String =
-        resources.getQuantityString(R.plurals.ai_credits_plan_includes, credits.included, planCredits(credits.included))
+    fun rateLabel(kind: AiCreditsRateKind): String =
+        context.getString(
+            when (kind) {
+                AiCreditsRateKind.X_POST -> R.string.ai_credits_rate_x_post_label
+                AiCreditsRateKind.X_MEDIA_POST -> R.string.ai_credits_rate_x_media_label
+                AiCreditsRateKind.X_QUOTED_POST -> R.string.ai_credits_rate_x_quoted_label
+                AiCreditsRateKind.TEXT_CLASSIFIER -> R.string.ai_credits_rate_text_label
+                AiCreditsRateKind.IMAGE_CLASSIFIER -> R.string.ai_credits_rate_image_label
+            },
+        )
 
+    fun rateValue(rate: AiCreditsRate): String =
+        when (rate.kind) {
+            AiCreditsRateKind.X_POST, AiCreditsRateKind.X_MEDIA_POST -> creditsCount(rate.amount)
+            AiCreditsRateKind.X_QUOTED_POST ->
+                resources.getQuantityString(R.plurals.ai_credits_rate_more, AiCreditsFormat.pluralCount(rate.amount), credits(rate.amount))
+            AiCreditsRateKind.TEXT_CLASSIFIER, AiCreditsRateKind.IMAGE_CLASSIFIER ->
+                resources.getQuantityString(
+                    R.plurals.ai_credits_rate_stories,
+                    AiCreditsFormat.pluralCount(rate.amount),
+                    NumberFormat.getNumberInstance(locale).format(rate.amount),
+                )
+        }
+
+    // Usage billing
+
+    /** "Usage billing is on. Credits past your plan's 100 are billed at 1¢ each." */
     fun billingOn(credits: AiCredits): String =
         if (credits.included > 0) {
             resources.getQuantityString(
-                R.plurals.ai_credits_billing_on_rate,
-                credits.included,
-                planCredits(credits.included),
-                creditsPerCent(credits),
-                dollars(credits.overageUsd),
+                R.plurals.usage_billing_on_rate,
+                AiCreditsFormat.pluralCount(credits.included),
+                credits(credits.included),
+                creditCents(credits),
             )
         } else {
-            context.getString(R.string.ai_credits_billing_on_rate_no_plan, creditsPerCent(credits), dollars(credits.overageUsd))
+            context.getString(R.string.usage_billing_on_rate_no_plan, creditCents(credits))
         }
 
-    /** "$0.37 is waiting to be charged: ...", while usage billing has overage it hasn't charged yet. */
-    fun unbilled(credits: AiCredits): String? =
-        if (credits.isUsageBilling && credits.unbilledUsd > 0) {
-            context.getString(
-                R.string.ai_credits_unbilled,
-                dollars(credits.unbilledUsd),
-                dollars(credits.minimumChargeUsd),
-                dollars(credits.immediateChargeUsd),
-            )
-        } else {
-            null
-        }
+    fun monthCharge(
+        amount: Double,
+        date: String?,
+    ): String = context.getString(R.string.usage_billing_month_charge, dollars(amount), shortDate(date))
+
+    /** What usage billing hasn't charged yet, and when it will be, or null with nothing waiting or no charge amounts. */
+    fun waiting(credits: AiCredits): String? {
+        if (credits.unbilledUsd <= 0) return null
+        val immediate = credits.immediateChargeUsd ?: return null
+        val minimum = credits.minimumChargeUsd ?: return null
+        return context.getString(R.string.usage_billing_waiting, dollars(credits.unbilledUsd), dollars(immediate), dollars(minimum))
+    }
+
+    /** When the card is charged, or null from a server that doesn't send the charge amounts. */
+    fun cadence(credits: AiCredits): String? {
+        val immediate = credits.immediateChargeUsd ?: return null
+        val minimum = credits.minimumChargeUsd ?: return null
+        return context.getString(R.string.usage_billing_cadence, dollars(immediate), dollars(minimum))
+    }
+
+    /** With a monthly limit, what the month comes to at the reader's pace, when that's more than what's billed. */
+    fun pace(credits: AiCredits): String? =
+        AiCreditsStatus.paceWithLimitCredits(credits)?.let { context.getString(R.string.usage_billing_pace, dollars(credits.usd(it))) }
+
+    fun offer(credits: AiCredits): String = context.getString(R.string.usage_billing_offer, creditCents(credits))
+
+    fun offNote(credits: AiCredits): String? =
+        credits.minimumChargeUsd?.let { context.getString(R.string.usage_billing_off_note, dollars(it)) }
 
     fun limit(credits: AiCredits): String =
         credits.monthlyLimit?.let { context.getString(R.string.usage_billing_limit_read_only, dollars(it)) }
             ?: context.getString(R.string.usage_billing_no_limit)
 
-    /** "About $0.62 this month at your pace.", or null when usage billing wouldn't cost anything yet. */
-    fun billingForecast(credits: AiCredits): String? =
-        AiCreditsStatus.billingForecastUsd(credits)?.let { context.getString(R.string.ai_credits_billing_forecast, dollars(it)) }
+    // Spans
+
+    private class Arg(
+        val value: String,
+        vararg val spans: Any,
+    )
+
+    private fun bold(value: String) = Arg(value, StyleSpan(Typeface.BOLD))
 
     /**
-     * The notice for this month's state, or null when there's nothing to say beyond the meter.
-     * [billingEnabled] is util/UsageBillingFeature.kt's switch: with it off no notice offers or
-     * prices usage billing. [withActions] false leaves out the buttons, for the AI credits screen,
-     * whose usage billing section has its own.
+     * Formats a string with a private-use marker in place of each argument, then puts each
+     * argument in its marker's place with its spans, so a translation can put the number anywhere.
      */
-    fun notice(
-        credits: AiCredits,
-        billingEnabled: Boolean = UsageBillingFeature.ENABLED,
-        withActions: Boolean = true,
-    ): AiCreditsNotice? {
-        val action = if (withActions) AiCreditsStatus.trainerAction(credits, billingEnabled) else null
-        val resetsOn = shortDate(credits.resetsOn)
-        return when (AiCreditsStatus.stage(credits)) {
-            AiCreditsStage.HIDDEN, AiCreditsStage.RUNNING -> null
-            AiCreditsStage.FREE ->
-                AiCreditsNotice(
-                    AiCreditsNoticeStyle.UPGRADE,
-                    free(),
-                    action = action,
-                    actionLabel = context.getString(R.string.ai_credits_upgrade).takeIf { action != null },
-                )
-            AiCreditsStage.WARNING -> {
-                val runsOut = runsOut(credits)
-                if (action == null) return runsOut?.let { AiCreditsNotice(AiCreditsNoticeStyle.WARNING, it) }
-                val pitch =
-                    listOfNotNull(
-                        billingExplainer(credits),
-                        billingForecast(credits),
-                    ).joinToString(" ")
-                AiCreditsNotice(
-                    AiCreditsNoticeStyle.WARNING,
-                    message = runsOut ?: pitch,
-                    detail = pitch.takeIf { runsOut != null },
-                    action = action,
-                    actionLabel = context.getString(R.string.ai_credits_keep_running),
-                )
-            }
-            AiCreditsStage.PAUSED_CREDITS -> {
-                val message =
-                    resources.getQuantityString(
-                        R.plurals.ai_credits_paused,
-                        credits.included,
-                        resetsOn,
-                        planCredits(credits.included),
-                    )
-                if (action == null) return AiCreditsNotice(AiCreditsNoticeStyle.PAUSED, message)
-                val forecast = AiCreditsStatus.billingForecastUsd(credits)
-                AiCreditsNotice(
-                    AiCreditsNoticeStyle.PAUSED,
-                    message = message,
-                    detail =
-                        if (forecast != null) {
-                            context.getString(R.string.ai_credits_turn_on_rate, creditsPerCent(credits), dollars(forecast))
-                        } else {
-                            context.getString(R.string.ai_credits_turn_on_rate_no_forecast, creditsPerCent(credits))
-                        },
-                    action = action,
-                    actionLabel = context.getString(R.string.ai_credits_turn_on_billing),
-                    secondary = context.getString(R.string.ai_credits_or_wait, resetsOn),
-                )
-            }
-            AiCreditsStage.USAGE_BILLING ->
-                AiCreditsNotice(
-                    AiCreditsNoticeStyle.BILLING,
-                    message = billingOn(credits),
-                    detail = listOfNotNull(unbilled(credits), limit(credits)).joinToString("\n"),
-                    action = action,
-                    actionLabel = context.getString(R.string.ai_credits_manage_billing).takeIf { action != null },
-                )
-            AiCreditsStage.PAUSED_LIMIT ->
-                AiCreditsNotice(
-                    AiCreditsNoticeStyle.PAUSED,
-                    message = context.getString(R.string.ai_credits_paused_limit, dollars(credits.monthlyLimit ?: 0.0), resetsOn),
-                    action = action,
-                    actionLabel = context.getString(R.string.ai_credits_change_limit).takeIf { action != null },
-                )
+    private fun compose(
+        args: List<Arg>,
+        format: (Array<String>) -> String,
+    ): CharSequence {
+        val markers = args.indices.map { (MARKER + it).toChar().toString() }
+        val out = SpannableStringBuilder(format(markers.toTypedArray()))
+        args.forEachIndexed { index, arg ->
+            val at = out.indexOf(markers[index])
+            if (at < 0) return@forEachIndexed
+            out.replace(at, at + 1, arg.value)
+            arg.spans.forEach { out.setSpan(it, at, at + arg.value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         }
+        return out
+    }
+
+    private fun CharSequence.indexOf(marker: String): Int = toString().indexOf(marker)
+
+    private companion object {
+        // AiCreditsText.kt: the Unicode private use area, which no translation contains.
+        const val MARKER = 0xE000
     }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -39,13 +38,13 @@ import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.PromptTestResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.AiCreditsAction
-import com.newsblur.util.AiCreditsNoticeStyle
 import com.newsblur.util.AiCreditsStage
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
+import com.newsblur.view.AiCreditsMonthView
 import com.newsblur.view.TrainerCapsuleView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,10 +60,11 @@ import kotlin.math.roundToInt
  * that, one line says what a filter of the selected kind uses on this site, or, for a free
  * account with an AI filter, which plans run it. Every saved AI filter on this site, text and
  * image, is listed together whichever mode is selected, and each toggles or gets removed in its
- * own list. At the bottom, a paid account's credits this month open the AI credits screen
- * (activity/AiCreditsActivity.kt), with at most one line about low credits, a pause or usage
- * billing (AiFilterAccess.kt, util/AiCreditsText.kt). The credits refresh whenever the trainer
- * comes back to the front, such as from the AI credits screen or Stripe.
+ * own list. At the bottom, a paid account's usage credits this month (view/AiCreditsMonthView.kt,
+ * compact): the figure opens the usage credits screen (activity/AiCreditsActivity.kt), then the
+ * meter and any pause or warning with its one action (AiFilterAccess.kt, util/AiCreditsStatus.kt).
+ * The credits refresh whenever the trainer comes back to the front, such as from the usage
+ * credits screen or Stripe.
  *
  * Prompt edits go straight into [classifier]: a prompt typed in Text mode is a text prompt, and
  * one typed in Images mode an image prompt sent with include_images. Call [commit] right before
@@ -161,9 +161,9 @@ class AiClassifierSections(
         owner.lifecycleScope.launch {
             val response = withContext(Dispatchers.IO) { classifierApi.getAiClassifierUsage(feedId) }
             if (!response.isSuccess) return@launch
-            response.aiCredits?.let {
+            response.credits?.let {
                 credits = it
-                prefsRepo.setAiCredits(it)
+                prefsRepo.setCreditsPayload(response.creditsPayload)
             }
             usage = response
             render()
@@ -365,7 +365,7 @@ class AiClassifierSections(
         val credits = credits
         val free = status.creditsStage == AiCreditsStage.FREE
         binding.aiUpgradeNotice.isVisible = free
-        val perMonth = usage?.let { if (imageMode) it.imageCreditsPerMonth else it.textCreditsPerMonth }
+        val perMonth = usage?.creditsPerMonth(image = imageMode)
         val estimate =
             perMonth
                 ?.takeIf { credits != null && AiCreditsStatus.isRunning(credits) }
@@ -448,64 +448,38 @@ class AiClassifierSections(
 
     // Credits
 
-    /** The credits line opens the AI credits screen; the state line's button goes where its state leads. */
+    /** The figure opens the usage credits screen; the description's button goes where its state leads. */
     private fun bindCredits() {
-        binding.aiCreditsUsed.setTextColor(trainerColors.textPrimary)
-        binding.aiCreditsUsed.typeface = medium
-        binding.aiCreditsChevron.imageTintList = ColorStateList.valueOf(trainerColors.textSecondary)
-        binding.aiCreditsChevron.drawable?.isAutoMirrored = true
         binding.aiCreditsEstimate.setTextColor(trainerColors.textSecondary)
-        binding.aiCreditsMeter.background =
-            RippleDrawable(ColorStateList.valueOf(colors.badgeBackground), null, rounded(colors.badgeBackground))
-        binding.aiCreditsMeter.contentDescription = context.getString(R.string.ai_credits_open)
-        binding.aiCreditsMeter.setOnClickListener { openCredits() }
-        styleButton(binding.aiCreditsAction)
-        // The upgrade line reads as a link, like AiCreditsActivity.kt's invoice links.
-        binding.aiCreditsUpgradeLine.setTextColor(colors.accent)
-        binding.aiCreditsUpgradeLine.typeface = medium
-        binding.aiCreditsUpgradeLine.setOnClickListener { openCredits(AiCreditsAction.UPGRADE) }
+        binding.aiCreditsMonth.onOpen = { openCredits() }
+        binding.aiCreditsMonth.onAction = { action -> openCredits(action) }
+        binding.aiCreditsMonth.onUpgrade = { openCredits(AiCreditsAction.UPGRADE) }
 
         binding.aiUpgradeNotice.background = rounded(colors.upgradeBackground, colors.upgradeBorder, radiusDp = 8)
         binding.aiUpgradeMessage.setTextColor(colors.upgradeText)
         binding.aiUpgradeMessage.typeface = medium
-        binding.aiUpgradeMessage.text = creditsText.free()
         styleButton(binding.aiUpgradeAction)
         binding.aiUpgradeAction.setOnClickListener { openCredits(AiCreditsAction.UPGRADE) }
     }
 
     private fun renderCredits(status: AiSectionStatus) {
         val credits = credits
-        val stage = status.creditsStage
-        val showsMeter = credits != null && AiCreditsStatus.showsMeter(credits)
-        // The paused, low and usage billing statement as one plain line, without its explanation
-        // or a second line, which the AI credits screen has room for.
-        val notice = credits?.takeIf { stage != AiCreditsStage.FREE && stage != AiCreditsStage.HIDDEN }?.let { creditsText.notice(it) }
-        val upgrade = creditsText.upgrade(credits)
-        binding.aiCreditsRow.isVisible = credits != null && (showsMeter || notice != null || upgrade != null)
-        if (credits == null) return
-
-        binding.aiCreditsMeter.isVisible = showsMeter
-        binding.aiCreditsBar.isVisible = showsMeter
-        if (showsMeter) {
-            binding.aiCreditsUsed.text = creditsText.meter(credits)
-            binding.aiCreditsBar.bind(credits, colors)
-        }
-        binding.aiCreditsUpgradeLine.text = upgrade
-        binding.aiCreditsUpgradeLine.isVisible = upgrade != null
-
-        binding.aiCreditsState.isVisible = notice != null
-        binding.aiCreditsAction.isVisible = notice?.action != null && notice.actionLabel != null
-        if (notice == null) return
-        binding.aiCreditsState.text = notice.message
-        binding.aiCreditsState.setTextColor(
-            when (notice.style) {
-                AiCreditsNoticeStyle.WARNING -> colors.warningText
-                AiCreditsNoticeStyle.PAUSED -> colors.pausedText
-                AiCreditsNoticeStyle.BILLING, AiCreditsNoticeStyle.UPGRADE -> trainerColors.textSecondary
-            },
+        // A free account's card says which plans run classifiers instead (renderEstimate).
+        binding.aiUpgradeMessage.text = creditsText.freePlan(credits, mentionsXFeeds = false)
+        val shows = credits != null && status.creditsStage != AiCreditsStage.FREE && AiCreditsStatus.showsMonth(credits)
+        binding.aiCreditsMonth.isVisible = shows
+        if (!shows || credits == null) return
+        binding.aiCreditsMonth.bind(
+            credits,
+            colors,
+            creditsText,
+            AiCreditsMonthView.Options(
+                compact = true,
+                description = AiCreditsStatus.describe(credits),
+                isPro = prefsRepo.getIsPro(),
+                isArchive = prefsRepo.getIsArchive(),
+            ),
         )
-        binding.aiCreditsAction.text = notice.actionLabel
-        binding.aiCreditsAction.setOnClickListener { openCredits(notice.action) }
     }
 
     // Testing

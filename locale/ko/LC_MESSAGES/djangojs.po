@@ -143,6 +143,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s 연결이 끊겼습니다."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(amount)s이(가) %(date)s에 카드로 청구되었습니다."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s 읽지 않은 항목 보관 기간 맞춤 설정"
 
@@ -157,8 +161,24 @@ msgid_plural "%(before)s → %(count)s sites"
 msgstr[0] "%(before)s → %(count)s개 사이트"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s 청구됨"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "%(billed)s 청구 예정, 사용량 기준 %(date)s까지 약 %(forecast)s"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "월간 한도 %(limit)s 중 %(billed)s"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "%(category)s 주제"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢ 요금제에 포함된 크레딧을 초과한 크레딧입니다."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -193,6 +213,16 @@ msgstr[0] "분류기 %(count)s개가 삭제됩니다"
 msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "댓글 %(count)s개"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s크레딧"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "자연어 분류기 월 %(count)s크레딧"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -328,6 +358,11 @@ msgid_plural "%(count)s hours ago"
 msgstr[0] "%(count)s시간 전"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "%(date)s까지 %(count)s 남았습니다"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "좋아요 %(count)s개"
@@ -372,6 +407,11 @@ msgctxt "the last item of a list of folders, after the folders it names: how man
 msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "%(count)s개 더"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "추가 크레딧 %(count)s개"
 
 #, python-format
 msgid "%(count)s new story"
@@ -702,6 +742,11 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s은(는) 좋아하는 스토리입니다"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] "%(included)s은(는) %(plan)s에 포함되어 있습니다. 초과분 %(over)s은(는) 개당 %(cents)s¢로 청구됩니다: %(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "사이트 %(count)s개 중 %(indexed)s개 색인됨"
@@ -810,20 +855,14 @@ msgid_plural "%(turned_on)s of %(total)s sites turned on"
 msgstr[0] "사이트 %(total)s개 중 %(turned_on)s개 켜짐"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr "%(unbilled)s은(는) 청구 대기 중입니다. 다음 달 초에 %(minimum)s 이상이면 청구되고, 그렇지 않으면 %(immediate)s에 즉시 청구됩니다."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "이번 달 크레딧 %(used)s개"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "크레딧 %(used)s개 사용, 요금제 한도 %(included)s개보다 %(over)s개 초과"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "크레딧 %(used)s/%(included)s개 사용"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "요금제에 포함된 %(included)s크레딧 중 %(used)s 사용"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -844,6 +883,12 @@ msgstr "%(value_1)s 전"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s은(는) 프리미엄입니다"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr "%(waiting)s은(는) 청구 대기 중입니다. %(immediate)s에 도달하면 즉시 청구되며, 다음 달 초에는 %(minimum)s 이상일 경우 청구됩니다."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1152,6 +1197,15 @@ msgstr "/월"
 msgid "/year"
 msgstr "/년"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "크레딧 1개 = %(cents)s¢이므로, %(credits)s크레딧 = %(dollar)s입니다."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "스토리 %(count)s개당 크레딧 1개"
+
 msgid "1 hour"
 msgstr "1시간"
 
@@ -1164,21 +1218,8 @@ msgstr "1년"
 msgid "10 hours"
 msgstr "10시간"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "자연어 분류기용 월간 크레딧 10,000개"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "자연어 분류기용 월 100,000크레딧"
-
 msgid "12-hour"
 msgstr "12시간"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "요금제 포함량 초과분은 크레딧 1,000개당 1¢이며, 이번 달에는 약 %(cost)s입니다."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "요금제 포함량 초과분은 크레딧 1,000개당 1¢입니다."
 
 msgid "24-hour"
 msgstr "24시간"
@@ -1229,9 +1270,6 @@ msgstr "공유한 스토리를 모아 보는 Blurblog"
 
 msgid "A clearer, closer sound"
 msgstr "더 선명하고 가까운 소리"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr "텍스트 분류기로 스토리 하나를 처리하는 데 크레딧 약 1개가 사용됩니다. 이미지 분류기는 스토리 하나당 크레딧 약 10개를 사용합니다."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1553,6 +1591,11 @@ msgid ""
 "styles, and auto mark-as-read."
 msgstr "모든 사용자는 인기 피드에서 그룹화된 스토리를 볼 수 있습니다. 프리미엄 아카이브에서는 설정 전환, 표시 스타일, 읽음 자동 표시 등 모든 기능을 제어할 수 있습니다."
 
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "%(plan)s에 포함된 %(included)s 한도 내입니다. 아직 청구된 금액이 없습니다."
+
 msgid "Allowed Domains"
 msgstr "허용된 도메인"
 
@@ -1581,6 +1624,9 @@ msgstr[0] "%(value_1)s개 사이트에서도 게시"
 
 msgid "Also works with Edge"
 msgstr "Edge에서도 작동합니다"
+
+msgid "Alternating"
+msgstr ""
 
 msgid "Always"
 msgstr "항상"
@@ -1971,11 +2017,18 @@ msgstr "미리보기 아래"
 msgid "Below the story"
 msgstr "스토리 아래"
 
+msgid "Bento Tile"
+msgstr ""
+
 msgid "Beside the story"
 msgstr "스토리 옆"
 
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "자전거 여행과 장거리 라이딩 여행기"
+
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "각 %(cents)s¢로 청구됩니다: %(cost)s."
 
 msgid "Bio"
 msgstr "소개"
@@ -2047,6 +2100,9 @@ msgstr "북마클릿"
 msgid "Bordered"
 msgstr "테두리 있음"
 
+msgid "Borderless"
+msgstr ""
+
 msgid "Both"
 msgstr "둘 다"
 
@@ -2074,6 +2130,9 @@ msgstr "브리핑 생성 시간이 초과되었습니다. 다시 시도해 주�
 
 msgid "Briefing length"
 msgstr "브리핑 길이"
+
+msgid "Broadsheet"
+msgstr ""
 
 msgid "Browse Archives"
 msgstr "아카이브 둘러보기"
@@ -2249,6 +2308,9 @@ msgstr "폴더 변경"
 msgid "Change limit"
 msgstr "한도 변경"
 
+msgid "Change limit in Usage credits"
+msgstr "사용 크레딧에서 한도 변경"
+
 msgid "Change password"
 msgstr "비밀번호 변경"
 
@@ -2263,9 +2325,6 @@ msgstr "신용카드 변경"
 
 msgid "Change your profile above"
 msgstr "위에서 프로필 변경"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "월말에 금액이 1달러에 도달하면 청구됩니다. 그보다 적은 금액은 다음 달로 이월됩니다."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "NewsBlur 사용자들이 추가하는 인기 사이트를 나중에 다시 확인하세요."
@@ -2378,8 +2437,8 @@ msgstr "분류기 범위에는 %(tier_link)s이(가) 필요합니다"
 msgid "Classifier type"
 msgstr "분류기 유형"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "사용량 요금이 이 한도에 도달하면 분류기가 일시 중지됩니다. 제한이 없으면 비워 두세요."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr "사용량 기반 과금 한도에 도달하면 분류기와 X 피드가 일시 중지됩니다. 제한이 없으려면 비워 두세요."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (SpaceXSI) 중에서 언제든지 전환할 수 있습니다."
@@ -2488,8 +2547,14 @@ msgstr "접힌 폴더"
 msgid "Color"
 msgstr "색상"
 
+msgid "Color Pull-Card"
+msgstr ""
+
 msgid "Color dots"
 msgstr "색상 점"
+
+msgid "Column"
+msgstr ""
 
 msgid "Columns"
 msgstr "열"
@@ -2659,6 +2724,9 @@ msgstr "계산 중..."
 msgid "Cover"
 msgstr "표지"
 
+msgid "Cover Story"
+msgstr ""
+
 msgid "Create"
 msgstr "만들기"
 
@@ -2696,9 +2764,6 @@ msgid "Creative"
 msgstr "크리에이티브"
 
 msgid "Credit"
-msgstr "크레딧"
-
-msgid "Credits"
 msgstr "크레딧"
 
 msgid "Current plan"
@@ -2921,6 +2986,9 @@ msgstr "자세히"
 msgid "Devices"
 msgstr "기기"
 
+msgid "Digest Stack"
+msgstr ""
+
 msgid "Dimmer"
 msgstr "어둡게"
 
@@ -3116,6 +3184,12 @@ msgstr "프로필 수정"
 
 msgid "Editorial"
 msgstr "서술형"
+
+msgid "Editorial Index"
+msgstr ""
+
+msgid "Editorial stories open on their own screen"
+msgstr ""
 
 msgid "Education"
 msgstr "교육"
@@ -3708,6 +3782,9 @@ msgstr "문제가 있는 이 사이트 수정"
 msgid "Flat"
 msgstr "평면"
 
+msgid "Flipboard Mosaic"
+msgstr ""
+
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "스토리를 읽기 쉬운 요약으로 엮어 주는 자연스러운 서술"
 
@@ -3760,12 +3837,21 @@ msgstr "폴더가 업데이트되었습니다"
 msgid "Folders, feeds, and story titles"
 msgstr "폴더, 피드 및 스토리 제목"
 
+msgid "Folio"
+msgstr ""
+
 msgid "Follow"
 msgstr "팔로우"
 
 #, python-format
 msgid "Follow %(value_1)s"
 msgstr "%(value_1)s 팔로우"
+
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr "모든 요금제에서 X 계정을 팔로우하고, 요금제 크레딧을 초과해도 자연어 분류기를 계속 실행하세요. 크레딧당 %(cents)s¢입니다."
 
 msgid "Follow along"
 msgstr "함께 따라가기"
@@ -3859,6 +3945,9 @@ msgstr "계정 대화상자에 있습니다"
 
 msgid "Found on the web by this search. NewsBlur adds it when you try or subscribe."
 msgstr "이 검색으로 웹에서 찾았습니다. 시도하거나 구독하면 NewsBlur에서 추가합니다."
+
+msgid "Framed"
+msgstr ""
 
 msgid "Free"
 msgstr "무료"
@@ -3988,6 +4077,9 @@ msgstr "아카이브 요금제의 전체 텍스트 학습"
 
 msgid "Fullscreen"
 msgstr "전체 화면"
+
+msgid "Gallery Mat"
+msgstr ""
 
 msgid "Games"
 msgstr "게임"
@@ -4162,6 +4254,9 @@ msgstr "그리드"
 msgid "Grid View"
 msgstr "그리드 보기"
 
+msgid "Grid card"
+msgstr ""
+
 msgid "Grid layout"
 msgstr "그리드 레이아웃"
 
@@ -4321,9 +4416,6 @@ msgstr "아이콘 건너뜀"
 msgid "Identify key people and relationships"
 msgstr "주요 인물과 관계 파악"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "한 달 안에 $10에 도달하면 즉시 청구됩니다."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "RSS 피드를 찾지 못하면 NewsBlur에서 웹 피드 생성을 제안합니다"
 
@@ -4348,6 +4440,12 @@ msgstr "이미지 분류기"
 
 msgid "Image Preview"
 msgstr "이미지 미리보기"
+
+msgid "Image aspect"
+msgstr ""
+
+msgid "Image classifier"
+msgstr "이미지 분류기"
 
 msgid "Image must be smaller than 5MB"
 msgstr "이미지는 5MB보다 작아야 합니다"
@@ -4690,6 +4788,9 @@ msgstr "마지막 확인:"
 msgid "Layout"
 msgstr "레이아웃"
 
+msgid "Lead + Stream"
+msgstr ""
+
 msgid "Leave unread"
 msgstr "읽지 않은 상태로 두기"
 
@@ -4709,6 +4810,9 @@ msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지
 
 msgid "Length"
 msgstr "길이"
+
+msgid "Less than 1"
+msgstr "1 미만"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "NewsBlur에서 사이트 정리하기"
@@ -4798,6 +4902,9 @@ msgstr "스토리 듣기"
 
 msgid "Listen to this story"
 msgstr "이 스토리 듣기"
+
+msgid "Literary Review"
+msgstr ""
 
 msgid "Loading PayPal..."
 msgstr "PayPal을 불러오는 중..."
@@ -4898,6 +5005,9 @@ msgstr "MCP 서버에 액세스하려면 프리미엄 아카이브 또는 프리
 
 msgid "Magazine"
 msgstr "매거진"
+
+msgid "Magazine layout"
+msgstr ""
 
 msgid "Mail"
 msgstr "메일"
@@ -5040,6 +5150,9 @@ msgstr "사이트를 읽음으로 표시"
 msgid "Marking stories as read"
 msgstr "스토리를 읽음으로 표시"
 
+msgid "Masthead"
+msgstr ""
+
 msgid "Match"
 msgstr "일치"
 
@@ -5142,6 +5255,9 @@ msgstr "더 보기"
 
 msgid "More Features"
 msgstr "추가 기능"
+
+msgid "More credits a month for natural language classifiers"
+msgstr "자연어 분류기용 월 추가 크레딧"
 
 msgid "More from Reddit"
 msgstr "Reddit의 더 많은 글"
@@ -5276,23 +5392,32 @@ msgstr "자연스러운"
 msgid "Natural Language Classifier"
 msgstr "자연어 분류기"
 
+msgid "Natural language classifiers"
+msgstr "자연어 분류기"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "이 서버에서는 자연어 분류기와 X 피드를 크레딧 없이 사용할 수 있습니다."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "자연어 분류기와 X 피드는 같은 크레딧을 사용합니다."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "자연어 분류기는 저장되지만 %(tier_link)s에서만 실행됩니다."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr "자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다. 프리미엄에는 월 100크레딧, 아카이브 요금제에는 10,000크레딧, 프로 요금제에는 100,000크레딧이 포함됩니다."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "이 서버에서는 자연어 분류기를 크레딧 없이 사용할 수 있습니다."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다."
 
 msgid "Natural language text and image classifier"
 msgstr "자연어 텍스트 및 이미지 분류기"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "월 100크레딧이 제공되는 자연어 텍스트 및 이미지 분류기"
+msgid "Natural language text and image classifiers"
+msgstr "자연어 텍스트 및 이미지 분류기"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "월 %(count)s크레딧으로 자연어 텍스트 및 이미지 분류기 사용"
 
 msgid "Nature"
 msgstr "자연"
@@ -5695,6 +5820,10 @@ msgid "None"
 msgstr "없음"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "%(date)s까지 남은 크레딧이 없습니다"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "현재 %(size)s개를 초과하는 폴더가 없습니다."
@@ -5960,6 +6089,9 @@ msgstr "모두 열기"
 msgid "Open Site"
 msgstr "사이트 열기"
 
+msgid "Open Usage credits"
+msgstr "사용량 크레딧 열기"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "폴더 제목을 열어 폴더 안의 모든 피드를 한 번에 읽으세요. 모든 사이트 스토리는 전체 피드의 흐름입니다."
 
@@ -6089,6 +6221,9 @@ msgstr "윤곽선 아이콘"
 msgid "Outlined"
 msgstr "윤곽선"
 
+msgid "Overlapping Card"
+msgstr ""
+
 msgid "Override the default blocklist for these domains. These sites WILL be archived even if normally blocked."
 msgstr "이 도메인에는 기본 차단 목록을 적용하지 않습니다. 일반적으로 차단되는 사이트라도 보관됩니다."
 
@@ -6130,13 +6265,9 @@ msgstr "분석 중..."
 msgid "Part of a story URL"
 msgstr "스토리 URL의 일부"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "크레딧을 초과해도 분류기는 1,000크레딧당 1¢로 계속 실행됩니다."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr "요금제 크레딧을 초과하면 분류기가 매월 1일까지 일시 중지됩니다. 사용량 결제를 이용하면 크레딧 1,000개당 1¢로 분류기를 계속 실행할 수 있습니다."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "요금제 크레딧을 초과하면 분류기가 크레딧당 %(cents)s¢의 요금으로 계속 실행됩니다."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "URL을 붙여넣으면 RSS가 없어도 NewsBlur가 해당 페이지에서 피드를 만듭니다."
@@ -6235,6 +6366,15 @@ msgstr "요금제: %(tier)s. 이번 달 새 오디오 %(used)s분 중 %(limit)s�
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "요금제: %(tier)s. 이번 주 새 오디오 %(limit)s분 중 %(used)s분을 사용했습니다. %(resets)s에 초기화됩니다."
 
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "요금제: %(included)s 중 %(used)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "요금제: %(included)s 전부 사용"
+
 msgid "Platform"
 msgstr "플랫폼"
 
@@ -6326,6 +6466,9 @@ msgstr "%(service)s에 게시"
 msgid "Poster"
 msgstr "포스터"
 
+msgid "Poster Block"
+msgstr ""
+
 msgid "Posting..."
 msgstr "게시 중..."
 
@@ -6374,8 +6517,9 @@ msgstr "프리미엄 상세 정보"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "프리미엄 글꼴을 사용하려면 %(link_start)s프리미엄 계정%(link_end)s이 필요합니다."
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "프리미엄에는 월 100크레딧, 아카이브 요금제에는 10,000크레딧, 프로 요금제에는 100,000크레딧이 포함됩니다."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "프리미엄에는 매월 크레딧 %(premium)s개, 프리미엄 아카이브 %(archive)s 및 프리미엄 프로 %(pro)s가 포함됩니다."
 
 msgid "Premium renewal"
 msgstr "프리미엄 갱신"
@@ -6549,11 +6693,17 @@ msgstr "사이트 빠른 검색"
 msgid "Quiet"
 msgstr "조용하게"
 
+msgid "Quiet Essay"
+msgstr ""
+
 msgid "Quota exceeded"
 msgstr "할당량 초과"
 
 msgid "Quote"
 msgstr "인용"
+
+msgid "Quoted post"
+msgstr "인용된 게시물"
 
 msgid "RSS Feed"
 msgstr "RSS 피드"
@@ -6568,6 +6718,9 @@ msgstr "저장한 스토리 태그의 RSS 피드는 %(link_start)s프리미엄 �
 
 msgid "RSS/XML URL: "
 msgstr "RSS/XML URL: "
+
+msgid "Rail"
+msgstr ""
 
 msgid "Re-analysis timed out. Please try again."
 msgstr "재분석 시간이 초과되었습니다. 다시 시도해 주세요."
@@ -6935,6 +7088,10 @@ msgstr "다시 시도"
 msgid "Retry fetching and parsing"
 msgstr "가져오기 및 파싱 다시 시도"
 
+#, python-format
+msgid "Revert to default (%(layout)s)"
+msgstr ""
+
 msgid "Review"
 msgstr "검토"
 
@@ -6986,6 +7143,9 @@ msgstr "행"
 
 msgid "Rows in the sidebar and the story list"
 msgstr "사이드바와 스토리 목록의 행"
+
+msgid "Rule"
+msgstr ""
 
 msgid "Run newsblur auth login to authorize via OAuth"
 msgstr "OAuth로 인증하려면 newsblur auth login을 실행하세요"
@@ -7093,6 +7253,15 @@ msgstr "저장한 스토리 및 태그"
 msgid "Saved Tags"
 msgstr "저장된 태그"
 
+msgid "Saved for this feed"
+msgstr ""
+
+msgid "Saved for this folder"
+msgstr ""
+
+msgid "Saved for this view"
+msgstr ""
+
 msgid "Saved stories are kept forever, even from feeds you later unsubscribe from."
 msgstr "저장한 스토리는 나중에 구독을 취소한 피드의 스토리라도 영구 보관됩니다."
 
@@ -7103,8 +7272,8 @@ msgid "Saved!"
 msgstr "저장됨!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "저장되었습니다. 분류기는 월 %(limit)s개에서 일시 중지됩니다."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "저장되었습니다. 분류기와 X 피드는 월 %(limit)s에 일시 중지됩니다."
 
 msgid "Saved. No monthly limit."
 msgstr "저장되었습니다. 월간 한도 없음."
@@ -7579,6 +7748,9 @@ msgstr "툴팁 표시"
 msgid "Show unread counts in the window title"
 msgstr "창 제목에 읽지 않은 항목 수 표시"
 
+msgid "Showcase"
+msgstr ""
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "<b>%(start_date)s</b>부터 <b>%(end_date)s</b>까지의 스토리 표시"
@@ -7836,6 +8008,9 @@ msgstr[0] "\"%(category)s\" (%(count)s개 스토리)을 다음으로 분할:"
 #, python-format
 msgid "Split \"%(value_1)s\" into:"
 msgstr "\"%(value_1)s\"을(를) 다음과 같이 분할:"
+
+msgid "Split Glass"
+msgstr ""
 
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
@@ -8276,6 +8451,9 @@ msgstr "일"
 msgid "Sunday"
 msgstr "일요일"
 
+msgid "Sunday Supplement"
+msgstr ""
+
 #, python-format
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "%(value_1)s마다 확인하여 보완"
@@ -8386,6 +8564,9 @@ msgstr "텍스트 정규식"
 
 msgid "Text View"
 msgstr "텍스트 보기"
+
+msgid "Text classifier"
+msgstr "텍스트 분류기"
 
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
@@ -8688,11 +8869,6 @@ msgstr "제목 전체와 일치하므로 이 스토리만 정확히 일치합니
 msgid "This month"
 msgstr "이번 달"
 
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "이번 달 크레딧 %(count)s개를 사용했습니다."
-
 msgid "This proposal can't be changed right now."
 msgstr "지금은 이 제안을 변경할 수 없습니다."
 
@@ -8806,6 +8982,9 @@ msgstr "시간대:"
 msgid "Tinted"
 msgstr "색조 적용"
 
+msgid "Tinted Spread"
+msgstr ""
+
 msgid "Tinted counts"
 msgstr "색조가 적용된 개수"
 
@@ -8912,6 +9091,9 @@ msgstr "주요 도메인"
 
 msgid "Top Level"
 msgstr "최상위"
+
+msgid "Top Rail"
+msgstr ""
 
 msgid "Top level"
 msgstr "최상위"
@@ -9041,11 +9223,18 @@ msgstr[0] "사이트 %(count)s개를 사용 설정해 주세요"
 msgid "Turn on usage billing"
 msgstr "사용량 청구 사용"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "X 계정을 팔로우하려면 계정 > 사용량 크레딧에서 사용량 결제를 켜세요."
+
 msgid "Turning any page into a feed"
 msgstr "웹페이지를 피드로 변환"
 
 msgid "Turning off..."
 msgstr "끄는 중..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "이 기능을 끄면 X 피드 업데이트가 일시 중지되며, 미청구 잔액이 %(minimum)s 이상이면 청구됩니다."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9352,9 +9541,16 @@ msgid "Usage billing charges"
 msgstr "사용량 과금 요금"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgstr[0] "사용량 기반 결제가 켜져 있습니다. %(count)s 크레딧을 초과한 사용량은 1,000크레딧당 1¢입니다. 이번 달 현재까지 %(cost)s입니다."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "사용량 청구가 켜져 있습니다. 크레딧은 개당 %(cents)s¢로 청구됩니다."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgstr[0] "사용량 기반 과금이 켜졌습니다. 요금제의 %(included)s을(를) 초과한 크레딧은 개당 %(cents)s¢로 청구됩니다."
+
+msgid "Usage credits"
+msgstr "사용량 크레딧"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9407,6 +9603,10 @@ msgid "Username or email..."
 msgstr "사용자 이름 또는 이메일..."
 
 #, python-format
+msgid "Using default (%(layout)s)"
+msgstr ""
+
+#, python-format
 msgid "Using default: <b>%(days)s day</b>"
 msgid_plural "Using default: <b>%(days)s days</b>"
 msgstr[0] "기본값 사용: <b>%(days)s일</b>"
@@ -9426,6 +9626,9 @@ msgstr "기본 설정 사용: 스토리는 자동으로 읽음 처리되지 <b>�
 #, python-format
 msgid "Variant %(number)s"
 msgstr "변형 %(number)s"
+
+msgid "View"
+msgstr ""
 
 msgid "View keyboard shortcuts"
 msgstr "키보드 단축키 보기"
@@ -9539,6 +9742,9 @@ msgstr "좋아요, 싫어요, 숨기기의 기능"
 msgid "What are the main arguments?"
 msgstr "주요 논거는 무엇인가요?"
 
+msgid "What credits cost"
+msgstr "크레딧 요금"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "이 사이트에서 %(like)s와 %(dislike)s를 표시할 점은 무엇인가요?"
@@ -9621,6 +9827,9 @@ msgstr "다음 업데이트까지 평소보다 오래 걸리는 이유는 무엇
 msgid "Why so infrequently?"
 msgstr "왜 이렇게 드물게 업데이트되나요?"
 
+msgid "Wide"
+msgstr ""
+
 msgid "Widely Read Stories"
 msgstr "많이 읽힌 스토리"
 
@@ -9656,6 +9865,31 @@ msgstr "소셜 미디어 프로필, 채용 게시판, 제품 페이지 등에서
 
 msgid "Writing style"
 msgstr "글쓰기 스타일"
+
+msgid "X feeds"
+msgstr "X 피드"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr "X 피드를 사용하려면 모든 요금제에서 사용량 결제를 켜야 합니다. 새 항목이 없는 계정을 확인하는 것은 무료이며, 답글과 리트윗은 요금에 포함되지 않습니다."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"X 피드는 사용 크레딧을 사용합니다. 게시물당 %(post)s¢, 사진 또는 동영상이 있으면 %(media)s¢, 인용된 게시물은 추가로 %(quoted)s¢입니다. 새 항목이 없는 확인은 "
+"무료입니다."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "사용량 청구를 켜면 무료 요금제를 포함한 모든 요금제에서 X 피드를 사용할 수 있습니다."
+
+msgid "X post"
+msgstr "X 게시물"
+
+msgid "X post with photos or video"
+msgstr "사진 또는 동영상이 포함된 X 게시물"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "XPath 패턴으로 스토리 블록, 제목, 링크, 이미지를 식별합니다."
@@ -9852,8 +10086,14 @@ msgstr "댓글에 답글을 달려면 로그인해야 합니다."
 msgid "You need to be logged in to share a story."
 msgstr "스토리를 공유하려면 로그인해야 합니다."
 
-msgid "You only pay for credits past your plan's."
-msgstr "요금제에 포함된 크레딧을 초과한 만큼만 결제하면 됩니다."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "요금제에 포함된 크레딧을 초과한 만큼만 결제하시면 됩니다."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "%(limit)s 월간 한도에 도달했습니다. 자연어 분류기와 X 피드는 %(date)s까지 일시 중지됩니다."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9927,11 +10167,6 @@ msgstr "오늘 제안 한도에 도달했습니다."
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "사이트 한도 %(value_1)s개에 도달했습니다. 사이트를 음소거하거나 계정을 업그레이드하면 더 추가할 수 있습니다."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "이번 달 크레딧 %(included)s개 중 %(used)s개를 사용했습니다."
-
 msgid "You:"
 msgstr "나:"
 
@@ -9972,6 +10207,12 @@ msgstr "계정에 프리미엄 프로가 활성화될 때까지 앱 사용이 �
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "보관한 스토리는 계속 볼 수 있지만, 새 스토리에는 기본 보관 정책이 적용됩니다."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr "합계가 %(immediate)s에 도달하면 카드로 청구되며, %(minimum)s에 도달한 달은 월말에 청구됩니다. 그보다 적은 금액은 대기합니다."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -10027,10 +10268,6 @@ msgstr "이름"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "자연어 분류기가 %(date)s까지 일시 중지됩니다."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "자연어 분류기가 월간 한도 %(limit)s에 도달하여 %(date)s까지 일시 중지됩니다."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "요금제에서 사이트를 더 추가할 수 없어 이 사이트들은 추가되지 않습니다."
 
@@ -10038,6 +10275,9 @@ msgstr "요금제에서 사이트를 더 추가할 수 없어 이 사이트들�
 msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "요금제에서 사이트를 %(count)s개 더 추가할 수 있습니다."
+
+msgid "Your plan's credits are used first."
+msgstr "요금제 크레딧이 먼저 사용됩니다."
 
 msgid "Your premium account is paid until:"
 msgstr "프리미엄 계정 이용 기한:"
@@ -10205,6 +10445,9 @@ msgstr "방금"
 
 msgid "labor unions"
 msgstr "노동조합"
+
+msgid "less than 1"
+msgstr "1 미만"
 
 msgid "like"
 msgstr "좋아요"
