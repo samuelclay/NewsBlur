@@ -103,6 +103,9 @@ LAST_ID = 964999
 PASSWORD = "password"
 APP_USER_AGENT = "NewsBlur iPhone App v13.1"
 CSRF_TOKEN = re.compile(r'name="csrfmiddlewaretoken" value="[^"]*"')
+# templates/accounts/social_buttons.html: the "Sign in with single sign-on" row every login and signup form offers
+# everyone, and the address it leads to.
+SSO_ROW = re.compile(r'(?s)<a href="([^"]*)" class="NB-social-signin-button NB-social-signin-sso">.*?</a>')
 
 
 def require_settings():
@@ -355,7 +358,15 @@ class Test_RequireSSOPasswordDoors(RequireMixin, TestCase):
             )
             for content in (web_page, account_page, signup_page.content.decode("utf-8")):
                 self.assertNotIn(escape(self.team.name), content)
-                self.assertNotIn("single sign-on", content)
+                # apps/team/test_team_sso_require.py: the form's own row to single sign-on is there for everyone,
+                # leading to /sso with nothing but the form's next; past it, nothing on the page mentions single
+                # sign-on.
+                rows = [urlparse(html.unescape(row)) for row in SSO_ROW.findall(content)]
+                self.assertTrue(rows)
+                for row in rows:
+                    self.assertEqual(row.path, "/sso")
+                    self.assertLessEqual(set(parse_qs(row.query)), {"next"})
+                self.assertNotIn("single sign-on", SSO_ROW.sub("", content))
         self.assertEqual(answers[self.member.pk], answers[nobody_on_a_team.pk])
         self.assertEqual(answers[self.member.pk][1]["code"], -1)
         self.assertEqual(self.listed(self.member), [])

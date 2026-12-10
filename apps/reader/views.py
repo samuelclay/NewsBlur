@@ -611,6 +611,15 @@ def autologin(request, username, secret):
         return HttpResponseRedirect(reverse("index"))
 
 
+def dev_only_refusal():
+    """views.py: what a page made only for local development answers anywhere else (settings.DEBUG off, or a
+    NEWSBLUR_URL that isn't on localhost), or None in local development. dev_autologin and the page of single sign-on
+    pages (apps/team/sso_preview.py) ask it before anything else runs, so both answer the same."""
+    if settings.DEBUG and "localhost" in getattr(settings, "NEWSBLUR_URL", ""):
+        return None
+    return HttpResponseForbidden("Dev autologin only available in local development")
+
+
 def dev_autologin(request, username=None):
     """
     Development-only autologin endpoint. ONLY works in local dev environment.
@@ -620,9 +629,9 @@ def dev_autologin(request, username=None):
         /reader/dev/autologin/           - Login as DEV_AUTOLOGIN_USERNAME
         /reader/dev/autologin/<username>/ - Login as specific user
     """
-    is_local_dev = settings.DEBUG and "localhost" in getattr(settings, "NEWSBLUR_URL", "")
-    if not is_local_dev:
-        return HttpResponseForbidden("Dev autologin only available in local development")
+    refusal = dev_only_refusal()
+    if refusal is not None:
+        return refusal
 
     next_url = request.GET.get("next", "")
 

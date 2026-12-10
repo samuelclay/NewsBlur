@@ -118,6 +118,9 @@ jobs:
       - name: Test the page a purchase returns to
         run: node --test node/tests/payment_return.test.js
 
+      - name: Test the login form taking the work email single sign-on hands back
+        run: node --test node/tests/login_email_from_sso.test.js
+
       - name: Test reader motion lifecycles
         run: node --test utils/test_*motion.cjs
 

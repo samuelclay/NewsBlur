@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+{% comment %}templates/team/dev/sso_pages.html: the page of single sign-on pages (apps/team/sso_preview.py pages), for local development only, in developer English that is never translated. Every state of every sign in page, grouped by page, each a link to /sso/dev/pages/<name> that carries ?lang= when the list was opened with one.{% endcomment %}
+{% autoescape on %}
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Single sign-on pages</title>
+</head>
+<body class="NB-sso-dev-pages">
+    <h1>Single sign-on pages</h1>
+    <p>Every screen a sign in through a team's provider can show, about made-up people: the team {{ team }}, its owner {{ owner }}, and {{ email }} signing in. Nothing here reads or writes an account, a team, the cache or a session, and every button carries a made-up word that no endpoint takes.</p>
+    <p class="NB-sso-dev-pages-languages">Language:
+        <a href="{{ listed }}">this browser's own</a>{% for language in languages %} |
+        <a href="{{ language.href }}"{% if language.current %} aria-current="page"{% endif %}>{{ language.name }}</a>{% endfor %}
+    </p>
+    {% for group in groups %}
+    <section class="NB-sso-dev-pages-group">
+        <h2>{{ group.name }}</h2>
+        <ul>
+            {% for state in group.states %}
+            <li><a href="{{ state.href }}">{{ state.label }}</a> <code>{{ state.template }}</code></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endfor %}
+    <section class="NB-sso-dev-pages-not-shown">
+        <h2>Not shown here</h2>
+        <ul>
+            {% for note in not_shown %}
+            <li>{{ note }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+</body>
+</html>
+{% endautoescape %}

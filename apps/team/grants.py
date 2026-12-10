@@ -318,28 +318,36 @@ def own_plan_on_join(user):
     if subscription in RENEWALS_TURNED_OFF_ON_JOIN:
         paid_through = Profile.objects.get(user=user).premium_expire
         own_plan.update(on_join="renewal_off", paid_through=paid_through)
+    elif subscription in ("app_store", "play"):
+        own_plan.update(on_join="cancel_in_store", manage_url=STORE_SUBSCRIPTION_URLS[subscription])
+    own_plan["message"] = own_plan_message(subscription, own_plan["paid_through"])
+    return own_plan
+
+
+def own_plan_message(subscription, paid_through=None):
+    """The join screen's sentence about the plan this person pays for on their own (own_plan_on_join), for
+    own_subscription's answer and, for a renewal joining turns off, the day that plan is paid through; None for no
+    such plan. It reads nothing, so apps/team/sso_preview.py shows each one as the join step would."""
+    if subscription in RENEWALS_TURNED_OFF_ON_JOIN:
         if paid_through:
-            own_plan["message"] = gettext(
+            return gettext(
                 "The team covers Premium Pro, so joining turns off renewal of the plan you pay for yourself. "
                 "You keep that plan until %(date)s."
             ) % {"date": language_date(paid_through, "F j, Y")}
-        else:
-            own_plan["message"] = gettext(
-                "The team covers Premium Pro, so joining turns off renewal of the plan you pay for yourself."
-            )
-    elif subscription == "app_store":
-        own_plan.update(on_join="cancel_in_store", manage_url=STORE_SUBSCRIPTION_URLS[subscription])
-        own_plan["message"] = gettext(
+        return gettext(
+            "The team covers Premium Pro, so joining turns off renewal of the plan you pay for yourself."
+        )
+    if subscription == "app_store":
+        return gettext(
             "The team covers Premium Pro, so you can cancel your App Store subscription to NewsBlur. "
             "NewsBlur can't cancel it for you."
         )
-    elif subscription == "play":
-        own_plan.update(on_join="cancel_in_store", manage_url=STORE_SUBSCRIPTION_URLS[subscription])
-        own_plan["message"] = gettext(
+    if subscription == "play":
+        return gettext(
             "The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. "
             "NewsBlur can't cancel it for you."
         )
-    return own_plan
+    return None
 
 
 def renewing_subscriptions(user, joined_at):

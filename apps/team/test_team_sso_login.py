@@ -229,6 +229,12 @@ class Test_TeamSSOFindByEmail(SSOLoginMixin, TestCase):
             with CaptureQueriesContext(connection) as captured:
                 page = self.client_for(None).post("/sso/find", {"email": email})
             body = CSRF_FIELD.sub("", page.content.decode("utf-8"))
+            # The way back to the password form carries the address typed after the #, which a browser keeps to
+            # itself (apps/team/sso_find.py login_address), the same for every reason; the page names nothing else
+            # of it.
+            handed = "#email=%s" % quote(email, safe="")
+            self.assertEqual(body.count(handed), 1, why)
+            body = body.replace(handed, "")
             self.assertIn("at %s." % domain, body, why)
             body = body.replace(domain, "DOMAIN")
             for name in team_names + ["zq7reader", domain.lower()]:

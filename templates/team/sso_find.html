@@ -2,8 +2,9 @@
 {% load i18n utils_tags %}
 {% comment %}templates/team/sso_find.html: the page that asks for a work email to sign in with a team's single sign-on
 (apps/team/sso_find.py). Continue posts it to /sso/find. When no team signs in at its domain, the page says so in one
-sentence that names only the domain typed, the same whatever the reason; the field starts empty again. Everything shown
-is escaped.{% endcomment %}
+sentence that names only the domain typed, the same whatever the reason; the field starts empty again. Its way back to
+the password form (login_url, apps/team/sso_find.py login_address) then carries the address typed after the #, for that
+form to hold. Everything shown is escaped.{% endcomment %}
 {% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
 {% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
 {% block title %}{% trans "Sign in with single sign-on" %}{% endblock %}
@@ -24,6 +25,7 @@ is escaped.{% endcomment %}
             </div>
             <button type="submit" class="NB-static-card-submit">{% trans "Continue" %}</button>
         </form>
+        <a class="NB-static-card-altlink NB-sso-find-login" href="{{ login_url }}">{% trans "Back to login" %}</a>
     </div>
 </div>
 {% endautoescape %}

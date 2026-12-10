@@ -9,10 +9,15 @@ email as the provider's login hint and next when it is a page of this site: the 
 own addresses, and reaches only the provider's. Not found, the answer is one
 sentence, the same in every way whatever the reason (a domain nobody added, one added and not verified, one verified
 by a Premium Team, by a team whose plan ended, or by a team with no provider saved): the same status, no redirect, one
-query in every case, and it names only the domain the person typed."""
+query in every case, and it names only the domain the person typed. Its way back to the password form
+(login_address) carries the address typed after the #, which a browser never sends to a server, so the form can hold
+it (templates/accounts/login.html) while it stays out of every address this site is asked for and every log line.
+
+The "Sign in with single sign-on" link on the login and signup forms (templates/accounts/social_buttons.html) leads
+here through sso_address."""
 
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -61,7 +66,10 @@ def find(request):
     email = request.POST.get("email", "")
     connection, domain, reason = connection_for(email)
     if reason:
-        return _find_page(request, next_url, reason=reason, domain=domain)
+        # sso_find.py: no team signs in at a real email's domain, so its person signs in with a password, and the form
+        # they go back to holds the address they typed (login_address).
+        typed = email.strip() if reason == NO_TEAM else None
+        return _find_page(request, next_url, reason=reason, domain=domain, email=typed)
     found = social_auth.remember(
         sso_signin.FIND_KIND,
         {
@@ -110,7 +118,7 @@ def find_message(reason, domain=None):
     return str(FIND_MESSAGES[reason]) % {"domain": domain or ""}
 
 
-def _find_page(request, next_url, reason=None, domain=None):
+def _find_page(request, next_url, reason=None, domain=None, email=None):
     return sso_signin._render(
         request,
         "team/sso_find.html",
@@ -118,7 +126,31 @@ def _find_page(request, next_url, reason=None, domain=None):
         reason=reason,
         message=find_message(reason, domain) if reason else None,
         next_url=next_url,
+        login_url=login_address(next_url, email),
     )
+
+
+def login_address(next_url=None, email=None):
+    """The way back from /sso to the password form (apps/profile/views.py login), with next_url when /sso kept one,
+    and with email, the address the person typed, after "#email=" for the form to hold. A browser keeps what follows
+    the # to itself, so the address never reaches this site's logs or any address it is asked for."""
+    address = reverse("login")
+    if next_url:
+        address += "?" + urlencode({"next": next_url})
+    if email:
+        address += "#email=" + quote(email, safe="")
+    return address
+
+
+def sso_address(request, next_value=None):
+    """The address of /sso for the "Sign in with single sign-on" link on the login and signup forms
+    (utils/templatetags/social_auth_tags.py), carrying next_value only when it is a page of this site, as /sso itself
+    keeps it."""
+    next_url = _kept_next(request, next_value)
+    address = reverse("sso")
+    if next_url:
+        address += "?" + urlencode({"next": next_url})
+    return address
 
 
 def _kept_next(request, value):

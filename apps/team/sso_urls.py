@@ -1,10 +1,11 @@
 """Signing in through a team's identity provider, included at ^sso/ in newsblur_web/urls.py (apps/team/sso_signin.py,
 and apps/team/sso_find.py for finding a team by work email, whose page /sso is routed there too). The Security tab's
-own endpoints are under /team/sso in apps/team/urls.py; the apps' are under /api/sso in apps/api/urls.py."""
+own endpoints are under /team/sso in apps/team/urls.py; the apps' are under /api/sso in apps/api/urls.py. The page of
+sign in pages, for local development only, is under dev/pages (apps/team/sso_preview.py)."""
 
 from django.conf.urls import url
 
-from apps.team import sso_find, sso_signin
+from apps.team import sso_find, sso_preview, sso_signin
 
 urlpatterns = [
     url(r"^find/?$", sso_find.find, name="sso-find"),
@@ -25,4 +26,6 @@ urlpatterns = [
     url(r"^join/?$", sso_signin.join_team, name="sso-join"),
     url(r"^switch/?$", sso_signin.switch_account, name="sso-switch"),
     url(r"^return/?$", sso_signin.app_return, name="sso-app-return"),
+    url(r"^dev/pages/?$", sso_preview.pages, name="sso-dev-pages"),
+    url(r"^dev/pages/(?P<name>[a-z0-9-]{1,80})/?$", sso_preview.page, name="sso-dev-page"),
 ]
