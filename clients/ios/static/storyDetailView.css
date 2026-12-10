@@ -2947,8 +2947,8 @@ body.NB-sd-header-section .NB-feed-story-kicker {
     text-transform: uppercase;
 }
 
-/* The site named without its icon. */
-body:is(.NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-spine, .NB-sd-header-longform) .NB-feed-story-preface .feed_favicon,
+/* The site named without its icon: only the two plainest bylines. Everywhere else the site's icon leads
+ * its name. */
 body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story-site-inline .feed_favicon {
     display: none;
 }
@@ -3219,7 +3219,8 @@ body.NB-sd-header-ledger .NB-feed-story-date-line {
 
 /* ---- Margin: the site, date, author, reading time and tags stacked in a narrow column beside the title.
  * Where the story is narrower than 560 points (an iPhone, a slim iPad column) the column folds back under
- * the title. ---- */
+ * the title. Everything in the column wraps inside it, and a long site name stops at two lines, so the
+ * rule between the column and the title runs straight whatever the site is called. ---- */
 
 body.NB-sd-header-margin .NB-header {
     container-type: inline-size;
@@ -3257,16 +3258,36 @@ body.NB-sd-header-margin .NB-story-author {
     body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-preface,
     body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-date-line {
         grid-column: 1;
+        min-width: 0;
         padding-inline-end: 20px;
         border-inline-end: 1px solid var(--sd-rule-strong);
         text-align: end;
+        overflow-wrap: anywhere;
     }
     body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-preface {
         grid-row: 1;
         margin-bottom: 0;
     }
     body.NB-sd-header-margin .NB-feed-story-site {
-        justify-content: flex-end;
+        display: block;
+    }
+    /* The icon sits in the name's first line, so both end at the column's edge together. The ellipsis
+     * of a name cut at two lines is drawn past the text's end edge, so the box reaches into the
+     * column's padding to keep it from being clipped. */
+    body.NB-sd-header-margin .NB-feed-story-site-mark {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        margin-inline-end: -1em;
+        padding-inline-end: 1em;
+    }
+    body.NB-sd-header-margin .NB-feed-story-site-mark .feed_favicon {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin-inline-end: 6px;
+        vertical-align: -2px;
     }
     body.NB-sd-header-margin .NB-header-inner > .NB-feed-story-date-line {
         grid-row: 2;

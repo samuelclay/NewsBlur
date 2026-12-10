@@ -166,8 +166,8 @@ body.NB-sd-header-section .NB-feed-story .NB-feed-story-kicker {
     text-transform: uppercase;
 }
 
-/* The site named without its icon. */
-body:is(.NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-spine, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-preface .feed_favicon,
+/* The site named without its icon: only the two plainest bylines. Everywhere else the site's icon
+ * leads its name. */
 body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
     display: none;
 }
@@ -513,7 +513,9 @@ body.NB-sd-header-ledger .NB-feed-story {
 }
 
 /* ---- Margin: the site, date, author, reading time and tags stacked in a narrow column beside the
- * title. In a narrow pane the column folds back under the title. ---- */
+ * title. In a narrow pane the column folds back under the title. Everything in the column wraps
+ * inside it, and a long site name stops at two lines, so the rule between the column and the title
+ * runs straight whatever the site is called. ---- */
 
 body.NB-sd-header-margin .NB-feed-story {
     & .NB-feed-story-header {
@@ -561,7 +563,9 @@ body.NB-sd-header-margin .NB-feed-story {
         & .NB-feed-story-preface,
         & .NB-feed-story-date-line {
             grid-column: 1;
+            min-width: 0;
             max-width: none;
+            overflow-wrap: anywhere;
             margin-left: 0;
             margin-right: 0;
             padding-inline-end: 20px;
@@ -575,7 +579,28 @@ body.NB-sd-header-margin .NB-feed-story {
         }
 
         & .NB-feed-story-site {
-            justify-content: flex-end;
+            display: block;
+        }
+
+        /* The icon sits in the name's first line, so both end at the column's edge together. */
+        & .NB-feed-story-site-mark {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            overflow: hidden;
+            /* The ellipsis of a name cut at two lines is drawn past the text's end edge, so the
+             * box reaches into the column's padding to keep it from being clipped. */
+            margin-inline-end: -1em;
+            padding-inline-end: 1em;
+        }
+
+        & .NB-feed-story-site-mark .feed_favicon {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            margin-inline-end: 6px;
+            vertical-align: -2px;
         }
 
         & .NB-feed-story-date-line {
@@ -592,6 +617,7 @@ body.NB-sd-header-margin .NB-feed-story {
         & .NB-feed-story-date,
         & .NB-feed-story-author-wrapper {
             align-self: flex-end;
+            max-width: 100%;
         }
 
         & .NB-feed-story-date {
@@ -616,6 +642,7 @@ body.NB-sd-header-margin .NB-feed-story {
             align-items: flex-end;
             gap: 1px;
             flex-basis: auto;
+            max-width: 100%;
         }
     }
 }
