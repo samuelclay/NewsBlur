@@ -19,6 +19,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
@@ -698,12 +699,15 @@ class AiCreditsActivity : NbActivity() {
         sizeSp: Float,
         bold: Boolean = false,
         tabular: Boolean = false,
-    ) = TextView(this).apply {
-        text = value
-        setTextColor(color)
-        textSize = sizeSp
-        if (bold) typeface = medium ?: Typeface.DEFAULT_BOLD
-        if (tabular) fontFeatureSettings = "tnum"
+    ): TextView {
+        // AiCreditsActivity.kt: AppCompatTextView, since only it reads the theme's fontFamily, so rows built here match the layout's text.
+        val view = AppCompatTextView(this)
+        view.text = value
+        view.setTextColor(color)
+        view.textSize = sizeSp
+        if (bold) view.typeface = medium ?: Typeface.DEFAULT_BOLD
+        if (tabular) view.fontFeatureSettings = "tnum"
+        return view
     }
 
     private fun styleViews() {
@@ -712,7 +716,7 @@ class AiCreditsActivity : NbActivity() {
         listOf(binding.creditsCard, binding.ratesCard, binding.billingCard, binding.historyCard).forEach {
             it.background = rounded(colors.cardBackground, colors.cardBorder, radiusDp = 10)
         }
-        listOf(binding.creditsTitle, binding.ratesTitle, binding.billingTitle, binding.historyTitle).forEach {
+        listOf(binding.creditsTitle, binding.ratesTitle, binding.billingTitle, binding.historyTitle, binding.ratesEquals).forEach {
             it.setTextColor(colors.textPrimary)
             it.typeface = medium
         }
