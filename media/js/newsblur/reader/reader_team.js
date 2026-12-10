@@ -86,6 +86,15 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.slack_landing = this.options.slack_landing || null;
     // reader_team.js: opened with notify, a folder's or site's settings start at the Notifications group.
     this.scroll_to_notify = !!this.options.notify;
+    // reader_team.js: the Security tab (make_security_tab). security.read is the server's last read of the team's
+    // single sign-on, sent and out count the changes sent from the tab (sso_act). security_view is what the tab
+    // shows: the domains whose DNS record is open, when each domain's Verify comes back on, the provider form being
+    // changed and how its settings are given, the setup help open, and the test sign in being watched for.
+    this.security = { read: null, loading: false, again: false, error: null, sent: 0, out: 0, overlapped: false };
+    this.security_view = {
+        record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null,
+        help: null, watch: null
+    };
     this.runner();
 };
 
@@ -1442,6 +1451,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
             { name: 'notifications', title: gettext('Notifications'), make: this.make_notifications_tab },
+            // reader_team.js: single sign-on, which the owner changes and managers read (apps/team/sso_views.py).
+            { name: 'security', title: gettext('Security'), make: this.make_security_tab, roles: ['owner', 'manager'] },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
             // reader_team.js: billing is the owner's alone, as the server sends it (apps/team/client_billing.py).
             { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab, roles: ['owner'] }
@@ -1482,6 +1493,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             if (this.team && this.active_tab == 'folders') this.load_notifications();
             if (this.team && this.active_tab == 'coverage') this.load_coverage();
             if (this.team && this.active_tab == 'notifications') this.load_notifications();
+            // reader_team.js: opened on the Security tab, as its emails' links open it (team_tab=security). render
+            // has put a member, who doesn't get the tab, on Members by now.
+            if (this.team && this.active_tab == 'security') this.load_security();
             // reader_team.js: opened on the Activity tab, as the notice after a team mark as read opens it
             // (reader.js draw_team_mark_notice).
             if (this.team && this.active_tab == 'activity' && this.activity.stale) this.load_activity(1);
@@ -3996,6 +4010,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: Esc steps up one level: a question or a panel open in place, then a folder's settings, which
     // go back to the list or, when opened from the reader, straight back to the reader, then the dialog itself.
     step_back: function () {
+        if (this.security_step_back()) return;
         if (this.confirming || this.audience_change || this.read_mode_change) {
             this.confirming = null;
             this.audience_change = null;
@@ -7863,6 +7878,1016 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // =================
+    // = Security tab  =
+    // =================
+
+    // reader_team.js: the team's single sign-on, for its owner and managers (apps/team/sso_views.py,
+    // common/team_security.js): the domains its teammates' work emails use, the identity provider they sign in with,
+    // and a test sign in. The tab reads GET /team/sso each time it opens (load_security) and draws from each change's
+    // answer, which is the whole read again. Before the first read it keeps its groups' shape, each one loading.
+    make_security_tab: function () {
+        var security = this.security;
+        var read = security.read;
+        if (!read) {
+            if (security.error) return [this.make_security_error(security.error)];
+            return [
+                this.make_sso_loading_group('NB-team-sso-domains', gettext('Domains')),
+                this.make_sso_loading_group('NB-team-sso-provider', gettext('Identity provider')),
+                this.make_sso_loading_group('NB-team-sso-test', gettext('Test sign in'))
+            ];
+        }
+        var mode = NEWSBLUR.team_security.tab_mode(read, this.team.role);
+        return _.compact([
+            security.error && this.make_security_error(security.error),
+            mode.card && this.make_sso_enterprise_card(mode),
+            mode.kind == 'ended' && this.make_notice('warning', [
+                $.make('div', { className: 'NB-team-notice-text' }).text(mode.notice)
+            ]),
+            mode.read_only_line && this.make_notice('quiet', [
+                $.make('div', { className: 'NB-team-notice-text' }, gettext('Only the team\'s owner can change these settings.'))
+            ]),
+            this.make_sso_domains_group(read, mode),
+            this.make_sso_provider_group(read, mode),
+            this.make_sso_test_group(read, mode)
+        ]);
+    },
+
+    make_security_error: function (message) {
+        return this.make_notice('error', [
+            $.make('div', { className: 'NB-team-notice-text' }).text(message),
+            $.make('div', { className: 'NB-team-notice-buttons' }, [
+                this.make_button('NB-team-sso-retry', gettext('Try again'))
+            ])
+        ]);
+    },
+
+    // reader_team.js: a group of the tab, with the line under its title that says what it is for. On a Premium Team
+    // the groups are a preview: drawn as they would be, with nothing in them to press, focus or type in.
+    make_sso_group: function (class_name, title, hint, rows, mode) {
+        var $group = $.make('div', { className: 'NB-preference-group NB-team-sso-group ' + class_name }, [
+            $.make('div', { className: 'NB-preference-group-title' }, title),
+            $.make('div', { className: 'NB-preference-group-rows' }, _.compact([
+                hint && $.make('div', { className: 'NB-team-sso-hint' }, hint)
+            ].concat(rows)))
+        ]);
+        if (mode && mode.disabled) $group.addClass('NB-team-sso-preview').attr({ inert: '', 'aria-disabled': 'true' });
+        return $group;
+    },
+
+    make_sso_loading_group: function (class_name, title) {
+        return this.make_sso_group(class_name, title, null, [
+            $.make('div', { className: 'NB-team-notify-group-loading' }, [$.make('div', { className: 'NB-modal-loading NB-active' })])
+        ]);
+    },
+
+    // reader_team.js: on Premium Team, what single sign-on is and, for the owner, the way to the plan that has it
+    // (open_upgrade, where Billing's "Change plan" goes too).
+    make_sso_enterprise_card: function (mode) {
+        return this.make_notice('accent', _.compact([
+            $.make('div', { className: 'NB-team-notice-title' }, gettext('Single sign-on is part of Premium Team Enterprise')),
+            $.make('div', { className: 'NB-team-notice-text' }, gettext('Sign in with Okta, Microsoft Entra ID, Google Workspace, OneLogin or any SAML or OpenID Connect provider, verify your domains, and add and remove teammates from your directory.')),
+            mode.switch_plan && $.make('div', { className: 'NB-team-notice-buttons' }, [
+                this.make_button('NB-team-open-upgrade', gettext('Switch to Premium Team Enterprise'), { color: 'green' })
+            ])
+        ]));
+    },
+
+    // reader_team.js: days in the tab, in the reader's zone and language: "Dec 3", with the year when it isn't this
+    // year's, and full_day always with it, for a certificate's last day.
+    security_formats: function () {
+        var self = this;
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var full_day = function (date) {
+            return date.toLocaleDateString(language, { month: 'short', day: 'numeric', year: 'numeric' });
+        };
+        return {
+            day: function (date) {
+                return date.getFullYear() == new Date().getFullYear() ? self.format_short_day(date) : full_day(date);
+            },
+            full_day: full_day
+        };
+    },
+
+    // reader_team.js: lines from common/team_security.js, each a sentence with its values laid in as text, or the
+    // server's own sentence as it sent it. A line's tone colors it; with marks, a state mark leads it.
+    make_sso_lines: function (lines, marks) {
+        return $.make('div', { className: 'NB-team-sso-lines' }, _.map(lines, function (line) {
+            var $line = $.make('div', { className: 'NB-team-sso-line' + (line.tone ? ' NB-team-sso-line-' + line.tone : '') });
+            var $text = $.make('span', { className: 'NB-team-sso-line-text', dir: 'auto' });
+            if (line.values) {
+                $text.append(this.make_sentence(line.message, line.values, ['host', 'email']));
+            } else {
+                $text.text(line.message);
+            }
+            if (marks && line.tone) $line.append(this.make_notify_state(line.tone));
+            return $line.append($text);
+        }, this));
+    },
+
+    // reader_team.js: a value to paste somewhere else, with its own Copy. key says what Copy copies
+    // (common/team_security.js copy_value), so the button copies the value as the server sent it.
+    make_sso_copy_row: function (label, value, key, focus) {
+        return $.make('div', { className: 'NB-team-sso-copy-row' }, [
+            $.make('div', { className: 'NB-team-sso-copy-label' }, label),
+            $.make('div', { className: 'NB-team-sso-copy-line' }, [
+                $.make('code', { className: 'NB-team-sso-copy-value', dir: 'ltr' }).text(value),
+                $.make('button', { type: 'button', className: 'NB-team-sso-copy', 'data-copy': key, 'data-focus': focus }, [
+                    this.make_glyph('copy'),
+                    $.make('span', gettext('Copy'))
+                ])
+            ])
+        ]);
+    },
+
+    // reader_team.js: a question asked in place, as make_confirm asks one, whose Cancel and Esc put the keyboard back
+    // on the control that asked it (opener, its data-focus).
+    make_sso_confirm: function (question, button_class, button_label, key, button_data, opener) {
+        var busy = !!this.busy[key];
+        return $.make('div', { className: 'NB-team-confirm NB-team-sso-confirm', role: 'group' }, _.compact([
+            $.make('div', { className: 'NB-team-confirm-question' }, question),
+            $.make('div', { className: 'NB-team-buttons' }, [
+                this.make_button(button_class, busy ? gettext('Removing...') : button_label, { color: 'red', disabled: busy })
+                    .attr(_.extend({ 'data-focus': opener + '-confirm' }, button_data || {})),
+                this.make_button('NB-team-sso-cancel', gettext('Cancel'), { disabled: busy }).attr({ 'data-opener': opener })
+            ]),
+            this.make_error(key)
+        ]));
+    },
+
+    // reader_team.js: a field of a provider form, holding what was typed through every redraw (data-draft), and the
+    // saved value when a saved provider is changed (data-saved).
+    make_sso_field: function (name, label, options) {
+        options = options || {};
+        var id = 'NB-team-' + name.replace(/_/g, '-');
+        var attrs = {
+            id: id, className: 'NB-team-input NB-team-sso-input', dir: 'ltr', autocomplete: 'off', spellcheck: 'false',
+            'data-draft': name, 'data-focus': name, 'data-saved': options.saved || '', value: options.saved || ''
+        };
+        if (options.placeholder) attrs.placeholder = options.placeholder;
+        var $field = options.textarea ?
+            $.make('textarea', _.extend(attrs, { rows: options.rows || 5, className: attrs.className + ' NB-team-sso-textarea' })) :
+            $.make('input', _.extend({ type: 'text' }, attrs));
+        return $.make('div', { className: 'NB-team-sso-field' }, [
+            $.make('label', { className: 'NB-team-field-label', 'for': id }, label),
+            $field
+        ]);
+    },
+
+    // reader_team.js: whether this reader may change the team's single sign-on, as the last read says. Every change
+    // asks it first, so a preview or a read only tab never sends one.
+    sso_changes: function () {
+        var read = this.security.read;
+        return !!(read && this.team && NEWSBLUR.team_security.tab_mode(read, this.team.role).changes);
+    },
+
+    sso_field: function (name) {
+        var $field = $('[data-draft="' + name + '"]', this.$modal);
+        if ($field.length) return $field.val() || '';
+        return this.drafts[name] || '';
+    },
+
+    // ===========
+    // = Domains =
+    // ===========
+
+    make_sso_domains_group: function (read, mode) {
+        var fmt = this.security_formats();
+        var domains = read.domains || [];
+        var rows = _.map(domains, function (domain) { return this.make_sso_domain(domain, mode, fmt); }, this);
+        if (!domains.length) rows.push($.make('div', { className: 'NB-team-sso-empty' }, gettext('No domains yet.')));
+        if (mode.controls) rows.push(this.make_sso_domain_add(read, mode));
+        return this.make_sso_group('NB-team-sso-domains', gettext('Domains'), gettext('Verify the domains your teammates\' work emails use.'), rows, mode);
+    },
+
+    // reader_team.js: a domain by the name a person reads (never its encoded form), its state, and for the owner
+    // Verify, its DNS record and Remove. A domain's refusals show on its own row.
+    make_sso_domain: function (domain, mode, fmt) {
+        var rules = NEWSBLUR.team_security;
+        var row = rules.domain_row(domain, mode.changes, fmt);
+        var id = domain.domain_id;
+        var view = this.security_view;
+        var verify_key = 'sso_verify:' + id;
+        var remove_key = 'sso_remove_domain:' + id;
+        var verifying = !!this.busy[verify_key];
+        var confirming = this.confirming == 'sso_domain_remove:' + id;
+        var record_open = row.record && !!view.record_open[id];
+        var actions = _.compact([
+            row.verify && this.make_button('NB-team-sso-verify', verifying ? gettext('Checking...') : gettext('Verify'), {
+                disabled: !rules.verify_open({ busy: verifying, retry_date: view.retry[id] || null }, new Date()) || !!this.busy[remove_key]
+            }).attr({ 'data-domain-id': id, 'data-focus': 'sso-verify:' + id }),
+            row.record && this.make_link_button('NB-team-sso-record-toggle', record_open ? gettext('Hide its DNS record') : gettext('Show its DNS record'))
+                .attr({ 'data-domain-id': id, 'data-focus': 'sso-record:' + id, 'aria-expanded': record_open ? 'true' : 'false' }),
+            row.remove && !confirming && this.make_link_button('NB-team-sso-domain-remove', gettext('Remove'))
+                .attr({ 'data-domain-id': id, 'data-focus': 'sso-domain-remove:' + id, disabled: verifying })
+        ]);
+        return $.make('div', { className: 'NB-team-sso-domain NB-team-sso-domain-' + row.state, 'data-domain-id': id }, _.compact([
+            $.make('div', { className: 'NB-team-sso-domain-head' }, _.compact([
+                this.make_notify_state(row.tone),
+                $.make('div', { className: 'NB-team-sso-domain-text' }, [
+                    $.make('div', { className: 'NB-team-sso-domain-name', dir: 'ltr' }).text(row.name),
+                    this.make_sso_lines(row.lines)
+                ]),
+                actions.length && $.make('div', { className: 'NB-team-sso-domain-actions' }, actions)
+            ])),
+            this.make_error(verify_key),
+            record_open && this.make_sso_record(domain),
+            confirming && this.make_sso_confirm(
+                this.make_sentence(gettext('Remove %(domain)s? Nobody new joins through it. People already signed in with single sign-on keep signing in.'), { domain: row.name }, ['domain']),
+                'NB-team-sso-domain-remove-confirm', gettext('Remove'), remove_key, { 'data-domain-id': id }, 'sso-domain-remove:' + id)
+        ]));
+    },
+
+    // reader_team.js: the TXT record that verifies a domain, each half with its own Copy.
+    make_sso_record: function (domain) {
+        var id = domain.domain_id;
+        return $.make('div', { className: 'NB-team-sso-record' }, [
+            $.make('div', { className: 'NB-team-sso-record-intro' }, gettext('Add this TXT record at your DNS provider, then press Verify.')),
+            this.make_sso_copy_row(gettext('Name'), domain.record_name, 'record_name:' + id, 'sso-copy:record_name:' + id),
+            this.make_sso_copy_row(gettext('Value'), domain.record_value, 'record_value:' + id, 'sso-copy:record_value:' + id),
+            $.make('div', { className: 'NB-team-sso-quiet' }, gettext('DNS changes can take a few minutes to show up.'))
+        ]);
+    },
+
+    // reader_team.js: "Add a domain", or once the team has as many as it may, a line saying how many that is.
+    make_sso_domain_add: function (read, mode) {
+        if (NEWSBLUR.team_security.domains_full(read)) {
+            return $.make('div', { className: 'NB-team-sso-limit' }, interpolate(ngettext(
+                'A team can add up to %(count)s domain.', 'A team can add up to %(count)s domains.', read.domains_limit),
+                { count: read.domains_limit }, true));
+        }
+        var busy = !!this.busy.sso_add;
+        return this.make_row('NB-team-sso-add-row', gettext('Add a domain'), null, _.compact([
+            $.make('div', { className: 'NB-team-inline' }, [
+                $.make('input', {
+                    type: 'text', className: 'NB-team-input NB-team-sso-add-input', placeholder: 'acme.com', dir: 'ltr',
+                    autocomplete: 'off', spellcheck: 'false', 'data-draft': 'sso_domain', 'data-focus': 'sso-add',
+                    'aria-label': gettext('Add a domain'), disabled: !!mode.disabled
+                }),
+                this.make_button('NB-team-sso-add', busy ? gettext('Adding...') : gettext('Add'), { disabled: !!mode.disabled || busy })
+                    .attr('data-focus', 'sso-add-button')
+            ]),
+            this.make_error('sso_add')
+        ]));
+    },
+
+    add_sso_domain: function () {
+        if (!this.sso_changes()) return;
+        var $input = $('.NB-team-sso-add-input', this.$modal);
+        var domain = $.trim($input.val() || '');
+        if (!domain) {
+            $input.focus();
+            return;
+        }
+        this.sso_act('sso_add', 'sso/domains/add', { domain: domain }, {
+            focus: 'sso-add',
+            saved_message: gettext('Domain added'),
+            success: function (response) {
+                this.forget_draft('sso_domain', domain);
+                if (_.isNumber(response.domain_id)) this.security_view.record_open[response.domain_id] = true;
+            }
+        });
+    },
+
+    // reader_team.js: Verify looks for the domain's record once. Until a retry_date the server gave has passed, it
+    // stays off (schedule_sso_retry turns it back on).
+    verify_sso_domain: function (domain_id) {
+        if (!this.sso_changes()) return;
+        var view = this.security_view;
+        var key = 'sso_verify:' + domain_id;
+        if (!NEWSBLUR.team_security.verify_open({ busy: this.busy[key], retry_date: view.retry[domain_id] || null }, new Date())) return;
+        delete view.retry[domain_id];
+        this.sso_act(key, 'sso/domains/verify', { domain_id: domain_id }, {
+            // reader_team.js: a verified domain has no Verify, so the keyboard lands on its Remove.
+            focus: 'sso-verify:' + domain_id,
+            focus_success: 'sso-domain-remove:' + domain_id,
+            saving_message: gettext('Checking...'),
+            saved_message: gettext('Domain verified'),
+            success: function (response) {
+                var domain = NEWSBLUR.team_security.domain_by_id(response, domain_id);
+                if (domain && domain.state == 'verified') delete view.record_open[domain_id];
+            },
+            failure: function (response) {
+                var retry = response && response.reason == 'verify_too_soon' && NEWSBLUR.team_security.parse_date(response.retry_date);
+                if (!retry) return;
+                view.retry[domain_id] = retry;
+                this.schedule_sso_retry();
+            }
+        });
+    },
+
+    // reader_team.js: draws the tab again when the soonest retry_date passes, so its Verify comes back on.
+    schedule_sso_retry: function () {
+        if (this.sso_retry_timer) clearTimeout(this.sso_retry_timer);
+        this.sso_retry_timer = null;
+        var now = Date.now();
+        var next = _.min(_.filter(_.map(this.security_view.retry, function (date) { return date.getTime(); }), function (time) {
+            return time > now;
+        }));
+        if (!_.isFinite(next) || this.closed) return;
+        this.sso_retry_timer = setTimeout(_.bind(function () {
+            this.sso_retry_timer = null;
+            if (this.closed) return;
+            this.render();
+            this.schedule_sso_retry();
+        }, this), Math.min(next - now + 250, 2147483647));
+    },
+
+    remove_sso_domain: function (domain_id) {
+        if (!this.sso_changes()) return;
+        var view = this.security_view;
+        this.sso_act('sso_remove_domain:' + domain_id, 'sso/domains/remove', { domain_id: domain_id }, {
+            focus: 'sso-domain-remove:' + domain_id + '-confirm',
+            focus_success: 'sso-add',
+            saved_message: gettext('Domain removed'),
+            success: function () {
+                this.confirming = null;
+                delete view.record_open[domain_id];
+                delete view.retry[domain_id];
+            }
+        });
+    },
+
+    // =====================
+    // = Identity provider =
+    // =====================
+
+    make_sso_provider_group: function (read, mode) {
+        var provider = read.provider;
+        var view = this.security_view;
+        var rows = [];
+        var form = false;
+        if (mode.controls) rows.push(this.make_sso_protocol_row(provider, mode));
+        if (!provider && !mode.controls) rows.push($.make('div', { className: 'NB-team-sso-empty' }, gettext('No provider chosen yet.')));
+        if (provider) {
+            rows.push(this.make_sso_details_row(provider));
+            form = mode.changes && (!provider.saved || view.editing);
+            if (form) {
+                rows.push(provider.protocol == 'oidc' ? this.make_sso_oidc_form(read, provider) : this.make_sso_saml_form(provider));
+            } else if (provider.saved) {
+                rows.push(this.make_sso_saved_row(read, provider, mode));
+            } else {
+                rows.push($.make('div', { className: 'NB-team-sso-empty' }, gettext('Its settings aren\'t saved yet.')));
+            }
+        }
+        // reader_team.js: a client secret field not drawn this time is let go, with whatever was in it.
+        if (!form || provider.protocol != 'oidc') this.forget_sso_secret();
+        return this.make_sso_group('NB-team-sso-provider', gettext('Identity provider'), gettext('Connect the provider your teammates sign in with.'), rows, mode);
+    },
+
+    // reader_team.js: SAML 2.0 or OpenID Connect, as picture cards. The chosen one is lit; the other can be chosen
+    // while nothing is saved, and once a provider is saved it is off until that provider is removed.
+    make_sso_protocol_row: function (provider, mode) {
+        var rules = NEWSBLUR.team_security;
+        var chosen = provider && provider.protocol;
+        var busy = !!this.busy.sso_protocol;
+        var options = [
+            { value: 'saml', name: 'SAML 2.0', line: gettext('Okta, Microsoft Entra ID, Google Workspace, OneLogin and most others'), art: 'sso-saml' },
+            { value: 'oidc', name: 'OpenID Connect', line: gettext('Providers that give you a client ID and secret'), art: 'sso-oidc' }
+        ];
+        var $cards = this.make_field_cards(_.map(options, function (option) {
+            var on = option.value == chosen;
+            var open = !mode.disabled && rules.protocol_choosable(provider, option.value);
+            var data = { 'data-sso-protocol': option.value, 'data-focus': 'sso-protocol:' + option.value, 'aria-checked': on ? 'true' : 'false' };
+            if (mode.disabled || (!open && !on)) _.extend(data, { tabindex: '-1', 'aria-disabled': 'true' });
+            return {
+                data: data,
+                art: option.art,
+                caption: [
+                    $.make('span', { className: 'NB-team-notify-card-name' }).text(option.name),
+                    $.make('span', { className: 'NB-team-notify-card-sub' }, option.line)
+                ],
+                class_name: (on ? 'NB-active' : '') + (!open && !on ? ' NB-team-sso-card-off' : '')
+            };
+        }), 'NB-team-sso-protocol-cards' + (busy ? ' NB-busy' : ''));
+        return this.make_row('NB-team-sso-protocol-row', gettext('Protocol'), null, _.compact([
+            $cards,
+            provider && provider.saved && $.make('div', { className: 'NB-team-sso-quiet NB-team-sso-under' }, gettext('Remove this provider to choose the other kind.')),
+            this.make_error('sso_protocol')
+        ]));
+    },
+
+    choose_sso_protocol: function (protocol) {
+        if (!this.sso_changes() || this.busy.sso_protocol) return;
+        var provider = this.security.read.provider;
+        if (!NEWSBLUR.team_security.protocol_choosable(provider, protocol)) return;
+        this.sso_act('sso_protocol', 'sso/provider', { protocol: protocol }, {
+            focus: 'sso-protocol:' + protocol,
+            success: function () {
+                this.reset_sso_form();
+                this.security_view.help = null;
+            }
+        });
+    },
+
+    // reader_team.js: what the provider needs from NewsBlur, each value with its own Copy, and for SAML the way to
+    // each provider's short setup help.
+    make_sso_details_row: function (provider) {
+        var details = provider.newsblur_details || {};
+        var rows = NEWSBLUR.team_security.detail_rows(provider);
+        var controls = _.map(rows, function (row) {
+            return this.make_sso_copy_row(row.label, details[row.key], 'detail:' + row.key, 'sso-copy:detail:' + row.key);
+        }, this);
+        if (provider.protocol == 'saml' && rows.length) controls.push(this.make_sso_help(provider));
+        return this.make_row('NB-team-sso-details-row', gettext('NewsBlur\'s details for your provider'), null, controls);
+    },
+
+    // reader_team.js: a saved provider in a line or two, and for the owner Change and "Remove this provider".
+    make_sso_saved_row: function (read, provider, mode) {
+        var rules = NEWSBLUR.team_security;
+        var confirming = this.confirming == 'sso_provider_remove';
+        var controls = [this.make_sso_lines(rules.provider_lines(provider, new Date(), this.security_formats()))];
+        if (mode.changes && confirming) {
+            controls.push(this.make_sso_confirm(_.map(rules.remove_provider_question(read), function (sentence) {
+                return $.make('div', { className: 'NB-team-sso-confirm-sentence' }, sentence);
+            }), 'NB-team-sso-provider-remove-confirm', gettext('Remove it'), 'sso_remove', {}, 'sso-provider-remove'));
+        } else if (mode.changes) {
+            controls.push($.make('div', { className: 'NB-team-link-actions' }, [
+                this.make_link_button('NB-team-sso-change', gettext('Change')).attr('data-focus', 'sso-change'),
+                this.make_link_button('NB-team-sso-provider-remove', gettext('Remove this provider')).attr('data-focus', 'sso-provider-remove')
+            ]));
+        }
+        return this.make_row('NB-team-sso-saved-row', gettext('Your provider'), null, controls);
+    },
+
+    // reader_team.js: the client secret's field. It holds no draft and no value attribute: the one field is carried
+    // from one drawing to the next (make_sso_oidc_form), and once a save goes out it is emptied and let go
+    // (forget_sso_secret), so nothing of what was typed stays in the dialog.
+    sso_secret_field: function () {
+        if (!this.$sso_secret) {
+            this.$sso_secret = $.make('input', {
+                type: 'password', id: 'NB-team-sso-client-secret', className: 'NB-team-input NB-team-sso-input NB-team-sso-secret',
+                dir: 'ltr', autocomplete: 'off', spellcheck: 'false', 'data-focus': 'sso-secret'
+            });
+        }
+        return this.$sso_secret;
+    },
+
+    forget_sso_secret: function () {
+        if (this.$sso_secret) this.$sso_secret.val('');
+        this.$sso_secret = null;
+    },
+
+    make_sso_oidc_form: function (read, provider) {
+        var view = this.security_view;
+        var busy = !!this.busy.sso_oidc;
+        var secrets = read.client_secrets_available !== false;
+        var replacing = !provider.client_secret_saved || view.replace_secret;
+        var secret_saved = provider.client_secret_hint ?
+            interpolate(gettext('Saved, ends in %(hint)s'), { hint: provider.client_secret_hint }, true) : gettext('Saved');
+        return this.make_row('NB-team-sso-form-row NB-team-sso-oidc-form', gettext('Your provider\'s settings'), null, _.compact([
+            this.make_sso_field('sso_issuer', gettext('Issuer URL'), { placeholder: 'https://acme.okta.com', saved: provider.saved ? provider.issuer : '' }),
+            this.make_sso_field('sso_client_id', gettext('Client ID'), { saved: provider.saved ? provider.client_id : '' }),
+            $.make('div', { className: 'NB-team-sso-field' }, _.compact([
+                $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-sso-client-secret' }, gettext('Client secret')),
+                replacing ? this.sso_secret_field().prop('disabled', !secrets) : $.make('div', { className: 'NB-team-sso-secret-saved' }, [
+                    $.make('span', { dir: 'auto' }).text(secret_saved),
+                    this.make_link_button('NB-team-sso-replace-secret', gettext('Replace')).attr('data-focus', 'sso-replace-secret')
+                ])
+            ])),
+            !secrets && $.make('div', { className: 'NB-team-sso-line NB-team-sso-line-wait' }, gettext('Client secrets can\'t be saved yet. Try again later.')),
+            this.make_sso_form_buttons('NB-team-sso-save-oidc', busy || !secrets, busy, provider),
+            this.make_error('sso_oidc')
+        ]));
+    },
+
+    make_sso_form_buttons: function (save_class, disabled, busy, provider) {
+        return $.make('div', { className: 'NB-team-buttons' }, _.compact([
+            this.make_button(save_class, busy ? gettext('Saving...') : gettext('Save'), { color: 'green', disabled: disabled })
+                .attr('data-focus', 'sso-save'),
+            provider.saved && this.make_button('NB-team-sso-cancel-edit', gettext('Cancel'), { disabled: busy })
+        ]));
+    },
+
+    save_sso_oidc: function () {
+        if (!this.sso_changes() || this.busy.sso_oidc) return;
+        if (this.security.read.client_secrets_available === false) return;
+        var params = NEWSBLUR.team_security.oidc_params({
+            issuer: this.sso_field('sso_issuer'),
+            client_id: this.sso_field('sso_client_id'),
+            client_secret: this.$sso_secret ? this.$sso_secret.val() : ''
+        });
+        var issuer = params.issuer;
+        var client_id = params.client_id;
+        // reader_team.js: the secret goes out in this request alone; the field is emptied as it goes.
+        if (this.$sso_secret) this.$sso_secret.val('');
+        this.sso_act('sso_oidc', 'sso/oidc', params, {
+            focus: 'sso-save',
+            focus_success: 'sso-change',
+            success: function () {
+                this.forget_draft('sso_issuer', issuer);
+                this.forget_draft('sso_client_id', client_id);
+                this.reset_sso_form();
+            },
+            failure: function () { this.forget_sso_secret(); }
+        });
+    },
+
+    // reader_team.js: the three ways to give NewsBlur a SAML provider's settings, then who each person is.
+    make_sso_saml_form: function (provider) {
+        var rules = NEWSBLUR.team_security;
+        var view = this.security_view;
+        var busy = !!this.busy.sso_saml;
+        var way = this.sso_saml_way(provider);
+        var subject = this.sso_subject(provider);
+        var ways = [['url', gettext('Metadata URL')], ['file', gettext('Metadata file')], ['hand', gettext('Enter by hand')]];
+        var fields;
+        if (way == 'file') {
+            fields = [
+                $.make('div', { className: 'NB-team-sso-file' }, _.compact([
+                    $.make('input', { type: 'file', className: 'NB-team-sso-file-input', accept: '.xml,application/xml,text/xml', tabindex: '-1', 'aria-hidden': 'true' }),
+                    this.make_button('NB-team-sso-choose-file', gettext('Choose file')).attr('data-focus', 'sso-choose-file'),
+                    view.file ? $.make('span', { className: 'NB-team-sso-file-name', dir: 'auto' }).text(view.file.name) :
+                        $.make('span', { className: 'NB-team-sso-quiet' }, gettext('No file chosen')),
+                    view.file && this.make_link_button('NB-team-sso-clear-file', gettext('Clear')).attr('data-focus', 'sso-clear-file')
+                ])),
+                this.make_sso_field('sso_xml', gettext('Or paste the metadata XML'), { textarea: true, rows: 5 })
+            ];
+        } else if (way == 'hand') {
+            fields = [
+                this.make_sso_field('sso_entity_id', gettext('Provider entity ID'), { saved: provider.saved ? provider.issuer : '' }),
+                this.make_sso_field('sso_sign_in_url', gettext('Sign in URL'), { placeholder: 'https://...', saved: provider.saved ? provider.sign_in_url : '' }),
+                this.make_sso_field('sso_certificate', gettext('Signing certificate'), { textarea: true, rows: 9 })
+            ];
+        } else {
+            fields = [this.make_sso_field('sso_metadata_url', gettext('Metadata URL'), {
+                placeholder: 'https://...', saved: provider.saved ? provider.provider_metadata_url : ''
+            })];
+        }
+        var radio = function (value, label) {
+            var id = 'NB-team-sso-subject-' + value;
+            return $.make('div', { className: 'NB-team-sso-radio' }, [
+                $.make('input', { type: 'radio', id: id, name: 'NB-team-sso-subject', value: value, className: 'NB-team-sso-subject-input', checked: subject == value, 'data-focus': 'sso-subject:' + value }),
+                $.make('label', { 'for': id }, label)
+            ]);
+        };
+        return this.make_row('NB-team-sso-form-row NB-team-sso-saml-form', gettext('Your provider\'s settings'), null, _.compact([
+            $.make('div', { className: 'NB-team-segmented NB-team-sso-ways', role: 'group', 'aria-label': gettext('How to give NewsBlur your provider\'s settings') }, _.map(ways, function (choice) {
+                return $.make('button', {
+                    type: 'button', className: 'NB-team-sso-way' + (choice[0] == way ? ' NB-active' : ''), 'data-way': choice[0],
+                    'data-focus': 'sso-way:' + choice[0], 'aria-pressed': choice[0] == way ? 'true' : 'false'
+                }, choice[1]);
+            })),
+            $.make('div', { className: 'NB-team-sso-fields' }, fields),
+            $.make('div', { className: 'NB-team-sso-subject', role: 'radiogroup', 'aria-labelledby': 'NB-team-sso-subject-title' }, _.compact([
+                $.make('div', { className: 'NB-team-field-label', id: 'NB-team-sso-subject-title' }, gettext('Who is each person')),
+                radio('nameid', gettext('The NameID (usually the email)')),
+                radio('attribute', gettext('An attribute')),
+                subject == 'attribute' && this.make_sso_field('sso_attribute', gettext('Attribute name'), {
+                    saved: provider.saved ? rules.subject_attribute(provider.subject_source) : ''
+                }),
+                $.make('div', { className: 'NB-team-sso-quiet' }, gettext('Pick a value that never changes, like the user\'s ID. If it changes, the person has to link their account again.'))
+            ])),
+            this.make_sso_form_buttons('NB-team-sso-save-saml', busy, busy, provider),
+            this.make_error('sso_saml')
+        ]));
+    },
+
+    sso_saml_way: function (provider) {
+        return this.security_view.way || (provider.saved ? NEWSBLUR.team_security.saml_way(provider) : 'url');
+    },
+
+    sso_subject: function (provider) {
+        if (this.security_view.subject) return this.security_view.subject;
+        return provider.saved && NEWSBLUR.team_security.subject_attribute(provider.subject_source) ? 'attribute' : 'nameid';
+    },
+
+    // reader_team.js: a metadata file over 1 MB is refused here, with the server's sentence, and never sent.
+    choose_sso_file: function (file) {
+        if (!file) return;
+        var rules = NEWSBLUR.team_security;
+        if (file.size > rules.MAX_METADATA_BYTES) {
+            this.security_view.file = null;
+            this.errors.sso_saml = rules.file_refusal().message;
+            this.set_status('error');
+        } else {
+            this.security_view.file = file;
+            delete this.errors.sso_saml;
+        }
+        this.focus_after_render = 'sso-choose-file';
+        this.render();
+    },
+
+    save_sso_saml: function () {
+        if (!this.sso_changes() || this.busy.sso_saml) return;
+        var provider = this.security.read.provider;
+        var view = this.security_view;
+        var names = ['sso_metadata_url', 'sso_xml', 'sso_entity_id', 'sso_sign_in_url', 'sso_certificate', 'sso_attribute'];
+        var typed = {
+            way: this.sso_saml_way(provider), file: view.file, url: this.sso_field('sso_metadata_url'), xml: this.sso_field('sso_xml'),
+            entity_id: this.sso_field('sso_entity_id'), sign_in_url: this.sso_field('sso_sign_in_url'),
+            certificate: this.sso_field('sso_certificate'), subject: this.sso_subject(provider), attribute: this.sso_field('sso_attribute')
+        };
+        var save = NEWSBLUR.team_security.saml_save(typed);
+        if (save.refusal) {
+            this.errors.sso_saml = save.refusal.message;
+            this.set_status('error');
+            this.render();
+            return;
+        }
+        var sent = _.map(names, this.sso_field, this);
+        var options = {
+            focus: 'sso-save',
+            focus_success: 'sso-change',
+            success: function () {
+                _.each(names, function (name, i) { this.forget_draft(name, $.trim(sent[i])); }, this);
+                this.reset_sso_form();
+            }
+        };
+        if (save.file) {
+            options.send = _.bind(function (params, callback, error_callback) {
+                this.model.upload_team_sso_saml(params, save.file, callback, error_callback);
+            }, this);
+        }
+        this.sso_act('sso_saml', 'sso/saml', save.params, options);
+    },
+
+    // reader_team.js: after a good save, a protocol chosen or a provider removed, the form starts over: closed when
+    // the provider is saved, its way and file and secret let go, and its errors gone.
+    reset_sso_form: function () {
+        var view = this.security_view;
+        view.editing = false;
+        view.replace_secret = false;
+        view.way = null;
+        view.subject = null;
+        view.file = null;
+        delete this.errors.sso_oidc;
+        delete this.errors.sso_saml;
+        this.forget_sso_secret();
+    },
+
+    cancel_sso_edit: function () {
+        _.each(['sso_issuer', 'sso_client_id', 'sso_metadata_url', 'sso_xml', 'sso_entity_id', 'sso_sign_in_url', 'sso_certificate', 'sso_attribute'], function (name) {
+            this.forget_draft(name);
+        }, this);
+        this.reset_sso_form();
+        this.focus_after_render = 'sso-change';
+        this.render();
+    },
+
+    remove_sso_provider: function () {
+        if (!this.sso_changes()) return;
+        var protocol = this.security.read.provider && this.security.read.provider.protocol;
+        this.sso_act('sso_remove', 'sso/remove', {}, {
+            focus: 'sso-provider-remove-confirm',
+            focus_success: 'sso-protocol:' + protocol,
+            saved_message: gettext('Provider removed'),
+            success: function () {
+                this.confirming = null;
+                this.security_view.help = null;
+                this.reset_sso_form();
+            }
+        });
+    },
+
+    // ==================
+    // = The setup help =
+    // ==================
+
+    // reader_team.js: under a SAML provider's details, a link to each provider's short help, which opens as a sheet
+    // in place (a level Esc steps back from).
+    make_sso_help: function (provider) {
+        var rules = NEWSBLUR.team_security;
+        var open = this.security_view.help;
+        return $.make('div', { className: 'NB-team-sso-help' }, _.compact([
+            $.make('div', { className: 'NB-team-sso-help-links' }, _.map(rules.HELP_PROVIDERS, function (name) {
+                return this.make_link_button('NB-team-sso-help-link', interpolate(gettext('How to set this up in %(provider)s'), {
+                    provider: rules.help_sheet(name).name
+                }, true)).attr({ 'data-help': name, 'data-focus': 'sso-help:' + name, 'aria-expanded': open == name ? 'true' : 'false' });
+            }, this)),
+            open && this.make_sso_help_sheet(open, provider)
+        ]));
+    },
+
+    make_sso_help_sheet: function (name, provider) {
+        var sheet = NEWSBLUR.team_security.help_sheet(name);
+        if (!sheet) return null;
+        var details = provider.newsblur_details || {};
+        var fields = _.filter(sheet.fields, function (field) { return typeof details[field.key] == 'string'; });
+        return $.make('div', { className: 'NB-team-sso-sheet', role: 'region', 'aria-labelledby': 'NB-team-sso-sheet-title' }, [
+            $.make('button', { type: 'button', className: 'NB-team-sso-sheet-close', 'aria-label': gettext('Close'), 'data-focus': 'sso-help-close' }, [
+                this.make_glyph('close')
+            ]),
+            $.make('div', { className: 'NB-team-sso-sheet-title', id: 'NB-team-sso-sheet-title' }, this.make_sentence(
+                gettext('Setting up %(provider)s'), { provider: sheet.name })),
+            this.make_sso_lines(sheet.where),
+            $.make('div', { className: 'NB-team-sso-sheet-fields' }, _.map(fields, function (field, i) {
+                return this.make_sso_copy_row(this.make_sentence(gettext('Paste into %(field)s'), { field: field.field }, ['field']),
+                    details[field.key], 'detail:' + field.key, 'sso-help-copy:' + i);
+            }, this)),
+            this.make_sso_lines(sheet.settings),
+            this.make_sso_lines(sheet.metadata)
+        ]);
+    },
+
+    open_sso_help: function (name) {
+        var view = this.security_view;
+        view.help = view.help == name ? null : name;
+        this.focus_after_render = view.help ? 'sso-help-close' : 'sso-help:' + name;
+        this.render();
+    },
+
+    close_sso_help: function () {
+        var name = this.security_view.help;
+        this.security_view.help = null;
+        this.focus_after_render = 'sso-help:' + name;
+        this.render();
+    },
+
+    // ===================
+    // = Test sign in    =
+    // ===================
+
+    make_sso_test_group: function (read, mode) {
+        var rules = NEWSBLUR.team_security;
+        var provider = read.provider;
+        var can_try = mode.changes && provider && provider.saved && provider.test_url;
+        var waiting = can_try && rules.test_waiting(this.security_view.watch, read, Date.now());
+        return this.make_sso_group('NB-team-sso-test', gettext('Test sign in'), null, [
+            this.make_row('NB-team-sso-test-row', gettext('Try signing in'),
+                gettext('Sign in through your provider in a new window. Nothing changes for your team.'), _.compact([
+                    this.make_sso_lines(rules.test_lines(provider, this.security_formats()), true),
+                    waiting && $.make('div', { className: 'NB-team-sso-quiet NB-team-sso-under' }, gettext('Waiting for the sign in to finish in the other window.')),
+                    can_try && $.make('div', { className: 'NB-team-buttons' }, [
+                        this.make_button('NB-team-sso-try', gettext('Try it')).attr('data-focus', 'sso-try')
+                    ])
+                ]))
+        ], mode);
+    },
+
+    // reader_team.js: "Try it" opens the provider's sign in in a window of its own, which can't reach back to this
+    // one, and the row catches up with how it went (watch_sso_test).
+    try_sso_test: function () {
+        if (!this.sso_changes()) return;
+        var provider = this.security.read.provider;
+        if (!provider || !provider.test_url) return;
+        window.open(provider.test_url, '_blank', 'noopener');
+        this.security_view.watch = { started: Date.now(), before: (provider.test && provider.test.date) || null };
+        this.watch_sso_test();
+        this.render();
+    },
+
+    // reader_team.js: while a test sign in started from this tab is out, at most TEST_WATCH_SECONDS, the tab reads
+    // again when the window comes back into focus, and every TEST_POLL_SECONDS while the tab shows. Once the read
+    // carries the test's result, or the time is up, or the dialog closes, both stop.
+    watch_sso_test: function () {
+        if (this.sso_test_timer) clearTimeout(this.sso_test_timer);
+        this.sso_test_timer = null;
+        var rules = NEWSBLUR.team_security;
+        if (this.closed || !rules.test_waiting(this.security_view.watch, this.security.read, Date.now())) {
+            this.security_view.watch = null;
+            this.stop_sso_test();
+            return;
+        }
+        if (!this.sso_focus_listener) {
+            this.sso_focus_listener = _.bind(function () {
+                if (!this.closed && this.active_tab == 'security') this.load_security();
+            }, this);
+            window.addEventListener('focus', this.sso_focus_listener);
+        }
+        if (this.active_tab != 'security') return;
+        this.sso_test_timer = setTimeout(_.bind(function () {
+            this.sso_test_timer = null;
+            if (!this.closed && this.active_tab == 'security') this.load_security();
+        }, this), rules.TEST_POLL_SECONDS * 1000);
+    },
+
+    stop_sso_test: function () {
+        if (this.sso_test_timer) clearTimeout(this.sso_test_timer);
+        this.sso_test_timer = null;
+        if (this.sso_focus_listener) window.removeEventListener('focus', this.sso_focus_listener);
+        this.sso_focus_listener = null;
+    },
+
+    // ======================
+    // = Reading and saving =
+    // ======================
+
+    security_visible: function () {
+        return !!this.team && _.some(this.visible_tabs(), function (tab) { return tab.name == 'security'; });
+    },
+
+    // reader_team.js: reads the team's single sign-on. A read asked for while one is out is made once that one is
+    // in; a change's answer that came while it was out is newer, so the read is drawn only when no change was sent
+    // meanwhile. A failed read keeps what the tab showed, under a notice with Try again.
+    load_security: function () {
+        if (this.closed || !this.security_visible()) return;
+        var security = this.security;
+        if (security.loading) {
+            security.again = true;
+            return;
+        }
+        security.loading = true;
+        security.again = false;
+        var sent = security.sent;
+        var done = _.bind(function (data, failed) {
+            security.loading = false;
+            if (this.closed) return;
+            if (security.again) {
+                this.load_security();
+                return;
+            }
+            if (!failed && data && data.code == 1 && _.isArray(data.domains)) {
+                if (sent == security.sent && !security.out) security.read = data;
+                security.error = null;
+            } else {
+                security.error = this.failure_message(data);
+            }
+            if (this.security_view.watch) this.watch_sso_test();
+            this.render();
+        }, this);
+        this.model.fetch_team_sso(this.team.id, function (data) { done(data, false); }, function (data) { done(data, true); });
+    },
+
+    // reader_team.js: one change to the team's single sign-on, sent as act sends the team's (assetmodel.js
+    // team_action, under sso/), whose answer is the whole read. Only the newest change's answer is drawn; when
+    // changes were out together, the tab is read again once the last is in. The control pressed is off while its
+    // change is out, so the keyboard goes back to options.focus once the answer is drawn, or to options.focus_success
+    // after a change that took away the control pressed.
+    sso_act: function (key, action, data, options) {
+        if (this.busy[key]) return;
+        options = options || {};
+        var security = this.security;
+        var sent = security.sent = security.sent + 1;
+        security.out += 1;
+        var answered = _.bind(function () {
+            security.out -= 1;
+            if (security.out > 0 || sent != security.sent) security.overlapped = true;
+            if (!security.out && security.overlapped) {
+                security.overlapped = false;
+                this.load_security();
+            }
+        }, this);
+        this.act(key, action, data, _.extend({}, options, {
+            success: function (response) {
+                if (sent == security.sent && response && _.isArray(response.domains)) {
+                    security.read = response;
+                    security.error = null;
+                }
+                if (options.focus_success || options.focus) this.focus_after_render = options.focus_success || options.focus;
+                if (options.success) options.success.call(this, response);
+                answered();
+            },
+            failure: function (response) {
+                if (options.focus) this.focus_after_render = options.focus;
+                if (options.failure) options.failure.call(this, response);
+                answered();
+            }
+        }));
+    },
+
+    // reader_team.js: Copy puts the value exactly as the server sent it on the clipboard, or where the clipboard
+    // can't be reached, selects it and copies the selection.
+    copy_sso_value: function ($button) {
+        var value = NEWSBLUR.team_security.copy_value(this.security.read, $button.attr('data-copy'));
+        if (value === null) return;
+        var $value = $button.closest('.NB-team-sso-copy-row').find('.NB-team-sso-copy-value');
+        var copied = _.bind(function () { this.set_status('saved', gettext('Copied')); }, this);
+        var select_and_copy = _.bind(function () {
+            var worked = false;
+            try {
+                var range = document.createRange();
+                range.selectNodeContents($value[0]);
+                var selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                worked = document.execCommand('copy');
+            } catch (e) {
+                worked = false;
+            }
+            if (worked) {
+                copied();
+            } else {
+                this.set_status('error', gettext('Select the text and copy it'));
+            }
+        }, this);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(copied, select_and_copy);
+        } else {
+            select_and_copy();
+        }
+    },
+
+    // reader_team.js: Esc in the tab closes a question asked in place first, then a setup help sheet, then a saved
+    // provider's form, each putting the keyboard back on what opened it.
+    security_step_back: function () {
+        if (this.active_tab != 'security') return false;
+        var confirming = this.confirming || '';
+        if (confirming == 'sso_provider_remove' || confirming.indexOf('sso_domain_remove:') === 0) {
+            this.focus_after_render = confirming == 'sso_provider_remove' ? 'sso-provider-remove' : 'sso-domain-remove:' + confirming.split(':')[1];
+            this.confirming = null;
+            this.render();
+            return true;
+        }
+        if (this.security_view.help) {
+            this.close_sso_help();
+            return true;
+        }
+        if (this.security_view.editing) {
+            this.cancel_sso_edit();
+            return true;
+        }
+        return false;
+    },
+
+    bind_security_events: function (on) {
+        var self = this;
+        var domain_id = function ($button) { return parseInt($button.attr('data-domain-id'), 10); };
+        on('.NB-team-sso-retry', function () {
+            this.security.error = null;
+            this.render();
+            this.load_security();
+        });
+        on('.NB-team-sso-add', function () { this.add_sso_domain(); });
+        on('.NB-team-sso-verify', function ($button) { this.verify_sso_domain(domain_id($button)); });
+        on('.NB-team-sso-record-toggle', function ($button) {
+            var id = domain_id($button);
+            var open = this.security_view.record_open;
+            if (open[id]) {
+                delete open[id];
+            } else {
+                open[id] = true;
+            }
+            this.focus_after_render = 'sso-record:' + id;
+            this.render();
+        });
+        on('.NB-team-sso-domain-remove', function ($button) {
+            if (!this.sso_changes()) return;
+            var id = domain_id($button);
+            this.confirming = 'sso_domain_remove:' + id;
+            delete this.errors['sso_remove_domain:' + id];
+            this.focus_after_render = 'sso-domain-remove:' + id + '-confirm';
+            this.render();
+        });
+        on('.NB-team-sso-domain-remove-confirm', function ($button) { this.remove_sso_domain(domain_id($button)); });
+        on('.NB-team-sso-cancel', function ($button) {
+            this.confirming = null;
+            this.focus_after_render = $button.attr('data-opener');
+            this.render();
+        });
+        on('.NB-team-sso-copy', function ($button) { this.copy_sso_value($button); });
+        on('.NB-team-sso-protocol-cards .NB-pref-field-card', function ($card) {
+            if ($card.attr('aria-disabled') == 'true') return;
+            this.choose_sso_protocol($card.attr('data-sso-protocol'));
+        });
+        on('.NB-team-sso-save-oidc', function () { this.save_sso_oidc(); });
+        on('.NB-team-sso-save-saml', function () { this.save_sso_saml(); });
+        on('.NB-team-sso-replace-secret', function () {
+            if (!this.sso_changes()) return;
+            this.security_view.replace_secret = true;
+            this.focus_after_render = 'sso-secret';
+            this.render();
+        });
+        on('.NB-team-sso-way', function ($button) {
+            this.security_view.way = $button.attr('data-way');
+            this.focus_after_render = 'sso-way:' + this.security_view.way;
+            this.render();
+        });
+        on('.NB-team-sso-choose-file', function ($button) {
+            $button.siblings('.NB-team-sso-file-input').val('').click();
+        });
+        on('.NB-team-sso-clear-file', function () {
+            this.security_view.file = null;
+            this.focus_after_render = 'sso-choose-file';
+            this.render();
+        });
+        on('.NB-team-sso-change', function () {
+            if (!this.sso_changes()) return;
+            var provider = this.security.read.provider;
+            this.security_view.editing = true;
+            this.focus_after_render = provider && provider.protocol == 'oidc' ? 'sso_issuer' : 'sso-way:' + this.sso_saml_way(provider);
+            this.render();
+        });
+        on('.NB-team-sso-cancel-edit', function () { this.cancel_sso_edit(); });
+        on('.NB-team-sso-provider-remove', function () {
+            if (!this.sso_changes()) return;
+            this.confirming = 'sso_provider_remove';
+            delete this.errors.sso_remove;
+            this.focus_after_render = 'sso-provider-remove-confirm';
+            this.render();
+        });
+        on('.NB-team-sso-provider-remove-confirm', function () { this.remove_sso_provider(); });
+        on('.NB-team-sso-help-link', function ($button) { this.open_sso_help($button.attr('data-help')); });
+        on('.NB-team-sso-sheet-close', function () { this.close_sso_help(); });
+        on('.NB-team-sso-try', function () { this.try_sso_test(); });
+        this.$modal.on('change', '.NB-team-sso-file-input', function () {
+            self.choose_sso_file(this.files && this.files[0]);
+        });
+        this.$modal.on('change', '.NB-team-sso-subject-input', function () {
+            self.security_view.subject = $(this).val();
+            self.focus_after_render = 'sso-subject:' + self.security_view.subject;
+            self.render();
+        });
+        // reader_team.js: Enter in "Add a domain" adds it, and in a provider form's one line fields saves the form.
+        this.$modal.on('keydown', '.NB-team-sso-add-input, .NB-team-sso-form-row input.NB-team-sso-input', function (e) {
+            if (e.which != 13) return;
+            e.preventDefault();
+            if ($(this).hasClass('NB-team-sso-add-input')) self.add_sso_domain();
+            else if ($(this).closest('.NB-team-sso-oidc-form').length) self.save_sso_oidc();
+            else self.save_sso_saml();
+        });
+    },
+
+    // =================
     // = Activity tab  =
     // =================
 
@@ -8570,6 +9595,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (name == 'coverage') this.load_coverage();
         // reader_team.js: Notifications too, so the checkup shows each teammate's phones and browsers as they are now.
         if (name == 'notifications') this.load_notifications();
+        // reader_team.js: Security too. Leaving it stops the test sign in's timer, which its next read starts again
+        // while the test is still out (watch_sso_test).
+        if (name == 'security') {
+            this.load_security();
+        } else if (this.sso_test_timer) {
+            clearTimeout(this.sso_test_timer);
+            this.sso_test_timer = null;
+        }
         this.resize_modal();
     },
 
@@ -8644,6 +9677,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-transfer-accept', function () { this.accept_transfer(); });
         on('.NB-team-transfer-decline', function () { this.act('transfer', 'decline_transfer', {}); });
         on('.NB-team-open-upgrade', function () { this.open_upgrade(); });
+        this.bind_security_events(on);
         on('.NB-team-save-seat-limit', function () { this.save_seat_limit(); });
         on('.NB-team-change-size', function () {
             this.switch_to_tab('billing');
@@ -9031,6 +10065,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }
         // reader_team.js: a test's results stop being asked for (schedule_notify_test).
         this.stop_notify_test();
+        // reader_team.js: the Security tab's test sign in stops being watched for (watch_sso_test), Verify's return
+        // isn't waited for (schedule_sso_retry), and a client secret typed and never saved is let go.
+        this.stop_sso_test();
+        if (this.sso_retry_timer) clearTimeout(this.sso_retry_timer);
+        this.sso_retry_timer = null;
+        this.forget_sso_secret();
         if (this.reload_on_close) {
             _.delay(function () { window.location.reload(); }, 250);
         }

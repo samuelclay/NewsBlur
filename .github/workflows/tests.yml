@@ -109,6 +109,9 @@ jobs:
       - name: Test what a team is told about paying for X feeds
         run: node --test node/tests/team_x_feeds.test.js
 
+      - name: Test the team dialog's Security tab
+        run: node --test node/tests/team_security.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

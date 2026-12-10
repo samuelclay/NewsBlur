@@ -1,0 +1,426 @@
+// team_security.js: what the team dialog's Security tab (reader/reader_team.js make_security_tab) shows and sends,
+// from GET /team/sso and the changes under /team/sso (apps/team/sso_views.py, the single sign-on client contract):
+// which controls a role and a plan get, what each domain's row says, the record and NewsBlur's details to copy, what
+// the provider and the test sign in say, what a save of each form sends, and the short setup help for each SAML
+// provider. Kept free of the DOM so node/tests/team_security.test.js can check it. Only the owner and managers of a
+// team open the tab, so an account on no team, and a member, run none of this.
+(function (root, factory) {
+    var api = factory();
+
+    root.NEWSBLUR = root.NEWSBLUR || {};
+    root.NEWSBLUR.team_security = api;
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    // team_security.js: the largest metadata file the server reads (apps/team/sso_saml.py MAX_DOCUMENT). A larger one
+    // is refused in the page and never sent.
+    var MAX_METADATA_BYTES = 1024 * 1024;
+    // team_security.js: after "Try it", the tab reads GET /team/sso again every TEST_POLL_SECONDS while it shows, for
+    // at most TEST_WATCH_SECONDS, until the read carries the test's result (test_waiting).
+    var TEST_POLL_SECONDS = 5;
+    var TEST_WATCH_SECONDS = 10 * 60;
+    // team_security.js: each domain state's tone, drawn with the Notifications tab's state marks
+    // (common/team_notifications.js GLYPHS).
+    var DOMAIN_TONES = { waiting: 'none', verified: 'good', failing: 'wait', lost: 'wait' };
+    var NOT_VERIFIED = ['waiting', 'failing', 'lost'];
+    // team_security.js: NewsBlur's details for each protocol, in the order the tab lists them (contract, "GET
+    // /team/sso: the provider for a SAML connection").
+    var DETAIL_KEYS = {
+        saml: ['entity_id', 'acs_url', 'sign_on_url', 'metadata_url', 'acs_url_pattern'],
+        oidc: ['redirect_uri']
+    };
+    // team_security.js: the providers the setup help covers, in the order their links show.
+    var HELP_PROVIDERS = ['okta', 'entra', 'google', 'onelogin'];
+
+    // The contract's dates are UTC, "2026-12-08T15:00:00Z".
+    function parse_date(value) {
+        if (!value) return null;
+        var match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        if (!match) return null;
+        return new Date(Date.UTC(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10),
+            parseInt(match[4], 10), parseInt(match[5], 10), parseInt(match[6], 10)));
+    }
+
+    function same_day(a, b) {
+        return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate();
+    }
+
+    // A line of the tab: a sentence of ours with its values, or, with values null, a sentence the server wrote, which
+    // the tab shows as text exactly as sent (reader_team.js make_sso_lines).
+    function line(message, values, tone) {
+        return { message: message, values: values === null ? null : (values || {}), tone: tone || null };
+    }
+
+    // =================
+    // = Who sees what =
+    // =================
+
+    // What the tab is for the reader: the owner of a team that passes the gate changes everything; a manager reads
+    // it; a Premium Team sees the Enterprise card over the groups drawn disabled, with the switch for the owner alone;
+    // an Enterprise team whose plan ended reads the server's sentence, and what was saved, read only. controls says
+    // whether the change controls are drawn at all, disabled whether they are drawn as a preview nothing can press.
+    function tab_mode(read, role) {
+        var refusal = read && read.enterprise_refusal;
+        if (refusal && read.plan === 'team_enterprise') {
+            return { kind: 'ended', changes: false, controls: false, disabled: false, notice: refusal.message || '' };
+        }
+        if (refusal) {
+            return { kind: 'preview', changes: false, controls: true, disabled: true, card: true, switch_plan: role === 'owner' };
+        }
+        if (read && read.can_change === true && role === 'owner') {
+            return { kind: 'owner', changes: true, controls: true, disabled: false };
+        }
+        return { kind: 'manager', changes: false, controls: false, disabled: false, read_only_line: true };
+    }
+
+    // ===========
+    // = Domains =
+    // ===========
+
+    function domain_by_id(read, domain_id) {
+        var found = null;
+        ((read && read.domains) || []).forEach(function (domain) {
+            if (domain.domain_id === domain_id) found = domain;
+        });
+        return found;
+    }
+
+    // What a domain's row says and offers. The row is named by name, as a person reads it, never by the encoded
+    // domain. Verify on a domain whose record isn't found, Remove on every domain, and its record on every domain not
+    // verified, while the reader may change them and the server sent the record.
+    function domain_row(domain, changes, fmt) {
+        var state = DOMAIN_TONES[domain.state] ? domain.state : 'waiting';
+        var lines = [];
+        if (state == 'verified') {
+            var verified = parse_date(domain.verified_date);
+            lines.push(verified ? line(gettext('Verified on %(date)s'), { date: fmt.day(verified) }) : line(gettext('Verified')));
+        } else if (state == 'failing') {
+            var since = parse_date(domain.failing_since);
+            var until = parse_date(domain.unverify_date);
+            lines.push(since && until ?
+                line(gettext('Not found since %(since)s. Teammates keep signing in, but nobody new joins through it after %(until)s.'),
+                    { since: fmt.day(since), until: fmt.day(until) }) :
+                line(gettext('Its DNS record wasn\'t found at the last check. Teammates keep signing in.')));
+        } else {
+            lines.push(line(gettext('Waiting for its DNS record')));
+            if (state == 'lost') {
+                lines.push(line(gettext('It lost its verification after its DNS record went missing. Verify it again once the record is back.'), {}, 'wait'));
+            }
+        }
+        var unverified = NOT_VERIFIED.indexOf(state) >= 0;
+        return {
+            name: domain.name || '',
+            state: state,
+            tone: DOMAIN_TONES[state],
+            lines: lines,
+            verify: changes && unverified,
+            remove: changes,
+            record: changes && unverified && !!domain.record_name && !!domain.record_value
+        };
+    }
+
+    // Whether a domain's Verify can be pressed: not while its look is out, nor before the retry_date a
+    // verify_too_soon answer gave. view is { busy, retry_date } for that domain, retry_date a Date or null.
+    function verify_open(view, now) {
+        if (!view) return true;
+        if (view.busy) return false;
+        return !(view.retry_date && view.retry_date.getTime() > now.getTime());
+    }
+
+    function domains_full(read) {
+        var limit = read && read.domains_limit;
+        return !!limit && ((read.domains || []).length >= limit);
+    }
+
+    // =========================
+    // = What Copy puts there  =
+    // =========================
+
+    // The exact string a Copy button copies, named by its key: a domain's "record_name:7" or "record_value:7", or one
+    // of NewsBlur's details, "detail:acs_url". Nothing is trimmed, wrapped or added; null for a key the read lacks.
+    function copy_value(read, key) {
+        var parts = String(key || '').split(':');
+        if (parts[0] == 'record_name' || parts[0] == 'record_value') {
+            var domain = domain_by_id(read, parseInt(parts[1], 10));
+            var value = domain && domain[parts[0]];
+            return typeof value == 'string' ? value : null;
+        }
+        if (parts[0] == 'detail') {
+            var details = read && read.provider && read.provider.newsblur_details;
+            var detail = details && details[parts.slice(1).join(':')];
+            return typeof detail == 'string' ? detail : null;
+        }
+        return null;
+    }
+
+    // ========================
+    // = The identity provider =
+    // ========================
+
+    function protocol_name(protocol) {
+        if (protocol === 'oidc') return 'OpenID Connect';
+        if (protocol === 'saml') return 'SAML';
+        return '';
+    }
+
+    // Whether the card of protocol can be chosen: not while a provider of the other kind is saved, which the server
+    // would refuse (provider_saved); choosing the chosen one again changes nothing, so it isn't sent.
+    function protocol_choosable(provider, protocol) {
+        if (!provider) return true;
+        if (provider.protocol === protocol) return false;
+        return !provider.saved;
+    }
+
+    // NewsBlur's details for the chosen protocol, as read only rows: [{ key, label }] for each one the read carries.
+    function detail_rows(provider) {
+        if (!provider || !provider.newsblur_details) return [];
+        var labels = {
+            entity_id: gettext('Entity ID'),
+            acs_url: gettext('ACS URL'),
+            sign_on_url: gettext('Sign on URL'),
+            metadata_url: gettext('Metadata URL'),
+            acs_url_pattern: gettext('ACS URL as a pattern (OneLogin)'),
+            redirect_uri: gettext('Redirect URI')
+        };
+        var details = provider.newsblur_details;
+        return (DETAIL_KEYS[provider.protocol] || []).filter(function (key) {
+            return typeof details[key] == 'string' && details[key];
+        }).map(function (key) {
+            return { key: key, label: labels[key] };
+        });
+    }
+
+    // A saved provider in a line or two: its host and protocol (a SAML provider with its certificate's last day), when
+    // its settings were last read, the server's caution about a certificate that ends soon, and the daily check
+    // failing. Each line is { message, values, tone }; a message the server wrote comes with no values.
+    function provider_lines(provider, now, fmt) {
+        if (!provider || !provider.saved) return [];
+        var host = provider.issuer_host || provider.issuer || '';
+        var protocol = protocol_name(provider.protocol);
+        var lines = [];
+        var until = provider.protocol === 'saml' ? parse_date(provider.certificate_valid_until) : null;
+        if (until) {
+            lines.push(line(gettext('%(host)s (%(protocol)s). Signing certificate valid until %(date)s.'),
+                { host: host, protocol: protocol, date: fmt.full_day(until) }));
+        } else {
+            lines.push(line(gettext('%(host)s (%(protocol)s).'), { host: host, protocol: protocol }));
+        }
+        var checked = parse_date(provider.protocol === 'saml' ? provider.metadata_refreshed_date : provider.discovery_refreshed_date);
+        if (checked) {
+            lines.push(same_day(checked, now) ? line(gettext('Settings checked today.')) :
+                line(gettext('Settings checked on %(date)s.'), { date: fmt.day(checked) }));
+        }
+        if (provider.certificate_warning && provider.certificate_warning.message) {
+            lines.push(line(provider.certificate_warning.message, null, 'wait'));
+        }
+        if (provider.failing && provider.check_message) {
+            lines.push(line(provider.check_message, null, 'bad'));
+            var since = parse_date(provider.failing_since);
+            if (since) {
+                lines.push(line(gettext('Failing since %(date)s. Sign in keeps using the last settings that worked.'),
+                    { date: fmt.day(since) }, 'bad'));
+            }
+        }
+        return lines;
+    }
+
+    // What "Remove this provider" asks. The server mails nobody at a removal and the read counts nobody, so the
+    // question promises no email and names no number. With SCIM on, removing turns it off too.
+    function remove_provider_question(read) {
+        var sentences = [
+            gettext('Remove single sign-on? Teammates sign in with their passwords again. Anyone whose account single sign-on made has no password yet, and sets one with "Forgot password?" on the login page.')
+        ];
+        if (read && read.scim && read.scim.on) sentences.push(gettext('SCIM turns off too.'));
+        return sentences;
+    }
+
+    // What an OpenID Connect save sends: the issuer and client id, and the client secret only when one was typed,
+    // since leaving it out keeps the one saved.
+    function oidc_params(typed) {
+        var params = {
+            issuer: String(typed.issuer || '').trim(),
+            client_id: String(typed.client_id || '').trim()
+        };
+        if (String(typed.client_secret || '').trim()) params.client_secret = String(typed.client_secret);
+        return params;
+    }
+
+    // What a SAML save sends, from the way chosen alone, so a URL typed earlier never rides along with a file:
+    // { params, file } to send, or { refusal } the page shows without sending. A file goes as metadata_file (a real
+    // upload, apps/team/sso_views.py saml_save); pasted text as metadata_xml. typed.file is the File chosen, or null.
+    function saml_save(typed) {
+        var subject = 'nameid';
+        if (typed.subject === 'attribute') {
+            var name = String(typed.attribute || '').trim();
+            if (!name) {
+                return { refusal: { reason: 'invalid_subject_source', message: gettext('Type the name of the attribute that says who each person is.') } };
+            }
+            subject = 'attribute:' + name;
+        }
+        if (typed.way === 'file') {
+            if (typed.file) {
+                if (typed.file.size > MAX_METADATA_BYTES) return { refusal: file_refusal() };
+                return { params: { subject_source: subject }, file: typed.file };
+            }
+            return { params: { metadata_xml: String(typed.xml || ''), subject_source: subject }, file: null };
+        }
+        if (typed.way === 'hand') {
+            return {
+                params: {
+                    entity_id: String(typed.entity_id || '').trim(),
+                    sign_in_url: String(typed.sign_in_url || '').trim(),
+                    certificate: String(typed.certificate || ''),
+                    subject_source: subject
+                },
+                file: null
+            };
+        }
+        return { params: { metadata_url: String(typed.url || '').trim(), subject_source: subject }, file: null };
+    }
+
+    // The server's sentence for metadata over 1 MB (contract, metadata_too_large), for a file the page won't send.
+    function file_refusal() {
+        return { reason: 'metadata_too_large', message: gettext('That metadata is larger than 1 MB.') };
+    }
+
+    // Where "Change" opens a saved SAML provider's form: its metadata address when it has one, else the file.
+    function saml_way(provider) {
+        return provider && provider.provider_metadata_url ? 'url' : 'file';
+    }
+
+    // The attribute a saved subject_source names, or '' for the NameID.
+    function subject_attribute(source) {
+        var match = String(source || '').match(/^attribute:(.+)$/);
+        return match ? match[1] : '';
+    }
+
+    // ===================
+    // = The test sign in =
+    // ===================
+
+    // The test row's state: not tried, worked (with the email the provider gave, and why that email wouldn't let a
+    // teammate join), or didn't work with the server's sentence laid into one sentence. Without a saved provider it
+    // says to save one first.
+    function test_lines(provider, fmt) {
+        if (!provider || !provider.saved) return [line(gettext('Save your provider\'s settings before trying them.'), {}, 'none')];
+        var test = provider.test || {};
+        var date = parse_date(test.date);
+        if (test.state === 'worked' && date) {
+            var lines = [test.email ?
+                line(gettext('Worked on %(date)s for %(email)s.'), { date: fmt.day(date), email: test.email }, 'good') :
+                line(gettext('Worked on %(date)s.'), { date: fmt.day(date) }, 'good')];
+            if (test.email_note && test.email_note.message) lines.push(line(test.email_note.message, null, 'wait'));
+            return lines;
+        }
+        if (test.state === 'failed' && date) {
+            return [test.message ?
+                line(gettext('Didn\'t work on %(date)s: %(message)s'), { date: fmt.day(date), message: test.message }, 'bad') :
+                line(gettext('Didn\'t work on %(date)s.'), { date: fmt.day(date) }, 'bad')];
+        }
+        return [line(gettext('Not tried yet.'), {}, 'none')];
+    }
+
+    // Whether the tab still waits on a test sign in it started: watch is { started (ms), before (the test's date
+    // when "Try it" was pressed) }. It waits at most TEST_WATCH_SECONDS, and stops once the read carries a newer test.
+    function test_waiting(watch, read, now_ms) {
+        if (!watch || !watch.started) return false;
+        if (now_ms - watch.started > TEST_WATCH_SECONDS * 1000) return false;
+        var test = read && read.provider && read.provider.test;
+        return !(test && test.date && test.date !== watch.before);
+    }
+
+    // ==================
+    // = The setup help =
+    // ==================
+
+    // The short help for one SAML provider (contract, "What each provider needs on its side"): where to go there, each
+    // of its fields with the NewsBlur detail to paste in it (copied with its own Copy), what to set besides, and where
+    // it keeps its metadata. Product names, menu paths, field names and values stay as the provider prints them, as
+    // placeholders of the sentences around them.
+    function help_sheet(provider) {
+        var paste = function (field, key) { return { field: field, key: key }; };
+        var set = function (field, value, other) {
+            return other ? line(gettext('Set %(field)s to %(value)s, or to %(other)s.'), { field: field, value: value, other: other }) :
+                line(gettext('Set %(field)s to %(value)s.'), { field: field, value: value });
+        };
+        var go = function (product, path) {
+            return line(gettext('In %(product)s, go to %(path)s.'), { product: product, path: path });
+        };
+        var sheets = {
+            okta: {
+                name: 'Okta',
+                where: [go('Okta', 'Applications › Create App Integration › SAML 2.0')],
+                fields: [paste('Single sign-on URL', 'acs_url'), paste('Audience URI (SP Entity ID)', 'entity_id')],
+                settings: [
+                    set('Name ID format', 'EmailAddress', 'Persistent'),
+                    set('Application username', 'Email', 'Okta username'),
+                    line(gettext('Add the attribute statement %(name)s with the value %(value)s.'), { name: 'email', value: 'user.email' })
+                ],
+                metadata: [line(gettext('The metadata URL is on the app\'s %(tab)s tab. Paste it under "Metadata URL" here.'), { tab: 'Sign On' })]
+            },
+            entra: {
+                name: 'Microsoft Entra ID',
+                where: [
+                    go('Microsoft Entra ID', 'Enterprise applications › New application › Create your own › SAML'),
+                    line(gettext('Fill in %(section)s:'), { section: 'Basic SAML Configuration' })
+                ],
+                fields: [paste('Identifier (Entity ID)', 'entity_id'), paste('Reply URL', 'acs_url'), paste('Sign on URL', 'sign_on_url')],
+                settings: [
+                    line(gettext('Under %(section)s, keep the email claim.'), { section: 'Attributes and Claims' }),
+                    line(gettext('For a value that never changes, add the object ID claim too. Then under "Who is each person" here, choose "An attribute" and type that claim\'s name.'))
+                ],
+                metadata: [line(gettext('The metadata URL is %(field)s. Paste it under "Metadata URL" here.'), { field: 'App Federation Metadata Url' })]
+            },
+            google: {
+                name: 'Google Workspace',
+                where: [go('Google Workspace', 'Admin console › Apps › Web and mobile apps › Add custom SAML app')],
+                fields: [paste('ACS URL', 'acs_url'), paste('Entity ID', 'entity_id'), paste('Start URL', 'sign_on_url')],
+                settings: [set('Name ID format', 'EMAIL'), set('Name ID', 'Primary email')],
+                metadata: [
+                    line(gettext('Google offers a metadata file, not an address. Download it and choose it under "Metadata file" here.')),
+                    line(gettext('Then turn the app on for the people who should use it.'))
+                ]
+            },
+            onelogin: {
+                name: 'OneLogin',
+                where: [go('OneLogin', 'Applications › SAML Custom Connector (Advanced)')],
+                fields: [
+                    paste('Audience (EntityID)', 'entity_id'), paste('Recipient', 'acs_url'), paste('ACS (Consumer) URL', 'acs_url'),
+                    paste('ACS URL Validator', 'acs_url_pattern'), paste('Login URL', 'sign_on_url')
+                ],
+                settings: [set('SAML signature element', 'Both', 'Assertion')],
+                metadata: [line(gettext('The metadata URL is %(field)s on the %(tab)s tab. Paste it under "Metadata URL" here.'), { field: 'Issuer URL', tab: 'SSO' })]
+            }
+        };
+        return sheets[provider] || null;
+    }
+
+    return {
+        MAX_METADATA_BYTES: MAX_METADATA_BYTES,
+        TEST_POLL_SECONDS: TEST_POLL_SECONDS,
+        TEST_WATCH_SECONDS: TEST_WATCH_SECONDS,
+        HELP_PROVIDERS: HELP_PROVIDERS,
+        parse_date: parse_date,
+        tab_mode: tab_mode,
+        domain_by_id: domain_by_id,
+        domain_row: domain_row,
+        verify_open: verify_open,
+        domains_full: domains_full,
+        copy_value: copy_value,
+        protocol_name: protocol_name,
+        protocol_choosable: protocol_choosable,
+        detail_rows: detail_rows,
+        provider_lines: provider_lines,
+        remove_provider_question: remove_provider_question,
+        oidc_params: oidc_params,
+        saml_save: saml_save,
+        file_refusal: file_refusal,
+        saml_way: saml_way,
+        subject_attribute: subject_attribute,
+        test_lines: test_lines,
+        test_waiting: test_waiting,
+        help_sheet: help_sheet
+    };
+});

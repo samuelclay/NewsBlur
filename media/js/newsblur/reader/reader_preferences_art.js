@@ -337,7 +337,21 @@ NEWSBLUR.PreferencesArt = (function () {
 
         // Whether teammates can turn a rule off: each with their own switch, or every switch locked on.
         'rule-optional': function () { return rule_switches([true, false, true], false); },
-        'rule-required': function () { return rule_switches([true, true, true], true); }
+        'rule-required': function () { return rule_switches([true, true, true], true); },
+
+        // The kind of single sign-on provider a team connects (reader_team.js make_sso_provider_group). SAML 2.0: the
+        // provider's signed document, its seal checked, handed on to the reader. OpenID Connect: a client ID card and
+        // the key of its secret, over the same hand on.
+        'sso-saml': function () {
+            return page() + R(8, 8, 46, 60, 'as', 4) + head(31, 18, 'ak', 0.9) + B(16, 36, 30, 'al', 3) + B(16, 43, 26, 'al', 3) +
+                B(16, 50, 30, 'al', 3) + C(46, 60, 7, 'ap') + check(46, 60, 'aa') + arrow(62, 38, 78, 38) +
+                R(84, 18, 28, 40, 'as', 4) + head(98, 30, 'aa', 0.9);
+        },
+        'sso-oidc': function () {
+            return page() + R(8, 12, 46, 30, 'as', 4) + head(21, 20, 'ak', 0.75) + B(30, 20, 18, 'ab', 3) + B(30, 28, 14, 'al', 3) +
+                C(18, 56, 6, 'ao') + C(18, 56, 2.2, 'ap') + R(23, 54.5, 24, 3, 'ao', 1.5) + R(39, 57, 3, 5, 'ao', 1) + R(44, 57, 3, 4, 'ao', 1) +
+                arrow(62, 38, 78, 38) + R(84, 18, 28, 40, 'as', 4) + head(98, 30, 'aa', 0.9);
+        }
 
     };
 

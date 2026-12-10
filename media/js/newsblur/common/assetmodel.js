@@ -3104,6 +3104,37 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/team/' + action, data, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: the team's single sign-on, as its owner or a manager reads it (apps/team/sso_views.py sso), for
+    // the team dialog's Security tab (reader_team.js load_security). Read each time the tab opens, and again while a
+    // test sign in is out. Changes go through team_action, under sso/.
+    fetch_team_sso: function (team_id, callback, error_callback) {
+        this.make_request('/team/sso', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: a SAML provider's metadata chosen as a file, sent as one (apps/team/sso_views.py saml_save reads
+    // metadata_file), with the rest of the save's params beside it. Answers as team_action does: the whole read, or a
+    // reason and a message.
+    upload_team_sso_saml: function (params, file, callback, error_callback) {
+        var form = new FormData();
+        _.each(params, function (value, name) {
+            form.append(name, value);
+        });
+        form.append('metadata_file', file);
+        $.ajax({
+            url: '/team/sso/saml',
+            type: 'POST',
+            data: form,
+            processData: false,
+            contentType: false,
+            success: callback,
+            error: function (xhr) {
+                if (error_callback) error_callback(xhr);
+            }
+        });
+    },
+
     // assetmodel.js: Undo of a team's bulk mark as read or unread (apps/team/views.py undo_mark_read), from the notice
     // after the mark (reader.js undo_team_mark_read) and from the Activity tab (reader_team.js undo_mark_read). Exactly
     // one callback runs, once: callback with the server's answer when it put the sites back, or error_callback with

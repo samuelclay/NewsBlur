@@ -60151,3 +60151,397 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
     font-weight: 600;
     white-space: nowrap;
 }
+
+/* reader.css: the team dialog's Security tab (reader_team.js make_security_tab): domains, the identity provider, the
+ * test sign in and the setup help. Colors come from the team dialog's variables (--nb-team-*, --nb-notify-*), which
+ * cover Light, Dark, Gray and Warm; .NB-dark covers Dark and Gray where a tint is written out. Addresses, records and
+ * certificates read left to right in every language, aligned as the page around them is (match-parent). */
+.NB-team-sso-hint {
+    padding: 14px 18px 0;
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-team-sso-empty,
+.NB-team-sso-limit {
+    padding: 12px 18px;
+    color: var(--nb-notify-quiet);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-quiet {
+    color: var(--nb-notify-quiet);
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-team-sso-under {
+    margin-top: 8px;
+}
+
+/* reader.css: on Premium Team the groups are a preview of what Enterprise gives, with nothing to press. */
+.NB-team-sso-preview {
+    opacity: 0.55;
+    user-select: none;
+}
+
+/* reader.css: a domain: its state mark, its name and state, and the owner's buttons at the end. What opens under it
+ * (its record, a question, a refusal) lines up with its name. */
+.NB-team-sso-domain {
+    padding: 12px 18px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.NB-dark .NB-team-sso-domain {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.NB-team-sso-domain-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+}
+
+.NB-team-sso-domain-head > .NB-team-notify-state {
+    margin-top: 1px;
+}
+
+.NB-team-sso-domain-text {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.NB-team-sso-domain-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
+.NB-team-sso-domain-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-inline-start: auto;
+}
+
+.NB-team-sso-domain > .NB-team-error,
+.NB-team-sso-domain > .NB-team-sso-record,
+.NB-team-sso-domain > .NB-team-sso-confirm {
+    margin-top: 10px;
+    margin-inline-start: 32px;
+}
+
+.NB-team-sso-domain .NB-team-sso-line {
+    color: var(--nb-notify-quiet);
+}
+
+.NB-mobile .NB-team-sso-domain {
+    padding: 12px;
+}
+
+.NB-mobile .NB-team-sso-domain > .NB-team-error,
+.NB-mobile .NB-team-sso-domain > .NB-team-sso-record,
+.NB-mobile .NB-team-sso-domain > .NB-team-sso-confirm {
+    margin-inline-start: 0;
+}
+
+/* reader.css: lines from common/team_security.js, amber for a caution and red for a problem, in the notices' own
+ * colors. */
+.NB-team-sso-lines {
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-sso-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-wrap: pretty;
+}
+
+.NB-team-sso-line + .NB-team-sso-line {
+    margin-top: 3px;
+}
+
+.NB-team-sso-line > .NB-team-notify-state {
+    margin-top: -1px;
+}
+
+.NB-team-sso-line-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-sso-line.NB-team-sso-line-wait,
+.NB-team-sso-domain .NB-team-sso-line.NB-team-sso-line-wait {
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-sso-line.NB-team-sso-line-bad,
+.NB-team-sso-domain .NB-team-sso-line.NB-team-sso-line-bad {
+    color: var(--nb-notify-bad);
+}
+
+.NB-team-sso-saved-row .NB-team-sso-lines,
+.NB-team-sso-test-row .NB-team-sso-lines {
+    padding-top: 4px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+/* reader.css: a value to paste at the provider or the DNS host, wrapped wherever it has to be so a long one never
+ * widens the dialog, with its own Copy. */
+.NB-team-sso-record {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    box-shadow: inset 0 0 0 1px var(--nb-team-line);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-record > .NB-team-sso-quiet {
+    margin-top: 10px;
+}
+
+.NB-team-sso-copy-row {
+    margin-top: 10px;
+}
+
+.NB-team-sso-details-row .NB-team-sso-copy-row:first-child {
+    margin-top: 0;
+}
+
+.NB-team-sso-copy-label {
+    margin: 0 2px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    opacity: 0.75;
+}
+
+.NB-team-sso-copy-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.NB-team-sso-copy-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.045);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 17px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
+.NB-sepia .NB-team-sso-copy-value {
+    background-color: rgba(85, 68, 55, 0.07);
+}
+
+.NB-dark .NB-team-sso-copy-value {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.NB-team-sso-copy {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--nb-team-line);
+    color: var(--nb-team-accent-text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 19px;
+    cursor: pointer;
+}
+
+.NB-team-sso-copy:hover {
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-sso-copy:focus-visible,
+.NB-team-sso-sheet-close:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 1px;
+}
+
+/* reader.css: the two kinds of provider, as two picture cards, the one that can't be chosen faded. */
+.NB-modal-team .NB-pref-cards.NB-team-sso-protocol-cards {
+    grid-template-columns: repeat(2, 168px);
+    gap: 14px;
+}
+
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-sso-protocol-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.NB-modal-preferences .NB-preference .NB-preference-options .NB-pref-card.NB-team-sso-card-off {
+    cursor: default;
+    opacity: 0.45;
+}
+
+.NB-team-sso-protocol-cards.NB-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* reader.css: a provider's form, a field to a line, its label above it. */
+.NB-team-sso-field {
+    max-width: 480px;
+    margin-bottom: 12px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-field label.NB-team-field-label,
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-subject .NB-team-field-label {
+    display: block;
+    float: none;
+    margin: 0 0 6px 2px;
+    padding: 0;
+    cursor: default;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options textarea.NB-team-input.NB-team-sso-textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-sso-ways {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.NB-team-sso-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 12px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options input.NB-team-sso-file-input {
+    display: none;
+}
+
+.NB-team-sso-file-name {
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.NB-team-sso-secret-saved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-subject {
+    max-width: 480px;
+    margin: 4px 0 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--nb-team-line);
+}
+
+.NB-team-sso-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-radio input,
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-radio label {
+    float: none;
+    clear: none;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-subject > .NB-team-sso-field {
+    margin: 8px 0 8px;
+}
+
+.NB-team-sso-confirm-sentence + .NB-team-sso-confirm-sentence {
+    margin-top: 6px;
+}
+
+/* reader.css: the links to each provider's setup help, and the help open as a sheet under them. */
+.NB-team-sso-help {
+    margin-top: 14px;
+}
+
+.NB-team-sso-help-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+}
+
+.NB-team-sso-sheet {
+    position: relative;
+    max-width: 560px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--nb-team-line);
+    border-radius: 10px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-sheet-close {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    padding: 4px;
+    border: none;
+    background: none;
+    color: var(--nb-notify-quiet);
+    cursor: pointer;
+}
+
+.NB-team-sso-sheet-title {
+    margin-inline-end: 28px;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.NB-team-sso-sheet .NB-team-sso-lines {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-sheet-fields {
+    margin-bottom: 4px;
+}
