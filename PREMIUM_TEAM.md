@@ -119,6 +119,7 @@ Decided on 2026-11-26:
 - [x] Not at all relevant starts open like the other groups. Group headers show four small bars filled by rank, in one neutral color. "More like this" and "Less like this" are two arrow buttons at the end of a row's date line, beside Train, Save and Share in the open story, and in the story menu. After a press, similar unread stories below the reader move to their new group at once, with Undo (2026-11-29, from the prototype)
 - [x] An account without the plan sees Relevance in the order control with a plan mark. Choosing it explains the feature in a sentence and offers Premium Archive, and nothing is ranked for that account (2026-11-29)
 - [x] Relevance's AI matching uses a plan's included AI credits only, rests at 80% used so AI filters keep the rest, and never adds to a usage bill. Ranking carries on without it (2026-11-29)
+- [x] AI matching has a flat price now that a credit is a cent: 1 credit for every 20 stories matched, in place of what each request cost. Learning a reader's interests and rewriting an interest they type are free, and no longer rest when the month's credits run low (2026-12-10)
 - [x] The order of a team folder is the team's, like its other view settings: one teammate choosing Relevance chooses it for all. Which groups a person has collapsed stays their own (2026-11-29)
 - [x] Reading on team sites teaches the team's ranking, with no personal switch to turn that off. A teammate can see and remove anything they taught, and nobody else sees their reading, only team totals (2026-11-29)
 - [x] A story that matches liked training on a title, author, tag, text or a Focus AI filter is always Highly relevant. Liking a whole site only nudges its stories up (2026-11-29)
@@ -149,7 +150,7 @@ Decided on 2026-12-02:
 - [x] The base is charged at the start of each month and the active teammates at its end
 - [x] No limit of 10 teammates and no ceiling on a team's size. The owner sets a maximum team size, the dialog shows the most a month can cost at that size, and an invite past it is refused until the owner raises it. Nobody already on the team is ever stopped from reading. This replaces "call for more" and the "Get in touch" form
 - [x] The owner agrees to the rate once, in the dialog, when starting the team
-- [x] The team's credits are 10,000 a month for each active teammate, and never less than 100,000
+- [x] The team's credits are 100 a month for each active teammate, and never less than Premium Pro's 1,000 (2026-12-10, once a credit became a cent; before that 10,000 and 100,000 of the old credits)
 - [x] Team plans are bought and managed on the web only. The apps do everything else a team needs, and where their purchase screens were they say "Team plans are managed on the web" with a link. No team products in the App Store or Google Play
 - [x] Premium Team launches as one release, once every feature its plan card lists is built
 - [x] Reorganize with AI: the owner and managers can run it on the team's folders, as a run of its own beside the one for their own folders. A team run can do everything a personal run can, for every teammate at once. It is listed in Activity, where the owner or any manager can undo it for 7 days. A reader on a team sees the room the team has left for sites. This replaces the rule under "Team folders: merged in at read time" that a reorganization leaves team folders out
@@ -315,7 +316,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [x] The team shares one Premium Pro account's allowances: 10,000 sites across team folders and everyone's private feeds
 - [x] The team shares 10 hours of Listen a week
 - [x] Every other Pro allowance (Ask AI, AI filters) is shared the same way
-- [x] The team's credits for natural language classifiers are 10,000 a month for each person active on the team, and never fewer than 100,000. They grow the moment another teammate first reads in a month
+- [x] The team's credits for natural language classifiers are 100 a month for each person active on the team, and never fewer than 1,000. They grow the moment another teammate first reads in a month
 - [ ] Every teammate keeps private feeds and folders that the team cannot see
 - [ ] Join with an existing NewsBlur account and keep everything in it
 - [ ] Invite by email
@@ -1020,7 +1021,7 @@ Shared allowances. The scope is the owner plus each teammate for the period they
 - [x] Listen: the 10 hours a week are counted across the scope (`apps/listen/usage.py`), and the message at the cap names the team and its owner
 - [x] Ask AI and transcription: counted across the scope (`apps/ask_ai/usage.py`)
 - [x] Archive Assistant's 100 a day: counted across the scope (`apps/archive_assistant/models.py`)
-- [x] Credits for natural language classifiers: everyone on an active team spends the owner's monthly credits, 10,000 for each person active on the team in the month and never fewer than 100,000 (see "Billing" below). Past them, a teammate's use is charged to the owner's Stripe customer once the owner has turned usage billing on, against the owner's spending limit, with the teammate recorded on each cost row
+- [x] Credits for natural language classifiers: everyone on an active team spends the owner's monthly credits, 100 for each person active on the team in the month and never fewer than 1,000 (see "Billing" below). Past them, a teammate's use is charged to the owner's Stripe customer once the owner has turned usage billing on, against the owner's spending limit, with the teammate recorded on each cost row
 - [x] Only the owner can turn usage billing on for the team
 - [x] When the team hits a shared limit, the teammate who hit it is told it is the team's limit and who to ask
 
@@ -1146,7 +1147,7 @@ Payment rows and receipts:
 
 Credits by active teammates:
 
-- [x] `ai_credits.monthly_credits` gives the owner of an active team `team_credits`: 10,000 for each person active (`MONTHLY_CREDITS_PER_TEAMMATE`), never fewer than 100,000 (`MONTHLY_CREDITS_PRO`), reusing the team lookup `credits_profile` makes (`Profile.credits_team`)
+- [x] `ai_credits.monthly_credits` gives the owner of an active team `team_credits`: 100 for each person active (`MONTHLY_CREDITS_PER_TEAMMATE`), never fewer than 1,000 (`MONTHLY_CREDITS_PRO`), reusing the team lookup `credits_profile` makes (`Profile.credits_team`)
 - [x] People are counted by UTC month (`apps/team/credits.py active_people`): the owner, and every other teammate with a reader row in that month. The owner's credit month is their own calendar month, so it is sized for the busiest of the UTC months that overlap it so far and the UTC month just before them (`counted_months`), and never drops inside it, east or west of UTC
 - [x] Each month's readers are cached for five minutes beside a version of them, and a teammate's first read replaces the version once it has committed (`forget_readers`), so the credits grow at that read and a count made before it is never served after it
 - [x] The owner of a lapsed team has their own plan's credits again, and after a hand over the new owner counts once and the old one as a teammate
@@ -1292,6 +1293,8 @@ Core:
   - [x] I6. iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
   - [x] A1 to A3. Android: the order and groups, More and Less, Why and "What relevance has learned", and the first run card
   - [x] A4. Android: a new story placed in its group in an open list
+  - [ ] P1. AI matching's flat price on the server (1 credit for every 20 stories), with learning and rewriting interests free
+  - [ ] P2. The price on the web's rate card and in "What relevance has learned", then on iOS and Android
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
   - [x] S2 to S7. Server: a rule on a folder or a site, each teammate's own choices, the owner's limits, sending with summaries, the checkup and test notifications, rules through folder changes, and the estimate of how many a rule would send
@@ -1509,7 +1512,7 @@ Written before any code. Each one is a test.
 - [x] Two first reads of a month at once record two readers
 - [x] An account on no team or the owner runs one more query, Redis command or transaction on a read or a share, or a teammate does after their first read of a month
 - [x] A teammate who reads before and after a hand over isn't active in each owner's span
-- [x] The team's credits aren't 10,000 for each person active in the month, or fall below 100,000
+- [x] The team's credits aren't 100 for each person active in the month, or fall below 1,000
 - [x] The credits drop inside the owner's credit month when the UTC month turns, for an owner east or west of UTC
 - [x] A teammate's first read doesn't raise the credits at once, or a count made while it commits is served after it
 - [x] The owner of a lapsed team keeps the team's credits, or a hand over counts the new owner twice
@@ -1572,6 +1575,7 @@ Written before any code. Each one is a test.
 - [ ] A removed contribution comes back on the next refresh
 - [ ] The embedding or search store being down fails a fetch, a press or opening a list
 - [ ] AI matching runs with no credits left, past 80% used, on a site nobody opened in relevance order, or adds to a usage bill
+- [ ] A matched story spends anything but a twentieth of a credit, or learning or rewriting an interest spends credits or rests for them
 - [ ] An AI failure caches a wrong answer or loses the local score
 - [ ] Android reads a saved order it does not know and crashes
 - [ ] An account that loses the plan with relevance saved is left with an empty or broken list
