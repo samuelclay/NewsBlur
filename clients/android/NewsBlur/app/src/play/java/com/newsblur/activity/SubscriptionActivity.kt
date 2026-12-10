@@ -55,6 +55,8 @@ import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
 import com.newsblur.team.TeamCallouts
 import com.newsblur.team.TeamDialogRules
+import com.newsblur.util.AiCreditsFormat
+import com.newsblur.util.AiCreditsPlan
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
 import com.newsblur.util.AppConstants
@@ -63,6 +65,7 @@ import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
+import com.newsblur.view.AiCreditsMonthView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -78,8 +81,10 @@ private data class SubscriptionFeature(
     val upcoming: Boolean = false,
     /** The Listen line that carries the Premium Archive card's one or ten hours toggle (ArchiveHoursToggle.kt). */
     val listenHoursToggle: Boolean = false,
-    // A plurals titleRes filled in with this number, such as a plan's monthly AI credits.
-    val quantity: Int? = null,
+    // A plurals titleRes filled in with this plan's monthly credits as the server sends them
+    // (AiCreditsStatus.planCredits), or [withoutCreditsRes] until the app has heard them.
+    val credits: AiCreditsPlan? = null,
+    val withoutCreditsRes: Int = 0,
 )
 
 private data class SubscriptionTierConfig(
@@ -182,7 +187,8 @@ class SubscriptionActivity : NbActivity() {
                         R.plurals.premium_ai_credits,
                         R.drawable.ic_ai_text_filter,
                         R.color.premium_feature_purple,
-                        quantity = AiCreditsStatus.PREMIUM_CREDITS,
+                        credits = AiCreditsPlan.PREMIUM,
+                        withoutCreditsRes = R.string.premium_ai_classifiers,
                     ),
                     SubscriptionFeature(R.string.premium_shiloh, R.drawable.ic_dining, R.color.premium_feature_brown),
                 ),
@@ -208,7 +214,8 @@ class SubscriptionActivity : NbActivity() {
                         R.plurals.plan_ai_credits,
                         R.drawable.ic_ai_text_filter,
                         R.color.premium_feature_purple,
-                        quantity = AiCreditsStatus.ARCHIVE_CREDITS,
+                        credits = AiCreditsPlan.ARCHIVE,
+                        withoutCreditsRes = R.string.plan_ai_credits_more,
                     ),
                     SubscriptionFeature(R.string.archive_train_folder, R.drawable.ic_folder, R.color.premium_feature_mint),
                     SubscriptionFeature(R.string.relevance_archive_feature, R.drawable.ic_arrow_up, R.color.premium_feature_indigo),
@@ -254,7 +261,8 @@ class SubscriptionActivity : NbActivity() {
                         R.plurals.plan_ai_credits,
                         R.drawable.ic_ai_text_filter,
                         R.color.premium_feature_purple,
-                        quantity = AiCreditsStatus.PRO_CREDITS,
+                        credits = AiCreditsPlan.PRO,
+                        withoutCreditsRes = R.string.plan_ai_credits_more,
                     ),
                     SubscriptionFeature(R.string.pro_regex_train, android.R.drawable.ic_menu_edit, R.color.premium_feature_yellow),
                     SubscriptionFeature(R.string.pro_oauth_applications, android.R.drawable.ic_lock_lock, R.color.premium_feature_yellow),
@@ -482,26 +490,30 @@ class SubscriptionActivity : NbActivity() {
         renderAiCreditsCard()
     }
 
-    // SubscriptionActivity.kt: a plan's monthly AI credits come with the Play subscriptions above,
-    // so the card shows them here and opens AiCreditsActivity.kt for the rest.
+    // SubscriptionActivity.kt: a plan's monthly usage credits come with the Play subscriptions
+    // above, so the card shows the month here and opens AiCreditsActivity.kt for the rest.
     private fun renderAiCreditsCard() {
         val credits = prefsRepo.getAiCredits()
-        binding.containerAiCredits.isVisible = credits != null && AiCreditsStatus.showsMeter(credits)
+        binding.containerAiCredits.isVisible = AiCreditsStatus.showsMonth(credits)
         if (credits == null || !binding.containerAiCredits.isVisible) return
         val colors = AiClassifierPalette.colors(prefsRepo.getResolvedTheme(this))
         binding.containerAiCredits.setCardBackgroundColor(palette.cardBackground)
         binding.containerAiCredits.strokeColor = palette.border
         binding.textAiCreditsTitle.setTextColor(palette.primaryText)
-        binding.textAiCreditsUsed.setTextColor(palette.primaryText)
-        binding.textAiCreditsResets.setTextColor(palette.secondaryText)
-        binding.textAiCreditsUsed.text = creditsText.meter(credits)
-        binding.textAiCreditsResets.text = creditsText.resets(credits)
-        binding.barAiCredits.bind(credits, colors)
-        // The statement alone: the Premium screen offers nothing outside Google Play.
-        val notice = creditsText.notice(credits, withActions = false)
-        binding.textAiCreditsNotice.text = notice?.message
-        binding.textAiCreditsNotice.isVisible = notice != null
-        binding.textAiCreditsNotice.setTextColor(palette.secondaryText)
+        // The pause or pace alone: the Premium screen offers nothing outside Google Play, and is
+        // itself where an upgrade happens.
+        binding.monthAiCredits.bind(
+            credits,
+            colors,
+            creditsText,
+            AiCreditsMonthView.Options(
+                compact = true,
+                description = AiCreditsStatus.describe(credits, offersBilling = false),
+                showsUpgrade = false,
+                isPro = prefsRepo.getIsPro(),
+                isArchive = prefsRepo.getIsArchive(),
+            ),
+        )
         binding.buttonAiCredits.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.positive))
         binding.buttonAiCredits.setTextColor(ContextCompat.getColor(this, R.color.white))
     }
@@ -595,12 +607,13 @@ class SubscriptionActivity : NbActivity() {
             val featureBinding = ViewSubscriptionFeatureRowBinding.inflate(inflater, tierBinding.containerFeatures, false)
             val iconColor = ContextCompat.getColor(this, feature.colorRes)
 
-            val quantity = feature.quantity
-            if (quantity != null) {
-                featureBinding.textTitle.text =
-                    resources.getQuantityString(feature.titleRes, quantity, AiCreditsStatus.formatPlanCredits(quantity, creditsText.locale))
-            } else {
-                featureBinding.textTitle.setText(feature.titleRes)
+            val credits = feature.credits?.let { AiCreditsStatus.planCredits(prefsRepo.getAiCredits(), it) }
+            when {
+                credits != null ->
+                    featureBinding.textTitle.text =
+                        resources.getQuantityString(feature.titleRes, AiCreditsFormat.pluralCount(credits), creditsText.credits(credits))
+                feature.credits != null -> featureBinding.textTitle.setText(feature.withoutCreditsRes)
+                else -> featureBinding.textTitle.setText(feature.titleRes)
             }
             featureBinding.textTitle.setTextColor(if (feature.upcoming) palette.secondaryText else palette.primaryText)
             featureBinding.textUpcoming.setTextColor(palette.secondaryText)

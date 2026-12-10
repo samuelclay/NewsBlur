@@ -10,8 +10,8 @@ import org.junit.Test
 // outside Google Play: no Stripe button, session, invoice link or editable limit, while a reader
 // who already has usage billing still sees it. With the switch on everything is back.
 class Test_UsageBillingFeature {
-    private val offered = AiCredits(included = 50, isBillingAvailable = true)
-    private val billing = AiCredits(included = 50, isBillingAvailable = true, isUsageBilling = true, monthlyLimit = 5.0)
+    private val offered = AiCredits(included = 50.0, isBillingAvailable = true)
+    private val billing = AiCredits(included = 50.0, isBillingAvailable = true, isUsageBilling = true, monthlyLimit = 5.0)
     private val selfHosted = AiCredits(isUnlimited = true, isBillingAvailable = true)
 
     @Test
@@ -35,7 +35,7 @@ class Test_UsageBillingFeature {
     fun test_billing_switched_on_offers_setup_then_management() {
         assertEquals(UsageBillingAction.SET_UP, UsageBillingFeature.action(offered, enabled = true))
         assertTrue(UsageBillingFeature.showsBillingSection(offered, enabled = true))
-        assertFalse("No limit before there's billing to cap", UsageBillingFeature.editsLimit(offered, enabled = true))
+        assertTrue("A limit typed before setup caps the very first month", UsageBillingFeature.editsLimit(offered, enabled = true))
         assertFalse(UsageBillingFeature.cancels(offered, enabled = true))
 
         assertEquals(UsageBillingAction.MANAGE, UsageBillingFeature.action(billing, enabled = true))
@@ -51,11 +51,13 @@ class Test_UsageBillingFeature {
     fun test_a_teammate_reads_who_manages_usage_billing_in_place_of_every_control() {
         // Test_UsageBillingFeature.kt: devon's credits on maya's team, as /profile/usage_billing_history sends them.
         val teammate =
-            com.google.gson.Gson().fromJson(
-                """{"included": 10000, "is_billing_available": true, "is_usage_billing": true, "monthly_limit": 5.0,
-                "is_managed_by_team_owner": true}""",
-                AiCredits::class.java,
-            )
+            AiCredits.fromUsageCredits(
+                com.google.gson.Gson().fromJson(
+                    """{"included": 100, "credit_usd": 0.01, "is_billing_available": true, "is_usage_billing": true,
+                    "monthly_limit": 5.0, "is_managed_by_team_owner": true}""",
+                    com.newsblur.network.domain.CreditsPayload::class.java,
+                ),
+            )!!
         for (enabled in listOf(true, false)) {
             assertEquals(UsageBillingAction.NONE, UsageBillingFeature.action(teammate, enabled))
             assertFalse(UsageBillingFeature.editsLimit(teammate, enabled))

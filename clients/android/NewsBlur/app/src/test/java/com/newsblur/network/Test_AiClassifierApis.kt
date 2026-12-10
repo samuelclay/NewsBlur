@@ -3,6 +3,7 @@ package com.newsblur.network
 import com.google.gson.Gson
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.domain.FeedFolderResponse
+import com.newsblur.network.domain.PlanCredits
 import com.newsblur.util.AiCreditsStatus
 import io.mockk.coEvery
 import io.mockk.every
@@ -17,7 +18,8 @@ import org.junit.Test
 
 // Test_AiClassifierApis.kt: ClassifierApiImpl.kt and UsageBillingApiImpl.kt send what
 // apps/analyzer/views.py and apps/profile/views.py expect and read their mocked responses,
-// including the AI credits in /reader/feeds. No request here reaches a server.
+// including the usage credits in /reader/feeds, and an older server's ai_credits in their place.
+// No request here reaches a server.
 class Test_AiClassifierApis {
     private val networkClient = mockk<NetworkClient>()
     private val classifierApi = ClassifierApiImpl(Gson(), networkClient)
@@ -89,8 +91,24 @@ class Test_AiClassifierApis {
             assertFalse(classifierApi.testPrompt(PromptTestRequest("x", "1:a", null, includeImages = false, hidden = false)).isSuccess)
         }
 
-    // apps/analyzer/ai_credits.py state() for a Premium Archive reader running low.
-    private val creditsJson =
+    // apps/analyzer/ai_credits.py usage_state() for a Premium Archive reader running low, in credits worth a cent.
+    private val usageCreditsJson =
+        """{"included": 100.0, "used": 84.2, "ai_used": 9.2, "x_used": 75.0, "remaining": 15.8, "overage_credits": 0.0,
+           "unbilled_credits": 0.0, "month": "2026-11", "resets_on": "2026-12-01", "is_unlimited": false,
+           "is_billing_available": true, "is_usage_billing": false, "monthly_limit": null, "overage_usd": 0.0,
+           "unbilled_usd": 0.0, "minimum_charge_usd": 5.0, "immediate_charge_usd": 5.0, "first_immediate_charge_usd": 5.0,
+           "subsequent_immediate_charge_usd": 10.0, "has_completed_charge": false, "is_paused": false,
+           "pause_reason": null, "is_warning": true, "credit_usd": 0.01, "upgrade_credits": null,
+           "plan_credits": {"free": 0, "premium": 10, "archive": 100, "pro": 1000},
+           "prices": {"credit_usd": 0.01, "text_classifier_stories_per_credit": 50, "image_classifier_stories_per_credit": 10,
+             "x_post_credits": 1, "x_media_post_credits": 2, "x_quoted_post_credits": 1},
+           "x_feeds": {"enabled": true, "can_use": true, "pause_reason": null, "used": 75.0, "used_usd": 0.75, "posts": 60,
+             "media_posts": 10, "quoted_posts": 5,
+             "feeds": [{"feed_id": 704, "feed_title": "@NewsBlur on X", "posts": 60, "credits": 75.0, "usd": 0.75}]},
+           "forecast": {"credits": 121.0, "credits_per_day": 4.2, "runs_out_on": "2026-11-25", "overage_usd": 0.21}}"""
+
+    // The same month as an older server sends it alone: ai_credits, in credits worth a thousandth of a cent.
+    private val legacyCreditsJson =
         """{"included": 10000, "used": 8420, "remaining": 1580, "month": "2026-11", "resets_on": "2026-12-01",
            "is_unlimited": false, "is_billing_available": true, "is_usage_billing": false, "monthly_limit": null,
            "overage_credits": 0, "overage_usd": 0.0, "unbilled_usd": 0.0, "minimum_charge_usd": 5.0,
@@ -102,15 +120,17 @@ class Test_AiClassifierApis {
            "is_paused": false, "pause_reason": null, "is_warning": true, "credit_usd": 0.00001,
            "forecast": {"credits": 12100, "credits_per_day": 420, "runs_out_on": "2026-11-25", "overage_usd": 0.12}}"""
 
-    // creditsJson with the upgrade_credits that ai_credits.py state() adds: 10,000 on Premium alone, null otherwise.
-    private fun creditsWithUpgrade(value: String) = creditsJson.removeSuffix("}") + """, "upgrade_credits": $value}"""
+    // usageCreditsJson with upgrade_credits, which ai_credits.py sends as 100 on Premium alone and null otherwise.
+    private fun usageCreditsWithUpgrade(value: String) =
+        usageCreditsJson.replace("\"upgrade_credits\": null", "\"upgrade_credits\": $value")
 
     @Test
-    fun test_ai_usage_reads_the_credits_and_the_site_estimates() =
+    fun test_ai_usage_reads_usage_credits_over_the_older_payload() =
         runTest {
             respond(
-                """{"code": 0, "can_use_ai": true, "ai_credits": $creditsJson, "stories_per_month": 300,
-                   "text_credits_per_month": 1400, "image_credits_per_month": 9800}""",
+                """{"code": 0, "can_use_ai": true, "usage_credits": $usageCreditsJson, "ai_credits": $legacyCreditsJson,
+                   "stories_per_month": 300, "text_usage_credits_per_month": 6.0, "image_usage_credits_per_month": 30.0,
+                   "text_credits_per_month": 6000, "image_credits_per_month": 30000}""",
             )
 
             val usage = classifierApi.getAiClassifierUsage("42")
@@ -118,25 +138,48 @@ class Test_AiClassifierApis {
             assertEquals(APIConstants.buildUrl(APIConstants.PATH_AI_CLASSIFIER_USAGE), urls.single())
             assertEquals("feed_id=42", form(bodies.single()))
             assertTrue(usage.isSuccess)
-            assertEquals(1400.0, usage.textCreditsPerMonth, 0.0)
-            assertEquals(9800.0, usage.imageCreditsPerMonth, 0.0)
-            val credits = usage.aiCredits!!
-            assertEquals(10000, credits.included)
-            assertTrue(credits.isWarning)
-            assertNull(credits.pauseReason)
+            val credits = usage.credits!!
+            assertEquals(100.0, credits.included, 0.0)
+            assertEquals(84.2, credits.used, 0.0)
+            assertEquals(PlanCredits(premium = 10.0, archive = 100.0, pro = 1000.0), credits.planCredits)
+            assertEquals(2.0, credits.prices!!.xMediaPostCredits!!, 0.0)
+            val feed = credits.xFeeds.feeds.single()
+            assertEquals(75.0, feed.credits, 0.0)
             assertEquals("2026-11-25", credits.forecast!!.runsOutOn)
-            assertEquals(0.12, credits.forecast!!.overageUsd, 0.0)
-            assertEquals(5.0, credits.minimumChargeUsd, 0.0)
-            assertEquals(5.0, credits.firstImmediateChargeUsd, 0.0)
-            assertEquals(10.0, credits.subsequentImmediateChargeUsd, 0.0)
-            assertEquals(920.0, credits.resolvedAiUsed(), 0.0)
-            assertEquals(7500.0, credits.xUsed, 0.0)
-            assertEquals(750.0, credits.xFeeds!!.postCredits, 0.0)
-            assertEquals("@NewsBlur on X", credits.xFeeds!!.feeds!!.single().feedTitle)
+            assertEquals(5.0, credits.immediateChargeUsd!!, 0.0)
+            assertEquals(6.0, usage.creditsPerMonth(image = false)!!, 0.0)
+            assertEquals(30.0, usage.creditsPerMonth(image = true)!!, 0.0)
 
             respond(null)
             assertFalse("A failed request never reads as zero usage", classifierApi.getAiClassifierUsage(null).isSuccess)
             assertEquals("The account-wide check sends no site", "feed_id=0", form(bodies.last()))
+        }
+
+    @Test
+    fun test_an_older_server_s_ai_credits_read_as_the_same_dollars_in_credits() =
+        runTest {
+            respond(
+                """{"code": 0, "can_use_ai": true, "ai_credits": $legacyCreditsJson, "stories_per_month": 300,
+                   "text_credits_per_month": 1400, "image_credits_per_month": 9800}""",
+            )
+
+            val usage = classifierApi.getAiClassifierUsage("42")
+            val credits = usage.credits!!
+
+            // 8,420 credits worth $0.00001 each are $0.0842, 8.42 credits worth a cent.
+            assertEquals(8.42, credits.used, 0.0)
+            assertEquals(8420 * 0.00001, credits.usd(credits.used), 1e-9)
+            assertEquals("The plan's 10,000 were $0.10", 10.0, credits.included, 0.0)
+            assertEquals(12.1, credits.forecast!!.credits, 0.0)
+            val feed = credits.xFeeds.feeds.single()
+            assertEquals(7.5, feed.credits, 0.0)
+            assertEquals(1.4, usage.creditsPerMonth(image = false)!!, 0.0)
+            assertEquals(9.8, usage.creditsPerMonth(image = true)!!, 0.0)
+            // Only the X post price has a counterpart in ai_credits; the rest of the rate card and the plans stay unknown.
+            assertEquals(0.75, credits.prices!!.xPostCredits!!, 0.0)
+            assertNull(credits.prices!!.textStoriesPerCredit)
+            assertNull(credits.prices!!.xMediaPostCredits)
+            assertNull(credits.planCredits)
         }
 
     @Test
@@ -148,30 +191,23 @@ class Test_AiClassifierApis {
                 Gson(),
             )
 
-        val credits = profile(""", "ai_credits": $creditsJson""").aiCredits!!
+        val credits = profile(""", "usage_credits": $usageCreditsJson, "ai_credits": $legacyCreditsJson""").credits!!.resolve()!!
         assertEquals("2026-12-01", credits.resetsOn)
-        assertEquals(8420.0, credits.used, 0.0)
-        assertNull("A server from before credits sends none", profile("").aiCredits)
-        val premium = profile(""", "ai_credits": ${creditsWithUpgrade("10000")}""").aiCredits!!
-        assertEquals(10000, AiCreditsStatus.upgradeCredits(premium))
+        assertEquals(84.2, credits.used, 0.0)
+        assertEquals(8.42, profile(""", "ai_credits": $legacyCreditsJson""").credits!!.resolve()!!.used, 0.0)
+        assertNull("A server from before credits sends none", profile("").credits)
     }
 
     @Test
     fun test_upgrade_credits_bring_the_upgrade_line_only_while_set() =
         runTest {
-            respond("""{"code": 0, "can_use_ai": true, "ai_credits": ${creditsWithUpgrade("10000")}}""")
-            assertEquals(10000, AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits))
+            respond("""{"code": 0, "can_use_ai": true, "usage_credits": ${usageCreditsWithUpgrade("100.0")}}""")
+            assertEquals(100.0, AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").credits)!!, 0.0)
 
-            respond("""{"code": 0, "can_use_ai": true, "ai_credits": ${creditsWithUpgrade("null")}}""")
+            respond("""{"code": 0, "can_use_ai": true, "usage_credits": $usageCreditsJson}""")
             assertNull(
                 "Free, Archive and Pro send null",
-                AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits),
-            )
-
-            respond("""{"code": 0, "can_use_ai": true, "ai_credits": $creditsJson}""")
-            assertNull(
-                "A server from before upgrade_credits sends none",
-                AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits),
+                AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").credits),
             )
         }
 
@@ -211,13 +247,13 @@ class Test_AiClassifierApis {
     @Test
     fun test_billing_limit_save_sends_trimmed_limit_and_reads_the_new_credits() =
         runTest {
-            respond("""{"code": 1, "limit": 25.0, "ai_credits": $creditsJson}""")
+            respond("""{"code": 1, "limit": 25.0, "usage_credits": $usageCreditsJson, "ai_credits": $legacyCreditsJson}""")
             val saved = billingApi.saveLimit(" 25 ")
             assertEquals(APIConstants.buildUrl(APIConstants.PATH_SAVE_USAGE_BILLING_LIMIT), urls.single())
             assertEquals("limit=25", form(bodies.single()))
             assertTrue(saved.isSaved)
             assertEquals(25.0, saved.limit!!, 0.0)
-            assertEquals(10000, saved.aiCredits!!.included)
+            assertEquals(100.0, saved.credits!!.included, 0.0)
 
             respond("""{"code": 1, "limit": null}""")
             val cleared = billingApi.saveLimit("")
@@ -234,13 +270,13 @@ class Test_AiClassifierApis {
     @Test
     fun test_turning_billing_off_reads_the_credits_it_leaves() =
         runTest {
-            respond("""{"code": 0, "ai_credits": $creditsJson}""")
+            respond("""{"code": 0, "usage_credits": $usageCreditsJson}""")
 
             val cancelled = billingApi.cancel()
 
             assertEquals(APIConstants.buildUrl(APIConstants.PATH_CANCEL_USAGE_BILLING), urls.single())
             assertTrue(cancelled.isSuccess)
-            assertFalse(cancelled.aiCredits!!.isUsageBilling)
+            assertFalse(cancelled.credits!!.isUsageBilling)
 
             respond(null)
             assertFalse("A failed request leaves billing on screen as it was", billingApi.cancel().isSuccess)
@@ -251,10 +287,13 @@ class Test_AiClassifierApis {
         runTest {
             respond(
                 """
-                {"code": 0, "ai_credits": ${creditsJson.replace("\"unbilled_usd\": 0.0", "\"unbilled_usd\": 0.37")},
-                 "invoices": [{"date": "2026-10-01", "amount": 3.1, "amount_paid": 3.1, "status": "paid",
-                  "hosted_invoice_url": "https://invoice.stripe.com/i/1", "invoice_number": "NB-1",
-                  "line_items": [{"description": "Credits", "quantity": 310, "amount": 3.1}]}],
+                {"code": 0, "usage_credits": ${usageCreditsJson.replace("\"unbilled_usd\": 0.0", "\"unbilled_usd\": 0.37")},
+                 "invoices": [{"date": "2026-12-04", "amount": 5.0, "amount_paid": 5.0, "status": "paid",
+                  "hosted_invoice_url": "https://invoice.stripe.com/i/2", "invoice_number": "NB-2", "usage_credits": 500.0,
+                  "line_items": [{"description": "Usage credits", "quantity": 500, "amount": 5.0}]},
+                  {"date": "2026-10-01", "amount": 3.1, "amount_paid": 3.1, "status": "paid",
+                  "hosted_invoice_url": "https://invoice.stripe.com/i/1", "invoice_number": "NB-1", "usage_credits": null,
+                  "line_items": [{"description": "Credits", "quantity": 310000, "amount": 3.1}]}],
                  "upcoming_invoice": null}
                 """.trimIndent(),
             )
@@ -262,9 +301,12 @@ class Test_AiClassifierApis {
             val history = billingApi.getHistory()!!
 
             assertEquals(APIConstants.buildUrl(APIConstants.PATH_USAGE_BILLING_HISTORY), urls.single())
-            assertEquals(0.37, history.aiCredits!!.unbilledUsd, 0.0)
-            assertEquals(310L, history.invoices!!.single().lineItems!!.single().quantity)
-            assertEquals("https://invoice.stripe.com/i/1", history.invoices!!.single().hostedInvoiceUrl)
+            assertEquals(0.37, history.credits!!.unbilledUsd, 0.0)
+            val (recent, older) = history.invoices!!
+            assertEquals(500.0, recent.usageCredits!!, 0.0)
+            assertNull("A charge from before credits were cents shows its line items instead", older.usageCredits)
+            assertEquals("Credits", older.lineItems!!.single().description)
+            assertEquals("https://invoice.stripe.com/i/1", older.hostedInvoiceUrl)
             assertNull(history.upcomingInvoice)
 
             respond(null)

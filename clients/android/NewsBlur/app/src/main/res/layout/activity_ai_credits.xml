@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- activity_ai_credits.xml: this month's AI credits, usage billing past them and its invoices, like the AI credits section of
-     media/js/newsblur/reader/reader_account.js. activity/AiCreditsActivity.kt fills and colors it per theme. -->
+<!-- activity_ai_credits.xml: the month's usage credits, what credits cost, usage billing and its charges, like the Usage credits
+     tab of media/js/newsblur/reader/reader_ai_credits.js. activity/AiCreditsActivity.kt fills and colors it per theme. -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -28,6 +28,7 @@
                 android:paddingTop="20dp"
                 android:paddingBottom="32dp">
 
+                <!-- This month: the figure, meter, any pause, the breakdown and the upgrade line, or a free account's plans. -->
                 <LinearLayout
                     android:id="@+id/credits_card"
                     android:layout_width="match_parent"
@@ -36,132 +37,62 @@
                     android:padding="16dp">
 
                     <TextView
+                        android:id="@+id/credits_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_credits_month_title"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/credits_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ai_credits_month_subtitle"
+                        android:textSize="13sp" />
+
+                    <TextView
                         android:id="@+id/credits_message"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
                         android:text="@string/loading"
                         android:textSize="14sp"
                         android:visibility="gone" />
 
-                    <LinearLayout
-                        android:id="@+id/credits_meter"
+                    <com.newsblur.view.AiCreditsMonthView
+                        android:id="@+id/credits_month"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone" />
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="bottom"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/credits_used"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:textSize="17sp" />
-
-                            <TextView
-                                android:id="@+id/credits_resets"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:textSize="13sp" />
-
-                        </LinearLayout>
-
-                        <com.newsblur.view.AiCreditsBarView
-                            android:id="@+id/credits_bar"
-                            android:layout_width="match_parent"
-                            android:layout_height="10dp"
-                            android:layout_marginTop="10dp" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/credits_total_only"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="bottom"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:id="@+id/credits_total_used"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textSize="17sp" />
-
-                        <TextView
-                            android:id="@+id/credits_total_resets"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:textSize="13sp" />
-
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/credits_breakdown"
+                    <!-- A free account without usage billing: classifiers wait for Premium, X feeds for usage billing. -->
+                    <TextView
+                        android:id="@+id/credits_plan_line"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:orientation="vertical"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/credits_forecast"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:textSize="14sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/credits_notice"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:padding="12dp"
+                        android:lineSpacingMultiplier="1.1"
                         android:textSize="14sp"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/credits_upgrade"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
                         android:layout_marginTop="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:letterSpacing="0"
                         android:text="@string/ai_credits_upgrade"
                         android:textAllCaps="false"
                         android:visibility="gone"
                         app:cornerRadius="8dp" />
 
-                    <TextView
-                        android:id="@+id/credits_plan"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-
-                    <!-- Premium alone: a line offering Premium Archive's credits that opens the upgrade screen. -->
-                    <TextView
-                        android:id="@+id/credits_upgrade_line"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingVertical="6dp"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-
                 </LinearLayout>
 
+                <!-- What credits cost, from the prices the server sends. -->
                 <LinearLayout
                     android:id="@+id/rates_card"
                     android:layout_width="match_parent"
@@ -176,26 +107,43 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/ai_credits_rates_title"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/rates_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ai_credits_rates_subtitle"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/rates_equals"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:id="@+id/rates_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="4dp"
                         android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/rates_note"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/ai_credits_rates_note"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingMultiplier="1.1"
+                        android:text="@string/ai_credits_rates_x_note"
                         android:textSize="12sp" />
 
                 </LinearLayout>
 
+                <!-- Usage billing: set it up, or what it charges, its limit, the card and turning it off. -->
                 <LinearLayout
                     android:id="@+id/billing_card"
                     android:layout_width="match_parent"
@@ -205,79 +153,70 @@
                     android:padding="16dp"
                     android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/billing_title"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/usage_billing_title"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/billing_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/usage_billing_title"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:id="@+id/billing_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/billing_status"
+                        android:id="@+id/billing_activation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/billing_forecast"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:padding="12dp"
-                        android:textSize="15sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/billing_detail"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/billing_button"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="14dp"
-                        android:letterSpacing="0"
-                        android:textAllCaps="false"
-                        android:visibility="gone"
-                        app:cornerRadius="8dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/billing_cancel"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
-                        android:letterSpacing="0"
-                        android:text="@string/usage_billing_cancel"
-                        android:textAllCaps="false"
-                        android:visibility="gone"
-                        app:cornerRadius="8dp" />
-
-                    <TextView
-                        android:id="@+id/limit_read_only"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:textSize="14sp"
                         android:visibility="gone" />
+
+                    <!-- Set up leads the section: a reader who comes from the trainer came to set it up. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/billing_setup"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="@string/usage_billing_set_up"
+                        android:textAllCaps="false"
+                        android:visibility="gone"
+                        app:cornerRadius="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/billing_lines"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
 
                     <LinearLayout
                         android:id="@+id/limit_section"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
+                        android:layout_marginTop="14dp"
                         android:orientation="vertical"
                         android:visibility="gone">
 
                         <TextView
                             android:id="@+id/limit_label"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:labelFor="@id/limit_input"
                             android:text="@string/usage_billing_limit_label"
@@ -295,6 +234,7 @@
                                 android:id="@+id/limit_dollar"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
                                 android:text="$"
                                 android:textSize="16sp"
                                 tools:ignore="HardcodedText" />
@@ -303,7 +243,6 @@
                                 android:id="@+id/limit_input"
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
-                                android:layout_marginStart="6dp"
                                 android:layout_weight="1"
                                 android:digits="0123456789.,"
                                 android:hint="@string/usage_billing_limit_hint"
@@ -317,13 +256,13 @@
                                 android:id="@+id/limit_save"
                                 android:layout_width="wrap_content"
                                 android:layout_height="44dp"
-                                android:layout_marginStart="10dp"
+                                android:layout_marginStart="8dp"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:letterSpacing="0"
                                 android:text="@string/usage_billing_limit_save"
                                 android:textAllCaps="false"
-                                app:cornerRadius="6dp" />
+                                app:cornerRadius="8dp" />
 
                         </LinearLayout>
 
@@ -337,8 +276,52 @@
 
                     </LinearLayout>
 
+                    <!-- util/UsageBillingFeature.kt: with purchases held, a limit set elsewhere shows as text. -->
+                    <TextView
+                        android:id="@+id/limit_read_only"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/billing_manage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="14dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="@string/usage_billing_manage"
+                        android:textAllCaps="false"
+                        android:visibility="gone"
+                        app:cornerRadius="8dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/billing_cancel"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:paddingHorizontal="0dp"
+                        android:text="@string/usage_billing_cancel"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/billing_off_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
+                <!-- Usage billing charges: what's upcoming and each charge, newest first. -->
                 <LinearLayout
                     android:id="@+id/history_card"
                     android:layout_width="match_parent"
@@ -353,16 +336,16 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/usage_billing_history_title"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                        android:textSize="16sp" />
 
                     <TextView
                         android:id="@+id/history_message"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="@string/loading"
-                        android:textSize="14sp" />
+                        android:textSize="14sp"
+                        android:textStyle="italic"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:id="@+id/history_list"

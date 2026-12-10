@@ -540,7 +540,7 @@ open class SyncService :
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
             prefsRepo.setTeamPlanViewer(feedResponse.teamPlanViewer)
-            feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
+            feedResponse.credits?.let(prefsRepo::setCreditsPayload)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             // SyncService.kt keeps the organize growth prompt's answer for the feed list (OrganizePrompt.kt).
             OrganizePromptGate.feedsSynced(prefsRepo, feedResponse.organizePromptDue, feedResponse.feeds.size)

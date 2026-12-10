@@ -476,6 +476,8 @@ le persone per parlare del mondo.</string>
         <item quantity="one">%1$s credito al mese per i classificatori con linguaggio naturale</item>
         <item quantity="other">%1$s crediti al mese per i classificatori in linguaggio naturale</item>
     </plurals>
+    <string name="premium_ai_classifiers">Classificatori di testo in linguaggio naturale e immagini</string>
+    <string name="plan_ai_credits_more">Più crediti al mese per i classificatori in linguaggio naturale</string>
     <string name="premium_shiloh">Nutri Lyric, il vorace segugio di NewsBlur, per 6 giorni</string>
     <string name="archive_everything_premium">Ovviamente, tutto ciò che è incluso nell\'abbonamento Premium</string>
     <string name="archive_enable_sites">Segui fino a 4.096 siti</string>
@@ -1350,117 +1352,137 @@ le persone per parlare del mondo.</string>
     <string name="ai_scope_folder_named">Tutti i siti in %1$s</string>
     <string name="ai_scope_requires_archive">Richiede Premium Archive</string>
     <string name="ai_credits_title">Crediti a consumo</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="many">%1$s crediti utilizzati</item>
-        <item quantity="one">%1$s credito utilizzato</item>
-        <item quantity="other">%1$s crediti utilizzati</item>
+    <string name="ai_credits_less_than_one">Meno di 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">meno di 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Questo mese</string>
+    <string name="ai_credits_month_subtitle">I classificatori in linguaggio naturale e i feed X consumano gli stessi crediti.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="many">Hai utilizzato %1$s dei %2$s crediti del tuo piano</item>
+        <item quantity="one">%1$s del credito previsto dal tuo piano %2$s utilizzato</item>
+        <item quantity="other">Hai utilizzato %1$s dei %2$s crediti del tuo piano</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="many">%1$s crediti utilizzati su %2$s</item>
-        <item quantity="one">%1$s credito usato su %2$s</item>
-        <item quantity="other">%1$s crediti usati su %2$s</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="many">%1$s crediti usati, %2$s oltre i %3$s del tuo piano</item>
-        <item quantity="one">%1$s crediti usati, %2$s oltre i %3$s inclusi nel tuo piano</item>
-        <item quantity="other">Crediti utilizzati: %1$s; hai superato il limite del tuo piano di %3$s di %2$s</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="many">%1$s crediti questo mese</item>
+        <item quantity="one">%1$s credito questo mese</item>
+        <item quantity="other">%1$s crediti questo mese</item>
     </plurals>
     <string name="ai_credits_resets">Si azzera %1$s</string>
-    <string name="ai_credits_free">I classificatori con linguaggio naturale sono salvati, ma funzionano solo con Premium. Premium include %1$s crediti al mese, Archive %2$s e Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Passa a un piano superiore</string>
+    <string name="ai_credits_explain_billed">Addebitati a %1$s¢ ciascuno: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="many">Tutto incluso nei %1$s previsti da %2$s. Finora non è stato addebitato nulla.</item>
+        <item quantity="one">Tutto rientra nei %1$s inclusi con %2$s. Finora non è stato addebitato nulla.</item>
+        <item quantity="other">Tutto compreso nei %1$s inclusi con %2$s. Nessun addebito finora.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="many">%1$s erano inclusi con %2$s. Gli altri %3$s vengono addebitati a %4$s¢ ciascuno: %5$s.</item>
+        <item quantity="one">%1$s erano inclusi con %2$s. Gli altri %3$s vengono addebitati a %4$s¢ ciascuno: %5$s.</item>
+        <item quantity="other">%1$s era incluso con %2$s. Gli altri %3$s vengono addebitati a %4$s¢ ciascuno: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="many">Piano: tutti i %1$s crediti sono stati usati</item>
+        <item quantity="one">Piano: tutti i %1$s crediti sono stati usati</item>
+        <item quantity="other">Piano: tutti i %1$s crediti sono stati usati</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Piano: %1$s di %2$s</string>
+    <string name="ai_credits_meter_none_left">Nessuno fino al %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="many">%1$s rimanenti fino a %2$s</item>
+        <item quantity="one">Ne restano %1$s fino al %2$s</item>
+        <item quantity="other">%1$s rimanenti fino a %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s del tuo limite mensile di %2$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s addebitati, circa %2$s entro %3$s al ritmo attuale</string>
+    <string name="ai_credits_meter_billed">%1$s addebitati</string>
+    <string name="ai_credits_paused_until">I tuoi classificatori in linguaggio naturale sono in pausa fino al %1$s.</string>
+    <string name="ai_credits_paused_limit">Hai raggiunto il tuo limite mensile di %1$s. I classificatori con prompt e i feed X sono in pausa fino al %2$s.</string>
+    <string name="ai_credits_close_to_limit">Sei vicino al limite mensile di %1$s.</string>
+    <string name="ai_credits_runs_out">Di questo passo, i tuoi crediti finiranno intorno al %1$s.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="many">A questo ritmo userai circa %1$s crediti questo mese.</item>
+        <item quantity="one">A questo ritmo userai circa %1$s credito questo mese.</item>
+        <item quantity="other">A questo ritmo userai circa %1$s crediti questo mese.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Attiva la fatturazione a consumo</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ per credito oltre quelli previsti dal tuo piano.</string>
+    <string name="ai_credits_keep_running">Mantieni attivi i classificatori</string>
+    <string name="ai_credits_keep_running_note">Una volta esauriti i crediti del tuo piano, i classificatori continuano a funzionare al costo di %1$s¢ per credito.</string>
+    <string name="ai_credits_billing_forecast">Al ritmo attuale, questo mese spenderai circa %1$s.</string>
+    <string name="ai_credits_change_limit">Modifica il limite</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="many">Passa a Premium Archive per %1$s crediti al mese.</item>
         <item quantity="one">Passa a Premium Archive per %1$s credito al mese.</item>
         <item quantity="other">Passa a Premium Archive per %1$s crediti al mese.</item>
     </plurals>
+    <string name="ai_credits_open">Vedi i crediti</string>
+    <string name="ai_credits_plan_only_premium">I classificatori in linguaggio naturale vengono salvati, ma funzionano solo con Premium.</string>
+    <string name="ai_credits_plan_amounts">Premium include %1$s crediti al mese, Premium Archive %2$s e Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">I feed X funzionano con qualsiasi piano, incluso Free, una volta attivata la fatturazione a consumo.</string>
+    <string name="ai_credits_upgrade">Passa a un piano superiore</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="many">Un classificatore di testo su questo sito usa circa %1$s crediti al mese</item>
-        <item quantity="one">Un classificatore di testo su questo sito usa circa %1$s credito al mese</item>
-        <item quantity="other">Un classificatore di testo su questo sito usa circa %1$s crediti al mese</item>
+        <item quantity="many">Un classificatore di testo su questo sito usa circa %1$s crediti al mese.</item>
+        <item quantity="one">Un classificatore di testo su questo sito usa circa %1$s credito al mese.</item>
+        <item quantity="other">Un classificatore di testo su questo sito usa circa %1$s crediti al mese.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="many">Un classificatore di immagini su questo sito usa circa %1$s crediti al mese</item>
-        <item quantity="one">Un classificatore di immagini su questo sito usa circa %1$s credito al mese</item>
-        <item quantity="other">Un classificatore di immagini su questo sito usa circa %1$s crediti al mese</item>
+        <item quantity="many">Un classificatore di immagini su questo sito usa circa %1$s crediti al mese.</item>
+        <item quantity="one">Un classificatore di immagini su questo sito usa circa %1$s credito al mese.</item>
+        <item quantity="other">Un classificatore di immagini su questo sito usa circa %1$s crediti al mese.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Un classificatore di testo su questo sito usa meno di un credito al mese</string>
-    <string name="ai_credits_image_estimate_under_one">Un classificatore di immagini su questo sito usa meno di un credito al mese</string>
-    <string name="ai_credits_runs_out">Di questo passo, i tuoi crediti finiranno intorno al %1$s.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="many">I tuoi classificatori di linguaggio naturale sono sospesi fino al %1$s. Hai esaurito i %2$s crediti di questo mese.</item>
-        <item quantity="one">I tuoi classificatori di linguaggio naturale sono in pausa fino al %1$s. È stato utilizzato il credito di questo mese: %2$s.</item>
-        <item quantity="other">I classificatori in linguaggio naturale sono in pausa fino al %1$s. Hai esaurito i %2$s crediti di questo mese.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Hai raggiunto il limite mensile di %1$s crediti a consumo. I classificatori con linguaggio naturale e i feed X sono sospesi fino a %2$s.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="many">La fatturazione a consumo è attiva. I crediti oltre i %1$s inclusi nel tuo piano costano 1¢ ogni %2$s: finora questo mese hai usato %3$s.</item>
-        <item quantity="one">La fatturazione a consumo è attiva. I crediti oltre i %1$s inclusi nel tuo piano costano 1¢ ogni %2$s: finora questo mese hai usato %3$s.</item>
-        <item quantity="other">La fatturazione a consumo è attiva. I crediti oltre i %1$s inclusi nel tuo piano costano 1¢ ogni %2$s: finora questo mese hai usato %3$s.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">La fatturazione a consumo è attiva. I crediti costano 1¢ per %1$s: finora questo mese ne hai usati %2$s.</string>
-    <string name="ai_credits_unbilled">%1$s è in attesa di addebito: all\'inizio del prossimo mese se raggiunge almeno %2$s, oppure subito se arriva a %3$s.</string>
-    <string name="ai_credits_keep_running">Mantieni attivi i classificatori</string>
-    <string name="ai_credits_billing_rate">Esauriti i crediti, i classificatori continuano a funzionare al costo di 1¢ ogni %1$s crediti.</string>
-    <string name="ai_credits_billing_forecast">Al ritmo attuale, questo mese spenderai circa %1$s.</string>
-    <string name="ai_credits_turn_on_billing">Attiva la fatturazione a consumo</string>
-    <string name="ai_credits_turn_on_rate">1¢ ogni %1$s crediti oltre quelli inclusi nel tuo piano, circa %2$s questo mese</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ ogni %1$s crediti oltre il limite del tuo piano</string>
-    <string name="ai_credits_or_wait">oppure aspetta fino al %1$s</string>
-    <string name="ai_credits_manage_billing">Gestisci la fatturazione</string>
-    <string name="ai_credits_change_limit">Modifica il limite</string>
-    <string name="ai_credits_open">Vedi i crediti</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="many">Il tuo piano include %1$s crediti al mese. Un credito equivale circa a un articolo elaborato da un classificatore di testo; un classificatore di immagini usa circa 10 crediti per articolo. I crediti si reimpostano il giorno 1 e quelli non utilizzati non vengono trasferiti al mese successivo.</item>
-        <item quantity="one">Il tuo piano include %1$s credito al mese. Un credito equivale circa a un articolo elaborato da un classificatore di testo; un classificatore di immagini usa circa 10 crediti per articolo. I crediti si reimpostano il giorno 1 e quelli non utilizzati non vengono trasferiti al mese successivo.</item>
-        <item quantity="other">Il tuo piano include %1$s crediti al mese. Un credito equivale circa a un articolo elaborato da un classificatore di testo; un classificatore di immagini usa circa 10 crediti per articolo. I crediti si azzerano il giorno 1 e quelli non utilizzati non vengono trasferiti al mese successivo.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="many">A questo ritmo userai circa %1$s dei tuoi %2$s crediti questo mese.</item>
-        <item quantity="one">A questo ritmo userai circa %1$s del tuo credito di %2$s questo mese.</item>
-        <item quantity="other">A questo ritmo, questo mese userai circa %1$s dei tuoi %2$s crediti.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Questo server non conteggia i crediti, quindi i classificatori in linguaggio naturale e i feed X sono sempre attivi.</string>
+    <string name="ai_credits_text_estimate_under_one">Un classificatore di testo su questo sito usa meno di un credito al mese.</string>
+    <string name="ai_credits_image_estimate_under_one">Un classificatore di immagini su questo sito usa meno di un credito al mese.</string>
+    <string name="ai_credits_unlimited">I classificatori in linguaggio naturale e i feed di X funzionano senza crediti su questo server.</string>
     <string name="ai_credits_load_failed">Impossibile caricare i crediti. Scorri verso il basso per riprovare.</string>
-    <string name="ai_credits_breakdown_ai">Classificatori in linguaggio naturale</string>
     <string name="ai_credits_breakdown_x">Feed X</string>
+    <string name="ai_credits_breakdown_ai">Classificatori in linguaggio naturale</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="many">%1$s crediti</item>
         <item quantity="one">%1$s credito</item>
         <item quantity="other">%1$s crediti</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s crediti (%2$s)</string>
-    <string name="ai_credits_feed_value">%1$s (%2$s)</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="many">%1$s post</item>
-        <item quantity="one">%1$s post</item>
-        <item quantity="other">%1$s post</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="many">%1$s ricerche di profili</item>
-        <item quantity="one">%1$s ricerca profilo</item>
-        <item quantity="other">%1$s ricerche di profili</item>
-    </plurals>
     <string name="ai_credits_rates_title">Costo dei crediti</string>
-    <string name="ai_credits_rate_credit_label">Tariffa per credito</string>
-    <string name="ai_credits_rate_credit_value">1.000 crediti = 0,01 $</string>
+    <string name="ai_credits_rates_subtitle">I crediti del tuo piano vengono usati per primi.</string>
+    <string name="ai_credits_rate_equals">1 credito = %1$s¢, quindi %2$s crediti = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">Post su X</string>
+    <string name="ai_credits_rate_x_media_label">Post su X con foto o video</string>
+    <string name="ai_credits_rate_x_quoted_label">Post citato</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="many">%1$s crediti in più</item>
+        <item quantity="one">%1$s credito in più</item>
+        <item quantity="other">%1$s crediti in più</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">Classificatore di testo</string>
-    <string name="ai_credits_rate_text_value">~1,4 crediti / articolo</string>
     <string name="ai_credits_rate_image_label">Classificatore di immagini</string>
-    <string name="ai_credits_rate_image_value">~10 crediti / articolo</string>
-    <string name="ai_credits_rate_x_post_label">Lettura di un post X</string>
-    <string name="ai_credits_rate_x_post_value">%1$s crediti (%2$s)</string>
-    <string name="ai_credits_rate_x_lookup_label">Ricerca profilo X</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s crediti (%2$s) / 30 giorni</string>
-    <string name="ai_credits_rate_x_empty_label">Controllo X senza novità</string>
-    <string name="ai_credits_rate_x_empty_value">0 crediti (0,00 $)</string>
-    <string name="ai_credits_rates_note">I feed X richiedono la fatturazione a consumo con qualsiasi piano, non hanno un limite di feed per account ed escludono per impostazione predefinita risposte e retweet. I crediti del piano si azzerano il giorno 1 e vengono usati per primi.</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="many">1 credito ogni %1$s articoli</item>
+        <item quantity="one">1 credito ogni %1$s articolo</item>
+        <item quantity="other">1 credito ogni %1$s articoli</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">I feed X richiedono la fatturazione a consumo con qualsiasi piano. Controllare un account senza novità è gratuito; le risposte e i retweet non vengono conteggiati.</string>
     <string name="usage_billing_title">Fatturazione a consumo</string>
-    <string name="usage_billing_x_offer">Segui un numero illimitato di account X con qualsiasi piano e mantieni attivi i classificatori in linguaggio naturale oltre i crediti inclusi nel piano, al costo di 1¢ per %1$s.</string>
-    <string name="usage_billing_terms">Il primo addebito viene effettuato subito per %1$s; gli addebiti successivi vengono effettuati subito per %2$s. L\'eventuale saldo residuo di almeno %3$s viene addebitato all\'inizio del mese prossimo; gli importi inferiori restano in sospeso.</string>
+    <string name="usage_billing_on">Attiva</string>
+    <string name="usage_billing_off">Disattivato</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="many">La fatturazione a consumo è attiva. I crediti oltre i %1$s previsti dal tuo piano vengono addebitati a %2$s¢ ciascuno.</item>
+        <item quantity="one">La fatturazione a consumo è attiva. I crediti oltre i %1$s previsti dal tuo piano vengono addebitati a %2$s¢ ciascuno.</item>
+        <item quantity="other">La fatturazione a consumo è attiva. I crediti oltre i %1$s del tuo piano vengono addebitati a %2$s¢ ciascuno.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">La fatturazione a consumo è attiva. I crediti vengono addebitati a %1$s¢ ciascuno.</string>
+    <string name="usage_billing_month_charge">%1$s è stato addebitato sulla tua carta il %2$s.</string>
+    <string name="usage_billing_waiting">%1$s è in attesa di addebito: subito al raggiungimento di %2$s, oppure all\'inizio del mese prossimo se è almeno pari a %3$s.</string>
+    <string name="usage_billing_cadence">L\'addebito sulla tua carta avviene quando il totale raggiunge %1$s, oppure alla fine di un mese in cui raggiunge %2$s. Gli importi inferiori restano in sospeso.</string>
+    <string name="usage_billing_pace">Al ritmo attuale, il totale del mese sarà di circa %1$s.</string>
     <string name="usage_billing_set_up">Configura la fatturazione a consumo</string>
+    <string name="usage_billing_offer">Segui account X con qualsiasi piano e continua a usare i classificatori in linguaggio naturale anche dopo aver esaurito i crediti del piano, a %1$s¢ per credito.</string>
+    <string name="usage_billing_only_past">Paghi solo i crediti che superano quelli inclusi nel tuo piano.</string>
+    <string name="usage_billing_limit_any_time">Imposta un limite mensile oppure disattiva la fatturazione a consumo in qualsiasi momento.</string>
     <string name="usage_billing_manage">Aggiorna la carta su Stripe</string>
     <string name="usage_billing_cancel">Disattiva la fatturazione a consumo</string>
+    <string name="usage_billing_off_note">Disattivando questa opzione, gli aggiornamenti dei feed X vengono sospesi e l\'eventuale saldo non addebitato di almeno %1$s viene addebitato.</string>
     <string name="usage_billing_cancel_confirm">Disattivare la fatturazione a consumo? Gli aggiornamenti dei feed X si interromperanno e i classificatori in linguaggio naturale verranno messi in pausa quando saranno esauriti i crediti di questo mese. Gli eventuali addebiti per i crediti oltre quelli inclusi nel tuo piano verranno effettuati subito se raggiungono almeno %1$s.</string>
+    <string name="usage_billing_cancel_confirm_plain">Disattivare la fatturazione a consumo? Gli aggiornamenti dei feed X si interromperanno e i classificatori con prompt verranno messi in pausa una volta esauriti i crediti di questo mese.</string>
     <string name="usage_billing_cancel_keep">Mantieni attiva</string>
     <string name="usage_billing_cancelled">La fatturazione a consumo è disattivata.</string>
     <string name="usage_billing_cancel_failed">Impossibile disattivare la fatturazione a consumo. Riprova.</string>
@@ -1468,21 +1490,16 @@ le persone per parlare del mondo.</string>
     <string name="usage_billing_limit_hint">Nessun limite</string>
     <string name="usage_billing_limit_help">I classificatori e i feed X vengono messi in pausa quando la fatturazione a consumo raggiunge questo limite. Lascia vuoto per non impostare un limite.</string>
     <string name="usage_billing_limit_save">Salva limite</string>
-    <string name="usage_billing_limit_saved">Limite mensile salvato</string>
-    <string name="usage_billing_limit_cleared">Limite mensile rimosso</string>
+    <string name="usage_billing_limit_saved_amount">Salvato. I classificatori e gli aggiornamenti dei feed X si interrompono a %1$s al mese.</string>
+    <string name="usage_billing_limit_saved_none">Salvato. Nessun limite mensile.</string>
     <string name="usage_billing_limit_failed">Impossibile salvare il limite mensile. Riprova.</string>
     <string name="usage_billing_limit_invalid">Inserisci il limite in dollari, ad esempio %1$s.</string>
     <string name="usage_billing_limit_read_only">Limite mensile: %1$s</string>
     <string name="usage_billing_no_limit">Nessun limite mensile</string>
-    <string name="usage_billing_history_title">Cronologia della fatturazione a consumo</string>
-    <string name="usage_billing_no_invoices">Non ci sono ancora fatture per la fatturazione a consumo.</string>
+    <string name="usage_billing_history_title">Addebiti della fatturazione a consumo</string>
+    <string name="usage_billing_no_invoices">Non ci sono ancora addebiti per l\'utilizzo.</string>
     <string name="usage_billing_upcoming">In arrivo</string>
     <string name="usage_billing_invoice">Fattura</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="many">%1$s crediti</item>
-        <item quantity="one">%1$s credito</item>
-        <item quantity="other">%1$s crediti</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Impossibile raggiungere Stripe. Riprova.</string>
     <string name="usage_billing_already_active">La fatturazione a consumo è già configurata.</string>
     <string name="usage_billing_activating">Attivazione della fatturazione a consumo in corso. Ci vorranno alcuni secondi dopo che Stripe avrà confermato i tuoi dati di pagamento.</string>

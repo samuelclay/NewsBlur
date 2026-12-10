@@ -466,6 +466,8 @@
     <plurals name="plan_ai_credits">
         <item quantity="other">自然語言分類器每月可用 %1$s 點</item>
     </plurals>
+    <string name="premium_ai_classifiers">自然語言文字和圖片分類器</string>
+    <string name="plan_ai_credits_more">自然語言分類器每月可使用更多點數</string>
     <string name="premium_shiloh">你可以餵飽 NewsBlur 的飢餓獵犬 Lyric 6 天</string>
     <string name="archive_everything_premium">當然包含進階訂閱的所有功能</string>
     <string name="archive_enable_sites">追蹤最多 4,096 個網站</string>
@@ -1300,91 +1302,109 @@
     <string name="ai_scope_folder_named">%1$s 中的所有網站</string>
     <string name="ai_scope_requires_archive">需要 Premium Archive</string>
     <string name="ai_credits_title">使用點數</string>
-    <plurals name="ai_credits_used_only">
-        <item quantity="other">已使用 %1$s 點數</item>
+    <string name="ai_credits_less_than_one">少於 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">少於 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">本月</string>
+    <string name="ai_credits_month_subtitle">自然語言分類器和 X 訂閱來源會使用相同的點數。</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="other">已使用方案 %2$s 點數中的 %1$s</item>
     </plurals>
-    <plurals name="ai_credits_meter">
-        <item quantity="other">已使用 %1$s／共 %2$s 點</item>
-    </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="other">已使用 %1$s 點，超出方案的 %3$s %2$s</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="other">本月 %1$s 點</item>
     </plurals>
     <string name="ai_credits_resets">重設時間：%1$s</string>
-    <string name="ai_credits_free">自然語言分類器已儲存，但只有 Premium 方案會執行。Premium 每月提供 %1$s 點額度，Archive 提供 %2$s 點，Pro 提供 %3$s 點。</string>
-    <string name="ai_credits_upgrade">升級</string>
+    <string name="ai_credits_explain_billed">每點收取 %1$s¢：%2$s。</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="other">都包含在 %2$s 隨附的 %1$s 內。目前尚未收費。</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="other">%1$s 包含在 %2$s 中。其餘 %3$s 按每點 %4$s¢ 計費：%5$s。</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="other">方案：已用完全部 %1$s 點</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">方案：%1$s / %2$s</string>
+    <string name="ai_credits_meter_none_left">距離 %1$s 前已無剩餘點數</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="other">距離 %2$s 還剩 %1$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">已使用每月上限 %2$s 的 %1$s</string>
+    <string name="ai_credits_meter_billed_pace">已計費 %1$s，依目前用量推算，到 %3$s 約為 %2$s</string>
+    <string name="ai_credits_meter_billed">已計費 %1$s</string>
+    <string name="ai_credits_paused_until">你的自然語言分類器已暫停，直到 %1$s。</string>
+    <string name="ai_credits_paused_limit">你已達到每月上限 %1$s。自然語言分類器和 X 訂閱來源已暫停，直到 %2$s。</string>
+    <string name="ai_credits_close_to_limit">你即將達到每月 %1$s 的上限。</string>
+    <string name="ai_credits_runs_out">依目前的使用速度，點數大約會在 %1$s 用完。</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="other">依目前用量推算，你本月將使用約 %1$s 點。</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">啟用依用量計費</string>
+    <string name="ai_credits_turn_on_note">超出方案所含點數後，每點收取 %1$s¢。</string>
+    <string name="ai_credits_keep_running">讓分類器持續執行</string>
+    <string name="ai_credits_keep_running_note">超出方案所含點數後，分類器仍會繼續執行，每點收取 %1$s¢。</string>
+    <string name="ai_credits_billing_forecast">依目前使用速度，本月約 %1$s。</string>
+    <string name="ai_credits_change_limit">變更上限</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="other">升級至 Premium Archive，每月可享有 %1$s 點數。</item>
     </plurals>
+    <string name="ai_credits_open">查看點數</string>
+    <string name="ai_credits_plan_only_premium">自然語言分類器會儲存，但只有 Premium 才會執行。</string>
+    <string name="ai_credits_plan_amounts">Premium 每月含 %1$s 點，Premium Archive 含 %2$s 點，Premium Pro 含 %3$s 點。</string>
+    <string name="ai_credits_x_any_plan">開啟用量計費後，任何方案（包括 Free）都能使用 X 訂閱來源。</string>
+    <string name="ai_credits_upgrade">升級</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="other">此網站的文字分類器每月約使用 %1$s 點</item>
+        <item quantity="other">此網站上的文字分類器每月約使用 %1$s 點。</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="other">此網站的圖片分類器每月約使用 %1$s 點額度</item>
+        <item quantity="other">此網站上的圖像分類器每月約使用 %1$s 點。</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">此網站上的文字分類器每月使用不到 1 點數</string>
-    <string name="ai_credits_image_estimate_under_one">此網站的圖片分類器每月使用不到 1 點數</string>
-    <string name="ai_credits_runs_out">依目前的使用速度，點數大約會在 %1$s 用完。</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="other">你的自然語言分類器已暫停，直到 %1$s。本月的 %2$s 點數已用完。</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">你的使用點數已達每月上限 %1$s。自然語言分類器和 X 訂閱來源已暫停，直到 %2$s。</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="other">已啟用用量計費。超出你的 %1$s 額度後，每 %2$s 點需付 1¢：本月至今已用 %3$s。</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">已啟用用量計費。每使用 %1$s，額度費用為 1¢：本月目前已使用 %2$s。</string>
-    <string name="ai_credits_unbilled">%1$s 尚待扣款：若金額至少達到 %2$s，會在下月初扣款；否則會在金額達到 %3$s 時立即扣款。</string>
-    <string name="ai_credits_keep_running">讓分類器持續執行</string>
-    <string name="ai_credits_billing_rate">超出點數後，分類器仍會繼續執行，每 %1$s 點收取 1¢。</string>
-    <string name="ai_credits_billing_forecast">依目前使用速度，本月約 %1$s。</string>
-    <string name="ai_credits_turn_on_billing">啟用依用量計費</string>
-    <string name="ai_credits_turn_on_rate">超出方案額度後，每 %1$s 點需付 1¢，本月約 %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">超出你的方案額度後，每 %1$s 點數收取 1¢</string>
-    <string name="ai_credits_or_wait">或等到 %1$s</string>
-    <string name="ai_credits_manage_billing">管理帳單</string>
-    <string name="ai_credits_change_limit">變更上限</string>
-    <string name="ai_credits_open">查看點數</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="other">你的方案每月含 %1$s 點。文字分類器每處理一篇文章約使用 1 點；圖片分類器每處理一篇文章約使用 10 點。點數會在每月 1 日重設，未使用的點數不會累積。</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="other">依目前的使用速度，本月大約會用掉 %2$s 點中的 %1$s 點。</item>
-    </plurals>
-    <string name="ai_credits_unlimited">此伺服器不計算點數，因此自然語言分類器和 X 訂閱來源會持續執行。</string>
+    <string name="ai_credits_text_estimate_under_one">此網站上的文字分類器每月使用不到 1 點。</string>
+    <string name="ai_credits_image_estimate_under_one">此網站上的圖片分類器每月使用不到 1 點。</string>
+    <string name="ai_credits_unlimited">此伺服器上的自然語言分類器和 X 訂閱來源可無限使用點數。</string>
     <string name="ai_credits_load_failed">無法載入你的點數。向下滑動即可重試。</string>
-    <string name="ai_credits_breakdown_ai">自然語言分類器</string>
     <string name="ai_credits_breakdown_x">X 訂閱來源</string>
+    <string name="ai_credits_breakdown_ai">自然語言分類器</string>
     <plurals name="ai_credits_value_credits">
         <item quantity="other">%1$s 點數</item>
     </plurals>
-    <string name="ai_credits_value_credits_usd">%1$s 點數（%2$s）</string>
-    <string name="ai_credits_feed_value">%1$s（%2$s）</string>
-    <plurals name="ai_credits_x_posts">
-        <item quantity="other">%1$s 則貼文</item>
-    </plurals>
-    <plurals name="ai_credits_x_lookups">
-        <item quantity="other">%1$s 次個人資料查詢</item>
-    </plurals>
     <string name="ai_credits_rates_title">點數費用</string>
-    <string name="ai_credits_rate_credit_label">點數費率</string>
-    <string name="ai_credits_rate_credit_value">1,000 點數 = $0.01</string>
+    <string name="ai_credits_rates_subtitle">會優先使用方案點數。</string>
+    <string name="ai_credits_rate_equals">1 點 = %1$s¢，所以 %2$s 點 = %3$s。</string>
+    <string name="ai_credits_rate_x_post_label">X 貼文</string>
+    <string name="ai_credits_rate_x_media_label">附有照片或影片的 X 貼文</string>
+    <string name="ai_credits_rate_x_quoted_label">引用的貼文</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="other">額外 %1$s 點</item>
+    </plurals>
     <string name="ai_credits_rate_text_label">文字分類器</string>
-    <string name="ai_credits_rate_text_value">每篇文章約 1.4 點數</string>
     <string name="ai_credits_rate_image_label">圖片分類器</string>
-    <string name="ai_credits_rate_image_value">約每篇文章 10 點數</string>
-    <string name="ai_credits_rate_x_post_label">X 貼文讀取</string>
-    <string name="ai_credits_rate_x_post_value">%1$s 點數（%2$s）</string>
-    <string name="ai_credits_rate_x_lookup_label">X 個人檔案查詢</string>
-    <string name="ai_credits_rate_x_lookup_value">%1$s 點數（%2$s）／30 天</string>
-    <string name="ai_credits_rate_x_empty_label">X 空查詢</string>
-    <string name="ai_credits_rate_x_empty_value">0 點數（$0.00）</string>
-    <string name="ai_credits_rates_note">任何方案都必須開啟用量計費，才能使用 X 訂閱來源；每個帳戶的訂閱來源數量不限，且預設不計入回覆和轉推。方案點數會在每月 1 日重設，並優先使用。</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="other">每 %1$s 篇文章需 1 點</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">任何方案都必須開啟用量計費才能使用 X 訂閱來源。檢查沒有新內容的帳戶不收費，也不包含回覆和轉推。</string>
     <string name="usage_billing_title">用量計費</string>
-    <string name="usage_billing_x_offer">任何方案都可追蹤不限數量的 X 帳戶，並在方案點數用完後繼續執行自然語言分類器，每 %1$s 收取 1¢。</string>
-    <string name="usage_billing_terms">首次扣款會立即收取 %1$s；之後的扣款也會立即收取 %2$s。下個月月初會收取至少 %3$s 的剩餘餘額；較少的金額則會延後收取。</string>
+    <string name="usage_billing_on">開啟</string>
+    <string name="usage_billing_off">關閉</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="other">用量計費已開啟。超過方案所含 %1$s 的點數，將按每點 %2$s¢ 計費。</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">用量計費已開啟。每點收取 %1$s¢。</string>
+    <string name="usage_billing_month_charge">%1$s 已於 %2$s 從你的卡片扣款。</string>
+    <string name="usage_billing_waiting">%1$s 尚待扣款：達到 %2$s 時立即扣款；若下個月月初已達 %3$s，則在下個月月初扣款。</string>
+    <string name="usage_billing_cadence">總額達到 %1$s 時，或當月累計達到 %2$s 時，系統會從你的卡片扣款。較小的金額會暫緩扣款。</string>
+    <string name="usage_billing_pace">依目前用量推算，本月總計約為 %1$s。</string>
     <string name="usage_billing_set_up">設定依用量計費</string>
+    <string name="usage_billing_offer">任何方案都能追蹤 X 帳戶，並以每點 %1$s¢ 的價格，讓自然語言分類器在方案點數用完後繼續運作。</string>
+    <string name="usage_billing_only_past">你只需為超出方案所含點數的部分付費。</string>
+    <string name="usage_billing_limit_any_time">你可以設定每月上限，也可以隨時關閉用量計費。</string>
     <string name="usage_billing_manage">在 Stripe 更新信用卡</string>
     <string name="usage_billing_cancel">關閉依用量計費</string>
+    <string name="usage_billing_off_note">關閉後，X 訂閱來源更新會暫停，且未計費餘額若達到 %1$s，將會扣款。</string>
     <string name="usage_billing_cancel_confirm">要關閉用量計費嗎？X 訂閱來源更新會停止；本月點數用完後，自然語言分類器會暫停；若超出方案點數的費用達到 %1$s，現在就會收取。</string>
+    <string name="usage_billing_cancel_confirm_plain">要關閉按用量計費嗎？X 訂閱來源將停止更新，而自然語言分類器會在本月點數用完後暫停。</string>
     <string name="usage_billing_cancel_keep">保持啟用</string>
     <string name="usage_billing_cancelled">依用量計費已關閉。</string>
     <string name="usage_billing_cancel_failed">無法關閉依用量計費。請再試一次。</string>
@@ -1392,19 +1412,16 @@
     <string name="usage_billing_limit_hint">不限</string>
     <string name="usage_billing_limit_help">用量計費達到上限時，分類器和 X 訂閱來源會暫停。留空表示不設上限。</string>
     <string name="usage_billing_limit_save">儲存上限</string>
-    <string name="usage_billing_limit_saved">每月上限已儲存</string>
-    <string name="usage_billing_limit_cleared">每月上限已移除</string>
+    <string name="usage_billing_limit_saved_amount">已儲存。分類器和 X 訂閱來源會在每月達到 %1$s 時暫停。</string>
+    <string name="usage_billing_limit_saved_none">已儲存。沒有每月上限。</string>
     <string name="usage_billing_limit_failed">無法儲存每月上限。請再試一次。</string>
     <string name="usage_billing_limit_invalid">請以美元輸入上限，例如 %1$s。</string>
     <string name="usage_billing_limit_read_only">每月上限：%1$s</string>
     <string name="usage_billing_no_limit">無每月上限</string>
-    <string name="usage_billing_history_title">用量計費記錄</string>
-    <string name="usage_billing_no_invoices">尚無用量帳單。</string>
+    <string name="usage_billing_history_title">按用量計費的費用</string>
+    <string name="usage_billing_no_invoices">目前沒有用量計費款項。</string>
     <string name="usage_billing_upcoming">即將扣款</string>
     <string name="usage_billing_invoice">帳單</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="other">%1$s 點數</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">無法連線至 Stripe。請再試一次。</string>
     <string name="usage_billing_already_active">用量計費已設定。</string>
     <string name="usage_billing_activating">正在啟用依用量計費。Stripe 確認你的付款資料後，還需要幾秒鐘。</string>
