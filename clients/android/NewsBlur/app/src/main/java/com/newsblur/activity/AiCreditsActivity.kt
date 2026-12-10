@@ -677,12 +677,23 @@ class AiCreditsActivity : NbActivity() {
         val color = if (indented) colors.textSecondary else colors.textPrimary
         row.addView(
             textView(label, color, size).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+                // AiCreditsActivity.kt: a feed title stays on one line, but a rate or category name wraps rather than
+                // losing its end at a large font size or in a longer language.
+                if (indented) {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
             },
             fillParams(),
         )
-        row.addView(textView(value, color, size, bold = !indented, tabular = true), trailingParams())
+        row.addView(
+            textView(value, color, size, bold = !indented, tabular = true).apply {
+                // At most half the screen, so a long amount such as "1 credit per 50 stories" wraps before it squeezes its label.
+                maxWidth = resources.displayMetrics.widthPixels / 2
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            },
+            trailingParams(),
+        )
         parent.addView(row)
     }
 
