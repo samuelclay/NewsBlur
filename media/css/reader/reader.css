@@ -60545,3 +60545,101 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 .NB-team-sso-sheet-fields {
     margin-bottom: 4px;
 }
+
+/* reader.css: joining and Require single sign-on as on and off picture cards (reader_team.js make_sso_switch), the
+ * one that can't be pressed faded as the provider cards are, and what each says under its cards. */
+.NB-modal-team .NB-pref-cards.NB-team-sso-switch {
+    grid-template-columns: repeat(2, 128px);
+    gap: 14px;
+}
+
+.NB-mobile .NB-modal-team .NB-pref-cards.NB-team-sso-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.NB-team-sso-switch.NB-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.NB-team-sso-switch-lines {
+    max-width: 560px;
+    margin-top: 10px;
+}
+
+.NB-team-sso-switch-lines.NB-team-sso-lines,
+.NB-team-sso-value-lines.NB-team-sso-lines {
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-reasons .NB-team-sso-line {
+    color: var(--nb-notify-wait);
+}
+
+.NB-team-sso-joining-row .NB-team-link-actions {
+    margin-top: 4px;
+}
+
+.NB-team-sso-joining-row .NB-team-sso-confirm,
+.NB-team-sso-require-row .NB-team-sso-confirm,
+.NB-team-sso-scim-row .NB-team-sso-confirm {
+    max-width: 560px;
+    margin-top: 12px;
+}
+
+/* reader.css: "Sign teammates out after [30] days", one sentence whose words sit on either side of the field in the
+ * reader's direction; the number itself reads left to right. */
+.NB-team-sso-days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.NB-team-sso-days-before:empty,
+.NB-team-sso-days-after:empty {
+    display: none;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-days .NB-team-input.NB-team-sso-days-input {
+    flex: 0 0 auto;
+    width: 96px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.NB-team-sso-days-hint {
+    max-width: 560px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-sso-days .NB-team-input.NB-team-sso-days-input:disabled {
+    opacity: 0.6;
+}
+
+/* reader.css: SCIM: the base URL to give the provider, the token's state and buttons, how many people the
+ * directory sent, and the token shown once in a sheet of its own. */
+.NB-team-sso-scim-url-row .NB-preference-options > .NB-team-sso-copy-row:first-child {
+    margin-top: 0;
+}
+
+.NB-team-sso-scim-row .NB-team-sso-lines {
+    padding-top: 4px;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.NB-team-sso-people {
+    padding-top: 4px;
+}
+
+.NB-team-sso-token-sheet .NB-team-sso-copy-row {
+    margin-top: 4px;
+}
+
+.NB-team-sso-token-sheet .NB-team-sso-token {
+    font-size: 13px;
+}

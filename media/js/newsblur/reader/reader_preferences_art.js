@@ -351,9 +351,36 @@ NEWSBLUR.PreferencesArt = (function () {
             return page() + R(8, 12, 46, 30, 'as', 4) + head(21, 20, 'ak', 0.75) + B(30, 20, 18, 'ab', 3) + B(30, 28, 14, 'al', 3) +
                 C(18, 56, 6, 'ao') + C(18, 56, 2.2, 'ap') + R(23, 54.5, 24, 3, 'ao', 1.5) + R(39, 57, 3, 5, 'ao', 1) + R(44, 57, 3, 4, 'ao', 1) +
                 arrow(62, 38, 78, 38) + R(84, 18, 28, 40, 'as', 4) + head(98, 30, 'aa', 0.9);
-        }
+        },
+
+        // Who joins the team at their first sign in through its provider (reader_team.js make_sso_joining_group). On:
+        // anyone who signs in, walking into the team. Off: only the invited, their invitation walking in.
+        'sso-join-on': function () { return page() + head(20, 25, 'aa', 1.3) + arrow(38, 38, 56, 38) + sso_team(); },
+        'sso-join-off': function () {
+            return page() + R(6, 27, 30, 22, 'aa', 3) + P('M9 30l12 9l12-9', 'astroke') + arrow(40, 38, 56, 38) + sso_team();
+        },
+
+        // Whether teammates must sign in through the provider (reader_team.js make_sso_require_group). Off: a sign in
+        // page with a password, the provider's button and another way in. On: only the provider's button is left.
+        'sso-require-off': function () { return sso_sign_in(false); },
+        'sso-require-on': function () { return sso_sign_in(true); }
 
     };
+
+    // The team a joiner walks into: four teammates, the newest in the accent color.
+    function sso_team() {
+        return R(62, 8, 50, 60, 'as', 4) + head(76, 20, 'ak', 0.85) + head(98, 20, 'ak', 0.85) + head(76, 44, 'ak', 0.85) +
+            head(98, 44, 'aa', 0.85);
+    }
+
+    // A sign in page: a password field, the provider's button, and the button for another way in, those two others
+    // faded and struck out when only the provider is left.
+    function sso_sign_in(required) {
+        var other = required ? ' aghost' : '';
+        return page() + R(22, 6, 76, 64, 'as', 4) + R(32, 14, 56, 11, 'ap', 3) + B(37, 18, 26, 'ak' + other, 3) +
+            R(32, 31, 56, 12, 'aa', 6) + B(44, 35, 32, 'aw', 4) + R(32, 48, 56, 12, 'al', 6) + B(44, 52, 32, 'ak' + other, 4) +
+            (required ? P('M30 25l60-11M30 60l60-12', 'astrokewide') : '');
+    }
 
     return {
         // reader_preferences_art.js: the drawing for one card, as an inline SVG string.

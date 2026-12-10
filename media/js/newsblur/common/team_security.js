@@ -1,9 +1,10 @@
 // team_security.js: what the team dialog's Security tab (reader/reader_team.js make_security_tab) shows and sends,
 // from GET /team/sso and the changes under /team/sso (apps/team/sso_views.py, the single sign-on client contract):
 // which controls a role and a plan get, what each domain's row says, the record and NewsBlur's details to copy, what
-// the provider and the test sign in say, what a save of each form sends, and the short setup help for each SAML
-// provider. Kept free of the DOM so node/tests/team_security.test.js can check it. Only the owner and managers of a
-// team open the tab, so an account on no team, and a member, run none of this.
+// the provider and the test sign in say, what a save of each form sends, what joining, Require single sign-on, the
+// session length and SCIM say and send, and the short setup help for each SAML provider and for SCIM. Kept free of
+// the DOM so node/tests/team_security.test.js can check it. Only the owner and managers of a team open the tab, so an
+// account on no team, and a member, run none of this.
 (function (root, factory) {
     var api = factory();
 
@@ -31,8 +32,10 @@
         saml: ['entity_id', 'acs_url', 'sign_on_url', 'metadata_url', 'acs_url_pattern'],
         oidc: ['redirect_uri']
     };
-    // team_security.js: the providers the setup help covers, in the order their links show.
+    // team_security.js: the providers the setup help covers, in the order their links show: SAML under NewsBlur's
+    // details, and SCIM under its base URL.
     var HELP_PROVIDERS = ['okta', 'entra', 'google', 'onelogin'];
+    var SCIM_HELP_PROVIDERS = ['scim_okta', 'scim_entra'];
 
     // The contract's dates are UTC, "2026-12-08T15:00:00Z".
     function parse_date(value) {
@@ -138,8 +141,10 @@
     // = What Copy puts there  =
     // =========================
 
-    // The exact string a Copy button copies, named by its key: a domain's "record_name:7" or "record_value:7", or one
-    // of NewsBlur's details, "detail:acs_url". Nothing is trimmed, wrapped or added; null for a key the read lacks.
+    // The exact string a Copy button copies, named by its key: a domain's "record_name:7" or "record_value:7", one of
+    // NewsBlur's details, "detail:acs_url", or the SCIM base URL, "scim:base_url". Nothing is trimmed, wrapped or added;
+    // null for a key the read lacks. The SCIM token is never in the read, so it is copied from its sheet alone
+    // (reader_team.js copy_sso_value).
     function copy_value(read, key) {
         var parts = String(key || '').split(':');
         if (parts[0] == 'record_name' || parts[0] == 'record_value') {
@@ -151,6 +156,10 @@
             var details = read && read.provider && read.provider.newsblur_details;
             var detail = details && details[parts.slice(1).join(':')];
             return typeof detail == 'string' ? detail : null;
+        }
+        if (parts[0] == 'scim' && parts[1] == 'base_url') {
+            var base_url = read && read.scim && read.scim.base_url;
+            return typeof base_url == 'string' ? base_url : null;
         }
         return null;
     }
@@ -331,14 +340,175 @@
         return !(test && test.date && test.date !== watch.before);
     }
 
+    // ===========
+    // = Joining =
+    // ===========
+
+    // What the Joining group says (contract, "GET /team/sso gains joining"): whether people join at their first sign
+    // in, pending being a choice whose change is still out, shown meanwhile; the line beside the switch that says what
+    // that means; and what follows it. The owner reads the server's own sentence, which holds every amount, and the way
+    // to the maximum size. Anyone else reads the maximum size alone. The page works out and formats no amount.
+    function joining_view(joining, owner, pending) {
+        var on = typeof pending == 'boolean' ? pending : joining.join_on_sign_in !== false;
+        var priced = !!(owner && typeof joining.message == 'string' && joining.message);
+        var lines = [];
+        if (priced) {
+            lines.push(line(joining.message, null));
+        } else if (joining.seat_limit) {
+            lines.push(line(gettext('Your team\'s maximum size is %(count)s.'), { count: joining.seat_limit }));
+        }
+        return {
+            on: on,
+            hint: on ? gettext('Anyone your provider signs in with an address on a verified domain joins %(team)s.') :
+                gettext('Only people you invite, or people your directory adds, join when they sign in.'),
+            lines: lines,
+            change_size: priced
+        };
+    }
+
+    // ============================
+    // = Require single sign-on   =
+    // ============================
+
+    // What the Require single sign-on group says (contract, "GET /team/sso gains require_sso"). on is the switch as
+    // shown, pending while its change is out. can_turn_on is the server's own answer: while it is false the switch
+    // can't be turned on, and the reasons it gave, in its order, are the things to do first. Once it is on, the owner
+    // reads since when and by whom, how many teammates it covers, how many of them haven't signed in through the
+    // provider yet, and the server's caution when the provider needs a new test. A manager's read carries none of that.
+    function require_view(require, pending, fmt) {
+        var saved = require.on === true;
+        var lines = [];
+        if (saved) {
+            var since = parse_date(require.since);
+            var by = require.by && require.by.username;
+            if (since) {
+                lines.push(by ? line(gettext('On since %(date)s, turned on by %(username)s.'), { date: fmt.day(since), username: by }) :
+                    line(gettext('On since %(date)s.'), { date: fmt.day(since) }));
+            }
+            if (typeof require.covered == 'number') {
+                lines.push(line(ngettext('It covers %(count)s teammate.', 'It covers %(count)s teammates.', require.covered), { count: require.covered }));
+            }
+            if (require.unlinked > 0) {
+                lines.push(line(ngettext('%(count)s of them hasn\'t signed in through this provider yet.',
+                    '%(count)s of them haven\'t signed in through this provider yet.', require.unlinked), { count: require.unlinked }));
+            }
+            if (require.needs_test && require.needs_test_message) lines.push(line(require.needs_test_message, null, 'wait'));
+        }
+        var can_turn_on = !saved && require.can_turn_on === true;
+        return {
+            on: typeof pending == 'boolean' ? pending : saved,
+            can_turn_on: can_turn_on,
+            reasons: saved || can_turn_on ? [] : (require.reasons || []).filter(function (reason) {
+                return reason && typeof reason.message == 'string' && reason.message;
+            }).map(function (reason) {
+                return line(reason.message, null);
+            }),
+            lines: lines
+        };
+    }
+
+    // ============
+    // = Sessions =
+    // ============
+
+    // Digits typed on an Arabic or Persian keyboard, which the server reads as the digits they are.
+    function western_digits(text) {
+        return String(text == null ? '' : text).replace(/[٠-٩۰-۹]/g, function (digit) {
+            return String(digit.charCodeAt(0) & 0xF);
+        });
+    }
+
+    // What the session length field sends (contract, POST /team/sso/session_days): { days: '' } for no limit, sent as
+    // an empty days and never left out, since the server refuses a missing one; { days: 'N' } for a whole number from
+    // min_days to max_days; or { refusal } in the server's own words for anything else, which is never sent.
+    function session_days(text, session) {
+        var typed = western_digits(text).trim();
+        if (!typed) return { days: '' };
+        var min = session.min_days;
+        var max = session.max_days;
+        if (/^\d+$/.test(typed)) {
+            var days = parseInt(typed, 10);
+            if (days >= min && days <= max) return { days: String(days) };
+        }
+        return {
+            refusal: {
+                reason: 'invalid_session_days',
+                message: interpolate(gettext('Type a whole number of days from %(min)s to %(max)s, or leave it empty for no limit.'), { min: min, max: max }, true)
+            }
+        };
+    }
+
+    // The words around the session length field, "[30] days", one sentence in every language split where the field
+    // goes, worded for the number in the field. Empty, or not a whole number, reads as no number.
+    function days_words(text) {
+        var typed = western_digits(text).trim();
+        var message = ngettext('%(field)s day', '%(field)s days', /^\d+$/.test(typed) ? parseInt(typed, 10) : 0);
+        var at = message.indexOf('%(field)s');
+        if (at < 0) return { before: '', after: message };
+        return { before: message.slice(0, at), after: message.slice(at + '%(field)s'.length) };
+    }
+
+    // How long teammates stay signed in, as a sentence: a manager's whole row, and the owner's line while no limit is
+    // saved.
+    function session_line(days) {
+        if (typeof days == 'number') {
+            return line(ngettext('Teammates are signed out after %(count)s day.', 'Teammates are signed out after %(count)s days.', days), { count: days });
+        }
+        return line(gettext('Teammates stay signed in until they sign out.'));
+    }
+
+    // ========
+    // = SCIM =
+    // ========
+
+    // What the Provisioning group says about SCIM (contract, "GET /team/sso gains scim"): off, or on with when and by
+    // whom its token was made and the token's last four characters, then when the provider last sent a request, said
+    // as the dialog says how long ago (ago, common/team_read_status.js relative_time, given seconds).
+    function scim_lines(scim, now, fmt, ago) {
+        if (!scim.on) return [line(gettext('Off.'))];
+        var made = parse_date(scim.token_date);
+        var by = scim.token_by && scim.token_by.username;
+        var values = { date: made ? fmt.day(made) : '', hint: scim.token_hint || '' };
+        var lines = [by ? line(gettext('On. Token made %(date)s by %(username)s, ends in %(hint)s.'), _extend(values, { username: by })) :
+            line(gettext('On. Token made %(date)s, ends in %(hint)s.'), values)];
+        var used = parse_date(scim.last_request_date);
+        lines.push(used ? line(gettext('Last used %(when)s.'), { when: ago(Math.round((now.getTime() - used.getTime()) / 1000)) }) :
+            line(gettext('Not used yet.')));
+        return lines;
+    }
+
+    // How many people the directory sent and how many of them have signed in, or null while it has sent nobody.
+    function scim_people(scim) {
+        if (!scim || !scim.people) return null;
+        return line(ngettext('%(people)s person from your directory, %(signed_in)s signed in.',
+            '%(people)s people from your directory, %(signed_in)s signed in.', scim.people), { people: scim.people, signed_in: scim.signed_in || 0 });
+    }
+
+    // Whether a SCIM token's open sheet stays once the tab keeps this read, as role reads it (reader_team.js
+    // load_security and sso_act). A read holds no token, so one that arrives while the sheet is open, in any order
+    // with other answers, leaves it open while it says SCIM is on and the tab can still change things (tab_mode's
+    // changes), the one mode the sheet is drawn in. A read that says SCIM is off or carries no scim, or that leaves
+    // the tab unable to change things (the plan ended, the Premium Team preview, a manager, can_change false), closes
+    // it, so the token is never held without its sheet.
+    function token_stays(read, role) {
+        return !!(read && read.scim && read.scim.on === true && tab_mode(read, role).changes);
+    }
+
+    function _extend(target, extra) {
+        var copy = {};
+        Object.keys(target).forEach(function (key) { copy[key] = target[key]; });
+        Object.keys(extra).forEach(function (key) { copy[key] = extra[key]; });
+        return copy;
+    }
+
     // ==================
     // = The setup help =
     // ==================
 
-    // The short help for one SAML provider (contract, "What each provider needs on its side"): where to go there, each
-    // of its fields with the NewsBlur detail to paste in it (copied with its own Copy), what to set besides, and where
-    // it keeps its metadata. Product names, menu paths, field names and values stay as the provider prints them, as
-    // placeholders of the sentences around them.
+    // The short help for one SAML provider (contract, "What each provider needs on its side"), or for SCIM at one: where
+    // to go there, each of its fields with the NewsBlur detail or SCIM base URL to paste in it (copied with its own
+    // Copy), what to set besides, and where it keeps its metadata, or for SCIM who each person must be. Product names,
+    // menu paths, field names and values stay as the provider prints them, as placeholders of the sentences around them.
     function help_sheet(provider) {
         var paste = function (field, key) { return { field: field, key: key }; };
         var set = function (field, value, other) {
@@ -392,9 +562,67 @@
                 ],
                 settings: [set('SAML signature element', 'Both', 'Assertion')],
                 metadata: [line(gettext('The metadata URL is %(field)s on the %(tab)s tab. Paste it under "Metadata URL" here.'), { field: 'Issuer URL', tab: 'SSO' })]
+            },
+            // team_security.js: SCIM at Okta and Microsoft Entra ID (contract, SCIM "Setting it up at the provider"),
+            // its field taking the SCIM base URL (scim: true). The token goes where the provider keeps a bearer token,
+            // and the person's work email is what ties a record to an account, so it must be their userName.
+            scim_okta: {
+                name: 'Okta',
+                scim: true,
+                where: [
+                    open_app('Okta', 'Applications', 'General › App Settings'),
+                    line(gettext('Turn on %(option)s, then save.'), { option: 'Enable SCIM provisioning' }),
+                    line(gettext('Then go to %(path)s.'), { path: 'Provisioning › Integration' })
+                ],
+                fields: [paste('SCIM connector base URL', 'base_url')],
+                settings: [
+                    set('Unique identifier field for users', 'userName'),
+                    line(gettext('Under %(section)s, turn on %(first)s and %(second)s, and leave %(other)s off.'), {
+                        section: 'Supported provisioning actions', first: 'Push New Users', second: 'Push Profile Updates', other: 'Push Groups'
+                    }),
+                    set('Authentication Mode', 'HTTP Header'),
+                    line(gettext('Paste your SCIM token into %(field)s, then save.'), { field: 'Authorization' }),
+                    line(gettext('Then go to %(path)s and turn on %(first)s, %(second)s and %(third)s.'), {
+                        path: 'Provisioning › To App', first: 'Create Users', second: 'Update User Attributes', third: 'Deactivate Users'
+                    })
+                ],
+                metadata: [
+                    work_email(),
+                    line(gettext('On the %(tab)s tab, set %(field)s to %(value)s.'), { tab: 'Sign On', field: 'Application username format', value: 'Email' })
+                ]
+            },
+            scim_entra: {
+                name: 'Microsoft Entra ID',
+                scim: true,
+                where: [
+                    open_app('Microsoft Entra ID', 'Enterprise applications', 'Provisioning'),
+                    set('Provisioning Mode', 'Automatic')
+                ],
+                fields: [paste('Tenant URL', 'base_url')],
+                settings: [
+                    line(gettext('Paste your SCIM token into %(field)s, then press %(button)s.'), { field: 'Secret Token', button: 'Test Connection' }),
+                    line(gettext('Under %(section)s, turn off %(mapping)s.'), { section: 'Mappings', mapping: 'Provision Microsoft Entra ID Groups' }),
+                    set('Provisioning Status', 'On')
+                ],
+                metadata: [
+                    work_email(),
+                    line(gettext('If a person\'s %(source)s isn\'t their work email, map %(field)s to %(other)s instead.'), {
+                        source: 'userPrincipalName', field: 'userName', other: 'mail'
+                    })
+                ]
             }
         };
         return sheets[provider] || null;
+    }
+
+    function open_app(product, place, path) {
+        return line(gettext('In %(product)s, open the app you made for NewsBlur under %(place)s, then go to %(path)s.'), {
+            product: product, place: place, path: path
+        });
+    }
+
+    function work_email() {
+        return line(gettext('Each person\'s %(field)s must be their work email, the address they sign in with, since that is how NewsBlur finds their account.'), { field: 'userName' });
     }
 
     return {
@@ -402,6 +630,7 @@
         TEST_POLL_SECONDS: TEST_POLL_SECONDS,
         TEST_WATCH_SECONDS: TEST_WATCH_SECONDS,
         HELP_PROVIDERS: HELP_PROVIDERS,
+        SCIM_HELP_PROVIDERS: SCIM_HELP_PROVIDERS,
         parse_date: parse_date,
         tab_mode: tab_mode,
         domain_by_id: domain_by_id,
@@ -421,6 +650,14 @@
         subject_attribute: subject_attribute,
         test_lines: test_lines,
         test_waiting: test_waiting,
+        joining_view: joining_view,
+        require_view: require_view,
+        session_days: session_days,
+        days_words: days_words,
+        session_line: session_line,
+        scim_lines: scim_lines,
+        scim_people: scim_people,
+        token_stays: token_stays,
         help_sheet: help_sheet
     };
 });

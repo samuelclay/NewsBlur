@@ -71,8 +71,9 @@ function element(tag, attributes, children) {
 }
 
 // team_security.test.js: the Security tab's rules (media/js/newsblur/common/team_security.js) and the team dialog
-// (media/js/newsblur/reader/reader_team.js, with common/settings_dialog.js's rows and cards and
-// common/team_notifications.js's state marks) on the underscore the reader ships, with gettext's English.
+// (media/js/newsblur/reader/reader_team.js, with common/settings_dialog.js's rows and cards,
+// common/team_notifications.js's state marks and common/team_read_status.js's "how long ago") on the underscore the
+// reader ships, with gettext's English.
 function security_context() {
     const context = {
         NEWSBLUR: {
@@ -94,6 +95,7 @@ function security_context() {
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
     vm.runInNewContext(read('media/js/newsblur/common/settings_dialog.js'), context);
     vm.runInNewContext(read('media/js/newsblur/common/team_notifications.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_read_status.js'), context);
     vm.runInNewContext(read('media/js/newsblur/common/team_security.js'), context);
     vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
     return context;
@@ -157,20 +159,60 @@ function provider(protocol, saved, fields) {
     return Object.assign(base, fields);
 }
 
+// team_security.test.js: the groups GET /team/sso gives joining at first sign in, Require single sign-on, the session
+// length and SCIM, as the owner of an active Premium Team Enterprise team with a saved provider reads them
+// (apps/team/sso_connection.py _joining_answer, apps/team/sso_require.py require_listing,
+// apps/team/sso_sessions.py session_length_listing, apps/team/scim.py scim_listing).
+const SCIM_BASE_URL = 'https://www.newsblur.com/scim/v2';
+const SCIM_TOKEN = 'scim_' + 'EXAMPLE'.repeat(6) + 'X';
+const joining = fields => Object.assign({
+    join_on_sign_in: false, seat_limit: 10, comped: false, currency: 'usd', teammate_cents: 900, most_a_month_cents: 16000,
+    message: 'Each one who reads a story in a month adds $9.00 to that month, for the part of the month they were on the team. Your team\'s maximum size is 10, so a month costs at most $160.00.',
+    confirm_message: 'Let people join at first sign in? Each new teammate who reads adds $9.00 a month. A month costs at most $160.00 at your maximum size of 10.',
+}, fields);
+const require_sso = fields => Object.assign({
+    on: false, since: null, by: null, covered: 4, unlinked: 4, can_turn_on: true, reasons: [], needs_test: false, needs_test_message: null,
+    confirm_message: 'Require single sign-on for 4 teammates? From now on they sign in only through your provider.',
+    off_confirm_message: 'Stop requiring single sign-on? Teammates can sign in with their passwords again.',
+}, fields);
+const session_length = fields => Object.assign({
+    days: null, min_days: 1, max_days: 365, can_change: true, refusal: null,
+    hint: 'Teammates sign in again after this long, on the web and in the apps. This includes you.',
+}, fields);
+const scim = fields => Object.assign({
+    on: false, token_hint: null, token_date: null, token_by: null, last_request_date: null, base_url: SCIM_BASE_URL,
+    people: 0, signed_in: 0, can_change: true, refusal: null,
+}, fields);
+const SCIM_ON = { on: true, token_hint: 'XMPL', token_date: iso(-3), token_by: { user_id: 23, username: 'maya' } };
+
 // team_security.test.js: GET /team/sso for an active Premium Team Enterprise team's owner.
 function sso_read(fields) {
     return Object.assign({
         code: 1, team_id: 1, plan: 'team_enterprise', enterprise_refusal: null, can_change: true, domains: four(), domains_limit: 20,
-        client_secrets_available: true, provider: null, require_sso: { on: false }, session_length: { days: null }, scim: { on: false },
+        client_secrets_available: true, provider: null, joining: joining(), require_sso: require_sso(), session_length: session_length(),
+        scim: scim(),
     }, fields);
 }
 
+// team_security.test.js: what a manager reads of the same four groups: on or off, the maximum size and the session
+// length, nothing that is the owner's alone, and no SCIM.
+const manager_groups = () => ({
+    joining: joining({ teammate_cents: null, most_a_month_cents: null, message: null, confirm_message: null }),
+    require_sso: require_sso({ covered: null, unlinked: null, can_turn_on: false, confirm_message: null, off_confirm_message: null }),
+    session_length: session_length({ days: 30, min_days: null, max_days: null, can_change: false, hint: null }),
+    scim: null,
+});
+
 // team_security.test.js: GET /team/sso as the demo team, on Premium Team, really answers its owner and manager.
-const premium_team_read = () => ({
+const premium_team_read = role => Object.assign({
     code: 1, team_id: 1, plan: 'team', can_change: false, domains: [], domains_limit: 20, client_secrets_available: false, provider: null,
     enterprise_refusal: { reason: 'enterprise_only', message: 'Single sign-on is part of Premium Team Enterprise.' },
-    require_sso: { on: false }, session_length: { days: null }, scim: { on: false },
-});
+    joining: joining({ comped: true, join_on_sign_in: true, teammate_cents: 0, most_a_month_cents: 0,
+        message: 'The team\'s plan is free, so people who join when they sign in cost nothing.', confirm_message: 'Let people join at first sign in?' }),
+    require_sso: require_sso({ can_turn_on: false }),
+    session_length: session_length({ can_change: false }),
+    scim: scim({ base_url: 'https://localhost/scim/v2', can_change: false }),
+}, role == 'manager' ? Object.assign(manager_groups(), { session_length: session_length({ min_days: null, max_days: null, can_change: false, hint: null }) }) : {});
 
 // team_security.test.js: the team dialog on its Security tab, its drawing replaced and every request recorded so a
 // test answers each one: sent for team_action's changes, reads for GET /team/sso, uploads for a SAML file. Timers,
@@ -210,7 +252,10 @@ function security_dialog(options) {
     const dialog = Object.assign(Object.create(NEWSBLUR.ReaderTeam.prototype), {
         team: options.team === undefined ? { id: 1, name: 'Harbor Dispatch', status: 'active', role: role, members: MEMBERS } : options.team,
         security: { read: options.read === undefined ? sso_read() : options.read, loading: false, again: false, error: null, sent: 0, out: 0, overlapped: false },
-        security_view: { record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null, help: null, watch: null },
+        security_view: {
+            record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null, help: null, watch: null,
+            pending_joining: null, pending_require: null,
+        },
         active_tab: options.tab || 'security',
         busy: {}, errors: {}, drafts: {}, activity: {}, folders: {}, notify: {}, channel_view: { sheet: null },
         render() { renders += 1; },
@@ -255,12 +300,28 @@ const CHANGE_CONTROLS = [
     'NB-team-sso-add', 'NB-team-sso-add-input', 'NB-team-sso-verify', 'NB-team-sso-record-toggle', 'NB-team-sso-domain-remove',
     'NB-team-sso-protocol-cards', 'NB-team-sso-change', 'NB-team-sso-provider-remove', 'NB-team-sso-save-oidc',
     'NB-team-sso-save-saml', 'NB-team-sso-replace-secret', 'NB-team-sso-try', 'NB-team-sso-secret',
+    'NB-team-sso-switch', 'NB-team-change-size', 'NB-team-sso-days-input', 'NB-team-sso-scim-token', 'NB-team-sso-scim-off',
 ];
 
+// team_security.test.js: every change the four groups after the test sign in can send, called as the page could.
+function send_every_w3a_change(dialog, type) {
+    dialog.switch_sso_joining(true);
+    dialog.send_sso_joining(true);
+    dialog.switch_sso_joining(false);
+    dialog.switch_sso_require(true);
+    dialog.send_sso_require(true);
+    dialog.send_sso_require(false);
+    type('sso_days', '45');
+    dialog.save_sso_days(true);
+    dialog.ask_sso_scim_token();
+    dialog.make_sso_scim_token();
+    dialog.turn_off_sso_scim();
+}
+
 test('a manager reads the whole tab with no control that changes anything, and nothing of the client secret', () => {
-    const saml = security_dialog({ role: 'manager', read: sso_read({ can_change: false, provider: provider('saml', true, { test_url: null }) }) });
+    const saml = security_dialog({ role: 'manager', read: sso_read(Object.assign({ can_change: false, provider: provider('saml', true, { test_url: null }) }, manager_groups())) });
     // apps/team/sso_views.py sends a manager no secret hint; the tab must not show one even if a read carried it.
-    const oidc = security_dialog({ role: 'manager', read: sso_read({ can_change: false, provider: provider('oidc', true, { test_url: null }) }) });
+    const oidc = security_dialog({ role: 'manager', read: sso_read(Object.assign({ can_change: false, provider: provider('oidc', true, { test_url: null }) }, manager_groups())) });
 
     for (const { dialog, draw, sent, type, uploads } of [saml, oidc]) {
         const $tab = draw();
@@ -269,8 +330,12 @@ test('a manager reads the whole tab with no control that changes anything, and n
         const text = spaced($tab.text());
         assert.ok(text.includes('Only the team\'s owner can change these settings.'), text);
         assert.ok(!text.includes('8f2c'), text);
-        // What was saved is still read: the domains, NewsBlur's details and the provider's line.
+        // What was saved is still read: the domains, NewsBlur's details and the provider's line, and of the groups
+        // after them the maximum size and the session length, with no amount, and no SCIM.
         assert.ok(text.includes('harbordispatch.com') && text.includes('harbordispatch.okta.com'), text);
+        assert.ok(text.includes('Your team\'s maximum size is 10.') && text.includes('Teammates are signed out after 30 days.'), text);
+        assert.ok(!$tab.find('NB-team-sso-joining')[0].text().includes('$'), text);
+        assert.deepEqual($tab.find('NB-team-sso-scim'), []);
 
         // Nothing a manager's page could still call sends a change.
         type('sso_domain', 'harbor.news');
@@ -282,6 +347,7 @@ test('a manager reads the whole tab with no control that changes anything, and n
         dialog.save_sso_saml();
         dialog.remove_sso_provider();
         dialog.try_sso_test();
+        send_every_w3a_change(dialog, type);
         assert.deepEqual([sent, uploads], [[], []]);
     }
 });
@@ -304,10 +370,11 @@ test('Copy puts the DNS record and NewsBlur\'s details on the clipboard exactly 
 
 test('on Premium Team the groups are a preview nothing in can be pressed, focused or typed in, and nothing posts', () => {
     for (const role of ['owner', 'manager']) {
-        const { dialog, draw, sent, uploads, type } = security_dialog({ role: role, read: premium_team_read() });
+        const { dialog, draw, sent, uploads, type } = security_dialog({ role: role, read: premium_team_read(role) });
         const $tab = draw();
         const groups = $tab.find('NB-team-sso-group');
-        assert.equal(groups.length, 3);
+        // Domains, Identity provider, Test sign in, Joining, Require single sign-on, Sessions, and for the owner SCIM.
+        assert.equal(groups.length, role == 'owner' ? 7 : 6);
         for (const group of groups) assert.deepEqual([group.attrs.inert, group.attrs['aria-disabled']], ['', 'true']);
         const inside = groups.flatMap(group => group.all());
         for (const node of inside.filter(node => node.tag == 'input' || node.tag == 'button')) assert.equal(node.attrs.disabled, true, node.attrs.className);
@@ -320,6 +387,7 @@ test('on Premium Team the groups are a preview nothing in can be pressed, focuse
         dialog.add_sso_domain();
         dialog.choose_sso_protocol('saml');
         dialog.choose_sso_protocol('oidc');
+        send_every_w3a_change(dialog, type);
         assert.deepEqual([sent, uploads], [[], []]);
     }
 });
@@ -623,4 +691,290 @@ test('an Enterprise team whose plan ended reads the server\'s sentence over what
     assert.ok(text.includes('harbordispatch.okta.com (OpenID Connect).'), text);
     dialog.verify_sso_domain(8);
     assert.deepEqual(sent, []);
+});
+
+test('joining at first sign in asks before turning on, in the server\'s own words, and turns off at once', () => {
+    const { dialog, draw, sent } = security_dialog();
+
+    dialog.switch_sso_joining(true);
+    assert.deepEqual(sent, []);
+    const confirm = draw().find('NB-team-sso-joining')[0].find('NB-team-sso-confirm')[0];
+    assert.ok(spaced(confirm.text()).startsWith(joining().confirm_message), confirm.text());
+    dialog.send_sso_joining(true);
+    sent[0].success(sso_read({ joining: joining({ join_on_sign_in: true }) }));
+    assert.deepEqual(draw().find('NB-team-sso-joining')[0].find('NB-team-sso-confirm'), []);
+
+    dialog.switch_sso_joining(false);
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [
+        ['sso/joining', { team_id: 1, join_on_sign_in: true }], ['sso/joining', { team_id: 1, join_on_sign_in: false }],
+    ]);
+});
+
+test('a refused change puts the joining switch back and says why on the Joining group alone', () => {
+    const { dialog, draw, sent } = security_dialog();
+    const chosen = () => draw().find('NB-team-sso-joining')[0].find('NB-active').map(card => card.attrs['data-value']);
+    const refusal = 'Choose your provider before changing who joins.';
+
+    dialog.switch_sso_joining(true);
+    dialog.send_sso_joining(true);
+    assert.deepEqual(chosen(), ['on']);
+    sent[0].success({ code: -1, reason: 'no_connection', message: refusal });
+    assert.deepEqual(chosen(), ['off']);
+
+    const $tab = draw();
+    assert.ok(spaced($tab.find('NB-team-sso-joining')[0].text()).includes(refusal));
+    for (const other of ['NB-team-sso-require', 'NB-team-sso-sessions', 'NB-team-sso-scim']) {
+        assert.ok(!$tab.find(other)[0].text().includes(refusal), other);
+    }
+});
+
+test('Require single sign-on can\'t be turned on while the server says not yet, and its reasons show in the order sent', () => {
+    const reasons = [
+        { reason: 'not_tested', message: 'Try signing in first. A test that worked in the last 30 days is needed.' },
+        { reason: 'no_verified_domain', message: 'Verify a domain first.' },
+    ];
+    const { dialog, draw, sent } = security_dialog({ read: sso_read({ require_sso: require_sso({ can_turn_on: false, reasons: reasons }) }) });
+    const $group = draw().find('NB-team-sso-require')[0];
+    const on_card = $group.find('NB-pref-field-card').find(card => card.attrs['data-value'] == 'on');
+
+    assert.deepEqual([on_card.attrs.tabindex, on_card.attrs['aria-disabled']], ['-1', 'true']);
+    assert.deepEqual($group.find('NB-team-sso-reasons')[0].find('NB-team-sso-line').map(line => line.text()), reasons.map(reason => reason.message));
+    dialog.switch_sso_require(true);
+    dialog.send_sso_require(true);
+    assert.deepEqual(sent, []);
+    assert.deepEqual($group.find('NB-team-sso-confirm'), []);
+});
+
+test('Require single sign-on asks before turning on and before turning off, each in the server\'s own words', () => {
+    const { dialog, draw, sent } = security_dialog();
+    const group = () => draw().find('NB-team-sso-require')[0];
+    const question = () => spaced(group().find('NB-team-sso-confirm')[0].text());
+
+    dialog.switch_sso_require(true);
+    assert.deepEqual(sent, []);
+    assert.ok(question().startsWith(require_sso().confirm_message), question());
+    dialog.send_sso_require(true);
+    sent[0].success(sso_read({
+        require_sso: require_sso({ on: true, since: iso(-2), by: { user_id: 23, username: 'maya' }, can_turn_on: false, unlinked: 1 }),
+    }));
+    // On, the owner reads who it covers, and how many of them haven't signed in through the provider yet.
+    const said = spaced(group().text());
+    assert.ok(said.includes('It covers 4 teammates.') && said.includes('1 of them hasn\'t signed in through this provider yet.'), said);
+
+    dialog.switch_sso_require(false);
+    assert.equal(sent.length, 1);
+    assert.ok(question().startsWith(require_sso().off_confirm_message), question());
+    dialog.send_sso_require(false);
+    assert.deepEqual(sent.map(change => change.params), [{ team_id: 1, on: true }, { team_id: 1, on: false }]);
+});
+
+test('a session length the server wouldn\'t take is refused in the page, in the server\'s words, and never sent', () => {
+    const refusal = read('apps/team/sso_sessions.py').match(/INVALID_SESSION_DAYS: gettext_lazy\(\s*"([^"]+)"/)[1]
+        .replace('%(min)s', '1').replace('%(max)s', '365');
+    const { dialog, draw, sent, type } = security_dialog();
+
+    for (const typed of ['0', '366', '1.5', '30 days', '-3', 'e']) {
+        type('sso_days', typed);
+        dialog.save_sso_days(true);
+        assert.deepEqual(sent, [], typed);
+        assert.ok(spaced(draw().find('NB-team-sso-sessions')[0].text()).includes(refusal), typed);
+    }
+    // Digits typed on an Arabic keyboard are the number they are.
+    type('sso_days', ' ٣٦٥ ');
+    dialog.save_sso_days(true);
+    assert.deepEqual(sent.map(change => [change.action, change.params]), [['sso/session_days', { team_id: 1, days: '365' }]]);
+});
+
+test('no limit is sent as an empty days, never left out', () => {
+    const { dialog, sent, type } = security_dialog({ read: sso_read({ session_length: session_length({ days: 30 }) }) });
+
+    // What is saved already isn't sent again.
+    type('sso_days', '30');
+    dialog.save_sso_days(true);
+    type('sso_days', '  ');
+    dialog.save_sso_days(true);
+    assert.deepEqual(sent.map(change => change.params), [{ team_id: 1, days: '' }]);
+});
+
+test('a refused session length keeps what was typed and says why on the Sessions group', () => {
+    const { dialog, draw, sent, type } = security_dialog({ read: sso_read({ session_length: session_length({ days: 30 }) }) });
+    const refusal = 'Choose your provider before setting how long teammates stay signed in.';
+
+    type('sso_days', '45');
+    dialog.save_sso_days(true);
+    sent[0].success({ code: -1, reason: 'no_connection', message: refusal });
+    assert.equal(dialog.drafts.sso_days, '45');
+    assert.ok(spaced(draw().find('NB-team-sso-sessions')[0].text()).includes(refusal));
+});
+
+test('before a provider is chosen the session length can\'t be typed in or sent, and the server\'s reason shows', () => {
+    const no_connection = { reason: 'no_connection', message: 'Choose your provider before setting how long teammates stay signed in.' };
+    const { dialog, draw, sent, type } = security_dialog({
+        read: sso_read({ session_length: session_length({ can_change: false, refusal: no_connection }) }),
+    });
+    const $sessions = draw().find('NB-team-sso-sessions')[0];
+
+    assert.equal($sessions.find('NB-team-sso-days-input')[0].attrs.disabled, true);
+    assert.ok(spaced($sessions.text()).includes(no_connection.message));
+    type('sso_days', '30');
+    dialog.save_sso_days(true);
+    assert.deepEqual(sent, []);
+});
+
+test('a SCIM token is in no read, draft or attribute, and Done, Esc, leaving the tab and closing the dialog each let it go', () => {
+    const ways = {
+        Done: ({ dialog }) => dialog.close_sso_token(),
+        Esc: ({ dialog }) => assert.equal(dialog.security_step_back(), true),
+        'another tab': ({ dialog }) => dialog.switch_to_tab('members'),
+        'closing the dialog': ({ dialog }) => dialog.handle_modal_closed(),
+    };
+    for (const [way, let_go] of Object.entries(ways)) {
+        const harness = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+        const { dialog, draw, sent } = harness;
+        dialog.ask_sso_scim_token();
+        dialog.make_sso_scim_token();
+        sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_ON) }), { scim_token: SCIM_TOKEN }));
+
+        const $tab = draw();
+        const $token = $tab.find('NB-team-sso-token-sheet')[0].find('NB-team-sso-token')[0];
+        assert.equal($token.text(), SCIM_TOKEN, way);
+        assert.ok(!JSON.stringify([dialog.security, dialog.drafts, dialog.errors]).includes(SCIM_TOKEN), way);
+        assert.ok(!$tab.all().some(node => JSON.stringify(node.attrs).includes(SCIM_TOKEN)), way);
+
+        let_go(harness);
+        assert.equal($token.text(), '', way);
+        assert.ok(!draw().text().includes(SCIM_TOKEN), way);
+    }
+});
+
+test('an open SCIM token\'s sheet stays through the watch\'s read and other changes\' answers in either order, since no read holds a token', () => {
+    const worked = { state: 'worked', date: iso(0), worked_date: iso(0), email: 'maya@harbordispatch.com', by: { user_id: 23, username: 'maya' }, reason: null, message: null, email_note: null };
+    const with_token = read => Object.assign(read, { scim_token: SCIM_TOKEN });
+    const days_45 = fields => sso_read(Object.assign({ session_length: session_length({ days: 45 }) }, fields));
+    // team_security.test.js: an owner types a number of days and presses "Make a token" (SCIM off, so it posts at
+    // once); leaving the field saves it first, so the two changes are out together.
+    const days_then_token = harness => {
+        harness.type('sso_days', '45');
+        harness.dialog.save_sso_days(false);
+        harness.dialog.ask_sso_scim_token();
+        assert.deepEqual(harness.sent.map(change => change.action), ['sso/session_days', 'sso/scim_token']);
+    };
+    const paths = {
+        'the watch\'s read after "Try it"': () => {
+            const harness = security_dialog({ read: sso_read({ provider: provider('saml', true) }) });
+            const { dialog, draw, sent, reads, run_timers } = harness;
+            dialog.try_sso_test();
+            dialog.ask_sso_scim_token();
+            sent[0].success(with_token(sso_read({ provider: provider('saml', true), scim: scim(SCIM_ON) })));
+            dialog.focus_after_render = null;
+            run_timers();
+            reads[0].success(sso_read({ provider: provider('saml', true, { test: worked }), scim: scim(SCIM_ON) }));
+            // The test row catches up behind the open sheet.
+            assert.ok(spaced(draw().find('NB-team-sso-test')[0].text()).includes('for maya@harbordispatch.com.'));
+            return harness;
+        },
+        'a session length saved on blur, answered after the token, then the catch-up read': () => {
+            const harness = security_dialog();
+            const { dialog, sent, reads } = harness;
+            days_then_token(harness);
+            sent[1].success(with_token(days_45({ scim: scim(SCIM_ON) })));
+            dialog.focus_after_render = null;
+            sent[0].success(days_45({ scim: scim(SCIM_ON) }));
+            reads[0].success(days_45({ scim: scim(SCIM_ON) }));
+            return harness;
+        },
+        'the same two changes answered in the other order, then the catch-up read': () => {
+            const harness = security_dialog();
+            const { dialog, sent, reads } = harness;
+            days_then_token(harness);
+            sent[0].success(days_45());
+            sent[1].success(with_token(days_45({ scim: scim(SCIM_ON) })));
+            dialog.focus_after_render = null;
+            reads[0].success(days_45({ scim: scim(SCIM_ON) }));
+            return harness;
+        },
+    };
+    const seen = {};
+    const stays = { token: SCIM_TOKEN, kept_anywhere: false, focus_moved_to: null, focus_keys: ['sso-token-copy', 'sso-token-done'] };
+    for (const [way, run] of Object.entries(paths)) {
+        const { dialog, draw } = run();
+        const $sheet = draw().find('NB-team-sso-token-sheet')[0];
+        seen[way] = {
+            token: $sheet ? $sheet.find('NB-team-sso-token')[0].text() : null,
+            kept_anywhere: JSON.stringify([dialog.security, dialog.drafts, dialog.errors]).includes(SCIM_TOKEN),
+            // A redraw for a read leaves the keyboard on Copy or Done, wherever it was (reader_team.js restore_focus).
+            focus_moved_to: dialog.focus_after_render || null,
+            focus_keys: $sheet ? $sheet.all().map(node => node.attrs['data-focus']).filter(Boolean) : [],
+        };
+    }
+    assert.deepEqual(seen, Object.fromEntries(Object.keys(paths).map(way => [way, stays])));
+});
+
+test('the token lives only in its open sheet: a kept read that says SCIM is off, carries no scim, or leaves the tab unable to change things (the plan ended) lets it go', () => {
+    const ended_message = read('apps/team/sso_policy.py').match(/ENDED_MESSAGE = gettext_lazy\(\s*"([^"]+)"/)[1];
+    const reads_after = {
+        'SCIM off': sso_read({ scim: scim() }),
+        'no scim': sso_read({ scim: null }),
+        // The plan ended while the sheet was open: SCIM is still on, but the tab reads what was saved and changes nothing.
+        'the plan ended': sso_read({ can_change: false, enterprise_refusal: { reason: 'enterprise_only', message: ended_message }, scim: scim(SCIM_ON) }),
+    };
+    for (const [way, read_after] of Object.entries(reads_after)) {
+        const { dialog, draw, sent, reads } = security_dialog();
+        dialog.ask_sso_scim_token();
+        sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_ON) }), { scim_token: SCIM_TOKEN }));
+        const $token = draw().find('NB-team-sso-token-sheet')[0].find('NB-team-sso-token')[0];
+        assert.equal($token.text(), SCIM_TOKEN, way);
+
+        dialog.load_security();
+        reads[0].success(read_after);
+        assert.equal($token.text(), '', way);
+        assert.deepEqual(draw().find('NB-team-sso-token-sheet'), [], way);
+        assert.ok(!draw().text().includes(SCIM_TOKEN), way);
+        if (way == 'the plan ended') assert.ok(spaced(draw().text()).startsWith(ended_message), way);
+    }
+});
+
+test('Copy puts the SCIM base URL, from its row and from each setup help, and the SCIM token on the clipboard exactly', () => {
+    const { dialog, draw, sent, clipboard } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    const copy_all = $node => $node.find('NB-team-sso-copy').forEach(button => dialog.copy_sso_value(button));
+
+    copy_all(draw().find('NB-team-sso-scim-url-row')[0]);
+    for (const name of ['scim_okta', 'scim_entra']) {
+        dialog.open_sso_help(name);
+        copy_all(draw().find('NB-team-sso-sheet')[0]);
+    }
+    dialog.close_sso_help();
+    dialog.make_sso_scim_token();
+    sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_ON) }), { scim_token: SCIM_TOKEN }));
+    copy_all(draw().find('NB-team-sso-token-sheet')[0]);
+    assert.deepEqual(clipboard, [SCIM_BASE_URL, SCIM_BASE_URL, SCIM_BASE_URL, SCIM_TOKEN]);
+});
+
+test('"Make a new token" and "Turn off" are sent only once their question is answered, and no token is made before the provider is saved', () => {
+    const { dialog, draw, sent } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    const $scim = () => draw().find('NB-team-sso-scim')[0];
+
+    dialog.ask_sso_scim_token();
+    assert.deepEqual([sent, $scim().find('NB-team-sso-scim-new-confirm').length], [[], 1]);
+    dialog.make_sso_scim_token();
+    sent[0].failure({});
+    dialog.security_step_back();
+    dialog.ask_sso_scim_off();
+    assert.deepEqual([sent.length, $scim().find('NB-team-sso-scim-off-confirm').length], [1, 1]);
+    dialog.turn_off_sso_scim();
+    assert.deepEqual(sent.map(change => change.action), ['sso/scim_token', 'sso/scim_off']);
+
+    // Off, the first token needs no question.
+    const off = security_dialog();
+    off.dialog.ask_sso_scim_token();
+    assert.deepEqual(off.sent.map(change => change.action), ['sso/scim_token']);
+
+    // Before the provider is saved the server's reason shows, and Make a token is off and sends nothing.
+    const not_saved = { reason: 'provider_not_saved', message: 'Save your provider\'s settings first.' };
+    const unsaved = security_dialog({ read: sso_read({ scim: scim({ can_change: false, refusal: not_saved }) }) });
+    const $unsaved = unsaved.draw().find('NB-team-sso-scim')[0];
+    assert.ok(spaced($unsaved.text()).includes(not_saved.message));
+    assert.equal($unsaved.find('NB-team-sso-scim-token')[0].attrs.disabled, true);
+    unsaved.dialog.ask_sso_scim_token();
+    assert.deepEqual(unsaved.sent, []);
 });

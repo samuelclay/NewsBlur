@@ -89,11 +89,13 @@ NEWSBLUR.ReaderTeam = function (options) {
     // reader_team.js: the Security tab (make_security_tab). security.read is the server's last read of the team's
     // single sign-on, sent and out count the changes sent from the tab (sso_act). security_view is what the tab
     // shows: the domains whose DNS record is open, when each domain's Verify comes back on, the provider form being
-    // changed and how its settings are given, the setup help open, and the test sign in being watched for.
+    // changed and how its settings are given, the setup help open, the test sign in being watched for, and joining and
+    // Require single sign-on as switched while their change is out. A SCIM token shown once is in no part of this: it
+    // lives in its sheet's one element alone (show_sso_token).
     this.security = { read: null, loading: false, again: false, error: null, sent: 0, out: 0, overlapped: false };
     this.security_view = {
         record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null,
-        help: null, watch: null
+        help: null, watch: null, pending_joining: null, pending_require: null
     };
     this.runner();
 };
@@ -7883,18 +7885,24 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: the team's single sign-on, for its owner and managers (apps/team/sso_views.py,
     // common/team_security.js): the domains its teammates' work emails use, the identity provider they sign in with,
-    // and a test sign in. The tab reads GET /team/sso each time it opens (load_security) and draws from each change's
-    // answer, which is the whole read again. Before the first read it keeps its groups' shape, each one loading.
+    // a test sign in, who joins at their first sign in, whether teammates must sign in through the provider, how long
+    // they stay signed in, and, for the owner alone, SCIM. The tab reads GET /team/sso each time it opens
+    // (load_security) and draws from each change's answer, which is the whole read again. Before the first read it
+    // keeps its groups' shape, each one loading.
     make_security_tab: function () {
         var security = this.security;
         var read = security.read;
         if (!read) {
             if (security.error) return [this.make_security_error(security.error)];
-            return [
+            return _.compact([
                 this.make_sso_loading_group('NB-team-sso-domains', gettext('Domains')),
                 this.make_sso_loading_group('NB-team-sso-provider', gettext('Identity provider')),
-                this.make_sso_loading_group('NB-team-sso-test', gettext('Test sign in'))
-            ];
+                this.make_sso_loading_group('NB-team-sso-test', gettext('Test sign in')),
+                this.make_sso_loading_group('NB-team-sso-joining', gettext('Joining')),
+                this.make_sso_loading_group('NB-team-sso-require', gettext('Require single sign-on')),
+                this.make_sso_loading_group('NB-team-sso-sessions', gettext('Sessions')),
+                this.team.role == 'owner' && this.make_sso_loading_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'))
+            ]);
         }
         var mode = NEWSBLUR.team_security.tab_mode(read, this.team.role);
         return _.compact([
@@ -7908,7 +7916,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             ]),
             this.make_sso_domains_group(read, mode),
             this.make_sso_provider_group(read, mode),
-            this.make_sso_test_group(read, mode)
+            this.make_sso_test_group(read, mode),
+            this.make_sso_joining_group(read, mode),
+            this.make_sso_require_group(read, mode),
+            this.make_sso_sessions_group(read, mode),
+            this.make_sso_scim_group(read, mode)
         ]);
     },
 
@@ -7985,28 +7997,32 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: a value to paste somewhere else, with its own Copy. key says what Copy copies
-    // (common/team_security.js copy_value), so the button copies the value as the server sent it.
-    make_sso_copy_row: function (label, value, key, focus) {
-        return $.make('div', { className: 'NB-team-sso-copy-row' }, [
-            $.make('div', { className: 'NB-team-sso-copy-label' }, label),
+    // (common/team_security.js copy_value), so the button copies the value as the server sent it. A row whose title
+    // already names the value has no label. options.$value is an element carried from one drawing to the next in
+    // place of the value (show_sso_token); options.disabled turns Copy off, in a preview.
+    make_sso_copy_row: function (label, value, key, focus, options) {
+        options = options || {};
+        return $.make('div', { className: 'NB-team-sso-copy-row' }, _.compact([
+            label && $.make('div', { className: 'NB-team-sso-copy-label' }, label),
             $.make('div', { className: 'NB-team-sso-copy-line' }, [
-                $.make('code', { className: 'NB-team-sso-copy-value', dir: 'ltr' }).text(value),
-                $.make('button', { type: 'button', className: 'NB-team-sso-copy', 'data-copy': key, 'data-focus': focus }, [
+                options.$value || $.make('code', { className: 'NB-team-sso-copy-value', dir: 'ltr' }).text(value),
+                $.make('button', { type: 'button', className: 'NB-team-sso-copy', 'data-copy': key, 'data-focus': focus, disabled: !!options.disabled }, [
                     this.make_glyph('copy'),
                     $.make('span', gettext('Copy'))
                 ])
             ])
-        ]);
+        ]));
     },
 
     // reader_team.js: a question asked in place, as make_confirm asks one, whose Cancel and Esc put the keyboard back
-    // on the control that asked it (opener, its data-focus).
-    make_sso_confirm: function (question, button_class, button_label, key, button_data, opener) {
+    // on the control that asked it (opener, its data-focus). busy_label is what its button says while the change is
+    // out, "Removing..." unless given.
+    make_sso_confirm: function (question, button_class, button_label, key, button_data, opener, busy_label) {
         var busy = !!this.busy[key];
         return $.make('div', { className: 'NB-team-confirm NB-team-sso-confirm', role: 'group' }, _.compact([
             $.make('div', { className: 'NB-team-confirm-question' }, question),
             $.make('div', { className: 'NB-team-buttons' }, [
-                this.make_button(button_class, busy ? gettext('Removing...') : button_label, { color: 'red', disabled: busy })
+                this.make_button(button_class, busy ? (busy_label || gettext('Removing...')) : button_label, { color: 'red', disabled: busy })
                     .attr(_.extend({ 'data-focus': opener + '-confirm' }, button_data || {})),
                 this.make_button('NB-team-sso-cancel', gettext('Cancel'), { disabled: busy }).attr({ 'data-opener': opener })
             ]),
@@ -8287,7 +8303,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var controls = _.map(rows, function (row) {
             return this.make_sso_copy_row(row.label, details[row.key], 'detail:' + row.key, 'sso-copy:detail:' + row.key);
         }, this);
-        if (provider.protocol == 'saml' && rows.length) controls.push(this.make_sso_help(provider));
+        if (provider.protocol == 'saml' && rows.length) controls.push(this.make_sso_help(NEWSBLUR.team_security.HELP_PROVIDERS, details, 'detail:'));
         return this.make_row('NB-team-sso-details-row', gettext('NewsBlur\'s details for your provider'), null, controls);
     },
 
@@ -8543,25 +8559,28 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // = The setup help =
     // ==================
 
-    // reader_team.js: under a SAML provider's details, a link to each provider's short help, which opens as a sheet
-    // in place (a level Esc steps back from).
-    make_sso_help: function (provider) {
+    // reader_team.js: under a SAML provider's details, and under the SCIM base URL, a link to each provider's short
+    // help (names), which opens as a sheet in place (a level Esc steps back from). One sheet is open in the tab at a
+    // time. values are what its fields paste, each copied by copy_prefix and its key (common/team_security.js
+    // copy_value). In a preview the links are off.
+    make_sso_help: function (names, values, copy_prefix, disabled) {
         var rules = NEWSBLUR.team_security;
-        var open = this.security_view.help;
+        var open = !disabled && _.contains(names, this.security_view.help) ? this.security_view.help : null;
         return $.make('div', { className: 'NB-team-sso-help' }, _.compact([
-            $.make('div', { className: 'NB-team-sso-help-links' }, _.map(rules.HELP_PROVIDERS, function (name) {
+            $.make('div', { className: 'NB-team-sso-help-links' }, _.map(names, function (name) {
                 return this.make_link_button('NB-team-sso-help-link', interpolate(gettext('How to set this up in %(provider)s'), {
                     provider: rules.help_sheet(name).name
-                }, true)).attr({ 'data-help': name, 'data-focus': 'sso-help:' + name, 'aria-expanded': open == name ? 'true' : 'false' });
+                }, true)).attr({
+                    'data-help': name, 'data-focus': 'sso-help:' + name, 'aria-expanded': open == name ? 'true' : 'false', disabled: !!disabled
+                });
             }, this)),
-            open && this.make_sso_help_sheet(open, provider)
+            open && this.make_sso_help_sheet(open, values, copy_prefix)
         ]));
     },
 
-    make_sso_help_sheet: function (name, provider) {
+    make_sso_help_sheet: function (name, details, copy_prefix) {
         var sheet = NEWSBLUR.team_security.help_sheet(name);
         if (!sheet) return null;
-        var details = provider.newsblur_details || {};
         var fields = _.filter(sheet.fields, function (field) { return typeof details[field.key] == 'string'; });
         return $.make('div', { className: 'NB-team-sso-sheet', role: 'region', 'aria-labelledby': 'NB-team-sso-sheet-title' }, [
             $.make('button', { type: 'button', className: 'NB-team-sso-sheet-close', 'aria-label': gettext('Close'), 'data-focus': 'sso-help-close' }, [
@@ -8572,7 +8591,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_sso_lines(sheet.where),
             $.make('div', { className: 'NB-team-sso-sheet-fields' }, _.map(fields, function (field, i) {
                 return this.make_sso_copy_row(this.make_sentence(gettext('Paste into %(field)s'), { field: field.field }, ['field']),
-                    details[field.key], 'detail:' + field.key, 'sso-help-copy:' + i);
+                    details[field.key], copy_prefix + field.key, 'sso-help-copy:' + i);
             }, this)),
             this.make_sso_lines(sheet.settings),
             this.make_sso_lines(sheet.metadata)
@@ -8658,6 +8677,426 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.sso_focus_listener = null;
     },
 
+    // reader_team.js: an on or off setting of the tab as two picture cards, as the dialog's other on and off choices
+    // are (make_members_edit_group), options.on and options.off naming each card's drawing. The On card can't be
+    // pressed while on_open is false (Require single sign-on before the server would let it turn on), and in a preview
+    // neither can.
+    make_sso_switch: function (name, on, mode, options) {
+        var choices = [['on', gettext('On')], ['off', gettext('Off')]];
+        return this.make_field_cards(_.map(choices, function (choice) {
+            var chosen = (choice[0] == 'on') == on;
+            var open = !mode.disabled && (chosen || choice[0] == 'off' || options.on_open !== false);
+            var data = {
+                'data-sso-switch': name, 'data-value': choice[0], 'data-focus': 'sso-' + name + ':' + choice[0],
+                'aria-checked': chosen ? 'true' : 'false'
+            };
+            if (!open) _.extend(data, { tabindex: '-1', 'aria-disabled': 'true' });
+            return {
+                data: data,
+                art: options[choice[0]].art,
+                caption: choice[1],
+                class_name: (chosen ? 'NB-active' : '') + (!open && !chosen && !mode.disabled ? ' NB-team-sso-card-off' : '')
+            };
+        }), 'NB-team-sso-switch' + (options.busy ? ' NB-busy' : ''));
+    },
+
+    // reader_team.js: a sentence the server wrote, for a question asked in place, laid out as text.
+    make_sso_server_question: function (message) {
+        return [$.make('div', { className: 'NB-team-sso-confirm-sentence', dir: 'auto' }).text(message || '')];
+    },
+
+    // ===========
+    // = Joining =
+    // ===========
+
+    // reader_team.js: who joins the team at their first sign in through its provider, as a switch, with what that
+    // means beside it. Under it the owner reads what joiners cost, in the server's own sentence, and the way to
+    // Billing, where the maximum size is changed; anyone else reads the maximum size. Turning it on asks first, with
+    // the server's question, since joiners can cost money. Turning it off ends nobody's seat, so it goes at once.
+    make_sso_joining_group: function (read, mode) {
+        var joining = read.joining;
+        if (!joining) return null;
+        var view = NEWSBLUR.team_security.joining_view(joining, this.team.role == 'owner', this.security_view.pending_joining);
+        var key = 'sso_joining';
+        var confirming = mode.changes && this.confirming == 'sso_joining_on';
+        var controls;
+        if (mode.controls) {
+            controls = [
+                this.make_sso_switch('joining', view.on, mode, { busy: !!this.busy[key], on: { art: 'sso-join-on' }, off: { art: 'sso-join-off' } }),
+                view.lines.length && this.make_sso_lines(view.lines).addClass('NB-team-sso-switch-lines'),
+                view.change_size && $.make('div', { className: 'NB-team-link-actions' }, [
+                    this.make_link_button('NB-team-change-size', gettext('Change the maximum size')).prop('disabled', !!mode.disabled)
+                ]),
+                confirming && this.make_sso_confirm(this.make_sso_server_question(joining.confirm_message), 'NB-team-sso-joining-confirm',
+                    gettext('Let them join'), key, {}, 'sso-joining:on', gettext('Working...')),
+                !confirming && this.make_error(key)
+            ];
+        } else {
+            controls = [
+                this.make_value(view.on ? gettext('On') : gettext('Off')),
+                view.lines.length && this.make_sso_lines(view.lines).addClass('NB-team-sso-switch-lines')
+            ];
+        }
+        return this.make_sso_group('NB-team-sso-joining', gettext('Joining'), null, [
+            this.make_row('NB-team-sso-joining-row', gettext('Join at first sign in'),
+                this.make_sentence(view.hint, { team: this.team.name }), _.compact(controls))
+        ], mode);
+    },
+
+    // reader_team.js: a press on joining's switch. On asks first; Off is sent at once. Pressing what it already says
+    // closes a question left open.
+    switch_sso_joining: function (on) {
+        var joining = this.security.read && this.security.read.joining;
+        if (!this.sso_changes() || !joining || this.busy.sso_joining) return;
+        if (on == NEWSBLUR.team_security.joining_view(joining, true, this.security_view.pending_joining).on) {
+            if (this.confirming == 'sso_joining_on') {
+                this.confirming = null;
+                this.render();
+            }
+            return;
+        }
+        if (!on) {
+            this.confirming = null;
+            this.send_sso_joining(false);
+            return;
+        }
+        this.confirming = 'sso_joining_on';
+        delete this.errors.sso_joining;
+        this.focus_after_render = 'sso-joining:on-confirm';
+        this.render();
+    },
+
+    // reader_team.js: the switch shows the choice while it is out, and what was saved once the answer is in, so a
+    // refusal puts it back.
+    send_sso_joining: function (on) {
+        if (!this.sso_changes()) return;
+        var view = this.security_view;
+        view.pending_joining = on;
+        this.sso_act('sso_joining', 'sso/joining', { join_on_sign_in: on }, {
+            focus: on ? 'sso-joining:on-confirm' : 'sso-joining:off',
+            focus_success: 'sso-joining:' + (on ? 'on' : 'off'),
+            success: function () {
+                view.pending_joining = null;
+                this.confirming = null;
+            },
+            failure: function () { view.pending_joining = null; }
+        });
+    },
+
+    // ============================
+    // = Require single sign-on   =
+    // ============================
+
+    // reader_team.js: whether teammates must sign in through the provider, as a switch. While the server says it
+    // can't turn on, the On card can't be pressed and the server's reasons are the things to do first. Once on, the
+    // owner reads since when, whom it covers, who hasn't signed in through the provider yet, and when the provider
+    // needs a new test. Turning it on or off asks first, with the server's own question; a manager reads whether it
+    // is on.
+    make_sso_require_group: function (read, mode) {
+        var require = read.require_sso;
+        if (!require) return null;
+        var view = NEWSBLUR.team_security.require_view(require, this.security_view.pending_require, this.security_formats());
+        var key = 'sso_require';
+        var confirm = mode.changes && { sso_require_on: 'on', sso_require_off: 'off' }[this.confirming];
+        var controls;
+        if (mode.controls) {
+            controls = [
+                this.make_sso_switch('require', view.on, mode, {
+                    busy: !!this.busy[key], on: { art: 'sso-require-on' }, off: { art: 'sso-require-off' }, on_open: view.on || view.can_turn_on
+                }),
+                view.reasons.length && this.make_sso_lines(view.reasons).addClass('NB-team-sso-switch-lines NB-team-sso-reasons'),
+                view.lines.length && this.make_sso_lines(view.lines).addClass('NB-team-sso-switch-lines'),
+                confirm == 'on' && this.make_sso_confirm(this.make_sso_server_question(require.confirm_message), 'NB-team-sso-require-confirm',
+                    gettext('Require it'), key, { 'data-value': 'on' }, 'sso-require:on', gettext('Working...')),
+                confirm == 'off' && this.make_sso_confirm(this.make_sso_server_question(require.off_confirm_message), 'NB-team-sso-require-confirm',
+                    gettext('Stop requiring it'), key, { 'data-value': 'off' }, 'sso-require:off', gettext('Working...')),
+                !confirm && this.make_error(key)
+            ];
+        } else {
+            controls = [
+                this.make_value(view.on ? gettext('On') : gettext('Off')),
+                view.lines.length && this.make_sso_lines(view.lines).addClass('NB-team-sso-switch-lines')
+            ];
+        }
+        return this.make_sso_group('NB-team-sso-require', gettext('Require single sign-on'), null, [
+            this.make_row('NB-team-sso-require-row', gettext('Require single sign-on'),
+                gettext('Teammates sign in only through your provider. Passwords and Apple and Google sign in stop working for them. You keep your password so you can always get back in.'),
+                _.compact(controls))
+        ], mode);
+    },
+
+    // reader_team.js: a press on Require single sign-on's switch asks its question, on only while the server says it
+    // can turn on.
+    switch_sso_require: function (on) {
+        var require = this.security.read && this.security.read.require_sso;
+        if (!this.sso_changes() || !require || this.busy.sso_require) return;
+        var view = NEWSBLUR.team_security.require_view(require, this.security_view.pending_require, this.security_formats());
+        if (on == view.on) {
+            if (this.confirming == 'sso_require_on' || this.confirming == 'sso_require_off') {
+                this.confirming = null;
+                this.render();
+            }
+            return;
+        }
+        if (on && !view.can_turn_on) return;
+        this.confirming = on ? 'sso_require_on' : 'sso_require_off';
+        delete this.errors.sso_require;
+        this.focus_after_render = 'sso-require:' + (on ? 'on' : 'off') + '-confirm';
+        this.render();
+    },
+
+    send_sso_require: function (on) {
+        var require = this.security.read && this.security.read.require_sso;
+        if (!this.sso_changes() || !require) return;
+        if (on && !NEWSBLUR.team_security.require_view(require, null, this.security_formats()).can_turn_on) return;
+        var view = this.security_view;
+        var side = on ? 'on' : 'off';
+        view.pending_require = on;
+        this.sso_act('sso_require', 'sso/require', { on: on }, {
+            focus: 'sso-require:' + side + '-confirm',
+            focus_success: 'sso-require:' + side,
+            success: function () {
+                view.pending_require = null;
+                this.confirming = null;
+            },
+            failure: function () { view.pending_require = null; }
+        });
+    },
+
+    // ============
+    // = Sessions =
+    // ============
+
+    // reader_team.js: how long teammates stay signed in, as "Sign teammates out after [30] days", empty for no limit,
+    // with the server's hint. Before a protocol is chosen the server's reason shows and the field is off. Anyone but
+    // the owner reads it as a sentence.
+    make_sso_sessions_group: function (read, mode) {
+        var session = read.session_length;
+        if (!session) return null;
+        var rules = NEWSBLUR.team_security;
+        var controls;
+        if (mode.controls) {
+            var refusal = session.refusal && session.refusal.message;
+            controls = [
+                this.make_sso_days_field(session, mode),
+                session.hint && $.make('div', { className: 'NB-team-sso-quiet NB-team-sso-under NB-team-sso-days-hint', dir: 'auto' }).text(session.hint),
+                refusal && this.make_sso_lines([{ message: refusal, values: null, tone: 'wait' }]).addClass('NB-team-sso-switch-lines'),
+                this.make_error('sso_days')
+            ];
+        } else {
+            controls = [this.make_sso_lines([rules.session_line(session.days)]).addClass('NB-team-sso-value-lines')];
+        }
+        return this.make_sso_group('NB-team-sso-sessions', gettext('Sessions'), null, [
+            this.make_row('NB-team-sso-sessions-row', gettext('Sign teammates out after'), null, _.compact(controls))
+        ], mode);
+    },
+
+    // reader_team.js: the number of days and the words around it, one sentence in the reader's language and
+    // direction (common/team_security.js days_words), worded again as the number changes.
+    make_sso_days_field: function (session, mode) {
+        var saved = typeof session.days == 'number' ? String(session.days) : '';
+        var shown = _.isString(this.drafts.sso_days) ? this.drafts.sso_days : saved;
+        var words = NEWSBLUR.team_security.days_words(shown);
+        var off = !!mode.disabled || !mode.changes || !session.can_change || !!session.refusal || !!this.busy.sso_days;
+        return $.make('div', { className: 'NB-team-sso-days' }, [
+            $.make('span', { className: 'NB-team-sso-days-before' }).text(words.before),
+            $.make('input', {
+                type: 'text', inputmode: 'numeric', className: 'NB-team-input NB-team-sso-days-input', dir: 'ltr', autocomplete: 'off',
+                spellcheck: 'false', 'data-draft': 'sso_days', 'data-saved': saved, value: saved, 'data-focus': 'sso-days',
+                placeholder: gettext('No limit'), 'aria-label': gettext('Sign teammates out after'), disabled: off
+            }),
+            $.make('span', { className: 'NB-team-sso-days-after' }).text(words.after)
+        ]);
+    },
+
+    update_sso_days_words: function ($input) {
+        var words = NEWSBLUR.team_security.days_words($input.val());
+        var $days = $input.closest('.NB-team-sso-days');
+        $days.find('.NB-team-sso-days-before').text(words.before);
+        $days.find('.NB-team-sso-days-after').text(words.after);
+    },
+
+    // reader_team.js: the session length saves as the dialog's other typed fields do, on Enter or on leaving the
+    // field, once it says something other than what is saved. What isn't a whole number in the range is refused here,
+    // in the server's words, and never sent. The field keeps what was typed, as it does when the server refuses it.
+    save_sso_days: function (from_enter) {
+        var session = this.security.read && this.security.read.session_length;
+        if (!this.sso_changes() || !session || !session.can_change || session.refusal || this.busy.sso_days) return;
+        var typed = this.sso_field('sso_days');
+        var saved = typeof session.days == 'number' ? String(session.days) : '';
+        var choice = NEWSBLUR.team_security.session_days(typed, session);
+        if (choice.refusal) {
+            this.errors.sso_days = choice.refusal.message;
+            this.set_status('error');
+            if (from_enter) this.focus_after_render = 'sso-days';
+            this.render();
+            return;
+        }
+        if (choice.days === saved) {
+            if (this.errors.sso_days) {
+                delete this.errors.sso_days;
+                this.render();
+            }
+            return;
+        }
+        this.sso_act('sso_days', 'sso/session_days', { days: choice.days }, {
+            focus: from_enter ? 'sso-days' : null,
+            success: function () { this.forget_draft('sso_days', $.trim(typed)); }
+        });
+    },
+
+    // ========
+    // = SCIM =
+    // ========
+
+    // reader_team.js: SCIM, for the owner alone (a manager's read has none): the base URL to give the provider with
+    // the help to set it up there, the token's state with the way to make one, a new one or turn it off, and how many
+    // people the directory sent.
+    make_sso_scim_group: function (read, mode) {
+        var scim = read.scim;
+        if (!scim || this.team.role != 'owner') return null;
+        var rules = NEWSBLUR.team_security;
+        var rows = [
+            this.make_row('NB-team-sso-scim-url-row', gettext('SCIM base URL'), null, [
+                this.make_sso_copy_row(null, scim.base_url, 'scim:base_url', 'sso-copy:scim:base_url', { disabled: !!mode.disabled }),
+                this.make_sso_help(rules.SCIM_HELP_PROVIDERS, { base_url: scim.base_url }, 'scim:', !!mode.disabled)
+            ]),
+            this.make_row('NB-team-sso-scim-row', gettext('Token'), null, this.make_sso_scim_controls(scim, mode))
+        ];
+        var people = rules.scim_people(scim);
+        if (people) rows.push($.make('div', { className: 'NB-team-sso-limit NB-team-sso-people' }, this.make_sentence(people.message, people.values)));
+        return this.make_sso_group('NB-team-sso-scim', gettext('Provisioning (SCIM)'),
+            gettext('Let your provider add and remove teammates. Removing someone there takes them off the team and signs them out everywhere.'), rows, mode);
+    },
+
+    make_sso_scim_controls: function (scim, mode) {
+        var rules = NEWSBLUR.team_security;
+        var controls = [this.make_sso_lines(rules.scim_lines(scim, new Date(), this.security_formats(), NEWSBLUR.team_read_status.relative_time))];
+        if (!mode.controls) return controls;
+        if (mode.changes && this.$sso_token) return controls.concat([this.make_sso_token_sheet()]);
+        var refusal = scim.refusal && scim.refusal.message;
+        if (refusal) controls.push(this.make_sso_lines([{ message: refusal, values: null, tone: 'wait' }]).addClass('NB-team-sso-switch-lines'));
+        var confirming = mode.changes ? this.confirming : null;
+        if (confirming == 'sso_scim_new') {
+            return controls.concat([this.make_sso_confirm([gettext('Make a new token? The old one stops working now, so update your provider right away.')],
+                'NB-team-sso-scim-new-confirm', gettext('Make a new token'), 'sso_scim_token', {}, 'sso-scim-token', gettext('Working...'))]);
+        }
+        if (confirming == 'sso_scim_off') {
+            return controls.concat([this.make_sso_confirm([gettext('Turn off SCIM? Your provider can\'t add or remove teammates until you make a new token. Nobody is removed.')],
+                'NB-team-sso-scim-off-confirm', gettext('Turn off'), 'sso_scim_off', {}, 'sso-scim-off', gettext('Working...'))]);
+        }
+        var making = !!this.busy.sso_scim_token;
+        var stopping = !!this.busy.sso_scim_off;
+        var no_token = !!mode.disabled || !scim.can_change || !!refusal || making || stopping;
+        return controls.concat(_.compact([
+            $.make('div', { className: 'NB-team-buttons NB-team-sso-switch-lines' }, scim.on ? [
+                this.make_button('NB-team-sso-scim-token', making ? gettext('Working...') : gettext('Make a new token'), { disabled: no_token })
+                    .attr('data-focus', 'sso-scim-token'),
+                this.make_button('NB-team-sso-scim-off', stopping ? gettext('Working...') : gettext('Turn off'), { disabled: !!mode.disabled || making || stopping })
+                    .attr('data-focus', 'sso-scim-off')
+            ] : [
+                this.make_button('NB-team-sso-scim-token', making ? gettext('Working...') : gettext('Make a token'), { color: 'green', disabled: no_token })
+                    .attr('data-focus', 'sso-scim-token')
+            ]),
+            this.make_error('sso_scim_token'),
+            this.make_error('sso_scim_off')
+        ]));
+    },
+
+    // reader_team.js: the SCIM token, shown once, in a sheet in place of the buttons, with Copy, and Done to let it go.
+    make_sso_token_sheet: function () {
+        return $.make('div', { className: 'NB-team-sso-sheet NB-team-sso-token-sheet', role: 'region', 'aria-labelledby': 'NB-team-sso-token-title' }, [
+            $.make('div', { className: 'NB-team-sso-sheet-title', id: 'NB-team-sso-token-title' }, gettext('Your SCIM token')),
+            this.make_sso_copy_row(null, null, 'scim_token', 'sso-token-copy', { $value: this.$sso_token }),
+            $.make('div', { className: 'NB-team-sso-quiet NB-team-sso-under' }, gettext('Copy it into your provider now. You won\'t see it again.')),
+            $.make('div', { className: 'NB-team-buttons NB-team-sso-switch-lines' }, [
+                this.make_button('NB-team-sso-token-done', gettext('Done'), { color: 'green' }).attr('data-focus', 'sso-token-done')
+            ])
+        ]);
+    },
+
+    // reader_team.js: "Make a token" makes the first one at once; "Make a new token" stops the old one, so it asks.
+    ask_sso_scim_token: function () {
+        var scim = this.security.read && this.security.read.scim;
+        if (!this.sso_changes() || !scim) return;
+        if (!scim.on) {
+            this.make_sso_scim_token();
+            return;
+        }
+        this.confirming = 'sso_scim_new';
+        delete this.errors.sso_scim_token;
+        this.focus_after_render = 'sso-scim-token-confirm';
+        this.render();
+    },
+
+    ask_sso_scim_off: function () {
+        var scim = this.security.read && this.security.read.scim;
+        if (!this.sso_changes() || !scim || !scim.on) return;
+        this.confirming = 'sso_scim_off';
+        delete this.errors.sso_scim_off;
+        this.focus_after_render = 'sso-scim-off-confirm';
+        this.render();
+    },
+
+    // reader_team.js: makes the team's SCIM token, or a new one in place of the old. The answer is the whole read
+    // with the token beside it, this once (contract, POST /team/sso/scim_token). The token is taken out of the answer
+    // before the dialog keeps the read, and goes into its sheet alone.
+    make_sso_scim_token: function () {
+        var scim = this.security.read && this.security.read.scim;
+        if (!this.sso_changes() || !scim || !scim.can_change || scim.refusal || this.busy.sso_scim_token) return;
+        var token = null;
+        this.sso_act('sso_scim_token', 'sso/scim_token', {}, {
+            focus: scim.on ? 'sso-scim-token-confirm' : 'sso-scim-token',
+            focus_success: 'sso-token-copy',
+            send: _.bind(function (params, callback, error_callback) {
+                this.model.team_action('sso/scim_token', params, function (response) {
+                    if (response && _.has(response, 'scim_token')) {
+                        token = response.scim_token;
+                        delete response.scim_token;
+                    }
+                    callback(response);
+                }, error_callback);
+            }, this),
+            success: function () {
+                this.confirming = null;
+                this.show_sso_token(token);
+                token = null;
+            }
+        });
+    },
+
+    turn_off_sso_scim: function () {
+        var scim = this.security.read && this.security.read.scim;
+        if (!this.sso_changes() || !scim) return;
+        this.sso_act('sso_scim_off', 'sso/scim_off', {}, {
+            focus: 'sso-scim-off-confirm',
+            focus_success: 'sso-scim-token',
+            success: function () { this.confirming = null; }
+        });
+    },
+
+    // reader_team.js: the one place the SCIM token is kept while its sheet is open: the text of one element, carried
+    // from one drawing to the next as the client secret's field is (sso_secret_field). It is emptied and let go
+    // (forget_sso_token) on Done, Esc, leaving the tab, closing the dialog, a new token taking its place, and a read
+    // the tab keeps that says SCIM is off or has no scim, or leaves the tab unable to change things, where no sheet is
+    // drawn (team_security.js token_stays). Any other read or answer redraws the tab around the open sheet.
+    show_sso_token: function (token) {
+        this.forget_sso_token();
+        if (!_.isString(token) || !token || this.closed || this.active_tab != 'security') return;
+        this.$sso_token = $.make('code', { className: 'NB-team-sso-copy-value NB-team-sso-token', dir: 'ltr' }).text(token);
+    },
+
+    forget_sso_token: function () {
+        if (this.$sso_token) this.$sso_token.text('');
+        this.$sso_token = null;
+    },
+
+    close_sso_token: function () {
+        this.forget_sso_token();
+        this.focus_after_render = 'sso-scim-token';
+        this.render();
+    },
+
     // ======================
     // = Reading and saving =
     // ======================
@@ -8687,7 +9126,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 return;
             }
             if (!failed && data && data.code == 1 && _.isArray(data.domains)) {
-                if (sent == security.sent && !security.out) security.read = data;
+                if (sent == security.sent && !security.out) {
+                    security.read = data;
+                    // reader_team.js: a read holds no token, so an open SCIM token's sheet stays through it unless
+                    // the read says SCIM is off or has no scim, or leaves the tab unable to change things, where no
+                    // sheet is drawn (team_security.js token_stays).
+                    if (!NEWSBLUR.team_security.token_stays(data, this.team.role)) this.forget_sso_token();
+                }
                 security.error = null;
             } else {
                 security.error = this.failure_message(data);
@@ -8722,6 +9167,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 if (sent == security.sent && response && _.isArray(response.domains)) {
                     security.read = response;
                     security.error = null;
+                    // reader_team.js: an answer is a read with no token in it (make_sso_scim_token takes the new one
+                    // out first), so an open SCIM token's sheet stays through any change's answer unless the read
+                    // says SCIM is off or has no scim, or leaves the tab unable to change things, where no sheet is
+                    // drawn (team_security.js token_stays). A new token takes the old one's place (show_sso_token).
+                    if (!NEWSBLUR.team_security.token_stays(response, this.team.role)) this.forget_sso_token();
                 }
                 if (options.focus_success || options.focus) this.focus_after_render = options.focus_success || options.focus;
                 if (options.success) options.success.call(this, response);
@@ -8736,9 +9186,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: Copy puts the value exactly as the server sent it on the clipboard, or where the clipboard
-    // can't be reached, selects it and copies the selection.
+    // can't be reached, selects it and copies the selection. The SCIM token is in no read, so it is copied from its
+    // sheet (show_sso_token).
     copy_sso_value: function ($button) {
-        var value = NEWSBLUR.team_security.copy_value(this.security.read, $button.attr('data-copy'));
+        var key = $button.attr('data-copy');
+        var value = key == 'scim_token' ? (this.$sso_token ? this.$sso_token.text() : null) :
+            NEWSBLUR.team_security.copy_value(this.security.read, key);
         if (value === null) return;
         var $value = $button.closest('.NB-team-sso-copy-row').find('.NB-team-sso-copy-value');
         var copied = _.bind(function () { this.set_status('saved', gettext('Copied')); }, this);
@@ -8767,15 +9220,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }
     },
 
-    // reader_team.js: Esc in the tab closes a question asked in place first, then a setup help sheet, then a saved
-    // provider's form, each putting the keyboard back on what opened it.
+    // reader_team.js: Esc in the tab closes a question asked in place first, then the SCIM token's sheet, then a
+    // setup help sheet, then a saved provider's form, each putting the keyboard back on what opened it.
     security_step_back: function () {
         if (this.active_tab != 'security') return false;
         var confirming = this.confirming || '';
-        if (confirming == 'sso_provider_remove' || confirming.indexOf('sso_domain_remove:') === 0) {
-            this.focus_after_render = confirming == 'sso_provider_remove' ? 'sso-provider-remove' : 'sso-domain-remove:' + confirming.split(':')[1];
+        var openers = {
+            sso_provider_remove: 'sso-provider-remove', sso_joining_on: 'sso-joining:on', sso_require_on: 'sso-require:on',
+            sso_require_off: 'sso-require:off', sso_scim_new: 'sso-scim-token', sso_scim_off: 'sso-scim-off'
+        };
+        if (_.has(openers, confirming) || confirming.indexOf('sso_domain_remove:') === 0) {
+            this.focus_after_render = openers[confirming] || 'sso-domain-remove:' + confirming.split(':')[1];
             this.confirming = null;
             this.render();
+            return true;
+        }
+        if (this.$sso_token) {
+            this.close_sso_token();
             return true;
         }
         if (this.security_view.help) {
@@ -8869,6 +9330,41 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-sso-help-link', function ($button) { this.open_sso_help($button.attr('data-help')); });
         on('.NB-team-sso-sheet-close', function () { this.close_sso_help(); });
         on('.NB-team-sso-try', function () { this.try_sso_test(); });
+        on('.NB-team-sso-switch .NB-pref-field-card', function ($card) {
+            if ($card.attr('aria-disabled') == 'true') return;
+            var on_chosen = $card.attr('data-value') == 'on';
+            if ($card.attr('data-sso-switch') == 'joining') this.switch_sso_joining(on_chosen);
+            else this.switch_sso_require(on_chosen);
+        });
+        on('.NB-team-sso-joining-confirm', function () { this.send_sso_joining(true); });
+        on('.NB-team-sso-require-confirm', function ($button) { this.send_sso_require($button.attr('data-value') == 'on'); });
+        on('.NB-team-sso-scim-token', function () { this.ask_sso_scim_token(); });
+        on('.NB-team-sso-scim-new-confirm', function () { this.make_sso_scim_token(); });
+        on('.NB-team-sso-scim-off', function () { this.ask_sso_scim_off(); });
+        on('.NB-team-sso-scim-off-confirm', function () { this.turn_off_sso_scim(); });
+        on('.NB-team-sso-token-done', function () { this.close_sso_token(); });
+        // reader_team.js: the session length's words follow the number as it is typed. Enter saves it, Esc puts
+        // back what is saved, and leaving the field saves it as the team's name saves (save_after_blur).
+        this.$modal.on('input', '.NB-team-sso-days-input', function () {
+            self.update_sso_days_words($(this));
+        });
+        this.$modal.on('keydown', '.NB-team-sso-days-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.save_sso_days(true);
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).val($(this).attr('data-saved'));
+                delete self.drafts.sso_days;
+                delete self.errors.sso_days;
+                self.focus_after_render = 'sso-days';
+                self.render();
+            }
+        });
+        this.$modal.on('blur', '.NB-team-sso-days-input', function () {
+            if (!self.rendering) self.save_after_blur(function () { this.save_sso_days(false); });
+        });
         this.$modal.on('change', '.NB-team-sso-file-input', function () {
             self.choose_sso_file(this.files && this.files[0]);
         });
@@ -9603,6 +10099,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             clearTimeout(this.sso_test_timer);
             this.sso_test_timer = null;
         }
+        // reader_team.js: a SCIM token is shown once, so leaving the tab lets it go (show_sso_token).
+        if (name != 'security') this.forget_sso_token();
         this.resize_modal();
     },
 
@@ -10066,11 +10564,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         // reader_team.js: a test's results stop being asked for (schedule_notify_test).
         this.stop_notify_test();
         // reader_team.js: the Security tab's test sign in stops being watched for (watch_sso_test), Verify's return
-        // isn't waited for (schedule_sso_retry), and a client secret typed and never saved is let go.
+        // isn't waited for (schedule_sso_retry), and a client secret typed and never saved is let go, as is a SCIM
+        // token shown once.
         this.stop_sso_test();
         if (this.sso_retry_timer) clearTimeout(this.sso_retry_timer);
         this.sso_retry_timer = null;
         this.forget_sso_secret();
+        this.forget_sso_token();
         if (this.reload_on_close) {
             _.delay(function () { window.location.reload(); }, 250);
         }
