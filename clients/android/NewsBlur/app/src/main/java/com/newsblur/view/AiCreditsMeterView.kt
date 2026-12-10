@@ -44,6 +44,12 @@ class AiCreditsMeterView
         private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
         private val zonePath = Path()
         private val rect = RectF()
+        private val radii = FloatArray(8)
+
+        // AiCreditsMeterView.kt: the open meter's fade, kept until its stretch moves, so drawing allocates nothing.
+        private var fadeShader: Shader? = null
+        private var fadeFrom = Float.NaN
+        private var fadeTo = Float.NaN
 
         private var layout: AiCreditsMeterLayout? = null
         private var colors: AiClassifierPalette.Colors? = null
@@ -87,7 +93,10 @@ class AiCreditsMeterView
                 zonePath.reset()
                 val start = if (first) outerRadius else innerRadius
                 val end = if (last && !fades) outerRadius else innerRadius
-                zonePath.addRoundRect(rect, floatArrayOf(start, start, end, end, end, end, start, start), Path.Direction.CW)
+                radii.fill(start, 0, 2)
+                radii.fill(end, 2, 6)
+                radii.fill(start, 6, 8)
+                zonePath.addRoundRect(rect, radii, Path.Direction.CW)
                 canvas.save()
                 canvas.clipPath(zonePath)
                 trackPaint.color = colors.meterTrack
@@ -100,23 +109,36 @@ class AiCreditsMeterView
                 canvas.restore()
 
                 if (fades) {
-                    // ai_credits.css: opaque to 62% of the stretch, then transparent at its end.
-                    fadePaint.shader =
-                        LinearGradient(
-                            left,
-                            0f,
-                            left + zoneWidth,
-                            0f,
-                            intArrayOf(OPAQUE, OPAQUE, TRANSPARENT),
-                            floatArrayOf(0f, FADE_START, 1f),
-                            Shader.TileMode.CLAMP,
-                        )
+                    fadePaint.shader = fadeShader(left, left + zoneWidth)
                     canvas.drawRect(left, 0f, left + zoneWidth, height.toFloat(), fadePaint)
                     canvas.restoreToCount(layer)
                 }
                 left += zoneWidth + gap
             }
             canvas.restore()
+        }
+
+        /** ai_credits.css's fade: opaque to 62% of the stretch from [from] to [to], then transparent at its end. */
+        private fun fadeShader(
+            from: Float,
+            to: Float,
+        ): Shader {
+            val cached = fadeShader
+            if (cached != null && from == fadeFrom && to == fadeTo) return cached
+            val shader =
+                LinearGradient(
+                    from,
+                    0f,
+                    to,
+                    0f,
+                    intArrayOf(OPAQUE, OPAQUE, TRANSPARENT),
+                    floatArrayOf(0f, FADE_START, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            fadeShader = shader
+            fadeFrom = from
+            fadeTo = to
+            return shader
         }
 
         /** Diagonal stripes in [color] at 40% from [from] to [to], the web's repeating -45° gradient. */

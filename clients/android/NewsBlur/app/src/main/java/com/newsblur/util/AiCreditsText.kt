@@ -97,12 +97,12 @@ class AiCreditsText(
     ): CharSequence {
         val number = Arg(credits(credits.used), RelativeSizeSpan(numberScale))
         return if (AiCreditsStatus.figureCountsPlan(credits)) {
-            compose(listOf(number, Arg(credits(credits.included)))) { args ->
-                resources.getQuantityString(R.plurals.ai_credits_figure_plan, AiCreditsFormat.pluralCount(credits.included), *args)
+            compose(listOf(number, Arg(credits(credits.included)))) { m ->
+                resources.getQuantityString(R.plurals.ai_credits_figure_plan, AiCreditsFormat.pluralCount(credits.included), m[0], m[1])
             }
         } else {
-            compose(listOf(number)) { args ->
-                resources.getQuantityString(R.plurals.ai_credits_figure_month, AiCreditsFormat.pluralCount(credits.used), *args)
+            compose(listOf(number)) { m ->
+                resources.getQuantityString(R.plurals.ai_credits_figure_month, AiCreditsFormat.pluralCount(credits.used), m[0])
             }
         }
     }
@@ -171,14 +171,14 @@ class AiCreditsText(
                     day,
                 )
             is AiCreditsBudgetCaption.OfLimit ->
-                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.limitUsd)))) { args ->
-                    context.getString(R.string.ai_credits_meter_of_limit, *args)
+                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.limitUsd)))) { m ->
+                    context.getString(R.string.ai_credits_meter_of_limit, m[0], m[1])
                 }
             is AiCreditsBudgetCaption.Billed ->
-                compose(listOf(bold(dollars(caption.billedUsd)))) { args -> context.getString(R.string.ai_credits_meter_billed, *args) }
+                compose(listOf(bold(dollars(caption.billedUsd)))) { m -> context.getString(R.string.ai_credits_meter_billed, m[0]) }
             is AiCreditsBudgetCaption.BilledWithPace ->
-                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.forecastUsd)), Arg(day))) { args ->
-                    context.getString(R.string.ai_credits_meter_billed_pace, *args)
+                compose(listOf(bold(dollars(caption.billedUsd)), Arg(dollars(caption.forecastUsd)), Arg(day))) { m ->
+                    context.getString(R.string.ai_credits_meter_billed_pace, m[0], m[1], m[2])
                 }
         }
     }
