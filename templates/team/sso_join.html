@@ -34,6 +34,8 @@ they pay for. Nobody joins until they press Join. Someone who left the team on t
             <input type="hidden" name="join" value="{{ join }}" />
             <button type="submit" class="NB-static-card-submit">{% if again %}{% blocktrans %}Join {{ team }} again{% endblocktrans %}{% else %}{% blocktrans %}Join {{ team }}{% endblocktrans %}{% endif %}</button>
         </form>
+        {% comment %}A closed account may ask for its sites instead of joining (apps/team/sso_signin.py _join_page).{% endcomment %}
+        {% if closed_sites_key %}{% include "team/sso_closed_sites_button.html" %}{% endif %}
         <a class="NB-static-card-altlink" href="{{ continue_url }}">{% trans "Not now" %}</a>
     </div>
 </div>

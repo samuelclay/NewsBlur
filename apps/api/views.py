@@ -31,6 +31,7 @@ from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
+from apps.team import sso_recovery
 from apps.team.accounts import site_accounts
 from apps.team.saves import save_by_address
 from utils import json_functions as json
@@ -58,6 +59,11 @@ def login(request):
             sign_in(request, form.get_user(), "password")
             logging.user(request, "~FG~BB~SKAPI Login~SN~FW: %s / %s" % (user_agent, ip))
             code = 1
+        elif form.closed_user is not None:
+            # views.py: the right password of an account a team's single sign-on closed also carries the way to ask
+            # for its sites (apps/team/sso_recovery.py), which the app that proved it holds.
+            key = sso_recovery.closed_sites_key(request, form.closed_user.pk, bound=False)
+            return dict(code=code, errors=errors, closed_sites_key=key)
     else:
         errors = dict(method="Invalid method. Use POST. You used %s" % request.method)
 

@@ -4468,8 +4468,10 @@ class Profile(models.Model):
         )
 
     @in_account_language
-    def send_forgot_password_email(self, email=None):
-        if not self.user.email and not email:
+    def send_forgot_password_email(self, email=None, to=None):
+        """to: the confirmed personal email a former teammate added (apps/team/sso_recovery.py reset_address), which
+        the reset goes to instead of the account's email, and which no log line names."""
+        if not self.user.email and not email and not to:
             print("Please provide an email address.")
             return
 
@@ -4485,13 +4487,18 @@ class Profile(models.Model):
             subject,
             text,
             from_email="NewsBlur <%s>" % settings.HELLO_EMAIL,
-            to=["%s <%s>" % (user, user.email)],
+            to=["%s <%s>" % (user, to or user.email)],
             headers=self.email_unsubscribe_headers(),
         )
         msg.attach_alternative(html, "text/html")
         msg.send()
 
-        logging.user(self.user, "~BB~FM~SBSending email for forgotten password: %s" % self.user.email)
+        if to:
+            logging.user(
+                self.user, "~BB~FM~SBSending email for forgotten password to the personal email added"
+            )
+        else:
+            logging.user(self.user, "~BB~FM~SBSending email for forgotten password: %s" % self.user.email)
 
     @in_account_language
     def send_new_user_queue_email(self, force=False):

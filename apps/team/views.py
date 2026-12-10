@@ -28,7 +28,13 @@ from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
-from apps.team import channel_secrets, slack_api, sso_accounts, sso_require
+from apps.team import (
+    channel_secrets,
+    slack_api,
+    sso_accounts,
+    sso_recovery,
+    sso_require,
+)
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -1894,6 +1900,9 @@ def _staff_response(user):
         "code": 1,
         "team": membership.team.staff_canonical(user.pk) if membership else None,
         "can_comp": comp_refusal(user) is None,
+        # views.py: the account's closing by a team's single sign-on, or None for an account that isn't closed
+        # (apps/team/sso_recovery.py closed_account_canonical).
+        "closed_account": sso_recovery.closed_account_canonical(user),
     }
 
 
@@ -1971,3 +1980,46 @@ def staff_comp(request):
 @json.json_view
 def staff_end_comp(request):
     return _staff_team_action(request, lambda team: end_comp(team, request.user))
+
+
+def _staff_closed_account_action(request, action):
+    """views.py: runs action(user) on the closed account user_id, and answers with its refusal or the account as staff
+    see it now."""
+    user = User.objects.filter(pk=request.POST["user_id"]).first()
+    if not user:
+        return _failure("account_not_found")
+    reason = action(user)
+    if reason:
+        return {"code": -1, "reason": reason, "message": sso_recovery.message(reason)}
+    return _staff_response(User.objects.get(pk=user.pk))
+
+
+@staff_member_required
+@required_params("email", user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_closed_sites(request):
+    """views.py: staff send a closed account's own sites and folders to the address they type, once the person has
+    written in (apps/team/sso_recovery.py staff_send_closed_sites)."""
+    response = _staff_closed_account_action(
+        request, lambda user: sso_recovery.staff_send_closed_sites(request.user, user, request.POST["email"])
+    )
+    if response["code"] == 1:
+        address = sso_recovery.clean_address(request.POST["email"])
+        response["message"] = str(sso_recovery.STAFF_SITES_MESSAGE) % {"email": address}
+    return response
+
+
+@staff_member_required
+@required_params(user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_open_closed_account(request):
+    """views.py: staff open a closed account without a seat (apps/team/sso_recovery.py staff_open_closed_account).
+    This view, that function and the route team-staff-open-closed-account come out together."""
+    response = _staff_closed_account_action(
+        request, lambda user: sso_recovery.staff_open_closed_account(request.user, user)
+    )
+    if response["code"] == 1:
+        response["message"] = str(sso_recovery.STAFF_OPENED_MESSAGE)
+    return response

@@ -62,6 +62,7 @@ from apps.team import (
     sso_connection,
     sso_oidc,
     sso_people,
+    sso_recovery,
 )
 from apps.team.grants import own_plan_on_join
 from apps.team.models import TeamMember, TeamSSOConnection
@@ -989,6 +990,11 @@ def _join_page(
             if outcome.closed is not None
             else None
         ),
+        # sso_signin.py: a browser's closed account, whose person just proved it, may ask for its sites instead of
+        # joining, its key bound to this browser (apps/team/sso_recovery.py).
+        closed_sites_key=(
+            sso_recovery.closed_sites_key(request, outcome.user.pk) if closed is not None else None
+        ),
     )
 
 
@@ -1480,8 +1486,12 @@ def _refusal(request, reason, connection=None, purpose=None, team=None, app=APP_
         purpose = request.session.get(PURPOSE_SESSION_KEY)
     status = REFUSAL_STATUS.get(reason, 400)
     if purpose == PURPOSE_SIGNIN:
+        closed_sites_key = None
         if closed is not None:
             message = sso_accounts.closed_message(closed)
+            # sso_signin.py: its person just proved it at the provider, so the page offers "Email me my sites",
+            # its key bound to this browser (apps/team/sso_recovery.py).
+            closed_sites_key = sso_recovery.closed_sites_key(request, closed.user_id)
         else:
             message = _sign_in_message(reason, team)
         if app is APP_FROM_SESSION:
@@ -1497,6 +1507,7 @@ def _refusal(request, reason, connection=None, purpose=None, team=None, app=APP_
             reason=reason,
             message=message,
             app_landing=app_landing,
+            closed_sites_key=closed_sites_key,
         )
     if reason == ENTERPRISE_ONLY:
         message = enterprise_refusal(connection.team)["message"]

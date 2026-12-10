@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_closed.html: an account a team's single sign-on closed, as a password door shows it to someone who typed its right password, with "Email me my sites" (closed_sites_key); and the answer to that button, without it (apps/team/sso_recovery.py). Nothing here signs anyone in, and nothing names an address. Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "This account is closed" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-closed" data-reason="{{ reason|default:'account_closed' }}">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% trans "This account is closed" %}</h1>
+        <p class="NB-static-card-tagline" role="status">{{ message }}</p>
+        {% if closed_sites_key %}{% include "team/sso_closed_sites_button.html" %}{% endif %}
+        <a class="NB-static-card-altlink" href="{% url 'index' %}">{% trans "Back to NewsBlur" %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}

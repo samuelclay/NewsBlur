@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy
 
 from apps.profile.models import MCustomStyling, MGiftCode, blank_authenticate, change_password
 from apps.social.models import MSocialProfile
+from apps.team.sso_recovery import account_for_address
 from utils import json_functions as json
 from vendor.zebra.forms import StripePaymentForm
 
@@ -87,11 +88,9 @@ class ForgotPasswordForm(forms.Form):
     def clean_email(self):
         if not self.cleaned_data["email"]:
             raise forms.ValidationError(gettext_lazy("Please enter in an email address."))
-        try:
-            User.objects.get(email__iexact=self.cleaned_data["email"])
-        except User.MultipleObjectsReturned:
-            pass
-        except User.DoesNotExist:
+        # forms.py: an account's own email, or the personal email a teammate confirmed (apps/team/sso_recovery.py),
+        # finds its account; an address waiting for its link finds nothing, as any unknown address.
+        if account_for_address(self.cleaned_data["email"]) is None:
             raise forms.ValidationError(gettext_lazy("No user has that email address."))
 
         return self.cleaned_data["email"]

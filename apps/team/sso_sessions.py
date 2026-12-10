@@ -56,6 +56,10 @@ MAX_SESSION_DAYS = 365
 SECONDS_A_DAY = 24 * 60 * 60
 # sso_sessions.py: how many teammates' lists the sweep reads from the session server in one round trip.
 SWEEP_BATCH_SIZE = 200
+# sso_sessions.py: the attribute signs_out_at_removal leaves the connection it read on the team object, so the team
+# payload's personal email key (apps/team/sso_recovery.py personal_email_payload) reads require_sso_date from it at no
+# cost. signs_out_at_removal itself always reads it again.
+KEPT_CONNECTION = "_nb_sso_connection"
 
 INVALID_SESSION_DAYS = "invalid_session_days"
 NO_CONNECTION = "no_connection"
@@ -216,6 +220,7 @@ def signs_out_at_removal(team):
     if not is_enterprise(team):
         return False
     connection = TeamSSOConnection.objects.filter(team_id=team.pk).first()
+    setattr(team, KEPT_CONNECTION, connection)
     return connection is not None and sso_connection._has_provider(connection)
 
 

@@ -20,16 +20,17 @@ from utils import log as logging
 from utils.languages import match_language
 
 
-def _closed_account_message(candidates, password):
-    """The closed sentence of the account among candidates (LoginForm's accounts for what was typed, a User or not)
-    whose right password was typed, when a team's single sign-on closed it (apps/team/sso_accounts.py), else None.
-    Asked only of an inactive account, which ModelBackend already refused, so an active one pays nothing."""
+def _closed_account(candidates, password):
+    """(the closed sentence, the account) for the account among candidates (LoginForm's accounts for what was typed, a
+    User or not) whose right password was typed, when a team's single sign-on closed it (apps/team/sso_accounts.py),
+    else (None, None). Asked only of an inactive account, which ModelBackend already refused, so an active one pays
+    nothing."""
     for candidate in candidates:
         if isinstance(candidate, User) and not candidate.is_active and candidate.check_password(password):
             message = closed_message_for(candidate)
             if message is not None:
-                return message
-    return None
+                return message, candidate
+    return None, None
 
 
 class LoginForm(forms.Form):
@@ -53,6 +54,9 @@ class LoginForm(forms.Form):
         # forms.py: a sign in from one of the apps, whose refusal also says where the app keeps single sign-on.
         self.from_app = kwargs.pop("from_app", False)
         self.user_cache = None
+        # forms.py: the closed account whose right password was typed, for the door to offer "Email me my sites"
+        # (apps/team/sso_recovery.py closed_sites_key); None for every other refusal.
+        self.closed_user = None
         super(LoginForm, self).__init__(*args, **kwargs)
 
     def clean(self):
@@ -93,7 +97,7 @@ class LoginForm(forms.Form):
             if self.user_cache is None:
                 # forms.py: the right password of an account a team's single sign-on closed reads why it signs nothing
                 # in; a wrong one, and any other inactive account, read as before.
-                closed = _closed_account_message([user, email_user], password)
+                closed, self.closed_user = _closed_account([user, email_user], password)
                 if closed is not None:
                     raise forms.ValidationError(closed)
                 logging.info(" ***> [%s] Bad Login" % username)

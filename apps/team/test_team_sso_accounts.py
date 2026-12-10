@@ -406,7 +406,10 @@ class Test_ClosedAccountHasNoWayIn(AccountsMixin, TestCase):
         self.assertIsNone(self.signed_in_as(web))
 
         old_app = self.client_for(None, app=True)
-        self.assertEqual(self.old_app_login(old_app, user), {"code": -1, "message": self.closed_sentence()})
+        answer = self.old_app_login(old_app, user)
+        # apps/team/test_team_sso_accounts.py: the way to ask for its sites rides along (apps/team/sso_recovery.py).
+        self.assertTrue(answer.pop("closed_sites_key"))
+        self.assertEqual(answer, {"code": -1, "message": self.closed_sentence()})
         app = self.client_for(None, app=True)
         answer = self.app_login(app, user)
         self.assertEqual((answer["code"], answer["errors"]), (-1, {"__all__": [self.closed_sentence()]}))
@@ -467,6 +470,8 @@ class Test_ClosedAccountHasNoWayIn(AccountsMixin, TestCase):
         handoff = self.landing_handoff(page["Location"])
         self.assertEqual(self.remove_teammate(self.manager, user)["code"], 1)
         app, status, answer = self.complete(handoff)
+        # apps/team/test_team_sso_accounts.py: the way to ask for its sites rides along (apps/team/sso_recovery.py).
+        self.assertTrue(answer.pop("closed_sites_key"))
         self.assertEqual(
             (status, answer),
             (403, {"code": -1, "reason": "account_closed", "message": self.closed_sentence()}),

@@ -74,6 +74,19 @@ urlpatterns = [
     url(r"^sso/joining/?$", sso_views.joining_save, name="team-sso-joining"),
     url(r"^sso/require/?$", sso_views.require_save, name="team-sso-require"),
     url(r"^sso/session_days/?$", sso_views.session_days_save, name="team-sso-session-days"),
+    url(r"^sso/personal_email/?$", sso_views.personal_email, name="team-sso-personal-email"),
+    url(r"^sso/personal_email/add/?$", sso_views.personal_email_add, name="team-sso-personal-email-add"),
+    url(
+        r"^sso/personal_email/remove/?$",
+        sso_views.personal_email_remove,
+        name="team-sso-personal-email-remove",
+    ),
+    url(
+        r"^sso/personal_email/confirm/(?P<token>[\w-]+)/?$",
+        sso_views.personal_email_confirm,
+        name="team-sso-personal-email-confirm",
+    ),
+    url(r"^sso/closed_sites/?$", sso_views.closed_sites, name="team-sso-closed-sites"),
     url(r"^folders/?$", views.folders, name="team-folders"),
     url(r"^folders/create/?$", views.create_folder, name="team-folders-create"),
     url(r"^folders/rename/?$", views.rename_folder, name="team-folders-rename"),
@@ -97,4 +110,10 @@ urlpatterns = [
     url(r"^staff/plan/?$", views.staff_plan, name="team-staff-plan"),
     url(r"^staff/comp/?$", views.staff_comp, name="team-staff-comp"),
     url(r"^staff/end_comp/?$", views.staff_end_comp, name="team-staff-end-comp"),
+    url(r"^staff/closed_sites/?$", views.staff_closed_sites, name="team-staff-closed-sites"),
+    url(
+        r"^staff/open_closed_account/?$",
+        views.staff_open_closed_account,
+        name="team-staff-open-closed-account",
+    ),
 ]

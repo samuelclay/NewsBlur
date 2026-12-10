@@ -21,10 +21,21 @@ it is on, removing the provider is refused with require_sso_is_on and the last v
 require_sso_last_domain. How long teammates stay signed in (apps/team/sso_sessions.py set_session_days) is refused
 with invalid_session_days, then under the lock no_connection."""
 
+from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils.translation import gettext_lazy
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
+from apps.api import social_auth
 from apps.notifications.checkups import DATE_FORMAT
-from apps.team import sso_connection, sso_domains, sso_require, sso_sessions
+from apps.team import (
+    sso_connection,
+    sso_domains,
+    sso_recovery,
+    sso_require,
+    sso_sessions,
+)
 from apps.team.models import Team, TeamDomain, TeamMember
 from apps.team.sso_policy import (
     ENTERPRISE_ONLY,
@@ -329,3 +340,92 @@ def provider_remove(request):
     if reason:
         return _failure(reason, team_id=seat.team_id)
     return _sso_response(seat)
+
+
+# sso_views.py: a teammate's personal email (apps/team/sso_recovery.py), the signed in account's own and nobody
+# else's. Each answer carries personal_email as GET reads it; a refusal carries its reason and sentence.
+def _personal_email_refusal(reason):
+    return {"code": -1, "reason": reason, "message": sso_recovery.message(reason)}
+
+
+@required_params(method="GET")
+@ajax_login_required
+@json.json_view
+def personal_email(request):
+    """sso_views.py: whether this account is asked for a personal email, the sentence asking it, the confirmed address
+    and the address waiting for its link, for Account and the apps' Account."""
+    return {"code": 1, "personal_email": sso_recovery.personal_email_state(get_user(request))}
+
+
+@required_params("email")
+@ajax_login_required
+@json.json_view
+def personal_email_add(request):
+    """sso_views.py: add a personal email, or replace one, and mail its link; the same address again sends a new
+    link. The confirmed address stands until the new one's link is opened."""
+    user = get_user(request)
+    reason = sso_recovery.add_personal_email(user, request.POST["email"])
+    if reason:
+        return _personal_email_refusal(reason)
+    address = sso_recovery.clean_address(request.POST["email"])
+    return {
+        "code": 1,
+        "message": str(sso_recovery.LINK_SENT_MESSAGE) % {"email": address},
+        "personal_email": sso_recovery.personal_email_state(user),
+    }
+
+
+@required_params()
+@ajax_login_required
+@json.json_view
+def personal_email_remove(request):
+    """sso_views.py: remove the personal email, confirmed and waiting, whatever team the account is on or not."""
+    user = get_user(request)
+    reason = sso_recovery.remove_personal_email(user)
+    if reason:
+        return _personal_email_refusal(reason)
+    return {
+        "code": 1,
+        "message": str(sso_recovery.REMOVED_MESSAGE),
+        "personal_email": sso_recovery.personal_email_state(user),
+    }
+
+
+@never_cache
+@require_GET
+def personal_email_confirm(request, token):
+    """sso_views.py: the link the personal email's mail carries, opened signed in or out: it confirms that row's
+    address and signs nobody in or out (apps/team/sso_recovery.py confirm_link)."""
+    outcome, address = sso_recovery.confirm_link(token)
+    if outcome == "confirmed":
+        text, status = str(sso_recovery.CONFIRMED_MESSAGE) % {"email": address}, 200
+    elif outcome == "taken":
+        text, status = str(sso_recovery.LINK_TAKEN_MESSAGE), 400
+    else:
+        text, status = str(sso_recovery.LINK_DEAD_MESSAGE), 400
+    response = render(
+        request, "team/sso_personal_email.html", {"outcome": outcome, "message": text}, status=status
+    )
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@never_cache
+@require_POST
+def closed_sites(request):
+    """sso_views.py: "Email me my sites", signed out, with the one time key a door gave someone who just proved a
+    closed account (apps/team/sso_recovery.py closed_sites_key): key, and page=1 from a page's button, which answers a
+    page instead of JSON. The answer never says the address."""
+    as_page = request.POST.get("page") == "1"
+    if not social_auth.is_same_origin_completion(request):
+        reason = sso_recovery.SITES_EXPIRED
+    elif social_auth.rate_limited(request):
+        reason = sso_recovery.SITES_TRY_LATER
+    else:
+        user = sso_recovery.closed_sites_user(request, request.POST.get("key"))
+        reason = sso_recovery.ask_for_sites(user) if user else sso_recovery.SITES_EXPIRED
+    if as_page:
+        return sso_recovery.closed_sites_page(request, reason)
+    return JsonResponse(
+        sso_recovery.closed_sites_answer(reason), status=sso_recovery.closed_sites_status(reason)
+    )

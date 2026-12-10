@@ -25,6 +25,7 @@ from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.core.mail import mail_admins
+from django.db import transaction
 from django.db.models import Q
 from django.db.models.aggregates import Sum
 from django.http import (
@@ -85,7 +86,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
-from apps.team import sso_policy
+from apps.team import sso_policy, sso_recovery
 from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team, TeamAccountLock, TeamCharge
@@ -213,6 +214,10 @@ def login(request):
             sign_in(request, form.get_user(), "password")
             logging.user(form.get_user(), "~FG~BBOAuth Login~FW")
             return HttpResponseRedirect(request.POST["next"] or reverse("index"))
+        # views.py: the right password of an account a team's single sign-on closed reads its own page, with the way
+        # to ask for its sites (apps/team/sso_recovery.py); every other refusal reads this form again as before.
+        if form.closed_user is not None:
+            return sso_recovery.closed_page(request, form.closed_user, form.non_field_errors()[0])
 
     return render(
         request,
@@ -2225,26 +2230,31 @@ def forgot_password(request):
             # that the raw POST value still carries. Looking the raw value up instead
             # misses the account the form just validated.
             email = form.cleaned_data["email"]
-            logging.user(request.user, "~BC~FRForgot password: ~SB%s" % email)
-            try:
-                user = User.objects.get(email__iexact=email)
-            except User.MultipleObjectsReturned:
-                user = User.objects.filter(email__iexact=email)[0]
-            except User.DoesNotExist:
+            # views.py: the account whose own email this is, else the one whose confirmed personal email it is
+            # (apps/team/sso_recovery.py), which is logged by its username and never by that address.
+            user = sso_recovery.account_for_address(email)
+            if user is None:
                 # The account went away between form validation and this lookup.
                 logging.user(request.user, "~BC~FRFailed forgot password: ~SB%s~SN" % email)
                 form.add_error("email", "No user has that email address.")
-                user = None
+            elif (user.email or "").lower() != email.lower():
+                logging.user(
+                    request.user, "~BC~FRForgot password: ~SBthe personal email of %s" % user.username
+                )
+            else:
+                logging.user(request.user, "~BC~FRForgot password: ~SB%s" % email)
             if user:
                 # views.py: a teammate whose team requires single sign-on is sent no reset, whose link would sign
                 # them in (apps/team/sso_policy.py). The answer is the one every account's email gets, so this page
                 # tells nobody which accounts those are; it says to everyone that such teams get no reset.
                 # views.py: an account a team's single sign-on closed is sent none either, since only a seat on that
                 # team opens it (apps/team/sso_accounts.py); the answer is the same one.
+                # views.py: any other account's reset goes to its confirmed personal email instead of its own,
+                # whichever of the two was typed (apps/team/sso_recovery.py reset_address).
                 if TeamAccountLock.closed_lock(user) is not None:
                     logging.user(user, "~BC~FRNo password reset: the account is closed~SN")
                 elif sso_policy.requiring_team(user) is None:
-                    user.profile.send_forgot_password_email()
+                    user.profile.send_forgot_password_email(to=sso_recovery.reset_address(user))
                 else:
                     logging.user(user, "~BC~FRNo password reset: the team requires single sign-on~SN")
                 return HttpResponseRedirect(reverse("index"))
@@ -2265,8 +2275,15 @@ def forgot_password_return(request):
     if request.method == "POST":
         logging.user(request.user, "~BC~FRReseting ~SB%s~SN's password." % request.user.username)
         new_password = request.POST.get("password", "")
-        request.user.set_password(new_password)
-        request.user.save()
+        # views.py: with no seat on any team, a confirmed personal email becomes the account's email with the
+        # password, or neither happens (apps/team/sso_recovery.py take_personal_email). When another account took
+        # that address meanwhile, the person reads why their email stayed.
+        with transaction.atomic():
+            request.user.set_password(new_password)
+            request.user.save()
+            notice = sso_recovery.take_personal_email(request.user)
+        if notice:
+            return {"notice": notice}
         return HttpResponseRedirect(reverse("index"))
     else:
         logging.user(request.user, "~BC~FRAttempting to reset ~SB%s~SN's password." % request.user.username)

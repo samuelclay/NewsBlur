@@ -835,6 +835,7 @@ class Team(models.Model):
             leaving_closes_account,
             removal_closes_account,
         )
+        from apps.team.sso_recovery import personal_email_payload
         from apps.team.sso_sessions import removal_sign_out_message
 
         members = list(self.active_members().order_by("joined_date"))
@@ -889,11 +890,23 @@ class Team(models.Model):
             membership,
             made_user_ids=(closes or {}).get("user_ids", []) if membership.is_manager else None,
         )
+        # models.py: on a team that requires single sign-on, whether this viewer is asked for a personal email, the
+        # sentence asking them and the address they added (apps/team/sso_recovery.py); None, reading nothing more,
+        # anywhere else. Leaving closing their account already says this team's single sign-on made it.
+        viewer = next(
+            (member.user for member in members if member.user_id == membership.user_id), membership.user
+        )
+        data["personal_email"] = personal_email_payload(
+            self, membership, viewer, made=data["leaving_closes_account"] is not None or None
+        )
         return data
 
     def staff_canonical(self, user_id):
         """The team as the staff User Admin dialog shows it for the account user_id on it, billing included
         (apps/team/views.py staff_team). Only staff see it."""
+        # models.py: apps/team/sso_recovery.py imports this module.
+        from apps.team.sso_recovery import closed_accounts_listing
+
         members = list(self.active_members().order_by("joined_date"))
         transfer = self.transfer_canonical(user_id)
         return {
@@ -914,6 +927,9 @@ class Team(models.Model):
             "pending_plan": self.pending_plan,
             "pending_owner": transfer["pending_owner"] if transfer else None,
             "members": [{"username": member.user.username, "role": member.role} for member in members],
+            # models.py: the accounts this team's single sign-on closed that are still closed, for staff's two
+            # actions on them (apps/team/views.py staff_closed_sites, staff_open_closed_account). One query.
+            "closed_accounts": closed_accounts_listing(self),
         }
 
 
@@ -1970,6 +1986,38 @@ class TeamAccountLock(models.Model):
         if user is None or user.is_active:
             return None
         return cls.objects.select_related("team").filter(user_id=user.pk, unlocked_date__isnull=True).first()
+
+
+class TeamRecoveryEmail(models.Model):
+    """A personal email a teammate adds while a team that requires single sign-on holds their seat
+    (apps/team/sso_recovery.py), so that once they are off the team a password reset of an account that is theirs goes
+    there, and a closed account's sites can be sent there. One row for an account.
+
+    email is the confirmed address, which alone counts anywhere; pending_email is an address waiting for its link,
+    which counts for nothing until it is opened, and a confirmed address stays until then. The link's token is kept
+    only as its SHA-256 (token_hash), cleared once used, and works for LINK_DAYS from link_sent_date. link_sends counts
+    the links sent since link_sends_since, which limits them to LINKS_PER_DAY."""
+
+    LINK_DAYS = 7
+    LINKS_PER_DAY = 3
+
+    user = models.OneToOneField(User, related_name="team_recovery_email", on_delete=models.CASCADE)
+    email = models.CharField(max_length=254, null=True, blank=True)
+    confirmed_date = models.DateTimeField(null=True, blank=True)
+    pending_email = models.CharField(max_length=254, null=True, blank=True)
+    # models.py: the SHA-256 hex of the pending address's link token, never the token.
+    token_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
+    link_sent_date = models.DateTimeField(null=True, blank=True)
+    link_sends = models.PositiveSmallIntegerField(default=0)
+    link_sends_since = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Personal email of user %s" % self.user_id
+
+    @property
+    def confirmed_email(self):
+        return self.email if self.confirmed_date is not None else None
 
 
 class TeamMove(models.Model):

@@ -118,7 +118,7 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
-from apps.team import sso_policy
+from apps.team import sso_policy, sso_recovery
 from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
@@ -485,6 +485,17 @@ def login(request):
                 return HttpResponseRedirect(reverse("index"))
         else:
             message = list(form.errors.items())[0][1][0]
+            # views.py: the right password of an account a team's single sign-on closed reads its own page, with the
+            # way to ask for its sites (apps/team/sso_recovery.py); every other refusal reads the welcome page as
+            # before. An app's answer carries the way to ask as closed_sites_key.
+            if form.closed_user is not None:
+                if request.POST.get("api"):
+                    key = sso_recovery.closed_sites_key(request, form.closed_user.pk, bound=False)
+                    return HttpResponse(
+                        json.encode(dict(code=code, message=message, closed_sites_key=key)),
+                        content_type="application/json",
+                    )
+                return sso_recovery.closed_page(request, form.closed_user, message)
 
     if request.POST.get("api"):
         return HttpResponse(json.encode(dict(code=code, message=message)), content_type="application/json")

@@ -39,6 +39,7 @@ from apps.team.search_indexing import index_team_sites
 from apps.team.sites import set_up_team_sites
 from apps.team.sso_connection import refresh_connections
 from apps.team.sso_domains import recheck_team_domains, send_domain_email
+from apps.team.sso_recovery import send_closed_sites
 from apps.team.sso_sessions import end_long_sessions, sign_out_removed
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
@@ -605,3 +606,17 @@ def SignOutRemovedTeammate(self, user_id, team_id, ended_at, steps):
         body="User %s was removed from team %s, but after every retry these steps of signing them out didn't finish: "
         "%s." % (user_id, team_id, ", ".join(failed)),
     )
+
+
+# tasks.py: queued once a closed account's person asked for its sites from a door where they just proved it, or once
+# staff sent them (apps/team/sso_recovery.py ask_for_sites, staff_send_closed_sites). Only the account's id and, for
+# staff's, the cache key of the address staff typed ride here, never an address. A send that fails is retried; for the
+# person's own asking, an ask already sent is never sent again (ask_for_sites allows one ask a day).
+@app.task(
+    name="team-export-closed-account",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def ExportClosedAccount(user_id, staff_key=None):
+    send_closed_sites(user_id, staff_key=staff_key)

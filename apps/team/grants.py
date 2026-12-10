@@ -465,8 +465,16 @@ def send_seat_ended_email(user, team, plan):
         logging.user(user, "~FMNot sending team seat ended email, no email address")
         return
 
+    # grants.py: apps/team/sso_recovery.py imports apps/team/sso_domains.py, which imports this module.
+    from apps.team.sso_recovery import HELP_EMAIL, seat_ended_line
+
     closed = TeamAccountLock.closed_lock(user) is not None
     data = dict(user=user, team_name=team.name, closed=closed, **_plan_context(plan, profile))
+    # grants.py: an account that stays open, whose email is on one of the team's domains, is told where a password
+    # reset goes once it can't read that mail: "reset" to the personal email it added, never naming it, or "help"
+    # with none.
+    data["personal_email_line"] = None if closed else seat_ended_line(user, team)
+    data["help_email"] = HELP_EMAIL
     with account_translation(profile):
         text = render_to_string("mail/email_team_seat_ended.txt", data)
         html = render_to_string("mail/email_team_seat_ended.xhtml", data)

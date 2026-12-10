@@ -32,7 +32,14 @@ from django.views.decorators.http import require_POST
 
 from apps.api import social_auth
 from apps.profile.session_index import sign_in
-from apps.team import sso_accounts, sso_find, sso_people, sso_policy, sso_signin
+from apps.team import (
+    sso_accounts,
+    sso_find,
+    sso_people,
+    sso_policy,
+    sso_recovery,
+    sso_signin,
+)
 from utils import log as logging
 
 CHALLENGE_LENGTH = 64
@@ -117,13 +124,15 @@ def complete(request):
         )
         # sso.py: an account a team's single sign-on closed is told so, since its person just proved it at the
         # provider (apps/team/sso_accounts.py); every other refusal reads as before.
+        closed_user = User.objects.filter(pk=handoff["user_id"]).first()
         closed = (
-            sso_accounts.closed_message_for(User.objects.filter(pk=handoff["user_id"]).first())
-            if reason == sso_accounts.ACCOUNT_CLOSED
-            else None
+            sso_accounts.closed_message_for(closed_user) if reason == sso_accounts.ACCOUNT_CLOSED else None
         )
         if closed is not None:
-            return _refused(sso_accounts.ACCOUNT_CLOSED, message=closed)
+            # sso.py: with the way to ask for its sites, which the app that proved it holds
+            # (apps/team/sso_recovery.py closed_sites_key).
+            key = sso_recovery.closed_sites_key(request, closed_user.pk, bound=False)
+            return _refused(sso_accounts.ACCOUNT_CLOSED, message=closed, closed_sites_key=key)
         return _refused("not_allowed")
     user = User.objects.get(pk=handoff["user_id"])
     # sso.py: an account whose own team requires single sign-on signs in only through that team's provider
@@ -139,11 +148,13 @@ def complete(request):
     return JsonResponse({"code": 1, "username": user.username, "created": bool(handoff.get("created"))})
 
 
-def _refused(reason, domain=None, message=None):
+def _refused(reason, domain=None, message=None, **extra):
     if message is not None:
         message = str(message)
     elif reason in sso_find.FIND_MESSAGES and reason != "rate_limited":
         message = sso_find.find_message(reason, domain)
     else:
         message = str(MESSAGES[reason])
-    return JsonResponse({"code": -1, "reason": reason, "message": message}, status=STATUS.get(reason, 400))
+    answer = {"code": -1, "reason": reason, "message": message}
+    answer.update(extra)
+    return JsonResponse(answer, status=STATUS.get(reason, 400))

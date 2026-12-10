@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_personal_email.html: what opening a personal email's link did (apps/team/sso_views.py personal_email_confirm): confirmed (outcome confirmed), or why not. It signs nobody in. Everything shown is escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Personal email" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-personal-email" data-reason="{{ outcome }}">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% if outcome == "confirmed" %}{% trans "Personal email confirmed" %}{% else %}{% trans "Personal email not confirmed" %}{% endif %}</h1>
+        <p class="NB-static-card-tagline" role="status">{{ message }}</p>
+        <a class="NB-static-card-altlink" href="{% url 'index' %}">{% trans "Back to NewsBlur" %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}
