@@ -14759,7 +14759,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Share of X_API_MONTHLY_BUDGET_CENTS used this UTC month and projected at month end based on rolling 24h spend. Scheduled polling stops at 90%; the remaining 10% is reserved for reader one-offs. See utils/x_api.py.",
+   "description": "Share of X_API_MONTHLY_BUDGET_CENTS ($500/mo soft budget) used this UTC month and projected at month end based on rolling 24h spend. Soft cap emails admins at each $500 milestone without blocking paying readers; set X_API_HARD_BUDGET_CAP=True to hard-stop at 90%/100%. See utils/x_api.py.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -14857,7 +14857,7 @@
      "refId": "C"
     }
    ],
-   "title": "Month budget used & projected (90% = background cap)",
+   "title": "Month soft budget used & projected ($500 milestone)",
    "type": "timeseries"
   },
   {
@@ -14865,7 +14865,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Wholesale X API v2 spend this UTC month, month-end projection at rolling 24h pace, 90% background cap, 100% monthly hard cap, and cached prepaid X credit balance (when populated). From /monitor/x-api.",
+   "description": "Wholesale X API v2 spend this UTC month, month-end projection at rolling 24h pace, 90% background threshold, $500 monthly soft-budget milestone, and cached prepaid X credit balance (when populated). From /monitor/x-api.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -14961,7 +14961,7 @@
      },
      "expr": "x_api{metric=\"cents_limit\"} / 100",
      "interval": "5m",
-     "legendFormat": "monthly hard cap",
+     "legendFormat": "monthly soft budget",
      "refId": "D"
     },
     {

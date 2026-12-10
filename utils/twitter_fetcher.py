@@ -41,6 +41,7 @@ from django.utils.translation import gettext
 from utils import log as logging
 from utils.x_api import (
     MAX_TIMELINE_RESULTS,
+    MAX_USERS_LOOKUP,
     MIN_TIMELINE_RESULTS,
     NUMERIC_ID_RE,
     ONE_OFF,
@@ -100,11 +101,16 @@ X_RESERVED_PATHS = frozenset(
     }
 )
 TWEET_GUID_RE = re.compile(r"^tweet:([0-9]{1,19})$")
+X_STATUS_URL_RE = re.compile(
+    r"^https?://(?:(?:www|mobile)\.)?(?:x|twitter)\.com/(?:i/web|([A-Za-z0-9_]{1,15}))/status/([0-9]{1,19})(?:[/?#].*)?$",
+    re.IGNORECASE,
+)
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9_])@([A-Za-z0-9_]{1,15})\b")
 INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFDD0-\uFDEF\uFFFE\uFFFF]")
 
 # Redis keys (settings.REDIS_FEED_UPDATE_POOL).
 USER_CACHE_KEY = "xapi:user:%s"  # lowercase username -> JSON profile dict
+USER_ID_CACHE_KEY = "xapi:user_id:%s"  # numeric user id -> JSON profile dict
 USER_CACHE_TTL = 60 * 60 * 24 * 30  # 30 days
 FEED_STATE_KEY = "xapi:feed:%s"  # feed pk -> JSON {since_id, quiet, enabled, pending_*, skip_story_since_id}
 FEED_STATE_TTL = 60 * 60 * 24 * 90  # 90 days
@@ -662,6 +668,19 @@ def twitter_fetch_floor_minutes(address, feed_id=None, r=None):
     return min(MIN_FETCH_MINUTES * (2 ** min(quiet, 6)), MAX_FETCH_MINUTES)
 
 
+def _extract_status_url(url):
+    """Return (username_or_none, tweet_id) for an x.com or twitter.com status URL (utils/twitter_fetcher.py)."""
+    if not isinstance(url, str):
+        return None, None
+    match = X_STATUS_URL_RE.match(url.strip())
+    if not match:
+        return None, None
+    handle, tweet_id = match.group(1), match.group(2)
+    if handle and handle.lower() == "i":
+        handle = None
+    return handle, tweet_id
+
+
 def _truncate_title(text):
     collapsed = " ".join(text.split())
     if len(collapsed) <= MAX_TITLE_LENGTH:
@@ -815,23 +834,126 @@ class TwitterFetcher:
         except ValueError:
             return None
 
+    def _get_cached_profile_by_id(self, user_id):
+        uid = str(user_id or "").strip()
+        if not uid:
+            return None
+        raw = self.r.get(USER_ID_CACHE_KEY % uid)
+        if not raw:
+            return None
+        try:
+            data = json.loads(raw)
+            return data if isinstance(data, dict) and data.get("id") else None
+        except ValueError:
+            return None
+
     def _save_cached_profile(self, username, profile):
+        handle = (profile.get("username") or username or "").strip()
         entry = {
             "id": str(profile["id"]),
-            "username": profile.get("username") or username,
-            "name": profile.get("name") or profile.get("username") or username,
+            "username": handle,
+            "name": profile.get("name") or handle,
             "profile_image_url": profile.get("profile_image_url") or "",
             "description": profile.get("description") or "",
             "protected": bool(profile.get("protected", False)),
         }
-        self.r.set(USER_CACHE_KEY % username.lower(), json.dumps(entry), ex=USER_CACHE_TTL)
-        canonical_lower = entry["username"].lower()
-        if canonical_lower != username.lower():
-            self.r.set(USER_CACHE_KEY % canonical_lower, json.dumps(entry), ex=USER_CACHE_TTL)
+        serialized = json.dumps(entry)
+        if username:
+            self.r.set(USER_CACHE_KEY % username.lower(), serialized, ex=USER_CACHE_TTL)
+        if handle:
+            canonical_lower = handle.lower()
+            if not username or canonical_lower != username.lower():
+                self.r.set(USER_CACHE_KEY % canonical_lower, serialized, ex=USER_CACHE_TTL)
+        self.r.set(USER_ID_CACHE_KEY % entry["id"], serialized, ex=USER_CACHE_TTL)
         return entry
 
     def _invalidate_cached_profile(self, username):
+        cached = self._get_cached_profile(username)
         self.r.delete(USER_CACHE_KEY % username.lower())
+        if cached and cached.get("id"):
+            self.r.delete(USER_ID_CACHE_KEY % str(cached["id"]))
+
+    def _resolve_quoted_authors(self, tweets, quoted_tweets_by_id, users_by_id, kind):
+        """Populate users_by_id for quoted tweets via 30-day cache + batch /2/users lookup.
+
+        Returns billable User reads performed. Network or throttle failures fall back to
+        URL-parsed @handles so already-fetched tweets still deliver. See utils/twitter_fetcher.py.
+        """
+        if not quoted_tweets_by_id:
+            return 0
+
+        needed_ids = []
+        seen_needed = set()
+        handle_hints = {}
+        for tweet in tweets:
+            if not isinstance(tweet, dict):
+                continue
+            referenced = tweet.get("referenced_tweets") or tweet.get("referenced_posts") or []
+            quoted_id = None
+            for ref in referenced:
+                if isinstance(ref, dict) and ref.get("type") == "quoted" and ref.get("id"):
+                    quoted_id = str(ref["id"])
+                    break
+            if not quoted_id:
+                continue
+            quoted_tweet = quoted_tweets_by_id.get(quoted_id)
+            if not isinstance(quoted_tweet, dict):
+                continue
+            author_id = str(quoted_tweet.get("author_id") or "").strip()
+            if not author_id or author_id in users_by_id or not NUMERIC_ID_RE.match(author_id):
+                continue
+            if author_id not in handle_hints:
+                note = tweet.get("note_tweet") or tweet.get("note_post") or {}
+                note_urls = (note.get("entities") or {}).get("urls") or [] if isinstance(note, dict) else []
+                tweet_urls = (tweet.get("entities") or {}).get("urls") or []
+                for url_entity in list(note_urls) + list(tweet_urls):
+                    if not isinstance(url_entity, dict):
+                        continue
+                    for candidate in (url_entity.get("unwound_url"), url_entity.get("expanded_url")):
+                        url_handle, url_status_id = _extract_status_url(candidate)
+                        if url_status_id == quoted_id and url_handle:
+                            handle_hints[author_id] = url_handle
+                            break
+                    if author_id in handle_hints:
+                        break
+            if author_id not in seen_needed:
+                seen_needed.add(author_id)
+                needed_ids.append(author_id)
+
+        missing_ids = []
+        for author_id in needed_ids:
+            cached = self._get_cached_profile_by_id(author_id)
+            if cached:
+                users_by_id[author_id] = cached
+                continue
+            hint_handle = handle_hints.get(author_id)
+            if hint_handle:
+                by_name = self._get_cached_profile(hint_handle)
+                if by_name and str(by_name.get("id")) == author_id:
+                    self.r.set(USER_ID_CACHE_KEY % author_id, json.dumps(by_name), ex=USER_CACHE_TTL)
+                    users_by_id[author_id] = by_name
+                    continue
+            missing_ids.append(author_id)
+
+        if not missing_ids:
+            return 0
+
+        batch_lookups_billed = 0
+        for offset in range(0, len(missing_ids), MAX_USERS_LOOKUP):
+            chunk = missing_ids[offset : offset + MAX_USERS_LOOKUP]
+            user_result = self.client.get_users_by_ids(chunk, kind=kind)
+            if not user_result.ok or not isinstance(user_result.payload, dict):
+                logging.debug(
+                    "   ---> X quoted author lookup skipped (%s): %s"
+                    % (user_result.status or user_result.denied, user_result.error_message)
+                )
+                break
+            batch_lookups_billed += int(user_result.users or 0)
+            for inc_user in user_result.payload.get("data") or []:
+                if isinstance(inc_user, dict) and inc_user.get("id"):
+                    saved = self._save_cached_profile(inc_user.get("username") or "", inc_user)
+                    users_by_id[str(saved["id"])] = saved
+        return batch_lookups_billed
 
     def _resolve_since_id(self, state):
         stored = state.get("since_id")
@@ -956,6 +1078,10 @@ class TwitterFetcher:
         all_tweets = []
         seen_tweet_ids = set()
         media_by_key = {}
+        quoted_tweets_by_id = {}
+        users_by_id = {str(profile["id"]): profile}
+        posts_billed = 0
+        lookups_billed = user_lookups_billed
 
         starting_state_since = state.get("since_id") or None
         starting_state_token = state.get("pending_next_token") or None
@@ -999,7 +1125,11 @@ class TwitterFetcher:
                     return self._fail(status, timeline_result.error_message or "X timeline unavailable")
 
                 page_tweets = payload.get("data") or []
-                _settle_daily_posts(self.r, feed_id, today, page_claim, len(page_tweets))
+                page_posts_billed = timeline_result.posts or len(page_tweets)
+                page_users_billed = int(timeline_result.users or 0)
+                posts_billed += page_posts_billed
+                lookups_billed += page_users_billed
+                _settle_daily_posts(self.r, feed_id, today, page_claim, page_posts_billed)
                 for tweet in page_tweets:
                     tweet_id = str(tweet.get("id") or "")
                     if tweet_id and tweet_id in seen_tweet_ids:
@@ -1014,6 +1144,19 @@ class TwitterFetcher:
                 for media in includes.get("media") or []:
                     if isinstance(media, dict) and media.get("media_key"):
                         media_by_key[media["media_key"]] = media
+                for inc_tweet in includes.get("tweets") or includes.get("posts") or []:
+                    if isinstance(inc_tweet, dict) and inc_tweet.get("id"):
+                        quoted_tweets_by_id[str(inc_tweet["id"])] = inc_tweet
+                for inc_user in includes.get("users") or []:
+                    if isinstance(inc_user, dict) and inc_user.get("id"):
+                        inc_user_id = str(inc_user["id"])
+                        users_by_id[inc_user_id] = inc_user
+                        if (
+                            inc_user.get("username")
+                            and inc_user_id != str(profile["id"])
+                            and "protected" in inc_user
+                        ):
+                            self._save_cached_profile(inc_user["username"], inc_user)
 
                 page_next = (payload.get("meta") or {}).get("next_token")
                 if since_id and page_next and page_tweets:
@@ -1092,6 +1235,8 @@ class TwitterFetcher:
             self._record_event("fetch_ok_empty")
             return self._build_atom_feed(profile, [], {})
 
+        lookups_billed += self._resolve_quoted_authors(all_tweets, quoted_tweets_by_id, users_by_id, kind)
+
         # Mark enabled now since an authorized fetch completed, but defer advancing
         # since_id / pending_next_token and charging subscribers until ProcessFeed stores them.
         if not state.get("enabled"):
@@ -1099,8 +1244,8 @@ class TwitterFetcher:
             _save_feed_state(self.r, feed_id, state)
 
         billing_payload = {
-            "posts": len(all_tweets),
-            "lookups": user_lookups_billed,
+            "posts": posts_billed,
+            "lookups": lookups_billed,
             "requesting_user_id": req_user_id,
             "charge_id": uuid.uuid4().hex,
         }
@@ -1127,9 +1272,15 @@ class TwitterFetcher:
             }
 
         self._record_event("fetch_ok_posts")
-        return self._build_atom_feed(profile, all_tweets, media_by_key)
+        return self._build_atom_feed(
+            profile,
+            all_tweets,
+            media_by_key,
+            quoted_tweets_by_id=quoted_tweets_by_id,
+            users_by_id=users_by_id,
+        )
 
-    def _build_atom_feed(self, profile, tweets, media_by_key):
+    def _build_atom_feed(self, profile, tweets, media_by_key, quoted_tweets_by_id=None, users_by_id=None):
         handle = profile["username"]
         display_name = profile.get("name") or handle
         title = (
@@ -1149,12 +1300,24 @@ class TwitterFetcher:
         }
         rss = feedgenerator.Atom1Feed(**data)
         for tweet in tweets:
-            rss.add_item(**self.tweet_story(tweet, profile, media_by_key))
+            rss.add_item(
+                **self.tweet_story(
+                    tweet,
+                    profile,
+                    media_by_key=media_by_key,
+                    quoted_tweets_by_id=quoted_tweets_by_id,
+                    users_by_id=users_by_id,
+                )
+            )
         return rss.writeString("utf-8")
 
-    def tweet_story(self, tweet, profile, media_by_key=None):
+    def tweet_story(
+        self, tweet, profile, media_by_key=None, quoted_tweets_by_id=None, users_by_id=None, depth=0
+    ):
         """Convert one X API v2 Post dict into feedgenerator.Atom1Feed.add_item kwargs."""
         media_by_key = media_by_key or {}
+        quoted_tweets_by_id = quoted_tweets_by_id or {}
+        users_by_id = users_by_id or {}
         note = tweet.get("note_tweet") or tweet.get("note_post") or {}
         raw_text = (
             note.get("text") if isinstance(note, dict) and note.get("text") else (tweet.get("text") or "")
@@ -1170,14 +1333,64 @@ class TwitterFetcher:
         referenced = tweet.get("referenced_tweets") or tweet.get("referenced_posts") or []
         ref_types = {ref.get("type") for ref in referenced if isinstance(ref, dict)}
 
-        handle = profile["username"]
-        display_name = profile.get("name") or handle
-        author_fullname = (
-            "%s (@%s)" % (display_name, handle) if display_name.lower() != handle.lower() else "@%s" % handle
-        )
-        avatar_url = _safe_http_url(profile.get("profile_image_url"))
+        handle = (profile.get("username") or "").strip()
+        display_name = (profile.get("name") or handle).strip()
         tweet_id = str(tweet.get("id") or "")
-        tweet_link = "https://x.com/%s/status/%s" % (handle, tweet_id)
+        if handle:
+            author_fullname = (
+                "%s (@%s)" % (display_name, handle)
+                if display_name.lower() != handle.lower()
+                else "@%s" % handle
+            )
+            tweet_link = "https://x.com/%s/status/%s" % (handle, tweet_id)
+        else:
+            author_fullname = display_name or "X user"
+            tweet_link = "https://x.com/i/web/status/%s" % tweet_id
+        avatar_url = _safe_http_url(profile.get("profile_image_url"))
+
+        # Resolve one level of quoted tweet from includes.tweets and includes.users (utils/twitter_fetcher.py).
+        quoted_story = None
+        embedded_quoted_id = None
+        quoted_handle_for_title = None
+        if depth == 0:
+            quoted_id = None
+            for ref in referenced:
+                if isinstance(ref, dict) and ref.get("type") == "quoted" and ref.get("id"):
+                    quoted_id = str(ref["id"])
+                    break
+            quoted_tweet = quoted_tweets_by_id.get(quoted_id) if quoted_id else None
+            if isinstance(quoted_tweet, dict):
+                quoted_author_id = str(quoted_tweet.get("author_id") or "")
+                quoted_profile = users_by_id.get(quoted_author_id) if quoted_author_id else None
+                if not isinstance(quoted_profile, dict):
+                    fallback_handle = None
+                    all_url_entities = list(entities.get("urls") or [])
+                    tweet_urls = (tweet.get("entities") or {}).get("urls") or []
+                    if tweet_urls is not entities.get("urls"):
+                        all_url_entities.extend(tweet_urls)
+                    for url_entity in all_url_entities:
+                        if not isinstance(url_entity, dict):
+                            continue
+                        for candidate in (url_entity.get("unwound_url"), url_entity.get("expanded_url")):
+                            url_handle, url_status_id = _extract_status_url(candidate)
+                            if url_status_id == quoted_id and url_handle:
+                                fallback_handle = url_handle
+                                break
+                        if fallback_handle:
+                            break
+                    quoted_profile = {
+                        "id": quoted_author_id,
+                        "username": fallback_handle or "",
+                        "name": fallback_handle or "",
+                    }
+                quoted_story = self.tweet_story(
+                    quoted_tweet,
+                    quoted_profile,
+                    media_by_key=media_by_key,
+                    depth=depth + 1,
+                )
+                embedded_quoted_id = quoted_id
+                quoted_handle_for_title = (quoted_profile.get("username") or "").strip() or None
 
         categories = set()
         if "retweeted" in ref_types or raw_text.startswith("RT @"):
@@ -1253,6 +1466,13 @@ class TwitterFetcher:
                 working = working.replace(short_url, "")
                 title_text = title_text.replace(short_url, "")
                 continue
+            if embedded_quoted_id:
+                _, unwound_status_id = _extract_status_url(url_entity.get("unwound_url"))
+                _, expanded_status_id = _extract_status_url(url_entity.get("expanded_url"))
+                if embedded_quoted_id in (unwound_status_id, expanded_status_id):
+                    working = working.replace(short_url, "")
+                    title_text = title_text.replace(short_url, "")
+                    continue
             expanded = _safe_http_url(
                 url_entity.get("unwound_url") or url_entity.get("expanded_url") or short_url
             )
@@ -1294,9 +1514,19 @@ class TwitterFetcher:
         avatar_html = (
             '<a href="https://x.com/%s"><img src="%s" style="height: 32px" /></a> '
             % (escaped_handle, html.escape(avatar_url, quote=True))
-            if avatar_url
+            if (avatar_url and handle)
             else ""
         )
+        if handle:
+            author_html = 'Posted by %s<a href="https://x.com/%s">%s</a> on <a href="%s">%s</a>' % (
+                avatar_html,
+                escaped_handle,
+                escaped_author,
+                escaped_link,
+                formatted_date,
+            )
+        else:
+            author_html = 'Posted on <a href="%s">%s</a>' % (escaped_link, formatted_date)
         entities_html = "<hr />".join(media_parts)
         stats_parts = []
         if like_count:
@@ -1307,30 +1537,40 @@ class TwitterFetcher:
             )
         stats_html = ("<br /><br />" + ", ".join(stats_parts)) if stats_parts else ""
 
+        body_div_html = '<div class="NB-twitter-rss-tweet">%s</div>' % body_html if body_html else ""
+        entities_div_html = (
+            '<div class="NB-twitter-rss-entities">%s</div>' % entities_html if entities_html else ""
+        )
+        quote_div_html = (
+            '<div class="NB-twitter-rss-quote-tweet"><blockquote>%s</blockquote></div>'
+            % quoted_story["description"]
+            if quoted_story
+            else ""
+        )
         content = (
             '<div class="NB-twitter-rss">'
-            '<div class="NB-twitter-rss-tweet">%s</div>'
-            "%s"
+            "%s%s%s"
             "<hr />"
-            '<div class="NB-twitter-rss-author">'
-            "Posted by %s"
-            '<a href="https://x.com/%s">%s</a> '
-            'on <a href="%s">%s</a>'
-            "</div>"
+            '<div class="NB-twitter-rss-author">%s</div>'
             '<div class="NB-twitter-rss-stats">%s</div>'
             "</div>"
         ) % (
-            body_html,
-            '<div class="NB-twitter-rss-entities">%s</div>' % entities_html if entities_html else "",
-            avatar_html,
-            escaped_handle,
-            escaped_author,
-            escaped_link,
-            formatted_date,
+            body_div_html,
+            entities_div_html,
+            quote_div_html,
+            author_html,
             stats_html,
         )
 
-        final_title = _truncate_title(title_text.strip()) or ("Post by @%s" % handle)
+        fallback_title = ("Post by @%s" % handle) if handle else "Post on X"
+        if not title_text.strip() and quoted_story:
+            quoted_title = quoted_story["title"]
+            fallback_title = (
+                _truncate_title("QT @%s: %s" % (quoted_handle_for_title, quoted_title))
+                if quoted_handle_for_title
+                else _truncate_title("QT: %s" % quoted_title)
+            )
+        final_title = _truncate_title(title_text.strip()) or fallback_title
         return {
             "title": _scrub_xml(final_title),
             "link": tweet_link,

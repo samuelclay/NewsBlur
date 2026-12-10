@@ -208,6 +208,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                     return false;
                 }
                 $add.val(ui.item.value);
+                self.update_x_pricing_hint();
                 return false;
             },
             search: function (e, ui) {
@@ -611,29 +612,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened.")
         ));
         if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
-            var post_credits = data.x_post_credits !== undefined ? data.x_post_credits : 750;
-            var post_usd = data.x_post_usd !== undefined ? data.x_post_usd : 0.0075;
-            var lookup_credits = data.x_lookup_credits !== undefined ? data.x_lookup_credits : 1500;
-            var lookup_usd = data.x_lookup_usd !== undefined ? data.x_lookup_usd : 0.015;
-            var label = data.x_billing_reason === 'limit' ?
-                gettext('Change limit in Usage credits') :
-                gettext('Open Usage credits');
-            $message.append($.make('div', { className: 'NB-add-x-billing-action' }, [
-                $.make('a', {
-                    href: '#',
-                    className: 'NB-add-open-usage-credits NB-modal-submit-button NB-modal-submit-green'
-                }, label),
-                $.make('span', { className: 'NB-add-x-billing-rates' }).text(interpolate(
-                    gettext("%(post_credits)s credits (%(post_usd)s)/post \u00b7 %(lookup_credits)s (%(lookup_usd)s)/30-day lookup"),
-                    {
-                        post_credits: NEWSBLUR.AICredits.format_credits(post_credits),
-                        post_usd: NEWSBLUR.AICredits.format_unit_usd(post_usd),
-                        lookup_credits: NEWSBLUR.AICredits.format_credits(lookup_credits),
-                        lookup_usd: NEWSBLUR.AICredits.format_unit_usd(lookup_usd)
-                    },
-                    true
-                ))
-            ]));
+            $message.append(NEWSBLUR.AICredits.make_x_billing_action(data));
         }
         $error.slideDown(300);
         $submit.text(gettext('Add site'));

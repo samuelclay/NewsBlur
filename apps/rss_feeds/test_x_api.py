@@ -124,18 +124,57 @@ class Test_XApiBudgetAndClient(TestCase):
         self.client_api = XApiClient(budget=self.budget)
 
     def test_scheduled_stops_at_background_share_while_one_off_uses_reserve(self):
-        # 1,000 mills total: SCHEDULED caps at 900, ONE_OFF can spend the last 100.
-        r1 = self.budget.reserve(SCHEDULED, max_mills=900, max_posts=180)
-        self.assertIsNotNone(r1)
-        r_denied = self.budget.reserve(SCHEDULED, max_mills=5, max_posts=1)
-        self.assertIsNone(r_denied)
-        self.assertEqual(self.budget.usage()["mills"], 900)
-        self.assertEqual(self.budget.usage()["requests"], 1)
+        # When X_API_HARD_BUDGET_CAP is enabled, 1,000 mills total caps SCHEDULED at 900 and ONE_OFF at 1,000.
+        with override_settings(X_API_HARD_BUDGET_CAP=True):
+            r1 = self.budget.reserve(SCHEDULED, max_mills=900, max_posts=180)
+            self.assertIsNotNone(r1)
+            r_denied = self.budget.reserve(SCHEDULED, max_mills=5, max_posts=1)
+            self.assertIsNone(r_denied)
+            self.assertEqual(self.budget.usage()["mills"], 900)
+            self.assertEqual(self.budget.usage()["requests"], 1)
 
-        r2 = self.budget.reserve(ONE_OFF, max_mills=100, max_posts=20)
-        self.assertIsNotNone(r2)
-        self.assertIsNone(self.budget.reserve(ONE_OFF, max_mills=5, max_posts=1))
-        self.assertEqual(self.budget.usage()["mills"], 1000)
+            r2 = self.budget.reserve(ONE_OFF, max_mills=100, max_posts=20)
+            self.assertIsNotNone(r2)
+            self.assertIsNone(self.budget.reserve(ONE_OFF, max_mills=5, max_posts=1))
+            self.assertEqual(self.budget.usage()["mills"], 1000)
+
+    def test_soft_budget_allows_spend_and_emails_admins_once_per_milestone_and_on_402(self):
+        # Default X_API_HARD_BUDGET_CAP=False keeps fetching past the $1.00 (1,000 mill) soft budget
+        # and sends one admin email per $1.00 milestone crossed (1x, 2x, ...).
+        with override_settings(X_API_MONTHLY_BUDGET_CENTS=100, X_API_HARD_BUDGET_CAP=False), patch(
+            "django.core.mail.mail_admins"
+        ) as mock_mail:
+            # First call settles at 990 mills (under $1.00) -> no email.
+            r1 = self.budget.reserve(SCHEDULED, max_mills=990, max_posts=198)
+            self.assertIsNotNone(r1)
+            self.budget.settle(SCHEDULED, r1, posts=198, users=0)
+            mock_mail.assert_not_called()
+
+            # Second call crosses $1.00 (1,010 mills) -> NOT blocked, emails once for $1 milestone.
+            r2 = self.budget.reserve(SCHEDULED, max_mills=20, max_posts=4)
+            self.assertIsNotNone(r2)
+            self.budget.settle(SCHEDULED, r2, posts=4, users=0)
+            self.assertEqual(mock_mail.call_count, 1)
+            self.assertIn("$1", mock_mail.call_args.args[0])
+
+            # Another call still in the $1..$1.99 band -> no duplicate email.
+            r3 = self.budget.reserve(SCHEDULED, max_mills=500, max_posts=100)
+            self.assertIsNotNone(r3)
+            self.budget.settle(SCHEDULED, r3, posts=100, users=0)
+            self.assertEqual(mock_mail.call_count, 1)
+
+            # Crossing $2.00 (2,010 mills) -> emails once for $2 milestone.
+            r4 = self.budget.reserve(SCHEDULED, max_mills=500, max_posts=100)
+            self.assertIsNotNone(r4)
+            self.budget.settle(SCHEDULED, r4, posts=100, users=0)
+            self.assertEqual(mock_mail.call_count, 2)
+            self.assertIn("$2", mock_mail.call_args.args[0])
+
+            # HTTP 402 triggers throttled admin email once per hour.
+            self.budget.mark_credits_exhausted()
+            self.budget.mark_credits_exhausted()
+            self.assertEqual(mock_mail.call_count, 3)
+            self.assertIn("402", mock_mail.call_args.args[0])
 
     def test_reserve_settles_against_actual_resources_including_expansions(self):
         # 2 posts + 1 expanded tweet = 3 posts (15 mills); 1 expanded user = 10 mills; media = 0.
@@ -402,8 +441,18 @@ class Test_TwitterFetcherV2(TestCase):
         first_timeline_params = mock_get.call_args_list[1].kwargs["params"]
         self.assertEqual(first_timeline_params["max_results"], FIRST_FETCH_LIMIT)
         self.assertEqual(first_timeline_params["exclude"], "replies,retweets")
+        expansions = first_timeline_params["expansions"].split(",")
+        # Neither author_id nor referenced_tweets.id.author_id may be in timeline expansions;
+        # X returns the feed owner in includes.users on every non-quote poll when either is set.
         self.assertNotIn("author_id", first_timeline_params["expansions"])
+        self.assertIn("referenced_tweets.id", expansions)
+        self.assertIn("referenced_tweets.id.attachments.media_keys", expansions)
+        self.assertIn("author_id", first_timeline_params["tweet.fields"].split(","))
+        self.assertNotIn("user.fields", first_timeline_params)
         self.assertNotIn("since_id", first_timeline_params)
+        self.assertEqual(
+            self.budget.usage()["users"], 1
+        )  # Only the initial profile lookup, 0 on timeline polls.
 
         second_timeline_params = mock_get.call_args_list[2].kwargs["params"]
         self.assertEqual(second_timeline_params["since_id"], "200")
@@ -920,6 +969,242 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertIn('src="https://pbs.twimg.com/media/one.jpg"', body)
         self.assertIn('src="https://video.twimg.com/hi.mp4"', body)
         self.assertNotIn("https://t.co/pic", body)
+
+    def test_quote_tweet_embeds_blockquote_strips_status_url_and_bills_expanded_reads(self):
+        feed = Feed.objects.create(feed_address="https://x.com/samuelclay", fetched_once=False)
+        self._subscribe_billed(feed)
+        # Pre-seed @samuelclay's cached profile so only the quoted author lookup is billed on this poll.
+        self._make_fetcher(feed)._save_cached_profile("samuelclay", _sample_user_body()["data"])
+
+        parent_quote = _sample_tweet(
+            tweet_id="2130746001787126105",
+            author_id="42",
+            text="Look at that, I work at a hardware company again. https://t.co/tavusqt",
+            referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/tavusqt",
+                        "expanded_url": "https://twitter.com/tavus/status/2130712231503683697",
+                        "display_url": "x.com/tavus/status/2\u2026",
+                    }
+                ]
+            },
+        )
+        pure_quote = _sample_tweet(
+            tweet_id="2130746001787126106",
+            author_id="42",
+            text="https://t.co/tavusqt",
+            referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/tavusqt",
+                        "expanded_url": "https://x.com/tavus/status/2130712231503683697?s=20",
+                        "display_url": "x.com/tavus/status/2\u2026",
+                    }
+                ]
+            },
+        )
+        missing_quote = _sample_tweet(
+            tweet_id="2130746001787126107",
+            author_id="42",
+            text="Quoting a deleted post https://t.co/gone",
+            referenced_tweets=[{"type": "quoted", "id": "999999999999"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/gone",
+                        "expanded_url": "https://x.com/deletedacct/status/999999999999",
+                        "display_url": "x.com/deletedacct/status/999\u2026",
+                    }
+                ]
+            },
+        )
+        quoted_tavus = _sample_tweet(
+            tweet_id="2130712231503683697",
+            author_id="777",
+            text="Meet the new Tavus hardware device https://t.co/hwphoto https://t.co/deeper",
+            created_at="2026-12-09T18:00:00.000Z",
+            attachments={"media_keys": ["3_hw"]},
+            referenced_tweets=[{"type": "quoted", "id": "888888888888"}],
+            entities={
+                "urls": [
+                    {
+                        "url": "https://t.co/hwphoto",
+                        "expanded_url": "https://x.com/tavus/status/2130712231503683697/photo/1",
+                        "display_url": "pic.x.com/hw",
+                        "media_key": "3_hw",
+                    },
+                    {
+                        "url": "https://t.co/deeper",
+                        "expanded_url": "https://x.com/other/status/888888888888",
+                        "display_url": "x.com/other/status/888\u2026",
+                    },
+                ]
+            },
+        )
+        timeline_payload = {
+            "data": [parent_quote, pure_quote, missing_quote],
+            "includes": {
+                "tweets": [
+                    quoted_tavus,
+                    _sample_tweet(tweet_id="888888888888", author_id="888", text="Nested level 2"),
+                ],
+                "media": [
+                    {
+                        "media_key": "3_hw",
+                        "type": "photo",
+                        "url": "https://pbs.twimg.com/media/tavus_hw.jpg",
+                        "alt_text": "Tavus hardware",
+                    }
+                ],
+            },
+        }
+        batch_users_payload = {
+            "data": [
+                {
+                    "id": "777",
+                    "username": "tavus",
+                    "name": "Tavus AI",
+                    "profile_image_url": "https://pbs.twimg.com/profile_images/777/tavus.jpg",
+                    "description": "Conversational AI",
+                    "protected": False,
+                }
+            ]
+        }
+        responses = [
+            _make_response(200, timeline_payload),
+            _make_response(200, batch_users_payload),
+        ]
+        with patch("utils.x_api.requests.get", side_effect=responses) as mock_get:
+            fetcher = self._make_fetcher(feed)
+            xml = fetcher.fetch()
+            pending = dict(fetcher.pending_state_commit)
+            self.assertTrue(commit_x_feed_state(feed.pk, pending, r=self.fake_redis))
+            charge_x_feed_commit(feed.pk, pending)
+
+        # Only author 777 (embedded quoted tweet) is looked up via batch /2/users; level-2 author 888 is not.
+        self.assertEqual(mock_get.call_count, 2)
+        self.assertTrue(mock_get.call_args_list[1].args[0].endswith("/users"))
+        self.assertEqual(mock_get.call_args_list[1].kwargs["params"]["ids"], "777")
+
+        parsed = feedparser.parse(xml, sanitize_html=False)
+        self.assertEqual(len(parsed.entries), 3)
+
+        # 1. Parent quote tweet embeds blockquote with quoted body, media & author, strips redundant link.
+        qt_entry = parsed.entries[0]
+        self.assertEqual(qt_entry.title, "Look at that, I work at a hardware company again.")
+        self.assertIn('<div class="NB-twitter-rss-quote-tweet"><blockquote>', qt_entry.summary)
+        self.assertIn("Meet the new Tavus hardware device", qt_entry.summary)
+        self.assertIn('src="https://pbs.twimg.com/media/tavus_hw.jpg"', qt_entry.summary)
+        self.assertIn('src="https://pbs.twimg.com/profile_images/777/tavus.jpg"', qt_entry.summary)
+        self.assertIn("Tavus AI (@tavus)", qt_entry.summary)
+        self.assertIn('href="https://x.com/tavus/status/2130712231503683697"', qt_entry.summary)
+        self.assertNotIn("x.com/tavus/status/2\u2026", qt_entry.summary)
+        # Recursion stops at depth=1: level-2 quote is NOT embedded and its link stays intact.
+        self.assertEqual(qt_entry.summary.count("<blockquote>"), 1)
+        self.assertNotIn("Nested level 2", qt_entry.summary)
+        self.assertIn('href="https://x.com/other/status/888888888888"', qt_entry.summary)
+
+        # 2. Pure quote tweet without parent commentary uses QT @handle title fallback and omits empty body div.
+        pure_entry = parsed.entries[1]
+        self.assertTrue(pure_entry.title.startswith("QT @tavus: Meet the new Tavus hardware device"))
+        self.assertIn('<div class="NB-twitter-rss-quote-tweet"><blockquote>', pure_entry.summary)
+        self.assertNotIn('<div class="NB-twitter-rss-tweet"></div>', pure_entry.summary)
+
+        # 3. Missing/deleted quoted tweet keeps its status link intact and renders no blockquote.
+        missing_entry = parsed.entries[2]
+        self.assertNotIn("<blockquote>", missing_entry.summary)
+        self.assertIn('href="https://x.com/deletedacct/status/999999999999"', missing_entry.summary)
+        self.assertIn("x.com/deletedacct/status/999", missing_entry.title)
+
+        # Billing parity: 3 timeline posts + 2 expanded tweets = 5 posts (25 mills wholesale, 3,750 credits)
+        # + 1 batch user lookup (10 mills wholesale, 1,500 credits) = 35 mills -> 5,250 credits ($0.0525).
+        usage = self.budget.usage()
+        self.assertEqual((usage["posts"], usage["users"], usage["mills"]), (5, 1, 35))
+        st = ai_credits.state(self.free_billed_user.profile, include_x_feeds=True)
+        self.assertEqual(st["x_used"], 5250)
+        self.assertEqual(st["x_feeds"]["posts"], 5)
+        self.assertEqual(st["x_feeds"]["lookups"], 1)
+        self.assertAlmostEqual(st["x_feeds"]["used_usd"], 0.0525)
+        # Quoted author is cached for 30 days by both username and user_id.
+        self.assertEqual(self._make_fetcher(feed)._get_cached_profile("tavus")["id"], "777")
+        self.assertEqual(self._make_fetcher(feed)._get_cached_profile_by_id("777")["username"], "tavus")
+
+        # 4. Repeat quote of @tavus hits the 30-day cache: zero /2/users calls and $0 lookup cost.
+        repeat_payload = {
+            "data": [
+                _sample_tweet(
+                    tweet_id="2130746001787126200",
+                    author_id="42",
+                    text="Quoting Tavus again https://t.co/tavus2",
+                    referenced_tweets=[{"type": "quoted", "id": "2130712231503683697"}],
+                    entities={
+                        "urls": [
+                            {
+                                "url": "https://t.co/tavus2",
+                                "expanded_url": "https://x.com/tavus/status/2130712231503683697",
+                                "display_url": "x.com/tavus/status/2\u2026",
+                            }
+                        ]
+                    },
+                )
+            ],
+            "includes": {"tweets": [quoted_tavus]},
+        }
+        with patch(
+            "utils.x_api.requests.get", return_value=_make_response(200, repeat_payload)
+        ) as mock_repeat:
+            f_repeat = self._make_fetcher(feed)
+            xml_repeat = f_repeat.fetch()
+            pending_repeat = dict(f_repeat.pending_state_commit)
+            self.assertTrue(commit_x_feed_state(feed.pk, pending_repeat, r=self.fake_redis))
+            charge_x_feed_commit(feed.pk, pending_repeat)
+        self.assertEqual(mock_repeat.call_count, 1)
+        self.assertIn(
+            "Tavus AI (@tavus)", feedparser.parse(xml_repeat, sanitize_html=False).entries[0].summary
+        )
+        self.assertEqual(pending_repeat["billing"]["posts"], 2)
+        self.assertEqual(pending_repeat["billing"]["lookups"], 0)
+
+        # 5. If batch /2/users is throttled (429), the fetch still succeeds with URL-parsed @handle fallback.
+        fallback_payload = {
+            "data": [
+                _sample_tweet(
+                    tweet_id="2130746001787126300",
+                    author_id="42",
+                    text="Check this out https://t.co/fbqt",
+                    referenced_tweets=[{"type": "quoted", "id": "555555555555"}],
+                    entities={
+                        "urls": [
+                            {
+                                "url": "https://t.co/fbqt",
+                                "expanded_url": "https://x.com/fallbackuser/status/555555555555",
+                                "display_url": "x.com/fallbackuser/status/555\u2026",
+                            }
+                        ]
+                    },
+                )
+            ],
+            "includes": {
+                "tweets": [_sample_tweet(tweet_id="555555555555", author_id="555", text="Quoted despite 429")]
+            },
+        }
+        with patch(
+            "utils.x_api.requests.get",
+            side_effect=[
+                _make_response(200, fallback_payload),
+                _make_response(429, {"title": "Too Many Requests"}),
+            ],
+        ):
+            f_fb = self._make_fetcher(feed)
+            xml_fb = f_fb.fetch()
+        fb_entry = feedparser.parse(xml_fb, sanitize_html=False).entries[0]
+        self.assertIn("Quoted despite 429", fb_entry.summary)
+        self.assertIn("@fallbackuser", fb_entry.summary)
+        self.assertEqual(f_fb.pending_state_commit["billing"]["posts"], 2)
+        self.assertEqual(f_fb.pending_state_commit["billing"]["lookups"], 0)
 
 
 @override_settings(**BASE_X_SETTINGS)

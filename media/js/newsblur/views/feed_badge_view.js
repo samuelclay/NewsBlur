@@ -6,7 +6,8 @@ NEWSBLUR.Views.FeedBadge = Backbone.View.extend({
         "click .NB-badge-action-try": "try_feed",
         "click .NB-badge-action-add": "add_feed",
         "click .NB-badge-action-stats": "open_stats",
-        "click .NB-badge-action-open": "open_feed"
+        "click .NB-badge-action-open": "open_feed",
+        "click .NB-add-open-usage-credits": "open_usage_credits"
     },
 
     options: {
@@ -222,13 +223,33 @@ NEWSBLUR.Views.FeedBadge = Backbone.View.extend({
     },
 
     error: function (data) {
+        data = data || {};
         var $submit = this.$('.NB-badge-action-add');
         var $error = this.$('.NB-error');
 
-        $error.text(data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened."));
+        // feed_badge_view.js: Render the error message as a text node so X usage-billing
+        // denials can append the shared Usage credits action row cleanly.
+        $error.empty().append(document.createTextNode(
+            data.message || gettext("Oh no, there was a problem grabbing that URL and there's no good explanation for what happened.")
+        ));
+        if ((data.requires_usage_billing || data.x_billing_reason) && NEWSBLUR.AICredits) {
+            $error.append(NEWSBLUR.AICredits.make_x_billing_action(data));
+        }
         $error.slideDown(300);
         $submit.text(gettext('Add'));
         NEWSBLUR.reader.flags['reloading_feeds'] = false;
+    },
+
+    open_usage_credits: function (e) {
+        if (e) e.preventDefault();
+        var open_modal = function () {
+            NEWSBLUR.reader.open_account_modal({ tab: 'aicredits' });
+        };
+        if (this.options && this.options.in_popover) {
+            this.options.in_popover.close(open_modal);
+        } else {
+            open_modal();
+        }
     },
 
     open_stats: function () {
