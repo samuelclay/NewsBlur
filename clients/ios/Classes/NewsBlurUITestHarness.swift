@@ -375,6 +375,7 @@ final class NewsBlurUITestHarness {
         if appDelegate.activeStory?["story_hash"] as? String == "ui-story-swift-1",
            page?.readyForPresentation == true, page?.viewIfLoaded?.window != nil {
             appDelegate.openTrainStory(appDelegate.storyPagesViewController.settingsPresentationBarButton)
+            scrollPresentedScreenWhenAsked(of: appDelegate)
             if ProcessInfo.processInfo.arguments.contains("-newsblur-ui-test-ai-draft") {
                 // NewsBlurUITestHarness.swift answers these prompt tests from its fixture server, never a real AI provider.
                 let prompts = appDelegate.trainerViewController.aiPrompts
@@ -540,14 +541,7 @@ final class NewsBlurUITestHarness {
             // NewsBlurUITestHarness.swift opens the usage credits screen (AICreditsView.swift) over the scenario.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 appDelegate.showAICreditsDialogStartingSetup(false)
-            }
-            // -newsblur-ui-test-credits-scroll <points> scrolls the screen down for screenshots of its lower sections.
-            let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-newsblur-ui-test-credits-scroll"), index + 1 < arguments.count,
-               let points = Double(arguments[index + 1]) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    scrollPresentedScreen(of: appDelegate, by: CGFloat(points))
-                }
+                scrollPresentedScreenWhenAsked(of: appDelegate)
             }
         }
         switch scenario {
@@ -612,10 +606,26 @@ final class NewsBlurUITestHarness {
     }
 #endif
 
-    /// Scrolls the frontmost presented screen's longest scroll view down by points, stopping at its end.
-    private static func scrollPresentedScreen(of appDelegate: NewsBlurAppDelegate, by points: CGFloat) {
-        var presented = appDelegate.window?.rootViewController
-        while let next = presented?.presentedViewController { presented = next }
+    /// -newsblur-ui-test-scroll <points> raises the sheet just opened (the trainer or the usage credits screen) to its
+    /// full height and scrolls its longest scroll view down by points, stopping at its end, for screenshots of its
+    /// lower sections.
+    private static func scrollPresentedScreenWhenAsked(of appDelegate: NewsBlurAppDelegate) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-newsblur-ui-test-scroll"), index + 1 < arguments.count,
+              let points = Double(arguments[index + 1]) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            var presented = appDelegate.window?.rootViewController
+            while let next = presented?.presentedViewController { presented = next }
+            presented?.sheetPresentationController?.selectedDetentIdentifier = .large
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                scrollPresentedScreen(presented, by: CGFloat(points))
+            }
+        }
+    }
+
+    /// A List lays out its rows as it scrolls, so its content grows past the first stop; each pass scrolls again,
+    /// up to passes times, until it reaches points.
+    private static func scrollPresentedScreen(_ presented: UIViewController?, by points: CGFloat, passes: Int = 6) {
         guard let view = presented?.view else { return }
         var scrollViews: [UIScrollView] = []
         var pending: [UIView] = [view]
@@ -627,6 +637,10 @@ final class NewsBlurUITestHarness {
         let bottom = max(0, scrollView.contentSize.height + scrollView.adjustedContentInset.bottom - scrollView.bounds.height)
         let top = -scrollView.adjustedContentInset.top
         scrollView.setContentOffset(CGPoint(x: 0, y: min(bottom, top + points)), animated: false)
+        guard top + points > bottom, passes > 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            scrollPresentedScreen(presented, by: points, passes: passes - 1)
+        }
     }
 
     private static func readerScenario(for screen: String) -> ReaderScenario? {
