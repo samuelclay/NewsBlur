@@ -182,6 +182,29 @@ class Test_AiCreditsStatus {
     }
 
     @Test
+    fun test_a_translation_that_reorders_the_amounts_keeps_each_span_on_its_own_amount() {
+        // "%2$s limit, %1$s billed": a translation may put the limit first, and the bold billed
+        // amount must still land on $4.44 after the longer limit is placed ahead of it.
+        val markers = AiCreditsFormat.markers(2)
+        val placed = AiCreditsFormat.place("${markers[1]} limit, ${markers[0]} billed", listOf("$4.44", "$10.00"))
+        assertEquals("$10.00 limit, $4.44 billed", placed.text)
+        val billed = placed.ranges[0]!!
+        assertEquals("$4.44", placed.text.substring(billed.start, billed.end))
+        val limit = placed.ranges[1]!!
+        assertEquals("$10.00", placed.text.substring(limit.start, limit.end))
+    }
+
+    @Test
+    fun test_a_translation_that_leaves_an_amount_out_still_places_the_rest() {
+        val markers = AiCreditsFormat.markers(3)
+        val placed = AiCreditsFormat.place("${markers[0]} billed by ${markers[2]}", listOf("$4.44", "$9.60", "Jan 1"))
+        assertEquals("$4.44 billed by Jan 1", placed.text)
+        assertNull(placed.ranges[1])
+        val day = placed.ranges[2]!!
+        assertEquals("Jan 1", placed.text.substring(day.start, day.end))
+    }
+
+    @Test
     fun test_a_fraction_of_a_credit_never_reads_as_zero() {
         assertEquals("Less than 1", AiCreditsFormat.credits(0.02, Locale.US, "Less than 1"))
         assertEquals("and picks the singular", 1, AiCreditsFormat.pluralCount(0.02))
