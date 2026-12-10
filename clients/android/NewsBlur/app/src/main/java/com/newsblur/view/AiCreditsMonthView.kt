@@ -99,7 +99,10 @@ class AiCreditsMonthView
             binding.monthFigureRow.isClickable = opens != null
             binding.monthFigureRow.background =
                 opens?.let { RippleDrawable(ColorStateList.valueOf(colors.badgeBackground), null, rounded(colors.badgeBackground)) }
-            binding.monthFigureRow.minimumHeight = if (opens != null) dp(36) else 0
+            // AiCreditsMonthView.kt: padding rather than a minimum height keeps a tappable row's text centered, since
+            // the row aligns baselines from the top.
+            val rowPadding = if (opens != null) dp(8) else 0
+            binding.monthFigureRow.setPadding(0, rowPadding, 0, rowPadding)
             val explain = text.explain(credits, options.isPro, options.isArchive)
             show(binding.monthExplain, explain, colors.textPrimary, if (compact) 12f else 14f)
 
