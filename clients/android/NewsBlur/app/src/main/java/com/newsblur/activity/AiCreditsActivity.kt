@@ -707,6 +707,8 @@ class AiCreditsActivity : NbActivity() {
     ): TextView {
         // AiCreditsActivity.kt: AppCompatTextView, since only it reads the theme's fontFamily, so rows built here match the layout's text.
         val view = AppCompatTextView(this)
+        // A feed title in Latin letters would otherwise align by its own direction, away from its amount in Arabic or Hebrew.
+        view.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         view.text = value
         view.setTextColor(color)
         view.textSize = sizeSp
