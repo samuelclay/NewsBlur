@@ -75,7 +75,6 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="12dp"
             android:fontFeatureSettings="tnum"
-            android:maxLines="1"
             android:saveEnabled="false"
             android:visibility="gone" />
 
