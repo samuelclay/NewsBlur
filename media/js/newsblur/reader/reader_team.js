@@ -402,6 +402,16 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('NewsBlur staff ended the team\'s free plan');
                 values = {};
                 break;
+            // reader_team.js: staff helping someone whose account the team's single sign-on closed
+            // (apps/team/sso_recovery.py staff_send_closed_sites and staff_open_closed_account).
+            case 'staff_sent_closed_sites':
+                message = gettext('NewsBlur staff sent %(username)s the sites of their closed account');
+                values = { username: named(details.user_id, details.username) || gettext('a teammate') };
+                break;
+            case 'staff_opened_closed_account':
+                message = gettext('NewsBlur staff opened %(username)s\'s closed account');
+                values = { username: named(details.user_id, details.username) || gettext('a teammate') };
+                break;
             case 'team_deactivated':
                 message = gettext('The team\'s plan ended, and everyone went back to their own plan');
                 values = {};

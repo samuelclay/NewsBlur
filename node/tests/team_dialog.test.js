@@ -537,6 +537,19 @@ test('a change staff made never names the staff member, and a change of the maxi
     assert.equal(text('seat_limit_changed', { seat_limit: 40, old_seat_limit: 25 }), 'The team\'s maximum size was raised to 40');
 });
 
+test('staff helping someone whose account the team closed read as NewsBlur staff, naming that person and never the staff member', () => {
+    const { rules, interpolate } = team_rules();
+    // apps/team/sso_recovery.py staff_send_closed_sites and staff_open_closed_account log the closed account by id
+    // and username, with the staff member as actor.
+    for (const action of ['staff_sent_closed_sites', 'staff_opened_closed_account']) {
+        const sentence = rules.activity_message(
+            { action: action, actor: 'staffer', actor_id: 900, details: { user_id: 3, username: 'priya' } }, []);
+        const text = interpolate(sentence.message, sentence.values);
+        assert.match(text, /^NewsBlur staff .*priya/, action);
+        assert.doesNotMatch(text, /staffer/, action);
+    }
+});
+
 test('a teammate the log names only by id is found among the members, or left out of the sentence', () => {
     const { rules, interpolate } = team_rules();
     const text = (members) => {
