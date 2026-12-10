@@ -62,27 +62,32 @@ MICRODOLLARS_PER_MILLICENT = 10
 MILLICENTS_PER_CREDIT = 1_000
 MILLICENTS_PER_CENT = 1_000
 
-# ai_credits.py: Sort by relevance's AI matching of stories against a reader's interests, and the learning of those
-# interests from their More and Less presses (apps/relevance/matching.py, apps/relevance/interests.py). They spend
-# only the credits a plan includes, and only while less than INCLUDED_ONLY_FRACTION of the month's are used, so
-# natural language classifiers keep the rest: each request is reserved before it is made (reserve_included_only) and
-# never made when its most possible cost would take the month past that line. Their spending is settled apart
-# (_SPEND_INCLUDED_ONLY): the month counts it only as far as keeps the month below the included credits, even when
-# classifiers spent past them while the request was in flight, so it never creates or enlarges credits past the plan,
-# and none of it is ever charged, usage billing or not. It is counted in full by feature (included_only_state), so
-# the credits screen can tell it from classifiers. Unlike classifiers they spend what each request cost (spend).
-INCLUDED_ONLY_FEATURES = ("relevance_matching", "relevance_interests")
+# ai_credits.py: Sort by relevance's AI matching of stories against a reader's interests (apps/relevance/matching.py).
+# It spends only the credits a plan includes, and only while less than INCLUDED_ONLY_FRACTION of the month's are used,
+# so natural language classifiers keep the rest: each request is reserved before it is made (reserve_included_only),
+# at what its stories will spend, and never made when that would take the month past that line. Its spending is
+# settled apart (_SPEND_INCLUDED_ONLY): the month counts it only as far as keeps the month below the included credits,
+# even when classifiers spent past them while the request was in flight, so it never creates or enlarges credits past
+# the plan, and none of it is ever charged, usage billing or not. It is counted in full by feature
+# (included_only_state), so the credits screen can tell it from classifiers. Like classifiers it spends a flat price
+# for each story it asks about (STORY_MICRODOLLARS), whatever the request cost. Learning a reader's interests from
+# their More and Less presses and rewriting one they type (apps/relevance/interests.py) spend no credits at all.
+INCLUDED_ONLY_FEATURES = ("relevance_matching",)
 
-# ai_credits.py: The features LLMCostTracker records for natural language classifiers that spend
-# credits, and what one story read costs in each. Ask AI, briefings, writing a classifier's
-# description and the rest never spend credits.
+# ai_credits.py: The features LLMCostTracker records that spend credits, natural language classifiers and Sort by
+# relevance's AI matching, and what one story read costs in each, however many of the reader's classifiers or
+# interests the request carries. Matching is priced apart from text classifiers on purpose. Ask AI, briefings, writing
+# a classifier's description, learning or rewriting relevance interests and the rest never spend credits.
 TEXT_STORIES_PER_CREDIT = 50
 IMAGE_STORIES_PER_CREDIT = 10
+RELEVANCE_STORIES_PER_CREDIT = 20
 TEXT_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // TEXT_STORIES_PER_CREDIT
 IMAGE_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // IMAGE_STORIES_PER_CREDIT
+RELEVANCE_STORY_MICRODOLLARS = MICRODOLLARS_PER_CREDIT // RELEVANCE_STORIES_PER_CREDIT
 STORY_MICRODOLLARS = {
     "story_classification": TEXT_STORY_MICRODOLLARS,
     "vision_classification": IMAGE_STORY_MICRODOLLARS,
+    "relevance_matching": RELEVANCE_STORY_MICRODOLLARS,
 }
 
 # ai_credits.py: The reader sees a notice once this much of the month's credits is used.
@@ -198,7 +203,7 @@ return 0
 """
 
 
-# ai_credits.py: Reserves the most an INCLUDED_ONLY_FEATURES request can cost (ARGV[2], in millionths of a dollar)
+# ai_credits.py: Reserves what an INCLUDED_ONLY_FEATURES request will spend (ARGV[2], in millionths of a dollar)
 # before it is made, in one step, so requests made at the same moment by several workers each count the others'
 # reservations: only when the month's spending so far (KEYS[1]), what the requests still in flight have reserved
 # (KEYS[2]) and this cost together stay within the line (ARGV[1]) is it added to the reservations, which last ARGV[3]
@@ -214,12 +219,12 @@ redis.call('EXPIRE', KEYS[2], tonumber(ARGV[3]))
 return 1
 """
 
-# ai_credits.py: Settles what one INCLUDED_ONLY_FEATURES request cost (ARGV[1], in millionths of a dollar) in one step,
-# whatever else is being spent at the same moment. The month's count (KEYS[1]) and the day's (KEYS[2]) take only the
-# part that keeps the month below the plan's included credits (ARGV[2]), so this request never takes the month to them
-# or past them, and so never creates or enlarges what _count_overage counts and never pauses classifiers. Its whole
-# cost goes into its feature's field (ARGV[3]) of the month's hash by feature (KEYS[3]), and the part the month
-# didn't take into that hash's past_included field. ARGV[4] and ARGV[5] are the month's and the day's lifetimes.
+# ai_credits.py: Settles what one INCLUDED_ONLY_FEATURES request spends (ARGV[1], in millionths of a dollar) in one
+# step, whatever else is being spent at the same moment. The month's count (KEYS[1]) and the day's (KEYS[2]) take only
+# the part that keeps the month below the plan's included credits (ARGV[2]), so this request never takes the month to
+# them or past them, and so never creates or enlarges what _count_overage counts and never pauses classifiers. All of
+# it goes into its feature's field (ARGV[3]) of the month's hash by feature (KEYS[3]), and the part the month didn't
+# take into that hash's past_included field. ARGV[4] and ARGV[5] are the month's and the day's lifetimes.
 # Returns the part the month took.
 _SPEND_INCLUDED_ONLY = """
 local cost, included = tonumber(ARGV[1]), tonumber(ARGV[2])
@@ -402,6 +407,7 @@ def prices():
         "credit_usd": CREDIT_USD,
         "text_classifier_stories_per_credit": TEXT_STORIES_PER_CREDIT,
         "image_classifier_stories_per_credit": IMAGE_STORIES_PER_CREDIT,
+        "relevance_stories_per_credit": RELEVANCE_STORIES_PER_CREDIT,
         "x_post_credits": float(X_POST_CREDITS),
         "x_media_post_credits": float(X_MEDIA_POST_CREDITS),
         "x_quoted_post_credits": float(X_QUOTED_POST_CREDITS),
@@ -564,7 +570,7 @@ def included_only_line(profile):
 
 
 def reserve_included_only(profile, cost_micro):
-    """Reserve the most an INCLUDED_ONLY_FEATURES request can cost, cost_micro millionths of a dollar, on the credits
+    """Reserve what an INCLUDED_ONLY_FEATURES request will spend, cost_micro millionths of a dollar, on the credits
     of profile, the account whose credits it spends (apps/profile/models.py Profile.credits_profile), before it is
     made. Returns a Hold to give back with release_included_only once the request is done, whatever happened to it,
     or None when it must not be made: when the plan includes no credits, or when the month's spending, what other such
@@ -629,13 +635,14 @@ def included_only_state(profile):
     }
 
 
-def spend(user_id, feature, story_count=1, cost_usd=0):
-    """Charge one natural language classifier request to the reader's credits for this month.
+def spend(user_id, feature, story_count=1):
+    """Charge one natural language classifier or AI matching request to the reader's credits for this month.
 
     ai_credits.py: Called by LLMCostTracker.record_usage (utils/llm_costs.py) for every request,
     with how many stories it read (apps/analyzer/jev.py). Each story costs the flat price of its
     feature in STORY_MICRODOLLARS, whatever Jev charged for the request and however many of the
-    reader's classifiers it carried. Counts what's past the included credits for usage billing,
+    reader's classifiers or interests it carried; a feature without a price there, or a request
+    without a story, spends nothing. Counts what's past the included credits for usage billing,
     and emails the reader once a month when their classifiers pause.
 
     The credits are those of the account the reader's requests spend (apps/profile/models.py
@@ -644,20 +651,17 @@ def spend(user_id, feature, story_count=1, cost_usd=0):
     and the owner is the one emailed. Returns that account's profile, or None when this request
     counts against no one's credits.
 
-    ai_credits.py: An INCLUDED_ONLY_FEATURES request spends what it cost, cost_usd, and is settled
-    apart (_SPEND_INCLUDED_ONLY): the month counts it only below the included credits, so it never
-    counts overage, queues a charge or emails.
+    ai_credits.py: An INCLUDED_ONLY_FEATURES request is settled apart (_SPEND_INCLUDED_ONLY): the
+    month counts it only below the included credits, so it never counts overage, queues a charge
+    or emails.
     """
     if not user_id or is_unlimited():
         return None
-    if feature in INCLUDED_ONLY_FEATURES:
-        cost_micro = max(1, int(round((cost_usd or 0) * 1_000_000)))
-    else:
-        story_micro = STORY_MICRODOLLARS.get(feature)
-        story_count = max(0, int(story_count or 0))
-        if not story_micro or not story_count:
-            return None
-        cost_micro = story_count * story_micro
+    story_micro = STORY_MICRODOLLARS.get(feature)
+    story_count = max(0, int(story_count or 0))
+    if not story_micro or not story_count:
+        return None
+    cost_micro = story_count * story_micro
     from apps.profile.models import Profile
 
     try:

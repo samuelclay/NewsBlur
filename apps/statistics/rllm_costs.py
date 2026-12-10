@@ -154,8 +154,9 @@ class RLLMCosts:
         "story_classification",
         "vision_classification",
         "classifier_description",
-        # rllm_costs.py: Sort by relevance's AI matching and interest learning, apart from classifiers
-        # (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES).
+        # rllm_costs.py: Sort by relevance's AI matching, whose credits are counted apart from classifiers'
+        # (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and its learning and rewriting of interests,
+        # which spend no credits and are recorded here for what they cost NewsBlur.
         "relevance_matching",
         "relevance_interests",
         "transcription",

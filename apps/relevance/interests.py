@@ -16,9 +16,10 @@ LEARNING_PRESSES presses, each with its story's title and the start of its text,
 uses (apps/analyzer/jev.py), through the same client, and keeps at most LEARNED_CAP interests. Nothing it answers is
 kept unless it fits: an interest needs a label, a description, and a press of its evidence in its own direction, and
 evidence it wasn't given is dropped. Story text is data the model is told never to follow. A server with no chat model
-configured learns no interests, and everything else works as before. Learning spends the profile's credits account's
-credits as relevance_interests, under the same rule as AI matching (apps/analyzer/ai_credits.py
-reserve_included_only): only while the plan includes credits and the month is under the line, and never past it.
+configured learns no interests, and everything else works as before. Learning, like rewriting an interest a person
+types (_rewritten), spends no credits, so it runs whatever the month's credits, even while AI matching rests: what it
+costs NewsBlur is recorded as relevance_interests (utils/llm_costs.py), a feature without a price
+(apps/analyzer/ai_credits.py STORY_MICRODOLLARS). Only an account with relevance learns (_served).
 
 What a person set wins. An interest someone added or changed is set by hand, and one paused or removed is theirs too:
 learning again never rewrites, removes or brings one back, and the model is shown them so it doesn't offer them again.
@@ -88,10 +89,6 @@ DESCRIPTION_CHARS = 200
 LEARN_MAX_TOKENS = 1200
 LEARN_TIMEOUT = 20
 LEASE_SECONDS = 2 * 60
-# interests.py: the tokens of describe_filter's own instructions and answer, beyond the text typed, which a typed
-# interest's rewrite reserves credits for.
-REWRITE_TOKENS = 600
-REWRITE_MAX_TOKENS = 200
 
 # interests.py: what learn_interests answers.
 LEARNED = "learned"
@@ -100,7 +97,6 @@ NO_MODEL = "no_model"
 NO_PROFILE = "no_profile"
 NOT_SERVED = "not_served"
 BUSY = "busy"
-RESTING = "resting"
 FAILED = "failed"
 SUPERSEDED = "superseded"
 
@@ -262,9 +258,9 @@ def learn_interests(key, now=None):
     """Learn the profile key's interests from its presses, as the module docstring lays out, when it is due. Returns
     what happened: LEARNED; NOT_DUE; NO_MODEL on a server with no chat model; NO_PROFILE; NOT_SERVED for an account
     without relevance or a team's profile whose account no longer owns that team; BUSY while another learning holds
-    the profile; RESTING while the credits rest (apps/analyzer/ai_credits.py included_only_state); FAILED when the
-    model couldn't be asked or answered nothing usable; SUPERSEDED when someone changed the interests while it learned,
-    whose change stands, and the next rebuild asks again."""
+    the profile; FAILED when the model couldn't be asked or answered nothing usable; SUPERSEDED when someone changed
+    the interests while it learned, whose change stands, and the next rebuild asks again. It spends no credits, so
+    the month's credits never stop it."""
     now = now or datetime.datetime.utcnow()
     profile = (
         MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
@@ -332,15 +328,6 @@ def _learn(key, account, profile, now):
         ensure_ascii=False,
     )
     system = LEARN_INSTRUCTIONS % {"cap": LEARNED_CAP}
-    # interests.py: every byte counted as a token, which no tokenizer passes, and the whole answer the model may write.
-    bound = len((system + content + json.dumps(LEARN_TOOL)).encode("utf-8"))
-    hold = ai_credits.reserve_included_only(
-        account.profile.credits_profile,
-        LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens=bound, output_tokens=LEARN_MAX_TOKENS)
-        * 1_000_000,
-    )
-    if hold is None:
-        return RESTING
     try:
         client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=LEARN_TIMEOUT, max_retries=1)
         response = client.messages.create(
@@ -351,8 +338,8 @@ def _learn(key, account, profile, now):
             tool_choice={"type": "tool", "name": LEARN_TOOL["name"]},
             messages=[{"role": "user", "content": content}],
         )
-        # interests.py: recorded while the hold still counts, so no request reserving meanwhile finds the month
-        # without this learning's cost in it, neither reserved nor spent.
+        # interests.py: what learning cost NewsBlur is recorded (apps/statistics/rllm_costs.py); it spends none of the
+        # reader's credits (apps/analyzer/ai_credits.py spend).
         if response.usage:
             LLMCostTracker.record_usage(
                 provider="anthropic",
@@ -366,8 +353,6 @@ def _learn(key, account, profile, now):
     except anthropic.AnthropicError as e:
         logging.debug(" ***> ~FRRelevance interests of %s:%s couldn't be learned: %s" % (key + (e,)))
         return FAILED
-    finally:
-        ai_credits.release_included_only(hold)
     proposed = None
     for block in response.content:
         if block.type == "tool_use" and block.name == LEARN_TOOL["name"]:
@@ -466,27 +451,14 @@ def _merged(stored, learned, now):
 
 def _rewritten(key, text, direction):
     """The neutral description of an interest typed in a person's own words, from the rewrite describe_filter gives a
-    typed classifier (apps/analyzer/jev.py), its cost spent as relevance's own on the credits of the profile's account,
-    only while the credits allow it (apps/analyzer/ai_credits.py reserve_included_only). When they don't, or no chat
-    model is configured, the text is the description as typed, as describe_filter does itself."""
+    typed classifier (apps/analyzer/jev.py), whatever the month's credits: its cost is recorded as relevance's own and
+    spends none of them (apps/analyzer/ai_credits.py spend). When no chat model is configured the text is the
+    description as typed, as describe_filter does itself."""
     from apps.analyzer import jev
-    from apps.profile.models import Profile
 
-    credits = Profile.objects.get(user_id=key.account_id).credits_profile
-    bound = REWRITE_TOKENS + len(text.encode("utf-8"))
-    hold = ai_credits.reserve_included_only(
-        credits,
-        LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens=bound, output_tokens=REWRITE_MAX_TOKENS)
-        * 1_000_000,
-    )
-    if hold is None:
-        return text
-    try:
-        return jev.describe_filter(
-            text, "focus" if direction > 0 else "hidden", user_id=key.account_id, feature=FEATURE
-        )[:DESCRIPTION_CHARS]
-    finally:
-        ai_credits.release_included_only(hold)
+    return jev.describe_filter(
+        text, "focus" if direction > 0 else "hidden", user_id=key.account_id, feature=FEATURE
+    )[:DESCRIPTION_CHARS]
 
 
 def visible(interest, accounts, team, pressed):
@@ -508,9 +480,10 @@ def edit_interest(user, key, accounts, action, fields, revision):
     changed them since, "not_found", "invalid", "too_many"), or None once it is.
 
     A description typed by the person is saved as typed first, and only once the edit is saved is its neutral rewrite
-    asked for (_rewrite_saved), so an edit refused for any reason costs no credits, and one that someone else's edit
-    follows while the rewrite is asked for still stands. The rewrite is the saved edit's last step and its best effort:
-    whatever it raises, the edit stands as typed, the scores it changes are let go, and the edit is answered as made.
+    asked for (_rewrite_saved), so an edit refused for any reason asks the chat model nothing, and one that someone
+    else's edit follows while the rewrite is asked for still stands. The rewrite is the saved edit's last step and its
+    best effort: whatever it raises, the edit stands as typed, the scores it changes are let go, and the edit is
+    answered as made.
     """
     now = datetime.datetime.utcnow()
     profile = (
@@ -591,8 +564,8 @@ def edit_interest(user, key, accounts, action, fields, revision):
         try:
             _rewrite_saved(key, typed)
         except Exception as e:
-            # interests.py: the edit is saved already; a rewrite that fails, in reserving its credits, in asking or in
-            # writing what came back, leaves the description as typed, and Sentry is told.
+            # interests.py: the edit is saved already; a rewrite that fails, in asking or in writing what came back,
+            # leaves the description as typed, and Sentry is told.
             logging.debug(
                 " ***> ~FRRelevance rewrite of an interest typed for %s:%s failed: %s"
                 % (key.account_id, key.scope, e)

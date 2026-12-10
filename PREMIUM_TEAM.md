@@ -1293,7 +1293,7 @@ Core:
   - [x] I6. iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
   - [x] A1 to A3. Android: the order and groups, More and Less, Why and "What relevance has learned", and the first run card
   - [x] A4. Android: a new story placed in its group in an open list
-  - [ ] P1. AI matching's flat price on the server (1 credit for every 20 stories), with learning and rewriting interests free
+  - [x] P1. AI matching's flat price on the server (1 credit for every 20 stories), with learning and rewriting interests free
   - [ ] P2. The price on the web's rate card and in "What relevance has learned", then on iOS and Android
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)

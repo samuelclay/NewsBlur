@@ -20,7 +20,6 @@ model, caches it, and every question uses that description.
 import base64
 import hashlib
 import io
-import json
 import math
 import re
 import socket
@@ -51,9 +50,6 @@ MATCH_THRESHOLD = 0.6
 # request near 4,000 tokens, well inside Jev's short-context mode (about 32 KB of text).
 TEXT_STORIES_PER_REQUEST = 20
 STORY_TEXT_CHARS = 1000
-# jev.py: what text_request_tokens_bound adds for each story and each question of a request beyond its text, more
-# than the framing the Decisions API wraps around them.
-REQUEST_TOKENS_OVERHEAD = 16
 
 # Every request with an image runs in TypeSafe's long-context mode, so image filters get
 # their own requests and never slow down or degrade the text ones. Each story with images
@@ -116,8 +112,8 @@ def describe_filter(
     Cached for 90 days per filter text and direction. When no chat model is configured or
     the call fails, the filter text is used as written, which still works for filters
     typed as plain topics. feature is what the rewrite's cost is recorded as: an interest a
-    reader types for Sort by relevance is rewritten the same way and spends as relevance's
-    own (apps/relevance/interests.py).
+    reader types for Sort by relevance is rewritten the same way and recorded as relevance's
+    own, and neither spends credits (apps/relevance/interests.py).
     """
     prompt_text = (prompt_text or "").strip()
     if not prompt_text:
@@ -373,16 +369,6 @@ def _text_request(filters, batch):
                 "instructions": "Is story s%d about any of these: %s?" % (i, description),
             }
     return state, questions
-
-
-def text_request_tokens_bound(filters, stories):
-    """The most input tokens one text request asking every filter about every story can be billed for, as
-    classify_text makes it for at most TEXT_STORIES_PER_REQUEST stories: every byte of its text in UTF-8 counted as a
-    token, which no tokenizer exceeds, and REQUEST_TOKENS_OVERHEAD more for each story and each question.
-    apps/relevance/matching.py reserves credits for this before the request is made."""
-    state, questions = _text_request(filters, stories)
-    text = json.dumps(state, ensure_ascii=False) + json.dumps(questions, ensure_ascii=False)
-    return len(text.encode("utf-8")) + REQUEST_TOKENS_OVERHEAD * (len(stories) + len(questions))
 
 
 def classify_text(filters, stories, user_id, feature="story_classification", metadata=None):

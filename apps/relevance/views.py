@@ -355,8 +355,9 @@ def interests(request):
     evidence, the presses it was learned from, each with its story's hash, site, title, link and date, its value,
     supports (whether it is pressed the interest's way) and on a team's who pressed it; learning (available,
     learned_date, presses_since, learns_after); and matching, whether AI matching rests on the profile's credits
-    (resting, reason plan or credits, until, the day it resumes) and the credits each part of relevance spent this
-    month (used). On a team's, only learned interests with a press on a team site the person sees, and team_name.
+    (resting, reason plan or credits, until, the day it resumes) and the credits it spent this month (used,
+    {relevance_matching: credits}), the only part of relevance that spends any. On a team's, only learned interests
+    with a press on a team site the person sees, and team_name.
     """
     return interests_answer_for(get_user(request), request.GET.get("scope", SCOPE_PERSONAL))
 

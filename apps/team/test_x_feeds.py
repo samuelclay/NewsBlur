@@ -294,6 +294,15 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
             ],
         )
         self.assertEqual(credits["x_used"], 2)
+        # apps/team/test_x_feeds.py: the payload of iOS and Android builds that count 1,000 credits to the cent carries
+        # the same shares in its own unit, millicents.
+        self.assertEqual(
+            owner_sees["ai_credits"]["x_feeds"]["teammates"],
+            [
+                {"user_id": bravo.pk, "username": "bravo", "credits": 1_500, "usd": 0.015, "posts": 1},
+                {"user_id": alpha.pk, "username": "alpha", "credits": 500, "usd": 0.005, "posts": 1},
+            ],
+        )
         answer = json.encode(owner_sees)
         for feed in (both, bravo_only):
             for detail in (feed.feed_title, feed.feed_address, str(feed.pk)):
@@ -302,6 +311,23 @@ class Test_TeamPaysForXFeeds(XFeedsMixin, TestCase):
         self.assertEqual(alpha_sees["usage_credits"]["x_used"], 2)
         self.assertNotIn("feeds", alpha_sees["usage_credits"]["x_feeds"])
         self.assertNotIn("teammates", alpha_sees["usage_credits"]["x_feeds"])
+
+    def test_a_charge_split_between_three_teammates_adds_up_to_exactly_what_the_owner_was_charged(self):
+        self.billing(self.owner)
+        teammates = [self.teammate(name) for name in ("alpha", "bravo", "charlie")]
+        feed = self.x_site("threewire")
+        for teammate in teammates:
+            self.follow(teammate, feed)
+
+        charged = self.fetched(feed, posts=1, lookups=0)[self.owner.pk]
+        shares = x_feeds.x_shares(self.owner.pk, "2026-12")
+
+        self.assertNotEqual(charged % len(teammates), 0, "a charge that three can't split evenly")
+        self.assertEqual(sorted(shares), sorted(teammate.pk for teammate in teammates))
+        micro = [share_micro for share_micro, _ in shares.values()]
+        self.assertEqual(sum(micro), charged)
+        self.assertLessEqual(max(micro) - min(micro), 1)
+        self.assertEqual(sum(posts for _, posts in shares.values()), 1)
 
     def test_an_x_site_in_a_team_folder_is_charged_once_to_the_owner_and_listed_under_it_whoever_reads_it(
         self,

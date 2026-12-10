@@ -1,14 +1,14 @@
 """Interests and AI matching for Sort by relevance (apps/relevance/interests.py, apps/relevance/matching.py): interests
 learned from presses and edited by hand, a team's apart from a person's and carried at a hand over, stories asked
-about only where the answer can change their group, what a match and a miss do and Why names, and the credits it
-spends: the plan's included ones only, resting at the line, never past it, and never a charge. The decision model and
+about only where the answer can change their group, what a match and a miss do and Why names, and the credits matching
+spends: a flat price for each story asked, from the plan's included ones only, resting at the line, never past it, and
+never a charge, while learning and rewriting interests spend none and never rest. The decision model and
 the chat model are stood in for throughout (apps/analyzer/test_jev.py FakeJev and NoWaitTime, and the chat model as
 describe_filter's tests stand it in); nothing here reaches the network."""
 
 import contextlib
 import datetime
 import json
-import math
 import re
 import secrets
 import uuid
@@ -51,8 +51,7 @@ from apps.relevance.test_order import OrderMixin
 from apps.relevance.verdicts import hot_sites, read_verdicts
 from apps.rss_feeds.models import Feed, MStory
 from apps.statistics.rllm_costs import RLLMCosts
-from utils.llm_costs import LLMCostTracker
-from utils.llm_models import JEV_MODEL
+from apps.team.tests import PLANS
 
 # apps/relevance/test_interests.py: each class's own block of account, site and team ids.
 FIRST_INTERESTS_ID = 937000
@@ -263,15 +262,40 @@ class InterestHelpers:
             answered += MatchRelevanceList(**kwargs)
         return answered
 
-    def month_used(self, user):
-        """(what the account's month has spent in microdollars, by INCLUDED_ONLY feature). A fake Jev request costs
-        far less than the hundredth of a credit included_only_state rounds its credits to, so this reads the counts it
-        reads them from."""
-        profile = Profile.objects.get(user=user)
-        month = ai_credits._month(ai_credits._now_local(profile))
+    def ledger(self, user):
+        """(the month's count, the day's count, {field: count} of the month's hash by INCLUDED_ONLY feature) of the
+        account's credits on the tests' fixed day, in millionths of a dollar, as apps/analyzer/ai_credits.py keeps
+        them."""
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
-        spent = r.hgetall(ai_credits._included_only_key(profile.user_id, month))
-        return {feature: int(spent.get(feature) or 0) for feature in ai_credits.INCLUDED_ONLY_FEATURES}
+        month = DEC_10.strftime("%Y-%m")
+        by_feature = r.hgetall(ai_credits._included_only_key(user.pk, month))
+        return (
+            int(r.get(ai_credits._month_key(user.pk, month)) or 0),
+            int(r.get(ai_credits._day_key(user.pk, DEC_10.date())) or 0),
+            {ai_credits._text(field): int(count) for field, count in by_feature.items()},
+        )
+
+    def spent_on(self, stories):
+        """What AI matching asking about this many stories spends, in millionths of a dollar, at the rate every
+        client's rate card shows (apps/analyzer/ai_credits.py prices)."""
+        return (
+            stories
+            * ai_credits.MICRODOLLARS_PER_CREDIT
+            // ai_credits.prices()["relevance_stories_per_credit"]
+        )
+
+    def formatted(self, stories):
+        """stories, MStory documents, as a matching run is given them (Feed.format_stories)."""
+        return Feed.format_stories(MStory.objects(story_hash__in=[story.story_hash for story in stories]))
+
+    def recorded_costs(self, feature):
+        """The costs LLMCostTracker recorded for NewsBlur's own accounting as feature (apps/statistics/rllm_costs.py,
+        stood in for by set_up_interests), in dollars."""
+        return [
+            call.kwargs["cost_usd"]
+            for call in RLLMCosts.record.call_args_list
+            if call.kwargs["feature"] == feature
+        ]
 
     def spend_month(self, user, micro):
         """The account's month as having spent micro millionths of a dollar."""
@@ -452,6 +476,31 @@ class Test_RelevanceInterestLearning(InterestsMixin, TestCase):
         self.assertEqual(self.learnings.call_count, 0)
         self.assertEqual(interests.learn_interests(self.key(user)), interests.NO_MODEL)
         self.assertEqual(self.labels(user), [])
+
+    def test_an_account_without_sort_by_relevance_asks_the_chat_model_nothing_to_learn_or_rewrite(self):
+        self.chat_configured.return_value = True
+        self.describe.side_effect = REAL_DESCRIBE_FILTER
+        user, site = self.solo["archive"]
+        for story in self.stories(site, "Ferry drill", "Lifeboat checks", "Pier lights").values():
+            self.pressed(user, story, 1)
+        self.rebuild(user)
+        self.assertEqual(self.learnings.call_count, 1)
+        typed = "Harbor safety talk %s" % uuid.uuid4().hex[:6]
+        self.addCleanup(
+            redis.Redis(connection_pool=settings.REDIS_POOL).delete,
+            jev._description_cache_key(typed, "focus", False),
+        )
+        # apps/relevance/test_interests.py: the plan drops to Premium after the presses asked for learning.
+        Profile.objects.filter(user=user).update(**PLANS["premium"])
+
+        # apps/relevance/test_interests.py: learning and the rewrite (apps/analyzer/jev.py describe_filter) both ask
+        # the chat model through anthropic.Anthropic, which this one stand-in replaces for both.
+        with self.chat_model() as chat:
+            self.assertEqual(self.learn(), interests.NOT_SERVED)
+            refused = self.edit(user, "add", revision=0, text=typed, direction="more", strength="2")
+        self.assertEqual((refused["code"], refused["reason"]), (-1, "not_allowed"))
+        self.assertEqual(chat.return_value.messages.create.call_count, 0)
+        self.assertEqual(self.recorded_costs(interests.FEATURE), [])
 
     def test_a_learned_interest_stops_counting_once_its_presses_are_cleared_or_reversed(self):
         self.chat_configured.return_value = True
@@ -651,12 +700,12 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
             ["Gossip", "My tides", "lighthouses"],
         )
 
-    def test_an_interest_typed_in_ones_own_words_is_rewritten_neutrally_on_relevances_credits(self):
+    def test_an_interest_typed_in_ones_own_words_is_rewritten_neutrally_and_spends_no_credits(self):
         user, _ = self.solo["archive"]
         text = "Show me more about how safe the harbor is %s" % uuid.uuid4().hex[:6]
-        resting = "Less about storms %s" % uuid.uuid4().hex[:6]
+        later = "Less about storms %s" % uuid.uuid4().hex[:6]
         described = redis.Redis(connection_pool=settings.REDIS_POOL)
-        for typed, kind in ((text, "focus"), (resting, "hidden")):
+        for typed, kind in ((text, "focus"), (later, "hidden")):
             self.addCleanup(described.delete, jev._description_cache_key(typed, kind, False))
         self.chat_configured.return_value = True
         self.describe.side_effect = REAL_DESCRIBE_FILTER
@@ -666,14 +715,24 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
             create.return_value = self.rewritten("harbor safety")
             added = self.added(user, text)
             self.assertEqual((added["label"], added["description"]), (text, "harbor safety"))
-            self.assertGreater(self.month_used(user)["relevance_interests"], 0)
-            self.assertEqual(self.month_used(user)["relevance_matching"], 0)
+            self.assertEqual(self.ledger(user), (0, 0, {}))
 
-            # apps/relevance/test_interests.py: at the line no rewrite is asked for, and the interest is kept as typed.
-            self.spend_month(user, ai_credits.included_only_line(Profile.objects.get(user=user)))
-            asked = create.call_count
-            self.assertEqual(self.added(user, resting, direction="less")["description"], resting)
-            self.assertEqual(create.call_count, asked)
+            # apps/relevance/test_interests.py: with every credit of the month used, so AI matching rests, a rewrite
+            # is still asked for, and spends nothing.
+            included = (
+                ai_credits.monthly_credits(Profile.objects.get(user=user))
+                * ai_credits.MICRODOLLARS_PER_CREDIT
+            )
+            self.spend_month(user, included)
+            self.assertTrue(self.interests_of(user)["matching"]["resting"])
+            create.return_value = self.rewritten("storms")
+            self.assertEqual(self.added(user, later, direction="less")["description"], "storms")
+            self.assertEqual(create.call_count, 2)
+        self.assertEqual(self.ledger(user), (included, 0, {}))
+        # apps/relevance/test_interests.py: what each rewrite cost NewsBlur is still recorded.
+        recorded = self.recorded_costs(interests.FEATURE)
+        self.assertEqual(len(recorded), 2)
+        self.assertTrue(all(cost > 0 for cost in recorded), recorded)
 
     def test_a_typed_interest_is_saved_before_its_rewrite_so_a_refused_edit_costs_nothing(self):
         user, _ = self.solo["archive"]
@@ -718,7 +777,7 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
         self.assertTrue(self.relevance_redis.smembers(scored_sites_key(*key)))
         self.relevance_redis.zrem(RESCORE_REQUESTS_KEY, profile_member(*key))
         self.chat_configured.return_value = True
-        self.patch(ai_credits, "reserve_included_only", side_effect=redis.ConnectionError("store away"))
+        self.describe.side_effect = redis.ConnectionError("store away")
 
         answer = self.edit(user, "edit", interest_id=added["id"], description="ferry timetables")
         self.assertEqual(answer["code"], 1, answer)
@@ -961,7 +1020,7 @@ class Test_RelevanceMatchWeights(InterestsMixin, TestCase):
 class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
     first_ids = CREDIT_IDS
 
-    def test_matching_and_learning_spend_the_credits_account_by_feature_and_a_teammates_the_owners(self):
+    def test_a_teammates_matching_spends_the_owners_credits_at_the_flat_price_and_learning_spends_none(self):
         self.chat_configured.return_value = True
         garden = [self.story(self.hers, title) for title in ("Garden show", "Garden tour", "Weeds")]
         self.added(self.rosa, "gardens")
@@ -969,18 +1028,17 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.open_list(self.rosa, self.hers)
         with self.asking({"gardens": ("garden",)}):
             self.assertEqual(self.run_matchings(), 3)
-        owner_used = self.month_used(self.owner)
-        self.assertGreater(owner_used["relevance_matching"], 0)
-        self.assertEqual(self.month_used(self.rosa), {"relevance_matching": 0, "relevance_interests": 0})
+        three = self.spent_on(3)
+        self.assertEqual(self.ledger(self.owner), (three, three, {"relevance_matching": three}))
+        self.assertEqual(self.ledger(self.rosa), (0, 0, {}))
 
         self.story(self.harbor, "Ferry delays")
         self.added(self.tomas, "ferries", scope="team")
         self.open_list(self.tomas, self.harbor)
         with self.asking({"ferries": ("ferry",)}):
             self.assertEqual(self.run_matchings(), 1)
-        self.assertGreater(
-            self.month_used(self.owner)["relevance_matching"], owner_used["relevance_matching"]
-        )
+        four = self.spent_on(4)
+        self.assertEqual(self.ledger(self.owner), (four, four, {"relevance_matching": four}))
 
         for story in garden:
             self.pressed(self.rosa, story, 1)
@@ -995,12 +1053,99 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
             }
         ):
             self.assertEqual(self.learn(), interests.LEARNED)
-        self.assertGreater(self.month_used(self.owner)["relevance_interests"], 0)
-        self.assertEqual(self.month_used(self.rosa), {"relevance_matching": 0, "relevance_interests": 0})
+        self.assertEqual(self.ledger(self.owner), (four, four, {"relevance_matching": four}))
+        self.assertEqual(self.ledger(self.rosa), (0, 0, {}))
+        self.assertEqual(len(self.recorded_costs(interests.FEATURE)), 1)
 
-    def test_matching_and_learning_rest_at_the_line_and_on_a_plan_without_credits_and_ranking_carries_on(
-        self,
-    ):
+    def test_matching_spends_a_flat_price_for_each_story_asked_however_its_requests_divide_them(self):
+        user, site = self.solo["archive"]
+        self.added(user, "harbor")
+        key = self.key(user)
+        runs = (("one", 1, [1]), ("a full batch", 20, [20]), ("a batch and a part", 23, [20, 3]))
+        asked = 0
+        for name, count, requests in runs:
+            stories = [
+                self.story(site, "%s %02d" % (name, number), days_ago=1 + number / 100)
+                for number in range(count)
+            ]
+            with self.subTest(run=name), self.asking({"harbor": ("harbor",)}) as api:
+                outcome = matching.match_stories(key, learned_profile(key), self.formatted(stories))
+                asked += count
+                self.assertEqual(
+                    (outcome["asked"], [len(titles) for titles in api.asked()]), (count, requests)
+                )
+                spent = self.spent_on(asked)
+                self.assertEqual(self.ledger(user), (spent, spent, {"relevance_matching": spent}))
+
+        # apps/relevance/test_interests.py: the learned screen says it in credits, and the rate every client's rate
+        # card shows turns them back into the stories asked.
+        with self.asking():
+            answer = self.interests_of(user)["matching"]
+        stories_per_credit = Profile.objects.get(user=user).credits_payloads()["usage_credits"]["prices"][
+            "relevance_stories_per_credit"
+        ]
+        self.assertEqual(
+            answer,
+            {
+                "resting": False,
+                "reason": None,
+                "until": None,
+                "used": {"relevance_matching": round(asked / stories_per_credit, 2)},
+                "available": True,
+            },
+        )
+        self.spend_month(user, ai_credits.included_only_line(Profile.objects.get(user=user)))
+        with self.asking():
+            resting = self.interests_of(user)["matching"]
+        self.assertEqual(
+            (resting["resting"], resting["reason"], resting["until"], resting["used"]),
+            (True, "credits", "2027-01-01", answer["used"]),
+        )
+
+    def test_a_request_is_made_only_when_its_stories_fit_below_the_line_and_one_that_fits_exactly_is(self):
+        user, site = self.solo["archive"]
+        stories = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(3)]
+        self.added(user, "harbor")
+        key = self.key(user)
+        line = ai_credits.included_only_line(Profile.objects.get(user=user))
+        for room, asked in ((self.spent_on(3) - 1, 0), (self.spent_on(3), 3)):
+            with self.subTest(room=room):
+                self.spend_month(user, line - room)
+                with self.asking({"harbor": ("harbor",)}) as api:
+                    outcome = matching.match_stories(key, learned_profile(key), self.formatted(stories))
+                self.assertEqual(
+                    (outcome["asked"], outcome["resting"], len(api.requests)),
+                    (asked, None, 1) if asked else (0, matching.RESTING_CREDITS, 0),
+                )
+        self.assertEqual(self.ledger(user)[0], line)
+
+    def test_two_requests_reserved_at_the_same_moment_count_each_other(self):
+        user, site = self.solo["archive"]
+        first = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(2)]
+        second = self.story(site, "Harbor later", days_ago=2)
+        self.added(user, "harbor")
+        key = self.key(user)
+        line = ai_credits.included_only_line(Profile.objects.get(user=user))
+        self.spend_month(user, line - self.spent_on(2))
+        meanwhile = []
+
+        def another_run(number):
+            # apps/relevance/test_interests.py: while the first request is out, its stories reserved and not spent yet,
+            # another run asks about another story on the same credits.
+            if not meanwhile:
+                meanwhile.append(None)
+                meanwhile[0] = matching.match_stories(key, learned_profile(key), self.formatted([second]))
+
+        with self.asking({"harbor": ("harbor",)}, meanwhile=another_run) as api:
+            outcome = matching.match_stories(key, learned_profile(key), self.formatted(first))
+        self.assertEqual(outcome["asked"], 2)
+        self.assertEqual(
+            (meanwhile[0]["asked"], meanwhile[0]["resting"], len(api.requests)),
+            (0, matching.RESTING_CREDITS, 1),
+        )
+        self.assertEqual(self.ledger(user)[0], line)
+
+    def test_matching_rests_at_the_line_and_on_a_plan_without_credits_while_learning_carries_on(self):
         self.chat_configured.return_value = True
         user, site = self.solo["archive"]
         stories = [
@@ -1021,16 +1166,24 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
                 "resting": True,
                 "reason": "credits",
                 "until": "2027-01-01",
-                "used": {"relevance_matching": 0, "relevance_interests": 0},
+                "used": {"relevance_matching": 0},
                 "available": False,
             },
         )
+        # apps/relevance/test_interests.py: with every credit of the month used, learning asks all the same, and
+        # spends nothing.
+        included = (
+            ai_credits.monthly_credits(Profile.objects.get(user=user)) * ai_credits.MICRODOLLARS_PER_CREDIT
+        )
+        self.spend_month(user, included)
         for story in stories:
             self.pressed(user, story, 1)
         self.rebuild(user)
         with self.chat_model() as client:
-            self.assertEqual(self.learn(), interests.RESTING)
-        self.assertEqual(client.return_value.messages.create.call_count, 0)
+            self.assertEqual(self.learn(), interests.LEARNED)
+        self.assertEqual(client.return_value.messages.create.call_count, 1)
+        self.assertEqual(self.ledger(user), (included, 0, {}))
+        self.assertEqual(len(self.recorded_costs(interests.FEATURE)), 1)
 
         self.spend_month(user, line - 10_000)
         with patch.object(ai_credits, "MONTHLY_CREDITS_ARCHIVE", 0):
@@ -1071,7 +1224,7 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         with self.asking({"harbor": ("harbor",)}) as api:
             self.assertEqual(self.run_matchings(), 1)
         self.assertEqual(len(api.requests), 1)
-        self.assertGreater(int(r.get(month)), 0)
+        self.assertEqual(int(r.get(month)), self.spent_on(1))
         self.assertIsNone(r.get(overage))
         self.assertEqual(charges.call_count, 0)
 
@@ -1105,46 +1258,41 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         month = DEC_10.strftime("%Y-%m")
         self.assertEqual(int(r.get(ai_credits._month_key(user.pk, month))), included + 20_000)
         spent = r.hgetall(ai_credits._included_only_key(user.pk, month))
-        self.assertEqual(int(spent["past_included"]), int(spent["relevance_matching"]))
+        self.assertEqual(
+            (int(spent["relevance_matching"]), int(spent["past_included"])),
+            (self.spent_on(1), self.spent_on(1)),
+        )
         self.assertEqual(ai_credits.unbilled_millicents(profile), 2000)
         with FakeStripeInvoices().installed():
             self.assertEqual(ai_credits.charge_unbilled(profile, minimum_millicents=1), 2000)
         self.assertEqual([task.call_count for task in queued], [0, 0])
 
-    def test_learning_holds_its_reservation_until_its_spending_is_counted(self):
-        self.chat_configured.return_value = True
+    def test_matching_holds_its_reservation_until_its_spending_is_counted(self):
         user, site = self.solo["archive"]
-        for place, title in enumerate(("Ferry drill", "Lifeboat checks", "Pier lights")):
-            self.pressed(user, self.story(site, title, days_ago=1 + place / 10), 1)
-        self.rebuild(user)
+        self.story(site, "Harbor news")
+        self.added(user, "harbor")
         line = ai_credits.included_only_line(Profile.objects.get(user=user))
         counted = ai_credits.spend
         meanwhile = []
 
-        def spending(user_id, feature, story_count=1, cost_usd=0):
+        def spending(user_id, feature, **kwargs):
             # apps/relevance/test_interests.py: another request asking for what is left below the line, at the moment
-            # learning's spending is about to be counted.
-            if feature == interests.FEATURE:
+            # matching's spending is about to be counted.
+            if feature == matching.FEATURE:
                 hold = ai_credits.reserve_included_only(
                     Profile.objects.get(user_id=user_id).credits_profile, line
                 )
                 meanwhile.append(hold)
                 ai_credits.release_included_only(hold)
-            return counted(user_id, feature, story_count=story_count, cost_usd=cost_usd)
+            return counted(user_id, feature, **kwargs)
 
         self.patch(ai_credits, "spend", side_effect=spending)
-        with self.chat_model(
-            {
-                "label": "Harbor safety",
-                "description": "safety at the harbor",
-                "direction": "more",
-                "strength": 2,
-                "evidence": ["Ferry drill"],
-            }
-        ):
-            self.assertEqual(self.learn(), interests.LEARNED)
+        self.unread(user)
+        self.open_list(user, site)
+        with self.asking({"harbor": ("harbor",)}):
+            self.assertEqual(self.run_matchings(), 1)
         self.assertEqual(meanwhile, [None])
-        self.assertGreater(self.month_used(user)["relevance_interests"], 0)
+        self.assertEqual(self.ledger(user)[0], self.spent_on(1))
 
     def test_a_batch_the_credits_refuse_takes_none_of_the_days_stories(self):
         user, site = self.solo["archive"]
@@ -1165,24 +1313,16 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
 
     def test_the_days_last_story_is_asked_about_when_the_credits_cover_it_though_not_a_whole_batch(self):
         user, site = self.solo["archive"]
-        stories = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(3)]
+        for place in range(3):
+            self.story(site, "Harbor %d" % place, days_ago=1 + place / 10)
         self.added(user, "harbor")
         self.unread(user)
         learned = learned_profile(self.key(user))
-        filters = [(interest.token, interest.description) for interest in learned.interests]
-        formatted = Feed.format_stories(
-            MStory.objects(story_hash__in=[story.story_hash for story in stories])
+        # apps/relevance/test_interests.py: what is left below the line covers one story, not all three, and one
+        # story is left of the day, whichever UTC day the run falls on.
+        self.spend_month(
+            user, ai_credits.included_only_line(Profile.objects.get(user=user)) - self.spent_on(1)
         )
-
-        def reserved(batch):
-            bound = jev.text_request_tokens_bound(filters, batch)
-            return math.ceil(LLMCostTracker.calculate_cost(JEV_MODEL, input_tokens=bound) * 1_000_000)
-
-        # apps/relevance/test_interests.py: what is left below the line covers any one of the stories, not all three,
-        # and one story is left of the day, whichever UTC day the run falls on.
-        one = max(reserved([story]) for story in formatted)
-        self.assertGreater(reserved(formatted), one)
-        self.spend_month(user, ai_credits.included_only_line(Profile.objects.get(user=user)) - one)
         today = datetime.datetime.utcnow().date()
         days = [
             stories_asked_key(learned.profile_id, (today + datetime.timedelta(days=days)).strftime("%Y%m%d"))

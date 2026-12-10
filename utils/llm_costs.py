@@ -278,10 +278,10 @@ class LLMCostTracker:
         except Exception as e:
             logging.error(f"Failed to record LLM cost to Redis: {e}")
 
-        # llm_costs.py: Natural language classifier requests spend the reader's usage credits at a
-        # flat price for each story they read, whatever cost_usd came to; cost_usd is kept above
-        # for /monitor (apps/analyzer/ai_credits.py spend). Sort by relevance's requests spend what
-        # they cost (ai_credits.py INCLUDED_ONLY_FEATURES).
+        # llm_costs.py: Natural language classifier requests and Sort by relevance's AI matching spend the
+        # reader's usage credits at a flat price for each story they read, whatever cost_usd came to;
+        # cost_usd is kept above for /monitor (apps/analyzer/ai_credits.py spend). Every other feature,
+        # learning and rewriting relevance interests among them, spends none.
         # llm_costs.py: on an active team they are the owner's credits (Profile.credits_profile), and spend
         # answers whose it spent.
         credits_profile = None
@@ -292,7 +292,6 @@ class LLMCostTracker:
                 user_id,
                 feature,
                 story_count=(metadata or {}).get("story_count", 1),
-                cost_usd=cost_usd,
             )
         except Exception as e:
             logging.error(f"Failed to spend AI credits: {e}")

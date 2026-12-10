@@ -26,13 +26,13 @@ gets a new token, which lets go of what was asked about the old one.
 
 Credits. Matching spends, as relevance_matching (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), the credits of
 the account the profile's account spends (apps/profile/models.py Profile.credits_profile): a person's own, or for a
-teammate's own profile and for a team's, the team owner's. It runs only while that plan includes credits and its month
-is under ai_credits.INCLUDED_ONLY_FRACTION used. Before each request the most it can cost is reserved
-(ai_credits.reserve_included_only): every byte of its text counted as a token (jev.text_request_tokens_bound), so a
-batch whose cost could take the month past the line is not made rather than made past it, and requests made at the
-same moment count each other's reservations. So matching never reaches credits past the plan, and never adds to a
-usage bill or causes a charge. From the line on, and on a plan without credits, it rests until the month turns, and
-stories keep the groups their local score gives them.
+teammate's own profile and for a team's, the team owner's. It spends a flat price for each story a request asks about
+(ai_credits.RELEVANCE_STORIES_PER_CREDIT stories to a credit), whatever the request cost. It runs only while that plan
+includes credits and its month is under ai_credits.INCLUDED_ONLY_FRACTION used. Before each request what its stories
+will spend is reserved (ai_credits.reserve_included_only), so a batch that would take the month past the line is not
+made rather than made past it, and requests made at the same moment count each other's reservations. So matching never
+reaches credits past the plan, and never adds to a usage bill or causes a charge. From the line on, and on a plan
+without credits, it rests until the month turns, and stories keep the groups their local score gives them.
 
 Bounds. At most STORIES_ASKED_PER_DAY stories a profile in a UTC day (RLVz, apps/relevance/models.py
 stories_asked_key): each request is sized by what is left of the day before its cost is reserved, and counted as it is
@@ -70,8 +70,6 @@ from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of
 from utils import log as logging
 from utils.feed_functions import chunks
-from utils.llm_costs import LLMCostTracker
-from utils.llm_models import JEV_MODEL
 
 FEATURE = "relevance_matching"
 # matching.py: the most stories one profile's interests are asked about in a UTC day. A typical reader's hot sites
@@ -89,8 +87,8 @@ DAY_SECONDS = 24 * 60 * 60
 ASKED_SECONDS = 2 * DAY_SECONDS
 
 # matching.py: why matching asked nothing, or stopped (match_stories' "resting"): the plan includes no credits; the
-# month reached the line, or the next request's cost would pass it; the day's stories asked are used; no decision
-# model is configured.
+# month reached the line, or what the next request's stories spend would pass it; the day's stories asked are used;
+# no decision model is configured.
 RESTING_PLAN = "plan"
 RESTING_CREDITS = "credits"
 PAST_DAY = "past_day"
@@ -163,9 +161,9 @@ def match_stories(key, learned, stories, account=None, outcome=None):
                 if not batch:
                     break
             batch_stories = [stories[story_hash] for story_hash in batch]
-            bound = jev.text_request_tokens_bound(filters, batch_stories)
+            # matching.py: what the batch's stories will spend, at the price ai_credits.spend counts them at.
             hold = ai_credits.reserve_included_only(
-                credits, LLMCostTracker.calculate_cost(JEV_MODEL, input_tokens=bound) * 1_000_000
+                credits, len(batch) * ai_credits.STORY_MICRODOLLARS[FEATURE]
             )
             if hold is None:
                 outcome["resting"] = RESTING_CREDITS
