@@ -97,9 +97,9 @@ object TeamSecurityRules {
     )
 
     /**
-     * GET /team/sso, which every change's answer is too: code 1 with a list of domains. Keys this piece doesn't know
-     * (joining, require_sso, session_length, the rest of scim) are left unread; keys an older server lacks, or a
-     * manager's null, read as nothing to draw.
+     * GET /team/sso, which every change's answer is too: code 1 with a list of domains. Keys an older server lacks, or a
+     * manager's null, read as nothing to draw. The second half's keys (joining, require_sso, session_length, scim) are
+     * read by TeamSecurityPolicy.kt; scim_token, which one answer carries, is never read here.
      */
     data class Read(
         val plan: String,
@@ -113,6 +113,10 @@ object TeamSecurityRules {
         val provider: Provider?,
         /** SCIM is on, so removing the provider turns it off too. */
         val scimOn: Boolean,
+        val joining: TeamSecurityPolicy.Joining? = null,
+        val requireSso: TeamSecurityPolicy.Require? = null,
+        val sessions: TeamSecurityPolicy.Sessions? = null,
+        val scim: TeamSecurityPolicy.Scim? = null,
     ) {
         fun domain(id: Long): Domain? = domains.firstOrNull { it.id == id }
     }
@@ -131,6 +135,10 @@ object TeamSecurityRules {
             clientSecretsAvailable = flag(body, "client_secrets_available") != false,
             provider = provider(body.get("provider")),
             scimOn = body.get("scim")?.takeIf { it.isJsonObject }?.let { flag(it.asJsonObject, "on") } == true,
+            joining = TeamSecurityPolicy.joining(body.get("joining")),
+            requireSso = TeamSecurityPolicy.requireSso(body.get("require_sso")),
+            sessions = TeamSecurityPolicy.sessions(body.get("session_length")),
+            scim = TeamSecurityPolicy.scim(body.get("scim")),
         )
     }
 
@@ -384,6 +392,9 @@ object TeamSecurityRules {
         data class Detail(
             val key: String,
         ) : Copy
+
+        /** The SCIM base URL, the owner's alone (TeamSecurityPolicy.kt). */
+        data object ScimBaseUrl : Copy
     }
 
     /** The exact string a Copy button copies: nothing trimmed, wrapped or added; null for a value the read lacks. */
@@ -395,6 +406,7 @@ object TeamSecurityRules {
             is Copy.RecordName -> read?.domain(copy.domainId)?.recordName
             is Copy.RecordValue -> read?.domain(copy.domainId)?.recordValue
             is Copy.Detail -> read?.provider?.details?.get(copy.key)
+            Copy.ScimBaseUrl -> read?.scim?.baseUrl
         }
 
     // ===== The identity provider =====
@@ -753,6 +765,35 @@ object TeamSecurityRules {
         data object RemoveProvider : Change {
             override val key get() = "remove_provider"
         }
+
+        /** Who joins at their first sign in (TeamSecurityPolicy.kt); turning on what is on changes nothing. */
+        data class Joining(
+            val on: Boolean,
+        ) : Change {
+            override val key get() = "joining"
+        }
+
+        data class RequireSso(
+            val on: Boolean,
+        ) : Change {
+            override val key get() = "require"
+        }
+
+        /** The session length: a whole number of days, or empty for no limit. */
+        data class SessionDays(
+            val days: String,
+        ) : Change {
+            override val key get() = "session_days"
+        }
+
+        /** A SCIM token, whose one answer carries it beside the read. */
+        data object ScimToken : Change {
+            override val key get() = "scim_token"
+        }
+
+        data object ScimOff : Change {
+            override val key get() = "scim_off"
+        }
     }
 
     fun readRequest(teamId: Long) = TeamRequests.Request("/team/sso", listOf("team_id" to teamId.toString()), post = false)
@@ -776,6 +817,14 @@ object TeamSecurityRules {
             is Change.SaveOidc -> TeamRequests.Request("/team/sso/oidc", team + change.params)
             is Change.SaveSaml -> TeamRequests.Request("/team/sso/saml", team + change.params, upload = change.upload)
             Change.RemoveProvider -> TeamRequests.Request("/team/sso/remove", team, retry = false)
+            // TeamSecurityRules.kt: each of these sent again after a lost answer leaves things as the first one did (a
+            // second token stops the first, which nobody saw), so they keep the network client's retry. days is always
+            // sent, empty for no limit, since the server refuses a missing one.
+            is Change.Joining -> TeamRequests.Request("/team/sso/joining", team + ("join_on_sign_in" to change.on.toString()))
+            is Change.RequireSso -> TeamRequests.Request("/team/sso/require", team + ("on" to change.on.toString()))
+            is Change.SessionDays -> TeamRequests.Request("/team/sso/session_days", team + ("days" to change.days))
+            Change.ScimToken -> TeamRequests.Request("/team/sso/scim_token", team)
+            Change.ScimOff -> TeamRequests.Request("/team/sso/scim_off", team)
         }
     }
 

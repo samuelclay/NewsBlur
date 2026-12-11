@@ -38,6 +38,10 @@ data class TeamPayload(
     // null from a server without the setting; and whether the viewer chooses it, the owner and managers.
     @SerializedName("members_edit_folders") val membersEditFolders: Boolean? = null,
     @SerializedName("can_change_members_edit_folders") val canChangeMembersEditFolders: Boolean = false,
+    // For the viewer's own seat: the server's sentence when leaving closes an account the team's single sign-on made,
+    // else null (always null for the owner). Kept as the element itself, so a value that isn't text never breaks reading
+    // the team (TeamDialogRules.leaveClosing).
+    @SerializedName("leaving_closes_account") val leavingClosesAccount: JsonElement? = null,
 ) {
     val isActive: Boolean get() = status == "active"
 

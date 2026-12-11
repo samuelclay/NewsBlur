@@ -78,7 +78,8 @@ class TeamSecretView(
 /**
  * TeamSecurityViews.kt: draws the team dialog's Security tab (TeamSecuritySource.kt) with the dialog's pieces
  * (TeamSheetViews.kt), in iOS's order (clients/ios/Classes/TeamSecurityView.swift): a failed read's notice with Try again;
- * the Premium Team card or an ended plan's sentence; the manager's line; then Domains, Identity provider and Test sign in.
+ * the Premium Team card or an ended plan's sentence; the manager's line; then Domains, Identity provider and Test sign in,
+ * and the second half's groups (TeamSecurityPolicyViews.kt).
  * On Premium Team the groups are drawn faded with nothing in them to press or type in. A question is asked in place under
  * the control that asked it, and the setup help for each SAML provider opens under its link. Colours are the theme's
  * (design/AiClassifierPalette.kt).
@@ -87,6 +88,7 @@ class TeamSecurityViews(
     private val activity: TeamDialogActivity,
     private val source: TeamSecuritySource,
     private val secret: TeamSecretView,
+    private val token: TeamScimTokenView,
 ) {
     private val views get() = activity.views
     private val colors get() = views.colors
@@ -133,6 +135,8 @@ class TeamSecurityViews(
         domains(groups, read, mode)
         provider(groups, read, mode)
         test(groups, read, mode)
+        // TeamSecurityViews.kt: the second half's groups, Joining, Require single sign-on, Sessions and Provisioning.
+        TeamSecurityPolicyViews(activity, source, token, formats).render(groups, read, mode)
         // TeamSecurityViews.kt: on Premium Team the groups are a preview, drawn as they would be with nothing to press.
         if (mode.disabled) {
             groups.alpha = 0.5f

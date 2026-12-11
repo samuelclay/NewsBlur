@@ -45,6 +45,19 @@ class TeamSecretInput : TeamSecretField {
 }
 
 /**
+ * TeamSecuritySource.kt: the one place the SCIM token is kept while its sheet is open, the text of the view that shows it
+ * (TeamSecurityPolicyViews.kt TeamScimTokenView). The source hands it the token from its one answer, reads it back only
+ * for Copy, and empties it on each event that closes the sheet; the source itself keeps only whether it is shown.
+ */
+interface TeamTokenField {
+    fun show(token: String)
+
+    fun value(): String?
+
+    fun clear()
+}
+
+/**
  * TeamSecuritySource.kt: the team dialog's Security tab as it was last read, and every change it sends (iOS's
  * TeamSecurityModel in clients/ios/Classes/TeamSecurityView.swift).
  * - The tab reads GET /team/sso each time it is shown. Every change's answer is the whole read, and only the newest
@@ -59,6 +72,10 @@ class TeamSecretInput : TeamSecretField {
  *   through a rotation or a process death; a chosen metadata file is kept in memory only (TeamSecurityKept).
  * - After "Try it", the tab reads every 5 seconds while it shows, for at most 10 minutes, until a read carries a newer
  *   test. Leaving the tab stops it; coming back reads and picks the watch up if it still has time.
+ * - The SCIM token (POST /team/sso/scim_token's one answer) lives in its sheet's view alone (TeamTokenField) and goes on
+ *   Done, Back, leaving the tab, the dialog going, a new token, and a kept read that says SCIM is off or ends the owner's
+ *   changes (TeamSecurityPolicy.tokenStays). While it shows, the dialog's window is kept out of screenshots and the recents
+ *   screen (Host.secure). saved() never carries it, so a dialog made again never shows it.
  * Its jobs run in the dialog's own scope, so nothing runs once the dialog goes.
  */
 class TeamSecuritySource(
@@ -66,6 +83,7 @@ class TeamSecuritySource(
     private val host: Host,
     private val secret: TeamSecretField,
     private val kept: TeamSecurityMemory,
+    private val token: TeamTokenField,
 ) {
     /** What the source needs from the dialog. */
     interface Host {
@@ -87,6 +105,12 @@ class TeamSecuritySource(
         /** Puts a value on the clipboard exactly as given. */
         fun copy(value: String)
 
+        /** Puts a secret on the clipboard exactly as given, marked sensitive so the system's clipboard preview hides it. */
+        fun copySecret(value: String)
+
+        /** Keeps the dialog's window out of screenshots, screen recordings and the recents screen while on. */
+        fun secure(on: Boolean)
+
         /** Opens the test sign in in a browser tab that shares the browser's cookies; false when no browser can. */
         fun openBrowser(url: String): Boolean
 
@@ -103,6 +127,19 @@ class TeamSecuritySource(
         ) : Question
 
         data object RemoveProvider : Question
+
+        /** "Let them join", in the server's words (joining.confirm_message). */
+        data object JoiningOn : Question
+
+        /** "Require it" and "Stop requiring it", in the server's words (require_sso.confirm_message, off_confirm_message). */
+        data object RequireOn : Question
+
+        data object RequireOff : Question
+
+        /** "Make a new token", since the old one stops at once. */
+        data object ScimNew : Question
+
+        data object ScimOff : Question
     }
 
     var read: Read? = null
@@ -146,8 +183,26 @@ class TeamSecuritySource(
 
     val file: MetadataFile? get() = kept.file.takeIf { kept.fileTeam == teamId }
 
+    /** Joining's or Require's choice while its change is out, shown meanwhile; what is saved shows once the answer is in. */
+    var pendingJoining: Boolean? = null
+        private set
+    var pendingRequire: Boolean? = null
+        private set
+
+    /** The days field as typed, or null while it shows what is saved. */
+    var daysDraft: String? = null
+
+    /** The days field's refusal in the app's words (outside the server's range), sent nowhere. */
+    var daysRefusal: TeamActivityText.Sentence? = null
+        private set
+
+    /** The SCIM token's sheet is open; the token itself is in its field alone. */
+    var tokenShown = false
+        private set
+
     private var teamId: Long? = null
-    private var role: String? = null
+    var role: String? = null
+        private set
     private var shown = false
     private var reader = 0
     private var loading = false
@@ -178,13 +233,19 @@ class TeamSecuritySource(
         shown = false
         pollJob?.cancel()
         secret.clear()
+        closeToken()
         question = null
         noBrowser = false
     }
 
-    /** Back closes a question asked in place, then a setup help; false when there was neither. */
+    /** The dialog goes (TeamDialogActivity.onDestroy), to finish or to be made again: the SCIM token goes with it. */
+    fun dialogGone() = closeToken()
+
+    /** Back closes the SCIM token's sheet, then a question asked in place, then a setup help; false when there was none. */
     fun stepBack(): Boolean {
-        if (question != null) {
+        if (tokenShown) {
+            closeToken()
+        } else if (question != null) {
             question = null
         } else if (help != null) {
             help = null
@@ -208,6 +269,11 @@ class TeamSecuritySource(
         question = null
         help = null
         resetForm()
+        closeToken()
+        pendingJoining = null
+        pendingRequire = null
+        daysDraft = null
+        daysRefusal = null
         watch = null
         pollJob?.cancel()
         retryJob?.cancel()
@@ -260,7 +326,8 @@ class TeamSecuritySource(
 
     /**
      * A read to draw. One that leaves the reader unable to change things (a manager, or the plan ended while the tab was
-     * open) lets go of the forms, the secret, the drafts, the open records, the question and the test's watch.
+     * open) lets go of the forms, the secret, the drafts, the open records, the question and the test's watch. One that
+     * says SCIM is off, or carries none, or ends the owner's changes, lets go of the SCIM token.
      */
     private fun take(fresh: Read) {
         read = fresh
@@ -273,12 +340,15 @@ class TeamSecuritySource(
             retry = emptyMap()
             domainDraft = ""
             question = null
+            daysDraft = null
+            daysRefusal = null
             if (watch != null) {
                 watch = null
                 pollJob?.cancel()
             }
         }
-        if (help != null && !TeamSecurityRules.helpOpen(fresh, mode)) help = null
+        if (tokenShown && !TeamSecurityPolicy.tokenStays(fresh, mode)) closeToken()
+        help?.let { if (!TeamSecurityPolicy.helpOpen(it, fresh, mode, role)) help = null }
     }
 
     // ===== Changes =====
@@ -395,21 +465,221 @@ class TeamSecuritySource(
         host.changed()
     }
 
+    /**
+     * The question's action. The two Remove questions close as they send; the second half's stay open while their change
+     * is out, close with a good answer, and keep a refusal under them (TeamSecurityPolicyViews.kt).
+     */
     fun confirmQuestion() {
-        val asked = question ?: return
-        question = null
-        when (asked) {
-            is Question.RemoveDomain ->
+        when (val asked = question ?: return) {
+            is Question.RemoveDomain -> {
+                question = null
                 send(Change.RemoveDomain(asked.domainId), saved = R.string.team_security_domain_removed, done = { _, _ ->
                     openRecords = openRecords - asked.domainId
                     retry = retry - asked.domainId
                 })
-            Question.RemoveProvider ->
+            }
+            Question.RemoveProvider -> {
+                question = null
                 send(Change.RemoveProvider, saved = R.string.team_security_provider_removed, done = { _, _ ->
                     resetForm()
                     help = null
                 })
+            }
+            Question.JoiningOn -> sendJoining(true)
+            Question.RequireOn -> sendRequire(true)
+            Question.RequireOff -> sendRequire(false)
+            Question.ScimNew -> requestToken()
+            Question.ScimOff -> sendScimOff()
         }
+    }
+
+    /** A question of the second half is closed once its change is answered well. */
+    private fun answered(asked: Question) {
+        if (question == asked) question = null
+    }
+
+    // ===== Joining (TeamSecurityPolicy.kt) =====
+
+    /**
+     * A press on Joining's On or Off. On asks first, in the server's words; Off is sent at once, since it ends nobody's
+     * seat. Pressing what it already says closes a question left open.
+     */
+    fun switchJoining(on: Boolean) {
+        val joining = read?.joining ?: return
+        if (!mode.changes || Change.Joining(on).key in busy) return
+        if (on == (pendingJoining ?: joining.on)) {
+            if (question == Question.JoiningOn) question = null
+            host.changed()
+            return
+        }
+        if (!on) {
+            if (question == Question.JoiningOn) question = null
+            sendJoining(false)
+            return
+        }
+        if (joining.confirmMessage == null) return
+        errors = errors - Change.Joining(true).key
+        question = Question.JoiningOn
+        host.changed()
+    }
+
+    /** The switch shows the choice while it is out, and what is saved once the answer is in, so a refusal puts it back. */
+    private fun sendJoining(on: Boolean) {
+        val change = Change.Joining(on)
+        if (!mode.changes || change.key in busy || read?.joining == null) return
+        pendingJoining = on
+        send(change, done = { _, _ ->
+            pendingJoining = null
+            answered(Question.JoiningOn)
+        }, refused = { pendingJoining = null })
+    }
+
+    // ===== Require single sign-on =====
+
+    private val owner: Boolean get() = role == TeamDialogRules.ROLE_OWNER
+
+    /** A press on Require's On or Off asks its question, in the server's words: On only while the server says it can turn on. */
+    fun switchRequire(on: Boolean) {
+        val require = read?.requireSso ?: return
+        if (!mode.changes || Change.RequireSso(on).key in busy) return
+        if (on == (pendingRequire ?: require.on)) {
+            if (question == Question.RequireOn || question == Question.RequireOff) question = null
+            host.changed()
+            return
+        }
+        if (on && !TeamSecurityPolicy.canTurnOn(require, owner)) return
+        if ((if (on) require.confirmMessage else require.offConfirmMessage) == null) return
+        errors = errors - Change.RequireSso(on).key
+        question = if (on) Question.RequireOn else Question.RequireOff
+        host.changed()
+    }
+
+    private fun sendRequire(on: Boolean) {
+        val require = read?.requireSso ?: return
+        val change = Change.RequireSso(on)
+        if (!mode.changes || change.key in busy) return
+        if (on && !TeamSecurityPolicy.canTurnOn(require, owner)) return
+        pendingRequire = on
+        send(change, done = { _, _ ->
+            pendingRequire = null
+            answered(if (on) Question.RequireOn else Question.RequireOff)
+        }, refused = { pendingRequire = null })
+    }
+
+    // ===== Sessions =====
+
+    /** What the days field shows: what was typed, or what is saved. */
+    val daysShown: String get() = daysDraft ?: read?.sessions?.let(TeamSecurityPolicy::daysText).orEmpty()
+
+    /**
+     * Saves the session length. What isn't empty or a whole number in the server's range is refused here, in the server's
+     * words, and never sent; the field keeps what was typed, as it does when the server refuses it. What is saved already
+     * sends nothing.
+     */
+    fun saveDays() {
+        val key = Change.SessionDays("").key
+        val sessions = read?.sessions ?: return
+        if (!TeamSecurityPolicy.daysOpen(sessions, mode, key in busy)) return
+        val min = sessions.minDays ?: return
+        val max = sessions.maxDays ?: return
+        val typed = daysShown
+        errors = errors - key
+        daysRefusal = null
+        when (val choice = TeamSecurityPolicy.sessionDays(typed, min, max)) {
+            is TeamSecurityPolicy.DaysChoice.Refused -> daysRefusal = choice.sentence
+            is TeamSecurityPolicy.DaysChoice.Send -> {
+                if (choice.days == TeamSecurityPolicy.daysText(sessions)) {
+                    daysDraft = null
+                } else {
+                    // TeamSecuritySource.kt: what was typed while the save was out stays.
+                    send(Change.SessionDays(choice.days), done = { _, _ -> if (daysDraft == typed) daysDraft = null })
+                    return
+                }
+            }
+        }
+        host.changed()
+    }
+
+    // ===== SCIM =====
+
+    /** "Make a token" makes the first one at once; "Make a new token" stops the old one, so it asks first. */
+    fun makeToken() {
+        val scim = read?.scim ?: return
+        if (!TeamSecurityPolicy.scimTokenOpen(scim, mode, busy)) return
+        if (scim.on) {
+            errors = errors - Change.ScimToken.key
+            question = Question.ScimNew
+            host.changed()
+            return
+        }
+        requestToken()
+    }
+
+    /**
+     * POST /team/sso/scim_token answers the whole read with the token beside it, this once. The read never holds it
+     * (TeamSecurityRules.read reads no scim_token); the token is taken out of the answer, the key removed from its body,
+     * and handed to its sheet alone.
+     */
+    private fun requestToken() {
+        val scim = read?.scim ?: return
+        if (!TeamSecurityPolicy.scimTokenOpen(scim, mode, busy)) return
+        send(Change.ScimToken, done = { answer, _ ->
+            answered(Question.ScimNew)
+            val body = answer.body
+            val made = body?.let { TeamSecurityRules.text(it, "scim_token") }
+            body?.remove("scim_token")
+            showToken(made)
+        })
+    }
+
+    fun askScimOff() {
+        if (!mode.changes || read?.scim?.on != true || Change.ScimOff.key in busy) return
+        errors = errors - Change.ScimOff.key
+        question = Question.ScimOff
+        host.changed()
+    }
+
+    private fun sendScimOff() {
+        if (!mode.changes || read?.scim == null) return
+        send(Change.ScimOff, done = { _, _ -> answered(Question.ScimOff) })
+    }
+
+    // ===== The SCIM token =====
+
+    /**
+     * A new token takes the old one's place. It is held only while its sheet can be drawn: the tab shown and the reader
+     * able to change things; otherwise it is dropped at once and never shown.
+     */
+    private fun showToken(value: String?) {
+        token.clear()
+        if (value.isNullOrEmpty() || !shown || !mode.changes) {
+            closeToken()
+            return
+        }
+        token.show(value)
+        tokenShown = true
+        host.secure(true)
+    }
+
+    /** The token goes: its field emptied, its sheet closed, and the window no longer kept out of screenshots. */
+    private fun closeToken() {
+        token.clear()
+        tokenShown = false
+        host.secure(false)
+    }
+
+    /** Done. */
+    fun doneToken() {
+        closeToken()
+        host.changed()
+    }
+
+    /** Copy puts the token exactly as it was sent on the clipboard, marked sensitive. */
+    fun copyToken() {
+        val value = token.value()?.takeIf { tokenShown } ?: return
+        host.copySecret(value)
+        host.showStatus(R.string.team_security_copied)
+        host.changed()
     }
 
     // ===== The identity provider =====
@@ -520,7 +790,7 @@ class TeamSecuritySource(
     }
 
     fun openHelp(provider: String?) {
-        help = provider?.takeIf { TeamSecurityRules.helpOpen(read, mode) }
+        help = provider?.takeIf { TeamSecurityPolicy.helpOpen(it, read, mode, role) }
         host.changed()
     }
 
@@ -575,7 +845,10 @@ class TeamSecuritySource(
 
     // ===== Through a rotation or a process death =====
 
-    /** What was typed in the tab's fields, for the dialog's saved state. Never the client secret, never a file. */
+    /**
+     * What was typed in the tab's fields, for the dialog's saved state. Never the client secret, never a file, never the
+     * SCIM token nor that its sheet was open.
+     */
     fun saved(): Map<String, String> {
         val teamId = teamId ?: return emptyMap()
         return buildMap {
@@ -594,6 +867,7 @@ class TeamSecuritySource(
             put("editing", editing.toString())
             put("replacing", replaceSecret.toString())
             put("records", openRecords.joinToString(","))
+            daysDraft?.let { put(SAVED_DAYS, it) }
         }
     }
 
@@ -620,10 +894,14 @@ class TeamSecuritySource(
         editing = state["editing"] == "true"
         replaceSecret = state["replacing"] == "true"
         openRecords = state["records"].orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
+        daysDraft = state[SAVED_DAYS]
     }
 
     companion object {
         const val SAVED_TEAM = "team"
+
+        // TeamSecuritySource.kt: the days field's draft, kept only while it differs from what is saved (daysDraft not null).
+        const val SAVED_DAYS = "days"
 
         // TeamSecuritySource.kt: a pasted metadata XML larger than this isn't kept for the screen's saved state, which
         // Android caps at about 1 MB for the whole screen.

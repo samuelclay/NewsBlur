@@ -16,7 +16,14 @@ import java.util.TimeZone
  * demo team can't reach without changing its plan (iOS's TeamSecurityFixtures.swift): "empty", "domains" (one in each
  * state), "full" and "full-one" (at the domain limit), "saml-new", "oidc-new", "oidc-nosecrets", "saml" (saved, with a
  * certificate warning, a test that worked with a caution, and SCIM on), "saml-failing", "oidc" (saved), "ended" (an
- * Enterprise plan that ended) and "readfail". A debug build reads the state while the app's own files hold
+ * Enterprise plan that ended, with saved values in every group) and "readfail". The second half's (iOS's i3 states):
+ * "a3-off" (joining off, Require off and able to turn on, no session limit, SCIM off), "a3-on" (joining on, Require on
+ * for 12 teammates with 4 not yet signed in through it, a 30 day limit, SCIM on and used 3 minutes ago, 14 people),
+ * "a3-caution" (Require on for 1 teammate with the caution that the provider needs a test, a 1 day limit, SCIM on and
+ * never used, 1 person) and "a3-blocked" (no provider and no verified domain: Require's reasons, and joining, the
+ * session length and a token refused). "closing" makes leaving close the viewer's account (leaving_closes_account on
+ * GET /team/, for anyone but the owner). A SCIM token is made-up-scim-token-1031, then 1032, never a real token's form.
+ * A debug build reads the state while the app's own files hold
  * team_security_fixture, written with adb run-as, which only a debug build allows; a release build never looks, since
  * state() answers null whenever BuildConfig.DEBUG is false, a constant R8 folds, leaving the rest of this file unreached.
  * GET /team/ still comes from the server, read as Premium Team Enterprise; GET /team/sso and every change under
@@ -49,10 +56,24 @@ object TeamSecurityFixtures {
     /** The requests this fixture answers: the Security tab's read and its changes. */
     fun answers(request: TeamRequests.Request): Boolean = request.path == "/team/sso" || request.path.startsWith("/team/sso/")
 
-    /** GET /team/ with the team read as Premium Team Enterprise. */
-    fun enterprise(answer: TeamApi.Answer): TeamApi.Answer {
+    /**
+     * GET /team/ with the team read as Premium Team Enterprise; with "closing", the viewer's leaving closes an account
+     * single sign-on made (leaving_closes_account), as the server says it to anyone but the owner.
+     */
+    fun enterprise(
+        answer: TeamApi.Answer,
+        state: String,
+    ): TeamApi.Answer {
         val body = answer.body?.deepCopy() ?: return answer
-        (body.get("team") as? JsonObject)?.addProperty("plan", "team_enterprise")
+        val team = body.get("team") as? JsonObject
+        team?.addProperty("plan", "team_enterprise")
+        if (state == "closing" && team?.get("role")?.takeIf { it.isJsonPrimitive }?.asString != TeamDialogRules.ROLE_OWNER) {
+            val name = team?.get("name")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+            team?.addProperty(
+                "leaving_closes_account",
+                "This account was made by $name's single sign-on, so leaving closes it. Your sites and folders are kept.",
+            )
+        }
         return answer.copy(body = body)
     }
 
@@ -70,6 +91,22 @@ object TeamSecurityFixtures {
         val looks = mutableMapOf<Long, Long>()
         val tries = mutableMapOf<Long, Int>()
         var testAt: Long? = null
+
+        // TeamSecurityFixtures.kt: the second half (TeamSecurityPolicy.kt).
+        var joiningOn = true
+        var requireOn = false
+        var requireSince: Long? = null
+        var covered = 4
+        var unlinked = 4
+        var needsTest = false
+        var days: Int? = null
+        var scimOn = false
+        var scimMade: Long? = null
+        var scimHint: String? = null
+        var scimUsed: Long? = null
+        var scimPeople = 0
+        var scimSignedIn = 0
+        var tokens = 1030
     }
 
     /** "Try it" opens no tab in the fixture: a test that worked lands 7 seconds later, for the tab's reads to find. */
@@ -160,7 +197,7 @@ object TeamSecurityFixtures {
 
     private fun made(state: String): Model {
         val model = Model(state)
-        if (state in listOf("domains", "saml", "saml-failing", "oidc", "ended")) {
+        if (state in listOf("domains", "saml", "saml-failing", "oidc", "ended", "a3-off", "a3-on", "a3-caution", "closing")) {
             model.domains += domain(1, "acme.example", "verified")
             if (state == "domains") {
                 model.domains += domain(2, "bücher.example", "waiting")
@@ -200,16 +237,248 @@ object TeamSecurityFixtures {
                             add("test", test("failed", message = "The signature didn't match the certificate we have."))
                         }
                     }
-            "oidc", "ended" ->
+            "oidc", "ended", "a3-off", "a3-on", "a3-caution", "closing" ->
                 model.provider =
                     provider("oidc").apply {
                         save(this, "https://acme.okta.example", "acme.okta.example")
                         addProperty("client_id", "made-up-client-103")
                         addProperty("client_secret_saved", true)
                         addProperty("client_secret_hint", "8f2c")
+                        // TeamSecurityFixtures.kt: a test that worked two days ago, so Require can be turned on.
+                        if (state.startsWith("a3-")) add("test", test("worked").apply { addProperty("date", ago(2)) })
                     }
         }
+        val now = System.currentTimeMillis()
+        when (state) {
+            "a3-off" -> model.joiningOn = false
+            "a3-on", "ended" -> {
+                model.requireOn = true
+                model.requireSince = now - 6 * 86_400_000L
+                model.covered = 12
+                model.days = 30
+                model.scimOn = true
+                model.scimMade = now - 3 * 86_400_000L
+                model.scimHint = "1030"
+                model.scimUsed = now - 3 * 60_000L
+                model.scimPeople = 14
+                model.scimSignedIn = 9
+            }
+            "a3-caution" -> {
+                model.requireOn = true
+                model.requireSince = now - 86_400_000L
+                model.covered = 1
+                model.unlinked = 1
+                model.needsTest = true
+                model.days = 1
+                model.scimOn = true
+                model.scimMade = now - 86_400_000L
+                model.scimHint = "1030"
+                model.scimPeople = 1
+            }
+            "saml" -> {
+                model.scimOn = true
+                model.scimMade = now - 2 * 86_400_000L
+                model.scimHint = "1030"
+            }
+        }
         return model
+    }
+
+    /** Why Require single sign-on can't be turned on now, in the contract's order, as the server works them out. */
+    private fun reasons(model: Model): List<Pair<String, String>> {
+        val reasons = mutableListOf<Pair<String, String>>()
+        val counting = model.domains.any { it.get("state").asString == "verified" || it.get("state").asString == "failing" }
+        if (!counting) reasons += "no_verified_domain" to "Verify a domain first."
+        val provider = model.provider
+        if (provider == null || !provider.get("saved").asBoolean) {
+            reasons += "provider_not_saved" to "Save your provider's settings first."
+            return reasons
+        }
+        val test = provider.get("test")?.takeIf { it.isJsonObject }?.asJsonObject
+        val worked = test?.get("state")?.asString == "worked"
+        if (!worked) reasons += "not_tested" to "Try signing in first. A test that worked in the last 30 days is needed."
+        if (worked && test?.get("email_note")?.isJsonObject == true) {
+            reasons += "test_email_not_counted" to
+                "Your last test's email wouldn't let a teammate join. Fix that at your provider, then try signing in again."
+        }
+        if (provider.get("failing")?.asBoolean == true) {
+            reasons += "connection_failing" to "Your provider's settings couldn't be checked today. Fix that first."
+        }
+        return reasons
+    }
+
+    private fun refusal(
+        reason: String,
+        message: String,
+    ) = JsonObject().apply {
+        addProperty("reason", reason)
+        addProperty("message", message)
+    }
+
+    private fun person(name: String) =
+        JsonObject().apply {
+            addProperty("user_id", 1)
+            addProperty("username", name)
+        }
+
+    /** joining, require_sso, session_length and scim, shaped for the reader's role as the contract gives them. */
+    private fun policy(
+        model: Model,
+        read: JsonObject,
+        owner: Boolean,
+        ended: Boolean,
+    ) {
+        val connected = model.provider != null
+        val saved = model.provider?.get("saved")?.asBoolean == true
+        val noConnection = "Choose your provider before setting how long teammates stay signed in."
+        read.add(
+            "joining",
+            JsonObject().apply {
+                addProperty("join_on_sign_in", model.joiningOn)
+                addProperty("seat_limit", 10)
+                addProperty("comped", false)
+                addProperty("currency", "usd")
+                addProperty("teammate_cents", if (owner) 900 else null)
+                addProperty("most_a_month_cents", if (owner) 16000 else null)
+                addProperty(
+                    "message",
+                    if (owner) {
+                        "Each one who reads a story in a month adds $9 to that month, for the part of the month they were on the team. " +
+                            "Your team's maximum size is 10, so a month costs at most $160."
+                    } else {
+                        null
+                    },
+                )
+                addProperty(
+                    "confirm_message",
+                    if (owner) {
+                        "Let people join at first sign in? Each new teammate who reads adds $9 a month. " +
+                            "A month costs at most $160 at your maximum size of 10."
+                    } else {
+                        null
+                    },
+                )
+            },
+        )
+        val reasons = if (model.requireOn || ended) emptyList() else reasons(model)
+        val teammates = if (model.covered == 1) "1 teammate" else "${model.covered} teammates"
+        read.add(
+            "require_sso",
+            JsonObject().apply {
+                addProperty("on", model.requireOn)
+                if (!owner) return@apply
+                addProperty("since", model.requireSince?.takeIf { model.requireOn }?.let(::day))
+                add("by", if (model.requireOn) person("maya") else JsonNull.INSTANCE)
+                addProperty("covered", model.covered)
+                addProperty("unlinked", model.unlinked)
+                addProperty("can_turn_on", !model.requireOn && !ended && reasons.isEmpty())
+                add("reasons", JsonArray().apply { reasons.forEach { (reason, message) -> add(refusal(reason, message)) } })
+                addProperty("needs_test", model.requireOn && model.needsTest)
+                addProperty(
+                    "needs_test_message",
+                    if (model.requireOn && model.needsTest) {
+                        "Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. " +
+                            "Try signing in to check it."
+                    } else {
+                        null
+                    },
+                )
+                addProperty(
+                    "confirm_message",
+                    "Require single sign-on for $teammates? From now on they sign in only through your provider. Sessions they " +
+                        "started another way end now, on every device they signed in on since NewsBlur added single sign-on. A " +
+                        "device that has stayed signed in since before then stays signed in until they sign out there.",
+                )
+                addProperty("off_confirm_message", "Stop requiring single sign-on? Teammates can sign in with their passwords again.")
+            },
+        )
+        read.add(
+            "session_length",
+            JsonObject().apply {
+                addProperty("days", model.days)
+                addProperty("min_days", if (owner) 1 else null)
+                addProperty("max_days", if (owner) 365 else null)
+                addProperty("can_change", owner && connected && !ended)
+                val hint = "Teammates sign in again after this long, on the web and in the apps. This includes you."
+                addProperty("hint", if (owner) hint else null)
+                add("refusal", if (owner && !connected) refusal("no_connection", noConnection) else JsonNull.INSTANCE)
+            },
+        )
+        read.add(
+            "scim",
+            if (!owner) {
+                JsonNull.INSTANCE
+            } else {
+                JsonObject().apply {
+                    addProperty("on", model.scimOn)
+                    addProperty("token_hint", model.scimHint?.takeIf { model.scimOn })
+                    addProperty("token_date", model.scimMade?.takeIf { model.scimOn }?.let(::day))
+                    add("token_by", if (model.scimOn) person("maya") else JsonNull.INSTANCE)
+                    addProperty("last_request_date", model.scimUsed?.takeIf { model.scimOn }?.let(::day))
+                    addProperty("base_url", "https://www.newsblur.com/scim/v2")
+                    addProperty("people", model.scimPeople)
+                    addProperty("signed_in", model.scimSignedIn)
+                    addProperty("can_change", saved && !ended)
+                    add(
+                        "refusal",
+                        if (!saved && !ended) refusal("provider_not_saved", "Save your provider's settings first.") else JsonNull.INSTANCE,
+                    )
+                }
+            },
+        )
+    }
+
+    /** The second half's changes, or null for a request that isn't one of them. */
+    private fun policyChange(
+        model: Model,
+        request: TeamRequests.Request,
+        role: String?,
+    ): TeamApi.Answer? {
+        val params = request.params.toMap()
+        val connected = model.provider != null
+        when (request.path) {
+            "/team/sso/joining" -> {
+                val on = params["join_on_sign_in"]?.toBooleanStrictOrNull()
+                    ?: return refused("invalid_joining", "Choose whether people join at first sign in.")
+                if (!connected) return refused("no_connection", "Choose your provider before changing who joins.")
+                model.joiningOn = on
+            }
+            "/team/sso/require" -> {
+                val on =
+                    params["on"]?.toBooleanStrictOrNull() ?: return refused("invalid_require", "Choose whether to require single sign-on.")
+                if (on && !model.requireOn) {
+                    reasons(model).firstOrNull()?.let { (reason, message) -> return refused(reason, message) }
+                    model.requireSince = System.currentTimeMillis()
+                }
+                model.requireOn = on
+            }
+            "/team/sso/session_days" -> {
+                val days = params["days"]?.trim()
+                val words = "Type a whole number of days from 1 to 365, or leave it empty for no limit."
+                val number = days?.toIntOrNull()
+                if (days == null || (days.isNotEmpty() && (number == null || number !in 1..365))) {
+                    return refused("invalid_session_days", words)
+                }
+                if (!connected) return refused("no_connection", "Choose your provider before setting how long teammates stay signed in.")
+                model.days = number
+            }
+            "/team/sso/scim_token" -> {
+                if (model.provider?.get("saved")?.asBoolean != true) {
+                    return refused("provider_not_saved", "Save your provider's settings first.")
+                }
+                model.tokens += 1
+                // TeamSecurityFixtures.kt: plainly made up and short, never a real token's form.
+                val token = "made-up-scim-token-${model.tokens}"
+                model.scimOn = true
+                model.scimMade = System.currentTimeMillis()
+                model.scimHint = token.takeLast(4)
+                model.scimUsed = null
+                return ok(read(model, role).apply { addProperty("scim_token", token) })
+            }
+            "/team/sso/scim_off" -> model.scimOn = false
+            else -> return null
+        }
+        return ok(read(model, role))
     }
 
     /** The read for the reader's role, as GET /team/sso and every change answer it. */
@@ -257,7 +526,7 @@ object TeamSecurityFixtures {
                     }
                 } ?: JsonNull.INSTANCE,
             )
-            add("scim", if (owner && model.state == "saml") JsonObject().apply { addProperty("on", true) } else JsonNull.INSTANCE)
+            policy(model, this, owner, ended)
         }
     }
 
@@ -288,6 +557,7 @@ object TeamSecurityFixtures {
         val model = model?.takeIf { it.state == state } ?: made(state).also { model = it }
         val params = request.params.toMap()
         if (!request.post) return ok(read(model, role))
+        policyChange(model, request, role)?.let { return it }
         val now = System.currentTimeMillis()
         val domainId = params["domain_id"]?.toLongOrNull()
         when (request.path) {
@@ -324,6 +594,10 @@ object TeamSecurityFixtures {
                 domain.add("unverify_date", JsonNull.INSTANCE)
             }
             "/team/sso/domains/remove" -> {
+                val counting = model.domains.filter { it.get("state").asString == "verified" || it.get("state").asString == "failing" }
+                if (model.requireOn && counting.size == 1 && counting[0].get("domain_id").asLong == domainId) {
+                    return refused("require_sso_last_domain", "Turn off Require single sign-on before removing your last verified domain.")
+                }
                 if (!model.domains.removeAll { it.get("domain_id").asLong == domainId }) return refused("domain_not_found", NOT_FOUND)
             }
             "/team/sso/provider" -> {
@@ -367,7 +641,9 @@ object TeamSecurityFixtures {
             "/team/sso/remove" -> {
                 val kind = model.provider?.takeIf { it.get("saved").asBoolean }?.get("protocol")?.asString
                     ?: return refused("no_provider", "There's no provider to remove.")
+                if (model.requireOn) return refused("require_sso_is_on", "Turn off Require single sign-on first.")
                 model.provider = provider(kind)
+                model.scimOn = false
             }
             else -> return TeamApi.Answer(null, null, null, null)
         }

@@ -2,17 +2,16 @@ package com.newsblur.team
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.provider.OpenableColumns
+import android.text.SpannableStringBuilder
 import android.text.format.DateFormat
 import android.view.View
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -56,7 +55,8 @@ import javax.inject.Inject
  * with Undo on a bulk mark) are built here; Folders (the team's folders, each folder's settings and who edits them)
  * and Coverage are TeamFoldersPane.kt's; Notifications (the checkup, the rules, the limits and test notifications) is
  * TeamNotifySource.kt's and TeamNotifyViews.kt's; Security (single sign-on's domains, identity provider and test sign in,
- * for the owner and managers) is TeamSecuritySource.kt's and TeamSecurityViews.kt's; Billing says it comes in a coming
+ * then joining, requiring it, session length and SCIM, for the owner and managers) is TeamSecuritySource.kt's,
+ * TeamSecurityViews.kt's and TeamSecurityPolicyViews.kt's; Billing says it comes in a coming
  * update. Everything is drawn from what the
  * server sends and what every change answers with, read again whenever the feed list loads (a change made elsewhere
  * reaches it through realtime reload:feeds), and each control shows only where the server would allow it
@@ -249,6 +249,10 @@ class TeamDialogActivity : NbActivity() {
     // a turn of the device (TeamSecurityKept), never in saved state.
     private var securityMade: TeamSecuritySource? = null
     private val secretView by lazy { TeamSecretView(this, views) }
+
+    // TeamDialogActivity.kt: the SCIM token's one view (TeamSecurityPolicyViews.kt), made with the tab and gone with this
+    // screen, so a dialog made again has an empty one and no sheet.
+    private val tokenView by lazy { TeamScimTokenView(this, views) }
     private val securityKept by lazy { ViewModelProvider(this)[TeamSecurityKept::class.java].memory }
 
     internal val security: TeamSecuritySource
@@ -274,6 +278,18 @@ class TeamDialogActivity : NbActivity() {
                     (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
                 }
 
+                override fun copySecret(value: String) = copySensitive(getString(R.string.team_security_your_token), value)
+
+                // TeamDialogActivity.kt: while the SCIM token shows, this window (the whole team dialog) is kept out of
+                // screenshots, screen recordings and the recents screen; nothing else in the app sets the flag.
+                override fun secure(on: Boolean) {
+                    if (on) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                }
+
                 override fun openBrowser(url: String): Boolean = openSecurityTest(url)
 
                 override fun pickFile() = metadataPicker.launch(arrayOf("text/xml", "application/xml", "*/*"))
@@ -282,6 +298,7 @@ class TeamDialogActivity : NbActivity() {
             },
             TeamSecretInput().apply { field = secretView },
             securityKept,
+            tokenView,
         )
 
     // TeamDialogActivity.kt: the system's file picker for a SAML metadata file. It needs no permission: the file is read
@@ -332,14 +349,16 @@ class TeamDialogActivity : NbActivity() {
         scrollContentTo(0)
     }
 
-    // TeamDialogActivity.kt: a signing secret goes to the clipboard marked sensitive, so the system's clipboard preview
-    // doesn't show it (Android 13 and later).
-    private fun copySigningSecret(secret: String) {
-        val clip = ClipData.newPlainText(getString(R.string.team_channels_secret_label), secret)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-        }
-        (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
+    private fun copySigningSecret(secret: String) = copySensitive(getString(R.string.team_channels_secret_label), secret)
+
+    // TeamDialogActivity.kt: a secret (a channel's signing secret, the SCIM token) goes to the clipboard exactly as given,
+    // marked sensitive, so the system's clipboard preview doesn't show it (TeamClipboard.kt). It is a plain copy with no
+    // timer.
+    private fun copySensitive(
+        label: String,
+        secret: String,
+    ) {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(TeamClipboard.sensitive(label, secret))
     }
 
     // TeamDialogActivity.kt: Slack's screen opens in a Custom Tab, as the AI credits checkout does
@@ -459,6 +478,8 @@ class TeamDialogActivity : NbActivity() {
     // saved state names; one finishing lets it go (TeamIconChooserPhotos, TeamIconChooserReturns). Either way it
     // holds no copy any more, so one whose state is never used is swept once a day has passed (dialogDestroyed).
     override fun onDestroy() {
+        // TeamDialogActivity.kt: the SCIM token goes with this screen, whether it finishes or is made again.
+        securityMade?.dialogGone()
         pane.closeIconChooser(forGood = isFinishing)
         if (isFinishing) pane.dialogFinishing()
         pane.dialogDestroyed()
@@ -580,7 +601,7 @@ class TeamDialogActivity : NbActivity() {
             if (TeamSecurityFixtures.answers(request)) return TeamSecurityFixtures.answer(request, securityFixture, team?.role)
             if (request.post) return TeamApi.Answer(null, null, null, null)
             val answer = teamApi.send(request)
-            return if (request == TeamDialogRequests.load()) TeamSecurityFixtures.enterprise(answer) else answer
+            return if (request == TeamDialogRequests.load()) TeamSecurityFixtures.enterprise(answer, securityFixture) else answer
         }
         val fixture = TeamBillingFixtures.state(this)
         val folders = TeamBillingFixtures.foldersState(this)
@@ -738,7 +759,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
-            Tab.SECURITY -> TeamSecurityViews(this, security, secretView).render(content)
+            Tab.SECURITY -> TeamSecurityViews(this, security, secretView, tokenView).render(content)
             Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }
     }
@@ -1393,12 +1414,16 @@ class TeamDialogActivity : NbActivity() {
     ) {
         val group = views.group(content, getString(R.string.team_group_leave))
         val key = "leave"
-        val row = views.row(group, getString(R.string.team_leave), getString(R.string.team_leave_hint))
+        // TeamDialogActivity.kt: when leaving closes an account the team's single sign-on made, the server's sentence is
+        // the row's hint and sits under the question, and the button says so (reader_team.js leave_confirmation).
+        val closing = TeamDialogRules.leaveClosing(team)
+        val row = views.row(group, getString(R.string.team_leave), closing ?: getString(R.string.team_leave_hint))
         if (confirming == key) {
+            val question = views.bolded(R.string.team_leave_question, team.name to true)
             views.confirm(
                 row,
-                views.bolded(R.string.team_leave_question, team.name to true),
-                getString(if (key in busy) R.string.team_working else R.string.team_leave_button),
+                closing?.let { SpannableStringBuilder(question).append("\n\n").append(it) } ?: question,
+                getString(if (key in busy) R.string.team_working else TeamDialogRules.leaveButton(team)),
                 busy = key in busy,
                 error = errors[key],
                 onAction = { leave(team) },

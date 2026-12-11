@@ -84,6 +84,21 @@ object TeamDialogRules {
     /** The teammates the owner can hand the team to: everyone but the owner. */
     fun handOverCandidates(team: TeamPayload): List<TeamPayloadMember> = team.members.filter { it.role != ROLE_OWNER }
 
+    /**
+     * The server's sentence when leaving closes the viewer's account, which single sign-on made (leaving_closes_account),
+     * or null for anything but text with words in it, so the Leave row and its question read as before.
+     */
+    fun leaveClosing(team: TeamPayload): String? =
+        team.leavingClosesAccount
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.takeIf { it.isNotBlank() }
+
+    /** The Leave question's button: "Leave and close it" when leaving closes the account, else "Leave". */
+    @StringRes
+    fun leaveButton(team: TeamPayload): Int =
+        if (leaveClosing(team) != null) R.string.team_leave_close_button else R.string.team_leave_button
+
     @StringRes
     fun planName(plan: String?): Int =
         when (plan) {

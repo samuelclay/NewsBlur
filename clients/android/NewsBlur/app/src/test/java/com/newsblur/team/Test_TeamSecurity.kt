@@ -1,18 +1,32 @@
 package com.newsblur.team
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.os.PersistableBundle
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.R
+import com.newsblur.domain.ValueMultimap
 import com.newsblur.team.TeamSecurityRules.Copy
 import com.newsblur.team.TeamSecurityRules.FileRead
 import com.newsblur.team.TeamSecurityRules.Line
 import com.newsblur.team.TeamSecurityRules.SamlForm
 import com.newsblur.team.TeamSecurityRules.SamlSave
+import io.mockk.Runs
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.mockkStatic
+import io.mockk.unmockkConstructor
+import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okhttp3.FormBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -88,10 +102,11 @@ class Test_TeamSecurity {
         refusal: String? = null,
         limit: Int = 20,
         scim: String = "null",
+        policy: String = "",
     ) = """{"code": 1, "team_id": 12, "plan": "$plan", "enterprise_refusal": ${refusal?.let {
         """{"reason": "enterprise_only", "message": "$it"}"""
     } ?: "null"}, "can_change": $canChange, "domains": [${domains.joinToString(",")}], "domains_limit": $limit,
-        "client_secrets_available": true, "provider": $provider, "scim": $scim}"""
+        "client_secrets_available": true, "provider": $provider, "scim": $scim$policy}"""
 
     private fun parsed(text: String) = requireNotNull(TeamSecurityRules.read(json(text)))
 
@@ -101,14 +116,32 @@ class Test_TeamSecurity {
         override var text = ""
     }
 
+    /** The SCIM token's view as the dialog draws it: its text, nothing else. */
+    private class TokenText : TeamTokenField {
+        var text = ""
+
+        override fun show(token: String) {
+            text = token
+        }
+
+        override fun value(): String? = text.takeIf { it.isNotEmpty() }
+
+        override fun clear() {
+            text = ""
+        }
+    }
+
     private inner class Harness(
         scope: TestScope,
     ) {
         val sent = mutableListOf<Pair<TeamRequests.Request, CompletableDeferred<TeamApi.Answer>>>()
         var clock = now
         val copied = mutableListOf<String>()
+        val copiedSecrets = mutableListOf<String>()
+        var secure = false
         val opened = mutableListOf<String>()
         val field = Field()
+        val token = TokenText()
         val memory = TeamSecurityMemory()
         val host =
             object : TeamSecuritySource.Host {
@@ -127,6 +160,14 @@ class Test_TeamSecurity {
                     copied += value
                 }
 
+                override fun copySecret(value: String) {
+                    copiedSecrets += value
+                }
+
+                override fun secure(on: Boolean) {
+                    secure = on
+                }
+
                 override fun openBrowser(url: String): Boolean = opened.add(url)
 
                 override fun pickFile() {}
@@ -135,7 +176,8 @@ class Test_TeamSecurity {
             }
         // Test_TeamSecurity.kt: the source runs in the test's background scope, on its clock, so a request a test leaves
         // unanswered ends with the test.
-        val source = TeamSecuritySource(scope.backgroundScope, host, TeamSecretInput().apply { field = this@Harness.field }, memory)
+        val source =
+            TeamSecuritySource(scope.backgroundScope, host, TeamSecretInput().apply { field = this@Harness.field }, memory, token)
 
         val posts get() = sent.filter { it.first.post }
 
@@ -610,4 +652,615 @@ class Test_TeamSecurity {
             val http = parsed(read(provider = oidc(true, testUrl = "http://www.newsblur.example/sso/start/k3j9")))
             assertNull("Only an https address opens", TeamSecurityRules.testAddress(http.provider, TeamSecurityRules.mode(http, "owner")))
         }
+
+    // ===== The second half: Joining, Require single sign-on, Sessions, Provisioning (TeamSecurityPolicy.kt) =====
+    //
+    // The ways it can fail, listed before its code (iOS's TeamSecurityTests.swift, the brief and Android's own): a manager
+    // sees a control, an amount, Require's details or anything about SCIM; turning Joining or Require on sends before the
+    // question is answered, or turning Joining off asks; Require's On can be pressed while can_turn_on is false; a refusal
+    // leaves a switch showing the refused choice; an amount is worked out by the app; no limit is sent as a missing days, or
+    // a number outside the range is sent; "Make a token" asks, or "Make a new token" and "Turn off" don't; the token is
+    // anywhere but its sheet (the kept read, the answer after it is taken, saved state), outlives one of its events, comes
+    // back in a dialog made again, or leaves the window secure after it goes; Copy copies it changed or unmarked; an older
+    // answer is drawn over a newer one; a read without these keys, with null or with odd values crashes, guesses or says
+    // "null"; a count reads "1 teammates"; SCIM on without its token's date or hint reads a sentence with a gap; a SCIM help
+    // shows a SAML detail or closes with a read.
+
+    private val costs =
+        "Each one who reads a story in a month adds $9 to that month, for the part of the month they were on the team. " +
+            "Your team's maximum size is 10, so a month costs at most $160."
+    private val letJoin = "Let people join at first sign in? Each new teammate who reads adds $9 a month. A month costs at most $160."
+    private val requireOn = "Require single sign-on for 12 teammates? From now on they sign in only through your provider."
+    private val requireOff = "Stop requiring single sign-on? Teammates can sign in with their passwords again."
+    private val caution =
+        "Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. " +
+            "Try signing in to check it."
+    private val base = "https://www.newsblur.example/scim/v2"
+    private val made = "made-up-scim-token-1031"
+
+    private fun joining(
+        on: Boolean,
+        owner: Boolean = true,
+    ) = """"joining": {"join_on_sign_in": $on, "seat_limit": 10, "comped": false, "currency": "usd",
+        "teammate_cents": ${if (owner) 900 else null}, "most_a_month_cents": ${if (owner) 16000 else null},
+        "message": ${quoted(costs, owner)}, "confirm_message": ${quoted(letJoin, owner)}}"""
+
+    private fun require(
+        on: Boolean,
+        canTurnOn: Boolean = !on,
+        reasons: String = "[]",
+        covered: Int = 12,
+        unlinked: Int = 4,
+        cautious: Boolean = false,
+    ) = """"require_sso": {"on": $on, "since": ${quoted("2026-12-05T15:00:00Z", on)},
+        "by": ${if (on) """{"user_id": 1, "username": "maya"}""" else "null"}, "covered": $covered, "unlinked": $unlinked,
+        "can_turn_on": $canTurnOn, "reasons": $reasons, "needs_test": $cautious, "needs_test_message": ${quoted(caution, cautious)},
+        "confirm_message": "$requireOn", "off_confirm_message": "$requireOff"}"""
+
+    // Test_TeamSecurity.kt: can_change stays true beside a refusal, so the refusal alone must turn the field off.
+    private fun sessions(
+        days: Int?,
+        refused: Boolean = false,
+    ) = """"session_length": {"days": $days, "min_days": 1, "max_days": 365, "can_change": true,
+        "hint": "Teammates sign in again after this long, on the web and in the apps. This includes you.",
+        "refusal": ${if (refused) """{"reason": "no_connection", "message": "Choose your provider first."}""" else "null"}}"""
+
+    private fun scimJson(
+        on: Boolean,
+        people: Int = 0,
+        signedIn: Int = 0,
+        refused: Boolean = false,
+    ) = """{"on": $on, "token_hint": ${quoted("1030", on)}, "token_date": ${quoted("2026-12-05T18:04:11Z", on)},
+        "token_by": ${if (on) """{"user_id": 13, "username": "maya"}""" else "null"}, "last_request_date": null,
+        "base_url": "$base", "people": $people, "signed_in": $signedIn, "can_change": ${!refused},
+        "refusal": ${if (refused) """{"reason": "provider_not_saved", "message": "Save your provider's settings first."}""" else "null"}}"""
+
+    /** An Enterprise owner's whole read with the second half's keys. */
+    private fun policyRead(
+        joiningOn: Boolean = false,
+        requireText: String = require(false),
+        days: Int? = 30,
+        refusedDays: Boolean = false,
+        scim: String = scimJson(false),
+        canChange: Boolean = true,
+        refusal: String? = null,
+    ) = read(
+        listOf(domain(1, "acme.example", "verified")),
+        oidc(true),
+        canChange = canChange,
+        refusal = refusal,
+        scim = scim,
+        policy = ", ${joining(joiningOn)}, $requireText, ${sessions(days, refusedDays)}",
+    )
+
+    /** The token's answer: the whole read with SCIM on, and the token beside it. */
+    private fun tokenAnswer(token: String = made) =
+        policyRead(scim = scimJson(true)).replace("\"code\": 1,", "\"code\": 1, \"scim_token\": \"$token\",")
+
+    /** Makes a token (asking first when SCIM is on) and answers it with the token's answer. */
+    private fun TestScope.makeToken(
+        h: Harness,
+        token: String = made,
+    ) {
+        h.source.makeToken()
+        h.source.confirmQuestion()
+        runCurrent()
+        with(h) { answer(tokenAnswer(token)) }
+    }
+
+    private fun gone(h: Harness) = h.token.text.isEmpty() && !h.source.tokenShown
+
+    @Test
+    fun test_a_manager_reads_the_second_half_with_no_control_no_amount_and_no_scim() =
+        runTest {
+            // Test_TeamSecurity.kt: the read carries the owner's amounts and details, as a server that slipped would; a
+            // manager is still shown none of them.
+            val text =
+                read(
+                    listOf(domain(1, "acme.example", "verified", value = null)),
+                    oidc(true),
+                    canChange = false,
+                    policy = ", ${joining(true)}, ${require(true)}, ${sessions(30)}",
+                )
+            val read = parsed(text)
+            val manager = TeamSecurityRules.mode(read, "manager")
+            assertFalse(manager.controls)
+            val joining = TeamSecurityPolicy.joiningView(requireNotNull(read.joining), owner = false, pending = null, teamName = "Harbor")
+            assertEquals("No amount, only the maximum size", listOf("Your team's maximum size is 10."), joining.lines.map(::say))
+            assertFalse(joining.changeSize)
+            val require = TeamSecurityPolicy.requireView(requireNotNull(read.requireSso), owner = false, pending = null, formats = fmt())
+            assertTrue("A manager reads only whether it is on", require.on && require.lines.isEmpty() && require.reasons.isEmpty())
+            assertFalse(TeamSecurityPolicy.daysOpen(requireNotNull(read.sessions), manager, busy = false))
+            assertEquals("Teammates are signed out after 30 days.", say(TeamSecurityPolicy.sessionLine(read.sessions?.days)))
+            val withScim = parsed(text.replace("\"scim\": null", "\"scim\": ${scimJson(true)}"))
+            assertFalse("A manager has no Provisioning group", TeamSecurityPolicy.scimShown(withScim, "manager"))
+            val h = Harness(this)
+            with(h) { open("manager", text) }
+            h.source.switchJoining(false)
+            h.source.switchRequire(false)
+            h.source.daysDraft = "5"
+            h.source.saveDays()
+            h.source.makeToken()
+            h.source.askScimOff()
+            runCurrent()
+            assertTrue("A manager sends no change", h.posts.isEmpty())
+            assertNull("and is asked nothing", h.source.question)
+        }
+
+    @Test
+    fun test_joining_asks_before_turning_on_and_turns_off_at_once() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(joiningOn = false)) }
+            h.source.switchJoining(true)
+            runCurrent()
+            assertTrue("On asks first", h.posts.isEmpty())
+            assertEquals(TeamSecuritySource.Question.JoiningOn, h.source.question)
+            h.source.confirmQuestion()
+            runCurrent()
+            val on = h.posts.single().first
+            assertEquals("/team/sso/joining", on.path)
+            assertEquals("true", h.param(on, "join_on_sign_in"))
+            assertEquals("The question stays while its change is out", TeamSecuritySource.Question.JoiningOn, h.source.question)
+            with(h) { answer(policyRead(joiningOn = true)) }
+            assertNull(h.source.question)
+            h.source.switchJoining(false)
+            runCurrent()
+            assertNull("Off asks nothing", h.source.question)
+            assertEquals(2, h.posts.size)
+            assertEquals("false", h.param(h.posts.last().first, "join_on_sign_in"))
+        }
+
+    @Test
+    fun test_a_refused_joining_puts_the_switch_back_and_keeps_its_question_with_the_refusal() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(joiningOn = false)) }
+            h.source.switchJoining(true)
+            h.source.confirmQuestion()
+            runCurrent()
+            val joining = requireNotNull(h.source.read?.joining)
+            val shown = TeamSecurityPolicy.joiningView(joining, true, h.source.pendingJoining, "H")
+            assertTrue("It shows the choice while it is out", shown.on)
+            val refusal = "Choose your provider before changing who joins."
+            with(h) { answer("""{"code": -1, "reason": "no_connection", "message": "$refusal"}""") }
+            assertFalse("A refusal puts the switch back", TeamSecurityPolicy.joiningView(joining, true, h.source.pendingJoining, "H").on)
+            assertEquals(TeamSecuritySource.Question.JoiningOn, h.source.question)
+            assertEquals("The server's sentence, as sent", refusal, h.source.errors["joining"])
+        }
+
+    @Test
+    fun test_require_cant_be_turned_on_while_the_server_says_not_yet_and_its_reasons_keep_their_order() =
+        runTest {
+            val reasons =
+                """[{"reason": "provider_not_saved", "message": "Save your provider's settings first."},
+                {"reason": "no_verified_domain", "message": "Verify a domain first."}]"""
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(requireText = require(false, canTurnOn = false, reasons = reasons))) }
+            val require = requireNotNull(h.source.read?.requireSso)
+            val view = TeamSecurityPolicy.requireView(require, owner = true, pending = null, formats = fmt())
+            assertEquals(listOf("Save your provider's settings first.", "Verify a domain first."), view.reasons.map(::say))
+            assertFalse(TeamSecurityPolicy.requireOpen(require, view, true, h.source.mode, busy = false))
+            h.source.switchRequire(true)
+            runCurrent()
+            assertNull("On can't be pressed", h.source.question)
+            assertTrue(h.posts.isEmpty())
+        }
+
+    @Test
+    fun test_require_asks_in_the_servers_words_before_turning_on_and_off() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead()) }
+            h.source.switchRequire(true)
+            runCurrent()
+            assertTrue(h.posts.isEmpty())
+            assertEquals(TeamSecuritySource.Question.RequireOn, h.source.question)
+            h.source.confirmQuestion()
+            runCurrent()
+            assertEquals("true", h.param(h.posts.single().first, "on"))
+            with(h) { answer(policyRead(requireText = require(true))) }
+            h.source.switchRequire(false)
+            runCurrent()
+            assertEquals("Turning it off asks first too", 1, h.posts.size)
+            assertEquals(TeamSecuritySource.Question.RequireOff, h.source.question)
+            h.source.confirmQuestion()
+            runCurrent()
+            assertEquals("/team/sso/require", h.posts.last().first.path)
+            assertEquals("false", h.param(h.posts.last().first, "on"))
+            val unworded = Harness(this)
+            with(unworded) { open("owner", policyRead(requireText = require(true).replace("\"$requireOff\"", "null"))) }
+            unworded.source.switchRequire(false)
+            runCurrent()
+            assertNull("Without the server's question nothing is asked in words of the app's own", unworded.source.question)
+            assertTrue(unworded.posts.isEmpty())
+        }
+
+    @Test
+    fun test_counts_of_one_read_as_one_and_the_owner_reads_requires_details() {
+        val one = requireNotNull(parsed(policyRead(requireText = require(true, covered = 1, unlinked = 1, cautious = true))).requireSso)
+        assertEquals(
+            listOf(
+                "On since Dec 5, turned on by maya.",
+                "It covers 1 teammate.",
+                "1 of them hasn't signed in through this provider yet.",
+                caution,
+            ),
+            TeamSecurityPolicy.requireView(one, owner = true, pending = null, formats = fmt()).lines.map(::say),
+        )
+        val many = requireNotNull(parsed(policyRead(requireText = require(true))).requireSso)
+        assertEquals(
+            listOf("It covers 12 teammates.", "4 of them haven't signed in through this provider yet."),
+            TeamSecurityPolicy.requireView(many, owner = true, pending = null, formats = fmt()).lines.drop(1).map(::say),
+        )
+        assertEquals("Teammates are signed out after 1 day.", say(TeamSecurityPolicy.sessionLine(1)))
+        assertEquals("Teammates stay signed in until they sign out.", say(TeamSecurityPolicy.sessionLine(null)))
+        val person = requireNotNull(TeamSecurityPolicy.scim(json(scimJson(true, people = 1))))
+        assertEquals("1 person from your directory, 0 signed in.", TeamSecurityPolicy.scimPeople(person)?.let(::say))
+        val people = requireNotNull(TeamSecurityPolicy.scim(json(scimJson(true, people = 14, signedIn = 9))))
+        assertEquals("14 people from your directory, 9 signed in.", TeamSecurityPolicy.scimPeople(people)?.let(::say))
+        assertNull("Nobody yet, no line", TeamSecurityPolicy.scimPeople(requireNotNull(TeamSecurityPolicy.scim(json(scimJson(true))))))
+        val words = { count: Int -> TeamStringsXml.plural(R.plurals.team_security_days, count, TeamSecurityPolicy.DAYS_MARKER) }
+        assertEquals("" to " day", TeamSecurityPolicy.daysWords("1", words))
+        assertEquals("" to " days", TeamSecurityPolicy.daysWords("30", words))
+        assertEquals("" to " days", TeamSecurityPolicy.daysWords("", words))
+    }
+
+    @Test
+    fun test_a_session_length_outside_the_range_is_never_sent_and_other_digits_are_sent_as_digits() =
+        runTest {
+            val range = "Type a whole number of days from 1 to 365, or leave it empty for no limit."
+            listOf("400", "0", "-3", "1.5", "ten", "3 0").forEach { typed ->
+                val choice = TeamSecurityPolicy.sessionDays(typed, 1, 365)
+                assertEquals("\"$typed\" is refused in the server's words", range, (choice as? DaysChoiceRefused)?.let { say(it) })
+            }
+            assertEquals(TeamSecurityPolicy.DaysChoice.Send("45"), TeamSecurityPolicy.sessionDays(" ٤٥ ", 1, 365))
+            assertEquals(TeamSecurityPolicy.DaysChoice.Send("7"), TeamSecurityPolicy.sessionDays("۷", 1, 365))
+            assertEquals(TeamSecurityPolicy.DaysChoice.Send("365"), TeamSecurityPolicy.sessionDays("365", 1, 365))
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(days = 30)) }
+            h.source.daysDraft = "400"
+            h.source.saveDays()
+            runCurrent()
+            assertTrue("Out of range is never sent", h.posts.isEmpty())
+            assertEquals(range, h.source.daysRefusal?.let(TeamStringsXml::sentence))
+            assertEquals("What was typed stays", "400", h.source.daysShown)
+            h.source.daysDraft = "45"
+            h.source.saveDays()
+            runCurrent()
+            assertEquals("45", h.param(h.posts.single().first, "days"))
+            assertNull(h.source.daysRefusal)
+        }
+
+    @Test
+    fun test_no_limit_is_sent_as_an_empty_days_and_the_request_body_carries_it() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(days = 30)) }
+            h.source.daysDraft = ""
+            h.source.saveDays()
+            runCurrent()
+            val save = h.posts.single().first
+            assertEquals("/team/sso/session_days", save.path)
+            assertEquals("No limit is an empty days, never left out", "", h.param(save, "days"))
+            // Test_TeamSecurity.kt: the form body the network client posts (NetworkClientImpl.post) keeps the empty value.
+            val values = ValueMultimap().apply { save.params.forEach { (key, value) -> put(key, value) } }
+            val body = values.asFormEncodedRequestBody() as FormBody
+            assertTrue((0 until body.size).any { body.name(it) == "days" && body.value(it) == "" })
+            with(h) { answer(policyRead(days = null)) }
+            assertEquals("", h.source.daysShown)
+            h.source.saveDays()
+            runCurrent()
+            assertEquals("What is saved sends nothing", 1, h.posts.size)
+        }
+
+    @Test
+    fun test_the_servers_session_refusal_turns_the_field_off_and_a_refused_save_keeps_what_was_typed() =
+        runTest {
+            val refused = parsed(policyRead(refusedDays = true))
+            val mode = TeamSecurityRules.mode(refused, "owner")
+            assertFalse(TeamSecurityPolicy.daysOpen(requireNotNull(refused.sessions), mode, busy = false))
+            val blocked = Harness(this)
+            with(blocked) { open("owner", policyRead(refusedDays = true)) }
+            blocked.source.daysDraft = "45"
+            blocked.source.saveDays()
+            runCurrent()
+            assertTrue("A field the server refuses sends nothing", blocked.posts.isEmpty())
+            val h = Harness(this)
+            with(h) { open("owner", policyRead()) }
+            h.source.daysDraft = "45"
+            h.source.saveDays()
+            runCurrent()
+            val refusal = "Choose your provider before setting how long teammates stay signed in."
+            with(h) { answer("""{"code": -1, "reason": "no_connection", "message": "$refusal"}""") }
+            assertEquals(refusal, h.source.errors["session_days"])
+            assertEquals("45", h.source.daysShown)
+        }
+
+    @Test
+    fun test_make_a_token_sends_at_once_and_make_a_new_token_and_turn_off_ask_first() =
+        runTest {
+            val off = Harness(this)
+            with(off) { open("owner", policyRead(scim = scimJson(false))) }
+            off.source.makeToken()
+            runCurrent()
+            assertNull("The first token asks nothing", off.source.question)
+            assertEquals("/team/sso/scim_token", off.posts.single().first.path)
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(scim = scimJson(true))) }
+            h.source.makeToken()
+            runCurrent()
+            assertTrue("A new token asks first", h.posts.isEmpty())
+            assertEquals(TeamSecuritySource.Question.ScimNew, h.source.question)
+            h.source.cancelQuestion()
+            h.source.askScimOff()
+            runCurrent()
+            assertTrue("Turn off asks first", h.posts.isEmpty())
+            h.source.confirmQuestion()
+            runCurrent()
+            assertEquals("/team/sso/scim_off", h.posts.single().first.path)
+            val blocked = Harness(this)
+            with(blocked) { open("owner", policyRead(scim = scimJson(false, refused = true))) }
+            blocked.source.makeToken()
+            runCurrent()
+            assertTrue("No token before the provider is saved", blocked.posts.isEmpty())
+        }
+
+    @Test
+    fun test_a_tokens_answer_draws_the_token_in_its_sheet_alone_and_copy_copies_it_exactly_marked_sensitive() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead()) }
+            h.source.makeToken()
+            runCurrent()
+            val answer = answerOf(tokenAnswer())
+            h.sent.last().second.complete(answer)
+            runCurrent()
+            assertEquals("The token is in its sheet's field", made, h.token.text)
+            assertTrue(h.source.tokenShown)
+            assertFalse("The read the tab keeps holds no token", h.source.read.toString().contains(made))
+            assertNull("The answer's body lets it go", answer.body?.get("scim_token"))
+            h.source.copyToken()
+            assertEquals("Copy copies it exactly, marked sensitive", listOf(made), h.copiedSecrets)
+            assertTrue("never through the plain copy", h.copied.isEmpty())
+            h.source.copy(Copy.ScimBaseUrl)
+            assertEquals(listOf(base), h.copied)
+        }
+
+    @Test
+    fun test_the_token_goes_with_each_event_that_closes_its_sheet() =
+        runTest {
+            val on = policyRead(scim = scimJson(true))
+            val h = Harness(this)
+            with(h) { open("owner", on) }
+            makeToken(h)
+            assertEquals(made, h.token.text)
+            h.source.doneToken()
+            assertTrue("Done", gone(h))
+            makeToken(h)
+            assertTrue(h.source.stepBack())
+            assertTrue("Back", gone(h))
+            makeToken(h)
+            h.source.tabLeft()
+            assertTrue("Leaving the tab", gone(h))
+            h.source.show(12, "owner")
+            runCurrent()
+            with(h) { answer(on) }
+            makeToken(h)
+            h.source.dialogGone()
+            assertTrue("The dialog going", gone(h))
+            makeToken(h)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(on) }
+            assertEquals("A read with SCIM on keeps it", made, h.token.text)
+            makeToken(h, "made-up-scim-token-1032")
+            assertEquals("A new token takes its place", "made-up-scim-token-1032", h.token.text)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(policyRead(scim = scimJson(false))) }
+            assertTrue("A kept read with SCIM off", gone(h))
+            makeToken(h)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(policyRead(scim = "null")) }
+            assertTrue("A kept read without scim", gone(h))
+            h.source.load()
+            runCurrent()
+            with(h) { answer(on) }
+            makeToken(h)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(policyRead(scim = scimJson(true), canChange = false, refusal = "This team's plan has ended.")) }
+            assertTrue("A kept read whose plan ended", gone(h))
+            val other = Harness(this)
+            with(other) { open("owner", on) }
+            makeToken(other)
+            other.source.show(13, "owner")
+            assertTrue("Another team", gone(other))
+            val late = Harness(this)
+            with(late) { open("owner", on) }
+            late.source.makeToken()
+            late.source.confirmQuestion()
+            runCurrent()
+            late.source.tabLeft()
+            with(late) { answer(tokenAnswer()) }
+            assertTrue("A token answered after the tab was left is never held", gone(late))
+        }
+
+    @Test
+    fun test_a_dialog_made_again_never_shows_the_token_or_its_sheet() =
+        runTest {
+            val on = policyRead(scim = scimJson(true))
+            val h = Harness(this)
+            with(h) { open("owner", on) }
+            makeToken(h)
+            h.source.daysDraft = "45"
+            val saved = h.source.saved()
+            assertFalse("Saved state never holds the token", saved.values.any { made in it })
+            assertEquals("but keeps what was typed", "45", saved[TeamSecuritySource.SAVED_DAYS])
+            h.source.dialogGone()
+            val again = Harness(this)
+            again.source.restore(saved)
+            again.source.show(12, "owner")
+            runCurrent()
+            with(again) { answer(on) }
+            assertFalse("The dialog made again has no sheet", again.source.tokenShown)
+            assertEquals("", again.token.text)
+            assertFalse(again.secure)
+            assertEquals("45", again.source.daysShown)
+        }
+
+    @Test
+    fun test_the_window_is_kept_out_of_screenshots_only_while_the_token_shows() =
+        runTest {
+            val on = policyRead(scim = scimJson(true))
+            val h = Harness(this)
+            with(h) { open("owner", on) }
+            assertFalse(h.secure)
+            makeToken(h)
+            assertTrue("Secure while the token shows", h.secure)
+            h.source.doneToken()
+            assertFalse("Done lets the window be seen again", h.secure)
+            makeToken(h)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(policyRead(scim = scimJson(false))) }
+            assertFalse("A read that closes the sheet", h.secure)
+            makeToken(h)
+            h.source.tabLeft()
+            assertFalse("Leaving the tab", h.secure)
+        }
+
+    @Test
+    fun test_an_older_answer_is_never_drawn_over_a_newer_one_for_these_groups() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(joiningOn = true, days = 30)) }
+            h.source.load()
+            runCurrent()
+            val crossing = h.sent.lastIndex
+            h.source.switchJoining(false)
+            h.source.daysDraft = "45"
+            h.source.saveDays()
+            runCurrent()
+            val joining = h.sent.indexOfFirst { it.first.path == "/team/sso/joining" }
+            val days = h.sent.indexOfFirst { it.first.path == "/team/sso/session_days" }
+            with(h) { answer(policyRead(joiningOn = true, days = 7), crossing) }
+            assertEquals("A read that crossed the changes isn't drawn", 30, h.source.read?.sessions?.days)
+            with(h) { answer(policyRead(joiningOn = false, days = 45), days) }
+            with(h) { answer(policyRead(joiningOn = false, days = 30), joining) }
+            assertEquals("The older change's answer isn't drawn over the newer one's", 45, h.source.read?.sessions?.days)
+            assertEquals("Changes that overlapped are followed by one read", "/team/sso", h.sent.last().first.path)
+            with(h) { answer(policyRead(joiningOn = false, days = 45)) }
+            assertEquals(false, h.source.read?.joining?.on)
+        }
+
+    @Test
+    fun test_a_read_without_these_keys_or_with_null_leaves_them_out_and_never_says_null() {
+        val bare = parsed(read())
+        assertTrue(bare.joining == null && bare.requireSso == null && bare.sessions == null && bare.scim == null)
+        val nulls = parsed(read(policy = """, "joining": null, "require_sso": null, "session_length": null"""))
+        assertTrue(nulls.joining == null && nulls.requireSso == null && nulls.sessions == null)
+        val odd =
+            parsed(
+                read(
+                    scim = """{"on": "yes"}""",
+                    policy = """, "joining": {"seat_limit": 10}, "require_sso": {"on": 1}, "session_length": {"days": 1.5}""",
+                ),
+            )
+        assertNull("A missing switch draws nothing rather than a guess", odd.joining)
+        assertTrue(odd.requireSso == null && odd.sessions == null && odd.scim == null)
+        assertNull(parsed(read(policy = """, "session_length": {"days": 0}""")).sessions)
+        assertNull("A missing days isn't no limit", parsed(read(policy = """, "session_length": {"min_days": 1}""")).sessions)
+        val sparse =
+            parsed(
+                read(
+                    scim = """{"on": true}""",
+                    policy = """, "joining": {"join_on_sign_in": true, "seat_limit": null},
+                    "require_sso": {"on": true, "reasons": null, "covered": null}, "session_length": {"days": null, "min_days": null}""",
+                ),
+            )
+        val joining = requireNotNull(sparse.joining)
+        val require = requireNotNull(sparse.requireSso)
+        val sessions = requireNotNull(sparse.sessions)
+        val scim = requireNotNull(sparse.scim)
+        assertNull(sessions.days)
+        assertFalse("No range, no field", sessions.canChange)
+        val lines =
+            TeamSecurityPolicy.joiningView(joining, true, null, "Harbor").lines +
+                TeamSecurityPolicy.requireView(require, true, null, fmt()).lines +
+                TeamSecurityPolicy.sessionLine(sessions.days) +
+                TeamSecurityPolicy.scimLines(scim, now, fmt()) + listOfNotNull(TeamSecurityPolicy.scimPeople(scim))
+        val said = lines.map(::say)
+        assertEquals(listOf("Teammates stay signed in until they sign out.", "On.", "Not used yet."), said)
+        assertTrue(said.none { "null" in it })
+    }
+
+    @Test
+    fun test_scim_on_without_its_tokens_date_or_hint_says_only_on_and_with_both_says_the_whole_line() {
+        fun lines(text: String) = TeamSecurityPolicy.scimLines(requireNotNull(TeamSecurityPolicy.scim(json(text))), now, fmt()).map(::say)
+        val date = "\"token_date\": \"2026-12-05T18:04:11Z\""
+        assertEquals(listOf("On.", "Not used yet."), lines("""{"on": true}"""))
+        assertEquals("A date without a hint", "On.", lines("""{"on": true, $date, "token_hint": ""}""")[0])
+        assertEquals("A hint without a date", "On.", lines("""{"on": true, "token_hint": "1030"}""")[0])
+        val by = "\"token_by\": {\"user_id\": 13, \"username\": \"maya\"}"
+        assertEquals(
+            listOf("On. Token made Dec 5 by maya, ends in 1030.", "Last used 3 minutes ago."),
+            lines("""{"on": true, $date, "token_hint": "1030", $by, "last_request_date": "2026-12-11T14:57:00Z"}"""),
+        )
+        assertEquals("On. Token made Dec 5, ends in 1030.", lines("""{"on": true, $date, "token_hint": "1030"}""")[0])
+        assertEquals(listOf("Off."), lines("""{"on": false}"""))
+    }
+
+    @Test
+    fun test_each_scim_help_has_the_base_url_to_paste_and_stays_open_with_an_openid_connect_provider() =
+        runTest {
+            val text = policyRead(scim = scimJson(false))
+            val h = Harness(this)
+            with(h) { open("owner", text) }
+            TeamSecurityPolicy.SCIM_HELP.forEach { name ->
+                val help = requireNotNull(TeamSecurityPolicy.scimHelp(name))
+                assertEquals(listOf("base_url"), help.fields.map { it.second })
+                assertEquals(base, TeamSecurityPolicy.scimHelpValue(h.source.read, help.fields.single().second))
+                val email = help.metadata.map(::say).any { "userName must be their work email" in it }
+                assertTrue("$name says the identifier is the work email", email)
+            }
+            assertNull("A SCIM help has no SAML detail", TeamSecurityPolicy.scimHelpValue(h.source.read, "acs_url"))
+            h.source.openHelp("scim_okta")
+            assertEquals("scim_okta", h.source.help)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(text) }
+            assertEquals("A read keeps the SCIM help open with an OpenID Connect provider", "scim_okta", h.source.help)
+            val manager = Harness(this)
+            with(manager) { open("manager", read(provider = oidc(true), canChange = false)) }
+            manager.source.openHelp("scim_okta")
+            assertNull("A manager has no SCIM help", manager.source.help)
+        }
+
+    @Test
+    fun test_the_tokens_clip_holds_it_exactly_and_is_marked_sensitive() {
+        mockkStatic(ClipData::class)
+        mockkConstructor(PersistableBundle::class)
+        try {
+            val description = mockk<ClipDescription>(relaxed = true)
+            val clip = mockk<ClipData>()
+            every { clip.description } returns description
+            val texts = mutableListOf<CharSequence>()
+            every { ClipData.newPlainText(any(), capture(texts)) } returns clip
+            every { anyConstructed<PersistableBundle>().putBoolean(any(), any()) } just Runs
+            TeamClipboard.sensitive("Your SCIM token", made, sdk = 33)
+            assertEquals("The clip holds the token exactly", listOf<CharSequence>(made), texts)
+            verify { anyConstructed<PersistableBundle>().putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            verify { description.extras = any() }
+        } finally {
+            unmockkConstructor(PersistableBundle::class)
+            unmockkStatic(ClipData::class)
+        }
+    }
 }
+
+private typealias DaysChoiceRefused = TeamSecurityPolicy.DaysChoice.Refused
+
+private fun say(refused: DaysChoiceRefused): String = TeamStringsXml.sentence(refused.sentence)

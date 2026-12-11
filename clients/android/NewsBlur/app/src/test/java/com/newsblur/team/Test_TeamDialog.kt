@@ -2,6 +2,7 @@ package com.newsblur.team
 
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import com.newsblur.R
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIResponse
 import com.newsblur.network.NetworkClient
@@ -516,5 +517,28 @@ class Test_TeamDialog {
         val unknown = TeamDialogRules.JoinLinkAnswer.UNKNOWN
         assertEquals(TeamDialogRules.JoinLinkRow(unsure = true), TeamDialogRules.JoinLinkRow().afterMake(unknown, teamRead = true))
         assertEquals(TeamDialogRules.JoinLinkRow(), row.afterMake(TeamDialogRules.JoinLinkAnswer.MADE, teamRead = true))
+    }
+
+    // Test_TeamDialog.kt: the Leave question's words (the single sign-on contract, "GET /team/ gains two keys"). It fails
+    // if the button reads "Leave and close it" without the server's sentence or "Leave" with it, if the sentence is lost,
+    // or if a value that isn't text breaks reading the team.
+    @Test
+    fun test_leaving_an_account_single_sign_on_made_says_it_closes_and_anyone_elses_leave_reads_as_before() {
+        fun leaving(value: String?): TeamPayload? {
+            val key = value?.let { ""","leaving_closes_account": $it""" }.orEmpty()
+            val body = """{"code": 1, "team": {"id": 1, "name": "Harbor Dispatch", "plan": "team_enterprise", "role": "member"$key}}"""
+            return TeamPayload.from(JsonParser.parseString(body).asJsonObject)
+        }
+        val sentence = "This account was made by Harbor Dispatch's single sign-on, so leaving closes it. Your sites and folders are kept."
+        val closing = requireNotNull(leaving("\"$sentence\""))
+        assertEquals("The server's sentence, as sent", sentence, TeamDialogRules.leaveClosing(closing))
+        assertEquals(R.string.team_leave_close_button, TeamDialogRules.leaveButton(closing))
+        assertEquals("Leave and close it", TeamStringsXml.string(TeamDialogRules.leaveButton(closing)))
+        listOf(null, "null", "\"\"", "{\"message\": \"x\"}", "42").forEach { value ->
+            val team = leaving(value)
+            assertTrue("$value still reads the team", team != null)
+            assertNull("$value says nothing more", TeamDialogRules.leaveClosing(requireNotNull(team)))
+            assertEquals("$value keeps the button Leave", R.string.team_leave_button, TeamDialogRules.leaveButton(team))
+        }
     }
 }
