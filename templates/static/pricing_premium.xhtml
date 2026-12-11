@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-pricing{% endblock %}
-{% block title %}{% trans "Premium - NewsBlur Pricing" %}{% endblock %}
+{% block title %}{% trans "NewsBlur Premium ($36/yr, 2026): 1,024 Sites, Search & River of News" %}{% endblock %}
 {% block nav_title %}{% trans "Premium" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="NewsBlur Premium: $36/year. Follow up to 1,024 sites, full-text search, River of News, saved story tags, text view, and notifications. 30-day free trial.">
-    <meta property="og:title" content="Premium - NewsBlur Pricing">
-    <meta property="og:description" content="Everything you need for power reading. 1,024 sites, full-text search, and a smarter reading experience. $36/year.">
+    <meta name="description" content="NewsBlur Premium ($36/year, 2026): follow up to 1,024 sites, up to 5x faster updates, River of News, full-text search, saved story tags, Text view, Discover related sites, and 10 monthly usage credits. 30-day free trial.">
+    <meta property="og:title" content="NewsBlur Premium ($36/yr, 2026): 1,024 Sites, Search &amp; River of News">
+    <meta property="og:description" content="Everything you need for power reading at $36/year: 1,024 sites, full-text search, River of News, Text view, Discover related sites, and 10 monthly usage credits.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/speed.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Premium - NewsBlur Pricing">
-    <meta name="twitter:description" content="Everything you need for power reading. 1,024 sites, full-text search, and a smarter reading experience. $36/year.">
+    <meta name="twitter:title" content="NewsBlur Premium ($36/yr, 2026): 1,024 Sites, Search &amp; River of News">
+    <meta name="twitter:description" content="Follow 1,024 sites for $36/year with full-text search, River of News, Text view, saved story tags, and 10 monthly usage credits.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/speed.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How long is the free trial?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "30 days, no credit card required. You get full NewsBlur Premium features during the trial."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I upgrade to Archive or Pro later?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, you can upgrade at any time. Your remaining Premium subscription is prorated automatically."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do the 10 monthly usage credits work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Premium includes 10 monthly usage credits spent first on natural language classifiers and X feeds. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. X posts cost 1 credit per text post, 2 credits with photos or video, and +1 credit for a quoted post; profile lookups and empty checks are free. Usage billing keeps your classifiers and X feeds running past your credits at 1 cent a credit (100 credits = $1) with an optional monthly spending limit."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What payment methods do you accept?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Credit and debit cards via Stripe, PayPal, Apple App Store in-app purchases, and Google Play."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -25,7 +65,7 @@
     <div class="NB-pricing-tier-detail-hero">
         <h1 class="NB-pricing-tier-detail-name">{% trans "Premium" %}</h1>
         <div class="NB-pricing-tier-detail-price">{% trans "$36/year" %}</div>
-        <p class="NB-pricing-tier-detail-subtitle">{% trans "Everything you need for power reading. 1,024 sites, full-text search, and a smarter reading experience." %}</p>
+        <p class="NB-pricing-tier-detail-subtitle">{% trans "Everything you need for power reading. 1,024 sites, up to 5x faster updates, full-text search, River of News, and 10 monthly usage credits." %}</p>
         <a href="{% url "index" %}" class="NB-pricing-tier-detail-cta-button NB-pricing-tier-detail-cta-premium">{% trans "Get Premium" %}</a>
     </div>
 
@@ -35,14 +75,14 @@
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
                 <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Follow up to 1,024 sites" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Expand well beyond the 64-site free limit. Follow all the sources that matter to you." %}</p>
+                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Expand well beyond the 64-site free limit. Follow all the blogs, newsrooms, newsletters, Reddit feeds, and podcasts that matter to you." %}</p>
             </div>
         </div>
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
                 <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Sites updated up to 5x more often" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Premium feeds are checked more frequently, so you get stories faster than free users." %}</p>
+                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Premium feeds are checked more frequently, so you get new stories faster than free users." %}</p>
             </div>
             <div class="NB-pricing-tier-detail-feature-img">
                 <img src="{{ MEDIA_URL }}img/features/speed.png" alt="{% trans 'Sites updated up to 5x more often' %}">
@@ -52,7 +92,7 @@
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
                 <h3 class="NB-pricing-tier-detail-feature-name">{% trans "River of News" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds. Combined with training, your river surfaces the best stories." %}</p>
+                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Read all feeds in a folder as one scrollable stream. No need to click into individual feeds. Combined with intelligence training, your river surfaces the best stories." %}</p>
             </div>
             <div class="NB-pricing-tier-detail-feature-img">
                 <img src="{{ MEDIA_URL }}img/features/river.png" alt="{% trans 'River of News' %}">
@@ -62,7 +102,7 @@
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
                 <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Full-Text Search" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Search across all your subscriptions with Elasticsearch. Find stories by keyword or phrase. Search within a feed, a folder, or everything." %}</p>
+                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Search across all your subscriptions with Elasticsearch. Find stories by keyword or phrase within a feed, a folder, or everything. See <a href="/features/search">Full-Text Search</a>.{% endblocktrans %}</p>
             </div>
             <div class="NB-pricing-tier-detail-feature-img">
                 <img src="{{ MEDIA_URL }}img/features/search.jpg" alt="{% trans 'Full-Text Search' %}">
@@ -71,8 +111,8 @@
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Save stories with searchable tags" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Save stories for later and organize them with custom tags. Each tag gets its own RSS feed for sharing." %}</p>
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Save stories with searchable tags & custom RSS feeds" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Save stories for later and organize them with custom tags. Every <a href="/features/saved-stories">saved story tag</a> generates its own RSS feed so you can share curated collections or wire them into other tools.{% endblocktrans %}</p>
             </div>
             <div class="NB-pricing-tier-detail-feature-img">
                 <img src="{{ MEDIA_URL }}img/features/saved.png" alt="{% trans 'Save stories with searchable tags' %}">
@@ -81,15 +121,25 @@
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Privacy options for your blurblog" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Make your blurblog private so only you can see your shared stories. Control who sees what you're reading." %}</p>
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Discover related sites" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Find new blogs and publications similar to the feeds you already love with <a href="/features/discover">Discover</a>, alongside NewsBlur's 63,000+ site catalog.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-pricing-tier-detail-feature-img">
+                <img src="{{ MEDIA_URL }}img/features/add-site-discover.png" alt="{% trans 'Discover related sites in NewsBlur' %}">
             </div>
         </div>
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Custom RSS feeds for saved stories" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Each saved story tag generates its own RSS feed. Pipe curated collections into other tools or share them." %}</p>
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "URL classifiers & 24 custom app icons" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Train on URL paths in addition to authors, tags, titles, and Hide rules, and personalize NewsBlur on iOS and Android with 24 custom app icons.{% endblocktrans %}</p>
+            </div>
+        </div>
+
+        <div class="NB-pricing-tier-detail-feature">
+            <div class="NB-pricing-tier-detail-feature-text">
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Privacy options for your blurblog" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Make your blurblog private so only people you approve can see your shared stories. Control who sees what you're reading." %}</p>
             </div>
         </div>
 
@@ -105,18 +155,21 @@
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Notifications" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Get notified when feeds publish new stories. Set up web push, email, iOS, or Android notifications per-feed with training filters." %}</p>
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Per-feed notifications" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Get notified via web push, email, iOS, macOS, or Android when specific feeds publish new stories, with an optional filter for your Focus stories. Need notifications triggered by any individual trained classifier across feeds? That's included in <a href="/pricing/archive">Premium Archive</a>.{% endblocktrans %}</p>
             </div>
             <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/notifications.png" alt="{% trans 'Notifications' %}">
+                <img src="{{ MEDIA_URL }}img/features/notifications.png" alt="{% trans 'Per-feed notifications' %}">
             </div>
         </div>
 
         <div class="NB-pricing-tier-detail-feature">
             <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Natural language text and image classifiers, with 10 credits a month" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers running past your credits at 1 cent a credit." %}</p>
+                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Natural language text and image classifiers & X feeds (10 credits a month)" %}</h3>
+                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Describe what to focus on or hide in plain language, for a story's text or its images, or follow public X profiles. Natural language classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. X posts cost 1 credit per text post, 2 credits with photos or video, and +1 credit for a quoted post; profile lookups and empty checks are free. Usage billing keeps your classifiers and X feeds running past your credits at 1 cent a credit with an optional monthly spending limit." %}</p>
+            </div>
+            <div class="NB-pricing-tier-detail-feature-img">
+                <img src="{{ MEDIA_URL }}img/features/nl-classifiers.png" alt="{% trans 'Natural language text and image classifiers' %}">
             </div>
         </div>
 
@@ -127,21 +180,28 @@
 
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "How long is the free trial?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "30 days, no credit card required. You get full Premium features during the trial." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "30 days, no credit card required. You get full NewsBlur Premium features during the trial." %}</p>
         </div>
 
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Can I upgrade to Archive or Pro later?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, you can upgrade at any time. Your Premium subscription will be prorated." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes, you can upgrade at any time. Your remaining Premium subscription is prorated automatically." %}</p>
+        </div>
+
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do the 10 monthly usage credits work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Premium includes 10 monthly usage credits spent first on natural language classifiers and X feeds. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. X posts cost 1 credit per text post, 2 credits with photos or video, and +1 credit for a quoted post; profile lookups and empty checks are free. Usage billing keeps your classifiers and X feeds running past your credits at 1 cent a credit (100 credits = $1) with an optional monthly spending limit." %}</p>
         </div>
 
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What payment methods do you accept?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Credit/debit cards via Stripe and PayPal." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Credit and debit cards via Stripe, PayPal, Apple App Store in-app purchases, and Google Play." %}</p>
         </div>
     </div>
 
     {% include "static/_pricing_crosslinks.xhtml" %}
+
+    {% include "static/_compare_links.xhtml" %}
 
 </div>
 

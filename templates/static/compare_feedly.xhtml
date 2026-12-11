@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-compare NB-static-compare-feedly{% endblock %}
-{% block title %}{% trans "NewsBlur vs Feedly - RSS Reader Comparison" %}{% endblock %}
+{% block title %}{% trans "NewsBlur vs Feedly (2026): Pricing, Features, AI & Privacy Compared" %}{% endblock %}
 {% block nav_title %}{% trans "NewsBlur vs Feedly" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Compare NewsBlur and Feedly. See how they differ on intelligence training, AI features, pricing, open source, privacy, and more. Find the right RSS reader for you.">
-    <meta property="og:title" content="NewsBlur vs Feedly - Which RSS Reader Is Right for You?">
-    <meta property="og:description" content="A detailed comparison of NewsBlur and Feedly. Intelligence training, AI features, pricing, privacy, and open source.">
+    <meta name="description" content="Side-by-side comparison of NewsBlur vs Feedly (2026): $36/yr vs $72/yr, $99/yr Archive vs $144/yr Pro+, $29/mo Pro, intelligence training, Listen, Ask AI, MCP/CLI, open source, and native iOS, Mac &amp; Android apps.">
+    <meta property="og:title" content="NewsBlur vs Feedly (2026): Pricing, Features, AI &amp; Privacy Compared">
+    <meta property="og:description" content="Side-by-side comparison of NewsBlur vs Feedly: pricing ($36/yr vs $72/yr, $99/yr Archive vs $144/yr Pro+), intelligence training, Listen, Ask AI, open source, and OPML import.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur vs Feedly - Which RSS Reader Is Right for You?">
-    <meta name="twitter:description" content="Compare NewsBlur and Feedly. Intelligence training, AI features, pricing, privacy, and open source.">
+    <meta name="twitter:title" content="NewsBlur vs Feedly (2026): Pricing, Features, AI &amp; Privacy Compared">
+    <meta name="twitter:description" content="Compare NewsBlur vs Feedly: pricing, intelligence training, Listen, multi-model AI, MCP/CLI, native apps, and MIT open source.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Is NewsBlur cheaper than Feedly?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur Premium is $36/year (1,024 sites) — half the price of Feedly Pro ($72/year). NewsBlur Premium Archive is $99/year (4,096 sites, forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, MCP/CLI), which costs significantly less than Feedly Pro+ ($144/year)."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How is NewsBlur intelligence training different from Feedly AI?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur puts you explicitly in control: thumbs up or thumbs down on authors, tags, titles, full text, URLs, Hide classifiers, plain-language AI classifiers, and regex patterns (title, author, text, URL on Pro), color-coded so you always know why a story is surfaced or hidden. Feedly emphasizes algorithmic topic prioritization."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What does NewsBlur Pro ($29/month) offer compared to Feedly?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur Premium Pro ($29/month) monitors up to 10,000 sites with every feed fetched every 5-15 minutes, 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, text, and URLs, Self-Serve OAuth application registration, and priority support."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I switch from Feedly to NewsBlur?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Export your OPML file from Feedly (Settings -> Organize Sources -> Export OPML), then upload it in NewsBlur under Manage -> Import or upload sites (or Add Site (+) -> Import feeds). Every feed and folder transfers in under a minute."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,7 +64,7 @@
 
     <div class="NB-static-compare-hero">
         <h1 class="NB-static-compare-title">{% trans "NewsBlur vs Feedly" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "Two of the most popular RSS readers, compared feature by feature. Here's how they differ." %}</p>
+        <p class="NB-static-compare-subtitle">{% blocktrans trimmed %}Two of the most popular RSS readers, compared feature by feature. Looking to migrate? See our <a href="/alternative/feedly">Feedly alternative guide</a>.{% endblocktrans %}</p>
     </div>
 
     <table class="NB-compare-table">
@@ -38,7 +78,7 @@
         <tbody>
             <tr>
                 <td>{% trans "Intelligence Training" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, regex" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, Hide, regex & AI" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "AI-based topic prioritization" %}</td>
             </tr>
             <tr>
@@ -47,23 +87,53 @@
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Algorithm decides for you" %}</td>
             </tr>
             <tr>
+                <td>{% trans "Natural Language Classifiers" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Plain-language text & image classifiers" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Feedly AI Feeds (Pro+ / Enterprise)" %}</td>
+            </tr>
+            <tr>
                 <td>{% trans "Regex Classifiers" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Title, text, and URL patterns (Pro)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Title, author, text, and URL patterns (Pro)" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
                 <td>{% trans "Ask AI (Query Stories)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Claude, GPT, Gemini, Grok</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI Assistant (Feedly AI)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Claude, GPT, Gemini, Grok (100/day on Archive)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI Assistant (Pro+ / Enterprise)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Daily AI Briefing" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Scheduled AI summaries with custom keywords & email" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span> {% trans "Enterprise market reports only" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Listen (TTS & Podcasts)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Natural-voice TTS (21 languages), podcasts, voice rotation & over music" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
+            </tr>
+            <tr>
+                <td>{% trans "Story Clustering" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Group duplicates & auto-mark read" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Deduplication (Pro+)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Describe Feeds & AI Reorganize" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Find feeds by prompt; AI folder cleanup with 30-day undo" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
+            </tr>
+            <tr>
+                <td>{% trans "MCP Server & CLI" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Hosted MCP (28 tools) & CLI" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
                 <td>{% trans "Full-Text Search" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Elasticsearch-powered" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Pro+ plans" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Elasticsearch-powered (Premium $36/yr)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Pro+ plans ($144/yr)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Story Archive (Forever)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Archive plan ($99/yr)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Archive plan ($99/yr) with backfill" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Stories expire" %}</td>
             </tr>
             <tr>
@@ -73,68 +143,68 @@
             </tr>
             <tr>
                 <td>{% trans "Web Feeds (Any Website)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Follow sites without RSS" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI extracts 3-5 feed variants for sites without RSS" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "RSS only" %}</td>
             </tr>
             <tr>
+                <td>{% trans "Reddit & X Feeds" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native Reddit (RedListen) & X profile feeds (all plans)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reddit/X on paid plans" %}</td>
+            </tr>
+            <tr>
                 <td>{% trans "Email Newsletters" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Forward to NewsBlur" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Forward to Feedly" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (@newsletters.newsblur.com) on all plans" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (Pro+)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Social / Blurblog" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public blurblog with comments" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public or private blurblog with comments" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Team boards (paid)" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Open Source" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Fully open source on GitHub" %}</td>
+                <td>{% trans "Open Source & Self-Hosted" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "MIT open source + Docker Compose" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Proprietary" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Self-Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker one-command install" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
+                <td>{% trans "Official Apps & Mobile Web" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, Mobile Web, native iOS, iPad, macOS & Android" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, iOS & Android (no native Mac app)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Third-Party App Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, etc." %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, NetNewsWire, etc." %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, etc." %}</td>
             </tr>
             <tr>
+                <td>{% trans "UI Languages" %}</td>
+                <td>{% trans "21 languages + RTL" %}</td>
+                <td>{% trans "English" %}</td>
+            </tr>
+            <tr>
                 <td>{% trans "Free Plan" %}</td>
-                <td>{% trans "64 sites" %}</td>
+                <td>{% trans "64 sites + 30-day Premium trial" %}</td>
                 <td>{% trans "100 sources, 3 feeds" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Cheapest Paid Plan" %}</td>
-                <td>{% trans "$36/year (1,024 sites)" %}</td>
+                <td>{% trans "Standard Paid Plan" %}</td>
+                <td>{% trans "$36/year (Premium: 1,024 sites)" %}</td>
                 <td>{% trans "$72/year (Pro)" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Power User Plan" %}</td>
-                <td>{% trans "$29/month (Pro: 10K sites, 5-min fetching)" %}</td>
-                <td>{% trans "$144/year (Pro+) / $18/month (Enterprise)" %}</td>
+                <td>{% trans "AI / Archive Tier" %}</td>
+                <td>{% trans "$99/year (Archive: 4,096 sites, forever archive, AI, Listen, MCP)" %}</td>
+                <td>{% trans "$144/year (Pro+)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Monitoring / Pro Plan" %}</td>
+                <td>{% trans "$29/month (Pro: 10K sites, 5-15 min fetching, regex, OAuth)" %}</td>
+                <td>{% trans "Enterprise (custom / $18+/mo, 2,500 sources)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "OPML Import/Export" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span></td>
                 <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Keyboard Shortcuts" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Comprehensive" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Basic" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Dark Mode" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "iOS & Android Apps" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native" %}</td>
             </tr>
         </tbody>
     </table>
@@ -142,22 +212,42 @@
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "You're in control, not an algorithm" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}The biggest difference between NewsBlur and Feedly is philosophy. Feedly uses AI to decide what's important for you. NewsBlur puts you in control with its intelligence training system. You explicitly tell NewsBlur what to highlight and what to hide, by author, tag, title keyword, full text, URL, or regex pattern. There's no black box &mdash; you always know why a story is highlighted or hidden.{% endblocktrans %}
+            {% blocktrans trimmed %}The biggest difference between NewsBlur and Feedly is philosophy. Feedly relies on algorithmic prioritization to decide what surfaces. NewsBlur puts you in control with intelligence training: explicitly highlight or hide stories by author, tag, title keyword, full text, URL, Hide classifiers, plain-language AI prompts, or regex patterns (title, author, text, and URL on Pro). There's no black box &mdash; you always know why a story is highlighted or hidden.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source and self-hostable" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "More affordable at every tier — from $36/yr to Pro" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur is fully open source under the MIT license. You can inspect the code, contribute features, or run your own instance with Docker. Your data is truly yours. Feedly is a proprietary, closed-source service with no self-hosted option. If Feedly shuts down or changes pricing, you have no alternative but to export and leave." %}
+            {% blocktrans trimmed %}NewsBlur Premium starts at $36/year for 1,024 sites &mdash; half the cost of Feedly Pro ($72/year) &mdash; and already includes full-text search and email newsletters. NewsBlur <a href="/pricing/archive">Premium Archive</a> at $99/year undercuts Feedly Pro+ ($144/year) while adding 4,096 sites, permanent story archiving with backfill, multi-model Ask AI (Claude, GPT, Gemini, Grok), Daily Briefing, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr), Web Feeds, Describe Feeds, AI Reorganize, Story Clustering, MCP/CLI, and 100 monthly credits. And for professional monitoring, <a href="/pricing/pro">NewsBlur Pro</a> ($29/month) delivers 10,000 sites fetched every 5&ndash;15 minutes, 10 hrs/week of Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth apps.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "More affordable for serious readers" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Open source, native Mac app, and zero lock-in" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur Premium starts at $36/year for up to 1,024 sites &mdash; half the cost of Feedly Pro. For power users, NewsBlur Pro at $29/month includes 5-minute feed fetching for all 10,000 sites, regex classifiers, OAuth application registration, and priority support. Feedly's comparable Enterprise plan costs $18/month but caps at 2,500 sources and doesn't offer regex filtering or self-hosting.{% endblocktrans %}
+            {% blocktrans trimmed %}NewsBlur is 100% open source under the MIT license &mdash; web, Mobile Web, native iOS, iPad, macOS, and Android apps plus all backend services on GitHub &mdash; and can be self-hosted with Docker Compose. Feedly is proprietary and closed-source with no native Mac app and no self-hosted option. Ready to switch? Read our <a href="/alternative/feedly">Feedly alternative guide</a>.{% endblocktrans %}
         </p>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Is NewsBlur cheaper than Feedly?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur Premium is $36/year (1,024 sites) — half the price of Feedly Pro ($72/year). NewsBlur Premium Archive is $99/year (4,096 sites, forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, MCP/CLI), which costs significantly less than Feedly Pro+ ($144/year)." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How is NewsBlur intelligence training different from Feedly AI?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur puts you explicitly in control: thumbs up or thumbs down on authors, tags, titles, full text, URLs, Hide classifiers, plain-language AI classifiers, and regex patterns (title, author, text, URL on Pro), color-coded so you always know why a story is surfaced or hidden. Feedly emphasizes algorithmic topic prioritization." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What does NewsBlur Pro ($29/month) offer compared to Feedly?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur Premium Pro ($29/month) monitors up to 10,000 sites with every feed fetched every 5-15 minutes, 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, text, and URLs, Self-Serve OAuth application registration, and priority support." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do I switch from Feedly to NewsBlur?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Export your OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), then upload it in NewsBlur under Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds). Every feed and folder transfers in under a minute.{% endblocktrans %}</p>
+        </div>
     </div>
 
     {% include "static/_compare_links.xhtml" %}

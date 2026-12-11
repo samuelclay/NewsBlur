@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features NB-static-feature-training{% endblock %}
-{% block title %}{% trans "Intelligence Training - NewsBlur" %}{% endblock %}
+{% block title %}{% trans "Intelligence Training & Natural Language Classifiers - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Intelligence Training" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Train NewsBlur to show you what you want and hide what you don't. Thumbs up authors, tags, and keywords you like. Thumbs down what you don't. You're in control, not an algorithm.">
-    <meta property="og:title" content="Intelligence Training - NewsBlur">
-    <meta property="og:description" content="Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm.">
+    <meta name="description" content="Train NewsBlur with Like, Dislike, and Hide rules on authors, tags, titles, sites, URLs, full text, regex, and natural language text and image classifiers powered by Jev 1.14.">
+    <meta property="og:title" content="Intelligence Training &amp; Natural Language Classifiers - NewsBlur">
+    <meta property="og:description" content="Train NewsBlur with Like, Dislike, and Hide rules plus natural language text and image classifiers, full-text training, global scopes, and regex. You're in control, not an algorithm.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/training.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Intelligence Training - NewsBlur">
-    <meta name="twitter:description" content="Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm.">
+    <meta name="twitter:title" content="Intelligence Training &amp; Natural Language Classifiers - NewsBlur">
+    <meta name="twitter:description" content="Train NewsBlur with Like, Dislike, and Hide rules plus natural language text and image classifiers, full-text training, global scopes, and regex.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/training.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is the difference between Like, Dislike, and Hide?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Like highlights matching stories in green so they appear in Focus mode, Dislike fades them out, and Hide overrides any number of likes so a story is always hidden. All three states are available on Free and paid plans."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Which classifier types and scopes are included on each plan?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Free accounts include Like, Dislike, and Hide training per-feed on authors, tags, titles, and sites. Premium ($36/year) adds URL classifiers and natural language text and image classifiers (10 credits/month). Premium Archive ($99/year) adds full-text classifiers, folder and global scopes, per-classifier notifications, and 100 natural language credits/month. Premium Pro ($29/month) adds regex classifiers across titles, authors, text, and URLs plus 1,000 natural language credits/month."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do natural language text and image classifiers work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Powered by Jev 1.14, natural language classifiers let you write plain-English rules that evaluate story text or inspect story images. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. Plans include 10 monthly credits on Premium, 100/month on Archive, and 1,000/month on Pro, and usage billing keeps your classifiers running past your credits at 1 cent a credit."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I type classifiers directly, inspect matches, or undo training?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. You can type a classifier directly inside Manage Training, open Matching Stories to see every story a classifier hits, and edit or remove any Like, Dislike, or Hide rule at any time."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -23,45 +63,67 @@
 <div class="NB-feature-detail-container">
 
     <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
         <h1 class="NB-feature-detail-title">{% trans "Intelligence Training" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm." %}</p>
+        <p class="NB-feature-detail-subtitle">{% trans "Train NewsBlur with Like, Dislike, and Hide rules — from authors and tags to natural language text and image classifiers. You're in control, not an algorithm." %}</p>
     </div>
 
     <div class="NB-feature-detail-screenshots">
         <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/training.png" alt="{% trans 'Training dialog with thumbs up and thumbs down on authors, tags, and titles' %}">
-            <div class="NB-feature-detail-caption">{% trans "Training dialog with thumbs up/down" %}</div>
+            <img src="{{ MEDIA_URL }}img/features/training.png" alt="{% trans 'Intelligence trainer explaining Like, Dislike, and Hide classifiers' %}">
+            <div class="NB-feature-detail-caption">{% trans "Like, Dislike, and Hide classifiers in the trainer" %}</div>
         </div>
         <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/text-training.png" alt="{% trans 'Full-text training on Archive tier' %}">
-            <div class="NB-feature-detail-caption">{% trans "Full-text training on Archive tier" %}</div>
+            <img src="{{ MEDIA_URL }}img/features/nl-classifiers.png" alt="{% trans 'Natural language text and image classifiers powered by Jev 1.14' %}">
+            <div class="NB-feature-detail-caption">{% trans "Natural language text & image classifiers (Jev 1.14)" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/add-classifier.png" alt="{% trans 'Type a classifier directly inside Manage Training' %}">
+            <div class="NB-feature-detail-caption">{% trans "Type a classifier directly in Manage Training" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-screenshots">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/text-training.png" alt="{% trans 'Full-text, folder, and global training on Premium Archive' %}">
+            <div class="NB-feature-detail-caption">{% trans "Full-text, folder, and global training (Archive)" %}</div>
+        </div>
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/regex.png" alt="{% trans 'Regex classifiers across title, author, text, and URL on Premium Pro' %}">
+            <div class="NB-feature-detail-caption">{% trans "Regex classifiers across title, author, text & URL (Pro)" %}</div>
         </div>
     </div>
 
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "Open the trainer for any feed" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Thumbs up authors, tags, or title keywords you like" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Thumbs down what you don't want to see" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Stories are highlighted green (like) or faded (dislike)" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Train across folders or globally on Archive" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Open the trainer for any feed or story, or type a classifier directly inside Manage Training" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Mark authors, tags, title keywords, sites (Free), URLs (Premium), or full text (Archive) as Like, Dislike, or Hide — Hide overrides any number of likes" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Write natural language text and image classifiers powered by Jev 1.14 (Premium & up), or regex rules across title, author, text, and URL (Pro)" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Scope rules to a single feed, a folder, or globally across every subscription, and turn on per-classifier notifications (Archive & up)" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Open Matching Stories to review everything a classifier hits, and focus on green-highlighted stories while hidden ones stay out of sight" %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is training available on the free plan?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story content requires Premium Archive." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "What is the difference between Like, Dislike, and Hide?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Like highlights matching stories in green so they appear in Focus mode, Dislike fades them out, and Hide overrides any number of likes so a story is always hidden. All three states are available on Free and paid plans." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I undo training?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Absolutely. Open the trainer and remove any thumbs up or down to reset." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Which classifier types and scopes are included on each plan?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Free accounts include Like, Dislike, and Hide training per-feed on authors, tags, titles, and sites. Premium ($36/year) adds URL classifiers and natural language text and image classifiers (10 credits/month). Premium Archive ($99/year) adds full-text classifiers, folder and global scopes, per-classifier notifications, and 100 natural language credits/month. Premium Pro ($29/month) adds regex classifiers across titles, authors, text, and URLs plus 1,000 natural language credits/month." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does training work across all my feeds?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "You can train per-feed, per-folder (Archive), or globally (Archive). Per-feed training is free." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do natural language text and image classifiers work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Powered by Jev 1.14, natural language classifiers let you write plain-English rules that evaluate story text or inspect story images. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. Plans include 10 monthly credits on Premium, 100/month on Archive, and 1,000/month on Pro, and usage billing keeps your classifiers running past your credits at 1 cent a credit." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I type classifiers directly, inspect matches, or undo training?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. You can type a classifier directly inside Manage Training, open Matching Stories to see every story a classifier hits, and edit or remove any Like, Dislike, or Hide rule at any time." %}</p>
         </div>
     </div>
 

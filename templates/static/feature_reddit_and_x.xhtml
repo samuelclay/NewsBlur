@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-features NB-static-feature-reddit-and-x{% endblock %}
+{% block title %}{% trans "Reddit & X (Twitter) RSS Feeds — Follow Subreddits & Profiles in NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "Reddit & X Feeds" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Follow Reddit subreddits, users, multireddits, comments, and search in NewsBlur even after Reddit's blocked by network security RSS shutdown—plus follow X (Twitter) profiles via pay-as-you-go usage credits.">
+    <meta property="og:title" content="Reddit & X (Twitter) RSS Feeds — Follow Subreddits & Profiles in NewsBlur">
+    <meta property="og:description" content="Keep reading Reddit subreddits via RedListen and X (Twitter) profiles via official X API usage credits on every NewsBlur plan including Free.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/x-feeds.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="Reddit & X (Twitter) RSS Feeds — Follow Subreddits & Profiles in NewsBlur">
+    <meta name="twitter:description" content="Follow Reddit subreddits after the RSS shutdown and X (Twitter) profiles via pay-as-you-go usage credits on all NewsBlur plans.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/x-feeds.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Why does Reddit RSS say \"blocked by network security\"?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Reddit began refusing automated RSS requests with 403 and 429 errors and \"You've been blocked by network security\" messages while retiring public RSS feeds. NewsBlur now fetches public Reddit listings through RedListen on NewsBlur's servers, so subreddit, user, multireddit, comment, and search feeds keep updating automatically."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I follow a subreddit in NewsBlur?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Click + (Add Site) in NewsBlur and paste any public Reddit URL—such as https://www.reddit.com/r/programming, a user profile, a multireddit, a comment thread, or a Reddit search URL—or browse over 6,600 subreddits in Add + Discover Sites under the Reddit tab. NewsBlur turns it into a formatted feed automatically."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How much do X (Twitter) feeds cost?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "X feeds use the official X API through NewsBlur's usage credits at 1 cent a credit (100 credits = $1): each text X post delivered costs 1 credit (1 cent), a post with photos or video costs 2 credits, and a quoted post adds 1 more credit. Profile lookups and empty checks with no new posts are free (0 credits). Replies and retweets are excluded, paid plans spend included monthly credits first (10 on Premium, 100 on Archive, 1,000 on Pro), and you can set an optional monthly spending limit."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Do I need a paid plan to follow Reddit or X feeds?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Both Reddit feeds and X (Twitter) feeds work on every NewsBlur plan, including Free (within your plan's standard site limit, such as 64 sites on Free). Reddit feeds have no extra cost; X feeds require turning on usage billing in Account -> Usage credits on the web."
+                }
+            }
+        ]
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-feature-detail-container">
+
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "All Plans (incl. Free)" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "Reddit & X (Twitter) Feeds" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "Follow Reddit subreddits and X profiles right inside your chronological RSS reader—even after Reddit's public RSS blocks and X's API changes." %}</p>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/x-feeds.png" alt="{% trans "An X (Twitter) profile feed open in NewsBlur showing recent posts, links, tags, and embedded images" %}">
+            <div class="NB-feature-detail-caption">{% trans "Full X posts, links, and media alongside your regular RSS feeds" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Reddit feeds—working again after the RSS shutdown" %}</h2>
+        <p class="NB-compare-section-text">
+            {% blocktrans trimmed %}When Reddit began returning 403/429 "blocked by network security" errors and retiring public RSS feeds, subreddit readers broke across the web. NewsBlur now fetches public Reddit listings via <a href="https://redlisten.com" target="_blank" rel="noopener">RedListen</a> on NewsBlur's servers—so <strong>subreddits, user profiles, multireddits, comment threads, and Reddit search feeds</strong> update automatically across web, iPhone, iPad, Mac, and Android on every plan, including Free.{% endblocktrans %}
+        </p>
+        <p class="NB-compare-section-text" style="margin-top: 12px;">
+            {% trans "Posts keep their full formatting (paragraphs, links, emphasis, code, quotes, lists, and images). Subreddits check about once an hour—quiet subreddits receive every post, while the busiest ones receive a share that grows with NewsBlur subscribers—and manual refreshes fetch immediately. Hot and Top read the same as New; r/all, r/popular, and Reddit's front page aren't available; and comment/search feeds update up to twice a day for threads under 30 days old." %}
+        </p>
+        <div class="NB-feature-section-links">
+            <a href="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/" class="NB-feature-section-blog">{% trans "Read the Reddit feeds blog post" %} &rarr;</a>
+        </div>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "X (Twitter) feeds—official X API via pay-as-you-go credits" %}</h2>
+        <p class="NB-compare-section-text">
+            {% trans "NewsBlur fetches public X profiles directly from X's official API using the same usage credits system as natural language classifiers. Because you pay only for the posts you actually fetch, X feeds are open to every NewsBlur plan including Free, with no separate limit on how many X accounts you follow (within your plan's normal site limit). Replies and retweets are excluded automatically so you never pay for noise, while long-form posts, expanded links, photos, and videos all come through." %}
+        </p>
+        <div class="NB-feature-section-links">
+            <a href="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/" class="NB-feature-section-blog">{% trans "Read the X feeds blog post" %} &rarr;</a>
+        </div>
+    </div>
+
+    <table class="NB-compare-table">
+        <thead>
+            <tr>
+                <th>{% trans "X Feeds Pricing & Guardrails" %}</th>
+                <th>{% trans "Details" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{% trans "X post delivered" %}</td>
+                <td>{% trans "1 credit (1¢) per text post delivered (100 credits = $1)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Post with photos or video" %}</td>
+                <td>{% trans "2 credits per post when it has its own photos or video" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Quoted post" %}</td>
+                <td>{% trans "+1 credit when a quoted post is expanded into it" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Profile lookups & empty checks" %}</td>
+                <td>{% trans "0 credits (free)—profile lookups and empty checks with no new posts cost nothing" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Included monthly credits" %}</td>
+                <td>{% trans "Paid plans spend included credits first: 10 on Premium, 100 on Premium Archive, and 1,000 on Premium Pro (usage billing must be turned on to add or fetch X feeds; first charge at $5, subsequent at $10, $5 month-end minimum with rollover)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Noise & spending protection" %}</td>
+                <td>{% trans "Replies and retweets excluded; individual public profiles only; quiet polling (at most every 2 hours, backs off up to 24 hours, capped at 50 posts/feed/day); optional monthly spending cap" %}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="NB-feature-detail-how">
+        <h2>{% trans "How to follow Reddit & X in NewsBlur" %}</h2>
+        <ol class="NB-feature-detail-steps">
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}<strong>For Reddit:</strong> click <strong>+</strong> (Add Site) and paste any public subreddit (like <code>https://www.reddit.com/r/programming</code>), user, multireddit, comment thread, or search URL—or browse 6,600+ subreddits in <a href="/features/discover">Add + Discover Sites</a>{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}<strong>For X (Twitter):</strong> open <strong>Account &rarr; Usage credits</strong> on the web and click <strong>Set up usage billing</strong>, with an optional monthly spending cap{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Click <strong>+</strong> (Add Site) and paste any public <code>x.com/username</code> or <code>twitter.com/username</code> address (previously paused X feeds wake up only when you manually refresh or re-add them){% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% trans "Read, train, search, save, and listen to Reddit and X posts across web, iPhone, iPad, Mac, and Android" %}</li>
+        </ol>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently asked questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans 'Why does Reddit RSS say "blocked by network security"?' %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans 'Reddit began refusing automated RSS requests with 403 and 429 errors and "You’ve been blocked by network security" messages while retiring public RSS feeds. NewsBlur now fetches public Reddit listings through RedListen on NewsBlur’s servers, so subreddit, user, multireddit, comment, and search feeds keep updating automatically.' %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do I follow a subreddit in NewsBlur?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Click <strong>+</strong> (Add Site) in NewsBlur and paste any public Reddit URL—such as <code>https://www.reddit.com/r/programming</code>, a user profile, a multireddit, a comment thread, or a Reddit search URL—or browse over 6,600 subreddits in <a href="/features/discover">Add + Discover Sites</a> under the Reddit tab. NewsBlur turns it into a formatted feed automatically.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How much do X (Twitter) feeds cost?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "X feeds use the official X API through NewsBlur's usage credits at 1 cent a credit (100 credits = $1): each text X post delivered costs 1 credit (1 cent), a post with photos or video costs 2 credits, and a quoted post adds 1 more credit. Profile lookups and empty checks with no new posts are free (0 credits). Replies and retweets are excluded, paid plans spend included monthly credits first (10 on Premium, 100 on Archive, 1,000 on Pro), and you can set an optional monthly spending limit." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Do I need a paid plan to follow Reddit or X feeds?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}No. Both Reddit feeds and X (Twitter) feeds work on every NewsBlur plan, including Free (within your plan's standard site limit, such as 64 sites on Free). Reddit feeds have no extra cost; X feeds require turning on usage billing in <strong>Account &rarr; Usage credits</strong> on the web.{% endblocktrans %}</p>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "features" %}
+{% endblock footer %}

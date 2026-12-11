@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features NB-static-feature-archive{% endblock %}
-{% block title %}{% trans "Story Archive - NewsBlur" %}{% endblock %}
+{% block title %}{% trans "Story Archive & Full-Text Archive Search — NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Story Archive" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Every story archived and searchable forever. Your personal knowledge base. When you subscribe to a feed, NewsBlur back-fills its entire history. Stories never expire.">
-    <meta property="og:title" content="Story Archive - NewsBlur">
-    <meta property="og:description" content="Every story archived and searchable forever. Your personal knowledge base.">
+    <meta name="description" content="Archive every RSS story forever and search your entire reading history with full-text Elasticsearch search, date filters, and automatic feed back-fill on NewsBlur.">
+    <meta property="og:title" content="Story Archive &amp; Full-Text Archive Search — NewsBlur">
+    <meta property="og:description" content="Archive every RSS story forever and search your entire reading history with full-text search and date filters.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/archive.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Story Archive - NewsBlur">
-    <meta name="twitter:description" content="Every story archived and searchable forever. Your personal knowledge base.">
+    <meta name="twitter:title" content="Story Archive &amp; Full-Text Archive Search — NewsBlur">
+    <meta name="twitter:description" content="Archive every RSS story forever and search your entire reading history with full-text search and date filters.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/archive.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How far back does the archive go?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "When you subscribe to a feed, NewsBlur back-fills its entire available history. Going forward, every story is kept forever."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What happens if I downgrade from Archive?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Your unread window returns to 30 days on Premium or 14 days on Free, and date-range filters and permanent backfill pause. Your previously stored archive stories remain preserved and are available again if you re-upgrade."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I search my story archive?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Open All Site Stories, any folder, or an individual feed and type into the search bar (or press /). NewsBlur searches the full text of every archived story using Elasticsearch, and you can combine keyword queries with date-range filters or save any search as its own feed."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Story Archive requires Premium Archive ($99/year) or Premium Pro ($29/month)."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -38,11 +78,11 @@
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "Subscribe to Premium Archive" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Subscribe to Premium Archive or Premium Pro" %}</li>
             <li class="NB-feature-detail-step">{% trans "Every new story is archived permanently" %}</li>
             <li class="NB-feature-detail-step">{% trans "When you subscribe to a new feed, its history is back-filled" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Stories never expire or disappear" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Search your entire archive with full-text search" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Filter any feed or folder by date range" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Search your entire archive with Elasticsearch full-text search" %}</li>
         </ol>
     </div>
 
@@ -53,11 +93,11 @@
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What happens if I downgrade from Archive?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Your archived stories remain accessible, but new stories will start following the standard retention policy." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Your unread window returns to 30 days on Premium or 14 days on Free, and date-range filters and permanent backfill pause. Your previously stored archive stories remain preserved and are available again if you re-upgrade." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I search the archive?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, every archived story is fully searchable with Elasticsearch." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do I search my story archive?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Open All Site Stories, any folder, or an individual feed and type into the search bar (or press /). NewsBlur searches the full text of every archived story using Elasticsearch, and you can combine keyword queries with date-range filters or save any search as its own feed." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>

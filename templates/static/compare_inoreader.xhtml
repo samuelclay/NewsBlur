@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-compare NB-static-compare-inoreader{% endblock %}
-{% block title %}{% trans "NewsBlur vs Inoreader - RSS Reader Comparison" %}{% endblock %}
+{% block title %}{% trans "NewsBlur vs Inoreader (2026): Features, AI, Pricing & Open Source Compared" %}{% endblock %}
 {% block nav_title %}{% trans "NewsBlur vs Inoreader" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Compare NewsBlur and Inoreader. See how they differ on intelligence training, AI features, pricing, open source, and more. Find the right RSS reader for you.">
-    <meta property="og:title" content="NewsBlur vs Inoreader - Which RSS Reader Is Right for You?">
-    <meta property="og:description" content="A detailed comparison of NewsBlur and Inoreader. Intelligence training, AI features, web feeds, pricing, and open source.">
+    <meta name="description" content="Side-by-side comparison of NewsBlur vs Inoreader (2026): visual intelligence training, multi-model Ask AI, natural language classifiers, Listen &amp; podcasts, MCP/CLI, pricing ($36/yr, $99/yr vs $99.99/yr), and open source.">
+    <meta property="og:title" content="NewsBlur vs Inoreader (2026): Features, AI, Pricing &amp; Open Source Compared">
+    <meta property="og:description" content="Compare NewsBlur and Inoreader on intelligence training, multi-model AI, Listen, MCP/CLI, native iOS/Mac/Android apps, pricing, and open source.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur vs Inoreader - Which RSS Reader Is Right for You?">
-    <meta name="twitter:description" content="Compare NewsBlur and Inoreader. Intelligence training, AI features, web feeds, pricing, and open source.">
+    <meta name="twitter:title" content="NewsBlur vs Inoreader (2026): Features, AI, Pricing &amp; Open Source Compared">
+    <meta name="twitter:description" content="Compare NewsBlur and Inoreader: intelligence training, multi-model AI, Listen, MCP/CLI, native apps, pricing, and MIT open source.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How does NewsBlur's AI compare to Inoreader's AI?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7) for up to 100 Ask AI questions per day, plus natural language text and image classifiers, Daily Briefings, Describe Feeds, AI folder reorganization, and a 28-tool hosted MCP Server. Inoreader offers single-provider built-in AI summaries and topic monitoring without multi-model choice or an official MCP server."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do NewsBlur Archive ($99/yr) and Inoreader Pro ($99.99/yr) compare?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "At $99/year, NewsBlur Premium Archive costs slightly less than Inoreader Pro ($99.99/year) while adding forever story archiving with backfill, multi-model Ask AI, Daily Briefing, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, MCP & CLI, and 100 monthly usage credits. For power monitoring, NewsBlur Pro ($29/month) fetches every one of up to 10,000 feeds every 5-15 minutes."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does NewsBlur support regex filtering like Inoreader?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur Premium Pro supports regex classifiers across story titles, authors, body text, and URLs, alongside visual thumbs-up/thumbs-down intelligence training, Hide classifiers, and plain-language AI classifiers."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I import my Inoreader subscriptions into NewsBlur?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Export your OPML file from Inoreader (Preferences -> Import/Export -> Export Subscriptions) and upload it in NewsBlur via Manage -> Import or upload sites (or Add Site (+) -> Import feeds)."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,7 +64,7 @@
 
     <div class="NB-static-compare-hero">
         <h1 class="NB-static-compare-title">{% trans "NewsBlur vs Inoreader" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "Both are feature-rich RSS readers for power users. Here's how they compare." %}</p>
+        <p class="NB-static-compare-subtitle">{% blocktrans trimmed %}Both are feature-rich RSS readers for power users. Here is how they compare &mdash; or see our <a href="/alternative/inoreader">Inoreader alternative switching guide</a>.{% endblocktrans %}</p>
     </div>
 
     <table class="NB-compare-table">
@@ -38,12 +78,12 @@
         <tbody>
             <tr>
                 <td>{% trans "Intelligence Training" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, regex" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, Hide, regex & AI" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Rules & filters" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Regex Classifiers" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Title, text, and URL patterns (Pro)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Title, author, text, and URL patterns (Pro)" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Rules with regex (Pro)" %}</td>
             </tr>
             <tr>
@@ -52,13 +92,33 @@
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Rules only, no visual training" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Ask AI (Query Stories)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Claude, GPT, Gemini, Grok</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
+                <td>{% trans "Multi-Model Ask AI & Classifiers" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Claude, GPT, Gemini, Grok + NL text & image classifiers" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Built-in AI summaries & intelligence (Pro/Custom)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Daily AI Briefing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Customizable AI summaries" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Scheduled AI summaries with custom keywords & email" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI topic briefs (Pro)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Listen (TTS & Podcasts)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Natural-voice TTS (21 languages), podcasts, voice rotation & over music" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Podcast feeds & basic TTS" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Story Clustering" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Group duplicates & auto-mark read" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Duplicate filter (Pro)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Describe Feeds & AI Reorganize" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Find feeds by prompt; AI folder cleanup with 30-day undo" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span></td>
+            </tr>
+            <tr>
+                <td>{% trans "MCP Server & CLI" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Hosted MCP (28 tools) & CLI" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
@@ -68,7 +128,7 @@
             </tr>
             <tr>
                 <td>{% trans "Story Archive (Forever)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Archive plan ($99/yr)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Archive plan ($99/yr) with backfill" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span> {% trans "Available on paid plans" %}</td>
             </tr>
             <tr>
@@ -78,66 +138,61 @@
             </tr>
             <tr>
                 <td>{% trans "Web Feeds (Any Website)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Follow sites without RSS" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web page monitoring (Pro)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI extracts 3-5 feed variants for sites without RSS" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web feeds (Pro)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Reddit & X Feeds" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native Reddit (RedListen) & X feeds (all plans)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Social feeds (Pro)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Email Newsletters" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Forward to NewsBlur" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Forward to Inoreader" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (@newsletters.newsblur.com)" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (Pro)" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Social / Sharing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public blurblog with comments" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Bundles & broadcasting" %}</td>
+                <td>{% trans "Native Apps & Mobile Web" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, Mobile Web, native iOS, iPad, macOS & Android" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, iOS & Android (no native Mac app)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Open Source" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Fully open source on GitHub" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Fully open source (MIT) on GitHub" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span> {% trans "Proprietary" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Self-Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker one-command install" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker Compose install" %}</td>
                 <td><span class="NB-compare-x">&#10007;</span></td>
             </tr>
             <tr>
-                <td>{% trans "All Feeds Fetched Every 5 Min" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Pro plan" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Priority only on select feeds" %}</td>
+                <td>{% trans "All Feeds Fetched Every 5-15 Min" %}</td>
+                <td><span class="NB-compare-check">&#10003;</span> {% trans "Pro plan (all 10,000 feeds)" %}</td>
+                <td><span class="NB-compare-x">&#10007;</span> {% trans "Boosted feeds capped by quota" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Third-Party App Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, etc." %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, etc." %}</td>
+                <td>{% trans "UI Languages" %}</td>
+                <td>{% trans "21 languages + RTL" %}</td>
+                <td>{% trans "Multiple languages" %}</td>
             </tr>
             <tr>
                 <td>{% trans "Free Plan" %}</td>
-                <td>{% trans "64 sites" %}</td>
+                <td>{% trans "64 sites + 30-day Premium trial" %}</td>
                 <td>{% trans "150 sources" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Cheapest Paid Plan" %}</td>
-                <td>{% trans "$36/year (1,024 sites)" %}</td>
+                <td>{% trans "Entry Paid Plan" %}</td>
+                <td>{% trans "$36/year (Premium: 1,024 sites)" %}</td>
                 <td>{% trans "$30/year (Supporter: 500 sources)" %}</td>
             </tr>
             <tr>
-                <td>{% trans "Power User Plan" %}</td>
-                <td>{% trans "$29/month (Pro: 10K sites, 5-min fetching)" %}</td>
-                <td>{% trans "$100/year (Pro: unlimited sources)" %}</td>
+                <td>{% trans "Power / Pro Plans" %}</td>
+                <td>{% trans "$99/yr (Archive: 4,096 sites) / $29/mo (Pro: 10K sites)" %}</td>
+                <td>{% trans "$99.99/year (Pro)" %}</td>
             </tr>
             <tr>
                 <td>{% trans "OPML Import/Export" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Keyboard Shortcuts" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Dark Mode" %}</td>
                 <td><span class="NB-compare-check">&#10003;</span></td>
                 <td><span class="NB-compare-check">&#10003;</span></td>
             </tr>
@@ -145,31 +200,44 @@
     </table>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "AI-powered reading" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Multi-model AI, natural language classifiers, Listen & MCP" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur stands out with AI features that Inoreader doesn't offer. Ask AI lets you query any story using Claude, GPT, Gemini, or Grok &mdash; get summaries, extract key points, or ask follow-up questions. The Daily Briefing generates a personalized AI summary of your top stories with customizable sections. These features turn passive reading into active intelligence gathering.{% endblocktrans %}
+            {% blocktrans trimmed %}Both NewsBlur and Inoreader have invested in AI, but NewsBlur gives you open choice and deeper workflow tools. With Ask AI (up to 100 questions/day on Archive), you pick between Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7 on any story. Natural language classifiers filter stories by plain-language rules on text and images, Listen reads stories aloud over music with voice rotation across 21 languages, Describe Feeds finds new sites from a written prompt, Reorganize with AI cleans up cluttered folders with 30-day undo, and the hosted <a href="/features/mcp">MCP Server</a> (28 tools) and <a href="/features/cli">CLI</a> connect your feeds directly to Claude, Cursor, or scripts.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Visual training vs. rule-based filtering" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "Both readers offer powerful filtering, but the approach differs. Inoreader uses rule-based filtering that requires you to set up conditions manually. NewsBlur's intelligence training is visual and intuitive: see an author you like? Thumbs up. A tag you don't care about? Thumbs down. Stories are color-coded green (focus), red (hidden), or neutral, so you can see at a glance how your training is working. Both support regex for power users." %}
+            {% trans "Inoreader relies on manually built if-this-then-that rules. NewsBlur's intelligence training is visual and immediate: thumbs up an author, tag, title, URL, or full-text phrase to highlight stories green (focus), thumbs down to fade them red, or Hide to remove them completely. On Pro, regex classifiers match titles, authors, body text, and URLs with surgical precision." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source and community-driven" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Open source, native Mac app, and real-time Pro monitoring" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur is fully open source under the MIT license. You can run your own instance, contribute features, or audit the code. The entire application &mdash; web, iOS, Android, and all backend services &mdash; is on GitHub. Inoreader is a closed-source proprietary service with no self-hosted option.{% endblocktrans %}
+            {% blocktrans trimmed %}NewsBlur is 100% open source under the MIT license &mdash; web, Mobile Web, native iOS, iPad, macOS, Android, and every backend service on GitHub &mdash; so you can audit the code or self-host with Docker Compose. Inoreader is closed source with no native Mac app or self-hosted option. And for monitoring-grade speed, NewsBlur Pro ($29/month) fetches all 10,000 feeds every 5&ndash;15 minutes with 10 hrs/week of Listen, 1,000 monthly usage credits, and Self-Serve OAuth. Thinking of making the move? Read our <a href="/alternative/inoreader">Inoreader alternative guide</a>.{% endblocktrans %}
         </p>
     </div>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Professional-grade feed monitoring" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}For professionals who need real-time awareness, NewsBlur Pro fetches every feed in your account every 5-15 minutes. Not just priority feeds &mdash; every single one of your 10,000 sites. This makes NewsBlur a monitoring-grade tool for journalists, analysts, security researchers, and anyone whose work depends on being the first to know.{% endblocktrans %}
-        </p>
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does NewsBlur's AI compare to Inoreader's AI?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur gives you choice across four frontier models (Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, and Grok 4.7) for up to 100 Ask AI questions per day, plus natural language text and image classifiers, Daily Briefings, Describe Feeds, AI folder reorganization, and a 28-tool hosted MCP Server. Inoreader offers single-provider built-in AI summaries and topic monitoring without multi-model choice or an official MCP server." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do NewsBlur Archive ($99/yr) and Inoreader Pro ($99.99/yr) compare?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "At $99/year, NewsBlur Premium Archive costs slightly less than Inoreader Pro ($99.99/year) while adding forever story archiving with backfill, multi-model Ask AI, Daily Briefing, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, MCP & CLI, and 100 monthly usage credits. For power monitoring, NewsBlur Pro ($29/month) fetches every one of up to 10,000 feeds every 5-15 minutes." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur support regex filtering like Inoreader?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur Premium Pro supports regex classifiers across story titles, authors, body text, and URLs, alongside visual thumbs-up/thumbs-down intelligence training, Hide classifiers, and plain-language AI classifiers." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I import my Inoreader subscriptions into NewsBlur?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Export your OPML file from Inoreader (Preferences &rarr; Import/Export &rarr; Export Subscriptions) and upload it in NewsBlur via Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds).{% endblocktrans %}</p>
+        </div>
     </div>
 
     {% include "static/_compare_links.xhtml" %}

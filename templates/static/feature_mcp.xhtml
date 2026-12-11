@@ -5,17 +5,73 @@
 {% block title %}{% trans "MCP Server - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "MCP Server" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Connect AI agents to NewsBlur via MCP server. Manage feeds, triage stories, and train classifiers from Claude Code, Codex, or any MCP-compatible tool.">
+    <meta name="description" content="Connect AI agents to NewsBlur via the hosted MCP server at https://newsblur.com/mcp/. 28 tools for reading feeds, Reading Archive, trending stories, training classifiers, and notifications from Claude Code, Codex, Cursor, or Windsurf.">
     <meta property="og:title" content="MCP Server - NewsBlur">
-    <meta property="og:description" content="Connect AI agents to NewsBlur. Manage feeds, triage stories, and train classifiers from Claude Code, Codex, or any MCP-compatible tool.">
+    <meta property="og:description" content="Connect AI agents to NewsBlur via https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 authentication for Claude Code, Codex, Cursor, and Windsurf.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/mcp-cli.png">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/mcp-stories.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="MCP Server - NewsBlur">
-    <meta name="twitter:description" content="Connect AI agents to NewsBlur. Manage feeds, triage stories, and train classifiers from Claude Code, Codex, or any MCP-compatible tool.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/mcp-cli.png">
+    <meta name="twitter:description" content="Connect AI agents to NewsBlur via https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 authentication.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/mcp-stories.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is MCP?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The Model Context Protocol is an open standard for connecting AI agents to external tools and data. It lets Claude, Codex, and other AI assistants interact with NewsBlur on your behalf."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What can an AI agent do with my NewsBlur?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The MCP server exposes 28 tools: read stories and read history, save and tag articles, mark stories read, train intelligence filters, manage per-feed notifications, search your Reading Archive, browse shared and trending stories, and subscribe to new feeds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is my data safe?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The MCP server uses OAuth 2.0, the same authentication used by third-party apps. You authorize access through your browser, and you can revoke access at any time. The MCP server never stores your credentials."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Troubleshooting: 'Authorization with the MCP server failed'",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "If Claude, Codex, LM Studio, or another MCP client reports an authorization failure, check three things: (1) confirm your account has an active Premium Archive or Premium Pro subscription, (2) verify the server URL is https://newsblur.com/mcp/ with the trailing slash, and (3) remove and re-add the connector so your client completes a fresh OAuth 2.0 login in the browser."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Want more MCP features?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Have an idea for a new tool or workflow? Post it on the NewsBlur support forum and we'll consider it for a future release."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -25,7 +81,7 @@
     <div class="NB-feature-detail-hero">
         <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
         <h1 class="NB-feature-detail-title">{% trans "MCP Server" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Connect AI agents to your NewsBlur account. Read feeds, triage stories, train classifiers, and manage subscriptions from Claude Code, Codex, or any MCP-compatible tool." %}</p>
+        <p class="NB-feature-detail-subtitle">{% trans "Connect AI agents to your NewsBlur account. Read feeds, triage stories, train classifiers, search your Reading Archive, and manage subscriptions from Claude Code, Codex, Cursor, or any MCP-compatible tool." %}</p>
     </div>
 
     <div class="NB-feature-crossbanner">
@@ -33,14 +89,21 @@
         {% trans "Looking for the command-line tool?" %} <a href="{% url "feature-cli" %}">{% trans "See the NewsBlur CLI" %} &rarr;</a>
     </div>
 
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/mcp-stories.png" alt="{% trans 'AI agent fetching and summarizing stories from NewsBlur over MCP' %}">
+            <div class="NB-feature-detail-caption">{% trans "AI agent reading and summarizing NewsBlur feeds via MCP" %}</div>
+        </div>
+    </div>
+
     <div class="NB-feature-detail-how">
         <h2>{% trans "What your agent can do" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step"><strong>{% trans "Read your feeds" %}</strong> &mdash; {% trans "Get unread stories from any feed or folder, list all your folders and feeds, search across all subscriptions, retrieve saved stories by tag" %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "Read your feeds" %}</strong> &mdash; {% trans "Get unread stories from any feed or folder, check read history, list all your folders and feeds, search across all subscriptions, and retrieve saved stories by tag" %}</li>
             <li class="NB-feature-detail-step"><strong>{% trans "Daily briefing" %}</strong> &mdash; {% trans "Get an AI-curated briefing with top stories, infrequent site gems, long reads, and stories matching your classifiers" %}</li>
-            <li class="NB-feature-detail-step"><strong>{% trans "Take action" %}</strong> &mdash; {% trans "Mark stories as read, save stories with tags and notes, subscribe to new feeds, share stories to your blurblog" %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "Take action" %}</strong> &mdash; {% trans "Mark stories as read, save stories with tags and notes, subscribe to new feeds, manage per-feed notifications, and share stories to your blurblog" %}</li>
             <li class="NB-feature-detail-step"><strong>{% trans "Train intelligence" %}</strong> &mdash; {% trans "View and update classifiers to like or dislike authors, tags, titles, and feeds" %}</li>
-            <li class="NB-feature-detail-step"><strong>{% trans "Discover" %}</strong> &mdash; {% trans "Find new feeds by topic, see trending feeds, find feeds similar to ones you follow" %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "Discover" %}</strong> &mdash; {% trans "Find new feeds by topic, see trending feeds, and find feeds similar to ones you follow" %}</li>
             <li class="NB-feature-detail-step"><strong>{% trans "Search your Reading Archive" %}</strong> &mdash; {% trans "Full-text search every page the browser extension captured from your web browsing, or ask the Archive Assistant AI about what you've read" %}</li>
             <li class="NB-feature-detail-step"><strong>{% trans "Read the community" %}</strong> &mdash; {% trans "Browse Global Shared Stories, your friends' shares, and NewsBlur-wide trending lists: widely-read stories, long reads, and good reads" %}</li>
             <li class="NB-feature-detail-step"><strong>{% trans "Use prompt templates" %}</strong> &mdash; {% trans "Pre-built workflows for inbox triage, topic research, and feed health audits" %}</li>
@@ -186,7 +249,7 @@
         <p class="NB-feature-detail-examples-intro">{% trans "Real examples of what it looks like when an AI agent connects to your NewsBlur." %}</p>
 
         <div class="NB-mcp-example">
-            <div class="NB-mcp-example-prompt">"What are my infrequent stories today?"</div>
+            <div class="NB-mcp-example-prompt">{% blocktrans trimmed %}"What are my infrequent stories today?"{% endblocktrans %}</div>
             <div class="NB-mcp-example-tool">newsblur_get_infrequent_stories</div>
             <div class="NB-mcp-example-response">
                 <p><strong>Stratechery</strong> &mdash; <em>Agents Over Bubbles</em><br>
@@ -201,7 +264,7 @@
         </div>
 
         <div class="NB-mcp-example">
-            <div class="NB-mcp-example-prompt">"What are the top stories from my Hardware folder?"</div>
+            <div class="NB-mcp-example-prompt">{% blocktrans trimmed %}"What are the top stories from my Hardware folder?"{% endblocktrans %}</div>
             <div class="NB-mcp-example-tool">newsblur_get_stories <span class="NB-mcp-example-tool-args">folder: "Hardware"</span></div>
             <div class="NB-mcp-example-response">
                 <p><strong>Adafruit</strong> &mdash; <em>Ryugu Asteroid Samples Contain All DNA and RNA Building Blocks</em><br>
@@ -216,7 +279,7 @@
         </div>
 
         <div class="NB-mcp-example">
-            <div class="NB-mcp-example-prompt">"Save that Stratechery article and tag it ai, investing"</div>
+            <div class="NB-mcp-example-prompt">{% blocktrans trimmed %}"Save that Stratechery article and tag it ai, investing"{% endblocktrans %}</div>
             <div class="NB-mcp-example-tool">newsblur_save_story <span class="NB-mcp-example-tool-args">tags: ["ai", "investing"]</span></div>
             <div class="NB-mcp-example-response">
                 <p>{% blocktrans trimmed with title="Agents Over Bubbles" first_tag="ai" second_tag="investing" %}Saved <strong>{{ title }}</strong> by Ben Thompson with tags <code>{{ first_tag }}</code> and <code>{{ second_tag }}</code>. You can find it in your saved stories any time.{% endblocktrans %}</p>
@@ -248,7 +311,7 @@
                 <h3>Codex</h3>
                 <p>{% blocktrans trimmed with path="~/.codex/config.toml" %}Add to <code>{{ path }}</code>:{% endblocktrans %}</p>
                 <pre class="NB-feature-detail-code">[mcp_servers.newsblur]
-url = "https://newsblur.com/mcp"</pre>
+url = "https://newsblur.com/mcp/"</pre>
             </div>
 
             <div class="NB-mcp-setup-option">
@@ -278,7 +341,7 @@ url = "https://newsblur.com/mcp"</pre>
 
             <div class="NB-mcp-setup-option">
                 <h3>{% trans "Any MCP client" %}</h3>
-                <p>{% trans "Point your client at the streamable HTTP endpoint:" %}</p>
+                <p>{% trans "Point your client at the streamable HTTP endpoint (with the trailing slash):" %}</p>
                 <pre class="NB-feature-detail-code">https://newsblur.com/mcp/</pre>
                 <p>{% blocktrans trimmed %}Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically.{% endblocktrans %}</p>
             </div>
@@ -294,15 +357,19 @@ url = "https://newsblur.com/mcp"</pre>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What can an AI agent do with my NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Anything you can do: read stories, save and tag articles, mark stories as read, train your intelligence filters, subscribe to new feeds, and search your archive. Common workflows include daily briefings, inbox triage, and research across saved stories." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "The MCP server exposes 28 tools: read stories and read history, save and tag articles, mark stories read, train intelligence filters, manage per-feed notifications, search your Reading Archive, browse shared and trending stories, and subscribe to new feeds." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Is my data safe?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "The MCP server uses OAuth, the same authentication used by third-party apps. You authorize access through your browser, and you can revoke access at any time. The MCP server never stores your credentials." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "The MCP server uses OAuth 2.0, the same authentication used by third-party apps. You authorize access through your browser, and you can revoke access at any time. The MCP server never stores your credentials." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
             <p class="NB-feature-detail-faq-a">{% trans "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Troubleshooting: 'Authorization with the MCP server failed'" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}If Claude, Codex, LM Studio, or another MCP client reports an authorization failure, check three things: (1) confirm your account has an active Premium Archive or Premium Pro subscription, (2) verify the server URL is <code>https://newsblur.com/mcp/</code> with the trailing slash, and (3) remove and re-add the connector so your client completes a fresh OAuth 2.0 login in the browser.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Want more MCP features?" %}</h3>

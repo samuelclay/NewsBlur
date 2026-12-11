@@ -16,6 +16,28 @@
     <meta name="twitter:title" content="About NewsBlur">
     <meta name="twitter:description" content="A personal news reader built on the A train in New York City. Open source, independent, and loved since 2009.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "NewsBlur",
+        "url": "https://www.newsblur.com",
+        "logo": "https://www.newsblur.com/media/img/logo_newsblur_512.png",
+        "foundingDate": "2009",
+        "founder": {
+            "@type": "Person",
+            "name": "Samuel Clay",
+            "url": "https://www.samuelclay.com"
+        },
+        "sameAs": [
+            "https://github.com/samuelclay/NewsBlur",
+            "https://x.com/newsblur",
+            "https://mastodon.social/@newsblur",
+            "https://blog.newsblur.com"
+        ],
+        "description": "Independent, open-source personal news reader built by Samuel Clay since 2009."
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -29,62 +51,76 @@
     <div class="NB-about-section">
         <h2 class="NB-about-section-title">{% trans "What makes NewsBlur different" %}</h2>
         <div class="NB-about-cards">
-            <div class="NB-about-card">
+            <a href="{% url "feature-intelligence-training" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Intelligence Training" %}</h3>
                 </div>
-                <p class="NB-about-card-text">{% trans "Train stories by author, tag, title, and keyword. Thumbs up what you want to see, thumbs down what you don't. NewsBlur learns what matters to you." %}</p>
-            </div>
-            <div class="NB-about-card">
+                <p class="NB-about-card-text">{% trans "Train stories by author, tag, title, full text, regular expressions, or natural-language AI classifiers. Focus on what matters, hide what you don't want to see, and NewsBlur learns your taste." %}</p>
+            </a>
+            <a href="{% url "feature-native-apps" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <svg class="NB-about-card-icon NB-about-card-icon-inline" viewBox="0 0 256 256" fill="currentColor"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></svg>
-                    <h3 class="NB-about-card-title">{% trans "iOS & Android Apps" %}</h3>
+                    <h3 class="NB-about-card-title">{% trans "iOS, Mac, Android & Mobile Web" %}</h3>
                 </div>
-                <p class="NB-about-card-text">{% trans "First-class native apps built specifically for each platform. Full training, sharing, and offline reading on your phone and tablet." %}</p>
-            </div>
-            <div class="NB-about-card">
+                <p class="NB-about-card-text">{% trans "First-class native apps for iPhone, iPad, macOS, and Android plus a rewritten mobile web reader — in 21 languages with RTL support, full training, and offline reading." %}</p>
+            </a>
+            <a href="{% url "feature-web-feeds" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Web Feeds" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "Follow any website, even without RSS. NewsBlur generates a feed from any page, monitors it for changes, and delivers new content to you." %}</p>
-            </div>
-            <div class="NB-about-card">
+            </a>
+            <a href="{% url "feature-ask-ai" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/ai-brain.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Ask AI" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "Ask questions about any story using Claude, GPT, Gemini, or Grok. Summarize, translate, analyze, or dig deeper into what you're reading." %}</p>
-            </div>
-            <div class="NB-about-card">
+            </a>
+            <a href="{% url "feature-search" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/search.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Full-Text Search" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "Search across all your subscriptions and saved stories. Find anything you've ever read with Elasticsearch-powered full-text search." %}</p>
-            </div>
-            <div class="NB-about-card">
+            </a>
+            <a href="{% url "features" %}#speed" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/lightning-bolt.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Real-Time Updates" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "Stories pushed as they publish with real-time notifications. Pro users get all feeds fetched every 5-15 minutes for breaking news." %}</p>
-            </div>
-            <div class="NB-about-card">
+            </a>
+            <a href="{% url "feature-archive" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Story Archive" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "Every story archived and searchable forever. Feeds are back-filled for a complete history. Your reading archive grows with you." %}</p>
-            </div>
-            <div class="NB-about-card">
+            </a>
+            <a href="{% url "feature-daily-briefing" %}" class="NB-about-card" style="display: block; font-weight: normal;">
                 <div class="NB-about-card-header">
                     <img src="{{ MEDIA_URL }}embed/icons/nouns/briefing.svg" class="NB-about-card-icon" alt="">
                     <h3 class="NB-about-card-title">{% trans "Daily Briefing" %}</h3>
                 </div>
                 <p class="NB-about-card-text">{% trans "An AI-generated summary of your top stories, delivered daily. Clusters related stories and highlights what you'd find most interesting." %}</p>
-            </div>
+            </a>
+            <a href="{% url "feature-listen" %}" class="NB-about-card" style="display: block; font-weight: normal;">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-about-card-icon" style="filter: brightness(1.4) sepia(1) saturate(3) hue-rotate(155deg);" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Listen & Podcasts" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Have any story read aloud with natural voices and follow-along highlighting, or play podcast episodes right inside NewsBlur." %}</p>
+            </a>
+            <a href="{% url "feature-discover" %}" class="NB-about-card" style="display: block; font-weight: normal;">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-about-card-icon" style="filter: brightness(1.4) sepia(1) saturate(3) hue-rotate(30deg);" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Describe & Reorganize" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Find new feeds by describing what you want to read in plain English with Describe Feeds, and tidy messy folders automatically with Reorganize with AI." %}</p>
+            </a>
         </div>
     </div>
 
@@ -141,9 +177,15 @@
                 </div>
             </div>
             <div class="NB-about-timeline-item">
+                <div class="NB-about-timeline-year" style="font-size: 11px; width: 52px; left: -88px; white-space: nowrap;">2024&ndash;2026</div>
+                <div class="NB-about-timeline-content">
+                    <p>{% trans "NewsBlur ships a native macOS app, rewritten mobile web reader, and 21 UI languages with RTL support alongside Ask AI, Daily Briefing, Listen, Story Clustering, natural-language classifiers, Web Feeds, Describe Feeds, Reorganize with AI, MCP server, and CLI." %}</p>
+                </div>
+            </div>
+            <div class="NB-about-timeline-item">
                 <div class="NB-about-timeline-year">{% now "Y" %}</div>
                 <div class="NB-about-timeline-content">
-                    <p>{% trans "NewsBlur continues to evolve with AI-powered features, daily briefings, and intelligence training that gets smarter over time. Still independent, still open source, still built for readers who care about the news." %}</p>
+                    <p>{% trans "Still independent, still open source, still built for readers who care about the news." %}</p>
                 </div>
             </div>
         </div>
@@ -162,6 +204,8 @@
                     <a href="https://www.postgresql.org" class="NB-about-tech-pill">PostgreSQL</a>
                     <a href="https://redis.io" class="NB-about-tech-pill">Redis</a>
                     <a href="https://nodejs.org" class="NB-about-tech-pill">Node.js</a>
+                    <a href="{% url "feature-mcp" %}" class="NB-about-tech-pill">FastMCP</a>
+                    <a href="{% url "feature-cli" %}" class="NB-about-tech-pill">Python CLI</a>
                 </div>
             </div>
             <div class="NB-about-tech-group">
@@ -170,6 +214,8 @@
                     <a href="https://jquery.com" class="NB-about-tech-pill">jQuery</a>
                     <a href="https://backbonejs.org" class="NB-about-tech-pill">Backbone.js</a>
                     <a href="https://underscorejs.org" class="NB-about-tech-pill">Underscore.js</a>
+                    <a href="https://www.swift.org" class="NB-about-tech-pill">Swift (iOS/macOS)</a>
+                    <a href="https://kotlinlang.org" class="NB-about-tech-pill">Kotlin (Android)</a>
                 </div>
             </div>
             <div class="NB-about-tech-group">
@@ -185,11 +231,15 @@
     </div>
 
     <div class="NB-about-section NB-about-section-legal">
-        <a href="{% url 'contact' %}" class="NB-about-legal-link">{% trans "Contact us" %}</a>
+        <a href="{% url "integrations" %}" class="NB-about-legal-link">{% trans "Integrations" %}</a>
         <span class="NB-about-legal-sep">&middot;</span>
-        <a href="/privacy" class="NB-about-legal-link">{% trans "Privacy Policy" %}</a>
+        <a href="{% url "press" %}" class="NB-about-legal-link">{% trans "Press" %}</a>
         <span class="NB-about-legal-sep">&middot;</span>
-        <a href="/tos" class="NB-about-legal-link">{% trans "Terms of Service" %}</a>
+        <a href="{% url "contact" %}" class="NB-about-legal-link">{% trans "Contact us" %}</a>
+        <span class="NB-about-legal-sep">&middot;</span>
+        <a href="{% url "privacy" %}" class="NB-about-legal-link">{% trans "Privacy Policy" %}</a>
+        <span class="NB-about-legal-sep">&middot;</span>
+        <a href="{% url "tos" %}" class="NB-about-legal-link">{% trans "Terms of Service" %}</a>
     </div>
 
     <div class="NB-about-tagline">

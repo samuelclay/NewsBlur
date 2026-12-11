@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-features NB-static-mac{% endblock %}
+{% block title %}{% trans "NewsBlur for Mac — Native macOS RSS Reader with Widgets & Notifications" %}{% endblock %}
+{% block nav_title %}{% trans "NewsBlur for Mac" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Download NewsBlur for Mac. A native macOS RSS reader with Notification Center and desktop widgets per folder or site, native Focus and classifier notifications, full keyboard navigation, Listen &amp; Podcasts, Ask AI, and live sync.">
+    <meta property="og:title" content="NewsBlur for Mac — Native macOS RSS Reader with Widgets &amp; Notifications">
+    <meta property="og:description" content="Turn macOS Notification Center and your desktop into a live news dashboard with per-folder widgets, native Focus notifications, full keyboard shortcuts, Listen, Ask AI, and Daily Briefing.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/macos-widgets.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="NewsBlur for Mac — Native macOS RSS Reader with Widgets &amp; Notifications">
+    <meta name="twitter:description" content="Native macOS RSS reader with per-folder desktop &amp; Notification Center widgets, Focus notifications, keyboard shortcuts, Listen, and Ask AI.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/macos-widgets.jpg">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "NewsBlur",
+        "operatingSystem": "macOS",
+        "applicationCategory": "NewsApplication",
+        "softwareVersion": "17",
+        "url": "https://www.newsblur.com/mac",
+        "downloadUrl": "https://apps.apple.com/app/newsblur/id463981119",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "author": {
+            "@type": "Person",
+            "name": "Samuel Clay",
+            "url": "https://www.samuelclay.com"
+        }
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-feature-detail-container">
+
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "macOS · Mac App Store" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "NewsBlur for Mac" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "A native macOS RSS reader that puts your dashboard in desktop and Notification Center widgets, delivers Focus notifications for stories you pick, and flies under the keyboard." %}</p>
+        <div class="NB-feature-detail-cta" style="padding: 24px 0 0;">
+            <a href="https://apps.apple.com/app/newsblur/id463981119" class="NB-feature-detail-cta-primary">{% trans "Download on the Mac App Store" %}</a>
+            <a href="https://github.com/samuelclay/NewsBlur" class="NB-feature-detail-cta-secondary">{% trans "Open Source on GitHub" %}</a>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-screenshots">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/macos-widgets.jpg" alt="{% trans "macOS Notification Center displaying three NewsBlur widgets configured for separate folders and sites" %}">
+            <div class="NB-feature-detail-caption">{% trans "Stack per-folder and per-site widgets in Notification Center or on your desktop" %}</div>
+        </div>
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/macos-notifications.jpg" alt="{% trans "Native macOS notifications from NewsBlur showing the Daily Briefing and breaking stories from followed sites" %}">
+            <div class="NB-feature-detail-caption">{% trans "Native macOS notifications for Unread, Focus, and per-classifier alerts" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-about-section">
+        <h2 class="NB-about-section-title">{% trans "Built for reading on macOS" %}</h2>
+        <div class="NB-about-cards">
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/layout-grid.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Desktop & Notification Center Widgets" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Assign every widget its own folder or site—Medium shows 3 stories, Large shows 6. Stack them in Notification Center or on your desktop; stories you trained away stay out automatically." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-notifications.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Native macOS Notifications" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Choose every Unread story, only Focus stories, or per-classifier alerts for specific topics and authors. Click any notification to jump straight to that story in NewsBlur." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-keyboard.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Full Keyboard Navigation" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Scroll and advance to the next unread story with <code>Space</code> / <code>Shift+Space</code>, jump with <code>n</code> / <code>p</code>, press <code>y</code> for Listen, and press <code>&#8984;W</code> to hide the window while NewsBlur stays connected live in the background.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/lightning-bolt.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Real-Time Live Sync" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "New stories stream in as they publish inside a three-pane macOS frame with a translucent sidebar and toolbar, keeping read state, saved stories, and training synced everywhere." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Listen & Podcasts" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Press <code>y</code> to hear any story read aloud in 21 languages or play podcast episodes in the shared <a href="/features/listen">Listen</a> player, with synced playback position and Up Next queue across Mac, phone, and web.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/ai-brain.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Ask AI & Daily Briefing" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Analyze any article with <a href="/features/ask-ai">Ask AI</a> using Claude, GPT, Gemini, or Grok, and open your scheduled <a href="/features/daily-briefing">Daily Briefing</a> right in the Mac sidebar.{% endblocktrans %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/world.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "21 Languages + Right-to-Left" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Switch the entire Mac interface among 21 languages (or follow your Mac's system settings), with right-to-left support for Arabic and Hebrew while articles stay in their original language." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/menu-theme.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "24 Custom App Icons & Open Source" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Customize your Dock with 24 app icons across 12 color flavors in light and dark variants, read in Light, Sepia, Gray, or Dark themes, and inspect the MIT-licensed source code on GitHub." %}</p>
+            </div>
+        </div>
+    </div>
+
+    <table class="NB-compare-table">
+        <thead>
+            <tr>
+                <th>{% trans "Mac Shortcut" %}</th>
+                <th>{% trans "Action" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Space</code> / <code>Shift+Space</code></td>
+                <td>{% trans "Page down or up through a story and advance automatically to the next or previous unread story" %}</td>
+            </tr>
+            <tr>
+                <td><code>n</code> / <code>p</code></td>
+                <td>{% trans "Open the next or previous unread story (including opening the first unread from the story list)" %}</td>
+            </tr>
+            <tr>
+                <td><code>y</code></td>
+                <td>{% trans "Start Listen to have the current story read aloud" %}</td>
+            </tr>
+            <tr>
+                <td><code>&#8984;W</code></td>
+                <td>{% trans "Hide the window while keeping NewsBlur running and connected live (click the Dock icon to bring it back, or &#8984;Q to quit)" %}</td>
+            </tr>
+            <tr>
+                <td><code>&#8984;&#8679;N</code></td>
+                <td>{% trans "Open File &rarr; Notifications to manage Unread, Focus, and per-classifier alerts across all your sites" %}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="NB-pricing-crosslinks">
+        <h2>{% trans "NewsBlur on every platform" %}</h2>
+        <div class="NB-pricing-crosslinks-grid">
+            <a href="{% url "ios-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-premium">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for iPhone & iPad" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "Native Swift & Objective-C iOS app with iPad 3-column split, Magazine view, and offline reading." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Explore iOS app" %} &rarr;</div>
+            </a>
+            <a href="{% url "android-static" %}" class="NB-pricing-crosslink NB-pricing-crosslink-archive">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "NewsBlur for Android" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "Home screen news widgets, tablet & foldable split layouts, and true OLED Black theme." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Explore Android app" %} &rarr;</div>
+            </a>
+            <a href="{% url "feature-native-apps" %}" class="NB-pricing-crosslink NB-pricing-crosslink-pro">
+                <div class="NB-pricing-crosslink-header">
+                    <span class="NB-pricing-crosslink-name">{% trans "All Native Apps" %}</span>
+                </div>
+                <div class="NB-pricing-crosslink-desc">{% trans "See how NewsBlur syncs seamlessly across web, iPhone, iPad, Mac, and Android." %}</div>
+                <div class="NB-pricing-crosslink-arrow">{% trans "Native Apps overview" %} &rarr;</div>
+            </a>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "mac" %}
+{% endblock footer %}
