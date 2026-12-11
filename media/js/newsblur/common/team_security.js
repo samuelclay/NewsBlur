@@ -468,14 +468,21 @@
 
     // What the Provisioning group says about SCIM (contract, "GET /team/sso gains scim"): off, or on with when and by
     // whom its token was made and the token's last four characters, then when the provider last sent a request, said
-    // as the dialog says how long ago (ago, common/team_read_status.js relative_time, given seconds).
+    // as the dialog says how long ago (ago, common/team_read_status.js relative_time, given seconds). Without the token's
+    // date or its hint the line says only "On.", never a sentence with a gap where a value should be.
     function scim_lines(scim, now, fmt, ago) {
         if (!scim.on) return [line(gettext('Off.'))];
         var made = parse_date(scim.token_date);
+        var hint = typeof scim.token_hint == 'string' ? scim.token_hint : '';
         var by = scim.token_by && scim.token_by.username;
-        var values = { date: made ? fmt.day(made) : '', hint: scim.token_hint || '' };
-        var lines = [by ? line(gettext('On. Token made %(date)s by %(username)s, ends in %(hint)s.'), _extend(values, { username: by })) :
-            line(gettext('On. Token made %(date)s, ends in %(hint)s.'), values)];
+        var lines;
+        if (made && hint) {
+            var values = { date: fmt.day(made), hint: hint };
+            lines = [by ? line(gettext('On. Token made %(date)s by %(username)s, ends in %(hint)s.'), _extend(values, { username: by })) :
+                line(gettext('On. Token made %(date)s, ends in %(hint)s.'), values)];
+        } else {
+            lines = [line(gettext('On.'))];
+        }
         var used = parse_date(scim.last_request_date);
         lines.push(used ? line(gettext('Last used %(when)s.'), { when: ago(Math.round((now.getTime() - used.getTime()) / 1000)) }) :
             line(gettext('Not used yet.')));

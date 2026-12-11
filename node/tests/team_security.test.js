@@ -1006,6 +1006,26 @@ test('Copy puts the SCIM base URL, from its row and from each setup help, and th
     assert.deepEqual(clipboard, [SCIM_BASE_URL, SCIM_BASE_URL, SCIM_BASE_URL, SCIM_TOKEN]);
 });
 
+test('SCIM on without its token\'s date or hint says only "On.", never a sentence with a gap, and with both says the whole line', () => {
+    const token_row = fields => {
+        const { draw } = security_dialog({ read: sso_read({ scim: scim(Object.assign({}, SCIM_ON, fields)) }) });
+        return spaced(draw().find('NB-team-sso-scim-row')[0].text());
+    };
+    const whole = token_row({});
+    assert.ok(/On\. Token made .+ by maya, ends in XMPL\./.test(whole), whole);
+    const sparse = {
+        'a date without a hint': { token_hint: null },
+        'a date with an empty hint': { token_hint: '' },
+        'a hint without a date': { token_date: null },
+        'neither': { token_date: null, token_hint: null, token_by: null }
+    };
+    for (const [name, fields] of Object.entries(sparse)) {
+        const text = token_row(fields);
+        assert.ok(text.includes('On.'), `${name}: ${text}`);
+        assert.ok(!text.includes('Token made') && !text.includes('ends in'), `${name}: ${text}`);
+    }
+});
+
 test('"Make a new token" and "Turn off" are sent only once their question is answered, and no token is made before the provider is saved', () => {
     const { dialog, draw, sent } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
     const $scim = () => draw().find('NB-team-sso-scim')[0];

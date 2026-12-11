@@ -300,14 +300,19 @@ extension TeamSecurityRules {
     }
 
     /// Off, or on with when and by whom its token was made and the token's last four characters, then when the provider
-    /// last sent a request, as the dialog says how long ago.
+    /// last sent a request, as the dialog says how long ago. Without the token's date or its hint the line says only
+    /// "On.", never a sentence with a gap where a value should be.
     static func scimLines(_ scim: TeamSecurityScim, now: Date, formats: TeamSecurityFormats) -> [TeamSecurityLine] {
         guard scim.on else { return [.ours(NBLocalization.text("Off."))] }
-        let made = scim.tokenDate.map(formats.day) ?? ""
-        let hint = scim.tokenHint ?? ""
-        var lines: [TeamSecurityLine] = [scim.tokenBy.map {
-            .ours(NBLocalization.text("On. Token made %1$@ by %2$@, ends in %3$@."), [.text(made), .name($0), .text(hint)])
-        } ?? .ours(NBLocalization.text("On. Token made %1$@, ends in %2$@."), [.text(made), .text(hint)])]
+        var lines: [TeamSecurityLine]
+        if let date = scim.tokenDate, let hint = scim.tokenHint {
+            let made = formats.day(date)
+            lines = [scim.tokenBy.map {
+                .ours(NBLocalization.text("On. Token made %1$@ by %2$@, ends in %3$@."), [.text(made), .name($0), .text(hint)])
+            } ?? .ours(NBLocalization.text("On. Token made %1$@, ends in %2$@."), [.text(made), .text(hint)])]
+        } else {
+            lines = [.ours(NBLocalization.text("On."))]
+        }
         lines.append(scim.lastRequest.map {
             .ours(NBLocalization.text("Last used %@."), [.text(TeamReadStatus.relativeTime(Int(now.timeIntervalSince($0))))])
         } ?? .ours(NBLocalization.text("Not used yet.")))

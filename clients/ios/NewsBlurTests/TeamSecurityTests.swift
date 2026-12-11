@@ -1348,6 +1348,20 @@ import XCTest
             XCTAssertFalse(text.contains("nil") || text.contains("Optional"), text)
         }
         XCTAssertNil(TeamSecurityRules.copyValue(sparse, .scimBaseURL))
+
+        // Test_TeamSecurity: SCIM on without the token's date or its hint says only that it is on, never a sentence with
+        // a gap; with both it says when, by whom and the hint.
+        XCTAssertEqual(TeamSecurityRules.scimLines(try XCTUnwrap(sparse.scim), now: now, formats: utc).map(\.text), ["On.", "Not used yet."])
+        var noHint = Self.scimJSON(on: true)
+        noHint["token_hint"] = ""
+        var noDate = Self.scimJSON(on: true)
+        noDate["token_date"] = NSNull()
+        for (name, json) in [("a date without a hint", noHint), ("a hint without a date", noDate)] {
+            let first = TeamSecurityRules.scimLines(try XCTUnwrap(read(policyJSON(scim: json)).scim), now: now, formats: utc).first?.text
+            XCTAssertEqual(first, "On.", name)
+        }
+        let whole = TeamSecurityRules.scimLines(try XCTUnwrap(read(policyJSON(scim: Self.scimJSON(on: true))).scim), now: now, formats: utc)
+        XCTAssertEqual(whole.first?.text, "On. Token made Dec 5 by maya, ends in 0103.")
     }
 
     /// Rule: each SCIM setup help names the SCIM base URL for its field, with its own Copy, and opens only while the
