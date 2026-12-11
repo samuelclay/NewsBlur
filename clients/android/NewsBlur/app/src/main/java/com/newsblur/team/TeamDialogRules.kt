@@ -45,6 +45,20 @@ object TeamDialogRules {
         )
     }
 
+    /**
+     * Whether the dialog draws a tab (TeamDialogActivity.Tab, by its name): Billing for the owner alone
+     * (TeamBillingRules.isShown), Security for the owner and managers (TeamSecurityRules.visible), every other tab for all.
+     */
+    fun tabShown(
+        tab: String,
+        team: TeamPayload,
+    ): Boolean =
+        when (tab) {
+            "BILLING" -> TeamBillingRules.isShown(team)
+            "SECURITY" -> TeamSecurityRules.visible(team.role)
+            else -> true
+        }
+
     /** What the viewer can do to one seat (reader_team.js seat_controls). */
     data class SeatControls(
         val changeRole: Boolean,

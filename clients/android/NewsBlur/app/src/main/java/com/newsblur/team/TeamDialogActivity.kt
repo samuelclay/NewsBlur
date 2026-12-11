@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.provider.OpenableColumns
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.EditText
@@ -50,11 +51,13 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its six tabs. Members (the team,
+ * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its seven tabs. Members (the team,
  * teammates and their roles, invites, the join link, the hand over and leaving) and Activity (the team's log, paged,
  * with Undo on a bulk mark) are built here; Folders (the team's folders, each folder's settings and who edits them)
  * and Coverage are TeamFoldersPane.kt's; Notifications (the checkup, the rules, the limits and test notifications) is
- * TeamNotifySource.kt's and TeamNotifyViews.kt's; Billing says it comes in a coming update. Everything is drawn from what the
+ * TeamNotifySource.kt's and TeamNotifyViews.kt's; Security (single sign-on's domains, identity provider and test sign in,
+ * for the owner and managers) is TeamSecuritySource.kt's and TeamSecurityViews.kt's; Billing says it comes in a coming
+ * update. Everything is drawn from what the
  * server sends and what every change answers with, read again whenever the feed list loads (a change made elsewhere
  * reaches it through realtime reload:feeds), and each control shows only where the server would allow it
  * (TeamDialogRules.kt, TeamFolderRules.kt). Every question is asked in place, as the web asks it, and every refusal says
@@ -69,6 +72,7 @@ class TeamDialogActivity : NbActivity() {
         FOLDERS(R.string.team_tab_folders),
         COVERAGE(R.string.team_tab_coverage),
         NOTIFICATIONS(R.string.team_tab_notifications),
+        SECURITY(R.string.team_tab_security),
         ACTIVITY(R.string.team_tab_activity),
         BILLING(R.string.team_tab_billing),
     }
@@ -239,6 +243,95 @@ class TeamDialogActivity : NbActivity() {
             kept,
         )
 
+    // TeamDialogActivity.kt: the Security tab (TeamSecuritySource.kt), made the first time it is shown or its typed
+    // fields come back from saved state, so a dialog that never shows it makes none and sends nothing for it. The client
+    // secret's field is made with it and lives as long as this screen; a chosen metadata file is kept in memory through
+    // a turn of the device (TeamSecurityKept), never in saved state.
+    private var securityMade: TeamSecuritySource? = null
+    private val secretView by lazy { TeamSecretView(this, views) }
+    private val securityKept by lazy { ViewModelProvider(this)[TeamSecurityKept::class.java].memory }
+
+    internal val security: TeamSecuritySource
+        get() = securityMade ?: makeSecurity().also { securityMade = it }
+
+    private fun makeSecurity() =
+        TeamSecuritySource(
+            lifecycleScope,
+            object : TeamSecuritySource.Host {
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = this@TeamDialogActivity.send(request)
+
+                override fun refusal(answer: TeamApi.Answer): String =
+                    answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
+
+                override fun changed() = render()
+
+                override fun showStatus(text: Int?) = showPill(text?.let(::getString))
+
+                override fun now(): Long = System.currentTimeMillis()
+
+                override fun copy(value: String) {
+                    val clip = ClipData.newPlainText(getString(R.string.team_tab_security), value)
+                    (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
+                }
+
+                override fun openBrowser(url: String): Boolean = openSecurityTest(url)
+
+                override fun pickFile() = metadataPicker.launch(arrayOf("text/xml", "application/xml", "*/*"))
+
+                override fun openBilling() = openBillingTab()
+            },
+            TeamSecretInput().apply { field = secretView },
+            securityKept,
+        )
+
+    // TeamDialogActivity.kt: the system's file picker for a SAML metadata file. It needs no permission: the file is read
+    // through the content resolver, and never past 1 MB and one byte (TeamSecurityRules.readMetadataFile), off the main
+    // thread.
+    private val metadataPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) { readMetadata(uri) }
+                security.fileChosen(result)
+            }
+        }
+
+    private fun readMetadata(uri: Uri): TeamSecurityRules.FileRead {
+        var name = uri.lastPathSegment.orEmpty()
+        var size: Long? = null
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameColumn >= 0 && !cursor.isNull(nameColumn)) name = cursor.getString(nameColumn)
+                    val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) size = cursor.getLong(sizeColumn)
+                }
+            }
+        } catch (_: SecurityException) {
+            return TeamSecurityRules.FileRead.Unreadable
+        }
+        return TeamSecurityRules.readMetadataFile(name, size) { contentResolver.openInputStream(uri) }
+    }
+
+    // TeamDialogActivity.kt: the test sign in opens in a Custom Tab, as Slack's screen does, which shares the browser's
+    // cookies. The test ends on a page, not a return to the app, so nothing comes back: closing the tab resumes this
+    // dialog, which reads the tab again (onResume). With the Security fixture on, in a debug build, no tab opens and the
+    // fixture lands a test a few seconds later (TeamSecurityFixtures.kt).
+    private fun openSecurityTest(url: String): Boolean {
+        if (TeamSecurityFixtures.state(this) != null) return TeamSecurityFixtures.tryTest()
+        return openSlackTab(url)
+    }
+
+    /** Whether the owner's Billing tab is drawn, where the Premium Team card's switch goes. */
+    internal fun billingShown(): Boolean = team?.let { TeamBillingRules.isShown(it) } == true
+
+    internal fun openBillingTab() {
+        if (!billingShown()) return
+        selectTab(Tab.BILLING, read = true)
+        scrollContentTo(0)
+    }
+
     // TeamDialogActivity.kt: a signing secret goes to the clipboard marked sensitive, so the system's clipboard preview
     // doesn't show it (Android 13 and later).
     private fun copySigningSecret(secret: String) {
@@ -293,6 +386,10 @@ class TeamDialogActivity : NbActivity() {
         val slackData = intent.data?.takeIf { savedInstanceState == null && it.host == TeamSlackRules.CALLBACK_HOST }
         if (slackData != null) tab = Tab.NOTIFICATIONS
         savedInstanceState?.getString(STATE_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        // TeamDialogActivity.kt: what was typed in the Security tab's fields, never its client secret (TeamSecuritySource.saved).
+        savedInstanceState?.getBundle(STATE_SECURITY)?.let { saved ->
+            security.restore(saved.keySet().associateWith { saved.getString(it).orEmpty() })
+        }
         pane.restoreIconChooser(savedInstanceState)
         // TeamDialogActivity.kt: a folder's settings asked for from the feed list's menus or a banner open in place,
         // and back from them goes straight back to the feed list.
@@ -334,12 +431,16 @@ class TeamDialogActivity : NbActivity() {
         }
         if (tab == Tab.NOTIFICATIONS && channelsMade?.stepBack() == true) return
         if (tab == Tab.NOTIFICATIONS && notify.stepBack()) return
+        if (tab == Tab.SECURITY && securityMade?.stepBack() == true) return
         if (!pane.stepBack(tab)) finish()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_TAB, tab.name)
+        securityMade?.saved()?.takeIf { it.isNotEmpty() }?.let { saved ->
+            outState.putBundle(STATE_SECURITY, Bundle().apply { saved.forEach { (key, value) -> putString(key, value) } })
+        }
         pane.saveIconChooser(outState, photoOut = photoFor != null)
     }
 
@@ -433,6 +534,14 @@ class TeamDialogActivity : NbActivity() {
             notify.load()
             channelsMade?.tabShown()
         }
+        // TeamDialogActivity.kt: the Security tab reads GET /team/sso each time it is shown, for the owner and managers only.
+        val team = team
+        if (shown == Tab.SECURITY && team != null && TeamSecurityRules.visible(team.role)) security.show(team.id, team.role)
+    }
+
+    /** The Security tab is left: its test reads stop, and its client secret and question go (TeamSecuritySource.tabLeft). */
+    private fun leaving(chosen: Tab) {
+        if (tab == Tab.SECURITY && chosen != Tab.SECURITY) securityMade?.tabLeft()
     }
 
     /**
@@ -461,9 +570,18 @@ class TeamDialogActivity : NbActivity() {
     /**
      * Every team request the dialog and its Folders and Coverage tabs send. With a billing or folders fixture on, in a
      * debug build only (TeamBillingFixtures.kt), the team and its folders are read with the fixture's state put in and
-     * no change is sent.
+     * no change is sent. With the Security fixture on, in a debug build only (TeamSecurityFixtures.kt), the team reads as
+     * Premium Team Enterprise, the Security tab's reads and changes are answered by the app itself, and no other change
+     * is sent.
      */
     internal suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
+        val securityFixture = TeamSecurityFixtures.state(this)
+        if (securityFixture != null) {
+            if (TeamSecurityFixtures.answers(request)) return TeamSecurityFixtures.answer(request, securityFixture, team?.role)
+            if (request.post) return TeamApi.Answer(null, null, null, null)
+            val answer = teamApi.send(request)
+            return if (request == TeamDialogRequests.load()) TeamSecurityFixtures.enterprise(answer) else answer
+        }
         val fixture = TeamBillingFixtures.state(this)
         val folders = TeamBillingFixtures.foldersState(this)
         if (fixture == null && folders == null) return teamApi.send(request)
@@ -493,6 +611,7 @@ class TeamDialogActivity : NbActivity() {
         // TeamDialogActivity.kt: leaving the Notifications tab closes the Channels group's sheet, with any secret it
         // showed, and stops reading the list again for a test post (TeamChannelsSource.tabLeft).
         if (tab == Tab.NOTIFICATIONS && chosen != Tab.NOTIFICATIONS) channelsMade?.tabLeft()
+        leaving(chosen)
         tab = chosen
         closeQuestions()
         if (read) {
@@ -606,6 +725,11 @@ class TeamDialogActivity : NbActivity() {
         // TeamDialogActivity.kt: Billing is the owner's alone; anyone else asked for it, or a viewer no longer the
         // owner, sees Members.
         if (tab == Tab.BILLING && !TeamBillingRules.isShown(team)) tab = Tab.MEMBERS
+        // TeamDialogActivity.kt: Security is the owner's and managers'; anyone else, or a viewer no longer either, sees Members.
+        if (tab == Tab.SECURITY && !TeamSecurityRules.visible(team.role)) {
+            securityMade?.tabLeft()
+            tab = Tab.MEMBERS
+        }
         renderHeader(content, team)
         renderTabs(content, team)
         when (tab) {
@@ -614,6 +738,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
             Tab.NOTIFICATIONS -> TeamNotifyViews(this, notify).render(content)
+            Tab.SECURITY -> TeamSecurityViews(this, security, secretView).render(content)
             Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }
     }
@@ -652,7 +777,7 @@ class TeamDialogActivity : NbActivity() {
                 isSingleSelection = true
                 isSingleLine = true
             }
-        val tabs = Tab.entries.filter { it != Tab.BILLING || TeamBillingRules.isShown(team) }
+        val tabs = Tab.entries.filter { TeamDialogRules.tabShown(it.name, team) }
         tabs.forEach { each ->
             group.addView(
                 Chip(this).apply {
@@ -664,6 +789,7 @@ class TeamDialogActivity : NbActivity() {
                             isChecked = true
                             return@setOnClickListener
                         }
+                        leaving(each)
                         tab = each
                         closeQuestions()
                         if (tab == Tab.ACTIVITY) {
@@ -1643,6 +1769,7 @@ class TeamDialogActivity : NbActivity() {
         private const val EXTRA_TEST_ME = "team_test_me"
         private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
+        private const val STATE_SECURITY = "team_security_drafts"
 
         /**
          * Hands Slack's return on <socialCallbackScheme>://team-slack (TeamSlackReturnActivity.kt) to the team dialog
