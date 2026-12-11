@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Introducing Premium Pro: high-frequency fetching for instant notifications"
+description: "NewsBlur Premium Pro fetches every feed every 5 minutes, supports 10,000 sites, and pairs with push and classifier alerts for real-time news monitoring."
 tags: ["web"]
 ---
 

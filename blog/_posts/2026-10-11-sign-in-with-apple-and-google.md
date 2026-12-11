@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Sign in with Apple or Google on the web, iOS, and Android"
+description: "Sign in to NewsBlur with Apple or Google on the web, iOS, and Android. Create a new account or connect either provider to your existing NewsBlur account."
 tags: ["web", "ios", "android"]
 mobile_release: true
 ---

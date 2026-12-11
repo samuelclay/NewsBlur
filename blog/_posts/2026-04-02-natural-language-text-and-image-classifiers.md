@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Natural language text and image classifiers: Train your feeds with plain English"
+description: "Train NewsBlur feeds with plain English instead of keywords. Describe topics or photo contents to focus or hide matching stories automatically using AI."
 tags: ["web"]
 ---
 
