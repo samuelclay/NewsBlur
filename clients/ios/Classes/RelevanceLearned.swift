@@ -92,7 +92,8 @@ struct RelevanceMatching: Equatable {
     var resting = false
     var reason: String?
     var until: String?
-    var used: [String: Int] = [:]
+    /// Credits each part of relevance took from the month (matching.used): relevance_matching, in steps of 0.05.
+    var used: [String: Double] = [:]
     var available: Bool?
 }
 
@@ -329,8 +330,11 @@ enum RelevanceLearnedRules {
 
     static func matching(_ value: Any?) -> RelevanceMatching? {
         guard let matching = value as? [String: Any] else { return nil }
-        var used: [String: Int] = [:]
-        for (key, count) in matching["used"] as? [String: Any] ?? [:] { used[key] = TeamReadStatus.intValue(count) ?? 0 }
+        // RelevanceLearned.swift keeps the decimal: matching spends a twentieth of a credit a story.
+        var used: [String: Double] = [:]
+        for (key, credits) in matching["used"] as? [String: Any] ?? [:] {
+            used[key] = AIClassifierValue.double(credits).flatMap { $0.isFinite ? $0 : nil } ?? 0
+        }
         return RelevanceMatching(resting: (matching["resting"] as? Bool) == true, reason: matching["reason"] as? String,
                                  until: matching["until"] as? String, used: used, available: matching["available"] as? Bool)
     }
@@ -790,31 +794,36 @@ enum RelevanceLearnedRules {
         return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    /// The line that says AI matching rests on the month's credits, until the day the month turns. A plan without
-    /// credits (reason "plan") and a server without AI matching (available false) say nothing here.
+    /// The line that says AI matching rests on the month's credits, until the day the month turns, and that stories are
+    /// still ranked from reading and training. Learning interests carries on while matching rests, since it spends no
+    /// credits. A plan without credits (reason "plan") and a server without AI matching (available false) say nothing
+    /// here.
     static func interestsResting(_ matching: RelevanceMatching?, scope: String, now: Date) -> String? {
         guard let matching, matching.available != false, matching.resting, matching.reason == "credits" else { return nil }
         let isTeam = scope == team
         guard let until = parseDay(matching.until) else {
-            return isTeam ? NBLocalization.text("AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team's reading and training.") :
-                NBLocalization.text("AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.")
+            return isTeam ? NBLocalization.text("AI matching is paused for the rest of the month. Stories are still ranked from the team's reading and training.") :
+                NBLocalization.text("AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.")
         }
         return String(format: isTeam ?
-            NBLocalization.text("AI matching is paused until %@, and no new interests are learned until then. Stories are still ranked from the team's reading and training.") :
-            NBLocalization.text("AI matching is paused until %@, and no new interests are learned until then. Stories are still ranked from your reading and training."),
+            NBLocalization.text("AI matching is paused until %@. Stories are still ranked from the team's reading and training.") :
+            NBLocalization.text("AI matching is paused until %@. Stories are still ranked from your reading and training."),
             dateLabel(until, now: now))
     }
 
-    /// What relevance's AI work used this month, in credits: matching stories with interests, and learning and
-    /// rewriting interests. On a team they are the team's credits, which the note says. Nothing for a plan without
-    /// credits or a server without AI matching.
+    /// What AI matching stories with interests used this month, in credits (matching.used relevance_matching), the only
+    /// part of relevance that spends any: learning interests from presses and rewriting those added by hand spend none.
+    /// Matching spends a flat price a story (apps/analyzer/ai_credits.py RELEVANCE_STORIES_PER_CREDIT), so the figure
+    /// moves in steps of 0.05, and it reads as the Credits screen reads credits (AIClassifiers.swift
+    /// AICreditsFormat.creditsText): whole credits, and "Less than 1 credit" for a fraction under one. A figure the
+    /// answer doesn't carry reads 0. On a team they are the team's credits, which the note says. Nothing for a plan
+    /// without credits or a server without AI matching.
     static func interestsCredits(_ matching: RelevanceMatching?, onTeam: Bool) -> (title: String, note: String?, rows: [(title: String, amount: String)])? {
         guard let matching, matching.available != false, matching.reason != "plan" else { return nil }
-        func amount(_ count: Int) -> String { NBLocalization.plural("%@ credits", groupedCount: count) }
         return (NBLocalization.text("Credits used this month"),
                 onTeam ? NBLocalization.text("Everyone on the team uses the team's credits, so these count all of the team's relevance.") : nil,
-                [(NBLocalization.text("Matching stories with interests"), amount(matching.used["relevance_matching"] ?? 0)),
-                 (NBLocalization.text("Learning and rewriting interests"), amount(matching.used["relevance_interests"] ?? 0))])
+                [(NBLocalization.text("Matching stories with interests"),
+                  AICreditsFormat.creditsText(matching.used["relevance_matching"] ?? 0))])
     }
 
     // MARK: - The header

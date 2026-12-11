@@ -421,6 +421,89 @@ extension AICredits {
     }
 }
 
+// MARK: - What the screen lists
+
+/// AICreditsView.swift: a label and its amount, as a row of the rate card or of the month's breakdown.
+struct AICreditsRow: Equatable {
+    let label: String
+    let value: String
+}
+
+/// AICreditsView.swift: what the screen's lists and sublabels say for a month, decided here so tests read them
+/// without a view, as media/js/newsblur/reader/reader_ai_credits.js decides them for the web's Usage credits tab.
+extension AICredits {
+    /// The month card's sublabel: what spends these credits, naming Sort by relevance while its rows show
+    /// (relevanceUsed, 0 included), as reader_ai_credits.js make_month_preference does. Every other month, and the
+    /// card before the month loads, keeps the sentence the app had before Sort by relevance.
+    static func monthDetailText(_ credits: AICredits?) -> String {
+        guard credits?.relevanceUsed != nil else {
+            return NBLocalization.text("Natural language classifiers and X feeds spend the same credits.")
+        }
+        return NBLocalization.text("Natural language classifiers, X feeds and Sort by relevance spend the same credits.")
+    }
+
+    /// The month's breakdown after X feeds: natural language classifiers, then Sort by relevance's AI matching while
+    /// the month has a figure for it, 0 included. The classifiers row reads classifierUsed, which leaves matching out,
+    /// so the rows add up to the month; a server without it sends aiUsed, the two together, under the classifiers.
+    var breakdownRows: [AICreditsRow] {
+        var rows = [AICreditsRow(label: NBLocalization.text("Natural language classifiers"),
+                                 value: AICreditsFormat.creditsText(classifierUsed ?? aiUsed))]
+        if let relevanceUsed {
+            rows.append(AICreditsRow(label: NBLocalization.text("Sort by relevance"), value: AICreditsFormat.creditsText(relevanceUsed)))
+        }
+        return rows
+    }
+
+    /// The rate card's rows. A row shows only when the server sent its price, so an older server's month shows the
+    /// rows it can fill. Sort by relevance's flat price follows the image classifier's while the month has a figure for
+    /// it (relevanceUsed), as reader_ai_credits.js make_rates_preference does.
+    @MainActor func rateRows(_ prices: Prices) -> [AICreditsRow] {
+        var rows: [AICreditsRow] = []
+        if xFeeds.enabled {
+            if let post = prices.xPostCredits {
+                rows.append(AICreditsRow(label: NBLocalization.text("X post"), value: AICreditsFormat.creditsText(post)))
+            }
+            if let media = prices.xMediaPostCredits {
+                rows.append(AICreditsRow(label: NBLocalization.text("X post with photos or video"), value: AICreditsFormat.creditsText(media)))
+            }
+            if let quoted = prices.xQuotedPostCredits {
+                rows.append(AICreditsRow(label: NBLocalization.text("Quoted post"),
+                                         value: NBLocalization.plural("%2$@ more credits", count: AICreditsFormat.pluralCount(quoted),
+                                                                      arguments: [AICreditsFormat.credits(quoted)])))
+            }
+        }
+        if let stories = prices.textStoriesPerCredit {
+            rows.append(AICreditsRow(label: NBLocalization.text("Text classifier"), value: AICreditsView.storiesPerCredit(stories)))
+        }
+        if let stories = prices.imageStoriesPerCredit {
+            rows.append(AICreditsRow(label: NBLocalization.text("Image classifier"), value: AICreditsView.storiesPerCredit(stories)))
+        }
+        if relevanceUsed != nil, let stories = prices.relevanceStoriesPerCredit {
+            rows.append(AICreditsRow(label: NBLocalization.text("Sort by relevance"), value: AICreditsView.storiesPerCredit(stories)))
+        }
+        return rows
+    }
+
+    /// The help line under the rate card while it prices Sort by relevance: its AI matching spends only the credits
+    /// the plan includes and is never billed (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and it pauses for
+    /// the month once the share of them the server sends is used, a sentence left out when the server doesn't send
+    /// one. On a team, for a teammate (isManagedByTeamOwner) and for the team's owner (isTeamOwner, the profile's
+    /// team_role), they are the team's plan's credits, as reader_ai_credits.js relevance_help_text says.
+    func relevanceHelpText(_ prices: Prices, isTeamOwner: Bool) -> String? {
+        guard relevanceUsed != nil, prices.relevanceStoriesPerCredit != nil else { return nil }
+        let isTeam = isManagedByTeamOwner || isTeamOwner
+        guard let percent = prices.relevanceIncludedPercent else {
+            return isTeam ?
+                NBLocalization.text("Sort by relevance uses only the credits your team's plan includes and is never billed.") :
+                NBLocalization.text("Sort by relevance uses only the credits your plan includes and is never billed.")
+        }
+        return String(format: isTeam ?
+            NBLocalization.text("Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once %@ of them are used.") :
+            NBLocalization.text("Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once %@ of them are used."),
+            AICreditsFormat.percent(percent))
+    }
+}
+
 // MARK: - View
 
 /// AICreditsView.swift: the month's usage credits, what they cost, and usage billing past the plan's, laid out like
@@ -490,8 +573,7 @@ struct AICreditsView: View {
     // MARK: This month
 
     func monthSection(proxy: ScrollViewProxy) -> some View {
-        section(title: NBLocalization.text("This month"),
-                detail: NBLocalization.text("Natural language classifiers and X feeds spend the same credits.")) {
+        section(title: NBLocalization.text("This month"), detail: AICredits.monthDetailText(model.credits)) {
             if let credits = model.credits {
                 monthContent(credits, proxy: proxy)
             } else if model.loadFailed {
@@ -557,7 +639,8 @@ struct AICreditsView: View {
         }
     }
 
-    /// X feeds, each X feed, then natural language classifiers, in credits.
+    /// X feeds, each X feed, then natural language classifiers and Sort by relevance (AICredits.breakdownRows), in
+    /// credits.
     func breakdown(_ credits: AICredits) -> some View {
         let x = credits.xFeeds
         return VStack(alignment: .leading, spacing: 6) {
@@ -581,7 +664,9 @@ struct AICreditsView: View {
                     .padding(.leading, 12)
                 }
             }
-            breakdownRow(NBLocalization.text("Natural language classifiers"), AICreditsFormat.creditsText(credits.aiUsed))
+            ForEach(credits.breakdownRows, id: \.label) { row in
+                breakdownRow(row.label, row.value)
+            }
         }
         .accessibilityIdentifier("ai-credits-breakdown")
     }
@@ -600,30 +685,13 @@ struct AICreditsView: View {
 
     // MARK: What credits cost
 
-    /// The rate card: what a credit is worth, then what each thing costs. A row shows only when the server sent its
-    /// price, so an older server's month shows the rows it can fill.
+    /// The rate card: what a credit is worth, then what each thing costs (AICredits.rateRows), with the help lines of
+    /// X feeds and Sort by relevance under it.
     func ratesSection(_ credits: AICredits, prices: AICredits.Prices) -> some View {
         let x = credits.xFeeds
-        var rows: [(label: String, value: String)] = []
-        if x.enabled {
-            if let post = prices.xPostCredits {
-                rows.append((NBLocalization.text("X post"), AICreditsFormat.creditsText(post)))
-            }
-            if let media = prices.xMediaPostCredits {
-                rows.append((NBLocalization.text("X post with photos or video"), AICreditsFormat.creditsText(media)))
-            }
-            if let quoted = prices.xQuotedPostCredits {
-                rows.append((NBLocalization.text("Quoted post"),
-                             NBLocalization.plural("%2$@ more credits", count: AICreditsFormat.pluralCount(quoted),
-                                                   arguments: [AICreditsFormat.credits(quoted)])))
-            }
-        }
-        if let stories = prices.textStoriesPerCredit {
-            rows.append((NBLocalization.text("Text classifier"), Self.storiesPerCredit(stories)))
-        }
-        if let stories = prices.imageStoriesPerCredit {
-            rows.append((NBLocalization.text("Image classifier"), Self.storiesPerCredit(stories)))
-        }
+        let rows = credits.rateRows(prices)
+        // AICreditsView.swift: the payload doesn't say who owns a team, so the profile's team_role does.
+        let relevanceHelp = credits.relevanceHelpText(prices, isTeamOwner: TeamPlanViewer.current.isOwner)
         return section(title: NBLocalization.text("What credits cost"), detail: NBLocalization.text("Your plan's credits are used first.")) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(format: NBLocalization.text("1 credit = %1$@¢, so %2$@ credits = %3$@."),
@@ -653,6 +721,10 @@ struct AICreditsView: View {
                 }
                 if x.enabled {
                     noteText(NBLocalization.text("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out."))
+                }
+                if let relevanceHelp {
+                    noteText(relevanceHelp)
+                        .accessibilityIdentifier("ai-credits-relevance-help")
                 }
             }
         }

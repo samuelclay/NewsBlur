@@ -82,10 +82,12 @@ enum RelevanceRequests {
                 "direction": -1, "strength": 1, "source": "added", "set_by_hand": true, "paused": false, "removed": true,
                 "counts": false, "added_by": viewerId, "added_by_username": "you", "edited_by": NSNull(),
                 "edited_by_username": NSNull(), "evidence": []]
+            // RelevanceFixtures.swift: matching's credits as apps/analyzer/ai_credits.py included_only_state sends them, a
+            // figure that moves in steps of 0.05, so one side reads whole credits and the other "Less than 1 credit".
             return ["code": 1, "scope": scope, "revision": 7, "interests": [learned, added, less],
                     "learning": ["available": true, "learned_date": day(2), "presses_since": 1, "learns_after": 3],
                     "matching": ["resting": !team, "reason": team ? NSNull() as Any : "credits", "until": "2027-01-01",
-                                 "used": ["relevance_matching": 1240, "relevance_interests": 56], "available": true]]
+                                 "used": ["relevance_matching": team ? 0.35 : 12.35], "available": true]]
         case "/relevance/history":
             return ["code": 1, "scope": scope, "next_cursor": NSNull(), "press_count": 2, "own_press_count": 1,
                     "presses": [

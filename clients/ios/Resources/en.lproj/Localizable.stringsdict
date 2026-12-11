@@ -2994,22 +2994,6 @@
 			<string>You've made %@ so far.</string>
 		</dict>
 	</dict>
-	<key>%@ credits</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@relevance_learned_41@</string>
-		<key>relevance_learned_41</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>%@ credit</string>
-			<key>other</key>
-			<string>%@ credits</string>
-		</dict>
-	</dict>
 	<key>%@ stories the team read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

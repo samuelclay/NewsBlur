@@ -2085,6 +2085,147 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     }
 }
 
+// MARK: - Sort by relevance on the usage credits screen
+
+/// AIClassifierTests.swift: what Sort by relevance's AI matching costs and took from the month on the usage credits
+/// screen (AICreditsView.swift), from usage_credits' relevance_used, classifier_used and the relevance prices
+/// (apps/analyzer/ai_credits.py _usage_credits), as media/js/newsblur/reader/reader_ai_credits.js shows them.
+@MainActor final class Test_AICreditsSortByRelevance: XCTestCase {
+    private let oldSublabel = "Natural language classifiers and X feeds spend the same credits."
+    private let relevanceSublabel = "Natural language classifiers, X feeds and Sort by relevance spend the same credits."
+
+    /// The rate card's prices on a server that prices Sort by relevance, bent by each test.
+    private func prices(_ changes: [String: Any] = [:]) -> [String: Any] {
+        var prices = creditsJSON()["prices"] as? [String: Any] ?? [:]
+        prices["relevance_stories_per_credit"] = 20
+        prices["relevance_included_percent"] = 80
+        prices.merge(changes) { $1 }
+        return prices
+    }
+
+    /// A month whose parts are told apart: classifiers 18 credits, AI matching 12 and X feeds 90, so the month is 120
+    /// and ai_used, classifiers and matching together, 30.
+    private func month(_ changes: [String: Any] = [:]) -> [String: Any] {
+        creditsJSON(["used": 120.0, "ai_used": 30.0, "classifier_used": 18.0, "relevance_used": 12.0, "x_used": 90.0,
+                     "prices": prices()].merging(changes) { $1 })
+    }
+
+    private func read(_ json: [String: Any]) throws -> AICredits {
+        try XCTUnwrap(AICredits(payload: ["usage_credits": json]))
+    }
+
+    /// Rule: an account with Sort by relevance reads its flat price after the image classifier's, the help line under
+    /// the rate card, its month's matching after the classifiers and the sublabel that names it, at 0 credits as well
+    /// as with some.
+    func test_anAccountWithSortByRelevanceReadsItsPriceAndItsMonth_atZeroAsWellAsWithSome() throws {
+        try withEnglishInterface {
+            for (figure, shown) in [(0.0, "0 credits"), (2.35, "2 credits"), (0.15, "Less than 1 credit")] {
+                let credits = try read(month(["relevance_used": figure]))
+                let prices = try XCTUnwrap(credits.prices)
+                XCTAssertEqual(credits.rateRows(prices).map(\.label), ["Text classifier", "Image classifier", "Sort by relevance"],
+                               "\(figure)")
+                XCTAssertEqual(credits.rateRows(prices).last?.value, "1 credit per 20 stories")
+                XCTAssertNotNil(credits.relevanceHelpText(prices, isTeamOwner: false), "\(figure)")
+                XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers", "Sort by relevance"], "\(figure)")
+                XCTAssertEqual(credits.breakdownRows.last?.value, shown)
+                XCTAssertEqual(AICredits.monthDetailText(credits), relevanceSublabel, "\(figure)")
+            }
+        }
+    }
+
+    /// Rule: an account without Sort by relevance (relevance_used null), a server that sends no figure and an older
+    /// server's ai_credits read the screen exactly as before; a figure without its price draws the breakdown row but
+    /// no rate and no help line.
+    func test_withoutAFigureTheScreenReadsAsBefore_andAFigureWithoutItsPriceDrawsNoRate() throws {
+        try withEnglishInterface {
+            var unsent = month()
+            unsent.removeValue(forKey: "relevance_used")
+            // AIClassifierTests.swift: legacyCreditsJSON keeps the month's other keys, so this ai_credits carries
+            // relevance_used and classifier_used, which an older server never sends and nothing may read from it.
+            let olderServer = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(month())]))
+            // Every price, so only the missing figure keeps the rate and the help line out.
+            let prices = AICredits.Prices(creditUSD: 0.01, textStoriesPerCredit: 50, imageStoriesPerCredit: 10,
+                                          relevanceStoriesPerCredit: 20, relevanceIncludedPercent: 80)
+            let withoutRelevance = try read(month(["relevance_used": NSNull()]))
+            let unsentFigure = try read(unsent)
+            for (name, credits) in [("null", withoutRelevance), ("no key", unsentFigure), ("ai_credits", olderServer)] {
+                XCTAssertEqual(credits.rateRows(prices).map(\.label), ["Text classifier", "Image classifier"], name)
+                XCTAssertNil(credits.relevanceHelpText(prices, isTeamOwner: true), name)
+                XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers"], name)
+                XCTAssertEqual(AICredits.monthDetailText(credits), oldSublabel, name)
+            }
+            XCTAssertEqual(olderServer.breakdownRows.first?.value, "30 credits", "An older server's classifiers row reads ai_used")
+            XCTAssertEqual(AICredits.monthDetailText(nil), oldSublabel, "The card before the month loads")
+
+            var unpriced = self.prices()
+            unpriced.removeValue(forKey: "relevance_stories_per_credit")
+            let credits = try read(month(["prices": unpriced]))
+            let sentPrices = try XCTUnwrap(credits.prices)
+            XCTAssertEqual(credits.rateRows(sentPrices).map(\.label), ["Text classifier", "Image classifier"])
+            XCTAssertNil(credits.relevanceHelpText(sentPrices, isTeamOwner: false), "The help line goes with the rate it explains")
+            XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers", "Sort by relevance"])
+        }
+    }
+
+    /// Rule: the classifiers row leaves out what matching took when the server says what classifiers took, so the
+    /// rows add up to the month.
+    func test_theClassifiersRowLeavesOutWhatMatchingTook() throws {
+        try withEnglishInterface {
+            XCTAssertEqual(try read(month()).breakdownRows,
+                           [AICreditsRow(label: "Natural language classifiers", value: "18 credits"),
+                            AICreditsRow(label: "Sort by relevance", value: "12 credits")])
+        }
+    }
+
+    /// Rule: a server that doesn't say what classifiers took has the classifiers row read classifiers and matching
+    /// together, ai_used, or without it the month less X feeds.
+    func test_theClassifiersRowReadsWhatAnOlderServerSends() throws {
+        try withEnglishInterface {
+            var older = month()
+            older.removeValue(forKey: "classifier_used")
+            older.removeValue(forKey: "relevance_used")
+            XCTAssertEqual(try read(older).breakdownRows.map(\.value), ["30 credits"])
+            older.removeValue(forKey: "ai_used")
+            XCTAssertEqual(try read(older.merging(["used": 125.0]) { $1 }).breakdownRows.map(\.value), ["35 credits"])
+        }
+    }
+
+    /// Rule: the help line says the plan's credits pay for Sort by relevance, and the team's plan's for a teammate and
+    /// for a team's owner, whom the payload doesn't name.
+    func test_theHelpLineSaysTheTeamsPlanForATeammateAndATeamsOwner() throws {
+        try withEnglishInterface {
+            let own = try read(month())
+            let prices = try XCTUnwrap(own.prices)
+            XCTAssertEqual(own.relevanceHelpText(prices, isTeamOwner: false),
+                           "Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once 80% of them are used.")
+            let team = "Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once 80% of them are used."
+            XCTAssertEqual(try read(month(["is_managed_by_team_owner": true])).relevanceHelpText(prices, isTeamOwner: false), team,
+                           "A teammate")
+            XCTAssertEqual(own.relevanceHelpText(prices, isTeamOwner: true), team, "The team's owner")
+        }
+    }
+
+    /// Rule: the help line names the share the server sends, as a percent in the interface language, and leaves the
+    /// pause out when none is sent.
+    func test_theHelpLineNamesThePercentTheServerSends_andLeavesThePauseOutWithoutOne() throws {
+        try withEnglishInterface {
+            let quarter = try read(month(["prices": prices(["relevance_included_percent": 75])]))
+            XCTAssertEqual(quarter.relevanceHelpText(try XCTUnwrap(quarter.prices), isTeamOwner: false),
+                           "Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once 75% of them are used.")
+            var unsent = prices()
+            unsent.removeValue(forKey: "relevance_included_percent")
+            for (name, json) in [("no key", unsent), ("null", prices(["relevance_included_percent": NSNull()]))] {
+                let credits = try read(month(["prices": json]))
+                let prices = try XCTUnwrap(credits.prices)
+                XCTAssertEqual(credits.relevanceHelpText(prices, isTeamOwner: false),
+                               "Sort by relevance uses only the credits your plan includes and is never billed.", name)
+                XCTAssertEqual(credits.relevanceHelpText(prices, isTeamOwner: true),
+                               "Sort by relevance uses only the credits your team's plan includes and is never billed.", name)
+            }
+        }
+    }
+}
+
 // MARK: - Usage credits screen
 
 /// AIClassifierTests.swift tests the usage credits screen's Stripe paths with UsageBillingFeature.swift turned on, as

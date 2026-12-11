@@ -70,7 +70,7 @@ import XCTest
         ["code": 1, "scope": scope, "revision": revision, "interests": interests,
          "learning": learning ?? ["available": true, "learned_date": NSNull(), "presses_since": 0, "learns_after": 3],
          "matching": matching ?? ["resting": false, "reason": NSNull(), "until": NSNull(),
-                                  "used": ["relevance_matching": 0, "relevance_interests": 0], "available": true]]
+                                  "used": ["relevance_matching": 0], "available": true]]
     }
 
     /// A learned screen whose first asks are answered: the side's profile, and its interests with the rows given.
@@ -429,14 +429,24 @@ import XCTest
                        "No interests yet. After 1 press of More like this or Less like this on team stories, relevance learns what the team's presses have in common.")
     }
 
-    /// Rule: the resting line shows only when AI matching rests on the month's credits on a server that has it; the
-    /// credits used show unless the plan has no credits or the server has no AI matching.
+    /// Rule: the resting line shows only when AI matching rests on the month's credits on a server that has it, says
+    /// until when and that stories are still ranked from the side's own reading and training, and never that learning
+    /// stops, since learning spends no credits; the credits used show unless the plan has no credits or the server has
+    /// no AI matching.
     func test_theRestingLineAndTheCreditsRowsShowOnlyForCredits() throws {
         let now = Date()
         let resting = Rules.matching(["resting": true, "reason": "credits", "until": "2027-01-01", "available": true,
-                                      "used": ["relevance_matching": 1240, "relevance_interests": 56]])
-        XCTAssertNotNil(Rules.interestsResting(resting, scope: "personal", now: now))
-        XCTAssertTrue(Rules.interestsResting(resting, scope: "personal", now: now)?.hasPrefix("AI matching is paused until ") == true)
+                                      "used": ["relevance_matching": 12.35]])
+        let date = Rules.dateLabel(try XCTUnwrap(Rules.parseDay("2027-01-01")), now: now)
+        XCTAssertEqual(Rules.interestsResting(resting, scope: "personal", now: now),
+                       "AI matching is paused until \(date). Stories are still ranked from your reading and training.")
+        XCTAssertEqual(Rules.interestsResting(resting, scope: Rules.team, now: now),
+                       "AI matching is paused until \(date). Stories are still ranked from the team's reading and training.")
+        let undated = Rules.matching(["resting": true, "reason": "credits", "until": NSNull(), "available": true])
+        XCTAssertEqual(Rules.interestsResting(undated, scope: "personal", now: now),
+                       "AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.")
+        XCTAssertEqual(Rules.interestsResting(undated, scope: Rules.team, now: now),
+                       "AI matching is paused for the rest of the month. Stories are still ranked from the team's reading and training.")
         XCTAssertNil(Rules.interestsResting(Rules.matching(["resting": true, "reason": "credits", "available": false]),
                                             scope: "personal", now: now), "A server without AI matching says nothing")
         XCTAssertNil(Rules.interestsResting(Rules.matching(["resting": true, "reason": "plan", "available": true]),
@@ -445,11 +455,36 @@ import XCTest
                                             scope: "personal", now: now))
 
         let credits = try XCTUnwrap(Rules.interestsCredits(resting, onTeam: true))
-        XCTAssertEqual(credits.rows.map(\.amount), ["1,240 credits", "56 credits"])
+        XCTAssertEqual(credits.rows.map(\.title), ["Matching stories with interests"], "Learning interests spends no credits")
+        XCTAssertEqual(credits.rows.map(\.amount), ["12 credits"])
         XCTAssertNotNil(credits.note, "On a team the credits are the team's")
         XCTAssertNil(Rules.interestsCredits(resting, onTeam: false)?.note)
         XCTAssertNil(Rules.interestsCredits(Rules.matching(["resting": false, "reason": "plan", "available": true]), onTeam: false))
         XCTAssertNil(Rules.interestsCredits(Rules.matching(["resting": false, "available": false]), onTeam: false))
+    }
+
+    /// Rule: the month's matching credits read as the Credits screen reads credits, whole credits rounded and "Less
+    /// than 1 credit" for a fraction under one, in one row whatever else the answer carries, and a figure the answer
+    /// doesn't carry reads 0.
+    func test_theMonthsMatchingCreditsReadAsTheCreditsScreenReadsThem() throws {
+        func amounts(_ used: Any?) -> [String]? {
+            var matching: [String: Any] = ["resting": false, "reason": NSNull(), "until": NSNull(), "available": true]
+            matching["used"] = used
+            return Rules.interestsCredits(Rules.matching(matching), onTeam: false)?.rows.map(\.amount)
+        }
+        XCTAssertEqual(amounts(["relevance_matching": 0.35]), ["Less than 1 credit"], "A fraction isn't cut to 0")
+        XCTAssertEqual(amounts(["relevance_matching": 0.05]), ["Less than 1 credit"])
+        XCTAssertEqual(amounts(["relevance_matching": 1]), ["1 credit"])
+        XCTAssertEqual(amounts(["relevance_matching": 12.35]), ["12 credits"])
+        XCTAssertEqual(amounts(["relevance_matching": 1240.5]), ["1,241 credits"])
+        XCTAssertEqual(amounts(["relevance_matching": 0]), ["0 credits"])
+        XCTAssertEqual(amounts(["relevance_matching": 3.35, "relevance_interests": 56]), ["3 credits"],
+                       "An answer from before learning was free draws no learning row")
+        for (name, used) in [("no figure", [:] as [String: Any]), ("null", ["relevance_matching": NSNull()]),
+                             ("nan", ["relevance_matching": "nan"])] as [(String, Any)] {
+            XCTAssertEqual(amounts(used), ["0 credits"], name)
+        }
+        XCTAssertEqual(amounts(nil), ["0 credits"], "No used at all")
     }
 
     // MARK: - Presses, contributions and reset
