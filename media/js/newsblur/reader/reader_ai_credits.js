@@ -756,8 +756,11 @@ NEWSBLUR.AICredits = {
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('This month'),
+                // reader_ai_credits.js: Sort by relevance is named while its rows show (relevance_used).
                 $.make('div', { className: 'NB-preference-sublabel' },
-                    gettext("Natural language classifiers and X feeds spend the same credits."))
+                    this.relevance_used(state) !== null ?
+                        gettext("Natural language classifiers, X feeds and Sort by relevance spend the same credits.") :
+                        gettext("Natural language classifiers and X feeds spend the same credits."))
             ])
         ]);
     },

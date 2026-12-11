@@ -328,6 +328,7 @@ function credits_card(state, globals) {
     const breakdown = panel.find('NB-ai-credits-breakdown')[0];
     const row = (label, value) => $row => [$row.find(label)[0].text(), $row.find(value)[0].text()];
     return {
+        month_sublabel: panel.find('NB-ai-credits-month')[0].find('NB-preference-sublabel')[0].text(),
         rates: rates.find('NB-ai-credits-rate-row').map(row('NB-ai-credits-rate-label', 'NB-ai-credits-rate-value')),
         help: rates.find('NB-ai-credits-limit-help').map($help => $help.text()),
         breakdown: breakdown.kids.filter(kid => kid.classes().includes('NB-ai-credits-breakdown-row'))
@@ -391,6 +392,16 @@ test.describe('Test_usage_credits_sort_by_relevance', () => {
         const owner = credits_card(relevance_state({ relevance_used: 0 }), OWNER);
         for (const card of [teammate, owner]) {
             assert.equal(card.help[1], TEAM_PLAN_PAYS + PAUSES_AT_80);
+        }
+    });
+
+    test("the month card names Sort by relevance among what spends the credits while matching has a figure, and keeps today's sentence without one", () => {
+        for (const relevance_used of [0, 2.35]) {
+            assert.equal(credits_card(relevance_state({ relevance_used: relevance_used }), {}).month_sublabel,
+                'Natural language classifiers, X feeds and Sort by relevance spend the same credits.', String(relevance_used));
+        }
+        for (const card of [credits_card(relevance_state({ relevance_used: null }), {}), credits_card(credits_state({}), {})]) {
+            assert.equal(card.month_sublabel, 'Natural language classifiers and X feeds spend the same credits.');
         }
     });
 
