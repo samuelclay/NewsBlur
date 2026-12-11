@@ -105,6 +105,13 @@ class TeamDialogActivity : NbActivity() {
 
     private var activity = TeamActivityLog()
 
+    // TeamDialogActivity.kt: the signed in account's personal email (TeamPersonalEmailSource.kt), the one holder Settings
+    // draws too; read once for each dialog, when Members is first drawn for its team.
+    private val personalEmail by lazy { TeamPersonalEmailSource.signedIn(this, prefsRepo, teamApi) }
+    private var personalEmailShown = false
+    private var personalEmailRestored = false
+    private var stopWatchingPersonalEmail: (() -> Unit)? = null
+
     // TeamDialogActivity.kt: what the join link row knows of the team's link after a new one was asked for.
     private var joinLink = TeamDialogRules.JoinLinkRow()
 
@@ -410,6 +417,11 @@ class TeamDialogActivity : NbActivity() {
             security.restore(saved.keySet().associateWith { saved.getString(it).orEmpty() })
         }
         pane.restoreIconChooser(savedInstanceState)
+        // TeamDialogActivity.kt: a dialog made again keeps the personal email it showed and what was typed in its field
+        // (TeamPersonalEmailSource.shownIn), and redraws when the line changes, whichever place changed it.
+        personalEmailRestored = savedInstanceState?.getBoolean(STATE_PERSONAL_EMAIL) == true
+        savedInstanceState?.getString(STATE_PERSONAL_EMAIL_DRAFT)?.let { personalEmail.restoreDraft(it) }
+        stopWatchingPersonalEmail = personalEmail.watch { if (tab == Tab.MEMBERS) render() }
         // TeamDialogActivity.kt: a folder's settings asked for from the feed list's menus or a banner open in place,
         // and back from them goes straight back to the feed list.
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_FOLDER, false)) {
@@ -457,6 +469,8 @@ class TeamDialogActivity : NbActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_TAB, tab.name)
+        outState.putBoolean(STATE_PERSONAL_EMAIL, personalEmailShown)
+        if (personalEmailShown) personalEmail.draft.takeIf { it.isNotEmpty() }?.let { outState.putString(STATE_PERSONAL_EMAIL_DRAFT, it) }
         securityMade?.saved()?.takeIf { it.isNotEmpty() }?.let { saved ->
             outState.putBundle(STATE_SECURITY, Bundle().apply { saved.forEach { (key, value) -> putString(key, value) } })
         }
@@ -480,6 +494,7 @@ class TeamDialogActivity : NbActivity() {
     override fun onDestroy() {
         // TeamDialogActivity.kt: the SCIM token goes with this screen, whether it finishes or is made again.
         securityMade?.dialogGone()
+        stopWatchingPersonalEmail?.invoke()
         pane.closeIconChooser(forGood = isFinishing)
         if (isFinishing) pane.dialogFinishing()
         pane.dialogDestroyed()
@@ -598,6 +613,9 @@ class TeamDialogActivity : NbActivity() {
     internal suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
         val securityFixture = TeamSecurityFixtures.state(this)
         if (securityFixture != null) {
+            if (securityFixture == "activity" && request.path == TeamDialogRequests.activity(team ?: TeamPayload(), 1).path) {
+                return TeamSecurityFixtures.activity()
+            }
             if (TeamSecurityFixtures.answers(request)) return TeamSecurityFixtures.answer(request, securityFixture, team?.role)
             if (request.post) return TeamApi.Answer(null, null, null, null)
             val answer = teamApi.send(request)
@@ -854,6 +872,14 @@ class TeamDialogActivity : NbActivity() {
         val sections = TeamDialogRules.sections(team)
         renderEnded(content, team)
         renderTransferRequest(content, team)
+        // TeamDialogActivity.kt: the viewer's personal email, where the web's card is: read the first time Members is
+        // drawn in this dialog (kept, not read again, by a dialog made again), and drawn only once the read says it is
+        // asked for or held.
+        if (!personalEmailShown) {
+            personalEmailShown = true
+            personalEmail.shownIn(onTeam = true, opening = !personalEmailRestored)
+        }
+        personalEmail.view(onTeam = true)?.let { TeamPersonalEmailViews(this, views, personalEmail).render(content, it) }
         if (sections.rename && team.nameNeedsConfirming) renderNamePrompt(content, team)
         renderTeamGroup(content, team, sections)
         renderTeammates(content, team)
@@ -973,6 +999,9 @@ class TeamDialogActivity : NbActivity() {
         if (!(sections.rename && team.nameNeedsConfirming)) {
             val row = views.row(group, getString(R.string.team_name_label))
             if (sections.rename) renderNameField(row, team) else row.addView(views.text(team.name))
+            // TeamDialogActivity.kt: a member of a team that requires single sign-on reads so under its name
+            // (reader_team.js sso_member_line); the owner and managers have the Security tab.
+            TeamDialogRules.ssoMemberLine(team)?.let { row.addView(views.secondary(getString(it))) }
         }
         // TeamDialogActivity.kt: billing is the owner's alone, so a manager or member reads here who pays for the plan.
         if (team.role != TeamDialogRules.ROLE_OWNER) {
@@ -1008,9 +1037,14 @@ class TeamDialogActivity : NbActivity() {
             val removeKey = "remove:${member.userId}"
             val roleKey = "role:${member.userId}"
             if (confirming == removeKey) {
+                // TeamDialogActivity.kt: the server's sentences when the removal closes the teammate's account or signs
+                // them out everywhere follow the question, each on its own line, as sent (reader_team.js remove_confirmation).
+                val asked = TeamDialogRules.removeQuestion(team, member)
+                val question = SpannableStringBuilder(views.bolded(asked.question, member.username to true))
+                asked.sentences.forEach { question.append("\n\n").append(it) }
                 views.confirm(
                     row,
-                    views.bolded(R.string.team_remove_question, member.username to true),
+                    question,
                     getString(if (removeKey in busy) R.string.team_working else R.string.team_remove),
                     busy = removeKey in busy,
                     error = errors[removeKey],
@@ -1795,6 +1829,8 @@ class TeamDialogActivity : NbActivity() {
         private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
         private const val STATE_SECURITY = "team_security_drafts"
+        private const val STATE_PERSONAL_EMAIL = "team_personal_email_shown"
+        private const val STATE_PERSONAL_EMAIL_DRAFT = "team_personal_email_draft"
 
         /**
          * Hands Slack's return on <socialCallbackScheme>://team-slack (TeamSlackReturnActivity.kt) to the team dialog

@@ -541,4 +541,103 @@ class Test_TeamDialog {
             assertEquals("$value keeps the button Leave", R.string.team_leave_button, TeamDialogRules.leaveButton(team))
         }
     }
+
+    // Test_TeamDialog.kt: GET /team/ as the server sends it to the owner or a manager of a team where a removal closes
+    // priya's account, which single sign-on made, and signs anyone removed out (contract "Closed accounts" and "Signing
+    // out at a removal"). keys is the rest of the team's object after its role.
+    private fun removing(
+        role: String,
+        keys: String,
+    ): TeamPayload =
+        requireNotNull(
+            TeamPayload.from(
+                JsonParser
+                    .parseString(
+                        """{"code": 1, "team": {"id": 1, "name": "Harbor Dispatch", "plan": "team_enterprise", "status": "active",
+                        "role": "$role"$keys, "members": [{"user_id": 23, "username": "maya", "role": "owner"},
+                        {"user_id": 24, "username": "devon", "role": "manager"}, {"user_id": 25, "username": "priya", "role": "member"},
+                        {"user_id": 26, "username": "noor", "role": "member"}]}}""",
+                    ).asJsonObject,
+            ),
+        )
+
+    private fun said(question: TeamDialogRules.RemoveQuestion, name: String): List<String> =
+        listOf(TeamStringsXml.string(question.question, name)) + question.sentences
+
+    // Test_TeamDialog.kt: the ways the Remove question can fail: the closing sentence shows for a teammate not in
+    // user_ids, or the plan sentence stays for one who is; the signing out sentence comes before the closing one; either
+    // is reworded rather than shown as sent; a manager, who is sent the keys too, reads something else.
+    @Test
+    fun test_removing_a_teammate_whose_account_single_sign_on_made_says_it_closes_and_signing_out_comes_last() {
+        val closes = "Their account was made by your single sign-on, so removing them also closes it. Their sites and folders are kept."
+        val signsOut =
+            "Removing them also signs them out of NewsBlur on every device they signed in on since NewsBlur added single sign-on, " +
+                "and disconnects the apps they connected to their account."
+        for (role in listOf("owner", "manager")) {
+            val team =
+                removing(
+                    role,
+                    """, "removal_closes_account": {"user_ids": [25], "message": "$closes"}, "removal_signs_out": "$signsOut"""",
+                )
+            assertEquals(
+                "$role, priya",
+                listOf("Remove priya from the team?", closes, signsOut),
+                said(TeamDialogRules.removeQuestion(team, team.member("priya")), "priya"),
+            )
+            assertEquals(
+                "$role, noor",
+                listOf("Remove noor from the team? Their account goes back to its own plan right away.", signsOut),
+                said(TeamDialogRules.removeQuestion(team, team.member("noor")), "noor"),
+            )
+        }
+        // Test_TeamDialog.kt: sentences that read nothing like the app's own are shown exactly as they came.
+        val french = "Leur compte a été créé par votre authentification unique : le retirer le ferme aussi."
+        val team =
+            removing("owner", """, "removal_closes_account": {"user_ids": [26, 25], "message": "$french"}, "removal_signs_out": null""")
+        assertEquals(listOf("Remove noor from the team?", french), said(TeamDialogRules.removeQuestion(team, team.member("noor")), "noor"))
+        val signingOutOnly = removing("manager", """, "removal_closes_account": null, "removal_signs_out": "$signsOut"""")
+        assertEquals(
+            listOf("Remove priya from the team? Their account goes back to its own plan right away.", signsOut),
+            said(TeamDialogRules.removeQuestion(signingOutOnly, signingOutOnly.member("priya")), "priya"),
+        )
+    }
+
+    // Test_TeamDialog.kt: a team answer without the keys (an older server, a Premium Team), with null, or with values of
+    // another shape asks exactly today's question and reads the team as before.
+    @Test
+    fun test_a_team_answer_without_the_removal_keys_or_with_odd_values_asks_as_before() {
+        val asBefore = listOf("Remove priya from the team? Their account goes back to its own plan right away.")
+        listOf(
+            "",
+            """, "removal_closes_account": null, "removal_signs_out": null""",
+            """, "removal_closes_account": {"user_ids": [25], "message": ""}, "removal_signs_out": "  """",
+            """, "removal_closes_account": {"user_ids": [25], "message": 42}, "removal_signs_out": 7""",
+            """, "removal_closes_account": {"message": "Closes it."}, "removal_signs_out": {"message": "Signs out."}""",
+            """, "removal_closes_account": {"user_ids": ["25"], "message": "Closes it."}""",
+            """, "removal_closes_account": "Closes it.", "removal_signs_out": ["Signs out."]""",
+        ).forEach { keys ->
+            val team = removing("owner", keys)
+            assertEquals(keys, asBefore, said(TeamDialogRules.removeQuestion(team, team.member("priya")), "priya"))
+        }
+    }
+
+    // Test_TeamDialog.kt: "Your team signs in with single sign-on." under the team's name is a member's alone, and only
+    // when GET /team/ sends personal_email as an object (the web's requires_sso), asked or not; a missing or null key,
+    // another shape, the owner and managers get nothing.
+    @Test
+    fun test_a_member_of_a_team_that_requires_single_sign_on_reads_so_under_the_teams_name_and_nobody_else() {
+        val asked = """, "personal_email": {"asked": true, "message": "Add a personal email.", "email": null, "confirmed": false}"""
+        val notAsked = """, "personal_email": {"asked": false, "message": null, "email": null, "confirmed": false, "pending_email": null}"""
+        for (keys in listOf(asked, notAsked)) {
+            assertEquals(
+                "Your team signs in with single sign-on.",
+                TeamDialogRules.ssoMemberLine(removing("member", keys))?.let { TeamStringsXml.string(it) },
+            )
+            assertNull("A manager has the Security tab", TeamDialogRules.ssoMemberLine(removing("manager", keys)))
+            assertNull("So does the owner", TeamDialogRules.ssoMemberLine(removing("owner", keys)))
+        }
+        listOf("", """, "personal_email": null""", """, "personal_email": "asked"""", """, "personal_email": true""").forEach { keys ->
+            assertNull("$keys: a team that doesn't require it", TeamDialogRules.ssoMemberLine(removing("member", keys)))
+        }
+    }
 }

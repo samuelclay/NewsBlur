@@ -108,6 +108,11 @@ class Test_TeamActivityText {
             "comp_ended",
             "comp_started",
             "coverage_stale_days_changed",
+            "domain_added",
+            "domain_failing",
+            "domain_removed",
+            "domain_unverified",
+            "domain_verified",
             "folder_assignees_changed",
             "folder_audience_changed",
             "folder_created",
@@ -137,8 +142,14 @@ class Test_TeamActivityText {
             "ownership_transferred",
             "plan_changed",
             "relevance_reset",
+            "require_sso_off",
+            "require_sso_on",
             "role_changed",
+            "scim_owner_kept",
+            "scim_token_made",
+            "scim_turned_off",
             "seat_limit_changed",
+            "session_days_changed",
             "site_added",
             "site_moved",
             "site_muted",
@@ -152,6 +163,15 @@ class Test_TeamActivityText {
             "slack_disconnected",
             "slack_reconnected",
             "slack_removed",
+            "sso_check_failing",
+            "sso_check_recovered",
+            "sso_join_refused",
+            "sso_joining_changed",
+            "sso_linked",
+            "sso_provider_removed",
+            "sso_provider_saved",
+            "staff_opened_closed_account",
+            "staff_sent_closed_sites",
             "stories_marked_read",
             "team_activated",
             "team_created",
@@ -170,7 +190,8 @@ class Test_TeamActivityText {
             "username": "casey", "plan": "team_enterprise", "seat_limit": 25, "old_seat_limit": 10, "seats": 25, "via": "email",
             "replaced": true, "feed_title": "Bayport Ledger", "folder_path": ["City Hall", "Budget"], "old_path": ["Courts"],
             "from_path": [], "audience": "chosen", "user_ids": [1, 5], "usernames": ["maya", "casey"], "icon_type": "emoji",
-            "days": 14, "sites": 2, "stories": 3, "teammates": 3, "allowed": true, "undo_id": 40}"""
+            "days": 14, "sites": 2, "stories": 3, "teammates": 3, "allowed": true, "undo_id": 40, "issuer_host": "idp.acme.example",
+            "protocol": "saml", "join_on_sign_in": true, "reason": "seat_limit"}"""
         val fallback = said("not_an_action", details)
         for (action in serverActions) {
             val sentence = said(action, details)
@@ -216,6 +237,202 @@ class Test_TeamActivityText {
         )
         assertEquals("Someone left the team", said("member_left", actor = null))
         assertEquals("The team was changed", said("not_an_action", actor = null))
+    }
+
+    // Test_TeamActivityText.kt: single sign-on's entries (the contract's nine Activity tables), each in the web's words
+    // from only the keys it carries. The ways they can fail: an entry falls to the general line; a variant the web tells
+    // apart (again with or without an actor, a provider by protocol or with no host, a refused join by who is known,
+    // joining on, off or unsaid, no limit or an unsaid limit) reads as another; a day is read in the wrong zone.
+    @Test
+    fun test_every_single_sign_on_entry_reads_as_the_webs_sentence_from_only_the_keys_it_carries() {
+        val acme = """"domain_id": 4, "domain": "acme.example", "name": "acme.example""""
+        assertEquals("maya added the domain acme.example", said("domain_added", "{$acme}"))
+        assertEquals("maya verified acme.example", said("domain_verified", "{$acme}"))
+        assertEquals("maya found acme.example's DNS record again", said("domain_verified", """{$acme, "again": true}"""))
+        assertEquals("acme.example's DNS record was found again", said("domain_verified", """{$acme, "again": true}""", actor = null))
+        assertEquals(
+            "NewsBlur couldn't find acme.example's DNS record. The domain will lose its verification unless the record is back.",
+            said("domain_failing", "{$acme}", actor = null),
+        )
+        assertEquals(
+            "acme.example lost its verification after its DNS record was missing for 7 days",
+            said("domain_unverified", """{$acme, "days": 7}""", actor = null),
+        )
+        assertEquals(
+            "acme.example lost its verification after its DNS record went missing",
+            said("domain_unverified", "{$acme}", actor = null),
+        )
+        assertEquals("maya removed the domain acme.example", said("domain_removed", """{$acme, "was_verified": true}"""))
+        // Test_TeamActivityText.kt: 03:00 UTC on December 11 is December 10 in Los Angeles; read as local time, it would be
+        // December 11.
+        val zone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
+            assertEquals(
+                "NewsBlur couldn't find acme.example's DNS record. " +
+                    "The domain loses its verification on December 10 unless the record is back.",
+                said("domain_failing", """{$acme, "unverify_date": "2026-12-11T03:00:00Z"}""", actor = null),
+            )
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+        val host = """"issuer_host": "idp.acme.example""""
+        assertEquals(
+            "maya saved idp.acme.example as the team's OpenID Connect provider",
+            said("sso_provider_saved", """{$host, "protocol": "oidc"}"""),
+        )
+        assertEquals(
+            "maya saved idp.acme.example as the team's SAML provider",
+            said("sso_provider_saved", """{$host, "protocol": "saml"}"""),
+        )
+        assertEquals(
+            "maya saved idp.acme.example as the team's single sign-on provider",
+            said("sso_provider_saved", """{$host, "protocol": "cas"}"""),
+        )
+        assertEquals(
+            "maya saved the team's single sign-on provider",
+            said("sso_provider_saved", """{"protocol": "oidc", "issuer_host": null}"""),
+        )
+        assertEquals("maya removed idp.acme.example, the team's single sign-on provider", said("sso_provider_removed", "{$host}"))
+        assertEquals("maya removed the team's single sign-on provider", said("sso_provider_removed"))
+        assertEquals(
+            "NewsBlur couldn't check the single sign-on settings at idp.acme.example. Sign in keeps using the last settings that worked.",
+            said("sso_check_failing", "{$host}", actor = null),
+        )
+        assertEquals(
+            "NewsBlur couldn't check the single sign-on provider's settings. Sign in keeps using the last settings that worked.",
+            said("sso_check_failing", actor = null),
+        )
+        assertEquals(
+            "NewsBlur could check the single sign-on settings at idp.acme.example again",
+            said("sso_check_recovered", "{$host}", actor = null),
+        )
+        assertEquals("NewsBlur could check the single sign-on provider's settings again", said("sso_check_recovered", actor = null))
+        assertEquals("priya joined with single sign-on", said("member_joined", """{"role": "member", "via": "sso"}""", actor = "priya"))
+        assertEquals(
+            "priya joined with single sign-on",
+            said("member_joined", """{"role": "member", "via": "sso", "earlier_seat": 4}""", actor = "priya"),
+        )
+        assertEquals("priya linked their account to single sign-on", said("sso_linked", "{$acme}", actor = "priya"))
+        val full = """"reason": "seat_limit", $acme"""
+        assertEquals("priya couldn't join because the team is full", said("sso_join_refused", "{$full}", actor = "priya"))
+        assertEquals("Someone from acme.example couldn't join because the team is full", said("sso_join_refused", "{$full}", actor = null))
+        assertEquals(
+            "Someone couldn't join because the team is full",
+            said("sso_join_refused", """{"reason": "seat_limit", "domain": null, "name": null}""", actor = null),
+        )
+        val off = """"reason": "joining_off", $acme"""
+        assertEquals(
+            "priya signed in with single sign-on but didn't join, since joining at first sign in is off",
+            said("sso_join_refused", "{$off}", actor = "priya"),
+        )
+        assertEquals(
+            "Someone from acme.example signed in with single sign-on but didn't join, since joining at first sign in is off",
+            said("sso_join_refused", "{$off}", actor = null),
+        )
+        assertEquals(
+            "Someone signed in with single sign-on but didn't join, since joining at first sign in is off",
+            said("sso_join_refused", """{"reason": "joining_off"}""", actor = null),
+        )
+        assertEquals("maya let people join at first sign in", said("sso_joining_changed", """{"join_on_sign_in": true}"""))
+        assertEquals("maya turned off joining at first sign in", said("sso_joining_changed", """{"join_on_sign_in": false}"""))
+        assertEquals("maya changed who joins at first sign in", said("sso_joining_changed"))
+        assertEquals("maya required single sign-on for 12 teammates", said("require_sso_on", """{"teammates": 12}"""))
+        assertEquals("maya required single sign-on", said("require_sso_on"))
+        assertEquals("maya stopped requiring single sign-on", said("require_sso_off", """{"teammates": 12}"""))
+        assertEquals("maya made teammates sign in again after 30 days", said("session_days_changed", """{"old_days": null, "days": 30}"""))
+        assertEquals(
+            "maya stopped limiting how long teammates stay signed in",
+            said("session_days_changed", """{"old_days": 30, "days": null}"""),
+        )
+        assertEquals("maya changed how long teammates stay signed in", said("session_days_changed", """{"old_days": 30}"""))
+        assertEquals("maya turned on SCIM", said("scim_token_made", """{"replaced": false}"""))
+        assertEquals("maya made a new SCIM token, and the old one stopped working", said("scim_token_made", """{"replaced": true}"""))
+        assertEquals("maya turned off SCIM", said("scim_turned_off", """{"provider_removed": false}"""))
+        assertEquals(
+            "maya removed the single sign-on provider, which turned off SCIM",
+            said("scim_turned_off", """{"provider_removed": true}"""),
+        )
+        assertEquals(
+            "Your directory turned off maya, who owns the team and stays on it",
+            said("scim_owner_kept", """{"user_id": 23}""", actor = null, actorId = null),
+        )
+        assertEquals(
+            "Your directory turned off the owner, who owns the team and stays on it",
+            said("scim_owner_kept", """{"user_id": null, "username": null}""", actor = null, actorId = null),
+        )
+        assertEquals(
+            "NewsBlur staff sent casey the sites of their closed account",
+            said("staff_sent_closed_sites", """{"user_id": 5, "username": "casey"}""", actor = "staff", actorId = 1),
+        )
+        assertEquals(
+            "NewsBlur staff opened casey's closed account",
+            said("staff_opened_closed_account", """{"user_id": 5, "username": "casey"}""", actor = "staff", actorId = 1),
+        )
+    }
+
+    // Test_TeamActivityText.kt: a leave or a removal says the account was closed only when its entry carries
+    // account_closed true (contract "Closed accounts", Activity); a removal by the team's directory names no actor.
+    @Test
+    fun test_a_removal_or_a_leave_says_the_account_was_closed_only_when_its_entry_says_so() {
+        assertEquals(
+            "maya removed casey and their account was closed",
+            said("member_removed", """{"user_id": 5, "account_closed": true}"""),
+        )
+        assertEquals("maya removed casey", said("member_removed", """{"user_id": 5, "account_closed": false}"""))
+        assertEquals("maya removed casey", said("member_removed", """{"user_id": 5, "username": "casey"}"""))
+        assertEquals(
+            "Your directory removed casey and their account was closed",
+            said("member_removed", """{"user_id": 5, "username": "casey", "via": "scim", "account_closed": true}""", actor = null),
+        )
+        assertEquals(
+            "Your directory removed casey",
+            said("member_removed", """{"user_id": 5, "username": "casey", "via": "scim"}""", actor = null, actorId = null),
+        )
+        assertEquals(
+            "Your directory removed a teammate",
+            said("member_removed", """{"user_id": 99, "via": "scim"}""", actor = null, actorId = null),
+        )
+        assertEquals(
+            "casey left the team and their account was closed",
+            said("member_left", """{"account_closed": true}""", actor = "casey"),
+        )
+        assertEquals("casey left the team", said("member_left", """{"account_closed": false}""", actor = "casey"))
+        assertEquals("casey left the team", said("member_left", actor = "casey"))
+    }
+
+    // Test_TeamActivityText.kt: a count of 1 reads as one and 0 as many, and an entry missing what its sentence names
+    // (a domain entry without its name) reads as any unknown entry, never as raw keys, "null" or a placeholder.
+    @Test
+    fun test_a_count_of_one_reads_as_one_and_an_entry_missing_its_values_never_reads_keys_or_null() {
+        assertEquals("maya required single sign-on for 1 teammate", said("require_sso_on", """{"teammates": 1}"""))
+        assertEquals("maya required single sign-on for 0 teammates", said("require_sso_on", """{"teammates": 0}"""))
+        assertEquals("maya made teammates sign in again after 1 day", said("session_days_changed", """{"old_days": null, "days": 1}"""))
+        assertEquals(
+            "acme.example lost its verification after its DNS record was missing for 1 day",
+            said("domain_unverified", """{"name": "acme.example", "days": 1}""", actor = null),
+        )
+        assertEquals("maya changed the team", said("domain_added", """{"domain_id": 4, "domain": "acme.example"}"""))
+        assertEquals("maya changed the team", said("domain_removed", """{"domain_id": 4, "name": null}"""))
+        assertEquals("The team was changed", said("domain_verified", """{"domain_id": 4, "again": true}""", actor = null))
+        assertEquals("The team was changed", said("domain_failing", """{"unverify_date": "2026-12-10T20:00:00Z"}""", actor = null))
+        assertEquals("The team was changed", said("domain_unverified", """{"days": 7}""", actor = null))
+        val actions =
+            listOf(
+                "domain_added", "domain_verified", "domain_failing", "domain_unverified", "domain_removed", "sso_provider_saved",
+                "sso_provider_removed", "sso_check_failing", "sso_check_recovered", "sso_linked", "sso_join_refused",
+                "sso_joining_changed", "require_sso_on", "require_sso_off", "session_days_changed", "scim_token_made",
+                "scim_turned_off", "scim_owner_kept", "staff_sent_closed_sites", "staff_opened_closed_account",
+            )
+        val empty = """{"name": null, "issuer_host": null, "protocol": null, "days": null, "teammates": null, "username": null}"""
+        for (action in actions) {
+            for (details in listOf("{}", empty)) {
+                for (actor in listOf("maya", null)) {
+                    val sentence = said(action, details, actor = actor)
+                    assertFalse("$action $details $actor: $sentence", Regex("null|%|_|\\{").containsMatchIn(sentence))
+                }
+            }
+        }
     }
 
     // Test_TeamActivityText.kt: the team's notification rules, limits and tests (contract section 8, Activity entries),

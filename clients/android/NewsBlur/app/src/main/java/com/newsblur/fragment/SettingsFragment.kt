@@ -38,6 +38,10 @@ import com.newsblur.preference.PrefsRepo
 import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamApi
+import com.newsblur.team.TeamPersonalEmailActions
+import com.newsblur.team.TeamPersonalEmailSource
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.AppIconAppearanceMode
 import com.newsblur.util.AppIconFlavor
 import com.newsblur.util.AppIconManager
@@ -82,7 +86,16 @@ class SettingsFragment : Fragment() {
     @Inject
     lateinit var listenManager: ListenManager
 
+    @Inject
+    lateinit var teamApi: TeamApi
+
     private var uiState by mutableStateOf(SettingsUiState())
+
+    // SettingsFragment.kt: the personal email a team that requires single sign-on asks for, from the signed in account's
+    // one holder, which the team dialog's Members tab draws too (team/TeamPersonalEmailSource.kt); null draws nothing.
+    private var personalEmailView by mutableStateOf<TeamPersonalEmailSource.View?>(null)
+    private var personalEmail: TeamPersonalEmailSource? = null
+    private var stopWatchingPersonalEmail: (() -> Unit)? = null
     private var clusterMarkReadSaving = false
     private val clusterMarkReadPreference by lazy { ClusterMarkReadPreference(prefsRepo, userApi) }
 
@@ -106,6 +119,47 @@ class SettingsFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshUiState()
+        showPersonalEmail(savedInstanceState)
+    }
+
+    // SettingsFragment.kt: an account the feed list put on a team (its team kept in memory, or the preference saying one
+    // is stored) reads its personal email when Settings opens; one on no team asks nothing and gets no Account section.
+    // Settings made again (a rotation) keeps what it read and what was typed.
+    private fun onTeam(): Boolean = TeamStateStore.peek() != null || prefsRepo.hasStoredTeamState()
+
+    private fun showPersonalEmail(savedInstanceState: Bundle?) {
+        if (!onTeam()) return
+        val source = TeamPersonalEmailSource.signedIn(requireContext(), prefsRepo, teamApi)
+        personalEmail = source
+        savedInstanceState?.getString(STATE_PERSONAL_EMAIL_DRAFT)?.let(source::restoreDraft)
+        source.shownIn(onTeam = true, opening = savedInstanceState == null)
+        stopWatchingPersonalEmail = source.watch { personalEmailView = source.view(onTeam()) }
+        personalEmailView = source.view(onTeam = true)
+    }
+
+    private val personalEmailActions by lazy {
+        TeamPersonalEmailActions(
+            draft = { typed ->
+                personalEmail?.draft = typed
+                personalEmailView = personalEmailView?.copy(draft = typed)
+            },
+            add = { personalEmail?.add() },
+            sendAgain = { personalEmail?.sendAgain() },
+            edit = { open -> personalEmail?.edit(open) },
+            askRemove = { personalEmail?.askRemove() },
+            confirmRemove = { personalEmail?.confirmRemove() },
+            cancelRemove = { personalEmail?.cancelRemove() },
+        )
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        personalEmail?.draft?.takeIf { it.isNotEmpty() }?.let { outState.putString(STATE_PERSONAL_EMAIL_DRAFT, it) }
+    }
+
+    override fun onDestroy() {
+        stopWatchingPersonalEmail?.invoke()
+        super.onDestroy()
     }
 
     override fun onStart() {
@@ -145,6 +199,8 @@ class SettingsFragment : Fragment() {
                         onAppIconUpgrade = ::showSubscription,
                         onDeleteOfflineStories = ::deleteOfflineStories,
                         onListenVoices = ::openListenVoices,
+                        personalEmail = personalEmailView,
+                        personalEmailActions = personalEmailActions,
                     )
                 }
             }
@@ -374,4 +430,8 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showNotificationRationaleDialog() = DeviceNotifications.showPermissionRationale(requireActivity())
+
+    private companion object {
+        const val STATE_PERSONAL_EMAIL_DRAFT = "team_personal_email_draft"
+    }
 }

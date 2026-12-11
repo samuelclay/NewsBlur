@@ -364,11 +364,28 @@ object TeamActivityText {
             "member_joined" ->
                 when {
                     details.string("via") == "link" -> text(R.string.team_activity_joined_link, actor)
+                    // TeamActivityText.kt: a first sign in through the team's provider (apps/team/sso_people.py).
+                    details.string("via") == "sso" -> text(R.string.team_activity_joined_sso, actor)
                     details.string("role") == TeamDialogRules.ROLE_MANAGER -> text(R.string.team_activity_joined_email_manager, actor)
                     else -> text(R.string.team_activity_joined_email, actor)
                 }
-            "member_left" -> text(R.string.team_activity_member_left, actor)
-            "member_removed" -> text(R.string.team_activity_member_removed, actor, teammate)
+            // TeamActivityText.kt: a leave or a removal that closed an account the team's single sign-on made says so
+            // (apps/team/sso_accounts.py adds account_closed: true, and leaves it out otherwise).
+            "member_left" ->
+                if (details.bool("account_closed")) {
+                    text(R.string.team_activity_member_left_closed, actor)
+                } else {
+                    text(R.string.team_activity_member_left, actor)
+                }
+            // TeamActivityText.kt: a seat the team's directory ended is logged with no actor and via scim (apps/team/scim.py).
+            "member_removed" ->
+                when {
+                    details.string("via") == "scim" && details.bool("account_closed") ->
+                        text(R.string.team_activity_directory_removed_closed, teammate)
+                    details.string("via") == "scim" -> text(R.string.team_activity_directory_removed, teammate)
+                    details.bool("account_closed") -> text(R.string.team_activity_member_removed_closed, actor, teammate)
+                    else -> text(R.string.team_activity_member_removed, actor, teammate)
+                }
             "role_changed" ->
                 text(
                     if (details.string("role") ==
@@ -416,6 +433,10 @@ object TeamActivityText {
             "plan_changed" -> text(R.string.team_activity_plan_changed, plan)
             "comp_started" -> text(R.string.team_activity_comp_started, plan)
             "comp_ended" -> text(R.string.team_activity_comp_ended)
+            // TeamActivityText.kt: staff helping someone whose account the team's single sign-on closed
+            // (apps/team/sso_recovery.py staff_send_closed_sites and staff_open_closed_account), naming the account alone.
+            "staff_sent_closed_sites" -> text(R.string.team_activity_staff_sent_closed_sites, teammate)
+            "staff_opened_closed_account" -> text(R.string.team_activity_staff_opened_closed_account, teammate)
             "team_deactivated" -> text(R.string.team_activity_team_deactivated)
             "team_activated" -> text(R.string.team_activity_team_activated)
             "sites_marked_read" ->
@@ -501,14 +522,157 @@ object TeamActivityText {
                     else -> text(R.string.team_activity_notify_test_teammates, actor)
                 }
             }
-            else ->
-                if (entry.actor.isNullOrBlank()) {
-                    text(
-                        R.string.team_activity_changed_unnamed,
-                    )
-                } else {
-                    text(R.string.team_activity_changed, actor)
+            in SINGLE_SIGN_ON -> singleSignOn(entry, details, actor, named) ?: unknown(entry, actor)
+            else -> unknown(entry, actor)
+        }
+    }
+
+    // TeamActivityText.kt: what an entry reads as when the app doesn't know its action, or a single sign-on entry lacks
+    // what its sentence names (a domain entry with no name): who changed the team, or that it changed.
+    private fun unknown(
+        entry: TeamActivityEntry,
+        actor: Arg,
+    ): Sentence =
+        if (entry.actor.isNullOrBlank()) {
+            Sentence(text = R.string.team_activity_changed_unnamed)
+        } else {
+            Sentence(text = R.string.team_activity_changed, args = listOf(actor))
+        }
+
+    // TeamActivityText.kt: the single sign-on actions the server logs (the contract's Activity tables:
+    // apps/team/sso_domains.py, sso_connection.py, sso_people.py, sso_require.py, sso_sessions.py and scim.py).
+    private val SINGLE_SIGN_ON =
+        setOf(
+            "domain_added",
+            "domain_verified",
+            "domain_failing",
+            "domain_unverified",
+            "domain_removed",
+            "sso_provider_saved",
+            "sso_provider_removed",
+            "sso_check_failing",
+            "sso_check_recovered",
+            "sso_linked",
+            "sso_join_refused",
+            "sso_joining_changed",
+            "require_sso_on",
+            "require_sso_off",
+            "session_days_changed",
+            "scim_token_made",
+            "scim_turned_off",
+            "scim_owner_kept",
+        )
+
+    /**
+     * A single sign-on entry in the web's words (reader_team.js activity_message), or null for a domain entry without
+     * its domain's name, which reads as any unknown entry. A domain is named as a person reads it (details.name) and the
+     * provider by its issuer's host, never an address, a client id or anything of a secret. The daily checks, the
+     * directory and someone with no account yet have no actor. An entry missing a value still reads as a whole sentence.
+     */
+    private fun singleSignOn(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+        named: String?,
+    ): Sentence? {
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        fun plural(
+            @PluralsRes id: Int,
+            quantity: Int,
+            vararg args: Arg,
+        ) = Sentence(plural = id, quantity = quantity, args = args.toList())
+
+        val hasActor = !entry.actor.isNullOrBlank()
+        val domain: Arg? = details.string("name")?.let { Arg.Text(it) }
+        val host: Arg? = details.string("issuer_host")?.let { Arg.Text(it, bold = false) }
+        return when (entry.action) {
+            "domain_added" -> domain?.let { text(R.string.team_activity_domain_added, actor, it) }
+            "domain_verified" ->
+                domain?.let {
+                    when {
+                        !details.bool("again") -> text(R.string.team_activity_domain_verified, actor, it)
+                        hasActor -> text(R.string.team_activity_domain_found_again_by, actor, it)
+                        else -> text(R.string.team_activity_domain_found_again, it)
+                    }
                 }
+            "domain_failing" ->
+                domain?.let {
+                    TeamDialogRules.parseDate(details.string("unverify_date"))?.let { day ->
+                        text(R.string.team_activity_domain_failing_on, it, Arg.Day(day))
+                    } ?: text(R.string.team_activity_domain_failing, it)
+                }
+            "domain_unverified" ->
+                domain?.let {
+                    details.int("days")?.takeIf { days -> days > 0 }?.let { days ->
+                        plural(R.plurals.team_activity_domain_unverified_days, days, it, Arg.Number(days))
+                    } ?: text(R.string.team_activity_domain_unverified, it)
+                }
+            "domain_removed" -> domain?.let { text(R.string.team_activity_domain_removed, actor, it) }
+            "sso_provider_saved" -> {
+                val protocol = TeamSecurityRules.protocolName(details.string("protocol").orEmpty())
+                when {
+                    host == null -> text(R.string.team_activity_sso_provider_saved, actor)
+                    protocol.isEmpty() -> text(R.string.team_activity_sso_provider_saved_host, actor, host)
+                    else -> text(R.string.team_activity_sso_provider_saved_protocol, actor, host, Arg.Text(protocol, bold = false))
+                }
+            }
+            "sso_provider_removed" ->
+                host?.let { text(R.string.team_activity_sso_provider_removed_host, actor, it) }
+                    ?: text(R.string.team_activity_sso_provider_removed, actor)
+            "sso_check_failing" ->
+                host?.let { text(R.string.team_activity_sso_check_failing_host, it) } ?: text(R.string.team_activity_sso_check_failing)
+            "sso_check_recovered" ->
+                host?.let { text(R.string.team_activity_sso_check_recovered_host, it) } ?: text(R.string.team_activity_sso_check_recovered)
+            "sso_linked" -> text(R.string.team_activity_sso_linked, actor)
+            // TeamActivityText.kt: the person is the actor once they have an account; someone with none yet is named by
+            // their email's domain alone, or not at all.
+            "sso_join_refused" -> {
+                val off = details.string("reason") == "joining_off"
+                when {
+                    hasActor -> text(if (off) R.string.team_activity_sso_join_off else R.string.team_activity_sso_join_full, actor)
+                    domain != null ->
+                        text(if (off) R.string.team_activity_sso_join_off_domain else R.string.team_activity_sso_join_full_domain, domain)
+                    else -> text(if (off) R.string.team_activity_sso_join_off_someone else R.string.team_activity_sso_join_full_someone)
+                }
+            }
+            "sso_joining_changed" ->
+                when (details.get("join_on_sign_in")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean) {
+                    true -> text(R.string.team_activity_sso_joining_on, actor)
+                    false -> text(R.string.team_activity_sso_joining_off, actor)
+                    null -> text(R.string.team_activity_sso_joining_changed, actor)
+                }
+            // TeamActivityText.kt: how many teammates Require single sign-on covered when it was turned on, 0 included.
+            "require_sso_on" ->
+                details.int("teammates")?.takeIf { it >= 0 }?.let { teammates ->
+                    plural(R.plurals.team_activity_require_sso_on_count, teammates, actor, Arg.Number(teammates))
+                } ?: text(R.string.team_activity_require_sso_on, actor)
+            "require_sso_off" -> text(R.string.team_activity_require_sso_off, actor)
+            // TeamActivityText.kt: the days after the change, null being no limit; an entry without the value says only
+            // that it changed.
+            "session_days_changed" -> {
+                val days = details.int("days")
+                when {
+                    days != null && days > 0 -> plural(R.plurals.team_activity_session_days, days, actor, Arg.Number(days))
+                    details.get("days")?.isJsonNull == true -> text(R.string.team_activity_session_days_none, actor)
+                    else -> text(R.string.team_activity_session_days_changed, actor)
+                }
+            }
+            "scim_token_made" ->
+                text(if (details.bool("replaced")) R.string.team_activity_scim_token_replaced else R.string.team_activity_scim_on, actor)
+            "scim_turned_off" ->
+                if (details.bool("provider_removed")) {
+                    text(R.string.team_activity_scim_off_provider_removed, actor)
+                } else {
+                    text(R.string.team_activity_scim_off, actor)
+                }
+            // TeamActivityText.kt: the directory turned off the team's owner, whose seat SCIM never ends (no actor).
+            "scim_owner_kept" ->
+                text(R.string.team_activity_scim_owner_kept, named?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_the_owner))
+            else -> null
         }
     }
 

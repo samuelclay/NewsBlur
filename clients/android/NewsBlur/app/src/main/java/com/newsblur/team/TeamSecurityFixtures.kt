@@ -22,7 +22,14 @@ import java.util.TimeZone
  * "a3-caution" (Require on for 1 teammate with the caution that the provider needs a test, a 1 day limit, SCIM on and
  * never used, 1 person) and "a3-blocked" (no provider and no verified domain: Require's reasons, and joining, the
  * session length and a token refused). "closing" makes leaving close the viewer's account (leaving_closes_account on
- * GET /team/, for anyone but the owner). A SCIM token is made-up-scim-token-1031, then 1032, never a real token's form.
+ * GET /team/, for anyone but the owner), and, for the owner and managers, removing the first member close theirs, with
+ * every removal signing the person out (removal_closes_account, removal_signs_out). The personal email's states (iOS's
+ * pe-* states) make the team one that requires single sign-on (personal_email on GET /team/, the member line) and answer
+ * GET /team/sso/personal_email and its changes here: "pe-asked", "pe-asked-made" (an account single sign-on made),
+ * "pe-waiting", "pe-confirmed", "pe-replacing" (a confirmed address and another waiting) and "pe-held" (not asked, an
+ * address held); any other state answers not asked with nothing held. Addresses are on home.example; no link is mailed.
+ * "activity" answers the Activity log with one entry for each single sign-on sentence (activity).
+ * A SCIM token is made-up-scim-token-1031, then 1032, never a real token's form.
  * A debug build reads the state while the app's own files hold
  * team_security_fixture, written with adb run-as, which only a debug build allows; a release build never looks, since
  * state() answers null whenever BuildConfig.DEBUG is false, a constant R8 folds, leaving the rest of this file unreached.
@@ -67,12 +74,42 @@ object TeamSecurityFixtures {
         val body = answer.body?.deepCopy() ?: return answer
         val team = body.get("team") as? JsonObject
         team?.addProperty("plan", "team_enterprise")
-        if (state == "closing" && team?.get("role")?.takeIf { it.isJsonPrimitive }?.asString != TeamDialogRules.ROLE_OWNER) {
+        val role = team?.get("role")?.takeIf { it.isJsonPrimitive }?.asString
+        if (state == "closing" && role != TeamDialogRules.ROLE_OWNER) {
             val name = team?.get("name")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
             team?.addProperty(
                 "leaving_closes_account",
                 "This account was made by $name's single sign-on, so leaving closes it. Your sites and folders are kept.",
             )
+        }
+        // TeamSecurityFixtures.kt: in "closing", removing the first member closes their account, which single sign-on
+        // made, and a removal signs anyone out everywhere: the owner's and managers' keys (contract "Closed accounts").
+        if (state == "closing" && (role == TeamDialogRules.ROLE_OWNER || role == TeamDialogRules.ROLE_MANAGER)) {
+            val first =
+                (team?.get("members") as? JsonArray)
+                    ?.mapNotNull { it.takeIf { member -> member.isJsonObject }?.asJsonObject }
+                    ?.firstOrNull { it.get("role")?.takeIf { value -> value.isJsonPrimitive }?.asString == TeamDialogRules.ROLE_MEMBER }
+            val closing =
+                JsonObject().apply {
+                    add("user_ids", JsonArray().apply { first?.get("user_id")?.let(::add) })
+                    addProperty(
+                        "message",
+                        "Their account was made by your single sign-on, so removing them also closes it. Their sites and folders are kept.",
+                    )
+                }
+            team?.add("removal_closes_account", closing)
+            team?.addProperty(
+                "removal_signs_out",
+                "Removing them also signs them out of NewsBlur on every device they signed in on since NewsBlur added single " +
+                    "sign-on, and disconnects the apps they connected to their account.",
+            )
+        }
+        // TeamSecurityFixtures.kt: the pe-* states make the team one that requires single sign-on, which GET /team/ says
+        // with the viewer's personal_email (the member line); every other state sends null, as on any other team.
+        if (state.startsWith("pe-")) {
+            team?.add("personal_email", personalEmailJson(personal?.takeIf { it.state == state } ?: PersonalEmail(state)))
+        } else {
+            team?.add("personal_email", JsonNull.INSTANCE)
         }
         return answer.copy(body = body)
     }
@@ -547,6 +584,135 @@ object TeamSecurityFixtures {
 
     private fun ok(body: JsonObject): TeamApi.Answer = TeamApi.Answer(1, null, null, body)
 
+    // TeamSecurityFixtures.kt: the personal email as the A4 states start it (iOS's pe-* states), and as Add and Remove
+    // leave it; any other state is not asked and holds nothing, so the line draws nothing.
+    private class PersonalEmail(
+        val state: String,
+    ) {
+        val asked = state in listOf("pe-asked", "pe-asked-made", "pe-waiting", "pe-confirmed", "pe-replacing")
+        var email: String? = if (state in listOf("pe-confirmed", "pe-replacing", "pe-held")) "priya@home.example" else null
+        var pending: String? =
+            when (state) {
+                "pe-waiting" -> "priya@home.example"
+                "pe-replacing" -> "priya.new@home.example"
+                else -> null
+            }
+    }
+
+    private var personal: PersonalEmail? = null
+
+    /**
+     * The "activity" state's Activity log (GET /team/activity): one entry for each single sign-on sentence, as the
+     * contract's tables log them, newest first, so each can be read on a device. Names are the demo team's.
+     */
+    fun activity(): TeamApi.Answer {
+        val acme = """"domain_id": 4, "domain": "acme.example", "name": "acme.example""""
+        val host = """"issuer_host": "idp.acme.example""""
+        val entries =
+            listOf(
+                Triple("domain_added", "maya", "{$acme}"),
+                Triple("domain_verified", "maya", "{$acme}"),
+                Triple("domain_verified", null, """{$acme, "again": true}"""),
+                Triple("domain_failing", null, """{$acme, "unverify_date": "${day(System.currentTimeMillis() + 3 * 86_400_000L)}"}"""),
+                Triple("domain_unverified", null, """{$acme, "days": 7}"""),
+                Triple("domain_unverified", null, """{$acme, "days": 1}"""),
+                Triple("domain_removed", "maya", """{$acme, "was_verified": true}"""),
+                Triple("domain_added", "maya", """{"domain_id": 5, "domain": "acme.example"}"""),
+                Triple("sso_provider_saved", "maya", """{"protocol": "oidc", $host}"""),
+                Triple("sso_provider_saved", "maya", """{"protocol": "saml", $host}"""),
+                Triple("sso_provider_saved", "maya", """{"protocol": "oidc", "issuer_host": null}"""),
+                Triple("sso_provider_removed", "maya", "{$host}"),
+                Triple("sso_check_failing", null, "{$host}"),
+                Triple("sso_check_recovered", null, "{$host}"),
+                Triple("member_joined", "priya", """{"role": "member", "via": "sso"}"""),
+                Triple("sso_linked", "noor", "{$acme}"),
+                Triple("sso_join_refused", null, """{"reason": "seat_limit", $acme}"""),
+                Triple("sso_join_refused", null, """{"reason": "joining_off", "domain": null, "name": null}"""),
+                Triple("sso_joining_changed", "maya", """{"join_on_sign_in": true}"""),
+                Triple("require_sso_on", "maya", """{"teammates": 12}"""),
+                Triple("require_sso_on", "maya", """{"teammates": 1}"""),
+                Triple("require_sso_off", "maya", """{"teammates": 12}"""),
+                Triple("session_days_changed", "maya", """{"old_days": null, "days": 30}"""),
+                Triple("session_days_changed", "maya", """{"old_days": 30, "days": null}"""),
+                Triple("member_removed", "maya", """{"user_id": 0, "username": "casey", "account_closed": true}"""),
+                Triple("member_left", "jordan", """{"account_closed": true}"""),
+                Triple("member_removed", null, """{"user_id": 0, "username": "casey", "via": "scim", "account_closed": true}"""),
+                Triple("staff_sent_closed_sites", "staff", """{"user_id": 0, "username": "casey"}"""),
+                Triple("staff_opened_closed_account", "staff", """{"user_id": 0, "username": "casey"}"""),
+                Triple("scim_token_made", "maya", """{"replaced": true}"""),
+                Triple("scim_turned_off", "maya", """{"provider_removed": true}"""),
+                Triple("scim_owner_kept", null, """{"user_id": 0, "username": "maya"}"""),
+            )
+        val activities =
+            JsonArray().apply {
+                entries.forEachIndexed { index, (action, actor, details) ->
+                    add(
+                        JsonObject().apply {
+                            addProperty("id", 9000 - index)
+                            addProperty("action", action)
+                            addProperty("actor", actor)
+                            add("details", com.google.gson.JsonParser.parseString(details))
+                            addProperty("date", day(System.currentTimeMillis() - index * 3_600_000L).replace('T', ' ').removeSuffix("Z"))
+                        },
+                    )
+                }
+            }
+        return ok(
+            JsonObject().apply {
+                addProperty("code", 1)
+                add("activities", activities)
+                addProperty("has_more", false)
+            },
+        )
+    }
+
+    private const val ASK = "Add a personal email so you can get back into this account if you leave Harbor Dispatch."
+    private const val ASK_MADE = "Add a personal email so we can send you your sites if you leave Harbor Dispatch."
+
+    private fun personalEmailJson(model: PersonalEmail): JsonObject =
+        JsonObject().apply {
+            addProperty("asked", model.asked)
+            addProperty("message", if (!model.asked) null else if (model.state == "pe-asked-made") ASK_MADE else ASK)
+            addProperty("email", model.email)
+            addProperty("confirmed", model.email != null)
+            addProperty("pending_email", model.pending)
+        }
+
+    /**
+     * GET /team/sso/personal_email and its two changes, answered here and never sent, so no link is ever mailed: Add
+     * refuses what isn't an address and the confirmed address in the server's words, and otherwise leaves the address
+     * waiting; Remove takes both away.
+     */
+    private fun personalEmail(
+        request: TeamRequests.Request,
+        state: String,
+    ): TeamApi.Answer {
+        val model = personal?.takeIf { it.state == state } ?: PersonalEmail(state).also { personal = it }
+        val body = JsonObject().apply { addProperty("code", 1) }
+        when (request.path) {
+            TeamPersonalEmail.ADD_PATH -> {
+                val email = request.params.toMap()["email"].orEmpty().trim()
+                if (!model.asked) return refused("not_asked", "A personal email is for teammates on a team that requires single sign-on.")
+                if (!Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email)) return refused("invalid_email", "That isn't an email address.")
+                if (email.equals(model.email, ignoreCase = true)) {
+                    return refused("already_confirmed", "That address is already your confirmed personal email.")
+                }
+                model.pending = email
+                body.addProperty("message", "We sent a link to $email. Open it within 7 days to confirm the address.")
+            }
+            TeamPersonalEmail.REMOVE_PATH -> {
+                if (model.email == null && model.pending == null) {
+                    return refused("no_personal_email", "There's no personal email to remove.")
+                }
+                model.email = null
+                model.pending = null
+                body.addProperty("message", "Your personal email is removed.")
+            }
+        }
+        body.add("personal_email", personalEmailJson(model))
+        return ok(body)
+    }
+
     /** The answer to one of the Security tab's requests. */
     fun answer(
         request: TeamRequests.Request,
@@ -554,6 +720,7 @@ object TeamSecurityFixtures {
         role: String?,
     ): TeamApi.Answer {
         if (state == "readfail") return TeamApi.Answer(null, null, null, null)
+        if (request.path.startsWith(TeamPersonalEmail.READ_PATH)) return personalEmail(request, state)
         val model = model?.takeIf { it.state == state } ?: made(state).also { model = it }
         val params = request.params.toMap()
         if (!request.post) return ok(read(model, role))

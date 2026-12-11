@@ -2259,6 +2259,23 @@ people together to talk about the world.</string>
     <string name="team_role_manager_card">Invites and removes members and sees the whole activity log</string>
     <string name="team_remove">Remove</string>
     <string name="team_remove_question">Remove %1$s from the team? Their account goes back to its own plan right away.</string>
+    <!-- The question before removing a teammate whose account the team's single sign-on made, which the removal closes;
+         the server's sentence saying so follows it. -->
+    <string name="team_remove_question_closes">Remove %1$s from the team?</string>
+    <!-- Under the team's name on the Members tab, for a member of a team that requires single sign-on. -->
+    <string name="team_sso_member_line">Your team signs in with single sign-on.</string>
+    <!-- The personal email a team that requires single sign-on asks for: the title of its group in the team dialog and
+         of its row in Settings, and the hint in its field. -->
+    <string name="team_personal_email">Personal email</string>
+    <!-- %1$s is the address waiting for the link the server mailed to it. -->
+    <string name="team_personal_email_waiting">%1$s is waiting to be confirmed. Open the link we sent.</string>
+    <!-- %1$s is the confirmed address, which keeps working while a new one waits for its link. -->
+    <string name="team_personal_email_stays">%1$s stays your personal email until the new one is confirmed.</string>
+    <string name="team_personal_email_send_again">Send again</string>
+    <string name="team_personal_email_other">Use a different address</string>
+    <string name="team_personal_email_remove_question">Remove your personal email?</string>
+    <!-- The title of the section in Settings that holds the account's own settings. -->
+    <string name="settings_cat_account">Account</string>
     <string name="team_cancel">Cancel</string>
     <string name="team_working">Working...</string>
     <string name="team_group_invite">Invite</string>
@@ -2603,6 +2620,67 @@ people together to talk about the world.</string>
     <string name="team_activity_reorganize_renamed">A folder came back as “%1$s”, since its old name is taken now.</string>
     <string name="team_activity_changed">%1$s changed the team</string>
     <string name="team_activity_changed_unnamed">The team was changed</string>
+    <!-- Single sign-on in the team's Activity log (the web's reader_team.js activity_message). A domain is named as a
+         person reads it, such as acme.com; a provider by its issuer's host, such as acme.okta.com. -->
+    <string name="team_activity_joined_sso">%1$s joined with single sign-on</string>
+    <string name="team_activity_member_left_closed">%1$s left the team and their account was closed</string>
+    <string name="team_activity_member_removed_closed">%1$s removed %2$s and their account was closed</string>
+    <string name="team_activity_directory_removed">Your directory removed %1$s</string>
+    <string name="team_activity_directory_removed_closed">Your directory removed %1$s and their account was closed</string>
+    <string name="team_activity_staff_sent_closed_sites">NewsBlur staff sent %1$s the sites of their closed account</string>
+    <string name="team_activity_staff_opened_closed_account">NewsBlur staff opened %1$s\'s closed account</string>
+    <string name="team_activity_domain_added">%1$s added the domain %2$s</string>
+    <string name="team_activity_domain_verified">%1$s verified %2$s</string>
+    <string name="team_activity_domain_found_again">%1$s\'s DNS record was found again</string>
+    <string name="team_activity_domain_found_again_by">%1$s found %2$s\'s DNS record again</string>
+    <!-- %2$s is a month and its day, such as December 10. -->
+    <string name="team_activity_domain_failing_on">NewsBlur couldn\'t find %1$s\'s DNS record. The domain loses its verification on %2$s unless the record is back.</string>
+    <string name="team_activity_domain_failing">NewsBlur couldn\'t find %1$s\'s DNS record. The domain will lose its verification unless the record is back.</string>
+    <plurals name="team_activity_domain_unverified_days">
+        <item quantity="one">%1$s lost its verification after its DNS record was missing for %2$s day</item>
+        <item quantity="other">%1$s lost its verification after its DNS record was missing for %2$s days</item>
+    </plurals>
+    <string name="team_activity_domain_unverified">%1$s lost its verification after its DNS record went missing</string>
+    <string name="team_activity_domain_removed">%1$s removed the domain %2$s</string>
+    <string name="team_activity_sso_provider_saved">%1$s saved the team\'s single sign-on provider</string>
+    <string name="team_activity_sso_provider_saved_host">%1$s saved %2$s as the team\'s single sign-on provider</string>
+    <!-- %3$s is the name of the protocol, OpenID Connect or SAML, left as it is in every language. -->
+    <string name="team_activity_sso_provider_saved_protocol">%1$s saved %2$s as the team\'s %3$s provider</string>
+    <string name="team_activity_sso_provider_removed">%1$s removed the team\'s single sign-on provider</string>
+    <string name="team_activity_sso_provider_removed_host">%1$s removed %2$s, the team\'s single sign-on provider</string>
+    <string name="team_activity_sso_check_failing">NewsBlur couldn\'t check the single sign-on provider\'s settings. Sign in keeps using the last settings that worked.</string>
+    <string name="team_activity_sso_check_failing_host">NewsBlur couldn\'t check the single sign-on settings at %1$s. Sign in keeps using the last settings that worked.</string>
+    <string name="team_activity_sso_check_recovered">NewsBlur could check the single sign-on provider\'s settings again</string>
+    <string name="team_activity_sso_check_recovered_host">NewsBlur could check the single sign-on settings at %1$s again</string>
+    <string name="team_activity_sso_linked">%1$s linked their account to single sign-on</string>
+    <string name="team_activity_sso_join_off">%1$s signed in with single sign-on but didn\'t join, since joining at first sign in is off</string>
+    <string name="team_activity_sso_join_off_domain">Someone from %1$s signed in with single sign-on but didn\'t join, since joining at first sign in is off</string>
+    <string name="team_activity_sso_join_off_someone">Someone signed in with single sign-on but didn\'t join, since joining at first sign in is off</string>
+    <string name="team_activity_sso_join_full">%1$s couldn\'t join because the team is full</string>
+    <string name="team_activity_sso_join_full_domain">Someone from %1$s couldn\'t join because the team is full</string>
+    <string name="team_activity_sso_join_full_someone">Someone couldn\'t join because the team is full</string>
+    <string name="team_activity_sso_joining_on">%1$s let people join at first sign in</string>
+    <string name="team_activity_sso_joining_off">%1$s turned off joining at first sign in</string>
+    <string name="team_activity_sso_joining_changed">%1$s changed who joins at first sign in</string>
+    <plurals name="team_activity_require_sso_on_count">
+        <item quantity="one">%1$s required single sign-on for %2$s teammate</item>
+        <item quantity="other">%1$s required single sign-on for %2$s teammates</item>
+    </plurals>
+    <string name="team_activity_require_sso_on">%1$s required single sign-on</string>
+    <string name="team_activity_require_sso_off">%1$s stopped requiring single sign-on</string>
+    <plurals name="team_activity_session_days">
+        <item quantity="one">%1$s made teammates sign in again after %2$s day</item>
+        <item quantity="other">%1$s made teammates sign in again after %2$s days</item>
+    </plurals>
+    <string name="team_activity_session_days_none">%1$s stopped limiting how long teammates stay signed in</string>
+    <string name="team_activity_session_days_changed">%1$s changed how long teammates stay signed in</string>
+    <string name="team_activity_scim_on">%1$s turned on SCIM</string>
+    <string name="team_activity_scim_token_replaced">%1$s made a new SCIM token, and the old one stopped working</string>
+    <string name="team_activity_scim_off">%1$s turned off SCIM</string>
+    <string name="team_activity_scim_off_provider_removed">%1$s removed the single sign-on provider, which turned off SCIM</string>
+    <string name="team_activity_scim_owner_kept">Your directory turned off %1$s, who owns the team and stays on it</string>
+    <!-- Named in place of the team's owner when the entry names nobody: Your directory turned off the owner, who... -->
+    <string name="team_activity_the_owner">the owner</string>
     <string name="team_join_title">Join a team</string>
     <string name="team_join_invited_by">%1$s invited you to join %2$s</string>
     <string name="team_join_invited">You\'re invited to join %1$s</string>

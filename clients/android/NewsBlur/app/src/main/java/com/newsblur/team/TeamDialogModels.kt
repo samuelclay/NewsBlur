@@ -42,6 +42,14 @@ data class TeamPayload(
     // else null (always null for the owner). Kept as the element itself, so a value that isn't text never breaks reading
     // the team (TeamDialogRules.leaveClosing).
     @SerializedName("leaving_closes_account") val leavingClosesAccount: JsonElement? = null,
+    // The owner's and managers' only: {user_ids, message} naming the teammates whose account a removal closes, since
+    // the team's single sign-on made it, else null; and the sentence saying a removal signs the person out everywhere,
+    // else null (TeamDialogRules.removeQuestion). Kept as elements, as leaving_closes_account is.
+    @SerializedName("removal_closes_account") val removalClosesAccount: JsonElement? = null,
+    @SerializedName("removal_signs_out") val removalSignsOut: JsonElement? = null,
+    // For the viewer: an object on a team that requires single sign-on now, null on any other (TeamDialogRules.requiresSso).
+    // The personal email line reads GET /team/sso/personal_email itself (TeamPersonalEmail.kt), not this.
+    @SerializedName("personal_email") val personalEmail: JsonElement? = null,
 ) {
     val isActive: Boolean get() = status == "active"
 

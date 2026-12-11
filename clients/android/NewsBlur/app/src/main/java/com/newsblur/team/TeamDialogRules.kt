@@ -1,6 +1,8 @@
 package com.newsblur.team
 
 import androidx.annotation.StringRes
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.newsblur.R
 import java.net.URI
 import java.net.URISyntaxException
@@ -98,6 +100,60 @@ object TeamDialogRules {
     @StringRes
     fun leaveButton(team: TeamPayload): Int =
         if (leaveClosing(team) != null) R.string.team_leave_close_button else R.string.team_leave_button
+
+    /**
+     * What the question before removing one teammate says (reader_team.js remove_confirmation): the question, a string
+     * resource taking the teammate's name, then the server's sentences that follow it, each on its own line, as sent.
+     */
+    data class RemoveQuestion(
+        @StringRes val question: Int,
+        val sentences: List<String>,
+    )
+
+    /**
+     * Removing a teammate whose account the team's single sign-on made closes it (removal_closes_account, owner and
+     * managers only), so the question leaves out their plan and the server's closing sentence follows it. On a team where
+     * a removal signs the person out (removal_signs_out), that sentence comes last, for every teammate. A team answer
+     * without these keys, with null, or with values of another shape reads as one where a removal does neither.
+     */
+    fun removeQuestion(
+        team: TeamPayload,
+        member: TeamPayloadMember,
+    ): RemoveQuestion {
+        val closing = team.removalClosesAccount?.takeIf { it.isJsonObject }?.asJsonObject
+        val message = closing?.get("message")?.let(::sentence)
+        val userIds =
+            (closing?.get("user_ids") as? JsonArray)
+                ?.mapNotNull { id -> id.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong }
+                .orEmpty()
+        val closes = message?.takeIf { member.userId in userIds }
+        val signsOut = team.removalSignsOut?.let(::sentence)
+        return RemoveQuestion(
+            question = if (closes != null) R.string.team_remove_question_closes else R.string.team_remove_question,
+            sentences = listOfNotNull(closes, signsOut),
+        )
+    }
+
+    /** A sentence the server sends, or null for anything but text with words in it. */
+    private fun sentence(value: JsonElement): String? =
+        value
+            .takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            ?.asString
+            ?.takeIf { it.isNotBlank() }
+
+    /**
+     * Whether the team requires single sign-on now, as the web tells it (common/team_security.js requires_sso): GET /team/
+     * sends the viewer's personal_email as an object on such a team, and null on any other.
+     */
+    fun requiresSso(team: TeamPayload): Boolean = team.personalEmail?.isJsonObject == true
+
+    /**
+     * What a member of a team that requires single sign-on reads under the team's name (reader_team.js sso_member_line),
+     * or null: the owner and managers have the Security tab, which says more.
+     */
+    @StringRes
+    fun ssoMemberLine(team: TeamPayload): Int? =
+        if (team.role == ROLE_MEMBER && requiresSso(team)) R.string.team_sso_member_line else null
 
     @StringRes
     fun planName(plan: String?): Int =
