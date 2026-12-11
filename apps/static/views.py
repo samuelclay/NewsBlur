@@ -191,31 +191,35 @@ def _build_faq_json_ld(data):
 
 
 def faq(request):
-    data = _load_faq_data()
+    data, json_ld = _load_faq_bundle()
     return render(
         request,
         "static/faq.xhtml",
         {
             "faq_data": data,
-            "faq_json_ld": _build_faq_json_ld(data),
+            "faq_json_ld": json_ld,
         },
     )
 
 
-_faq_data_cache = None
+_faq_bundle_cache = None
 
 
-def _load_faq_data():
-    # Cache the parsed YAML in process memory. When DEBUG is True we always
-    # reload so local edits to faq.yml show up on refresh.
-    global _faq_data_cache
-    if _faq_data_cache is not None and not settings.DEBUG:
-        return _faq_data_cache
+def _load_faq_bundle():
+    # Cache the parsed YAML and prebuilt JSON-LD in process memory. When DEBUG is True
+    # we always reload so local edits to faq.yml show up on refresh.
+    global _faq_bundle_cache
+    if _faq_bundle_cache is not None and not settings.DEBUG:
+        return _faq_bundle_cache
     filename = os.path.join(settings.TEMPLATES[0]["DIRS"][0], "static", "faq.yml")
     with open(filename) as fh:
         data = yaml.safe_load(fh)
-    _faq_data_cache = data
-    return data
+    _faq_bundle_cache = (data, _build_faq_json_ld(data))
+    return _faq_bundle_cache
+
+
+def _load_faq_data():
+    return _load_faq_bundle()[0]
 
 
 def faq_data(request):

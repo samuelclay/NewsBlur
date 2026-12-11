@@ -5,7 +5,6 @@ Disallow: /classifier
 Disallow: /analyzer
 Disallow: /profile
 Disallow: /import
-Disallow: /newsletters
 Disallow: /media
 Allow: /media/img/
 

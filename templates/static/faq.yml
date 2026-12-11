@@ -1,10 +1,6 @@
 # NewsBlur FAQ data source.
-# Consumed by apps/static/views.py::faq_data via /api/faq/, which returns JSON.
+# Consumed by apps/static/views.py::faq (server-rendered /faq) and ::faq_data (/api/faq/).
 # Both templates/static/faq.xhtml and media/js/newsblur/reader/reader_faq.js render from this.
-
-hero:
-  title: "Everything you need to know about NewsBlur"
-  subtitle: "Find answers to common questions about features, pricing, training, AI, Listen, and more."
 
 tiers:
   - id: free
