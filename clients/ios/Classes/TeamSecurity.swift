@@ -127,8 +127,9 @@ struct TeamSecurityProvider: Equatable {
     }
 }
 
-/// GET /team/sso, which every change's answer is too. Keys added by later pieces (joining, require_sso,
-/// session_length) and keys this app doesn't know are left unread; keys an older server lacks read as nothing set up.
+/// GET /team/sso, which every change's answer is too. joining, require_sso, session_length and scim are read by
+/// TeamSecurityPolicy.swift; keys this app doesn't know are left unread, and keys an older server lacks, or a manager's
+/// null, read as nothing to draw. A scim_token beside a read is never kept here (TeamSecurityModel.requestToken).
 struct TeamSecurityRead: Equatable {
     let plan: String
     /// enterprise_refusal: the team is not an active Premium Team Enterprise team, with the server's sentence.
@@ -140,8 +141,14 @@ struct TeamSecurityRead: Equatable {
     /// False only when the server says it can't keep a client secret.
     let clientSecretsAvailable: Bool
     let provider: TeamSecurityProvider?
+    let joining: TeamSecurityJoining?
+    let requireSSO: TeamSecurityRequire?
+    let sessions: TeamSecuritySessions?
+    /// The owner's alone; a manager reads null.
+    let scim: TeamSecurityScim?
+
     /// SCIM is on, so removing the provider turns it off too.
-    let scimOn: Bool
+    var scimOn: Bool { scim?.on == true }
 
     /// A read: code 1 with a list of domains, as the web takes one (reader_team.js load_security).
     init?(json: Any?) {
@@ -156,7 +163,10 @@ struct TeamSecurityRead: Equatable {
         domainsLimit = TeamReadStatus.intValue(read["domains_limit"])
         clientSecretsAvailable = (read["client_secrets_available"] as? NSNumber)?.boolValue != false
         provider = TeamSecurityProvider(json: read["provider"])
-        scimOn = ((read["scim"] as? [String: Any])?["on"] as? NSNumber)?.boolValue == true
+        joining = TeamSecurityJoining(json: read["joining"])
+        requireSSO = TeamSecurityRequire(json: read["require_sso"])
+        sessions = TeamSecuritySessions(json: read["session_length"])
+        scim = TeamSecurityScim(json: read["scim"])
     }
 
     /// A string the server sent, or nil for null, a missing key or anything that isn't text, so nothing reads "null".
@@ -222,6 +232,8 @@ enum TeamSecurityCopy: Hashable {
     case recordName(Int)
     case recordValue(Int)
     case detail(String)
+    /// SCIM's base URL (TeamSecurityPolicy.swift); the token is copied from its sheet alone.
+    case scimBaseURL
 }
 
 /// The OpenID Connect form as typed. The client secret is not here: it lives in its secure field alone
@@ -278,6 +290,13 @@ enum TeamSecurityChange: Equatable {
     case saveOIDC([String: String])
     case saveSAML([String: String], file: TeamUploadFile?)
     case removeProvider
+    /// TeamSecurityPolicy.swift's: who joins at first sign in, requiring single sign-on, the session length ("" for no
+    /// limit), a SCIM token made (or a new one in place of the old) and SCIM turned off.
+    case joining(Bool)
+    case requireSSO(Bool)
+    case sessionDays(String)
+    case scimToken
+    case scimOff
 
     /// The control the change belongs to: its refusal shows there, and it stays off while the change is out.
     var key: String {
@@ -289,6 +308,11 @@ enum TeamSecurityChange: Equatable {
         case .saveOIDC: return "oidc"
         case .saveSAML: return "saml"
         case .removeProvider: return "remove_provider"
+        case .joining: return "sso_joining"
+        case .requireSSO: return "sso_require"
+        case .sessionDays: return "sso_days"
+        case .scimToken: return "sso_scim_token"
+        case .scimOff: return "sso_scim_off"
         }
     }
 }
@@ -308,6 +332,8 @@ struct TeamSecurityHelpSheet: Equatable {
     let fields: [Field]
     let settings: [TeamSecurityLine]
     let metadata: [TeamSecurityLine]
+    /// SCIM's help (TeamSecurityPolicy.swift scimHelpSheet): its field takes the SCIM base URL, not a SAML detail.
+    var scim = false
 }
 
 /// Days in the tab, in the reader's zone and language (reader_team.js security_formats): "Dec 3", with the year when
@@ -445,6 +471,7 @@ enum TeamSecurityRules {
         case let .recordName(domainId): return read?.domain(domainId)?.recordName
         case let .recordValue(domainId): return read?.domain(domainId)?.recordValue
         case let .detail(name): return read?.provider?.details[name]
+        case .scimBaseURL: return read?.scim?.baseURL
         }
     }
 
@@ -686,6 +713,20 @@ enum TeamSecurityRules {
             return TeamMenuRequest(path: "/team/sso/saml", parameters: parameters, file: file)
         case .removeProvider:
             return TeamMenuRequest(path: "/team/sso/remove", parameters: parameters)
+        case let .joining(on):
+            parameters["join_on_sign_in"] = on ? "true" : "false"
+            return TeamMenuRequest(path: "/team/sso/joining", parameters: parameters)
+        case let .requireSSO(on):
+            parameters["on"] = on ? "true" : "false"
+            return TeamMenuRequest(path: "/team/sso/require", parameters: parameters)
+        case let .sessionDays(days):
+            // TeamSecurity.swift: no limit goes as an empty days, never left out, which the server refuses.
+            parameters["days"] = days
+            return TeamMenuRequest(path: "/team/sso/session_days", parameters: parameters)
+        case .scimToken:
+            return TeamMenuRequest(path: "/team/sso/scim_token", parameters: parameters)
+        case .scimOff:
+            return TeamMenuRequest(path: "/team/sso/scim_off", parameters: parameters)
         }
     }
 
@@ -754,7 +795,7 @@ enum TeamSecurityRules {
                 metadata: [.ours(NBLocalization.text("The metadata URL is %1$@ on the %2$@ tab. Paste it under \"Metadata URL\" here."),
                                  [.text("Issuer URL"), .text("SSO")])])
         default:
-            return nil
+            return scimHelpSheet(provider)
         }
     }
 }

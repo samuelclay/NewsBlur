@@ -27,7 +27,12 @@ import UniformTypeIdentifiers
 ///   go with the dialog.
 /// - A typed draft (the domain to add and the provider's fields) stays while its change is out and after a refusal, so
 ///   it can be fixed; it goes with a good answer, Cancel, a protocol chosen, the provider removed, a read that leaves the
-///   reader unable to change things, and the dialog. Leaving the tab keeps it. A draft never holds the secret.
+///   reader unable to change things, and the dialog. Leaving the tab keeps it. A draft never holds the secret. The
+///   session length as typed (daysDraft) follows the same rule.
+/// - The SCIM token lives in tokenHolder alone, and only while its sheet is open (TeamSecurityPolicyView.swift): never
+///   in the read, published state, a draft, the status pill, a log or a user default. Done, the sheet going any other
+///   way, leaving the tab, closing the dialog, a new token, and a kept read that says SCIM is off, carries no scim or
+///   leaves the reader unable to change things each let it go.
 /// - The reads after "Try it" (watch) run every 5 seconds while the tab shows, for at most 10 minutes, until a read
 ///   carries a newer test. Leaving the tab stops the timer (coming back reads and picks the watch up if it still has
 ///   time); a read that leaves the reader unable to change things ends the watch. An older
@@ -42,6 +47,15 @@ import UniformTypeIdentifiers
     enum Question: Equatable {
         case removeDomain(Int)
         case removeProvider
+    }
+
+    /// A question asked in place under its group (TeamSecurityPolicyView.swift), in the server's words or the web's.
+    enum Asking: Equatable {
+        case joiningOn
+        case requireOn
+        case requireOff
+        case scimNew
+        case scimOff
     }
 
     @Published private(set) var read: TeamSecurityRead?
@@ -65,10 +79,22 @@ import UniformTypeIdentifiers
     @Published var help: String?
     @Published private(set) var watch: TeamSecurityWatch?
     @Published var choosingFile = false
+    @Published private(set) var asking: Asking?
+    /// Joining's and Require single sign-on's choice while its change is out, shown meanwhile; nil again once the
+    /// answer is in, so a refusal puts the switch back to what is saved.
+    @Published private(set) var pendingJoining: Bool?
+    @Published private(set) var pendingRequire: Bool?
+    /// The session length as typed, or nil while the field shows what is saved.
+    @Published var daysDraft: String?
+    /// The SCIM token's sheet is open. The token itself is in tokenHolder alone, never in published state.
+    @Published private(set) var tokenShown = false
+    @Published private(set) var tokenCopied = false
 
     let requests: TeamRequesting
     /// The client secret's field, which alone holds what is typed in it.
     let secret = TeamSecretInput()
+    /// The one place the SCIM token is kept while its sheet is open (TeamSecurityPolicyView.swift).
+    let tokenHolder = TeamSecurityTokenHolder()
     /// The dialog, for its status pill and its Billing tab.
     weak var dialog: TeamDialogModel?
     /// The time now, which tests set.
@@ -117,12 +143,15 @@ import UniformTypeIdentifiers
         load()
     }
 
-    /// Another tab was picked, or the reader may no longer see the tab: the test's timer stops and the secret goes.
+    /// Another tab was picked, or the reader may no longer see the tab: the test's timer stops, and the secret, the
+    /// SCIM token and any question asked go.
     func tabLeft() {
         shown = false
         pollGeneration += 1
         secret.clear()
         question = nil
+        asking = nil
+        closeToken()
     }
 
     private func reset(_ teamId: Int) {
@@ -144,6 +173,11 @@ import UniformTypeIdentifiers
         again = false
         changesOut = 0
         overlapped = false
+        asking = nil
+        pendingJoining = nil
+        pendingRequire = nil
+        daysDraft = nil
+        closeToken()
     }
 
     // MARK: Reading
@@ -194,7 +228,8 @@ import UniformTypeIdentifiers
     }
 
     /// A read to draw. One that leaves the reader unable to change things (a manager, or the plan ended while the tab
-    /// was open) lets go of the forms, the secret, the drafts, the open records and the test's watch.
+    /// was open) lets go of the forms, the secret, the drafts, the open records, the questions asked, the SCIM token
+    /// and the test's watch. One that says SCIM is off, or carries no scim, lets go of the token too.
     private func take(_ fresh: TeamSecurityRead) {
         read = fresh
         let unverified = Set(fresh.domains.filter { $0.state != "verified" }.map(\.id))
@@ -206,12 +241,16 @@ import UniformTypeIdentifiers
             retry = [:]
             domainDraft = ""
             question = nil
+            asking = nil
+            daysDraft = nil
             if watch != nil {
                 watch = nil
                 pollGeneration += 1
             }
         }
-        if mode.disabled || fresh.provider?.kind != "saml" { help = nil }
+        if !TeamSecurityRules.tokenStays(fresh, mode: mode) { closeToken() }
+        // TeamSecurityView.swift: the SAML help goes with a SAML provider, the SCIM help with the owner's SCIM group.
+        if let help, !TeamSecurityRules.helpOpen(help, read: fresh, mode: mode, role: role) { self.help = nil }
     }
 
     // MARK: Changes
@@ -489,6 +528,188 @@ import UniformTypeIdentifiers
             self.load()
         }
     }
+
+    // MARK: Joining (TeamSecurityPolicyView.swift)
+
+    /// A press on Joining's switch. On asks first, in the server's words; Off is sent at once, since it ends nobody's
+    /// seat. Pressing what it already says closes a question left open.
+    func switchJoining(_ on: Bool) {
+        guard mode.changes, let joining = read?.joining, !busy.contains(TeamSecurityChange.joining(on).key) else { return }
+        if on == (pendingJoining ?? joining.on) {
+            if asking == .joiningOn { asking = nil }
+            return
+        }
+        guard on else {
+            asking = nil
+            sendJoining(false)
+            return
+        }
+        guard joining.confirmMessage != nil else { return }
+        errors[TeamSecurityChange.joining(on).key] = nil
+        asking = .joiningOn
+    }
+
+    /// "Let them join".
+    func confirmJoining() {
+        guard asking == .joiningOn else { return }
+        sendJoining(true)
+    }
+
+    /// The switch shows the choice while it is out, and what is saved once the answer is in, so a refusal puts it back;
+    /// a question stays open with the refusal under it.
+    private func sendJoining(_ on: Bool) {
+        let change = TeamSecurityChange.joining(on)
+        guard mode.changes, !busy.contains(change.key) else { return }
+        pendingJoining = on
+        send(change, done: { [weak self] _, _ in
+            self?.pendingJoining = nil
+            if self?.asking == .joiningOn { self?.asking = nil }
+        }, refused: { [weak self] _ in
+            self?.pendingJoining = nil
+        })
+    }
+
+    // MARK: Require single sign-on
+
+    /// A press on Require single sign-on's switch asks its question: on only while the server says it can turn on.
+    func switchRequire(_ on: Bool) {
+        guard mode.changes, let require = read?.requireSSO, !busy.contains(TeamSecurityChange.requireSSO(on).key) else { return }
+        let view = TeamSecurityRules.requireView(require, owner: role == "owner", pending: pendingRequire, formats: formats)
+        if on == view.on {
+            if asking == .requireOn || asking == .requireOff { asking = nil }
+            return
+        }
+        if on, !view.canTurnOn { return }
+        guard (on ? require.confirmMessage : require.offConfirmMessage) != nil else { return }
+        errors[TeamSecurityChange.requireSSO(on).key] = nil
+        asking = on ? .requireOn : .requireOff
+    }
+
+    /// "Require it" or "Stop requiring it".
+    func confirmRequire() {
+        guard asking == .requireOn || asking == .requireOff, let require = read?.requireSSO else { return }
+        let on = asking == .requireOn
+        if on, !TeamSecurityRules.requireView(require, owner: role == "owner", pending: nil, formats: formats).canTurnOn { return }
+        let change = TeamSecurityChange.requireSSO(on)
+        guard mode.changes, !busy.contains(change.key) else { return }
+        pendingRequire = on
+        send(change, done: { [weak self] _, _ in
+            self?.pendingRequire = nil
+            if self?.asking == .requireOn || self?.asking == .requireOff { self?.asking = nil }
+        }, refused: { [weak self] _ in
+            self?.pendingRequire = nil
+        })
+    }
+
+    func cancelAsking() {
+        asking = nil
+    }
+
+    // MARK: Sessions
+
+    /// What the days field shows: what was typed, or what is saved.
+    var daysShown: String {
+        daysDraft ?? read?.sessions.map(TeamSecurityRules.daysText) ?? ""
+    }
+
+    /// Saves the session length once the field says something other than what is saved. What isn't empty or a whole
+    /// number in the server's range is refused here, in the server's words, and never sent; the field keeps what was
+    /// typed, as it does when the server refuses it.
+    func saveDays() {
+        let key = TeamSecurityChange.sessionDays("").key
+        guard let sessions = read?.sessions, TeamSecurityRules.daysOpen(sessions, mode: mode, busy: busy.contains(key)),
+              let min = sessions.minDays, let max = sessions.maxDays else { return }
+        let typed = daysShown
+        switch TeamSecurityRules.sessionDays(typed, min: min, max: max) {
+        case let .refused(message):
+            errors[key] = message
+        case let .send(days):
+            if days == TeamSecurityRules.daysText(sessions) {
+                errors[key] = nil
+                daysDraft = nil
+                return
+            }
+            send(.sessionDays(days), done: { [weak self] _, _ in
+                // TeamSecurityView.swift: what was typed while the save was out stays.
+                if self?.daysDraft == typed { self?.daysDraft = nil }
+            })
+        }
+    }
+
+    // MARK: SCIM
+
+    /// "Make a token" makes the first one at once; "Make a new token" stops the old one, so it asks first.
+    func makeToken() {
+        guard mode.changes, let scim = read?.scim, TeamSecurityRules.scimTokenOpen(scim, mode: mode, busy: busy) else { return }
+        if scim.on {
+            errors[TeamSecurityChange.scimToken.key] = nil
+            asking = .scimNew
+            return
+        }
+        requestToken()
+    }
+
+    /// "Make a new token" in its question.
+    func confirmNewToken() {
+        guard asking == .scimNew else { return }
+        requestToken()
+    }
+
+    /// POST /team/sso/scim_token answers the whole read with the token beside it, this once. The read the tab keeps
+    /// never holds it (TeamSecurityRead reads no scim_token); the answer's token goes to its sheet alone.
+    private func requestToken() {
+        guard mode.changes, let scim = read?.scim, TeamSecurityRules.scimTokenOpen(scim, mode: mode, busy: busy) else { return }
+        send(.scimToken, done: { [weak self] answer, _ in
+            guard let self else { return }
+            if self.asking == .scimNew { self.asking = nil }
+            self.showToken(answer["scim_token"] as? String)
+        })
+    }
+
+    func askScimOff() {
+        guard mode.changes, read?.scim?.on == true, !busy.contains(TeamSecurityChange.scimOff.key) else { return }
+        errors[TeamSecurityChange.scimOff.key] = nil
+        asking = .scimOff
+    }
+
+    /// "Turn off" in its question.
+    func confirmScimOff() {
+        guard asking == .scimOff, mode.changes, read?.scim != nil else { return }
+        send(.scimOff, done: { [weak self] _, _ in
+            if self?.asking == .scimOff { self?.asking = nil }
+        })
+    }
+
+    // MARK: The SCIM token
+
+    /// A new token takes the old one's place. It is held only while its sheet can be drawn: the tab shown and the
+    /// reader able to change things; otherwise it is dropped at once.
+    private func showToken(_ value: String?) {
+        tokenHolder.clear()
+        tokenCopied = false
+        guard let value, !value.isEmpty, shown, mode.changes else {
+            if tokenShown { tokenShown = false }
+            return
+        }
+        help = nil
+        tokenHolder.hold(value)
+        tokenShown = true
+    }
+
+    /// Done, the sheet dismissed any other way, leaving the tab, another team, or a kept read that says SCIM is off or
+    /// leaves the reader unable to change things: the token goes and its sheet closes.
+    func closeToken() {
+        tokenHolder.clear()
+        if tokenShown { tokenShown = false }
+        if tokenCopied { tokenCopied = false }
+    }
+
+    /// Copy puts the token exactly as it was sent on the clipboard.
+    func copyToken() {
+        guard let value = tokenHolder.value else { return }
+        pasteboard(value)
+        tokenCopied = true
+    }
 }
 
 // MARK: - The client secret's field
@@ -574,8 +795,17 @@ struct TeamSecurityTab: View {
         .fileImporter(isPresented: $model.choosingFile, allowedContentTypes: [.xml, .data]) { result in
             if case let .success(url) = result { model.chooseFile(url) }
         }
-        .sheet(item: Binding(get: { model.help.map(TeamSecurityHelpItem.init) }, set: { model.help = $0?.id })) { item in
-            TeamSecurityHelpView(model: model, provider: item.id)
+        // TeamSecurityView.swift: one sheet at a time, a setup help or the SCIM token's (TeamSecurityPolicyView.swift).
+        // A token that comes while a help is open takes its place; a sheet swiped away lets go of what it showed.
+        .sheet(item: Binding(get: { model.tokenShown ? TeamSecuritySheetItem.token : model.help.map(TeamSecuritySheetItem.help) },
+                             set: { item in
+                                 guard item == nil else { return }
+                                 if model.tokenShown { model.closeToken() } else { model.help = nil }
+                             })) { item in
+            switch item {
+            case let .help(provider): TeamSecurityHelpView(model: model, provider: provider)
+            case .token: TeamSecurityTokenSheet(model: model)
+            }
         }
     }
 
@@ -613,6 +843,20 @@ struct TeamSecurityTab: View {
             TeamSecurityDomainsGroup(model: model, read: read, mode: mode, formats: formats)
             TeamSecurityProviderGroup(model: model, read: read, mode: mode, formats: formats)
             testGroup(read, mode: mode, formats: formats)
+            // TeamSecurityView.swift: the second half (TeamSecurityPolicyView.swift). A group whose key the read lacks,
+            // or which the reader's role doesn't get, is left out.
+            if let joining = read.joining {
+                TeamSecurityJoiningGroup(dialog: dialog, model: model, joining: joining, mode: mode, team: team)
+            }
+            if let require = read.requireSSO {
+                TeamSecurityRequireGroup(model: model, require: require, mode: mode)
+            }
+            if let sessions = read.sessions {
+                TeamSecuritySessionsGroup(model: model, sessions: sessions, mode: mode)
+            }
+            if let scim = read.scim, TeamSecurityRules.scimShown(read, role: model.role) {
+                TeamSecurityScimGroup(model: model, scim: scim, mode: mode)
+            }
         }
         // TeamSecurityView.swift: on Premium Team the groups are a preview, drawn as they would be with nothing in them
         // to press, focus or type in.
@@ -1008,10 +1252,6 @@ struct TeamSecurityProviderGroup: View {
 
 // MARK: - The setup help
 
-struct TeamSecurityHelpItem: Identifiable {
-    let id: String
-}
-
 /// One provider's setup help, as a sheet over the dialog: where to go, each of its fields with the NewsBlur value to
 /// paste (each with Copy), what else to set, and where its metadata is.
 struct TeamSecurityHelpView: View {
@@ -1022,7 +1262,6 @@ struct TeamSecurityHelpView: View {
 
     var body: some View {
         let sheet = TeamSecurityRules.helpSheet(provider)
-        let details = model.read?.provider?.details ?? [:]
         return VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: String(format: NBLocalization.text("Setting up %@"), sheet?.name ?? ""))
@@ -1046,9 +1285,10 @@ struct TeamSecurityHelpView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         lines(sheet.whereLines)
                         ForEach(Array(sheet.fields.enumerated()), id: \.offset) { _, field in
-                            if let value = details[field.key] {
+                            // TeamSecurityView.swift: a SAML help's field takes a SAML detail, a SCIM help's the base URL.
+                            if let value = TeamSecurityRules.helpValue(model.read, sheet: sheet, key: field.key) {
                                 TeamSecurityCopyRow(label: String(format: NBLocalization.text("Paste into %@"), field.field), value: value) {
-                                    model.copy(.detail(field.key))
+                                    model.copy(TeamSecurityRules.helpCopy(sheet, key: field.key))
                                     copied = true
                                 }
                             }

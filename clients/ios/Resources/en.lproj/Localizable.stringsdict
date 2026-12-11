@@ -5186,5 +5186,85 @@
 			<string>A team can add up to %@ domains.</string>
 		</dict>
 	</dict>
+	<key>It covers %@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_covered@</string>
+		<key>team_sso_require_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>It covers %@ teammate.</string>
+			<key>other</key>
+			<string>It covers %@ teammates.</string>
+		</dict>
+	</dict>
+	<key>%@ of them haven't signed in through this provider yet.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_unlinked@</string>
+		<key>team_sso_require_unlinked</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ of them hasn't signed in through this provider yet.</string>
+			<key>other</key>
+			<string>%@ of them haven't signed in through this provider yet.</string>
+		</dict>
+	</dict>
+	<key>%1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@team_sso_session_days@</string>
+		<key>team_sso_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ day</string>
+			<key>other</key>
+			<string>%1$@ days</string>
+		</dict>
+	</dict>
+	<key>Teammates are signed out after %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_session_line@</string>
+		<key>team_sso_session_line</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Teammates are signed out after %@ day.</string>
+			<key>other</key>
+			<string>Teammates are signed out after %@ days.</string>
+		</dict>
+	</dict>
+	<key>%1$@ people from your directory, %2$@ signed in.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_scim_people@</string>
+		<key>team_scim_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ person from your directory, %2$@ signed in.</string>
+			<key>other</key>
+			<string>%1$@ people from your directory, %2$@ signed in.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

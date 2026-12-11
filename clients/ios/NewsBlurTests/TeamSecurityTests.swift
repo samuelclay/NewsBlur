@@ -678,14 +678,14 @@ import XCTest
         XCTAssertFalse(String(describing: UserDefaults.standard.dictionaryRepresentation()).contains(secret))
     }
 
-    /// Every string reachable from a value's stored properties, except the requests it sends (where a save goes out)
-    /// and views.
-    private func strings(in value: Any, depth: Int = 0) -> [String] {
+    /// Every string reachable from a value's stored properties, except the requests it sends (where a save goes out),
+    /// views, and the properties named in skipping.
+    private func strings(in value: Any, depth: Int = 0, skipping: Set<String> = ["requests"]) -> [String] {
         if depth > 8 || value is UIView || value is TeamRequesting { return [] }
         if let text = value as? String { return [text] }
         if let data = value as? Data { return [String(decoding: data, as: UTF8.self)] }
         return Mirror(reflecting: value).children.flatMap { child -> [String] in
-            child.label == "requests" ? [] : strings(in: child.value, depth: depth + 1)
+            skipping.contains(child.label ?? "") ? [] : strings(in: child.value, depth: depth + 1, skipping: skipping)
         }
     }
 
@@ -860,5 +860,518 @@ import XCTest
             XCTAssertFalse(sheet.whereLines.isEmpty || sheet.metadata.isEmpty, name)
         }
         XCTAssertNil(TeamSecurityRules.helpSheet("kerberos"))
+    }
+
+    // MARK: - The second half: Joining, Require single sign-on, Sessions, Provisioning (TeamSecurityPolicy.swift)
+
+    private nonisolated static let joiningMessage = "Each one who reads a story in a month adds $9 to that month, for the part of the month they were on the team. Your team's maximum size is 10, so a month costs at most $160."
+    private nonisolated static let joiningQuestion = "Let people join at first sign in? Each new teammate who reads adds $9 a month. A month costs at most $160 at your maximum size of 10."
+    private nonisolated static let requireQuestion = "Require single sign-on for 12 teammates? From now on they sign in only through your provider."
+    private nonisolated static let requireOffQuestion = "Stop requiring single sign-on? Teammates can sign in with their passwords again."
+    private nonisolated static let baseURL = "https://newsblur.example/scim/v2"
+    private nonisolated static let token = "made-up-scim-token-103"
+
+    /// joining as the server sends it: amounts and the question for the owner alone.
+    private nonisolated static func joiningJSON(on: Bool = false, owner: Bool = true) -> [String: Any] {
+        ["join_on_sign_in": on, "seat_limit": 10, "comped": false, "currency": "usd",
+         "teammate_cents": owner ? 900 as Any : NSNull(), "most_a_month_cents": owner ? 16000 as Any : NSNull(),
+         "message": owner ? joiningMessage as Any : NSNull(), "confirm_message": owner ? joiningQuestion as Any : NSNull()]
+    }
+
+    private nonisolated static func requireJSON(on: Bool = false, canTurnOn: Bool = true, reasons: [[String: Any]] = [], covered: Any = 12,
+                                                unlinked: Any = 4, by: Any = ["user_id": 23, "username": "maya"],
+                                                needsTest: Bool = false, owner: Bool = true) -> [String: Any] {
+        guard owner else {
+            return ["on": on, "since": NSNull(), "by": NSNull(), "covered": NSNull(), "unlinked": NSNull(), "can_turn_on": false,
+                    "reasons": NSNull(), "needs_test": false, "needs_test_message": NSNull(), "confirm_message": NSNull(),
+                    "off_confirm_message": NSNull()]
+        }
+        return ["on": on, "since": on ? "2026-12-08T15:00:00Z" as Any : NSNull(), "by": on ? by : NSNull(), "covered": covered,
+                "unlinked": unlinked, "can_turn_on": !on && canTurnOn, "reasons": reasons, "needs_test": needsTest,
+                "needs_test_message": needsTest ? "Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. Try signing in to check it." as Any : NSNull(),
+                "confirm_message": requireQuestion, "off_confirm_message": requireOffQuestion]
+    }
+
+    private nonisolated static func sessionJSON(days: Any = NSNull(), refusal: Any = NSNull(), owner: Bool = true) -> [String: Any] {
+        guard owner else {
+            return ["days": days, "min_days": NSNull(), "max_days": NSNull(), "can_change": false, "hint": NSNull(), "refusal": NSNull()]
+        }
+        return ["days": days, "min_days": 1, "max_days": 365, "can_change": refusal is NSNull,
+                "hint": "Teammates sign in again after this long, on the web and in the apps. This includes you.", "refusal": refusal]
+    }
+
+    private nonisolated static func scimJSON(on: Bool = false, used: Any = NSNull(), people: Int = 0, signedIn: Int = 0,
+                                             refusal: Any = NSNull()) -> [String: Any] {
+        ["on": on, "token_hint": on ? "0103" as Any : NSNull(), "token_date": on ? "2026-12-05T10:00:00Z" as Any : NSNull(),
+         "token_by": on ? ["user_id": 23, "username": "maya"] as Any : NSNull(), "last_request_date": used, "base_url": baseURL,
+         "people": people, "signed_in": signedIn, "can_change": refusal is NSNull, "refusal": refusal]
+    }
+
+    /// GET /team/sso with the second half's keys, as the owner of an active Enterprise team reads it unless told otherwise.
+    private func policyJSON(joining: Any = Test_TeamSecurity.joiningJSON(), require: Any = Test_TeamSecurity.requireJSON(),
+                            session: Any = Test_TeamSecurity.sessionJSON(), scim: Any = Test_TeamSecurity.scimJSON(),
+                            refusal: String? = nil, canChange: Bool = true) -> [String: Any] {
+        var json = readJSON(refusal: refusal, canChange: canChange, domains: [domainJSON(1, "acme.example", state: "verified")],
+                            provider: providerJSON("saml"), scim: scim)
+        json["joining"] = joining
+        json["require_sso"] = require
+        json["session_length"] = session
+        return json
+    }
+
+    private var utc: TeamSecurityFormats { TeamSecurityFormats(timeZone: TimeZone(identifier: "UTC")!, now: now) }
+
+    /// Rule: a manager reads whether people join, the team's maximum size, whether single sign-on is required and the
+    /// session length, with no control that changes anything, no amount and nothing about SCIM, even when an answer
+    /// carries the owner's values.
+    func test_aManagerReadsTheSecondHalfWithNoControlNoAmountAndNoSCIM() throws {
+        let requests = Requests()
+        let managerRead = policyJSON(joining: Self.joiningJSON(on: true, owner: false), require: Self.requireJSON(on: true, owner: false),
+                                     session: Self.sessionJSON(days: 30, owner: false), scim: NSNull())
+        let model = try loadedModel(requests, managerRead, role: "manager")
+        let drawn = try XCTUnwrap(model.read)
+        XCTAssertFalse(model.mode.controls)
+        let joining = TeamSecurityRules.joiningView(try XCTUnwrap(drawn.joining), owner: false, pending: nil, teamName: "Harbor Dispatch")
+        XCTAssertEqual(joining.lines.map(\.text), ["Your team's maximum size is 10."])
+        XCTAssertFalse(joining.changeSize)
+        let require = TeamSecurityRules.requireView(try XCTUnwrap(drawn.requireSSO), owner: false, pending: nil, formats: utc)
+        XCTAssertTrue(require.on)
+        XCTAssertTrue(require.lines.isEmpty && require.reasons.isEmpty, "A manager reads only whether it is on")
+        XCTAssertEqual(TeamSecurityRules.sessionLine(drawn.sessions?.days).text, "Teammates are signed out after 30 days.")
+        XCTAssertFalse(TeamSecurityRules.scimShown(drawn, role: "manager"))
+
+        // Test_TeamSecurity: an answer shaped for the owner, read by a manager, still shows no amount, no SCIM and no count.
+        let ownerShaped = try read(policyJSON(joining: Self.joiningJSON(on: true), require: Self.requireJSON(on: true),
+                                              scim: Self.scimJSON(on: true, people: 14, signedIn: 9)))
+        let asManager = TeamSecurityRules.joiningView(try XCTUnwrap(ownerShaped.joining), owner: false, pending: nil, teamName: "Harbor Dispatch")
+        XCTAssertFalse(asManager.lines.contains { $0.text.contains("$") }, "No amount")
+        XCTAssertFalse(asManager.changeSize)
+        XCTAssertTrue(TeamSecurityRules.requireView(try XCTUnwrap(ownerShaped.requireSSO), owner: false, pending: nil, formats: utc).lines.isEmpty)
+        XCTAssertFalse(TeamSecurityRules.scimShown(ownerShaped, role: "manager"))
+
+        let before = requests.sent.count
+        model.switchJoining(false)
+        model.switchRequire(false)
+        model.confirmRequire()
+        model.daysDraft = "7"
+        model.saveDays()
+        model.makeToken()
+        model.askScimOff()
+        XCTAssertEqual(requests.sent.count, before, "Nothing a manager presses sends anything")
+        XCTAssertNil(model.asking)
+    }
+
+    /// Rule: turning joining on asks first, in the server's own words, and sends only once answered; turning it off asks
+    /// nothing. The owner reads the server's sentence about cost exactly as sent.
+    func test_joiningAsksBeforeTurningOn_andTurnsOffAtOnce() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON())
+        let joining = try XCTUnwrap(model.read?.joining)
+        let view = TeamSecurityRules.joiningView(joining, owner: true, pending: nil, teamName: "Harbor Dispatch")
+        XCTAssertEqual(view.lines.map(\.text), [Self.joiningMessage], "The amounts are the server's, shown as sent")
+        XCTAssertTrue(view.changeSize)
+        XCTAssertEqual(view.hint, "Only people you invite, or people your directory adds, join when they sign in.")
+        XCTAssertEqual(joining.confirmMessage, Self.joiningQuestion)
+
+        let before = requests.sent.count
+        model.switchJoining(true)
+        XCTAssertEqual(model.asking, .joiningOn)
+        XCTAssertEqual(requests.sent.count, before, "Nothing is sent before the question is answered")
+        model.confirmJoining()
+        let on = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(on.path, "/team/sso/joining")
+        XCTAssertEqual(on.parameters, ["team_id": "1", "join_on_sign_in": "true"])
+        on.done(policyJSON(joining: Self.joiningJSON(on: true)))
+        XCTAssertNil(model.asking)
+        XCTAssertEqual(TeamSecurityRules.joiningView(try XCTUnwrap(model.read?.joining), owner: true, pending: nil, teamName: "Harbor Dispatch").hint,
+                       "Anyone your provider signs in with an address on a verified domain joins Harbor Dispatch.")
+
+        model.switchJoining(false)
+        XCTAssertNil(model.asking, "Turning it off asks nothing")
+        XCTAssertEqual(requests.security.last?.parameters, ["team_id": "1", "join_on_sign_in": "false"])
+    }
+
+    /// Rule: a refused change puts the switch back to what is saved and says why on its own row, while the switch shows
+    /// the choice as long as it is out.
+    func test_aRefusedJoiningPutsTheSwitchBack() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON())
+        model.switchJoining(true)
+        model.confirmJoining()
+        let joining = try XCTUnwrap(model.read?.joining)
+        XCTAssertTrue(TeamSecurityRules.joiningView(joining, owner: true, pending: model.pendingJoining, teamName: "Harbor Dispatch").on,
+                      "The switch shows the choice while it is out")
+        try XCTUnwrap(requests.security.last).done(["code": -1, "reason": "no_connection", "message": "Choose your provider before changing who joins."])
+        XCTAssertFalse(TeamSecurityRules.joiningView(joining, owner: true, pending: model.pendingJoining, teamName: "Harbor Dispatch").on,
+                       "A refusal puts the switch back")
+        XCTAssertEqual(model.errors["sso_joining"], "Choose your provider before changing who joins.")
+        XCTAssertEqual(model.errors.keys.sorted(), ["sso_joining"], "The refusal shows on the Joining row alone")
+    }
+
+    /// Rule: while the server says Require single sign-on can't turn on, it can't, and its reasons are the things to do
+    /// first, in the order sent.
+    func test_requireCantBeTurnedOnWhileTheServerSaysNotYet() throws {
+        let reasons: [[String: Any]] = [["reason": "no_verified_domain", "message": "Verify a domain first."],
+                                        ["reason": "provider_not_saved", "message": "Save your provider's settings first."],
+                                        ["reason": "not_tested", "message": "Try signing in first. A test that worked in the last 30 days is needed."]]
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(require: Self.requireJSON(canTurnOn: false, reasons: reasons)))
+        let view = TeamSecurityRules.requireView(try XCTUnwrap(model.read?.requireSSO), owner: true, pending: nil, formats: utc)
+        XCTAssertFalse(view.canTurnOn)
+        XCTAssertEqual(view.reasons.map(\.text), ["Verify a domain first.", "Save your provider's settings first.",
+                                                  "Try signing in first. A test that worked in the last 30 days is needed."])
+        let before = requests.sent.count
+        model.switchRequire(true)
+        XCTAssertNil(model.asking, "On can't be pressed")
+        model.confirmRequire()
+        XCTAssertEqual(requests.sent.count, before)
+    }
+
+    /// Rule: Require single sign-on asks before turning on and before turning off, each in the server's own words, and
+    /// sends only once answered; once on, the owner reads since when, by whom and whom it covers.
+    func test_requireAsksBeforeTurningOnAndOff() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON())
+        let before = requests.sent.count
+        model.switchRequire(true)
+        XCTAssertEqual(model.asking, .requireOn)
+        XCTAssertEqual(requests.sent.count, before)
+        model.confirmRequire()
+        let on = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(on.parameters, ["team_id": "1", "on": "true"])
+        on.done(policyJSON(require: Self.requireJSON(on: true)))
+        XCTAssertNil(model.asking)
+        let view = TeamSecurityRules.requireView(try XCTUnwrap(model.read?.requireSSO), owner: true, pending: nil, formats: utc)
+        XCTAssertEqual(view.lines.map(\.text), ["On since Dec 8, turned on by maya.", "It covers 12 teammates.",
+                                                "4 of them haven't signed in through this provider yet."])
+
+        let sent = requests.sent.count
+        model.switchRequire(false)
+        XCTAssertEqual(model.asking, .requireOff)
+        XCTAssertEqual(model.read?.requireSSO?.offConfirmMessage, Self.requireOffQuestion)
+        XCTAssertEqual(requests.sent.count, sent, "Turning it off asks first too")
+        model.confirmRequire()
+        XCTAssertEqual(requests.security.last?.parameters, ["team_id": "1", "on": "false"])
+    }
+
+    /// Rule: every count is the reader's language's plural, so one reads "1 teammate", "1 person" and "1 day", and the
+    /// days field's words follow the number typed in it.
+    func test_aCountOfOneReadsAsOne() throws {
+        let single = try read(policyJSON(require: Self.requireJSON(on: true, covered: 1, unlinked: 1, by: NSNull(), needsTest: true),
+                                         session: Self.sessionJSON(days: 1), scim: Self.scimJSON(on: true, people: 1)))
+        let require = TeamSecurityRules.requireView(try XCTUnwrap(single.requireSSO), owner: true, pending: nil, formats: utc)
+        XCTAssertEqual(require.lines.map(\.text), ["On since Dec 8.", "It covers 1 teammate.", "1 of them hasn't signed in through this provider yet.",
+                                                   "Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. Try signing in to check it."])
+        XCTAssertEqual(require.lines.last?.tone, .wait)
+        XCTAssertEqual(TeamSecurityRules.sessionLine(single.sessions?.days).text, "Teammates are signed out after 1 day.")
+        XCTAssertEqual(TeamSecurityRules.scimPeople(try XCTUnwrap(single.scim))?.text, "1 person from your directory, 0 signed in.")
+        XCTAssertEqual(TeamSecurityRules.scimPeople(try XCTUnwrap(read(policyJSON(scim: Self.scimJSON(on: true, people: 14, signedIn: 9))).scim))?.text,
+                       "14 people from your directory, 9 signed in.")
+        XCTAssertNil(TeamSecurityRules.scimPeople(try XCTUnwrap(read(policyJSON()).scim)), "Nothing while the directory sent nobody")
+        XCTAssertEqual(TeamSecurityRules.daysWords("1").after, " day")
+        XCTAssertEqual(TeamSecurityRules.daysWords("30").after, " days")
+        XCTAssertEqual(TeamSecurityRules.daysWords("").after, " days")
+        XCTAssertEqual(TeamSecurityRules.daysWords("30").before, "")
+    }
+
+    /// Rule: a session length outside the server's range, or not a whole number, is refused here in the server's own
+    /// words and never sent; digits typed on an Arabic keyboard are the digits they are.
+    func test_aSessionLengthOutsideTheRangeIsNeverSent() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(session: Self.sessionJSON(days: 30)))
+        XCTAssertEqual(model.daysShown, "30")
+        let before = requests.sent.count
+        for typed in ["400", "0", "1.5", "-3", "thirty", "366"] {
+            model.daysDraft = typed
+            model.saveDays()
+            XCTAssertEqual(model.errors["sso_days"], "Type a whole number of days from 1 to 365, or leave it empty for no limit.", typed)
+        }
+        XCTAssertEqual(requests.sent.count, before, "Nothing outside the range is sent")
+        model.daysDraft = " ٤٥ "
+        model.saveDays()
+        XCTAssertEqual(requests.security.last?.parameters, ["team_id": "1", "days": "45"])
+    }
+
+    /// Rule: no limit is sent as an empty days, never left out, since the server refuses a missing one; the request
+    /// really carries it.
+    func test_noLimitIsSentAsAnEmptyDays() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(session: Self.sessionJSON(days: 30)))
+        model.daysDraft = ""
+        model.saveDays()
+        let save = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(save.path, "/team/sso/session_days")
+        XCTAssertEqual(save.parameters["days"], "", "No limit is an empty days")
+        var error: NSError?
+        let request = AFHTTPRequestSerializer().request(withMethod: "POST", urlString: "https://localhost/team/sso/session_days",
+                                                        parameters: save.parameters, error: &error)
+        XCTAssertNil(error)
+        let fields = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self).split(separator: "&").map(String.init)
+        XCTAssertTrue(fields.contains("days="), "The body carries days, empty: \(fields)")
+        save.done(policyJSON(session: Self.sessionJSON()))
+        XCTAssertNil(model.daysDraft)
+        XCTAssertEqual(model.daysShown, "")
+    }
+
+    /// Rule: before a protocol is chosen the session length can't be typed or sent and the server's reason shows; a
+    /// length the server refuses keeps what was typed.
+    func test_theServersSessionRefusalTurnsTheFieldOff_andARefusedSaveKeepsWhatWasTyped() throws {
+        let refusal: [String: Any] = ["reason": "no_connection", "message": "Choose your provider before setting how long teammates stay signed in."]
+        let requests = Requests()
+        // Test_TeamSecurity: the refusal alone turns the field off, whatever can_change says.
+        var refused = Self.sessionJSON(refusal: refusal)
+        refused["can_change"] = true
+        let model = try loadedModel(requests, policyJSON(session: refused))
+        let sessions = try XCTUnwrap(model.read?.sessions)
+        XCTAssertEqual(sessions.refusal, "Choose your provider before setting how long teammates stay signed in.")
+        XCTAssertFalse(TeamSecurityRules.daysOpen(sessions, mode: model.mode, busy: false))
+        let before = requests.sent.count
+        model.daysDraft = "7"
+        model.saveDays()
+        XCTAssertEqual(requests.sent.count, before)
+
+        let able = try loadedModel(requests, policyJSON())
+        able.daysDraft = "45"
+        able.saveDays()
+        try XCTUnwrap(requests.security.last).done(["code": -1, "reason": "invalid_session_days",
+                                                    "message": "Type a whole number of days from 1 to 365, or leave it empty for no limit."])
+        XCTAssertEqual(able.daysDraft, "45", "A refusal keeps what was typed")
+        XCTAssertNotNil(able.errors["sso_days"])
+    }
+
+    /// Rule: "Make a token" makes the first one at once; "Make a new token" and "Turn off" each ask first and send
+    /// only once answered; no token is made before the provider is saved.
+    func test_makeANewTokenAndTurnOffAskFirst() throws {
+        let requests = Requests()
+        let off = try loadedModel(requests, policyJSON())
+        off.makeToken()
+        XCTAssertNil(off.asking)
+        XCTAssertEqual(requests.security.last?.path, "/team/sso/scim_token", "The first token is made at once")
+
+        let on = try loadedModel(requests, policyJSON(scim: Self.scimJSON(on: true)))
+        let before = requests.sent.count
+        on.makeToken()
+        XCTAssertEqual(on.asking, .scimNew)
+        on.askScimOff()
+        XCTAssertEqual(on.asking, .scimOff)
+        XCTAssertEqual(requests.sent.count, before, "Nothing is sent before a question is answered")
+        on.confirmScimOff()
+        XCTAssertEqual(requests.security.last?.path, "/team/sso/scim_off")
+        try XCTUnwrap(requests.security.last).done(policyJSON())
+        XCTAssertNil(on.asking)
+
+        let unsaved = try loadedModel(requests, policyJSON(scim: Self.scimJSON(refusal: ["reason": "provider_not_saved",
+                                                                                             "message": "Save your provider's settings first."])))
+        let sent = requests.sent.count
+        unsaved.makeToken()
+        XCTAssertEqual(requests.sent.count, sent, "No token before the provider is saved")
+    }
+
+    /// The owner's model, its read drawn, and a token's answer in: the token's sheet is open.
+    private func tokenModel(_ requests: Requests, token: String = Test_TeamSecurity.token) throws -> TeamSecurityModel {
+        let model = try loadedModel(requests, policyJSON())
+        model.makeToken()
+        var answer = policyJSON(scim: Self.scimJSON(on: true))
+        answer["scim_token"] = token
+        try XCTUnwrap(requests.security.last).done(answer)
+        XCTAssertTrue(model.tokenShown)
+        XCTAssertEqual(model.tokenHolder.value, token)
+        return model
+    }
+
+    /// Rule: a new token's answer draws the token in its sheet alone: not in the read the tab keeps, any other state a
+    /// redraw reads, an error, the status pill or a user default; Copy copies it exactly.
+    func test_aTokensAnswerDrawsTheTokenInItsSheetAlone() throws {
+        let requests = Requests()
+        let token = "made-up-scim-token-\(UUID().uuidString.prefix(8))"
+        let model = try tokenModel(requests, token: token)
+        XCTAssertFalse(strings(in: try XCTUnwrap(model.read)).contains { $0.contains(token) }, "The read holds no token")
+        XCTAssertFalse(strings(in: model, skipping: ["requests", "tokenHolder"]).contains { $0.contains(token) },
+                       "Nothing but the token's holder keeps it")
+        XCTAssertFalse(String(describing: UserDefaults.standard.dictionaryRepresentation()).contains(token))
+        model.copyToken()
+        model.copy(.scimBaseURL)
+        XCTAssertEqual(copied, [token, Self.baseURL], "Copy copies exactly")
+        model.closeToken()
+        XCTAssertFalse(strings(in: model).contains { $0.contains(token) }, "Nothing keeps it once its sheet closes")
+    }
+
+    /// Rule: the token goes with each event that closes its sheet, one by one, and stays through reads and answers
+    /// that leave SCIM on and the owner able to change things.
+    func test_theTokenGoesWithEachEventThatClosesItsSheet() throws {
+        let requests = Requests()
+        let done = try tokenModel(requests)
+        done.closeToken()
+        XCTAssertNil(done.tokenHolder.value, "Done")
+        XCTAssertFalse(done.tokenShown)
+
+        let swiped = TeamSecurityTokenLabel()
+        swiped.text = Self.token
+        TeamSecurityTokenText.dismantleUIView(swiped, coordinator: ())
+        XCTAssertEqual(swiped.text, "", "The sheet's label empties itself as the sheet goes")
+
+        let left = try tokenModel(requests)
+        left.tabLeft()
+        XCTAssertNil(left.tokenHolder.value, "Leaving the tab")
+
+        let replaced = try tokenModel(requests)
+        replaced.makeToken()
+        replaced.confirmNewToken()
+        var newer = policyJSON(scim: Self.scimJSON(on: true))
+        newer["scim_token"] = "made-up-scim-token-104"
+        try XCTUnwrap(requests.security.last).done(newer)
+        XCTAssertEqual(replaced.tokenHolder.value, "made-up-scim-token-104", "A new token takes the old one's place")
+
+        let kept = try tokenModel(requests)
+        kept.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON(on: true, used: "2026-12-09T10:00:00Z")))
+        kept.daysDraft = "7"
+        kept.saveDays()
+        try XCTUnwrap(requests.security.last).done(policyJSON(session: Self.sessionJSON(days: 7), scim: Self.scimJSON(on: true)))
+        XCTAssertEqual(kept.tokenHolder.value, Self.token, "A read or answer with SCIM on leaves it")
+
+        let scimOff = try tokenModel(requests)
+        scimOff.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON()))
+        XCTAssertNil(scimOff.tokenHolder.value, "A kept read that says SCIM is off")
+
+        let noScim = try tokenModel(requests)
+        noScim.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: NSNull()))
+        XCTAssertNil(noScim.tokenHolder.value, "A kept read with no scim")
+
+        let ended = try tokenModel(requests)
+        ended.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON(on: true),
+                                                              refusal: "This team's plan has ended, so its single sign-on can't be changed right now.",
+                                                              canChange: false))
+        XCTAssertNil(ended.tokenHolder.value, "A kept read that leaves the reader unable to change things")
+        XCTAssertFalse(ended.tokenShown)
+
+        let away = try loadedModel(requests, policyJSON())
+        away.makeToken()
+        let out = try XCTUnwrap(requests.security.last)
+        away.tabLeft()
+        var late = policyJSON(scim: Self.scimJSON(on: true))
+        late["scim_token"] = Self.token
+        out.done(late)
+        XCTAssertNil(away.tokenHolder.value, "A token that comes after the tab was left is never held")
+        XCTAssertFalse(away.tokenShown)
+
+        let dialogRequests = Requests()
+        weak var holder: TeamSecurityTokenHolder?
+        do {
+            let open = dialog("owner", requests: dialogRequests)
+            open.select(.security)
+            try XCTUnwrap(dialogRequests.security.last).done(policyJSON())
+            open.security.makeToken()
+            var answer = policyJSON(scim: Self.scimJSON(on: true))
+            answer["scim_token"] = Self.token
+            try XCTUnwrap(dialogRequests.security.last).done(answer)
+            XCTAssertEqual(open.security.tokenHolder.value, Self.token)
+            holder = open.security.tokenHolder
+        }
+        XCTAssertNil(holder, "Closing the dialog lets go of the token with its model")
+    }
+
+    /// Rule: while its scene isn't active the token's label shows nothing, so the app switcher's snapshot has no token.
+    func test_theTokenIsHiddenWhileItsSceneIsntActive() {
+        let label = TeamSecurityTokenLabel()
+        label.text = Self.token
+        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: nil)
+        XCTAssertEqual(label.alpha, 0)
+        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: nil)
+        XCTAssertEqual(label.alpha, 1)
+    }
+
+    /// Rule: of two changes to these groups out at once, only the newer one's answer is drawn, and the tab reads once
+    /// more after both are in; a read that crossed one of them isn't drawn.
+    func test_anOlderAnswerNeverDrawsOverANewerOneForTheseGroups() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(joining: Self.joiningJSON(on: true)))
+        model.retryRead()
+        let crossing = try XCTUnwrap(requests.security.last)
+        model.switchJoining(false)
+        let joining = try XCTUnwrap(requests.security.last)
+        model.daysDraft = "7"
+        model.saveDays()
+        let days = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(days.path, "/team/sso/session_days")
+
+        crossing.done(policyJSON(joining: Self.joiningJSON(on: true), session: Self.sessionJSON(days: 99)))
+        XCTAssertNil(model.read?.sessions?.days, "A read that crossed a change isn't drawn")
+        days.done(policyJSON(session: Self.sessionJSON(days: 7)))
+        joining.done(policyJSON(session: Self.sessionJSON()))
+        XCTAssertEqual(model.read?.sessions?.days, 7, "The older change's answer isn't drawn over the newer one's")
+        XCTAssertEqual(model.read?.joining?.on, false)
+        let followUp = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(followUp.method, "GET", "Changes that overlapped are followed by one more read")
+        followUp.done(policyJSON(session: Self.sessionJSON(days: 7)))
+        XCTAssertEqual(model.read?.sessions?.days, 7)
+    }
+
+    /// Rule: a read from a server without these keys, with a manager's null, or with values this app doesn't know,
+    /// leaves those groups out; values it lacks inside a group never read "null".
+    func test_aReadWithoutTheseKeysOrWithNullLeavesThemOut() throws {
+        let bare = try read(readJSON(scim: NSNull()))
+        XCTAssertNil(bare.joining)
+        XCTAssertNil(bare.requireSSO)
+        XCTAssertNil(bare.sessions)
+        XCTAssertNil(bare.scim)
+
+        var odd = readJSON(scim: ["on": "yes", "base_url": Self.baseURL])
+        odd["joining"] = ["seat_limit": 10, "message": "made up"]
+        odd["require_sso"] = ["on": NSNull()]
+        odd["session_length"] = ["days": "thirty", "min_days": 1, "max_days": 365]
+        let unknown = try read(odd)
+        XCTAssertNil(unknown.joining, "A missing switch draws nothing rather than a guess")
+        XCTAssertNil(unknown.requireSSO)
+        XCTAssertNil(unknown.sessions)
+        XCTAssertNil(unknown.scim)
+
+        let sparse = try read(policyJSON(joining: ["join_on_sign_in": true, "seat_limit": NSNull(), "message": NSNull()],
+                                         require: ["on": true, "since": "2026-12-08T15:00:00Z", "by": NSNull(), "covered": NSNull(),
+                                                   "unlinked": NSNull(), "reasons": NSNull(), "needs_test": true, "needs_test_message": NSNull()],
+                                         session: ["days": NSNull(), "min_days": NSNull(), "max_days": NSNull(), "can_change": true],
+                                         scim: ["on": true, "token_hint": NSNull(), "token_date": NSNull(), "token_by": NSNull(),
+                                                "last_request_date": NSNull(), "base_url": NSNull(), "people": NSNull()]))
+        XCTAssertFalse(try XCTUnwrap(sparse.sessions).canChange, "Without its range the field can't be checked, so it is off")
+        var words = TeamSecurityRules.joiningView(try XCTUnwrap(sparse.joining), owner: true, pending: nil, teamName: "Harbor Dispatch").lines.map(\.text)
+        words += TeamSecurityRules.requireView(try XCTUnwrap(sparse.requireSSO), owner: true, pending: nil, formats: utc).lines.map(\.text)
+        words += [TeamSecurityRules.sessionLine(sparse.sessions?.days).text]
+        words += TeamSecurityRules.scimLines(try XCTUnwrap(sparse.scim), now: now, formats: utc).map(\.text)
+        XCTAssertEqual(Array(words.prefix(2)), ["On since Dec 8.", "Teammates stay signed in until they sign out."],
+                       "No maximum size, no count and no caution without the server's values")
+        XCTAssertEqual(words.last, "Not used yet.")
+        for text in words {
+            XCTAssertFalse(text.lowercased().contains("null"), text)
+            XCTAssertFalse(text.contains("nil") || text.contains("Optional"), text)
+        }
+        XCTAssertNil(TeamSecurityRules.copyValue(sparse, .scimBaseURL))
+    }
+
+    /// Rule: each SCIM setup help names the SCIM base URL for its field, with its own Copy, and opens only while the
+    /// owner's SCIM group is drawn.
+    func test_eachSCIMHelpHasTheBaseURLToPaste() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(scim: Self.scimJSON(on: true)))
+        for name in TeamSecurityRules.scimHelpProviders {
+            let sheet = try XCTUnwrap(TeamSecurityRules.helpSheet(name), name)
+            XCTAssertTrue(sheet.scim)
+            for field in sheet.fields {
+                XCTAssertEqual(TeamSecurityRules.helpValue(model.read, sheet: sheet, key: field.key), Self.baseURL, "\(name): \(field.field)")
+                model.copy(TeamSecurityRules.helpCopy(sheet, key: field.key))
+            }
+            XCTAssertTrue(sheet.metadata.contains { $0.text.contains("work email") }, name)
+        }
+        XCTAssertEqual(copied, [Self.baseURL, Self.baseURL])
+
+        model.help = "scim_okta"
+        model.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: NSNull()))
+        XCTAssertNil(model.help, "The SCIM help goes when no SCIM group is drawn")
+        let owners = try read(policyJSON(scim: Self.scimJSON(on: true)))
+        XCTAssertFalse(TeamSecurityRules.helpOpen("scim_entra", read: owners, mode: TeamSecurityRules.mode(owners, role: "manager"), role: "manager"),
+                       "Nor for a manager")
     }
 }

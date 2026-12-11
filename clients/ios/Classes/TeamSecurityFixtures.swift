@@ -62,10 +62,21 @@ enum TeamSecurityFixtures {
 /// - "oidc": an OpenID Connect provider saved with a secret, not tried yet.
 /// - "ended": an Enterprise plan that ended, with what was saved.
 /// - "readfail": the first read fails, the next ones answer as "domains".
+/// The second half's states (TeamSecurityPolicy.swift), each with a verified domain and a SAML provider whose test
+/// worked, unless said otherwise:
+/// - "i3-off": joining off, Require off and able to turn on, no session limit, SCIM off.
+/// - "i3-on": joining on, Require on for 12 teammates (4 not signed in through it yet), a 30 day limit, SCIM on and used
+///   3 minutes ago, with 14 people from the directory.
+/// - "i3-caution": Require on for 1 teammate who hasn't signed in through it, with the caution that the provider needs a
+///   new test, a 1 day limit, SCIM on and not used yet, with 1 person from the directory.
+/// - "i3-blocked": no provider chosen and no verified domain: joining refused when changed, Require's reasons, the
+///   session length's refusal and SCIM's.
+/// Require's reasons are worked out from what the fixture holds, in the contract's order, as the server does.
 /// Changes answer from what the fixture holds and nothing is sent: add, Verify (not found, then too soon for 10
-/// seconds, then verified), Remove, a protocol chosen, saves and removing the provider. "Try it" (TeamSecurityFixtureBrowser)
-/// opens nothing; its test lands 7 seconds after, so the tab finds it reading again every 5 seconds. Every value is
-/// plainly made up.
+/// seconds, then verified), Remove, a protocol chosen, saves and removing the provider, joining, Require, the session
+/// length, a SCIM token (made-up-scim-token-1031 and on, never a real token's form) and SCIM off. "Try it"
+/// (TeamSecurityFixtureBrowser) opens nothing; its test lands 7 seconds after, so the tab finds it reading again every 5
+/// seconds. Every value is plainly made up.
 @MainActor final class TeamSecurityFixtureRequests: TeamRequesting {
     /// When the fixture's "Try it" was pressed, for the test it lands (TeamSecurityFixtureBrowser).
     static var testStarted: Date?
@@ -78,11 +89,61 @@ enum TeamSecurityFixtures {
     private var provider: [String: Any]?
     private var checked: [Int: Date] = [:]
     private var nextId = 900
+    // TeamSecurityFixtures.swift: the second half's settings (TeamSecurityPolicy.swift).
+    private var joiningOn = true
+    private var requireSince: Date?
+    private var covered = 4
+    private var unlinked = 4
+    private var needsTest = false
+    private var sessionDays: Int?
+    private var scimMade: Date?
+    private var scimHint: String?
+    private var scimUsed: Date?
+    private var scimPeople = 0
+    private var scimSignedIn = 0
+    private var tokens = 1030
 
     init(state: String) {
         self.state = state
         domains = Self.domains(state)
         provider = Self.provider(state)
+        let now = Date()
+        switch state {
+        case "i3-off":
+            joiningOn = false
+        case "i3-on":
+            requireSince = now.addingTimeInterval(-2 * 86400)
+            covered = 12
+            sessionDays = 30
+            scimMade = now.addingTimeInterval(-5 * 86400)
+            scimHint = "1030"
+            scimUsed = now.addingTimeInterval(-3 * 60)
+            scimPeople = 14
+            scimSignedIn = 9
+        case "i3-caution":
+            requireSince = now.addingTimeInterval(-6 * 86400)
+            covered = 1
+            unlinked = 1
+            needsTest = true
+            sessionDays = 1
+            scimMade = now.addingTimeInterval(-86400)
+            scimHint = "1030"
+            scimPeople = 1
+        case "ended":
+            requireSince = now.addingTimeInterval(-20 * 86400)
+            unlinked = 0
+            sessionDays = 14
+            scimMade = now.addingTimeInterval(-30 * 86400)
+            scimHint = "1030"
+            scimUsed = now.addingTimeInterval(-86400)
+            scimPeople = 3
+            scimSignedIn = 3
+        case "saml":
+            scimMade = now.addingTimeInterval(-2 * 86400)
+            scimHint = "1030"
+        default:
+            break
+        }
     }
 
     private var enterprise: Bool { state != "team" }
@@ -151,12 +212,93 @@ enum TeamSecurityFixtures {
                 }
                 return provider
             } ?? NSNull(),
-            "scim": owner ? ["on": state == "saml"] as Any : NSNull(),
         ]
-        // TeamSecurityFixtures.swift: the keys of later pieces, which this tab leaves unread.
-        read["joining"] = ["join_on_sign_in": true, "seat_limit": 10]
-        read["require_sso"] = ["on": false]
+        read["joining"] = joiningJSON(owner: owner)
+        read["require_sso"] = requireJSON(owner: owner, ended: ended)
+        read["session_length"] = sessionJSON(owner: owner, ended: ended)
+        read["scim"] = owner ? scimJSON(ended: ended) as Any : NSNull()
         return read
+    }
+
+    private var providerSaved: Bool { (provider?["saved"] as? Bool) == true }
+
+    /// joining, shaped as the server shapes it: amounts and questions for the owner alone.
+    private func joiningJSON(owner: Bool) -> [String: Any] {
+        var joining: [String: Any] = ["join_on_sign_in": joiningOn, "seat_limit": 10, "comped": false, "currency": "usd",
+                                      "teammate_cents": NSNull(), "most_a_month_cents": NSNull(), "message": NSNull(),
+                                      "confirm_message": NSNull()]
+        if owner {
+            joining["teammate_cents"] = 900
+            joining["most_a_month_cents"] = 16000
+            joining["message"] = "Each one who reads a story in a month adds $9 to that month, for the part of the month they were on the team. Your team's maximum size is 10, so a month costs at most $160."
+            joining["confirm_message"] = "Let people join at first sign in? Each new teammate who reads adds $9 a month. A month costs at most $160 at your maximum size of 10."
+        }
+        return joining
+    }
+
+    /// Why Require single sign-on can't be turned on now, in the contract's order, from what the fixture holds.
+    private func requireReasons() -> [[String: Any]] {
+        var reasons: [[String: Any]] = []
+        if !domains.contains(where: { $0["state"] as? String == "verified" }) {
+            reasons.append(["reason": "no_verified_domain", "message": "Verify a domain first."])
+        }
+        if !providerSaved {
+            reasons.append(["reason": "provider_not_saved", "message": "Save your provider's settings first."])
+        }
+        let test = provider?["test"] as? [String: Any]
+        if test?["state"] as? String != "worked" {
+            reasons.append(["reason": "not_tested", "message": "Try signing in first. A test that worked in the last 30 days is needed."])
+        } else if test?["email_note"] is [String: Any] {
+            reasons.append(["reason": "test_email_not_counted",
+                            "message": "Your last test's email wouldn't let a teammate join. Fix that at your provider, then try signing in again."])
+        }
+        if (provider?["failing"] as? Bool) == true {
+            reasons.append(["reason": "connection_failing", "message": "Your provider's settings couldn't be checked today. Fix that first."])
+        }
+        return reasons
+    }
+
+    /// require_sso: whether it is on for everyone who reads it, everything else for the owner alone.
+    private func requireJSON(owner: Bool, ended: Bool) -> [String: Any] {
+        let on = requireSince != nil
+        guard owner else {
+            return ["on": on, "since": NSNull(), "by": NSNull(), "covered": NSNull(), "unlinked": NSNull(), "can_turn_on": false,
+                    "reasons": NSNull(), "needs_test": false, "needs_test_message": NSNull(), "confirm_message": NSNull(),
+                    "off_confirm_message": NSNull()]
+        }
+        let reasons = on || ended ? [] : requireReasons()
+        let teammates = covered == 1 ? "1 teammate" : "\(covered) teammates"
+        return ["on": on, "since": requireSince.map(Self.date) as Any? ?? NSNull(),
+                "by": on ? ["user_id": 1, "username": "maya"] as Any : NSNull(), "covered": covered, "unlinked": unlinked,
+                "can_turn_on": !on && !ended && reasons.isEmpty, "reasons": reasons, "needs_test": on && needsTest,
+                "needs_test_message": on && needsTest ?
+                    "Teammates sign in only through your provider, and it hasn't had a test that worked in the last 30 days. Try signing in to check it." as Any : NSNull(),
+                "confirm_message": "Require single sign-on for \(teammates)? From now on they sign in only through your provider. Sessions they started another way end now, on every device they signed in on since NewsBlur added single sign-on. A device that has stayed signed in since before then stays signed in until they sign out there.",
+                "off_confirm_message": "Stop requiring single sign-on? Teammates can sign in with their passwords again."]
+    }
+
+    /// session_length: the limit for everyone who reads it, the range, hint and refusal for the owner alone.
+    private func sessionJSON(owner: Bool, ended: Bool) -> [String: Any] {
+        let days: Any = sessionDays ?? NSNull()
+        guard owner else {
+            return ["days": days, "min_days": NSNull(), "max_days": NSNull(), "can_change": false, "hint": NSNull(), "refusal": NSNull()]
+        }
+        let connected = provider != nil
+        return ["days": days, "min_days": 1, "max_days": 365, "can_change": connected && !ended,
+                "hint": "Teammates sign in again after this long, on the web and in the apps. This includes you.",
+                "refusal": connected || ended ? NSNull() as Any :
+                    ["reason": "no_connection", "message": "Choose your provider before setting how long teammates stay signed in."]]
+    }
+
+    /// scim, the owner's alone. The token itself is never in a read.
+    private func scimJSON(ended: Bool) -> [String: Any] {
+        let on = scimMade != nil
+        return ["on": on, "token_hint": scimHint as Any? ?? NSNull(), "token_date": scimMade.map(Self.date) as Any? ?? NSNull(),
+                "token_by": on ? ["user_id": 1, "username": "maya"] as Any : NSNull(),
+                "last_request_date": scimUsed.map(Self.date) as Any? ?? NSNull(), "base_url": "\(Self.host)/scim/v2",
+                "people": scimPeople, "signed_in": scimSignedIn, "can_change": providerSaved && !ended,
+                "refusal": providerSaved || ended ? NSNull() as Any :
+                    ["reason": "provider_not_saved", "message": "Save your provider's settings first."]]
     }
 
     /// The test "Try it" started lands 7 seconds after it was pressed, as a sign in that worked.
@@ -256,7 +398,59 @@ enum TeamSecurityFixtures {
             provider?["test_url"] = Self.testURL
             return read()
         case "remove":
+            if requireSince != nil { return refusal("require_sso_is_on", "Turn off Require single sign-on first.") }
             provider = nil
+            scimMade = nil
+            scimHint = nil
+            scimUsed = nil
+            return read()
+        case "joining":
+            guard let value = parameters["join_on_sign_in"], value == "true" || value == "false" else {
+                return refusal("invalid_joining", "Choose whether people join at first sign in.")
+            }
+            guard provider != nil else { return refusal("no_connection", "Choose your provider before changing who joins.") }
+            joiningOn = value == "true"
+            return read()
+        case "require":
+            guard let value = parameters["on"], value == "true" || value == "false" else {
+                return refusal("invalid_require", "Choose whether to require single sign-on.")
+            }
+            if value == "false" {
+                requireSince = nil
+            } else if requireSince == nil {
+                if let first = requireReasons().first { return ["code": -1, "reason": first["reason"] ?? "", "message": first["message"] ?? ""] }
+                requireSince = Date()
+            }
+            return read()
+        case "session_days":
+            let invalid = refusal("invalid_session_days", "Type a whole number of days from 1 to 365, or leave it empty for no limit.")
+            guard let raw = parameters["days"] else { return invalid }
+            guard provider != nil else {
+                return refusal("no_connection", "Choose your provider before setting how long teammates stay signed in.")
+            }
+            let typed = raw.trimmingCharacters(in: .whitespaces)
+            if typed.isEmpty {
+                sessionDays = nil
+                return read()
+            }
+            guard typed.unicodeScalars.allSatisfy({ $0.value >= 0x30 && $0.value <= 0x39 }), let days = Int(typed),
+                  (1...365).contains(days) else { return invalid }
+            sessionDays = days
+            return read()
+        case "scim_token":
+            guard providerSaved else { return refusal("provider_not_saved", "Save your provider's settings first.") }
+            tokens += 1
+            let token = "made-up-scim-token-\(tokens)"
+            scimMade = Date()
+            scimHint = String(token.suffix(4))
+            scimUsed = nil
+            var answer = read()
+            answer["scim_token"] = token
+            return answer
+        case "scim_off":
+            scimMade = nil
+            scimHint = nil
+            scimUsed = nil
             return read()
         default:
             return refusal("not_allowed", "You can't do that.")
@@ -308,6 +502,8 @@ enum TeamSecurityFixtures {
                     domain(103, "gamma.acme.example", "gamma.acme.example", "waiting")]
         case "empty", "oidc-new", "oidc-nosecrets":
             return []
+        case "i3-blocked":
+            return [domain(103, "acme.example", "acme.example", "waiting")]
         default:
             return [domain(101, "acme.example", "acme.example", "verified")]
         }
@@ -337,7 +533,7 @@ enum TeamSecurityFixtures {
         switch state {
         case "saml-new": return unsaved("saml")
         case "oidc-new", "oidc-nosecrets": return unsaved("oidc")
-        case "saml", "saml-failing", "ended":
+        case "saml", "saml-failing", "ended", "i3-off", "i3-on", "i3-caution":
             var provider = unsaved("saml")
             provider["saved"] = true
             provider["issuer"] = "https://idp.acme.example/made-up"
@@ -372,6 +568,10 @@ enum TeamSecurityFixtures {
                 provider["test"] = ["state": "failed", "date": ago(2), "email": NSNull(), "by": NSNull(), "worked_date": NSNull(),
                                     "reason": "bad_signature", "message": "The signature didn't match the certificate we have.",
                                     "email_note": NSNull()]
+            }
+            if state.hasPrefix("i3-") {
+                provider["test"] = ["state": "worked", "date": ago(2), "email": "maya@acme.example", "by": ["user_id": 1, "username": "maya"],
+                                    "worked_date": ago(2), "reason": NSNull(), "message": NSNull(), "email_note": NSNull()]
             }
             return provider
         case "oidc":
