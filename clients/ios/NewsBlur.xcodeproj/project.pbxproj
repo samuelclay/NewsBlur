@@ -1817,6 +1817,10 @@
 		5D1E0A0B0C0D0E0F10130003 /* TeamSecurityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10130001 /* TeamSecurityPolicy.swift */; };
 		5D1E0A0B0C0D0E0F10130005 /* TeamSecurityPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10130004 /* TeamSecurityPolicyView.swift */; };
 		5D1E0A0B0C0D0E0F10130006 /* TeamSecurityPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10130004 /* TeamSecurityPolicyView.swift */; };
+		5D1E0A0B0C0D0E0F10140002 /* TeamPersonalEmail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10140001 /* TeamPersonalEmail.swift */; };
+		5D1E0A0B0C0D0E0F10140003 /* TeamPersonalEmail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10140001 /* TeamPersonalEmail.swift */; };
+		5D1E0A0B0C0D0E0F10140005 /* TeamPersonalEmailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10140004 /* TeamPersonalEmailView.swift */; };
+		5D1E0A0B0C0D0E0F10140006 /* TeamPersonalEmailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A0B0C0D0E0F10140004 /* TeamPersonalEmailView.swift */; };
 		7E1A2B3C4D5E6F70819C4022 /* TeamChannelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */; };
 		7E1A2B3C4D5E6F70819C4023 /* TeamChannelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */; };
 		7E1A2B3C4D5E6F70819C5002 /* TeamTraining.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E1A2B3C4D5E6F70819C5001 /* TeamTraining.swift */; };
@@ -3145,6 +3149,8 @@
 		5D1E0A0B0C0D0E0F10120007 /* TeamSecurityFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamSecurityFixtures.swift; sourceTree = "<group>"; };
 		5D1E0A0B0C0D0E0F10130001 /* TeamSecurityPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamSecurityPolicy.swift; sourceTree = "<group>"; };
 		5D1E0A0B0C0D0E0F10130004 /* TeamSecurityPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamSecurityPolicyView.swift; sourceTree = "<group>"; };
+		5D1E0A0B0C0D0E0F10140001 /* TeamPersonalEmail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamPersonalEmail.swift; sourceTree = "<group>"; };
+		5D1E0A0B0C0D0E0F10140004 /* TeamPersonalEmailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamPersonalEmailView.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819C4021 /* TeamChannelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamChannelsTests.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819C5001 /* TeamTraining.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamTraining.swift; sourceTree = "<group>"; };
 		7E1A2B3C4D5E6F70819C5004 /* TeamTrainingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamTrainingTests.swift; sourceTree = "<group>"; };
@@ -3888,6 +3894,8 @@
 				5D1E0A0B0C0D0E0F10120007 /* TeamSecurityFixtures.swift */,
 				5D1E0A0B0C0D0E0F10130001 /* TeamSecurityPolicy.swift */,
 				5D1E0A0B0C0D0E0F10130004 /* TeamSecurityPolicyView.swift */,
+				5D1E0A0B0C0D0E0F10140001 /* TeamPersonalEmail.swift */,
+				5D1E0A0B0C0D0E0F10140004 /* TeamPersonalEmailView.swift */,
 				7E1A2B3C4D5E6F70819C5001 /* TeamTraining.swift */,
 				7E1A2B3C4D5E6F7081920A02 /* TeamRuleEditorView.swift */,
 				0ED7523D81997302A5680142 /* TeamNotificationsFixtures.swift */,
@@ -6443,6 +6451,8 @@
 				5D1E0A0B0C0D0E0F10120008 /* TeamSecurityFixtures.swift in Sources */,
 				5D1E0A0B0C0D0E0F10130002 /* TeamSecurityPolicy.swift in Sources */,
 				5D1E0A0B0C0D0E0F10130005 /* TeamSecurityPolicyView.swift in Sources */,
+				5D1E0A0B0C0D0E0F10140002 /* TeamPersonalEmail.swift in Sources */,
+				5D1E0A0B0C0D0E0F10140005 /* TeamPersonalEmailView.swift in Sources */,
 				7E1A2B3C4D5E6F70819C5002 /* TeamTraining.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A06 /* TeamRuleEditorView.swift in Sources */,
 				B8FFC81BEFC79962C1C13763 /* TeamNotificationsFixtures.swift in Sources */,
@@ -6815,6 +6825,8 @@
 				5D1E0A0B0C0D0E0F10120009 /* TeamSecurityFixtures.swift in Sources */,
 				5D1E0A0B0C0D0E0F10130003 /* TeamSecurityPolicy.swift in Sources */,
 				5D1E0A0B0C0D0E0F10130006 /* TeamSecurityPolicyView.swift in Sources */,
+				5D1E0A0B0C0D0E0F10140003 /* TeamPersonalEmail.swift in Sources */,
+				5D1E0A0B0C0D0E0F10140006 /* TeamPersonalEmailView.swift in Sources */,
 				7E1A2B3C4D5E6F70819C5003 /* TeamTraining.swift in Sources */,
 				7E1A2B3C4D5E6F7081920A07 /* TeamRuleEditorView.swift in Sources */,
 				677C4C3B2DF23208DAA75CE4 /* TeamNotificationsFixtures.swift in Sources */,

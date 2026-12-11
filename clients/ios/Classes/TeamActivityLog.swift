@@ -244,6 +244,16 @@ enum TeamActivityLog {
         // Slack"), never an address. Every such entry carries its name; one that doesn't still reads as a sentence.
         let channel = TeamSentence.Argument.name(string("name") ?? NBLocalization.text("a channel"))
         let workspace = TeamSentence.Argument.name(string("name") ?? NBLocalization.text("team's"))
+        // TeamActivityLog.swift: single sign-on names a domain as a person reads it (details.name, apps/team/sso_domains.py
+        // and sso_people.py) and its provider by its issuer's host (apps/team/sso_connection.py), never an address, a
+        // client id or anything of a secret.
+        let domain = string("name").map { TeamSentence.Argument.name($0) }
+        let host = string("issuer_host").map { TeamSentence.Argument.text($0) }
+        // TeamActivityLog.swift: what an entry reads as when the app doesn't know its action, or a domain entry names no
+        // domain: who changed the team, or that it changed.
+        func unknown() -> TeamSentence {
+            entry.actor == nil ? say("The team was changed") : say("%@ changed the team", actor)
+        }
 
         switch entry.action {
         case "folder_created":
@@ -338,13 +348,28 @@ enum TeamActivityLog {
             return say("%@ turned off the join link", actor)
         case "member_joined":
             if string("via") == "link" { return say("%@ joined with the join link", actor) }
+            // TeamActivityLog.swift: a first sign in through the team's provider (apps/team/sso_people.py).
+            if string("via") == "sso" { return say("%@ joined with single sign-on", actor) }
             return string("role") == "manager" ?
                 say("%@ joined from an email invite, as a manager", actor) :
                 say("%@ joined from an email invite", actor)
+        // TeamActivityLog.swift: a leave or a removal that closed an account the team's single sign-on made says so
+        // (apps/team/sso_accounts.py close_account adds account_closed, and leaves it out otherwise).
         case "member_left":
-            return say("%@ left the team", actor)
+            return flag("account_closed") ?
+                say("%@ left the team and their account was closed", actor) :
+                say("%@ left the team", actor)
+        // TeamActivityLog.swift: a seat the team's directory ended is logged with no actor and via scim
+        // (apps/team/scim.py).
         case "member_removed":
-            return say("%1$@ removed %2$@", actor, teammate)
+            if string("via") == "scim" {
+                return flag("account_closed") ?
+                    say("Your directory removed %@ and their account was closed", teammate) :
+                    say("Your directory removed %@", teammate)
+            }
+            return flag("account_closed") ?
+                say("%1$@ removed %2$@ and their account was closed", actor, teammate) :
+                say("%1$@ removed %2$@", actor, teammate)
         case "role_changed":
             return string("role") == "manager" ?
                 say("%1$@ made %2$@ a manager", actor, teammate) :
@@ -382,6 +407,12 @@ enum TeamActivityLog {
             return say("NewsBlur staff made the team's %@ plan free", plan)
         case "comp_ended":
             return say("NewsBlur staff ended the team's free plan")
+        // TeamActivityLog.swift: staff helping someone whose account the team's single sign-on closed
+        // (apps/team/sso_recovery.py staff_send_closed_sites and staff_open_closed_account), naming the account alone.
+        case "staff_sent_closed_sites":
+            return say("NewsBlur staff sent %@ the sites of their closed account", teammate)
+        case "staff_opened_closed_account":
+            return say("NewsBlur staff opened %@'s closed account", teammate)
         case "team_deactivated":
             return say("The team's plan ended, and everyone went back to their own plan")
         case "team_activated":
@@ -677,8 +708,105 @@ enum TeamActivityLog {
         case "slack_removed":
             guard let channels = names("channels") else { return say("NewsBlur was removed from the %@ Slack", workspace) }
             return say("NewsBlur was removed from the %1$@ Slack, so posts to %2$@ were paused", workspace, .name(channels))
+        // TeamActivityLog.swift: the team's verified domains for single sign-on. The owner adds, verifies and removes
+        // them; the daily check, with no actor, finds a record again, finds it missing, or takes the verification away.
+        case "domain_added":
+            guard let domain else { return unknown() }
+            return say("%1$@ added the domain %2$@", actor, domain)
+        case "domain_verified":
+            guard let domain else { return unknown() }
+            if !flag("again") { return say("%1$@ verified %2$@", actor, domain) }
+            return entry.actor == nil ?
+                say("%@'s DNS record was found again", domain) :
+                say("%1$@ found %2$@'s DNS record again", actor, domain)
+        case "domain_failing":
+            guard let domain else { return unknown() }
+            if let day = TeamDialogDates.parse(details["unverify_date"]).map({ notificationDay($0) }) {
+                return say("NewsBlur couldn't find %1$@'s DNS record. The domain loses its verification on %2$@ unless the record is back.",
+                           domain, .text(day))
+            }
+            return say("NewsBlur couldn't find %@'s DNS record. The domain will lose its verification unless the record is back.", domain)
+        case "domain_unverified":
+            guard let domain else { return unknown() }
+            if let days = number("days"), days > 0 {
+                return say("%2$@ lost its verification after its DNS record was missing for %1$@ days", .count(days), domain)
+            }
+            return say("%@ lost its verification after its DNS record went missing", domain)
+        case "domain_removed":
+            guard let domain else { return unknown() }
+            return say("%1$@ removed the domain %2$@", actor, domain)
+        // TeamActivityLog.swift: the team's provider, named by its protocol (left as it is in every language) and its
+        // issuer's host. An entry without a host, or from a protocol this version doesn't know, still reads whole.
+        case "sso_provider_saved":
+            guard let host else { return say("%@ saved the team's single sign-on provider", actor) }
+            let protocolName = TeamSecurityRules.protocolName(string("protocol") ?? "")
+            return protocolName.isEmpty ?
+                say("%1$@ saved %2$@ as the team's single sign-on provider", actor, host) :
+                say("%1$@ saved %2$@ as the team's %3$@ provider", actor, host, .text(protocolName))
+        case "sso_provider_removed":
+            guard let host else { return say("%@ removed the team's single sign-on provider", actor) }
+            return say("%1$@ removed %2$@, the team's single sign-on provider", actor, host)
+        case "sso_check_failing":
+            guard let host else {
+                return say("NewsBlur couldn't check the single sign-on provider's settings. Sign in keeps using the last settings that worked.")
+            }
+            return say("NewsBlur couldn't check the single sign-on settings at %@. Sign in keeps using the last settings that worked.", host)
+        case "sso_check_recovered":
+            guard let host else { return say("NewsBlur could check the single sign-on provider's settings again") }
+            return say("NewsBlur could check the single sign-on settings at %@ again", host)
+        // TeamActivityLog.swift: people signing in through the team's provider (apps/team/sso_people.py). The person is
+        // the actor once they have an account; someone with none yet is named by their email's domain alone.
+        case "sso_linked":
+            return say("%@ linked their account to single sign-on", actor)
+        case "sso_join_refused":
+            if string("reason") == "joining_off" {
+                if entry.actor != nil {
+                    return say("%@ signed in with single sign-on but didn't join, since joining at first sign in is off", actor)
+                }
+                if let domain {
+                    return say("Someone from %@ signed in with single sign-on but didn't join, since joining at first sign in is off", domain)
+                }
+                return say("Someone signed in with single sign-on but didn't join, since joining at first sign in is off")
+            }
+            if entry.actor != nil { return say("%@ couldn't join because the team is full", actor) }
+            if let domain { return say("Someone from %@ couldn't join because the team is full", domain) }
+            return say("Someone couldn't join because the team is full")
+        // TeamActivityLog.swift: the owner's single sign-on settings (apps/team/sso_connection.py set_joining,
+        // sso_require.py set_required with how many teammates it covered, sso_sessions.py set_session_days with the days
+        // after, null being no limit). An entry without its value still reads whole.
+        case "sso_joining_changed":
+            switch (details["join_on_sign_in"] as? NSNumber)?.boolValue {
+            case true?: return say("%@ let people join at first sign in", actor)
+            case false?: return say("%@ turned off joining at first sign in", actor)
+            case nil: return say("%@ changed who joins at first sign in", actor)
+            }
+        case "require_sso_on":
+            guard let teammates = number("teammates") else { return say("%@ required single sign-on", actor) }
+            return say("%2$@ required single sign-on for %1$@ teammates", .count(teammates), actor)
+        case "require_sso_off":
+            return say("%@ stopped requiring single sign-on", actor)
+        case "session_days_changed":
+            if let days = number("days"), days > 0 {
+                return say("%2$@ made teammates sign in again after %1$@ days", .count(days), actor)
+            }
+            if details["days"] is NSNull { return say("%@ stopped limiting how long teammates stay signed in", actor) }
+            return say("%@ changed how long teammates stay signed in", actor)
+        // TeamActivityLog.swift: SCIM, where the team's provider keeps its directory (apps/team/scim.py): the owner
+        // making its token, turning it off by hand or by removing the provider, and the directory turning off the
+        // owner, whose seat SCIM never ends (no actor).
+        case "scim_token_made":
+            return flag("replaced") ?
+                say("%@ made a new SCIM token, and the old one stopped working", actor) :
+                say("%@ turned on SCIM", actor)
+        case "scim_turned_off":
+            return flag("provider_removed") ?
+                say("%@ removed the single sign-on provider, which turned off SCIM", actor) :
+                say("%@ turned off SCIM", actor)
+        case "scim_owner_kept":
+            return say("Your directory turned off %@, who owns the team and stays on it",
+                       .name(named() ?? NBLocalization.text("the owner")))
         default:
-            return entry.actor == nil ? say("The team was changed") : say("%@ changed the team", actor)
+            return unknown()
         }
     }
 }

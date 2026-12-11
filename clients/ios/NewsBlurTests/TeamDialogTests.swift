@@ -530,6 +530,12 @@ import XCTest
         "notification_rule_required", "notification_rule_optional", "notification_rule_deleted", "notification_limits_changed",
         "notification_test_sent", "channel_added", "channel_renamed", "channel_reconnected", "channel_secret_rolled", "channel_test_sent",
         "channel_resumed", "channel_removed", "channel_broken", "slack_connected", "slack_reconnected", "slack_disconnected", "slack_removed",
+        // TeamDialogTests.swift: single sign-on (sso-client-contract.md, every "Activity" table): apps/team/sso_domains.py,
+        // sso_connection.py, sso_people.py, sso_require.py, sso_sessions.py, sso_recovery.py and scim.py.
+        "domain_added", "domain_verified", "domain_failing", "domain_unverified", "domain_removed", "sso_provider_saved",
+        "sso_provider_removed", "sso_check_failing", "sso_check_recovered", "sso_linked", "sso_join_refused",
+        "sso_joining_changed", "require_sso_on", "require_sso_off", "session_days_changed", "scim_token_made",
+        "scim_turned_off", "scim_owner_kept", "staff_sent_closed_sites", "staff_opened_closed_account",
     ]
 
     private func entry(_ action: String, actor: String? = "maya", actorId: Int? = 23, details: [String: Any]) -> TeamActivityEntry {
@@ -1399,6 +1405,355 @@ import XCTest
         model.loadMoreActivity()
         requests.sent.last?.done(activityJSON([entry(7)], hasMore: false))
         XCTAssertEqual(requests.sent.count, asked + 1, "With no more, a page that adds nothing asks no further")
+    }
+
+    // MARK: - Single sign-on outside the Security tab
+
+    /// Rule: every single sign-on entry (sso-client-contract.md, each "Activity" table) reads as the web's sentence
+    /// (reader_team.js activity_message) from only the keys it carries: a domain by its name as a person reads it, a
+    /// provider by its protocol and host, someone with no account by their email's domain, each count as the reader's
+    /// language counts it. An entry missing a value still reads whole, a domain entry naming no domain and an action
+    /// the app doesn't know read as any unknown entry, and none reads a key, a placeholder or "null".
+    func test_everySingleSignOnEntryReadsAsTheWebsSentence_fromOnlyTheKeysItCarries() {
+        let members = [TeamDialogMember(json: member(23, "maya", "owner"))!, TeamDialogMember(json: member(28, "casey", "member"))!]
+        func say(_ action: String, _ details: [String: Any], actor: String? = "maya") -> String {
+            TeamActivityLog.sentence(entry(action, actor: actor, actorId: actor == nil ? nil : 23, details: details), members: members,
+                                     viewerRole: "owner").text
+        }
+        func on(_ base: [String: Any], _ more: [String: Any]) -> [String: Any] { base.merging(more) { $1 } }
+        // TeamDialogTests.swift: apps/team/sso_domains.py names a domain as a person reads it, and the encoded name too.
+        let domain: [String: Any] = ["domain_id": 7, "domain": "xn--bcher-kva.de", "name": "bücher.de"]
+        let provider: [String: Any] = ["protocol": "oidc", "issuer_host": "idp.acme.example"]
+        let sentences: [(String, String)] = [
+            (say("domain_added", domain), "maya added the domain bücher.de"),
+            (say("domain_verified", domain), "maya verified bücher.de"),
+            (say("domain_verified", on(domain, ["again": true])), "maya found bücher.de's DNS record again"),
+            (say("domain_verified", on(domain, ["again": true]), actor: nil), "bücher.de's DNS record was found again"),
+            (say("domain_failing", on(domain, ["unverify_date": "2027-12-10T12:00:00Z"]), actor: nil),
+             "NewsBlur couldn't find bücher.de's DNS record. The domain loses its verification on December 10 unless the record is back."),
+            (say("domain_failing", domain, actor: nil),
+             "NewsBlur couldn't find bücher.de's DNS record. The domain will lose its verification unless the record is back."),
+            (say("domain_unverified", on(domain, ["days": 7]), actor: nil),
+             "bücher.de lost its verification after its DNS record was missing for 7 days"),
+            (say("domain_unverified", on(domain, ["days": 1]), actor: nil),
+             "bücher.de lost its verification after its DNS record was missing for 1 day"),
+            (say("domain_unverified", domain, actor: nil), "bücher.de lost its verification after its DNS record went missing"),
+            (say("domain_removed", on(domain, ["was_verified": true])), "maya removed the domain bücher.de"),
+            (say("domain_added", ["domain_id": 7]), "maya changed the team"),
+            (say("domain_failing", ["domain_id": 7, "name": NSNull()], actor: nil), "The team was changed"),
+            (say("sso_provider_saved", provider), "maya saved idp.acme.example as the team's OpenID Connect provider"),
+            (say("sso_provider_saved", on(provider, ["protocol": "saml"])), "maya saved idp.acme.example as the team's SAML provider"),
+            (say("sso_provider_saved", on(provider, ["protocol": "other"])),
+             "maya saved idp.acme.example as the team's single sign-on provider"),
+            (say("sso_provider_saved", on(provider, ["issuer_host": ""])), "maya saved the team's single sign-on provider"),
+            (say("sso_provider_removed", provider), "maya removed idp.acme.example, the team's single sign-on provider"),
+            (say("sso_provider_removed", ["protocol": "oidc"]), "maya removed the team's single sign-on provider"),
+            (say("sso_check_failing", provider, actor: nil),
+             "NewsBlur couldn't check the single sign-on settings at idp.acme.example. Sign in keeps using the last settings that worked."),
+            (say("sso_check_failing", ["protocol": "oidc"], actor: nil),
+             "NewsBlur couldn't check the single sign-on provider's settings. Sign in keeps using the last settings that worked."),
+            (say("sso_check_recovered", provider, actor: nil), "NewsBlur could check the single sign-on settings at idp.acme.example again"),
+            (say("sso_check_recovered", [:], actor: nil), "NewsBlur could check the single sign-on provider's settings again"),
+            (say("member_joined", ["role": "member", "via": "sso"]), "maya joined with single sign-on"),
+            (say("member_joined", ["role": "member", "via": "sso", "earlier_seat": true]), "maya joined with single sign-on"),
+            (say("sso_linked", domain), "maya linked their account to single sign-on"),
+            (say("sso_join_refused", on(domain, ["reason": "seat_limit"])), "maya couldn't join because the team is full"),
+            (say("sso_join_refused", on(domain, ["reason": "seat_limit"]), actor: nil),
+             "Someone from bücher.de couldn't join because the team is full"),
+            (say("sso_join_refused", ["reason": "seat_limit", "domain": NSNull(), "name": NSNull()], actor: nil),
+             "Someone couldn't join because the team is full"),
+            (say("sso_join_refused", on(domain, ["reason": "joining_off"])),
+             "maya signed in with single sign-on but didn't join, since joining at first sign in is off"),
+            (say("sso_join_refused", on(domain, ["reason": "joining_off"]), actor: nil),
+             "Someone from bücher.de signed in with single sign-on but didn't join, since joining at first sign in is off"),
+            (say("sso_join_refused", ["reason": "joining_off", "name": NSNull()], actor: nil),
+             "Someone signed in with single sign-on but didn't join, since joining at first sign in is off"),
+            (say("sso_joining_changed", ["join_on_sign_in": true]), "maya let people join at first sign in"),
+            (say("sso_joining_changed", ["join_on_sign_in": false]), "maya turned off joining at first sign in"),
+            (say("sso_joining_changed", [:]), "maya changed who joins at first sign in"),
+            (say("require_sso_on", ["teammates": 12]), "maya required single sign-on for 12 teammates"),
+            (say("require_sso_on", ["teammates": 1]), "maya required single sign-on for 1 teammate"),
+            (say("require_sso_on", ["teammates": 0]), "maya required single sign-on for 0 teammates"),
+            (say("require_sso_on", [:]), "maya required single sign-on"),
+            (say("require_sso_off", ["teammates": 12]), "maya stopped requiring single sign-on"),
+            (say("session_days_changed", ["old_days": NSNull(), "days": 30]), "maya made teammates sign in again after 30 days"),
+            (say("session_days_changed", ["old_days": 30, "days": 1]), "maya made teammates sign in again after 1 day"),
+            (say("session_days_changed", ["old_days": 7, "days": NSNull()]), "maya stopped limiting how long teammates stay signed in"),
+            (say("session_days_changed", [:]), "maya changed how long teammates stay signed in"),
+            (say("scim_token_made", ["replaced": false]), "maya turned on SCIM"),
+            (say("scim_token_made", ["replaced": true]), "maya made a new SCIM token, and the old one stopped working"),
+            (say("scim_turned_off", ["provider_removed": false]), "maya turned off SCIM"),
+            (say("scim_turned_off", ["provider_removed": true]), "maya removed the single sign-on provider, which turned off SCIM"),
+            (say("scim_owner_kept", ["user_id": 23], actor: nil), "Your directory turned off maya, who owns the team and stays on it"),
+            (say("scim_owner_kept", [:], actor: nil), "Your directory turned off the owner, who owns the team and stays on it"),
+            (say("staff_sent_closed_sites", ["user_id": 28, "username": "casey"], actor: "staffer"),
+             "NewsBlur staff sent casey the sites of their closed account"),
+            (say("staff_opened_closed_account", ["user_id": 28], actor: "staffer"), "NewsBlur staff opened casey's closed account"),
+            (say("sso_some_later_action", ["made_up": true]), "maya changed the team"),
+        ]
+        for (actual, expected) in sentences {
+            XCTAssertEqual(actual, expected)
+            XCTAssertFalse(actual.contains("null") || actual.contains("%") || actual.contains("_"), actual)
+        }
+    }
+
+    /// Rule: a removal or a leave says the account was closed exactly when its entry carries account_closed true
+    /// (apps/team/sso_accounts.py close_account adds it, and leaves it out otherwise), whoever removed them: the owner, a
+    /// manager, or the team's directory (apps/team/scim.py, no actor, via scim).
+    func test_aRemovalOrALeaveSaysTheAccountWasClosedOnlyWhenItsEntrySaysSo() {
+        let members = [TeamDialogMember(json: member(28, "casey", "member"))!]
+        func say(_ action: String, _ details: [String: Any], actor: String? = "maya") -> String {
+            TeamActivityLog.sentence(entry(action, actor: actor, actorId: actor == nil ? nil : 23, details: details), members: members,
+                                     viewerRole: "owner").text
+        }
+        XCTAssertEqual(say("member_removed", ["user_id": 28, "username": "casey", "account_closed": true]),
+                       "maya removed casey and their account was closed")
+        XCTAssertEqual(say("member_removed", ["user_id": 28, "username": "casey"]), "maya removed casey")
+        XCTAssertEqual(say("member_removed", ["user_id": 28, "account_closed": false]), "maya removed casey",
+                       "A removal that closed nothing says nothing of it")
+        XCTAssertEqual(say("member_left", ["account_closed": true], actor: "casey"), "casey left the team and their account was closed")
+        XCTAssertEqual(say("member_left", [:], actor: "casey"), "casey left the team")
+        XCTAssertEqual(say("member_left", ["account_closed": false], actor: "casey"), "casey left the team")
+        XCTAssertEqual(say("member_removed", ["user_id": 28, "username": "casey", "via": "scim"], actor: nil), "Your directory removed casey")
+        XCTAssertEqual(say("member_removed", ["user_id": 28, "username": "casey", "via": "scim", "account_closed": true], actor: nil),
+                       "Your directory removed casey and their account was closed")
+        XCTAssertEqual(say("member_removed", ["user_id": 99, "via": "scim", "account_closed": false], actor: nil),
+                       "Your directory removed a teammate")
+    }
+
+    /// A dialog that has read the team as a role, with keys laid over the team's answer.
+    private func dialog(_ role: String, viewerId: Int, keys: [String: Any], requests given: Requests? = nil) -> TeamDialogModel {
+        let requests = given ?? Requests()
+        let model = TeamDialogModel(tab: .members, viewer: viewer(viewerId), requests: requests)
+        model.reload()
+        requests.sent.last?.done(["code": 1, "team": teamJSON(role).merging(keys) { $1 }])
+        return model
+    }
+
+    /// Rule: removing a teammate whose account the team's single sign-on made asks "Remove priya from the team?" with the
+    /// server's closing sentence after it, in place of their plan's; on a team where a removal signs the person out,
+    /// that sentence comes last, for every teammate. Both are shown as sent, each on its own line, to the owner and the
+    /// managers, whose answers carry them, and an answer without the keys asks as before.
+    func test_removingATeammateWhoseAccountSingleSignOnMadeSaysItCloses_andSigningOutComesLast() throws {
+        // TeamDialogTests.swift: sentences that read nothing like the app's own, so one reworded or put in order shows.
+        let closing = "Leur compte a été créé par votre authentification unique, donc le retirer le ferme aussi."
+        let signsOut = "Le retirer le déconnecte aussi de NewsBlur sur chaque appareil."
+        let keys: [String: Any] = ["removal_closes_account": ["user_ids": [25], "message": closing], "removal_signs_out": signsOut]
+        let requests = Requests()
+        let owner = dialog("owner", viewerId: 23, keys: keys, requests: requests)
+        owner.ask(.remove(userId: 25))
+        XCTAssertEqual(owner.question?.title, "Remove priya from the team?")
+        XCTAssertEqual(owner.question?.message, closing + "\n" + signsOut)
+        XCTAssertEqual(owner.question?.button, "Remove")
+        owner.cancelQuestion()
+        owner.ask(.remove(userId: 26))
+        XCTAssertEqual(owner.question?.title, "Remove jordan from the team? Their account goes back to its own plan right away.")
+        XCTAssertEqual(owner.question?.message, signsOut, "A teammate whose account stays hears only that they are signed out")
+        owner.cancelQuestion()
+        XCTAssertEqual(requests.sent.count, 1, "Asking sends nothing")
+
+        let manager = dialog("manager", viewerId: 24, keys: keys)
+        manager.ask(.remove(userId: 25))
+        XCTAssertEqual(manager.question?.message, closing + "\n" + signsOut, "A manager's answer carries the same sentences")
+
+        let closesOnly = dialog("owner", viewerId: 23, keys: ["removal_closes_account": ["user_ids": [25], "message": closing],
+                                                             "removal_signs_out": NSNull()])
+        closesOnly.ask(.remove(userId: 25))
+        XCTAssertEqual(closesOnly.question?.message, closing)
+
+        // TeamDialogTests.swift: an older server, a Premium Team, or a team where a removal does neither.
+        let neither: [[String: Any]] = [[:], ["removal_closes_account": NSNull(), "removal_signs_out": NSNull()]]
+        for keys in neither {
+            let plain = dialog("owner", viewerId: 23, keys: keys)
+            plain.ask(.remove(userId: 25))
+            XCTAssertEqual(plain.question?.title, "Remove priya from the team? Their account goes back to its own plan right away.")
+            XCTAssertNil(plain.question?.message)
+        }
+    }
+
+    /// Rule: when leaving would close the viewer's account, which the team's single sign-on made, the Leave row's hint is
+    /// the server's sentence, the sentence also follows "Leave Harbor Dispatch now?", and the button reads "Leave and
+    /// close it"; with the key null or missing, the row, the question and its button read as before.
+    func test_leavingAnAccountSingleSignOnMadeSaysItCloses_andAnyoneElsesLeaveReadsAsBefore() throws {
+        let leaving = "Ce compte a été créé par l'authentification unique de Harbor Dispatch, donc le quitter le ferme."
+        let plan = "Your account goes back to its own plan right away. On the free plan, your sites are muted until you pick the 64 to keep."
+        let closes = dialog("member", viewerId: 25, keys: ["leaving_closes_account": leaving])
+        XCTAssertEqual(TeamDialogText.leaveRowHint(try XCTUnwrap(closes.team)), leaving)
+        closes.ask(.leave)
+        XCTAssertEqual(closes.question?.title, "Leave Harbor Dispatch now?")
+        XCTAssertEqual(closes.question?.message, leaving)
+        XCTAssertEqual(closes.question?.button, "Leave and close it")
+        XCTAssertEqual(closes.question?.destructive, true)
+
+        let before: [[String: Any]] = [["leaving_closes_account": NSNull()], [:]]
+        for keys in before {
+            let plain = dialog("member", viewerId: 25, keys: keys)
+            XCTAssertEqual(TeamDialogText.leaveRowHint(try XCTUnwrap(plain.team)), plan)
+            plain.ask(.leave)
+            XCTAssertEqual(plain.question?.title, "Leave Harbor Dispatch now?")
+            XCTAssertEqual(plain.question?.message, plan)
+            XCTAssertEqual(plain.question?.button, "Leave")
+        }
+    }
+
+    private let askSentence = "Add a personal email so you can get back into this account if you leave Harbor Dispatch."
+
+    /// GET /team/sso/personal_email's personal_email (apps/team/sso_recovery.py personal_email_state).
+    private func personalEmailJSON(asked: Bool, email: String? = nil, pending: String? = nil) -> [String: Any] {
+        ["asked": asked, "message": asked ? askSentence as Any : NSNull(), "email": email.map { $0 as Any } ?? NSNull(),
+         "confirmed": email != nil, "pending_email": pending.map { $0 as Any } ?? NSNull()]
+    }
+
+    /// A dialog that has read the team as priya and drawn Members, with GET /team/sso/personal_email answered so, or not
+    /// at all for nil.
+    private func personalEmailDialog(_ json: [String: Any]?, requests: Requests) -> TeamPersonalEmailModel {
+        let model = loadedModel("member", viewerId: 25, requests: requests)
+        model.membersShown()
+        requests.sent.last?.done(json.map { ["code": 1, "personal_email": $0] as [String: Any] })
+        return model.personalEmail
+    }
+
+    /// Rule: the personal email line shows only when the read says the account is asked or holds an address (the
+    /// contract's "Apps' Account line"): the server's ask with a field and Add when asked with none, the waiting address
+    /// with Send again and a way to use another, the confirmed address with Change and Remove, and Remove alone for
+    /// someone no longer asked. A read that failed, or one asking nothing and holding nothing, draws nothing.
+    func test_thePersonalEmailLineShowsOnlyWhenAskedOrHoldingAnAddress() {
+        func shown(_ json: [String: Any]?, editing: Bool = false) -> TeamPersonalEmailShown? {
+            TeamPersonalEmailRules.shown(TeamPersonalEmailState(json: json), editing: editing, notice: nil)
+        }
+        XCTAssertNil(shown(nil), "A failed read draws nothing")
+        XCTAssertNil(shown(personalEmailJSON(asked: false)), "Someone not asked, holding nothing, sees nothing")
+        XCTAssertEqual(shown(personalEmailJSON(asked: true)), TeamPersonalEmailShown(hint: askSentence, field: true))
+        XCTAssertEqual(shown(personalEmailJSON(asked: true, pending: "priya@home.example")),
+                       TeamPersonalEmailShown(lines: [.waiting("priya@home.example")], sendAgain: "priya@home.example", otherAddress: true))
+        XCTAssertEqual(shown(personalEmailJSON(asked: true, email: "priya@home.example")),
+                       TeamPersonalEmailShown(address: "priya@home.example", change: true, remove: true))
+        XCTAssertEqual(shown(personalEmailJSON(asked: true, email: "priya@home.example"), editing: true),
+                       TeamPersonalEmailShown(lines: [.stays("priya@home.example")], field: true, cancel: true),
+                       "Change keeps the confirmed address until a new one is confirmed")
+        XCTAssertEqual(shown(personalEmailJSON(asked: true, email: "priya@home.example", pending: "reads@home.example")),
+                       TeamPersonalEmailShown(lines: [.waiting("reads@home.example"), .stays("priya@home.example")],
+                                              sendAgain: "reads@home.example", otherAddress: true, remove: true))
+        XCTAssertEqual(shown(personalEmailJSON(asked: false, email: "priya@home.example")),
+                       TeamPersonalEmailShown(address: "priya@home.example", remove: true), "Someone no longer asked can only remove it")
+        XCTAssertEqual(shown(personalEmailJSON(asked: false, pending: "priya@home.example")),
+                       TeamPersonalEmailShown(lines: [.waiting("priya@home.example")], remove: true))
+        var unconfirmed = personalEmailJSON(asked: false)
+        unconfirmed["email"] = "priya@home.example"
+        XCTAssertNil(shown(unconfirmed), "An address the server doesn't call confirmed isn't shown as one")
+        XCTAssertEqual(TeamPersonalEmailSaying.waiting("priya@home.example").sentence.text,
+                       "priya@home.example is waiting to be confirmed. Open the link we sent.")
+    }
+
+    /// Rule: Send again sends the waiting address exactly as the server sent it, whatever the field holds; Add sends the
+    /// address typed, trimmed, and nothing else, and an empty field sends nothing. The answer's sentence shows as sent.
+    func test_sendAgainSendsTheAddressWaiting_andAddSendsWhatWasTypedTrimmed() throws {
+        let requests = Requests()
+        let model = personalEmailDialog(personalEmailJSON(asked: true, pending: "Priya@Home.example"), requests: requests)
+        model.draft = "  someone.else@home.example "
+        model.sendAgain()
+        let again = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(again.path, "/team/sso/personal_email/add")
+        XCTAssertEqual(again.parameters, ["email": "Priya@Home.example"])
+        let sent = "We sent a link to Priya@Home.example. Open it within 7 days to confirm the address."
+        again.done(["code": 1, "message": sent, "personal_email": personalEmailJSON(asked: true, pending: "Priya@Home.example")])
+        XCTAssertEqual(model.shown?.lines, [.server(sent)], "The server's sentence takes the waiting line's place")
+
+        model.edit(true)
+        model.draft = "   "
+        let count = requests.sent.count
+        model.add()
+        XCTAssertEqual(requests.sent.count, count, "An empty field sends nothing")
+        model.draft = "  someone.else@home.example \n"
+        model.add()
+        XCTAssertEqual(requests.sent.last?.path, "/team/sso/personal_email/add")
+        XCTAssertEqual(requests.sent.last?.parameters, ["email": "someone.else@home.example"])
+    }
+
+    /// Rule: Remove asks first, in place, and only the answered question posts /team/sso/personal_email/remove, with
+    /// nothing in it; its answer's sentence shows as sent, even once nothing else is left to show.
+    func test_removeAsksFirst_andOnlyTheAnsweredQuestionSends() throws {
+        let requests = Requests()
+        let model = personalEmailDialog(personalEmailJSON(asked: false, email: "priya@home.example"), requests: requests)
+        let count = requests.sent.count
+        model.askRemove()
+        XCTAssertTrue(model.askingRemove)
+        XCTAssertEqual(requests.sent.count, count, "Remove sends nothing before it is answered")
+        model.cancelRemove()
+        XCTAssertFalse(model.askingRemove)
+        XCTAssertEqual(requests.sent.count, count)
+        model.askRemove()
+        model.confirmRemove()
+        let removal = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(removal.method, "POST")
+        XCTAssertEqual(removal.path, "/team/sso/personal_email/remove")
+        XCTAssertEqual(removal.parameters, [:])
+        removal.done(["code": 1, "message": "Your personal email is removed.", "personal_email": personalEmailJSON(asked: false)])
+        XCTAssertEqual(model.shown?.lines, [.server("Your personal email is removed.")])
+    }
+
+    /// Rule: Add, Send again and Remove go through one path that draws only the newest answer: an answer that comes after
+    /// a later request's never draws the personal email as it was before that request.
+    func test_anOlderAnswerIsNeverDrawnOverANewerOne() throws {
+        let requests = Requests()
+        let model = personalEmailDialog(personalEmailJSON(asked: true, pending: "priya@home.example"), requests: requests)
+        model.sendAgain()
+        let again = try XCTUnwrap(requests.sent.last)
+        model.edit(true)
+        model.draft = "reads@home.example"
+        model.add()
+        let add = try XCTUnwrap(requests.sent.last)
+        let newer = "We sent a link to reads@home.example. Open it within 7 days to confirm the address."
+        add.done(["code": 1, "message": newer, "personal_email": personalEmailJSON(asked: true, pending: "reads@home.example")])
+        again.done(["code": 1, "message": "We sent a link to priya@home.example. Open it within 7 days to confirm the address.",
+                    "personal_email": personalEmailJSON(asked: true, pending: "priya@home.example")])
+        XCTAssertEqual(model.state?.pending, "reads@home.example", "The older answer isn't drawn over the newer one")
+        XCTAssertEqual(model.shown?.lines, [.server(newer)])
+        XCTAssertNil(model.sending)
+    }
+
+    /// Rule: a refusal shows the server's sentence as sent, never the app's own, and keeps the field with what was
+    /// typed; only an answer that never came reads the app's own sentence.
+    func test_aPersonalEmailRefusalShowsTheServersSentenceAsSent_andKeepsWhatWasTyped() throws {
+        let requests = Requests()
+        let model = personalEmailDialog(personalEmailJSON(asked: true), requests: requests)
+        model.draft = "priya@harbor.example"
+        model.add()
+        let refusal = "C'est l'adresse de ce compte. Ajoutez-en une que vous garderez si vous quittez l'équipe."
+        requests.sent.last?.done(["code": -1, "reason": "own_email", "message": refusal])
+        XCTAssertEqual(model.error, refusal)
+        XCTAssertEqual(model.draft, "priya@harbor.example")
+        XCTAssertEqual(model.shown?.field, true)
+        XCTAssertNil(model.sending)
+        model.add()
+        requests.sent.last?.done(nil)
+        XCTAssertEqual(model.error, "That didn't go through. Check your connection and try again.")
+    }
+
+    /// Rule: the personal email is read when Members opens for an account on a team, once for the dialog, never before
+    /// the team is read and never for an account on no team; a read that fails draws nothing.
+    func test_thePersonalEmailIsReadWhenMembersOpensForATeam_onceAndNeverForAnAccountOnNoTeam() throws {
+        func reads(_ requests: Requests) -> Int { requests.sent.filter { $0.path == "/team/sso/personal_email" }.count }
+
+        let none = Requests()
+        let noTeam = TeamDialogModel(tab: .members, viewer: viewer(28), requests: none)
+        noTeam.membersShown()
+        XCTAssertEqual(reads(none), 0, "Nothing is read before the team is")
+        noTeam.reload()
+        none.sent.last?.done(["code": 1, "team": NSNull()])
+        noTeam.membersShown()
+        XCTAssertEqual(reads(none), 0, "An account on no team asks nothing")
+
+        let requests = Requests()
+        let model = loadedModel("member", viewerId: 25, requests: requests, tab: .activity)
+        model.membersShown()
+        XCTAssertEqual(reads(requests), 0, "A dialog open on another tab reads nothing")
+        model.select(.members)
+        model.membersShown()
+        model.membersShown()
+        XCTAssertEqual(reads(requests), 1, "Members reads it once for the dialog")
+        requests.sent.last?.done(nil)
+        XCTAssertNil(model.personalEmail.shown, "A failed read draws nothing")
     }
 }
 

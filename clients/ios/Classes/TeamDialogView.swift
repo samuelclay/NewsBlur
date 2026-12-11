@@ -100,6 +100,9 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     let channels: TeamChannelsModel
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
+    /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
+    /// Members is shown for a team.
+    let personalEmail: TeamPersonalEmailModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -133,6 +136,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
         self.security = TeamSecurityModel(requests: requests)
+        self.personalEmail = TeamPersonalEmailModel(requests: requests)
         security.dialog = self
         folders.dialog = self
         rules.dialog = self
@@ -182,6 +186,15 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         guard tab == .security else { return }
         guard let team, TeamSecurityRules.visible(team) else { return security.tabLeft() }
         security.show(teamId: team.id, role: team.role)
+    }
+
+    /// Members was drawn (TeamMembersTab): the personal email line reads GET /team/sso/personal_email the first time,
+    /// once for the dialog. The dialog opens only for an account the feed list puts on a team
+    /// (TeamDialogPresenter.present), and one whose read of the team says it is on none, or hasn't answered, asks
+    /// nothing.
+    func membersShown() {
+        guard let team, TeamDialogRules.shownTab(tab, team: team) == .members else { return }
+        personalEmail.open()
     }
 
     deinit {
@@ -292,11 +305,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         switch change {
         case let .remove(userId):
             guard let member = team.members.first(where: { $0.userId == userId }) else { return }
-            question = TeamDialogQuestion(title: TeamDialogText.removeQuestion(member), message: nil,
-                                          button: NBLocalization.text("Remove"), destructive: true, change: change)
+            let words = TeamDialogText.removeConfirmation(member, team: team)
+            question = TeamDialogQuestion(title: words.question, message: words.message, button: words.button,
+                                          destructive: true, change: change)
         case .leave:
-            question = TeamDialogQuestion(title: TeamDialogText.leaveQuestion(team), message: TeamDialogText.leaveHint,
-                                          button: NBLocalization.text("Leave"), destructive: true, change: change)
+            let words = TeamDialogText.leaveConfirmation(team)
+            question = TeamDialogQuestion(title: words.question, message: words.message, button: words.button,
+                                          destructive: true, change: change)
         case let .handOver(userId):
             guard let member = team.members.first(where: { $0.userId == userId }) else { return }
             question = TeamDialogQuestion(title: TeamDialogText.handOverQuestion(member, team: team),
@@ -776,6 +791,9 @@ struct TeamMembersTab: View {
                 }
             }
         }
+        // TeamDialogView.swift: the viewer's own personal email, where the web's card is (reader_team.js
+        // make_members_tab), since the app shows the account's email nowhere else.
+        TeamPersonalEmailLine(model: model.personalEmail)
         if abilities.rename && team.nameNeedsConfirming {
             TeamGroup(title: NBLocalization.text("Name your team")) {
                 TeamRow(title: NBLocalization.text("Team name"),
@@ -784,7 +802,9 @@ struct TeamMembersTab: View {
                 }
             }
         }
+        // TeamDialogView.swift: the Team group is drawn whenever Members is, so its appearing is Members opening.
         teamGroup
+            .onAppear { model.membersShown() }
         TeamGroup(title: NBLocalization.text("Teammates")) {
             ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { TeamRowDivider() }
@@ -799,7 +819,7 @@ struct TeamMembersTab: View {
         }
         if abilities.leave {
             TeamGroup(title: NBLocalization.text("Leave")) {
-                TeamRow(title: NBLocalization.text("Leave the team"), text: TeamDialogText.leaveHint) {
+                TeamRow(title: NBLocalization.text("Leave the team"), text: TeamDialogText.leaveRowHint(team)) {
                     TeamButton(title: NBLocalization.text("Leave the team"), style: .destructive,
                                disabled: model.busy.contains("leave")) { model.ask(.leave) }
                         .accessibilityIdentifier("team-leave")

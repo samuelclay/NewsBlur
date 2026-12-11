@@ -613,4 +613,190 @@ enum TeamSecurityFixtures {
         opened = nil
     }
 }
+
+/// TeamSecurityFixtures.swift: simulator builds only, with the user default team_sso_fixture set (a launch argument,
+/// -team_sso_fixture <state>, sets it for one launch). What single sign-on changes outside the Security tab, which the
+/// demo team, on Premium Team, never sends: GET /team/ is read from the server and gains the keys of a Premium Team
+/// Enterprise team that requires single sign-on, shaped for the reader's real role as the server shapes them; GET
+/// /team/activity and GET /team/sso/personal_email are answered here. The states:
+/// - "closing": a removal closes the accounts of priya and noor, which the team's single sign-on made, and signs the
+///   person out (removal_closes_account and removal_signs_out, for the owner and managers); leaving closes the
+///   account of priya or noor reading it (leaving_closes_account).
+/// - "activity": the Activity tab lists every single sign-on entry, the two account_closed ones first, and one action
+///   the app doesn't know.
+/// - "pe-asked", "pe-asked-made": the reader is asked for a personal email, with none (an account that existed, or
+///   one the team's single sign-on made); "pe-waiting": one waits for its link; "pe-confirmed": one is confirmed;
+///   "pe-replacing": one is confirmed and a new one waits; "pe-held": not asked, holding a confirmed one.
+/// Add and Remove answer from what the fixture holds, in the server's sentences, and nothing is sent: an address
+/// without an @ is invalid, one containing "taken" is another account's, the confirmed one again is already confirmed,
+/// and a fourth link in a launch is one too many. Every other change gets no answer, so nothing is sent: a Remove or
+/// Leave confirmed here removes nobody. Every address is on an example domain.
+@MainActor final class TeamSSOOutsideFixtureRequests: TeamRequesting {
+    static let key = "team_sso_fixture"
+    static let closingMessage = "Their account was made by your single sign-on, so removing them also closes it. Their sites and folders are kept."
+    static let signsOutMessage = "Removing them also signs them out of NewsBlur on every device they signed in on since NewsBlur added single sign-on, and disconnects the apps they connected to their account."
+    static let leavingMessage = "This account was made by Harbor Dispatch's single sign-on, so leaving closes it. Your sites and folders are kept."
+
+    let state: String
+    private let server = AppTeamRequests()
+    private var asked: Bool
+    private var email: String?
+    private var pending: String?
+    private var links = 0
+    private var ids: [String: Int] = [:]
+
+    init(state: String) {
+        self.state = state
+        asked = state.hasPrefix("pe-") && state != "pe-held"
+        switch state {
+        case "pe-waiting":
+            pending = "priya@home.example"
+        case "pe-confirmed", "pe-held":
+            email = "priya@home.example"
+        case "pe-replacing":
+            email = "priya@home.example"
+            pending = "priya.reads@home.example"
+        default:
+            break
+        }
+    }
+
+    func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
+        let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        if trimmed == TeamPersonalEmailRules.readPath {
+            return answer(done, ["code": 1, "personal_email": personalEmail()])
+        }
+        if trimmed == "/team/activity", state == "activity" {
+            return answer(done, ["code": 1, "activities": activities(), "has_more": false])
+        }
+        server.get(path, parameters) { [weak self] response in
+            guard let self, trimmed == "/team", var answer = response as? [String: Any],
+                  let team = answer["team"] as? [String: Any] else { return done(response) }
+            answer["team"] = self.dressed(team)
+            done(answer)
+        }
+    }
+
+    func post(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
+        let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+        switch trimmed {
+        case TeamPersonalEmailRules.addPath: answer(done, add(parameters["email"] ?? ""))
+        case TeamPersonalEmailRules.removePath: answer(done, remove())
+        default: DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done(nil) }
+        }
+    }
+
+    private func answer(_ done: @escaping (Any?) -> Void, _ response: [String: Any]) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { done(response) }
+    }
+
+    // MARK: The team
+
+    /// The team as an Enterprise team that requires single sign-on, with what this state sends the reader's role.
+    private func dressed(_ read: [String: Any]) -> [String: Any] {
+        var team = read
+        let role = team["role"] as? String ?? "member"
+        for case let member as [String: Any] in team["members"] as? [Any] ?? [] {
+            if let username = member["username"] as? String, let id = TeamReadStatus.intValue(member["user_id"]) { ids[username] = id }
+        }
+        team["plan"] = "team_enterprise"
+        team["personal_email"] = role == "owner" ? personalEmail(asked: false) : personalEmail()
+        guard state == "closing" else { return team }
+        let made = ["priya", "noor"]
+        if role == "owner" || role == "manager" {
+            team["removal_closes_account"] = ["user_ids": made.compactMap { ids[$0] }, "message": Self.closingMessage]
+            team["removal_signs_out"] = Self.signsOutMessage
+        }
+        let viewer = (team["members"] as? [[String: Any]] ?? []).first { ($0["user_id"] as? NSNumber)?.intValue == TeamFeedList.shared.viewerId }
+        let viewerMade = (viewer?["username"] as? String).map(made.contains) ?? false
+        team["leaving_closes_account"] = role != "owner" && viewerMade ? Self.leavingMessage : NSNull()
+        return team
+    }
+
+    // MARK: The personal email
+
+    private func personalEmail(asked override: Bool? = nil) -> [String: Any] {
+        let isAsked = override ?? asked
+        let message: Any = !isAsked ? NSNull() : state == "pe-asked-made" ?
+            "Add a personal email so we can send you your sites if you leave Harbor Dispatch." :
+            "Add a personal email so you can get back into this account if you leave Harbor Dispatch."
+        return ["asked": isAsked, "message": message, "email": email as Any? ?? NSNull(), "confirmed": email != nil,
+                "pending_email": pending as Any? ?? NSNull()]
+    }
+
+    private func add(_ typed: String) -> [String: Any] {
+        let address = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard asked else { return refusal("not_asked", "A personal email is for teammates on a team that requires single sign-on.") }
+        guard address.contains("@"), !address.contains(" ") else { return refusal("invalid_email", "That isn't an email address.") }
+        if address.contains("taken") { return refusal("email_taken", "Another account uses that email. Try a different one.") }
+        if address.lowercased() == email?.lowercased() {
+            return refusal("already_confirmed", "That address is already your confirmed personal email.")
+        }
+        guard links < 3 else { return refusal("too_many_links", "You can send up to 3 links a day. Try again tomorrow.") }
+        links += 1
+        pending = address
+        return ["code": 1, "message": "We sent a link to \(address). Open it within 7 days to confirm the address.",
+                "personal_email": personalEmail()]
+    }
+
+    private func remove() -> [String: Any] {
+        guard email != nil || pending != nil else { return refusal("no_personal_email", "There's no personal email to remove.") }
+        email = nil
+        pending = nil
+        return ["code": 1, "message": "Your personal email is removed.", "personal_email": personalEmail()]
+    }
+
+    private func refusal(_ reason: String, _ message: String) -> [String: Any] {
+        ["code": -1, "reason": reason, "message": message]
+    }
+
+    // MARK: Activity
+
+    private func activities() -> [[String: Any]] {
+        let now = Date()
+        func at(_ minutes: Double) -> String { TeamSecurityFixtureRequests.date(now.addingTimeInterval(-minutes * 60)) }
+        let harbor: [String: Any] = ["domain_id": 7, "domain": "harbor.example", "name": "harbor.example"]
+        let dispatch: [String: Any] = ["domain_id": 8, "domain": "dispatch.example", "name": "dispatch.example"]
+        let provider: [String: Any] = ["protocol": "saml", "issuer_host": "idp.harbor.example"]
+        func with(_ base: [String: Any], _ more: [String: Any]) -> [String: Any] { base.merging(more) { $1 } }
+        let entries: [(String, String?, [String: Any])] = [
+            ("member_removed", "maya", ["user_id": ids["noor"] ?? 0, "username": "noor", "account_closed": true]),
+            ("member_left", "jordan", ["account_closed": true]),
+            ("member_removed", "maya", ["user_id": ids["jordan"] ?? 0, "username": "jordan"]),
+            ("require_sso_on", "maya", ["teammates": 12]),
+            ("member_joined", "noor", ["role": "member", "via": "sso"]),
+            ("sso_provider_saved", "maya", provider),
+            ("domain_verified", "maya", harbor),
+            ("domain_failing", nil, with(dispatch, ["unverify_date": TeamSecurityFixtureRequests.date(now.addingTimeInterval(4 * 86400))])),
+            ("session_days_changed", "maya", ["old_days": NSNull(), "days": 30]),
+            ("scim_token_made", "maya", ["replaced": false]),
+            ("sso_join_refused", nil, with(harbor, ["reason": "seat_limit"])),
+            ("member_removed", nil, ["user_id": ids["jordan"] ?? 0, "username": "jordan", "via": "scim", "account_closed": true]),
+            ("scim_owner_kept", nil, ["user_id": ids["maya"] ?? 0, "username": "maya"]),
+            ("require_sso_on", "maya", ["teammates": 1]),
+            ("session_days_changed", "maya", ["old_days": 30, "days": 1]),
+            ("session_days_changed", "maya", ["old_days": 1, "days": NSNull()]),
+            ("domain_unverified", nil, with(dispatch, ["days": 7])),
+            ("domain_verified", nil, with(harbor, ["again": true])),
+            ("domain_added", "maya", dispatch),
+            ("domain_removed", "maya", with(dispatch, ["was_verified": false])),
+            ("sso_provider_removed", "maya", provider),
+            ("sso_check_failing", nil, provider),
+            ("sso_check_recovered", nil, provider),
+            ("sso_linked", "devon", harbor),
+            ("sso_join_refused", nil, with(harbor, ["reason": "joining_off"])),
+            ("sso_joining_changed", "maya", ["join_on_sign_in": false]),
+            ("require_sso_off", "maya", ["teammates": 12]),
+            ("scim_turned_off", "maya", ["provider_removed": true]),
+            ("scim_token_made", "maya", ["replaced": true]),
+            ("staff_sent_closed_sites", "newsblur_staff", ["user_id": ids["noor"] ?? 0, "username": "noor"]),
+            ("staff_opened_closed_account", "newsblur_staff", ["user_id": ids["noor"] ?? 0, "username": "noor"]),
+            ("sso_some_later_action", "maya", ["made_up": true]),
+        ]
+        return entries.enumerated().map { index, entry in
+            ["id": 9000 - index, "action": entry.0, "actor": entry.1 as Any? ?? NSNull(),
+             "actor_id": entry.1.flatMap { ids[$0] } as Any? ?? NSNull(), "details": entry.2, "date": at(Double(index * 7 + 2))]
+        }
+    }
+}
 #endif

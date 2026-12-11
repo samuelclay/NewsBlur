@@ -23,6 +23,10 @@ enum TeamBillingFixtures {
         if let security = UserDefaults.standard.string(forKey: TeamSecurityFixtures.key) {
             return TeamSecurityFixtureRequests(state: security)
         }
+        // TeamBillingFixtures.swift: what single sign-on changes outside the Security tab (TeamSecurityFixtures.swift).
+        if let outside = UserDefaults.standard.string(forKey: TeamSSOOutsideFixtureRequests.key) {
+            return TeamSSOOutsideFixtureRequests(state: outside)
+        }
         let billing = UserDefaults.standard.string(forKey: "team_billing_fixture")
         let folders = UserDefaults.standard.string(forKey: "team_folders_fixture")
         if billing != nil || folders != nil {

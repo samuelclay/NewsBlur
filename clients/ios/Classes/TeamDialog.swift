@@ -119,6 +119,16 @@ struct TeamDialogTeam: Equatable {
     let invites: [TeamDialogInvite]?
     /// The live join link, nil when there is none or this answer carries none.
     let joinLinkURL: String?
+    /// On a team whose single sign-on closes the accounts it made when their seat ends (apps/team/sso_accounts.py
+    /// removal_closes_account), the teammates whose account a removal closes and the server's sentence saying so; nil
+    /// on any other team, for a member, and from an older server. Only the owner's and managers' answers carry it.
+    let removalClosesAccount: TeamDialogClosing?
+    /// On a team where a removal signs the person out (apps/team/sso_sessions.py removal_sign_out_message), the
+    /// server's sentence saying so, else nil. Only the owner's and managers' answers carry it.
+    let removalSignsOut: String?
+    /// When leaving would close the viewer's own account, which the team's single sign-on made
+    /// (apps/team/sso_accounts.py leaving_closes_account), the server's sentence saying so, else nil.
+    let leavingClosesAccount: String?
 
     var isActive: Bool { status == "active" }
 
@@ -141,9 +151,38 @@ struct TeamDialogTeam: Equatable {
         self.billing = TeamDialogBilling(json: team["billing"])
         self.invites = (team["invites"] as? [Any]).map { $0.compactMap(TeamDialogInvite.init(json:)) }
         self.joinLinkURL = (team["join_link"] as? [String: Any])?["url"] as? String
+        self.removalClosesAccount = TeamDialogClosing(json: team["removal_closes_account"])
+        self.removalSignsOut = (team["removal_signs_out"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        self.leavingClosesAccount = (team["leaving_closes_account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     var owner: TeamDialogMember? { members.first { $0.role == "owner" } }
+}
+
+/// GET /team/'s removal_closes_account (contract "Closed accounts"): the teammates whose account this team's single
+/// sign-on made, which removing them closes, and the server's sentence for their Remove question.
+struct TeamDialogClosing: Equatable {
+    let userIds: Set<Int>
+    let message: String
+
+    init?(json: Any?) {
+        guard let closing = json as? [String: Any], let message = closing["message"] as? String, !message.isEmpty else {
+            return nil
+        }
+        self.userIds = Set((closing["user_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue))
+        self.message = message
+    }
+}
+
+/// What a question before removing a teammate or leaving says: the question, the server's sentences that follow it,
+/// each on its own line and as sent, and what its button says.
+struct TeamDialogConfirmation: Equatable {
+    let question: String
+    let sentences: [String]
+    let button: String
+
+    /// The sentences under the question, one to a line, or nil for none.
+    var message: String? { sentences.isEmpty ? nil : sentences.joined(separator: "\n") }
 }
 
 /// Who is looking: the signed in account, by its user id from the feed list when the app has it and by its username
@@ -471,13 +510,35 @@ enum TeamDialogText {
         TeamReadStatus.plural(NBLocalization.text("%@ invites"), [NSNumber(value: count)])
     }
 
-    static func removeQuestion(_ member: TeamDialogMember) -> String {
-        String(format: NBLocalization.text("Remove %@ from the team? Their account goes back to its own plan right away."),
-               member.username)
+    /// What the question before removing one teammate says (reader_team.js remove_confirmation). Removing a teammate
+    /// whose account the team's single sign-on made closes it, so the question leaves out their plan and the server's
+    /// closing sentence follows it; on a team where a removal signs the person out, that sentence comes last, for every
+    /// teammate. Both are shown as the server sent them, and an answer without the keys reads as one where a removal
+    /// does neither.
+    static func removeConfirmation(_ member: TeamDialogMember, team: TeamDialogTeam) -> TeamDialogConfirmation {
+        let closing = team.removalClosesAccount.flatMap { $0.userIds.contains(member.userId) ? $0.message : nil }
+        let question = closing == nil ?
+            String(format: NBLocalization.text("Remove %@ from the team? Their account goes back to its own plan right away."),
+                   member.username) :
+            String(format: NBLocalization.text("Remove %@ from the team?"), member.username)
+        return TeamDialogConfirmation(question: question, sentences: [closing, team.removalSignsOut].compactMap { $0 },
+                                      button: NBLocalization.text("Remove"))
     }
 
-    static func leaveQuestion(_ team: TeamDialogTeam) -> String {
-        String(format: NBLocalization.text("Leave %@ now?"), team.name)
+    /// What the question before leaving says (reader_team.js leave_confirmation): when leaving closes the viewer's
+    /// account, which the team's single sign-on made, the server's sentence follows the question as sent and the
+    /// button says the account closes; otherwise the plan's sentence follows it and the button says Leave, as before.
+    static func leaveConfirmation(_ team: TeamDialogTeam) -> TeamDialogConfirmation {
+        let question = String(format: NBLocalization.text("Leave %@ now?"), team.name)
+        guard let closing = team.leavingClosesAccount else {
+            return TeamDialogConfirmation(question: question, sentences: [leaveHint], button: NBLocalization.text("Leave"))
+        }
+        return TeamDialogConfirmation(question: question, sentences: [closing], button: NBLocalization.text("Leave and close it"))
+    }
+
+    /// What the Leave row says under its name: the server's sentence when leaving closes the account, else the plan's.
+    static func leaveRowHint(_ team: TeamDialogTeam) -> String {
+        team.leavingClosesAccount ?? leaveHint
     }
 
     static var leaveHint: String {
