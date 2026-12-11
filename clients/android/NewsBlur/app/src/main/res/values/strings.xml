@@ -1313,6 +1313,13 @@ people together to talk about the world.</string>
     <string name="onboarding_new_to_newsblur_create_an_account">New to NewsBlur? Create an account</string>
     <string name="onboarding_use_a_custom_server">Use a custom server</string>
     <string name="onboarding_verify_with_provider">Verify with %1$s</string>
+    <string name="onboarding_sso_sign_in">Sign in with single sign-on</string>
+    <string name="onboarding_sso_work_email_text">Type your work email to sign in through your team\'s provider.</string>
+    <string name="onboarding_sso_work_email">Work email</string>
+    <string name="onboarding_sso_expired">This sign in expired. Try again.</string>
+    <string name="onboarding_sso_no_answer">The request failed. Please try again.</string>
+    <string name="onboarding_sso_no_browser">Install a web browser to sign in with single sign-on.</string>
+    <string name="onboarding_sso_email_my_sites">Email me my sites</string>
     <string name="setup_close_setup">Close setup</string>
     <string name="setup_start_reading">Start reading</string>
     <string name="setup_continue">Continue</string>

@@ -858,6 +858,23 @@
                 <data android:scheme="${socialCallbackScheme}" android:host="team-slack" />
             </intent-filter>
         </activity>
+        <!-- AndroidManifest.xml: single sign-on's browser tab returns to <socialCallbackScheme>://sso
+             (onboarding/SingleSignOnReturnActivity.kt), and singleTask puts it in the app's task over the Custom Tab.
+             It is exported because the browser opens it. While the login screen's sign in waits for its tab, it hands
+             the landing to that screen, which closes the tab; otherwise it draws nothing and goes. -->
+        <activity
+            android:name=".onboarding.SingleSignOnReturnActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${socialCallbackScheme}" android:host="sso" />
+            </intent-filter>
+        </activity>
         <!-- AndroidManifest.xml: "What relevance has learned" (relevance/RelevanceLearnedActivity.kt). -->
         <activity android:name=".relevance.RelevanceLearnedActivity" />
         <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), opened by the app itself once it

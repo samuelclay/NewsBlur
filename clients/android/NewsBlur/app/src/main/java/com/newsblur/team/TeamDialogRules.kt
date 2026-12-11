@@ -229,8 +229,10 @@ object TeamDialogRules {
             val message: String?,
         ) : JoinState
 
+        /** ssoMessage: accept_invite's sso_message, as sent, when the team requires single sign-on of this joiner. */
         data class Joined(
             val teamName: String?,
+            val ssoMessage: String? = null,
         ) : JoinState
 
         /** The invite's link was made on another server than the app's, so nothing was sent (opening). */
@@ -260,7 +262,16 @@ object TeamDialogRules {
         previous: JoinState,
     ): JoinState {
         val invite = (previous as? JoinState.Ready)?.invite
-        if (answer.ok) return JoinState.Joined(TeamPayload.from(answer.body)?.name ?: invite?.teamName)
+        if (answer.ok) {
+            // TeamDialogRules.kt: a non empty sso_message string is shown as sent; null, empty or absent change nothing.
+            val ssoMessage =
+                answer.body
+                    ?.get("sso_message")
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.asString
+                    ?.takeIf { it.isNotBlank() }
+            return JoinState.Joined(TeamPayload.from(answer.body)?.name ?: invite?.teamName, ssoMessage)
+        }
         val refused = refused(answer)
         return when (refused.reason) {
             "already_member" -> JoinState.AlreadyMember(invite?.teamName, null)

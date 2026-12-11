@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIResponse
@@ -281,6 +282,25 @@ class Test_TeamDialog {
             "failed",
             (TeamDialogRules.previewState(answer("""{"code": -1, "reason": "something_new"}""")) as JoinState.Refused).reason,
         )
+    }
+
+    @Test
+    fun test_joining_a_team_that_requires_single_sign_on_carries_its_sentence_as_sent() {
+        // Test_TeamDialog.kt: accept_invite's sso_message (the single sign-on contract, "Joining a team that requires
+        // it"); only a non empty string shows, so an older server, null or an empty string leave the join as it was.
+        val ready = TeamDialogRules.previewState(preview())
+        val sentence =
+            "Harbor Dispatch requires single sign-on, so from now on you sign in with \"Sign in with single sign-on\" and your work email."
+        val team = """"team": {"id": 1, "name": "Harbor Dispatch"}"""
+        val joined = TeamDialogRules.acceptState(answer("""{"code": 1, $team, "sso_message": ${Gson().toJson(sentence)}}"""), ready)
+        assertEquals(JoinState.Joined("Harbor Dispatch", sentence), joined)
+        for (sso in listOf("", "\"sso_message\": null,", "\"sso_message\": \"\",", "\"sso_message\": \"  \",", "\"sso_message\": 7,")) {
+            assertEquals(
+                sso,
+                JoinState.Joined("Harbor Dispatch", null),
+                TeamDialogRules.acceptState(answer("""{"code": 1, $sso "team": {"id": 1, "name": "Harbor Dispatch"}}"""), ready),
+            )
+        }
     }
 
     @Test

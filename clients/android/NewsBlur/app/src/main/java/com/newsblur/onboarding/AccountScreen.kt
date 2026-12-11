@@ -1,6 +1,7 @@
 package com.newsblur.onboarding
 
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,6 +89,7 @@ fun AccountScreen(
     val heading = FontFamily(Font(R.font.gotham_narrow_book))
     LaunchedEffect(state.authenticated) { if (state.authenticated) onAuthenticated(state.setup) }
     SocialBrowserEffect(model, state)
+    SingleSignOnTabEffect(model, state)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(palette.gradientTop, palette.gradientBottom)))) {
         AndroidShaderBackground(palette)
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
@@ -114,14 +117,11 @@ fun AccountScreen(
                         fontStyle = FontStyle.Italic,
                         textAlign = TextAlign.Center,
                     )
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Color.White.copy(alpha = .12f),
-                                RoundedCornerShape(20.dp),
-                            ).border(.5.dp, Color.White.copy(alpha = .15f), RoundedCornerShape(20.dp))
-                            .padding(22.dp),
+                    // AccountScreen.kt: single sign-on's work email step takes the card's place while it shows.
+                    if (state.sso && state.continuation == null) {
+                        SingleSignOnStep(model, state, palette, heading)
+                    } else Column(
+                        Modifier.accountCard(),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
@@ -202,6 +202,10 @@ fun AccountScreen(
                                     if (state.lastUsed == provider) LastUsed()
                                 }
                             }
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SingleSignOnRow(!state.busy, palette, model::openSso)
+                                if (state.lastUsed == SingleSignOnRules.METHOD) LastUsed()
+                            }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = .35f))
                                 Text(stringResource(R.string.onboarding_or), color = Color.White.copy(alpha = .65f), fontSize = 12.sp)
@@ -249,53 +253,24 @@ fun AccountScreen(
                         ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LastUsed() }
                         }
-                        Button(
-                            onClick = { model.submit(state.username.trim(), state.password, email.trim()) },
-                            enabled =
-                                !state.busy && state.username.isNotBlank() && (state.continuation == "username" || state.password.isNotEmpty()),
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(
-                                        min = 50.dp,
-                                    ).background(
-                                        Brush.verticalGradient(listOf(palette.button, palette.buttonPressed)),
-                                        RoundedCornerShape(12.dp),
-                                    ),
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor = Color.Transparent,
-                                    disabledContainerColor = Color.Transparent,
-                                    contentColor = Color.White,
-                                ),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(
-                                if (state.continuation !=
-                                    null
-                                ) {
-                                    stringResource(R.string.onboarding_continue)
-                                } else if (state.signup) {
-                                    stringResource(R.string.onboarding_create_account)
-                                } else {
-                                    stringResource(R.string.onboarding_sign_in)
-                                },
-                                fontFamily = heading,
-                                fontSize = 17.sp,
-                            )
-                        }
+                        GoldButton(
+                            if (state.continuation !=
+                                null
+                            ) {
+                                stringResource(R.string.onboarding_continue)
+                            } else if (state.signup) {
+                                stringResource(R.string.onboarding_create_account)
+                            } else {
+                                stringResource(R.string.onboarding_sign_in)
+                            },
+                            !state.busy && state.username.isNotBlank() && (state.continuation == "username" || state.password.isNotEmpty()),
+                            palette,
+                            heading,
+                        ) { model.submit(state.username.trim(), state.password, email.trim()) }
                         if (state.continuation != null || state.activeProvider == null) {
                             state.error?.let { AccountError(it, palette) }
-                            if (state.busy) {
-                                Row(
-                                    Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    CircularProgressIndicator(Modifier.size(20.dp), color = palette.fieldText, strokeWidth = 2.dp)
-                                    Text(stringResource(R.string.onboarding_signing_in), Modifier.padding(start = 10.dp), color = palette.fieldText)
-                                }
-                            }
+                            state.closed?.let { ClosedAccount(it, palette, model::emailMySites) }
+                            if (state.busy) SigningIn(palette)
                         }
                         if (state.continuation == "username") {
                             TextButton(
@@ -324,7 +299,8 @@ fun AccountScreen(
                         }
                     }
                     if (state.continuation ==
-                        null
+                        null &&
+                        !state.sso
                     ) {
                         TextButton(onClick = model::mode, enabled = !state.busy) {
                             Text(
@@ -369,6 +345,177 @@ fun AccountScreen(
             color = palette.error,
             fontSize = 14.sp,
         )
+    }
+}
+
+// AccountScreen.kt: the card the form, and single sign-on's work email step, sit on.
+private fun Modifier.accountCard(): Modifier =
+    fillMaxWidth()
+        .background(
+            Color.White.copy(alpha = .12f),
+            RoundedCornerShape(20.dp),
+        ).border(.5.dp, Color.White.copy(alpha = .15f), RoundedCornerShape(20.dp))
+        .padding(22.dp)
+
+// AccountScreen.kt: the form's gold button (Sign in, Create account, Continue), and Continue on the work email step.
+@Composable private fun GoldButton(
+    text: String,
+    enabled: Boolean,
+    palette: LoginAuthPalette,
+    heading: FontFamily,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(
+                    min = 50.dp,
+                ).background(
+                    Brush.verticalGradient(listOf(palette.button, palette.buttonPressed)),
+                    RoundedCornerShape(12.dp),
+                ),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+                contentColor = Color.White,
+            ),
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Text(
+            text,
+            fontFamily = heading,
+            fontSize = 17.sp,
+        )
+    }
+}
+
+@Composable private fun SigningIn(palette: LoginAuthPalette) {
+    Row(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(Modifier.size(20.dp), color = palette.fieldText, strokeWidth = 2.dp)
+        Text(stringResource(R.string.onboarding_signing_in), Modifier.padding(start = 10.dp), color = palette.fieldText)
+    }
+}
+
+/**
+ * "Sign in with single sign-on" under Apple and Google (SingleSignOn.kt), quieter than they are, as the web's row is:
+ * the same size and corners on the field's surface. It sends nothing; its text follows the system font size.
+ */
+@Composable private fun SingleSignOnRow(
+    enabled: Boolean,
+    palette: LoginAuthPalette,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = palette.fieldBackground,
+                contentColor = palette.fieldText,
+                disabledContainerColor = palette.fieldBackground,
+                disabledContentColor = palette.fieldPlaceholder,
+            ),
+        border = BorderStroke(1.dp, palette.fieldBorder),
+        shape = RoundedCornerShape(7.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_sso_building), null, Modifier.size(20.dp), tint = LocalContentColor.current)
+        Text(
+            stringResource(R.string.onboarding_sso_sign_in),
+            Modifier.padding(start = 12.dp),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Single sign-on's work email step (SingleSignOn.kt), in the iOS app's words: the field, Continue, what the sign in
+ * ended with under the field (the email stays as typed), and the way back to the form.
+ */
+@Composable private fun SingleSignOnStep(
+    model: AccountViewModel,
+    state: AccountState,
+    palette: LoginAuthPalette,
+    heading: FontFamily,
+) {
+    Column(Modifier.accountCard(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(R.string.onboarding_sso_sign_in), color = palette.title, fontFamily = heading, fontSize = 24.sp)
+        Text(stringResource(R.string.onboarding_sso_work_email_text), color = palette.fieldText, fontSize = 14.sp)
+        AccountField(
+            stringResource(R.string.onboarding_sso_work_email),
+            state.workEmail,
+            model::updateWorkEmail,
+            !state.busy,
+            palette,
+            KeyboardType.Email,
+        )
+        state.ssoNotice?.let { notice ->
+            AccountError(
+                when (notice) {
+                    is SingleSignOnNotice.Sent -> notice.text
+                    is SingleSignOnNotice.Own -> stringResource(notice.text)
+                },
+                palette,
+            )
+        }
+        state.closed?.let { ClosedAccount(it, palette, model::emailMySites) }
+        GoldButton(stringResource(R.string.onboarding_continue), !state.busy && state.workEmail.isNotBlank(), palette, heading) {
+            model.continueSso()
+        }
+        if (state.busy) SigningIn(palette)
+        TextButton(onClick = model::leaveSso, enabled = !state.busy) {
+            Text(stringResource(R.string.onboarding_use_another_sign_in_method), color = palette.link)
+        }
+    }
+}
+
+/**
+ * A closed account's sentence as the server sent it, with "Email me my sites" while its key is held; once pressed, the
+ * answer's sentence takes the button's place.
+ */
+@Composable private fun ClosedAccount(
+    notice: ClosedAccountNotice,
+    palette: LoginAuthPalette,
+    onAsk: () -> Unit,
+) {
+    AccountError(notice.message, palette)
+    val answer = notice.answer
+    when {
+        answer != null ->
+            Text(
+                when (answer) {
+                    is SingleSignOnNotice.Sent -> answer.text
+                    is SingleSignOnNotice.Own -> stringResource(answer.text)
+                },
+                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                color = palette.fieldText,
+                fontSize = 14.sp,
+            )
+        notice.asked -> CircularProgressIndicator(Modifier.size(20.dp), color = palette.fieldText, strokeWidth = 2.dp)
+        notice.sitesKey != null ->
+            Button(
+                onClick = onAsk,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = palette.fieldBackground,
+                        contentColor = palette.fieldText,
+                    ),
+                border = BorderStroke(1.dp, palette.fieldBorder),
+                shape = RoundedCornerShape(7.dp),
+            ) {
+                Text(stringResource(R.string.onboarding_sso_email_my_sites), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            }
     }
 }
 
@@ -429,6 +576,25 @@ fun SocialBrowserEffect(
             } catch (_: android.content.ActivityNotFoundException) {
                 model.browserUnavailable()
             }
+        }
+    }
+}
+
+// AccountScreen.kt: single sign-on's tab opens once, as Apple's and Google's does; its landing comes back through
+// SingleSignOnReturnActivity.kt.
+@Composable
+private fun SingleSignOnTabEffect(
+    model: AccountViewModel,
+    state: AccountState,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(state.ssoTabUrl) {
+        val url = state.ssoTabUrl ?: return@LaunchedEffect
+        if (!model.ssoTabOpening()) return@LaunchedEffect
+        try {
+            CustomTabsIntent.Builder().build().launchUrl(context, url.toUri())
+        } catch (_: android.content.ActivityNotFoundException) {
+            model.ssoTabUnavailable()
         }
     }
 }

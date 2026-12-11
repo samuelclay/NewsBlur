@@ -109,14 +109,22 @@ class TeamJoinActivity : NbActivity() {
             }
             is JoinState.Ready -> renderInvite(content, state)
             is JoinState.Joined -> {
-                views.notice(
-                    content,
-                    views.bolded(
-                        R.string.team_join_joined,
-                        (state.teamName ?: getString(R.string.team_join_the_team)) to true,
-                    ),
-                    getString(R.string.team_join_joined_text),
-                )
+                // TeamJoinActivity.kt: a team that requires single sign-on says so first, as sent, where the person
+                // reads that they joined; the folders sentence follows it.
+                val notice =
+                    views.notice(
+                        content,
+                        views.bolded(
+                            R.string.team_join_joined,
+                            (state.teamName ?: getString(R.string.team_join_the_team)) to true,
+                        ),
+                        state.ssoMessage ?: getString(R.string.team_join_joined_text),
+                    )
+                if (state.ssoMessage != null) {
+                    val folders = views.text(getString(R.string.team_join_joined_text))
+                    folders.setPadding(0, UIUtils.dp2px(this, 4), 0, 0)
+                    notice.addView(folders)
+                }
                 views.buttons(content, views.button(getString(R.string.team_join_close), TeamSheetViews.Kind.MAIN) { finish() })
             }
             is JoinState.AlreadyMember, is JoinState.OnOtherTeam -> {
