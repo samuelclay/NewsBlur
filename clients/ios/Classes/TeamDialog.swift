@@ -129,6 +129,9 @@ struct TeamDialogTeam: Equatable {
     /// When leaving would close the viewer's own account, which the team's single sign-on made
     /// (apps/team/sso_accounts.py leaving_closes_account), the server's sentence saying so, else nil.
     let leavingClosesAccount: String?
+    /// Whether the team requires single sign-on now. GET /team/ says so by sending personal_email at all, which it
+    /// sends null on any other team (contract "GET /team/ gains personal_email"; common/team_security.js requires_sso).
+    let requiresSingleSignOn: Bool
 
     var isActive: Bool { status == "active" }
 
@@ -154,6 +157,7 @@ struct TeamDialogTeam: Equatable {
         self.removalClosesAccount = TeamDialogClosing(json: team["removal_closes_account"])
         self.removalSignsOut = (team["removal_signs_out"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         self.leavingClosesAccount = (team["leaving_closes_account"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        self.requiresSingleSignOn = team["personal_email"] is [String: Any]
     }
 
     var owner: TeamDialogMember? { members.first { $0.role == "owner" } }
@@ -534,6 +538,13 @@ enum TeamDialogText {
             return TeamDialogConfirmation(question: question, sentences: [leaveHint], button: NBLocalization.text("Leave"))
         }
         return TeamDialogConfirmation(question: question, sentences: [closing], button: NBLocalization.text("Leave and close it"))
+    }
+
+    /// What a member of a team that requires single sign-on reads under the team's name (reader_team.js
+    /// sso_member_line), or nil: the owner and managers have the Security tab, which says more.
+    static func ssoMemberLine(_ team: TeamDialogTeam) -> String? {
+        guard team.role == "member", team.requiresSingleSignOn else { return nil }
+        return NBLocalization.text("Your team signs in with single sign-on.")
     }
 
     /// What the Leave row says under its name: the server's sentence when leaving closes the account, else the plan's.

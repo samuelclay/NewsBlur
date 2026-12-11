@@ -6,6 +6,7 @@
 //  Copyright © 2024 NewsBlur. All rights reserved.
 //
 
+import Combine
 import SwiftUI
 
 // MARK: - Preferences Colors (Theme-aware)
@@ -368,6 +369,8 @@ enum PreferenceItemType {
     case link(title: String, url: String)
     case language
     case appIcon
+    /// The personal email a team that requires single sign-on asks for (TeamPersonalEmailView.swift).
+    case personalEmail
 }
 
 struct PreferenceItem: Identifiable {
@@ -403,6 +406,21 @@ class PreferencesViewModel: ObservableObject {
 
     weak var delegate: PreferencesViewDelegate?
     private let isMac: Bool
+
+    /// PreferencesView.swift: the personal email line in Account, the signed in account's one model, which the team
+    /// dialog's Members tab draws too (TeamPersonalEmailModel.signedIn), so a change made in either is what the other
+    /// shows. Nil until Preferences opens for an account on a team, and again once it opens for one on none.
+    @Published private(set) var personalEmail: TeamPersonalEmailModel?
+    /// Whether Account draws the line: the read says the account is asked or holds an address, or the last change has
+    /// a sentence to show (TeamPersonalEmailRules.shown, the same rule as Members). Kept apart from what the line draws,
+    /// so typing in its field redraws the line alone.
+    @Published private(set) var showsPersonalEmail = false
+    /// Whether the signed in account is on a team, which the feed list already knows from its team folder (TeamFeedList),
+    /// so Preferences asks the server nothing for an account on none, nor over the login screen. Tests set it.
+    var onTeam: @MainActor () -> Bool = { TeamFeedList.shared.isOnTeam && TeamDialogPresenter.readerIsShowing }
+    /// The line's model for the signed in account, which tests replace.
+    var personalEmailModel: @MainActor () -> TeamPersonalEmailModel = { TeamPersonalEmailModel.signedIn() }
+    private var personalEmailWatch: AnyCancellable?
 
     init(isMac: Bool = ProcessInfo.processInfo.isMacCatalystApp) {
         self.isMac = isMac
@@ -477,6 +495,26 @@ class PreferencesViewModel: ObservableObject {
 
     func shouldShow(key: String) -> Bool {
         !hiddenKeys.contains(key)
+    }
+
+    /// Preferences opened: for an account on a team, the personal email line reads GET /team/sso/personal_email again;
+    /// for one on none, Account draws no line and nothing is asked.
+    @MainActor func preferencesShown() {
+        guard onTeam() else {
+            personalEmailWatch = nil
+            personalEmail = nil
+            showsPersonalEmail = false
+            return
+        }
+        let model = personalEmailModel()
+        if personalEmail !== model {
+            personalEmail = model
+            personalEmailWatch = model.$state.combineLatest(model.$notice)
+                .map { state, notice in TeamPersonalEmailRules.shown(state, editing: false, notice: notice) != nil }
+                .removeDuplicates()
+                .sink { [weak self] shows in self?.showsPersonalEmail = shows }
+        }
+        model.open()
     }
 
     func buildSections() {
@@ -1233,6 +1271,14 @@ class PreferencesViewModel: ObservableObject {
                 icon: "person.circle",
                 iconColor: .red,
                 items: [
+                    // PreferencesView.swift: drawn only while the read says the account is asked or holds an address
+                    // (PreferencesViewModel.showsPersonalEmail).
+                    PreferenceItem(
+                        title: NBLocalization.text("Personal email"),
+                        icon: "envelope",
+                        iconColor: .blue,
+                        type: .personalEmail
+                    ),
                     PreferenceItem(
                         title: NBLocalization.text("Delete Account"),
                         icon: "trash",
@@ -1424,6 +1470,8 @@ struct PreferencesView: View {
         .onAppear {
             // Refresh state when view appears
             viewModel.updateHiddenKeys()
+            // PreferencesView.swift: the personal email in Account is read as Preferences opens, never at launch.
+            viewModel.preferencesShown()
         }
     }
 }
@@ -1483,6 +1531,8 @@ struct PreferenceSectionView: View {
                         return viewModel.shouldShow(key: key)
                     } else if case .slider(let key, _, _, _, _, _) = item.type {
                         return viewModel.shouldShow(key: key)
+                    } else if case .personalEmail = item.type {
+                        return viewModel.showsPersonalEmail
                     }
                     return true
                 }
@@ -1650,6 +1700,11 @@ struct PreferenceItemView: View {
 
             case .appIcon:
                 AppIconPreferenceItemView(item: item, viewModel: viewModel)
+
+            case .personalEmail:
+                if let model = viewModel.personalEmail {
+                    PersonalEmailPreferenceItemView(item: item, model: model)
+                }
             }
 
             // Footer text for individual items (indented to align with content)
@@ -2197,6 +2252,34 @@ struct StaticValueItemView: View {
             Text(value)
                 .font(.system(size: 14))
                 .foregroundColor(PreferencesColors.textSecondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+// MARK: - Personal Email Item View
+
+/// PreferencesView.swift: the personal email in Account, as the web's Account row: the row's icon and title, and under
+/// them the same line the team dialog's Members tab draws (TeamPersonalEmailView.swift), from the same model.
+@available(iOS 15.0, *)
+struct PersonalEmailPreferenceItemView: View {
+    let item: PreferenceItem
+    @ObservedObject var model: TeamPersonalEmailModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                PreferenceIconView(icon: item.icon, color: item.iconColor)
+
+                Text(item.title)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundColor(PreferencesColors.textPrimary)
+
+                Spacer()
+            }
+            TeamPersonalEmailLine(model: model, framed: false)
+                .padding(.leading, 40)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

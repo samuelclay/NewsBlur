@@ -7,19 +7,27 @@
 
 import SwiftUI
 
-/// TeamPersonalEmailView.swift: the personal email line (TeamPersonalEmail.swift), one view with its own model, so it can
-/// sit wherever the app keeps the account's own details. The app shows the account's email nowhere, so it sits where
-/// the web's card is: at the top of the team dialog's Members tab, for the viewer alone (TeamDialogView.swift
-/// TeamMembersTab). It draws nothing until the read says the account is asked or holds an address.
+/// TeamPersonalEmailView.swift: the personal email line (TeamPersonalEmail.swift), one view with its own model, drawn in
+/// two places: at the top of the team dialog's Members tab, for the viewer alone, where the web's card is
+/// (TeamDialogView.swift TeamMembersTab), in a group of its own; and in Preferences' Account section, as the web's
+/// Account row (PreferencesView.swift PersonalEmailPreferenceItemView), unframed under the row's own title. It draws
+/// nothing until the read says the account is asked or holds an address.
 struct TeamPersonalEmailLine: View {
     @ObservedObject var model: TeamPersonalEmailModel
+    /// In a group titled "Personal email" of its own; false where the place gives it a title.
+    var framed = true
 
     var body: some View {
         if let shown = model.shown {
-            TeamGroup(title: NBLocalization.text("Personal email")) {
+            if framed {
+                TeamGroup(title: NBLocalization.text("Personal email")) {
+                    content(shown)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                }
+            } else {
                 content(shown)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
             }
         }
     }

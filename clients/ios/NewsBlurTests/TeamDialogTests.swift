@@ -1755,6 +1755,117 @@ import XCTest
         requests.sent.last?.done(nil)
         XCTAssertNil(model.personalEmail.shown, "A failed read draws nothing")
     }
+
+    // MARK: - The personal email in Preferences, and the member line
+
+    /// Preferences for an account the feed list puts on a team, or not, whose Account section takes the given model.
+    private func preferences(onTeam: @escaping () -> Bool, model: TeamPersonalEmailModel) -> PreferencesViewModel {
+        let preferences = PreferencesViewModel(isMac: false)
+        preferences.onTeam = onTeam
+        preferences.personalEmailModel = { model }
+        return preferences
+    }
+
+    /// Rule: Preferences' Account section draws the personal email line under the same rule as Members, from GET
+    /// /team/sso/personal_email alone, read each time Preferences opens and never before: when the read says the
+    /// account is asked or holds an address, and nothing otherwise or when the read fails.
+    func test_preferencesAccountShowsTheLineOnlyWhenTheReadSaysAskedOrHolding_readEachTimeItOpens() {
+        let requests = Requests()
+        let preferences = preferences(onTeam: { true }, model: TeamPersonalEmailModel(requests: requests))
+        XCTAssertTrue(requests.sent.isEmpty, "Nothing is read before Preferences opens")
+        XCTAssertFalse(preferences.showsPersonalEmail)
+        let reads: [([String: Any], Bool)] = [
+            (personalEmailJSON(asked: true), true),
+            (personalEmailJSON(asked: false), false),
+            (personalEmailJSON(asked: false, email: "priya@home.example"), true),
+            (personalEmailJSON(asked: true, pending: "priya@home.example"), true),
+        ]
+        for (json, shows) in reads {
+            preferences.preferencesShown()
+            XCTAssertEqual(requests.sent.last?.path, "/team/sso/personal_email")
+            requests.sent.last?.done(["code": 1, "personal_email": json])
+            XCTAssertEqual(preferences.showsPersonalEmail, shows, "\(json)")
+        }
+        preferences.preferencesShown()
+        requests.sent.last?.done(nil)
+        XCTAssertFalse(preferences.showsPersonalEmail, "A failed read draws nothing")
+        XCTAssertEqual(requests.sent.count, 5, "Each opening reads once")
+    }
+
+    /// Rule: the team dialog's Members tab and Preferences draw one model for the signed in account, so a change made
+    /// in one place is what the other shows, and the next opening of either reads the server again; another account
+    /// gets a model of its own.
+    func test_aChangeInOnePlaceIsWhatTheOtherShows_andAnotherAccountHasItsOwn() throws {
+        let requests = Requests()
+        let account = "priya-\(UUID().uuidString)"
+        let dialog = TeamDialogModel(tab: .members, viewer: viewer(25), requests: requests,
+                                     personalEmail: TeamPersonalEmailModel.shared(account: account, requests: { requests }))
+        dialog.reload()
+        requests.sent.last?.done(["code": 1, "team": teamJSON("member")])
+        dialog.membersShown()
+        requests.sent.last?.done(["code": 1, "personal_email": personalEmailJSON(asked: false, email: "priya@home.example")])
+        let preferences = preferences(onTeam: { true }, model: TeamPersonalEmailModel.shared(account: account, requests: { Requests() }))
+        preferences.preferencesShown()
+        requests.sent.last?.done(["code": 1, "personal_email": personalEmailJSON(asked: false, email: "priya@home.example")])
+        XCTAssertEqual(preferences.personalEmail?.shown?.address, "priya@home.example")
+
+        // TeamDialogTests.swift: Remove in the Members tab.
+        dialog.personalEmail.askRemove()
+        dialog.personalEmail.confirmRemove()
+        XCTAssertEqual(requests.sent.last?.path, "/team/sso/personal_email/remove")
+        requests.sent.last?.done(["code": 1, "message": "Your personal email is removed.", "personal_email": personalEmailJSON(asked: false)])
+        XCTAssertEqual(preferences.personalEmail?.shown?.lines, [.server("Your personal email is removed.")],
+                       "Preferences shows what Members did")
+        XCTAssertNil(preferences.personalEmail?.shown?.address)
+
+        preferences.preferencesShown()
+        XCTAssertEqual(requests.sent.last?.path, "/team/sso/personal_email", "The next opening reads again")
+        requests.sent.last?.done(["code": 1, "personal_email": personalEmailJSON(asked: false)])
+        XCTAssertFalse(preferences.showsPersonalEmail)
+        XCTAssertNil(dialog.personalEmail.shown, "Members draws what Preferences read")
+
+        let other = TeamPersonalEmailModel.shared(account: "devon-\(UUID().uuidString)", requests: { Requests() })
+        XCTAssertNil(other.shown, "Another account starts with nothing of priya's")
+    }
+
+    /// Rule: Preferences asks nothing for an account the feed list puts on no team, and a line drawn while the account
+    /// was on one is gone once it is on none.
+    func test_preferencesAsksNothingForAnAccountOnNoTeam() {
+        let none = Requests()
+        let noTeam = preferences(onTeam: { false }, model: TeamPersonalEmailModel(requests: none))
+        noTeam.preferencesShown()
+        XCTAssertTrue(none.sent.isEmpty, "No read for an account on no team")
+        XCTAssertFalse(noTeam.showsPersonalEmail)
+
+        var onTeam = true
+        let requests = Requests()
+        let leaving = preferences(onTeam: { onTeam }, model: TeamPersonalEmailModel(requests: requests))
+        leaving.preferencesShown()
+        requests.sent.last?.done(["code": 1, "personal_email": personalEmailJSON(asked: true)])
+        XCTAssertTrue(leaving.showsPersonalEmail)
+        onTeam = false
+        leaving.preferencesShown()
+        XCTAssertEqual(requests.sent.count, 1, "Once on no team, opening asks nothing")
+        XCTAssertFalse(leaving.showsPersonalEmail)
+    }
+
+    /// Rule: a member of a team that requires single sign-on reads "Your team signs in with single sign-on." under the
+    /// team's name, as on the web (reader_team.js sso_member_line), which tells such a team by GET /team/ sending
+    /// personal_email at all (common/team_security.js requires_sso). The owner and managers have the Security tab and
+    /// read nothing here, and an answer without the key, or with it null, draws nothing.
+    func test_aMemberOfATeamThatRequiresSingleSignOnReadsSoUnderTheTeamsName_andNobodyElse() {
+        func line(_ role: String, _ keys: [String: Any]) -> String? {
+            TeamDialogText.ssoMemberLine(TeamDialogTeam(json: teamJSON(role).merging(keys) { $1 })!)
+        }
+        let requires: [String: Any] = ["personal_email": personalEmailJSON(asked: true)]
+        XCTAssertEqual(line("member", requires), "Your team signs in with single sign-on.")
+        XCTAssertEqual(line("member", ["personal_email": personalEmailJSON(asked: false)]), "Your team signs in with single sign-on.",
+                       "A member who isn't asked for a personal email is still on a team that requires single sign-on")
+        XCTAssertNil(line("manager", requires))
+        XCTAssertNil(line("owner", requires))
+        XCTAssertNil(line("member", ["personal_email": NSNull()]))
+        XCTAssertNil(line("member", [:]))
+    }
 }
 
 /// TeamDialogTests.swift: a team screen drawn for real in a window, read through the words its views say they draw

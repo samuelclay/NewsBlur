@@ -101,8 +101,10 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// The Security tab (TeamSecurityView.swift), which reads nothing until it is shown to the team's owner or a manager.
     let security: TeamSecurityModel
     /// The viewer's personal email line at the top of Members (TeamPersonalEmailView.swift), which reads nothing until
-    /// Members is shown for a team.
+    /// Members is shown for a team: the signed in account's one model, which Preferences' Account draws too.
     let personalEmail: TeamPersonalEmailModel
+    /// Whether this dialog has read the personal email, which it does the first time Members is drawn.
+    private var personalEmailOpened = false
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -125,7 +127,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// ruleId opens the Notifications tab's checkup with that rule lit (TeamRuleEditorView.swift, the team menus and the
     /// story list's banner).
     init(tab: TeamDialogTab, folderId: Int? = nil, siteId: Int? = nil, notify: Bool = false, ruleId: Int? = nil,
-         viewer: TeamDialogViewer, requests: TeamRequesting) {
+         viewer: TeamDialogViewer, requests: TeamRequesting, personalEmail: TeamPersonalEmailModel? = nil) {
         self.tab = tab
         self.folderId = folderId
         self.viewer = viewer
@@ -136,7 +138,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.rules = TeamRuleEditorModel(notify: notifications, requests: requests)
         self.channels = TeamChannelsModel(notify: notifications, requests: requests)
         self.security = TeamSecurityModel(requests: requests)
-        self.personalEmail = TeamPersonalEmailModel(requests: requests)
+        self.personalEmail = personalEmail ?? TeamPersonalEmailModel(requests: requests)
         security.dialog = self
         folders.dialog = self
         rules.dialog = self
@@ -193,7 +195,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     /// (TeamDialogPresenter.present), and one whose read of the team says it is on none, or hasn't answered, asks
     /// nothing.
     func membersShown() {
-        guard let team, TeamDialogRules.shownTab(tab, team: team) == .members else { return }
+        guard let team, TeamDialogRules.shownTab(tab, team: team) == .members, !personalEmailOpened else { return }
+        personalEmailOpened = true
         personalEmail.open()
     }
 
@@ -841,6 +844,13 @@ struct TeamMembersTab: View {
                         Text(verbatim: team.name)
                             .font(TeamSheetLook.font("WhitneySSm-Book", 16, .body))
                             .foregroundColor(TeamSheetLook.text)
+                        // TeamDialogView.swift: a member of a team that requires single sign-on reads so under its name.
+                        if let line = TeamDialogText.ssoMemberLine(team) {
+                            Text(verbatim: line)
+                                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                                .foregroundColor(TeamSheetLook.detail)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 TeamRowDivider()
@@ -1664,7 +1674,7 @@ struct TeamSeatsMeter: View {
         let account = app.activeUsername
         let model = TeamDialogModel(tab: tab, folderId: folderId, siteId: siteId, notify: notify, ruleId: ruleId,
                                     viewer: TeamDialogViewer(userId: TeamFeedList.shared.viewerId, username: account),
-                                    requests: TeamBillingFixtures.requests())
+                                    requests: TeamBillingFixtures.requests(), personalEmail: TeamPersonalEmailModel.signedIn())
         if tab == .notifications, testMe { model.notifications.openTestOnceLoaded() }
         // TeamDialogView.swift: a rule saved or removed lays the answer's notifications on the app's feeds, and the story
         // list's banners read the rules again.

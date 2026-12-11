@@ -159,10 +159,12 @@ enum TeamPersonalEmailRules {
     }
 }
 
-/// The personal email line's state. It reads GET /team/sso/personal_email once, when the screen it sits on opens for an
-/// account on a team (open), never at launch; a failed read draws nothing. Add, Send again and Remove go through send,
-/// which draws only the newest answer, so an answer that comes after a later request is not drawn over it. Remove asks
-/// first. Closing the screen lets go of the model, and every answer reaches it weakly.
+/// The personal email line's state. It reads GET /team/sso/personal_email when a screen it sits on opens for an account
+/// on a team (open), never at launch; a failed read draws nothing. Add, Send again and Remove go through send, which
+/// draws only the newest answer, so an answer that comes after a later request is not drawn over it. Remove asks first.
+/// Every place that draws the line (the team dialog's Members tab and Preferences' Account) takes the one model of the
+/// signed in account (signedIn), so a change made in one is what the other shows, and each opening reads the server
+/// again. Every answer reaches it weakly.
 @MainActor final class TeamPersonalEmailModel: ObservableObject {
     enum Sending: Equatable {
         case add, again, remove
@@ -180,7 +182,6 @@ enum TeamPersonalEmailRules {
     @Published var draft = ""
 
     let requests: TeamRequesting
-    private var opened = false
     /// Moves on with every request, so only the newest one's answer is drawn.
     private var newest = 0
 
@@ -188,12 +189,36 @@ enum TeamPersonalEmailRules {
         self.requests = requests
     }
 
+    /// TeamPersonalEmail.swift: the model of the account last asked for, which every place drawing the line takes.
+    private static var current: (account: String, model: TeamPersonalEmailModel)?
+
+    /// The one model for an account: the same for every place that asks while that account is signed in, and a new one,
+    /// sending through requests, once another account asks.
+    static func shared(account: String, requests: () -> TeamRequesting) -> TeamPersonalEmailModel {
+        if let current, current.account == account { return current.model }
+        let model = TeamPersonalEmailModel(requests: requests())
+        current = (account, model)
+        return model
+    }
+
+    /// The signed in account's model, sending through the team dialog's connection (TeamBillingFixtures.requests: the
+    /// server, or a simulator fixture).
+    static func signedIn() -> TeamPersonalEmailModel {
+        shared(account: NewsBlurAppDelegate.shared?.activeUsername ?? "", requests: { TeamBillingFixtures.requests() })
+    }
+
     var shown: TeamPersonalEmailShown? { TeamPersonalEmailRules.shown(state, editing: editing, notice: notice) }
 
-    /// The screen opened for an account on a team: GET /team/sso/personal_email, once.
+    /// A screen showing the line opened for an account on a team: what the line was doing is let go, nothing is drawn
+    /// until GET /team/sso/personal_email answers, and a failed read leaves nothing drawn.
     func open() {
-        guard !opened else { return }
-        opened = true
+        state = nil
+        editing = false
+        notice = nil
+        error = nil
+        sending = nil
+        askingRemove = false
+        draft = ""
         newest += 1
         let read = newest
         requests.get(TeamPersonalEmailRules.readPath, [:]) { [weak self] response in

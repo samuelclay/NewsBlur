@@ -626,7 +626,9 @@ enum TeamSecurityFixtures {
 ///   the app doesn't know.
 /// - "pe-asked", "pe-asked-made": the reader is asked for a personal email, with none (an account that existed, or
 ///   one the team's single sign-on made); "pe-waiting": one waits for its link; "pe-confirmed": one is confirmed;
-///   "pe-replacing": one is confirmed and a new one waits; "pe-held": not asked, holding a confirmed one.
+///   "pe-replacing": one is confirmed and a new one waits; "pe-held": not asked, holding a confirmed one. In these
+///   states the team requires single sign-on, so a member reads the member line; in the others it doesn't. The same
+///   answers reach Preferences' Account, which reads the personal email through the same connection.
 /// Add and Remove answer from what the fixture holds, in the server's sentences, and nothing is sent: an address
 /// without an @ is invalid, one containing "taken" is another account's, the confirmed one again is already confirmed,
 /// and a fourth link in a launch is one too many. Every other change gets no answer, so nothing is sent: a Remove or
@@ -700,7 +702,13 @@ enum TeamSecurityFixtures {
             if let username = member["username"] as? String, let id = TeamReadStatus.intValue(member["user_id"]) { ids[username] = id }
         }
         team["plan"] = "team_enterprise"
-        team["personal_email"] = role == "owner" ? personalEmail(asked: false) : personalEmail()
+        // TeamSecurityFixtures.swift: the personal email states are a team that requires single sign-on, which GET
+        // /team/ says by sending personal_email (null on any other team), as the member line reads it.
+        if state.hasPrefix("pe-") {
+            team["personal_email"] = role == "owner" ? personalEmail(asked: false) : personalEmail()
+        } else {
+            team["personal_email"] = NSNull()
+        }
         guard state == "closing" else { return team }
         let made = ["priya", "noor"]
         if role == "owner" || role == "manager" {
