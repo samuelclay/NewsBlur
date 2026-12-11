@@ -11,7 +11,8 @@ import java.io.File
 /**
  * RelevanceFixtures.kt: canned answers that show, in a debug build only, the states of "What relevance has learned"
  * (RelevanceLearnedActivity.kt) and "Why it's here" (RelevanceWhySheet.kt) that the local demo accounts can't reach
- * without changing what they really hold: AI matching at rest on the month's credits, an interest learned from presses
+ * without changing what they really hold: AI matching at rest on the month's credits (with 12.35 credits of matching on
+ * the personal side and 0.35 on the team's, so both "12 credits" and "Less than 1 credit" show), an interest learned from presses
  * with the stories it came from (one pressed against it), and a Why that names interests. A debug build reads them
  * while the app's own files hold relevance_fixture (written with adb run-as, which only a debug build allows); a
  * release build never looks. In fixture mode nothing is sent: every change answers that no answer came.
@@ -67,7 +68,7 @@ object RelevanceFixtures {
          ],
          "learning": {"available": true, "learned_date": "2026-11-30T09:00:00Z", "presses_since": 1, "learns_after": 3},
          "matching": {"resting": true, "reason": "credits", "until": "2027-01-01", "available": true,
-                      "used": {"relevance_matching": 812, "relevance_interests": 74}}}
+                      "used": {"relevance_matching": ${if (scope == RelevanceLearned.TEAM) "0.35" else "12.35"}}}}
         """.trimIndent()
 
     private val PROFILE =

@@ -444,14 +444,12 @@ class RelevanceLearnedActivity : NbActivity() {
         if (removed.isNotEmpty()) removedInterests(content, removed, state)
         RelevanceLearned.interestsCredits(page.matching, model.onTeam)?.let { credits ->
             val card = views.group(content, getString(R.string.relevance_credits_title))
-            for ((title, count) in listOf(R.string.relevance_credits_matching to credits.matching, R.string.relevance_credits_interests to credits.interests)) {
-                views.row(card, null).addView(
-                    views.line(
-                        views.fill(getString(title), 14f),
-                        views.word(resources.getQuantityString(R.plurals.relevance_credits_amount, count, java.text.NumberFormat.getIntegerInstance().format(count)), 14f, views.colors.textSecondary),
-                    ),
-                )
-            }
+            views.row(card, null).addView(
+                views.line(
+                    views.fill(getString(R.string.relevance_credits_matching), 14f),
+                    views.word(text(credits.matching), 14f, views.colors.textSecondary),
+                ),
+            )
             credits.note?.let { views.row(card, null).addView(views.secondary(getString(it))) }
         }
     }

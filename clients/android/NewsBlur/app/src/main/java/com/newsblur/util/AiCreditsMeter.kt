@@ -266,6 +266,13 @@ object AiCreditsFormat {
     @JvmStatic
     fun pluralCount(value: Double): Int = if (isUnderOne(value)) 1 else value.roundToLong().coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
+    /** A whole percent the server sends, such as 80, as [locale] writes a percent: "80%" in English, "80 %" in French. */
+    @JvmStatic
+    fun percent(
+        value: Double,
+        locale: Locale,
+    ): String = NumberFormat.getPercentInstance(locale).format(value / 100)
+
     /** Credits as a number of cents for "1¢" prices, to at most two decimals. */
     @JvmStatic
     fun cents(

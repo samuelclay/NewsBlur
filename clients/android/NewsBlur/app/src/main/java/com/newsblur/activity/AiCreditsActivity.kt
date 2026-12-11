@@ -411,6 +411,7 @@ class AiCreditsActivity : NbActivity() {
         val unlimited = credits?.isUnlimited == true
         binding.creditsTitle.setText(if (unlimited) R.string.ai_credits_title else R.string.ai_credits_month_title)
         binding.creditsSubtitle.isVisible = !unlimited
+        binding.creditsSubtitle.setText(AiCreditsStatus.monthSubtitle(credits))
         if (credits == null || credits.isUnlimited) {
             binding.creditsMonth.isVisible = false
             binding.creditsPlanLine.isVisible = false
@@ -459,7 +460,7 @@ class AiCreditsActivity : NbActivity() {
         binding.creditsUpgrade.isVisible = free
     }
 
-    /** X feeds, each X feed, then natural language classifiers, in credits. */
+    /** X feeds, each X feed, then natural language classifiers and Sort by relevance (AiCreditsStatus.breakdown), in credits. */
     private fun renderBreakdown(credits: AiCredits) {
         val extra = binding.creditsMonth.binding.monthExtra
         extra.removeAllViews()
@@ -474,7 +475,9 @@ class AiCreditsActivity : NbActivity() {
                 addRow(extra, feed.feedTitle.orEmpty(), text.credits(feed.credits), topMarginDp = 4, indented = true)
             }
         }
-        addRow(extra, getString(R.string.ai_credits_breakdown_ai), text.creditsCount(credits.aiUsed), topMarginDp = 8)
+        for (row in AiCreditsStatus.breakdown(credits)) {
+            addRow(extra, getString(row.label), text.creditsCount(row.credits), topMarginDp = 8)
+        }
     }
 
     private fun renderRates(credits: AiCredits) {
@@ -489,6 +492,9 @@ class AiCreditsActivity : NbActivity() {
             addRow(binding.ratesList, text.rateLabel(rate.kind), text.rateValue(rate), topMarginDp = 8)
         }
         binding.ratesNote.isVisible = credits.xFeeds.enabled
+        val relevanceHelp = AiCreditsStatus.relevanceHelp(credits, prefsRepo.getTeamPlanViewer())
+        binding.ratesRelevanceNote.isVisible = relevanceHelp != null
+        binding.ratesRelevanceNote.text = relevanceHelp?.let(text::relevanceHelp)
     }
 
     private fun renderBilling(credits: AiCredits) {
@@ -769,6 +775,7 @@ class AiCreditsActivity : NbActivity() {
             binding.creditsSubtitle,
             binding.ratesSubtitle,
             binding.ratesNote,
+            binding.ratesRelevanceNote,
             binding.limitHelp,
             binding.billingOffNote,
             binding.historyMessage,

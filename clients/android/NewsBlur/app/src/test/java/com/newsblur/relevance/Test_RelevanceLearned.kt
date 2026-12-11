@@ -16,6 +16,7 @@ import com.newsblur.relevance.RelevanceLearned.Tab
 import com.newsblur.relevance.RelevanceText.Part
 import com.newsblur.team.TeamApi
 import com.newsblur.team.TeamRequests
+import com.newsblur.team.TeamStringsXml
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -36,6 +37,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.text.NumberFormat
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -490,19 +493,82 @@ class Test_RelevanceLearned {
         )
     }
 
+    // Test_RelevanceLearned.kt: a phrase as English reads it, from res/values/strings.xml, its numbers grouped as
+    // RelevanceText.text groups them.
+    private fun english(phrase: RelevanceText.Phrase?): String? {
+        phrase ?: return null
+        val args =
+            phrase.args.map { part ->
+                when (part) {
+                    is Part.Text -> part.value
+                    is Part.Res -> TeamStringsXml.string(part.id)
+                    is Part.Number -> NumberFormat.getIntegerInstance(Locale.US).format(part.value)
+                    else -> error("No English for $part here")
+                }
+            }
+        return if (phrase.plural != 0) {
+            TeamStringsXml.plural(phrase.plural, phrase.quantity, *args.toTypedArray())
+        } else {
+            TeamStringsXml.string(phrase.text, *args.toTypedArray())
+        }
+    }
+
     @Test
     fun test_ai_matching_at_rest_shows_only_for_credits_and_the_credits_rows_hide_for_a_plan_without_them() {
-        val day = { date: java.time.LocalDate -> date.toString() }
-        val resting = RelevanceLearned.Matching(true, true, "credits", "2027-01-01", 812, 74)
-        assertEquals(RelevanceText.of(R.string.relevance_resting_until, Part.Text("2027-01-01")), RelevanceLearned.interestsResting(resting, PERSONAL, day))
-        assertEquals(RelevanceText.of(R.string.relevance_resting_month_team), RelevanceLearned.interestsResting(resting.copy(until = null), TEAM, day))
+        val day = { _: java.time.LocalDate -> "January 1, 2027" }
+        val resting = RelevanceLearned.Matching(true, true, "credits", "2027-01-01", 12.35)
+        fun said(
+            matching: RelevanceLearned.Matching,
+            scope: String,
+        ) = english(RelevanceLearned.interestsResting(matching, scope, day))
+        // Learning interests is free, so it carries on while matching rests and the lines don't say it stops.
+        assertEquals(
+            "AI matching is paused until January 1, 2027. Stories are still ranked from your reading and training.",
+            said(resting, PERSONAL),
+        )
+        assertEquals(
+            "AI matching is paused until January 1, 2027. Stories are still ranked from the team's reading and training.",
+            said(resting, TEAM),
+        )
+        assertEquals(
+            "AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.",
+            said(resting.copy(until = null), PERSONAL),
+        )
+        assertEquals(
+            "AI matching is paused for the rest of the month. Stories are still ranked from the team's reading and training.",
+            said(resting.copy(until = null), TEAM),
+        )
         assertNull(RelevanceLearned.interestsResting(resting.copy(reason = "plan"), PERSONAL, day))
         assertNull(RelevanceLearned.interestsResting(resting.copy(available = false), PERSONAL, day))
         assertNull(RelevanceLearned.interestsResting(resting.copy(resting = false), PERSONAL, day))
-        assertEquals(RelevanceLearned.Credits(R.string.relevance_credits_team_note, 812, 74), RelevanceLearned.interestsCredits(resting, onTeam = true))
-        assertEquals(RelevanceLearned.Credits(null, 812, 74), RelevanceLearned.interestsCredits(resting.copy(resting = false), onTeam = false))
+        val team = RelevanceLearned.interestsCredits(resting, onTeam = true)!!
+        assertEquals(R.string.relevance_credits_team_note, team.note)
+        assertEquals("12 credits", english(team.matching))
+        assertNull(RelevanceLearned.interestsCredits(resting.copy(resting = false), onTeam = false)!!.note)
         assertNull(RelevanceLearned.interestsCredits(resting.copy(reason = "plan"), onTeam = false))
         assertNull(RelevanceLearned.interestsCredits(resting.copy(available = false), onTeam = false))
+    }
+
+    @Test
+    fun test_the_month_s_matching_credits_read_as_the_credits_screen_reads_them_whatever_else_the_answer_carries() {
+        // Matching spends 0.05 credit a story (apps/analyzer/ai_credits.py RELEVANCE_STORIES_PER_CREDIT), and an answer from
+        // before learning was free still carries relevance_interests.
+        fun amount(used: String?): String? {
+            val sent = used?.let { ", \"used\": $it" }.orEmpty()
+            val answer = json("""{"code": 1, "revision": 1, "interests": [], "matching": {"available": true, "resting": false$sent}}""")
+            val page = RelevanceLearned.pageLoaded(RelevanceLearned.Page(), Kind.INTERESTS, answer)
+            return english(RelevanceLearned.interestsCredits(page.matching, onTeam = false)?.matching)
+        }
+        assertEquals("Less than 1 credit", amount("""{"relevance_matching": 0.35}"""))
+        assertEquals("Less than 1 credit", amount("""{"relevance_matching": 0.05}"""))
+        assertEquals("1 credit", amount("""{"relevance_matching": 1}"""))
+        assertEquals("12 credits", amount("""{"relevance_matching": 12.35}"""))
+        assertEquals("1,241 credits", amount("""{"relevance_matching": 1240.5}"""))
+        assertEquals("0 credits", amount("""{"relevance_matching": 0}"""))
+        assertEquals("3 credits", amount("""{"relevance_matching": 3.2, "relevance_interests": 135}"""))
+        for (missing in listOf("{}", "null", """{"relevance_matching": null}""", """{"relevance_matching": "nan"}""", null)) {
+            assertEquals("$missing", "0 credits", amount(missing))
+        }
     }
 
     // ===== Presses, contributions and Reset =====

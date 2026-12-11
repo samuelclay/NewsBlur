@@ -311,6 +311,7 @@ class AiCreditsText(
                 AiCreditsRateKind.X_QUOTED_POST -> R.string.ai_credits_rate_x_quoted_label
                 AiCreditsRateKind.TEXT_CLASSIFIER -> R.string.ai_credits_rate_text_label
                 AiCreditsRateKind.IMAGE_CLASSIFIER -> R.string.ai_credits_rate_image_label
+                AiCreditsRateKind.SORT_BY_RELEVANCE -> R.string.ai_credits_sort_by_relevance
             },
         )
 
@@ -319,13 +320,17 @@ class AiCreditsText(
             AiCreditsRateKind.X_POST, AiCreditsRateKind.X_MEDIA_POST -> creditsCount(rate.amount)
             AiCreditsRateKind.X_QUOTED_POST ->
                 resources.getQuantityString(R.plurals.ai_credits_rate_more, AiCreditsFormat.pluralCount(rate.amount), credits(rate.amount))
-            AiCreditsRateKind.TEXT_CLASSIFIER, AiCreditsRateKind.IMAGE_CLASSIFIER ->
+            AiCreditsRateKind.TEXT_CLASSIFIER, AiCreditsRateKind.IMAGE_CLASSIFIER, AiCreditsRateKind.SORT_BY_RELEVANCE ->
                 resources.getQuantityString(
                     R.plurals.ai_credits_rate_stories,
                     AiCreditsFormat.pluralCount(rate.amount),
                     NumberFormat.getNumberInstance(locale).format(rate.amount),
                 )
         }
+
+    /** The line under the rate card for Sort by relevance (AiCreditsStatus.relevanceHelp), its percent in the app's language. */
+    fun relevanceHelp(help: AiCreditsRelevanceHelp): String =
+        help.pausePercent?.let { context.getString(help.text, AiCreditsFormat.percent(it, locale)) } ?: context.getString(help.text)
 
     // Usage billing
 

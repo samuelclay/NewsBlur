@@ -11,6 +11,7 @@ import com.newsblur.relevance.RelevanceWhy.int
 import com.newsblur.relevance.RelevanceWhy.long
 import com.newsblur.relevance.RelevanceWhy.objects
 import com.newsblur.relevance.RelevanceWhy.str
+import com.newsblur.util.AiCreditsFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -185,14 +186,14 @@ object RelevanceLearned {
         val learnsAfter: Int,
     )
 
-    /** Whether AI matching rests on the profile's credits, and what each part of relevance spent this month. */
+    /** Whether AI matching rests on the profile's credits, and the credits matching stories with interests took this month. */
     data class Matching(
         val available: Boolean?,
         val resting: Boolean,
         val reason: String?,
         val until: String?,
-        val usedMatching: Int,
-        val usedInterests: Int,
+        // RelevanceLearned.kt: credits with their decimals (0.35), 0 when the answer doesn't carry a number.
+        val usedMatching: Double,
     )
 
     /** Why a list, a header or an edit didn't come: the server's own words, else the app's (text), and Try again. */
@@ -350,8 +351,7 @@ object RelevanceLearned {
             resting = bool(matching, "resting"),
             reason = str(matching, "reason"),
             until = str(matching, "until"),
-            usedMatching = used?.let { int(it, "relevance_matching") } ?: 0,
-            usedInterests = used?.let { int(it, "relevance_interests") } ?: 0,
+            usedMatching = used?.let { double(it, "relevance_matching") }?.takeIf { it.isFinite() } ?: 0.0,
         )
     }
 
@@ -947,9 +947,10 @@ object RelevanceLearned {
     }
 
     /**
-     * The line that says AI matching rests on the month's credits, until the day the month turns, and that learning
-     * rests with it while stories are still ranked from reading and training. A plan without credits (reason "plan")
-     * and a server without AI matching (available false) say nothing here. day writes the server's day out.
+     * The line that says AI matching rests on the month's credits, until the day the month turns, and that stories are
+     * still ranked from reading and training. Learning interests carries on while matching rests, since it spends no
+     * credits. A plan without credits (reason "plan") and a server without AI matching (available false) say nothing
+     * here. day writes the server's day out.
      */
     fun interestsResting(
         matching: Matching?,
@@ -962,23 +963,34 @@ object RelevanceLearned {
         return RelevanceText.of(if (team) R.string.relevance_resting_until_team else R.string.relevance_resting_until, Part.Text(day(until)))
     }
 
+    /** The credits block: its one row's amount ("12 credits"), and the team's note or null. */
     data class Credits(
         @StringRes val note: Int?,
-        val matching: Int,
-        val interests: Int,
+        val matching: Phrase,
     )
 
     /**
-     * What relevance's AI work used this month, in credits: matching stories with interests, and learning interests and
-     * rewriting those added by hand. They are the credits of the account the work spends, which on a team is the
-     * team's. Nothing for a plan without credits or a server without AI matching.
+     * What AI matching stories with interests used this month, in credits (the answer's matching.used,
+     * relevance_matching), the only part of relevance that spends any: learning interests from presses and rewriting
+     * those added by hand spend none. Matching spends a flat price a story (apps/analyzer/ai_credits.py
+     * RELEVANCE_STORIES_PER_CREDIT), so the figure moves in steps of 0.05, and it reads as the Credits screen reads
+     * credits (util/AiCreditsText.kt creditsCount): whole credits, and "Less than 1 credit" for a fraction under one.
+     * They are the credits of the account the matching spends, which on a team is the team's. Nothing for a plan without
+     * credits or a server without AI matching.
      */
     fun interestsCredits(
         matching: Matching?,
         onTeam: Boolean,
     ): Credits? {
         if (matching == null || matching.available == false || matching.reason == "plan") return null
-        return Credits(if (onTeam) R.string.relevance_credits_team_note else null, matching.usedMatching, matching.usedInterests)
+        val used = matching.usedMatching
+        // RelevanceLearned.kt: "Less than 1" takes the singular, as AiCreditsFormat.pluralCount says.
+        val count = AiCreditsFormat.pluralCount(used)
+        val amount = if (AiCreditsFormat.isUnderOne(used)) Part.Res(R.string.ai_credits_less_than_one) else Part.Number(count)
+        return Credits(
+            if (onTeam) R.string.relevance_credits_team_note else null,
+            RelevanceText.plural(R.plurals.ai_credits_value_credits, count, amount),
+        )
     }
 
     // ===== The header =====

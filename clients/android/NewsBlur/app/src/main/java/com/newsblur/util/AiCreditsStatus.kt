@@ -1,7 +1,10 @@
 package com.newsblur.util
 
+import androidx.annotation.StringRes
+import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.UsageInvoice
+import com.newsblur.team.TeamPlanViewer
 import kotlin.math.roundToInt
 
 /** Which usage credit state a reader is in this month. */
@@ -96,11 +99,27 @@ enum class AiCreditsRateKind {
     // The amount is stories per credit.
     TEXT_CLASSIFIER,
     IMAGE_CLASSIFIER,
+
+    // Sort by relevance's AI matching, also in stories per credit.
+    SORT_BY_RELEVANCE,
 }
 
 data class AiCreditsRate(
     val kind: AiCreditsRateKind,
     val amount: Double,
+)
+
+/** A row of the month's breakdown after X feeds: what it's called and the credits it took. */
+data class AiCreditsBreakdownRow(
+    @StringRes val label: Int,
+    val credits: Double,
+)
+
+/** The line under the rate card while it prices Sort by relevance: one of four whole sentences. */
+data class AiCreditsRelevanceHelp(
+    @StringRes val text: Int,
+    // The percent for the sentence's %1$s, such as 80, or null when the server didn't send one and [text] has no pause.
+    val pausePercent: Double?,
 )
 
 /**
@@ -280,7 +299,9 @@ object AiCreditsStatus {
 
     /**
      * The rate card's rows, from the prices the server sent: X posts while the server has X feeds,
-     * then each classifier. A price the payload left out has no row.
+     * then each classifier, then Sort by relevance's AI matching while the month has a figure for it
+     * (relevanceUsed, 0 included), as make_rates_preference in reader_ai_credits.js. A price the
+     * payload left out has no row.
      */
     @JvmStatic
     fun rates(credits: AiCredits): List<AiCreditsRate> {
@@ -293,8 +314,59 @@ object AiCreditsStatus {
             }
             prices.textStoriesPerCredit?.let { add(AiCreditsRate(AiCreditsRateKind.TEXT_CLASSIFIER, it)) }
             prices.imageStoriesPerCredit?.let { add(AiCreditsRate(AiCreditsRateKind.IMAGE_CLASSIFIER, it)) }
+            if (credits.relevanceUsed != null) {
+                prices.relevanceStoriesPerCredit?.let { add(AiCreditsRate(AiCreditsRateKind.SORT_BY_RELEVANCE, it)) }
+            }
         }
     }
+
+    /**
+     * The line under the rate card while it has Sort by relevance's row, or null: matching spends only the credits the
+     * plan includes and is never billed (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and pauses for the month
+     * once the share of them the server sends is used, a sentence left out when it sends none. On a team they are the
+     * team's plan's credits, for a teammate (isManagedByTeamOwner) and for the team's owner, whom only the profile
+     * names ([viewer]), as reader_ai_credits.js is_team_x_billing reads NEWSBLUR.Globals.team_role.
+     */
+    @JvmStatic
+    fun relevanceHelp(
+        credits: AiCredits,
+        viewer: TeamPlanViewer,
+    ): AiCreditsRelevanceHelp? {
+        if (rates(credits).none { it.kind == AiCreditsRateKind.SORT_BY_RELEVANCE }) return null
+        val team = credits.isManagedByTeamOwner || (viewer.onTeam && viewer.owner)
+        val percent = credits.prices?.relevanceIncludedPercent
+        val text =
+            when {
+                percent == null && team -> R.string.ai_credits_relevance_help_team
+                percent == null -> R.string.ai_credits_relevance_help
+                team -> R.string.ai_credits_relevance_help_team_pauses
+                else -> R.string.ai_credits_relevance_help_pauses
+            }
+        return AiCreditsRelevanceHelp(text, percent)
+    }
+
+    /**
+     * The month's breakdown after X feeds: natural language classifiers, then Sort by relevance's AI matching while the
+     * month has a figure for it (0 included), as make_breakdown in reader_ai_credits.js. The classifiers row reads
+     * classifierUsed, which leaves matching out, so the rows add up to the month. A server without it sends aiUsed,
+     * classifiers and matching together, under the classifiers alone.
+     */
+    @JvmStatic
+    fun breakdown(credits: AiCredits): List<AiCreditsBreakdownRow> =
+        listOfNotNull(
+            AiCreditsBreakdownRow(R.string.ai_credits_breakdown_ai, credits.classifierUsed ?: credits.aiUsed),
+            credits.relevanceUsed?.let { AiCreditsBreakdownRow(R.string.ai_credits_sort_by_relevance, it) },
+        )
+
+    /**
+     * The month card's subtitle: Sort by relevance is named among what spends the credits while its rows show
+     * (relevanceUsed, 0 included), as make_month_preference in reader_ai_credits.js. Every other month, and the card
+     * before the month has loaded, keeps the sentence it always had.
+     */
+    @JvmStatic
+    @StringRes
+    fun monthSubtitle(credits: AiCredits?): Int =
+        if (credits?.relevanceUsed != null) R.string.ai_credits_month_subtitle_relevance else R.string.ai_credits_month_subtitle
 
     /** How many credits make a dollar, for "100 credits = $1", or null without a credit price. */
     @JvmStatic

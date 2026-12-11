@@ -1588,6 +1588,8 @@ people together to talk about the world.</string>
     <!-- activity/AiCreditsActivity.kt: the first section, the month's credits. -->
     <string name="ai_credits_month_title">This month</string>
     <string name="ai_credits_month_subtitle">Natural language classifiers and X feeds spend the same credits.</string>
+    <!-- AiCreditsStatus.kt monthSubtitle: in place of ai_credits_month_subtitle while the month shows Sort by relevance's rows. -->
+    <string name="ai_credits_month_subtitle_relevance">Natural language classifiers, X feeds and Sort by relevance spend the same credits.</string>
     <!-- AiCreditsText.kt: the month's figure without usage billing. %1$s is the credits used, such as 85, shown large, and %2$s the credits the plan includes, such as 100. The plural follows %2$s. -->
     <plurals name="ai_credits_figure_plan">
         <item quantity="one">%1$s of your plan’s %2$s credit used</item>
@@ -1685,6 +1687,9 @@ people together to talk about the world.</string>
     <!-- AiCreditsActivity.kt: what the month's credits went to: X feeds, each X feed, then natural language classifiers. -->
     <string name="ai_credits_breakdown_x">X feeds</string>
     <string name="ai_credits_breakdown_ai">Natural language classifiers</string>
+    <!-- AiCreditsActivity.kt: Sort by relevance's AI matching, a row of the month's breakdown and of the rate card
+         (with ai_credits_rate_stories). -->
+    <string name="ai_credits_sort_by_relevance">Sort by relevance</string>
     <!-- AiCreditsText.kt: %1$s is a credit amount, such as 12. -->
     <plurals name="ai_credits_value_credits">
         <item quantity="one">%1$s credit</item>
@@ -1711,6 +1716,13 @@ people together to talk about the world.</string>
         <item quantity="other">1 credit per %1$s stories</item>
     </plurals>
     <string name="ai_credits_rates_x_note">X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.</string>
+    <!-- AiCreditsStatus.kt relevanceHelp: under the rate card while it prices Sort by relevance. The _team lines are for a teammate
+         and a team's owner, whose credits are the team's. In the _pauses lines %1$s is a share of those credits written as a
+         percent, such as 80%, and "them" is the credits. -->
+    <string name="ai_credits_relevance_help">Sort by relevance uses only the credits your plan includes and is never billed.</string>
+    <string name="ai_credits_relevance_help_team">Sort by relevance uses only the credits your team\'s plan includes and is never billed.</string>
+    <string name="ai_credits_relevance_help_pauses">Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once %1$s of them are used.</string>
+    <string name="ai_credits_relevance_help_team_pauses">Sort by relevance uses only the credits your team\'s plan includes and is never billed. It pauses for the month once %1$s of them are used.</string>
     <!-- AiCreditsActivity.kt: usage billing keeps classifiers running past the plan's credits and pays for X feeds. -->
     <string name="usage_billing_title">Usage billing</string>
     <!-- AiCreditsActivity.kt: beside usage_billing_title, whether usage billing is on. -->
@@ -3506,18 +3518,14 @@ people together to talk about the world.</string>
     <string name="relevance_interest_not_saved">That change couldn\'t be saved.</string>
     <string name="relevance_save_again">Save again</string>
     <string name="relevance_interest_no_answer">Couldn\'t save. Check your connection and try again.</string>
-    <string name="relevance_resting_month">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.</string>
-    <string name="relevance_resting_month_team">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team\'s reading and training.</string>
-    <string name="relevance_resting_until">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from your reading and training.</string>
-    <string name="relevance_resting_until_team">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_resting_month">AI matching is paused for the rest of the month. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_month_team">AI matching is paused for the rest of the month. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_resting_until">AI matching is paused until %1$s. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_until_team">AI matching is paused until %1$s. Stories are still ranked from the team\'s reading and training.</string>
+    <!-- RelevanceLearned.kt interestsCredits: the row's amount is ai_credits_value_credits, as the Credits screen reads credits. -->
     <string name="relevance_credits_title">Credits used this month</string>
     <string name="relevance_credits_team_note">Everyone on the team uses the team\'s credits, so these count all of the team\'s relevance.</string>
     <string name="relevance_credits_matching">Matching stories with interests</string>
-    <string name="relevance_credits_interests">Learning and rewriting interests</string>
-    <plurals name="relevance_credits_amount">
-        <item quantity="one">%1$s credit</item>
-        <item quantity="other">%1$s credits</item>
-    </plurals>
     <string name="relevance_header_failed">What relevance has learned didn\'t load. Check your connection and try again.</string>
     <string name="relevance_learned_training">Learned from your training so far.</string>
     <string name="relevance_learned_training_team">Learned from the team\'s training so far.</string>

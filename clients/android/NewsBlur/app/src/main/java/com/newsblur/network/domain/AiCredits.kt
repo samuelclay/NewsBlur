@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 import kotlin.math.roundToLong
 
 // AiCredits.kt: a month of usage credits from apps/analyzer/ai_credits.py, which natural language
-// classifiers and X feeds spend. A credit is worth credit_usd, a cent, and amounts can be
+// classifiers, X feeds and Sort by relevance's AI matching spend. A credit is worth credit_usd, a cent, and amounts can be
 // fractional, since a text classifier spends a fiftieth of a credit a story.
 //
 // Servers send the month as usage_credits, in cents. A server from before it (a self-hosted
@@ -22,6 +22,14 @@ data class CreditsPayload(
     val aiUsed: Double? = null,
     @SerializedName("x_used")
     val xUsed: Double? = null,
+    // usage_credits only: what natural language classifiers took, which leaves out Sort by relevance's AI matching
+    // (relevance_used), so classifier_used + relevance_used + x_used is used (apps/analyzer/ai_credits.py _usage_credits).
+    @SerializedName("classifier_used")
+    val classifierUsed: Double? = null,
+    // usage_credits only: what Sort by relevance's AI matching took, 0 included, or null for an account without Sort by
+    // relevance whose matching took nothing this month. On a team it is the team's.
+    @SerializedName("relevance_used")
+    val relevanceUsed: Double? = null,
     // Credits past the plan's that usage billing charges this month, capped at the monthly limit.
     @SerializedName("overage_credits")
     val overageCredits: Double? = null,
@@ -108,6 +116,12 @@ data class CreditPricesPayload(
     val xMediaPostCredits: Double? = null,
     @SerializedName("x_quoted_post_credits")
     val xQuotedPostCredits: Double? = null,
+    // Sort by relevance's AI matching: stories a credit covers, and the share of the plan's credits, in percent such as 80,
+    // used at which it pauses for the month.
+    @SerializedName("relevance_stories_per_credit")
+    val relevanceStoriesPerCredit: Double? = null,
+    @SerializedName("relevance_included_percent")
+    val relevanceIncludedPercent: Double? = null,
 )
 
 /** usage_credits.plan_credits: each plan's monthly credits. */
@@ -187,6 +201,9 @@ data class UsageCreditPrices(
     val xPostCredits: Double? = null,
     val xMediaPostCredits: Double? = null,
     val xQuotedPostCredits: Double? = null,
+    val relevanceStoriesPerCredit: Double? = null,
+    // A percent such as 80, or null when the server didn't send it.
+    val relevanceIncludedPercent: Double? = null,
 )
 
 /** Each plan's monthly credits, for the plan lists. */
@@ -224,6 +241,11 @@ data class AiCredits(
     val used: Double = 0.0,
     val aiUsed: Double = 0.0,
     val xUsed: Double = 0.0,
+    // AiCredits.kt: usage_credits only, null from ai_credits and from a server without them. Natural language classifiers
+    // alone, and Sort by relevance's AI matching (0 included; null for an account without Sort by relevance whose matching
+    // took nothing this month), which together are aiUsed.
+    val classifierUsed: Double? = null,
+    val relevanceUsed: Double? = null,
     // Credits past the plan's that usage billing charges this month, capped at the monthly limit.
     val billedCredits: Double = 0.0,
     // The server's "YYYY-MM".
@@ -276,9 +298,13 @@ data class AiCredits(
             val prices = prices(payload.prices)
             // A server that counts no credits never shows a dollar amount, so it needs no credit price.
             val creditUsd = positive(payload.creditUsd) ?: prices?.creditUsd ?: if (unlimited) 0.0 else return null
+            // AiCredits.kt: classifier_used and relevance_used are read here and not in month(), which ai_credits shares, so
+            // the older payload alone never shows Sort by relevance.
             return month(payload, scale = 1.0, creditUsd = creditUsd).copy(
                 prices = prices,
                 planCredits = planCredits(payload.planCredits),
+                classifierUsed = payload.classifierUsed,
+                relevanceUsed = payload.relevanceUsed,
             )
         }
 
@@ -399,6 +425,9 @@ data class AiCredits(
                 xPostCredits = positive(json?.xPostCredits),
                 xMediaPostCredits = positive(json?.xMediaPostCredits),
                 xQuotedPostCredits = positive(json?.xQuotedPostCredits),
+                relevanceStoriesPerCredit = positive(json?.relevanceStoriesPerCredit),
+                // A percent of 0 is still a percent the server sent.
+                relevanceIncludedPercent = json?.relevanceIncludedPercent,
             )
         }
 
