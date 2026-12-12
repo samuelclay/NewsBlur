@@ -7,8 +7,10 @@ Each comment is plain text of at most TEXT_LIMIT characters, with the teammates 
 who see the story's site and not its writer) and, optionally, the highlighted passage it is about. Every write keeps
 the story's comment count, and its newest comment's moment and writer, on the team's MTeamStory
 (apps/team/story_state.py), and tells everyone who sees the site (team:comment and team:story). A story list gives each
-story with comments the newest THREAD_PAGE of them inline (attach_threads), and GET /team/stories/comments pages back
-through the rest (thread_page), so no client asks for a thread per story.
+story with comments the newest THREAD_PAGE of them inline as team_story's comment_thread (attach_threads), for up to
+PAGE_THREAD_LIMIT such stories, and GET /team/stories/comments pages back through the rest (thread_page), so no client
+asks for a thread per story. A story whose comments count is above 0 and that has no comment_thread, one past that
+limit, has its thread asked for through GET /team/stories/comments when the story is opened.
 
 What happens to them:
 - A comment deleted by its writer, a manager or the owner keeps its place in the thread with its text, mentions and
@@ -45,6 +47,9 @@ HIGHLIGHT_LIMIT = 4000
 # story_comments.py: how many of a story's newest comments a story list carries, and how many each page of older ones
 # holds (thread_page).
 THREAD_PAGE = 20
+# story_comments.py: the most threads one story list reads (attach_threads), the most stories a page of a site or
+# the river holds, so none of their pages is cut short. A commented story past it is read when it is opened.
+PAGE_THREAD_LIMIT = 100
 # story_comments.py: the index a thread is read on, a team's comments of a story by when they were written.
 THREAD_INDEX = "team_thread"
 
@@ -296,13 +301,18 @@ def attach_threads(team_id, stories):
     """Give each story payload, of a story of a team site the person sees whose team_story counts comments, its newest
     THREAD_PAGE comments, oldest first, as team_story's comment_thread, and comment_thread_more when it has older ones,
     removed comments in their places. One query for each such story on the page, each reading at most a thread page
-    and one more of its comments on the thread index (_newest), however long the thread. Returns the user ids of the
-    comments' writers, for naming those who have left the team."""
+    and one more of its comments on the thread index (_newest), however long the thread, for the first
+    PAGE_THREAD_LIMIT such stories in the page's order, so no page asks for more queries than that. A story past them
+    keeps its comments count and has no comment_thread: a client asks for its thread through GET
+    /team/stories/comments (thread_page) when the story is opened. Returns the user ids of the comments' writers, for
+    naming those who have left the team."""
     threads = {}
     writers = set()
     for story in stories:
         story_hash = story["story_hash"]
         if story_hash not in threads:
+            if len(threads) >= PAGE_THREAD_LIMIT:
+                continue
             threads[story_hash] = _oldest_first(_newest(team_id, story_hash))
         thread, more = threads[story_hash]
         if not thread:

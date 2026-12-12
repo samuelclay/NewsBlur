@@ -607,6 +607,40 @@ class Test_TeamCommentsCost(StoryStateCostMixin, TestCase):
             },
         )
 
+    def test_a_page_with_more_commented_stories_than_the_limit_reads_only_that_many_threads(self):
+        # apps/team/test_story_comments.py: a limit of one thread stands in for a page of more commented stories than
+        # PAGE_THREAD_LIMIT. The river lists Harbor fair before the older Council vote.
+        self.patch(story_comments, "PAGE_THREAD_LIMIT", new=1)
+        harbor_fair, council_vote = self.team_stories
+        self.team_story(
+            harbor_fair, status="in_review", status_by=self.rosa.pk, status_date=datetime.datetime.now()
+        )
+        before = self.recordings("teammate")["river"]
+        for story in (harbor_fair, council_vote):
+            for number in (1, 2):
+                self.commented(story, "%s %s" % (story.story_title, number))
+        after = self.recordings("teammate")["river"]
+
+        self.assert_only_added(
+            {"river": before}, {"river": after}, {"river": [self.thread_read(harbor_fair)]}
+        )
+        river = self.reader_get(
+            self.rosa,
+            "river_stories",
+            feeds=[self.harbor.pk, self.city.pk],
+            read_filter="all",
+        )["stories"]
+        team_stories = {story["story_title"]: story["team_story"] for story in river}
+        self.assertEqual(
+            [comment["text"] for comment in team_stories["Harbor fair"]["comment_thread"]],
+            ["Harbor fair 1", "Harbor fair 2"],
+        )
+        self.assertEqual(team_stories["Council vote"], {"comments": 2})
+        opened = self.get(self.rosa, "stories/comments", story_hash=council_vote.story_hash)
+        self.assertEqual(
+            [comment["text"] for comment in opened["comment_thread"]], ["Council vote 1", "Council vote 2"]
+        )
+
     def test_a_page_with_a_commented_story_pays_one_query_for_its_threads(self):
         harbor_fair = self.team_stories[0]
         self.team_story(
