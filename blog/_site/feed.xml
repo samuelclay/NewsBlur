@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-10T10:39:38-05:00</updated>
+  <updated>2026-12-11T22:30:22-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,113 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Restyle everything: feeds, story titles, and stories</title>
+    <link href="https://blog.newsblur.com/2026/12/11/restyle-everything-feeds-story-titles-and-stories/" rel="alternate" type="text/html" title="Restyle everything: feeds, story titles, and stories" />
+    <published>2026-12-11T12:00:00-05:00</published>
+    <updated>2026-12-11T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/11/restyle-everything-feeds-story-titles-and-stories</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/11/restyle-everything-feeds-story-titles-and-stories/">
+      <![CDATA[<p>NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and giving each one its own <strong>Style</strong> menu full of presets.</p>
+
+<p>Every picture below is the same handful of stories. Nothing changed between them but the style and the theme.</p>
+
+<h3 id="story-titles">Story titles</h3>
+
+<p>Sixteen ways to draw a row, from a compact line to a full photo. This is <strong>Card</strong>, in the Warm theme.</p>
+
+<p><img src="/assets/reader-redesign-story-titles-warm-card.png" alt="Four stories from Cookie and Kate and Kitchn in the Warm theme, each drawn as a rounded cream card with its title, preview text, site and time, and a thumbnail on the right" style="width: 62%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Cover</strong>, in Dark, hands the whole row to the photo.</p>
+
+<p><img src="/assets/reader-redesign-story-titles-dark-cover.png" alt="The same stories in the Dark theme, each a full-width photo with the title, site, and time in white over the bottom of it" style="width: 62%;margin: 24px auto;display: block;" /></p>
+
+<p><strong>Dateline</strong>, in Gray, puts a timeline down the left side.</p>
+
+<p><img src="/assets/reader-redesign-story-titles-gray-dateline.png" alt="The same four stories in the Gray theme with a vertical timeline of times and colored site dots on the left, titles and previews in the middle, and thumbnails on the right" style="width: 62%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="the-story">The story</h3>
+
+<p>Twenty headers for an open story. <strong>Cover</strong> puts the title over the story’s lead photo.</p>
+
+<p><img src="/assets/reader-redesign-story-header-dark-cover.png" alt="Peanut Butter Blossoms open in the Dark theme with the Cover header: the site name, title, author, date, reading time, and tags in white over the story's photo above dark serif body text" style="width: 90%;margin: 24px auto;display: block;" /></p>
+
+<p><strong>Section</strong>, in Warm, leads with the story’s first tag like a magazine section.</p>
+
+<p><img src="/assets/reader-redesign-story-header-warm-section.png" alt="The same story in the Warm theme with the Section header: a colored square and uppercase first tag above the serif headline, separated by a thin rule from the site, date, author, and underlined tags over a bold bottom rule" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Dateline</strong>, in Light, stamps the date in a card beside the headline.</p>
+
+<p><img src="/assets/reader-redesign-story-header-light-dateline.png" alt="The same story in the Light theme with the Dateline header: a calendar date card to the left of the headline, site icon, time, author, and tags" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="the-feed-list">The feed list</h3>
+
+<p>Twelve layouts for your sites and folders. <strong>Cards</strong>, in Gray, gives each folder a card of its own, while <strong>Color dots</strong>, in Dark, trades each site’s icon for a dot in its color.</p>
+
+<div style="display: flex;flex-wrap: wrap;gap: 24px;justify-content: center;align-items: flex-start;margin: 24px auto;">
+  <img src="/assets/reader-redesign-feed-list-gray-cards.png" alt="The Cooking, Tech, and Writers folders in the Gray theme drawn as rounded cards with site icons and round unread counts" style="width: 286px;max-width: 100%;display: block;" />
+  <img src="/assets/reader-redesign-feed-list-dark-dots.png" alt="The same Cooking, Tech, and Writers folders in the Dark theme with a colored dot in front of each site and plain unread counts on the right" style="width: 286px;max-width: 100%;display: block;" />
+</div>
+
+<p>And <strong>Large</strong>, in Light, gives each site a tinted icon badge and its unread count underneath.</p>
+
+<p><img src="/assets/reader-redesign-feed-list-light-large.png" alt="The same Cooking, Tech, and Writers folders in the Light theme using the Large preset, with uppercase folder labels, tinted square icon badges, bold site names, and colored unread counts underneath each site" style="width: 44%;max-width: 286px;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="grid-and-magazine">Grid and Magazine</h3>
+
+<p>The Grid and Magazine views get sixteen presets apiece, and each view remembers its own. This is <strong>Framed</strong> in the Grid, in Dark.</p>
+
+<p><img src="/assets/reader-redesign-grid-dark-framed.png" alt="The Cooking folder in the Dark theme using the Framed Grid preset, showing three columns of framed story cards with photos, site icons, titles, and previews" style="width: 100%;margin: 24px auto;display: block;" /></p>
+
+<p><strong>Cover</strong>, in Light, fills each tile edge to edge with the photo.</p>
+
+<p><img src="/assets/reader-redesign-grid-light-cover.png" alt="The same Cooking folder in the Light theme using the Cover Grid preset, with tall edge-to-edge story photos, site pills at the top left, and white titles at the bottom" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>And <strong>Overlapping Card</strong> in Magazine, in Light.</p>
+
+<p><img src="/assets/reader-redesign-magazine-light-overlap.png" alt="The same Cooking folder in Magazine view in the Light theme using the Overlapping Card preset, with a centered lead photo, a green tag pill, and an overlapping white headline card" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="where-to-find-it">Where to find it</h3>
+
+<p>On the web there are three <strong>Style</strong> buttons: at the bottom of the feed list, at the top of the story titles, and in the bottom right corner, which also replaces the old five-button layout bar. Each opens the menu for its own area, with tabs across the top to jump to the other two and a <strong>View</strong> switcher to flip between Full, Split, List, Magazine, and Grid per feed or folder. Pick a preset and the reader changes behind the menu as you click.</p>
+
+<p><img src="/assets/reader-redesign-style-menu-light.png" alt="The Story titles Style popover in the Light theme anchored to the Grid Framed pill in the bottom right taskbar, showing the Feeds, Story titles, and Story tabs, the Full, Split, List, Magazine, and Grid switcher, a Saved for this folder pill, grouped presets, and Grid layout controls" style="width: 68%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Every preset is just a starting point. Underneath them, every piece is customizable on its own: you can change the order, weight, size, color, and styling of titles, bylines, previews, and counts, or hide entire parts altogether.</p>
+
+<p>In the iPhone, iPad, Mac, and Android apps, Style is in the toolbar of the feed list, the story list, and the story. On a phone it opens as a half sheet, so you can watch the list change above it.</p>
+
+<p>We went in a bunch of different directions with these presets, from classic print layouts to photo covers and quiet lists. I’d love to hear which ones you settle on, and what other directions you’d like to see.</p>
+
+<h3 id="a-new-logo">A new logo</h3>
+
+<p>Along with the new styles, NewsBlur has a new mark: an eight-ray sun paired with the original Erbar lettering from NewsBlur’s wordmark. It shows up across the web site, favicon, blog, and browser extensions, with light and dark app icons across iPhone, iPad, Mac, and Android.</p>
+
+<p><img src="/assets/reader-redesign-window-light.png" alt="The new NewsBlur folded eight-ray sun logo, wordmark, and app icon shown side by side on light and dark backgrounds" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Style and the new logo are live on the web now and come to the iPhone, iPad, Mac, and Android apps in their next update. If a preset looks wrong in your theme, tell me which one on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[NewsBlur has looked about the same for a long time. You could pick a font, a size, and a theme, and that was most of it. I’ve spent the fall redrawing the three places you spend your time in, the feed list, the story titles, and the story itself, and...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title>
@@ -1980,44 +2087,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Quote and share highlighted text from any story</title>
-    <link href="https://blog.newsblur.com/2026/04/03/quote-and-share/" rel="alternate" type="text/html" title="Quote and share highlighted text from any story" />
-    <published>2026-04-03T00:00:00-04:00</published>
-    <updated>2026-04-03T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/03/quote-and-share</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/03/quote-and-share/">
-      <![CDATA[<p>When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you can select any text in a story, click Quote, and it drops into the share dialog as a styled blockquote, ready for you to add your own commentary underneath.</p>
-
-<h3 id="how-it-works">How it works</h3>
-
-<p>Select text in any story and a popover appears with the usual options: Highlight, Train, and Search. There’s now a new option: <strong>Quote</strong>. Click it, and the share dialog opens with your selected text rendered as a blockquote above the comment field.</p>
-
-<p><img src="/assets/quote-selection-popover.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Add your own comment below the quote, or just share the quote by itself. The share button updates to say “Share with comment” when there’s a quote or comment present. If you change your mind, click the × on the blockquote to remove it.</p>
-
-<p><img src="/assets/quote-share-dialog.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Once shared, the blockquote renders with a left border and italic styling in the comment thread, so other readers can see exactly what caught your eye before reading your take on it.</p>
-
-<p><img src="/assets/quote-shared-comment.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The quote feature works anywhere text selection is available: the story detail view, highlighted text, and search results. It’s available now on the web. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you...]]>
     </summary>
     
   </entry>
