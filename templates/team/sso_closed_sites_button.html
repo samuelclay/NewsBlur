@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}templates/team/sso_closed_sites_button.html: "Email me my sites", for someone who just proved an account a team's single sign-on closed (apps/team/sso_recovery.py closed_sites_key). Its key is taken once, from this browser, within ten minutes, and the answer is a page (page=1).{% endcomment %}
+<form method="post" action="{% url 'team-sso-closed-sites' %}" class="NB-sso-closed-sites">
+    <input type="hidden" name="key" value="{{ closed_sites_key }}" />
+    <input type="hidden" name="page" value="1" />
+    <button type="submit" class="NB-static-card-submit">{% trans "Email me my sites" %}</button>
+</form>

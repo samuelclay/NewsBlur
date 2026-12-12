@@ -76,6 +76,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.feed_icons = {};
         this.folder_auto_mark_read = {};
         this.playback_state = null;
+        this.team_folders = null;
+        this.team_sites = {};
+        this.team_site_modes = null;
+        this.team_site_readers = {};
+        this.team_site_receivers = {};
+        // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
+        // story lists name them (take_team_former_readers).
+        this.team_former_readers = {};
         this.flags = {
             'favicons_fetching': false,
             'has_chosen_feeds': false
@@ -654,12 +662,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             });
         }
 
-        options = $.extend({
+        // assetmodel.js: the request names a direction only when the mark has one, 'older' or 'newer'. jQuery leaves
+        // an undefined value out of a request but sends a null as an empty one, and callers pass either for none.
+        var params = {
             feed_id: feed_ids,
-            cutoff_timestamp: cutoff_timestamp,
-            direction: direction
-        }, options);
-
+            cutoff_timestamp: cutoff_timestamp
+        };
+        if (direction) params.direction = direction;
+        options = $.extend(params, options);
 
         this.make_request('/reader/mark_feed_as_read', options, callback);
     },
@@ -797,6 +807,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var apply_subscriptions = function (subscriptions) {
             self.flags['favicons_fetching'] = self.feeds.any(function (feed) { return feed.get('favicons_fetching'); });
 
+            // assetmodel.js: before the folders, since models/folders.js sorts the team's folder first.
+            self.set_team_folders(subscriptions);
+            self.take_team_view_settings(subscriptions);
             self.folders.reset(_.compact(subscriptions.folders), { parse: true });
             self.starred_count = subscriptions.starred_count;
             self.starred_feeds.reset(subscriptions.starred_counts, { parse: true });
@@ -841,6 +854,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             self.social_services = subscriptions.social_services;
             self.folder_auto_mark_read = subscriptions.folder_auto_mark_read || {};
             self.playback_state = subscriptions.playback_state || null;
+            self.set_team_folders(subscriptions);
+            self.take_team_view_settings(subscriptions);
             self.flags['has_chosen_feeds'] = self.feeds.has_chosen_feeds();
             NEWSBLUR.reader.update_starred_count();
         };
@@ -982,25 +997,29 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             var filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
                 this.view_setting(feed_id, 'read_filter'), cf
             );
+            var order = this.view_setting(feed_id, 'order');
+            var relevance = this.relevance_page_request(feed_id, order, page <= 1, this.stories);
             var pre_callback = function (data) {
                 var context = self.individual_read_context(data, 'single_feed', filter);
-                return self.load_feed_precallback(data, feed_id, callback, first_load, context);
+                return self.load_feed_precallback(data, feed_id, callback, first_load, context, relevance && relevance.state);
             };
+            var params = {
+                page: page,
+                feed_address: feed.get('feed_address'),
+                order: order,
+                read_filter: filter,
+                date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
+                date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
+                query: NEWSBLUR.reader.flags.search,
+                classifier_filter_type: cf ? cf.type : null,
+                classifier_filter_value: cf ? cf.value : null,
+                classifier_filter_scope: cf ? cf.scope : null,
+                include_hidden: true
+            };
+            if (relevance && page <= 1) relevance.state.list = { url: '/reader/feed/' + feed_id, params: _.clone(params) };
             this.make_request('/reader/feed/' + feed_id,
-                {
-                    page: page,
-                    feed_address: feed.get('feed_address'),
-                    order: this.view_setting(feed_id, 'order'),
-                    read_filter: filter,
-                    date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
-                    date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
-                    query: NEWSBLUR.reader.flags.search,
-                    classifier_filter_type: cf ? cf.type : null,
-                    classifier_filter_value: cf ? cf.value : null,
-                    classifier_filter_scope: cf ? cf.scope : null,
-                    include_hidden: true
-                }, pre_callback,
-                error_callback,
+                _.extend(params, relevance && relevance.params), pre_callback,
+                this.relevance_error(relevance, pre_callback, error_callback),
                 {
                     'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
                     'request_type': 'GET'
@@ -1009,7 +1028,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    load_feed_precallback: function (data, feed_id, callback, first_load, read_context) {
+    load_feed_precallback: function (data, feed_id, callback, first_load, read_context, relevance_state) {
         var self = this;
 
         if (data.dupe_feed_id && this.feed_id == data.dupe_feed_id) {
@@ -1019,6 +1038,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (read_context !== undefined) {
                 _.each(data.stories, function (story) { story.loaded_read_context = read_context; });
             }
+            var first_answer = !!relevance_state && !relevance_state.answered;
+            var relevance = relevance_state && this.take_relevance_answer(this.stories, data, relevance_state);
             if (data.feeds) {
                 var river = _.any(['river:', 'social:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
@@ -1040,6 +1061,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }, this));
                 this.user_profiles.add(profiles);
             }
+            this.take_team_former_readers(data);
 
             if (data.updated) {
                 var feed = this.get_feed(feed_id);
@@ -1065,14 +1087,20 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }
                 this.feed_id = feed_id;
                 this.starred_stories = data.starred_stories;
+                if (relevance) this.note_relevance_stories(this.stories.relevance, data.stories);
                 this.stories.reset(data.stories, { added: data.stories.length });
             } else if (data.stories) {
                 // console.log(['adding to river', data.stories.length, ' stories']);
+                if (relevance) data.stories = this.note_relevance_stories(this.stories.relevance, data.stories, this.stories);
                 this.stories.add(data.stories, { silent: true });
                 this.stories.trigger('add', { added: data.stories.length });
             }
 
-            if (data.stories && !data.stories.length) {
+            // assetmodel.js: a list in relevance order ends where its cursor does (common/relevance_order.js
+            // take_answer), even on a page that brought stories, and never on a page that brought none while its
+            // cursor leads on: that page asks for the next (follow).
+            var follow = relevance && NEWSBLUR.relevance_order.follow(this.stories.relevance, data.stories ? data.stories.length : 0);
+            if (relevance ? relevance.done : data.stories && !data.stories.length) {
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -1087,12 +1115,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (this.active_feed) this.active_feed.set(attrs);
 
             $.isFunction(callback) && callback(data, first_load);
+            // assetmodel.js: the new stories announced while the first page was out go to the list now that its
+            // stories are in (relevance_page_request).
+            if (first_answer && relevance_state === this.stories.relevance_asked) this.settle_waiting_new_stories();
+            // assetmodel.js: once the reader has taken the page, the next one is asked for at once, or, with nothing
+            // loaded to scroll, even after the pages followed at once have run out.
+            if (follow == 'next' || (follow == 'wait' && !this.stories.length)) {
+                if (NEWSBLUR.reader && NEWSBLUR.reader.load_page_of_feed_stories) {
+                    NEWSBLUR.reader.load_page_of_feed_stories({ scroll_to_loadbar: false });
+                }
+            }
         }
     },
 
     check_authentication_lost: function (data) {
         if (!NEWSBLUR.Globals.is_authenticated) return false;
-        if (_.isUndefined(data.authenticated)) return false;
+        // assetmodel.js: an empty answer says nothing about the session, and its request still reaches its callback.
+        if (!data || _.isUndefined(data.authenticated)) return false;
         if (NEWSBLUR.Globals.is_authenticated != data.authenticated && data.authenticated === false) {
             return true;
         }
@@ -1198,6 +1237,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             options.read_filter,
             cf
         );
+        var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, this.stories);
+        if (relevance && page <= 1) relevance.state.list = { url: '/reader/river_stories', params: _.clone(options) };
+        // assetmodel.js: every later page names the sites the first one did, since the snapshot is bound to them.
+        if (relevance && page > 1 && relevance.state.list) options.feeds = relevance.state.list.params.feeds;
+        if (relevance) _.extend(options, relevance.params);
 
         var pre_callback = function (data) {
             if (!NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated) {
@@ -1208,12 +1252,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }
             }
 
-            self.load_feed_precallback(data, feed_id, callback, first_load);
+            self.load_feed_precallback(data, feed_id, callback, first_load, undefined, relevance && relevance.state);
         };
 
         this.feed_id = feed_id;
 
-        this.make_request('/reader/river_stories', options, pre_callback, error_callback, {
+        this.make_request('/reader/river_stories', options, pre_callback,
+            this.relevance_error(relevance, pre_callback, error_callback), {
             'ajax_group': (page ? 'feed_page' : 'feed'),
             'request_type': 'GET'
         });
@@ -1275,10 +1320,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             dashboard: true,
             on_dashboard: true
         }, options);
+        // assetmodel.js: a module in relevance order pages its own snapshot, with the sites it asked for first on every
+        // page, since the snapshot is bound to them (common/relevance_order.js page_params).
+        var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, dashboard_stories);
+        if (relevance) {
+            if (page <= 1) _.extend(relevance.state, { feeds: options.feeds, flat: true });
+            _.extend(options, relevance.params, { feeds: relevance.state.feeds || options.feeds });
+        }
 
         dashboard_stories.comparator = function (a, b) {
             var a_time = parseInt(a.get('story_timestamp'), 10);
             var b_time = parseInt(b.get('story_timestamp'), 10);
+            if (relevance) return NEWSBLUR.relevance_order.compare_ranks(a, b);
             if (options.order == "newest")
                 return a_time < b_time ? 1 : (a_time == b_time) ? 0 : -1;
             else
@@ -1286,6 +1339,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
+            if (relevance) self.take_relevance_answer(dashboard_stories, data, relevance.state);
             if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
@@ -1296,6 +1350,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
             }
+            self.take_team_former_readers(data);
             if (!NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated) {
                 data.stories = data.stories.splice(0, 3);
             }
@@ -1340,7 +1395,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 'request_type': 'GET'
             });
         } else if (_.string.startsWith(feed_id, 'river:') || _.string.startsWith(feed_id, 'feed:') || _.string.startsWith(feed_id, 'search:')) {
-            this.make_request('/reader/river_stories', options, pre_callback, error_callback, {
+            this.make_request('/reader/river_stories', options, pre_callback,
+                this.relevance_error(relevance, pre_callback, error_callback), {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
             });
@@ -2070,39 +2126,50 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}. A request
     // whose answer can carry a review asks for its Final preview with `preview`, since the preview
     // names every site the reader follows and the dialog needs it only while it shows that view
-    // (_wants_preview in apps/reorganize/views.py).
+    // (_wants_preview in apps/reorganize/views.py). A `scope` of "team" asks about the team's
+    // folders, for an owner or manager of a team; without it, a request is the reader's own, sent
+    // exactly as it always was.
 
-    reorganize_status: function (callback, error_callback, preview) {
-        this.make_request('/reorganize/status', preview ? { 'preview': 1 } : {}, callback, error_callback, {
+    reorganize_status: function (callback, error_callback, preview, scope) {
+        var data = preview ? { 'preview': 1 } : {};
+        if (scope == 'team') data.scope = 'team';
+        this.make_request('/reorganize/status', data, callback, error_callback, {
             request_type: 'GET',
             ajax_group: 'rapid'
         });
     },
 
-    // With `proposal_id`, a ready proposal's, the answer carries its review worked out with the new
+    // Both lists always go out, since the server reads a missing one as empty and clears it. With
+    // `proposal_id`, a ready proposal's, the answer carries its review worked out with the new
     // locks (save_locks in apps/reorganize/views.py).
-    reorganize_save_locks: function (keep, skip, callback, error_callback, proposal_id, preview) {
+    reorganize_save_locks: function (keep, skip, callback, error_callback, proposal_id, preview, scope) {
         var data = {
             'keep': $.toJSON(keep),
             'skip': $.toJSON(skip)
         };
         if (proposal_id) data.proposal_id = proposal_id;
         if (preview) data.preview = 1;
+        if (scope == 'team') data.scope = 'team';
         this.make_request('/reorganize/locks', data, callback, error_callback);
     },
 
     // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
     // ("few", "some" or "many") of them for each folder. `options.max_folder_sites` is how many sites
-    // a folder may hold before the AI splits it, or 0 for no limit.
+    // a folder may hold before the AI splits it, or 0 for no limit. `options.scope` "team" starts the
+    // team's run, and `options.set_aside` names the team's ready proposal the reader was shown and
+    // agreed to set aside.
     reorganize_propose: function (options, callback, error_callback) {
-        this.make_request('/reorganize/propose', {
+        var data = {
             'level': options.level,
             'find_dead': options.find_dead ? 'true' : 'false',
             'find_sites': options.find_sites ? 'true' : 'false',
             'site_amount': options.site_amount,
             'max_folder_sites': options.max_folder_sites,
             'instructions': options.instructions
-        }, callback, error_callback);
+        };
+        if (options.scope == 'team') data.scope = 'team';
+        if (options.scope == 'team' && options.set_aside) data.set_aside = options.set_aside;
+        this.make_request('/reorganize/propose', data, callback, error_callback);
     },
 
     // `actions` is the reader's taps on the review as intents (apps/reorganize/intents.py), in order.
@@ -2128,10 +2195,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     // An apply or undo rewrites every folder at once and can take a while on a large account. It is
     // never sent twice: a second apply would be refused, so a lost answer is found out from status.
-    reorganize_apply: function (proposal_id, callback, error_callback) {
-        this.make_request('/reorganize/apply', {
-            'proposal_id': proposal_id
-        }, callback, error_callback, {
+    // `decisions_version` is the version of the choices the screen shows, which a team's proposal
+    // needs: the server applies only the choices of that version. A reader's own proposal sends none.
+    reorganize_apply: function (proposal_id, callback, error_callback, decisions_version) {
+        var data = { 'proposal_id': proposal_id };
+        if (_.isNumber(decisions_version)) data.decisions_version = decisions_version;
+        this.make_request('/reorganize/apply', data, callback, error_callback, {
             timeout: 60000,
             retry: false
         });
@@ -2212,6 +2281,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 default_setting = 'unread';
             }
             var view_setting = feed && feed[s] || default_setting;
+            // assetmodel.js: Relevance as the default order (reader_preferences.js) is for the lists that offer it;
+            // Saved stories, Read stories, blurblogs and the rest keep Newest first (common/relevance_order.js).
+            if (view_setting == 'relevance' && !NEWSBLUR.relevance_order.takes_relevance(feed_id)) view_setting = 'newest';
             // if (view_setting == "magazine") view_setting = "list";
             // assetmodel.js: phones only have list and grid layouts (common/mobile_utils.js).
             if (setting == 'layout' && NEWSBLUR.reader && NEWSBLUR.reader.flags.mobile) {
@@ -2285,6 +2357,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var pre_callback = _.bind(function (data) {
             if (data.view_settings) {
                 NEWSBLUR.Preferences.view_settings = data.view_settings;
+            }
+            // assetmodel.js: the person's own settings kept under the team's (take_team_view_settings) lose the
+            // same kinds the server cleared (apps/profile/views.py clear_view_setting).
+            var cleared = { layout: ['l'], view: ['v'], order: ['o', 'r'] }[view_setting_type];
+            if (this.team_view_underneath && cleared) {
+                _.each(this.team_view_underneath, function (setting, key, underneath) {
+                    if (_.isObject(setting)) underneath[key] = _.omit(setting, cleared);
+                });
             }
             callback(data);
         }, this);
@@ -2564,13 +2644,32 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    set_notifications_for_feed: function (feed, callback) {
+    // assetmodel.js: a site's notification setting (apps/notifications/views.py). notification_frequency is how
+    // often it comes ("immediately", or a summary each "hour_1", "hour_6", "hour_12" or "hour_24"), sent with
+    // the channels and filter whenever the feed list gave one; a request without it leaves the stored value.
+    // error_callback hears a refusal, such as invalid_frequency, which applies nothing of the request.
+    //
+    // Every save sends own=1: what it sends is the person's own setting as they want it, the setting their row shows
+    // (contract section 3), so a teammate's rule made after this page loaded its feed list is never read into it. On
+    // a site where team rules reach the person (team_notifications in the feed list) that row is notification_own,
+    // never what the rules send them, and the answer's notifications_by_feed is laid on the feed list
+    // (views/feed_notification_view.js save); on any other site it is the site's setting, as always.
+    set_notifications_for_feed: function (feed, callback, error_callback) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/notifications/feed/', {
+            var team_site = _.isArray(feed.get('team_notifications'));
+            var setting = team_site ? (feed.get('notification_own') || {}) : {
+                notification_types: feed.get('notification_types'),
+                notification_filter: feed.get('notification_filter'),
+                notification_frequency: feed.get('notification_frequency')
+            };
+            var data = {
                 'feed_id': feed.id,
-                'notification_types': feed.get('notification_types'),
-                'notification_filter': feed.get('notification_filter')
-            }, callback);
+                'notification_types': setting.notification_types || (team_site ? [] : setting.notification_types),
+                'notification_filter': setting.notification_filter,
+                'own': 1
+            };
+            if (setting.notification_frequency) data.notification_frequency = setting.notification_frequency;
+            this.make_request('/notifications/feed/', data, callback, error_callback);
         } else {
             if ($.isFunction(callback)) callback();
         }
@@ -2980,6 +3079,448 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback);
     },
 
+    // assetmodel.js: staff only. The team an account is on, and what staff change on it: action is seat_limit, plan,
+    // comp or end_comp (apps/team/views.py staff_team). An action isn't retried, since the server refuses a repeat of a
+    // comp or an end of one that went through.
+    fetch_team_staff: function (user_id, callback, error_callback) {
+        this.make_request('/team/staff', {
+            user_id: user_id
+        }, callback, error_callback, { request_type: 'GET' });
+    },
+
+    team_staff_action: function (action, data, callback, error_callback) {
+        this.make_request('/team/staff/' + action, data, callback, error_callback, { retry: false });
+    },
+
+    // assetmodel.js: the team this account is on, or null (apps/team/views.py load_team).
+    fetch_team: function (callback, error_callback) {
+        this.make_request('/team/', {}, callback, error_callback, { request_type: 'GET' });
+    },
+
+    // assetmodel.js: one change to the team, named by its path under /team/ (apps/team/urls.py), which answers with
+    // the team as it is now or with a reason and a message. Not retried, since sending an invite or a request to hand
+    // the team over twice is not harmless.
+    team_action: function (action, data, callback, error_callback) {
+        this.make_request('/team/' + action, data, callback, error_callback, { retry: false });
+    },
+
+    // assetmodel.js: this account's personal email, the one a team that requires single sign-on asks for
+    // (apps/team/sso_views.py personal_email), read each time the Account dialog opens (reader_account.js
+    // fetch_personal_email) and never at page load. Adding and removing go through team_action, under
+    // sso/personal_email/.
+    fetch_personal_email: function (callback, error_callback) {
+        this.make_request('/team/sso/personal_email', {}, callback, error_callback, { request_type: 'GET', retry: false });
+    },
+
+    // assetmodel.js: the team's single sign-on, as its owner or a manager reads it (apps/team/sso_views.py sso), for
+    // the team dialog's Security tab (reader_team.js load_security). Read each time the tab opens, and again while a
+    // test sign in is out. Changes go through team_action, under sso/.
+    fetch_team_sso: function (team_id, callback, error_callback) {
+        this.make_request('/team/sso', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: a SAML provider's metadata chosen as a file, sent as one (apps/team/sso_views.py saml_save reads
+    // metadata_file), with the rest of the save's params beside it. Answers as team_action does: the whole read, or a
+    // reason and a message.
+    upload_team_sso_saml: function (params, file, callback, error_callback) {
+        var form = new FormData();
+        _.each(params, function (value, name) {
+            form.append(name, value);
+        });
+        form.append('metadata_file', file);
+        $.ajax({
+            url: '/team/sso/saml',
+            type: 'POST',
+            data: form,
+            processData: false,
+            contentType: false,
+            success: callback,
+            error: function (xhr) {
+                if (error_callback) error_callback(xhr);
+            }
+        });
+    },
+
+    // assetmodel.js: Undo of a team's bulk mark as read or unread (apps/team/views.py undo_mark_read), from the notice
+    // after the mark (reader.js undo_team_mark_read) and from the Activity tab (reader_team.js undo_mark_read). Exactly
+    // one callback runs, once: callback with the server's answer when it put the sites back, or error_callback with
+    // its refusal, or with null once the request has failed for good, however it failed: an error status, a timeout,
+    // no connection, an answer that isn't the server's, a session the answer says is gone, or an abort. make_request
+    // calls neither callback for the last two, so the request's end settles them. It isn't retried, since the server
+    // claims an undo once, and it goes out at once rather than behind the reader's queued requests, so it never waits
+    // on them.
+    undo_team_mark_read: function (data, callback, error_callback) {
+        var settled = false;
+        var settle = function (response) {
+            if (settled) return;
+            settled = true;
+            if (response && _.isNumber(response.code) && response.code >= 0) {
+                callback(response);
+            } else {
+                error_callback(response && _.isNumber(response.code) ? response : null);
+            }
+        };
+        this.make_request('/team/undo_mark_read', data, settle, function (response) {
+            settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+        }, {
+            retry: false,
+            ajax_group: 'rapid',
+            complete: function () { settle(null); }
+        });
+    },
+
+    // assetmodel.js: the team's coverage as this person may see it, for the team dialog's Coverage tab
+    // (apps/team/views.py coverage): who is assigned to each folder they see, what is still to read and who last read
+    // it, and the folders called out.
+    fetch_team_coverage: function (team_id, callback, error_callback) {
+        this.make_request('/team/coverage', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    fetch_team_activity: function (team_id, page, callback, error_callback) {
+        this.make_request('/team/activity', {
+            team_id: team_id,
+            page: page
+        }, callback, error_callback, { request_type: 'GET' });
+    },
+
+    // assetmodel.js: the team dialog's Notifications tab (reader_team.js load_notifications): the rules of the folders
+    // this person gets and the owner's limits (apps/team/views.py notifications), and who the team's notifications
+    // reach (notification_checkup). Changes to them go through team_action.
+    fetch_team_notifications: function (team_id, callback, error_callback) {
+        this.make_request('/team/notifications', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: with own, the asker's own row alone, for "Your checkup" in their notifications dialog
+    // (views/team_notify_checkup_view.js, drawn by reader/reader_notifications.js make_checkup).
+    fetch_team_notifications_checkup: function (team_id, callback, error_callback, own) {
+        var data = own ? { team_id: team_id, own: 1 } : { team_id: team_id };
+        this.make_request('/team/notifications/checkup', data, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: about how many notifications a day a rule would send each teammate, for the rule editor
+    // (apps/team/views.py notification_estimate), with the place, trigger and frequency the editor shows. Not retried:
+    // the editor asks again only when what it shows changes (reader_team.js want_rule_estimate).
+    fetch_team_notification_estimate: function (params, callback, error_callback) {
+        this.make_request('/team/notifications/estimate', params, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: what came of a test notification this person sent teammates (apps/team/views.py
+    // notification_test), read again as its results come in (reader_team.js load_notify_test).
+    fetch_team_notification_test: function (team_id, test_id, callback, error_callback) {
+        this.make_request('/team/notifications/test', { team_id: team_id, test_id: test_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: the team's channels, its Slack workspaces and whether Slack is offered (apps/team/views.py
+    // channels), for the Channels group of the team dialog's Notifications tab and "Also post to" in its rule editor
+    // (reader_team.js load_channels). Also read again while a test post is on its way. Changes go through team_action.
+    fetch_team_channels: function (team_id, callback, error_callback) {
+        this.make_request('/team/channels', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: the Slack channels a team's workspace lists, for the picker (apps/team/views.py
+    // channel_slack_channels). refresh reads them from Slack again rather than from the minute the server keeps them.
+    fetch_team_slack_channels: function (team_id, workspace_id, refresh, callback, error_callback) {
+        var data = { team_id: team_id, workspace_id: workspace_id };
+        if (refresh) data.refresh = 'true';
+        this.make_request('/team/channels/slack/channels', data, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid', retry: false
+        });
+    },
+
+    // assetmodel.js: the person's notification settings read again (GET /notifications/, apps/notifications/views.py
+    // notifications_by_feed) and laid on the feed list's sites (take_feed_notifications), after the team dialog removed
+    // a channel or a Slack workspace whose answer doesn't carry them, since a rule that only posted there went with it
+    // (reader_team.js channels_removed).
+    refresh_feed_notifications: function () {
+        this.make_request('/notifications/', {}, _.bind(function (notifications_by_feed) {
+            if (notifications_by_feed && !_.isNumber(notifications_by_feed.code)) this.take_feed_notifications(notifications_by_feed);
+        }, this), function () {}, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: the person's notification settings as the answer to a change of a team rule, or of their choice
+    // on one, gives them (apps/team/views.py, notifications_by_feed from apps/team/notify_feedlist.py
+    // feed_notifications), laid on the feed list's sites in place of what the feed list gave them. The map is the
+    // person's whole map, every setting of their own and every team site the team's rules reach them on, so a site
+    // it leaves out has none now and loses the fields it had. A team site carries notification_types,
+    // notification_filter and notification_frequency while something is sent to them there, and always
+    // team_notifications and notification_own. Only a site whose fields change hears of it, and a feed list row
+    // draws none of them (views/feed_title_view.js changed), so the feed list isn't drawn again. Only the team
+    // dialog calls this, so an account on no team never does.
+    take_feed_notifications: function (notifications_by_feed) {
+        if (!notifications_by_feed) return;
+        var fields = ['notification_types', 'notification_filter', 'notification_frequency', 'team_notifications', 'notification_own'];
+        this.feeds.each(function (feed) {
+            var setting = notifications_by_feed[feed.id] || {};
+            var changes = {};
+            var gone = [];
+            _.each(fields, function (field) {
+                if (_.has(setting, field)) {
+                    if (!_.isEqual(feed.get(field), setting[field])) changes[field] = setting[field];
+                } else if (!_.isUndefined(feed.get(field))) {
+                    gone.push(field);
+                }
+            });
+            if (!_.isEmpty(changes)) feed.set(changes);
+            _.each(gone, function (field) {
+                feed.unset(field);
+            });
+        });
+    },
+
+    // assetmodel.js: the person's own choice on an optional team rule that reaches them (POST
+    // /team/notifications/choice, apps/team/views.py notification_choice): change holds any of off, phone_off,
+    // browser_off and email_off (common/team_notifications.js choice_change). The answer's notifications_by_feed is
+    // laid on the feed list's sites, and what a team folder's banner keeps is let go, since the choice changes who the
+    // rule reaches. callback hears the answer; error_callback the refusal's sentence, or null when the request failed.
+    // One choice goes out at a time, so a later answer always holds the earlier choice: one asked for while another
+    // is out is refused at once (returns false). Only a team site's controls call this, so an account on no team
+    // never does.
+    save_team_notify_choice: function (rule_id, change, callback, error_callback) {
+        var team = this.team_root();
+        if (!team || this.team_notify_choice_out) return false;
+        this.team_notify_choice_out = true;
+        // assetmodel.js: make_request calls neither callback for a lost session or an abort, so the request's end
+        // settles it, as in undo_team_mark_read.
+        var settled = false;
+        var done = _.bind(function (response) {
+            if (settled) return;
+            settled = true;
+            this.team_notify_choice_out = false;
+            if (response && _.isNumber(response.code) && response.code >= 0) {
+                this.take_feed_notifications(response.notifications_by_feed);
+                this.forget_team_notify_summary();
+                callback(response);
+                return;
+            }
+            var message = response && (_.isString(response.message) ? response.message :
+                response.responseJSON && response.responseJSON.message);
+            error_callback(message || null);
+        }, this);
+        this.make_request('/team/notifications/choice', _.extend({ team_id: team.team_id, rule_id: rule_id }, change),
+            done, done, { retry: false, complete: function () { done(null); } });
+        return true;
+    },
+
+    // assetmodel.js: the team's rules and who they reach (GET /team/notifications and its checkup, apps/team/views.py
+    // notifications and notification_checkup), for the notifications line of a team folder's banner
+    // (views/story_titles_view.js team_notify_slot). Both are asked for together the first time a team folder's
+    // banner draws and kept for TEAM_NOTIFY_KEEP_SECONDS, so other team folders opened meanwhile ask nothing. Returns
+    // what is kept, {listing, checkup}, or null while it is still asked for or when the listing was refused or
+    // failed, which is kept as long so the line stays away rather than being asked for at each folder. done hears
+    // the answer when it comes, for the latest banner to wait for it only. The team dialog drops what is kept when
+    // this page saves or removes a rule (forget_team_notify_summary). Only a team folder's banner asks, so an account
+    // on no team never does.
+    TEAM_NOTIFY_KEEP_SECONDS: 10 * 60,
+
+    team_notify_summary: function (team_id, done) {
+        var kept = this.team_notify_kept;
+        if (kept && kept.team_id === team_id) {
+            if (kept.asking) {
+                kept.done = done;
+                return null;
+            }
+            if ((new Date().getTime() - kept.at) / 1000 < this.TEAM_NOTIFY_KEEP_SECONDS) return kept.summary;
+        }
+        kept = this.team_notify_kept = { team_id: team_id, asking: true, done: done, summary: null, at: null };
+        var answers = {};
+        var answered = _.bind(function (name, answer) {
+            answers[name] = answer;
+            if (!_.has(answers, 'listing') || !_.has(answers, 'checkup') || this.team_notify_kept !== kept) return;
+            var listing = answers.listing && answers.listing.code == 1 && _.isArray(answers.listing.rules) ? answers.listing : null;
+            var checkup = answers.checkup && answers.checkup.code == 1 && _.isArray(answers.checkup.people) ? answers.checkup : null;
+            kept.asking = false;
+            kept.at = new Date().getTime();
+            kept.summary = listing && { listing: listing, checkup: checkup };
+            if (kept.done) kept.done(kept.summary);
+            kept.done = null;
+        }, this);
+        this.fetch_team_notifications(team_id, function (answer) { answered('listing', answer); },
+            function () { answered('listing', null); });
+        this.fetch_team_notifications_checkup(team_id, function (answer) { answered('checkup', answer); },
+            function () { answered('checkup', null); });
+        return null;
+    },
+
+    // assetmodel.js: the team dialog changed a rule (reader/reader_team.js rule_saved and forget_unplaced_site_rules),
+    // so the next team folder banner asks again. An answer still to come is let go. The story list hears it
+    // (views/story_titles_view.js redraw_team_notify_line), so a banner on screen asks again at once.
+    forget_team_notify_summary: function () {
+        this.team_notify_kept = null;
+        this.trigger('team_notify_forgotten');
+    },
+
+    // assetmodel.js: what an invite is for, open to anyone holding its token, signed in or not (apps/team/views.py
+    // invite_preview), for the join screen (reader/reader_team_join.js).
+    fetch_team_invite_preview: function (token, callback, error_callback) {
+        this.make_request('/team/invite_preview', { token: token }, callback, error_callback, {
+            request_type: 'GET', retry: false
+        });
+    },
+
+    // assetmodel.js: the stories of these sites that are unread now, by site, each with its timestamp, newest first
+    // or, for order 'oldest', oldest first (apps/reader/views.py unread_story_hashes), for an open list following a
+    // whole team site marked or put back elsewhere (reader.js follow_team_bulk_change). The timestamps say how far
+    // back a site's list reaches when it holds as many stories as the server lists.
+    fetch_unread_story_hashes: function (feed_ids, order, callback) {
+        this.make_request('/reader/unread_story_hashes', {
+            feed_id: feed_ids,
+            include_timestamps: true,
+            order: order
+        }, callback, null, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: the team folders the feed list shows this person (apps/reader/views.py _team_folder_keys), the
+    // team sites they read with the team with their read mode (team_sites, shared and read receipts), every team
+    // site they get in any mode, personal ones among them (team_site_modes), who shares each shared one's read
+    // state, and whose reads of each read receipts one the team records, for its "3 of 5 read"
+    // (common/team_read_status.js). An account on no team has none of them (common/team_feed_list.js), and a feed
+    // list from before team_site_modes leaves it null (team_site_mode).
+    set_team_folders: function (subscriptions) {
+        this.team_folders = subscriptions.team_folders || null;
+        this.team_sites = subscriptions.team_sites || {};
+        this.team_site_modes = subscriptions.team_site_modes || null;
+        this.team_site_readers = subscriptions.team_site_readers || {};
+        this.team_site_receivers = subscriptions.team_site_receivers || {};
+    },
+
+    // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
+    // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
+    // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the
+    // person's own setting with the team's laid over it, kind by kind, for each such place, keyed as the reader keys
+    // view settings (a feed id, or river:<folder title>), and those replace the person's own here. An account on no
+    // team gets no team_view_settings, and nothing changes.
+    //
+    // What a place held before the team's setting first covered it, the person's own setting as the page started
+    // with it (templates/base.html) or none, is kept aside in team_view_underneath. A later feed list that no longer
+    // names the place, because the team cleared its setting or the person no longer sees the place, puts that back,
+    // so their own applies again without a reload. This only changes what the page holds: nothing here is saved, and
+    // the person's own saved view settings never take the team's.
+    take_team_view_settings: function (subscriptions) {
+        if (!subscriptions.team_view_settings && !this.team_view_underneath) return;
+        var team_settings = subscriptions.team_view_settings || {};
+        var underneath = this.team_view_underneath || {};
+        var view_settings = NEWSBLUR.Preferences.view_settings;
+        _.each(_.keys(underneath), function (key) {
+            if (_.has(team_settings, key)) return;
+            if (_.isUndefined(underneath[key])) {
+                delete view_settings[key];
+            } else {
+                view_settings[key] = underneath[key];
+            }
+            delete underneath[key];
+        });
+        _.each(team_settings, function (setting, key) {
+            if (!_.has(underneath, key)) underneath[key] = _.clone(view_settings[key]);
+            // assetmodel.js: collapsed groups ("t") are the person's own on a team place (save_relevance_collapsed),
+            // so theirs stays over the team's setting.
+            var own = underneath[key];
+            view_settings[key] = own && _.isObject(own) && _.has(own, 't') ? _.extend({}, setting, { t: own.t }) : setting;
+        });
+        this.team_view_underneath = _.isEmpty(underneath) ? null : underneath;
+    },
+
+    // assetmodel.js: a story list names the readers of its team stories who have left the team
+    // (apps/reader/views.py team_former_readers), and only when some are, so an account on no team takes nothing.
+    take_team_former_readers: function (data) {
+        if (data.team_former_readers) _.extend(this.team_former_readers, data.team_former_readers);
+    },
+
+    team_root: function () {
+        return NEWSBLUR.team_feed_list.root_entry(this.team_folders);
+    },
+
+    team_root_title: function () {
+        return NEWSBLUR.team_feed_list.root_title(this.team_folders);
+    },
+
+    team_folder_for_path: function (path) {
+        return NEWSBLUR.team_feed_list.entry_for_path(this.team_folders, path);
+    },
+
+    // assetmodel.js: the read mode of a team site this person gets, "shared", "receipts" or "personal", in whichever
+    // team folders they get it (team_site_modes), or null for a site that isn't the team's. A feed list without
+    // team_site_modes, from an older server or a cached page, answers from team_sites as before, which leaves a site
+    // they get only in personal folders out.
+    team_site_mode: function (feed_id) {
+        var modes = this.team_site_modes || this.team_sites || {};
+        return modes[feed_id] || null;
+    },
+
+    // assetmodel.js: whether a site is the team's in any read mode, so that its training, mute, name, notifications
+    // and view settings are the team's, the team's relevance profile ranks it and More and Less on it are the team's
+    // (apps/team/site_settings.py, apps/relevance). Whether it is read with the team, for its read pill, "Read by",
+    // a mark's question to the team and its Undo, is team_sites, which leaves personal sites out.
+    is_team_site: function (feed_id) {
+        return !!this.team_site_mode(feed_id);
+    },
+
+    // assetmodel.js: one change to the team's folders or their sites, named by its path under /team/folders/
+    // (apps/team/urls.py), which answers with the folders as they are now or with a reason and a message. Not
+    // retried, since adding or removing a site twice is not harmless.
+    team_folder_action: function (action, data, callback, error_callback) {
+        var team = this.team_root();
+        this.make_request('/team/folders/' + action, _.extend({ team_id: team && team.team_id }, data),
+            callback, error_callback, { retry: false });
+    },
+
+    // assetmodel.js: the team's folders as this person may see them, for the team dialog's Folders tab
+    // (apps/team/views.py folders): every folder for the owner and managers, the ones they get for a member.
+    fetch_team_folders: function (team_id, callback, error_callback) {
+        this.make_request('/team/folders', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: an image picked for a team folder's icon, sent as a file the way the reader's own folder icon
+    // upload sends one (reader_feed_exception.js upload_icon_file). folder_id is left out for the team's top level
+    // folder (apps/team/views.py folder_icon).
+    upload_team_folder_icon: function (team_id, folder_id, file, callback, error_callback) {
+        var form = new FormData();
+        form.append('team_id', team_id);
+        if (folder_id) form.append('folder_id', folder_id);
+        form.append('photo', file);
+        $.ajax({
+            url: '/team/folders/icon',
+            type: 'POST',
+            data: form,
+            processData: false,
+            contentType: false,
+            success: callback,
+            error: function (xhr) {
+                if (error_callback) error_callback(xhr);
+            }
+        });
+    },
+
+    // assetmodel.js: what Move to team would do to one of this person's own folders or sites, changing nothing
+    // (apps/team/views.py move_to_team_preview). data is folder_path (JSON titles) or feed_id, and to_folder_id or
+    // title with an optional parent_id.
+    preview_move_to_team: function (data, callback, error_callback) {
+        var team = this.team_root();
+        this.make_request('/team/folders/move_to_team_preview', _.extend({ team_id: team && team.team_id }, data),
+            callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    move_to_team: function (data, callback, error_callback) {
+        this.team_folder_action('move_to_team', data, callback, error_callback);
+    },
+
     delete_saved_stories: function (timestamp, callback, error_callback) {
         var self = this;
         var pre_callback = function (data) {
@@ -3295,6 +3836,229 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             callback && callback(response);
         }, this), error_callback);
+    },
+
+    // =============
+    // = Relevance =
+    // =============
+
+    // assetmodel.js: what a request for a page of a list adds for the relevance order (common/relevance_order.js), or
+    // null for a list not asking for it, whose request is exactly what it was. The first page starts a new state,
+    // which the answer leaves on the list's stories once the server serves it in relevance order; a later page names
+    // that state's snapshot and cursor. The stories keep the state their first page asked with (relevance_asked)
+    // from the moment it is asked, so new stories announced before it answers wait for its snapshot
+    // (relevance_order.js arrival_step).
+    relevance_page_request: function (feed_id, order, first_page, stories) {
+        var rules = NEWSBLUR.relevance_order;
+        if (!rules || !rules.asks_relevance(order, NEWSBLUR.Globals)) return null;
+        var state = first_page ? rules.new_state(feed_id, this.relevance_collapsed(feed_id)) : stories.relevance;
+        if (!state || state.place != feed_id) return null;
+        if (first_page) stories.relevance_asked = state;
+        return { state: state, params: rules.page_params(state, first_page) };
+    },
+
+    // assetmodel.js: a refused page of a list in relevance order (an expired snapshot or a cursor the server can't
+    // read) is answered as a page, so it ends the list and the reader offers to refresh it, never an error box. Any
+    // other failure, and every failure of a list not in relevance order, goes where it always did. A first page of
+    // the open list that fails lets the new stories that waited for it go to the pill (settle_waiting_new_stories).
+    relevance_error: function (relevance, pre_callback, error_callback) {
+        if (!relevance) return error_callback;
+        var self = this;
+        return function (data) {
+            if (NEWSBLUR.relevance_order.refusal(data)) return pre_callback(data);
+            var first_page = !relevance.state.answered;
+            if (first_page) relevance.state.failed = true;
+            if (error_callback) error_callback.apply(this, arguments);
+            if (first_page && relevance.state === self.stories.relevance_asked) self.settle_waiting_new_stories();
+        };
+    },
+
+    // assetmodel.js: the open list's first page in relevance order answered or failed, so the reader moves on the new
+    // stories announced while it was out (reader.js settle_waiting_new_stories).
+    settle_waiting_new_stories: function () {
+        if (NEWSBLUR.reader && NEWSBLUR.reader.settle_waiting_new_stories) NEWSBLUR.reader.settle_waiting_new_stories();
+    },
+
+    // assetmodel.js: a page's answer for a list that asked for relevance order. Its first answer says which order the
+    // list was served in, for the order control (views/feed_options_popover.js served_order), and leaves the state on
+    // the stories when that is relevance. Returns what the answer did, or null for a list served by date.
+    take_relevance_answer: function (stories, data, state) {
+        if (!state || !data) return null;
+        var first = !state.answered;
+        var answer = NEWSBLUR.relevance_order.take_answer(state, data);
+        state.answered = true;
+        if (first) {
+            stories.served_order = answer.served;
+            stories.relevance = answer.served == NEWSBLUR.relevance_order.RELEVANCE ? state : null;
+        }
+        return stories.relevance === state ? answer : null;
+    },
+
+    // assetmodel.js: stories a group's menu marks read, or Undo marks unread again (reader.js
+    // mark_relevance_group_stories), through the endpoints the reader uses for a list of story hashes. A read is sent
+    // as one bulk mark for the team (team_bulk), whose answer carries the team's undo (team_undo_id and teammates, or
+    // team_undo_reason) when it changed team stories; it is sent for every account, since the server reads it only
+    // for one on a team and answers no team keys otherwise (apps/reader/views.py mark_story_hashes_as_read). callback
+    // gets the answer, or null when none came.
+    mark_relevance_stories: function (story_hashes, read, callback) {
+        var answered = function (data) { if (callback) callback(data && data.code >= 0 ? data : null); };
+        this.make_request(read ? '/reader/mark_story_hashes_as_read' : '/reader/mark_story_hash_as_unread',
+            read ? { story_hash: story_hashes, team_bulk: 1 } : { story_hash: story_hashes },
+            answered, function () { answered(null); });
+    },
+
+    // assetmodel.js: the person's collapsed groups for a place, the "t" view setting (common/relevance_order.js
+    // collapsed_from), all open by default.
+    relevance_collapsed: function (place) {
+        var setting = NEWSBLUR.Preferences.view_settings[place + ''];
+        return NEWSBLUR.relevance_order.collapsed_from(setting && _.isObject(setting) ? setting.t : null);
+    },
+
+    // assetmodel.js: stories a page of a list in relevance order brings, before they join the list: each one's group
+    // and read state as it loads, for the groups' counts (common/relevance_order.js note_stories). A story the list
+    // holds already is left out, and one its group's menu marked read before it loaded comes in read.
+    note_relevance_stories: function (state, stories, collection) {
+        if (!state || !stories) return stories;
+        var fresh = collection ? _.reject(stories, function (attributes) {
+            return collection.get_by_story_hash(attributes.story_hash);
+        }) : stories;
+        var marked = NEWSBLUR.relevance_order.note_stories(state, _.map(fresh, function (attributes) {
+            return {
+                attributes: attributes,
+                get: function (name) { return attributes[name]; },
+                score: function () { return NEWSBLUR.utils.compute_story_score(this); }
+            };
+        }));
+        _.each(marked, function (story) { story.attributes.read_status = 1; });
+        return fresh;
+    },
+
+    // assetmodel.js: a page of one group of the open list in relevance order, in the list's own snapshot and with the
+    // parameters the snapshot is bound to (common/relevance_order.js group_params): a group opened again after the
+    // list paged past it, or the stories of a group its menu marks read. extra adds to them (a larger page without
+    // story content, for the menu). The answer keeps the group's own cursor and the list's counts.
+    fetch_relevance_group: function (state, tier, extra, callback, error_callback) {
+        var rules = NEWSBLUR.relevance_order;
+        var params = _.extend({}, state.list.params, rules.group_params(state, tier), extra, { order: rules.RELEVANCE });
+        this.make_request(state.list.url, params, function (data) {
+            if (rules.refusal(data)) return error_callback && error_callback(data);
+            if (data.relevance_counts) state.counts = data.relevance_counts;
+            if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+            rules.take_newest(state, data);
+            callback(data);
+        }, function (data) {
+            if (rules.refusal(data)) state.refused = data.relevance_reason;
+            if (error_callback) error_callback(data);
+        }, { 'ajax_group': 'rapid', 'request_type': 'GET', 'retry': false });
+    },
+
+    // assetmodel.js: the person collapses or opens a group. It is their own for this place, on a team folder or team
+    // site too (apps/profile/views.py set_view_setting, feed_relevance_collapsed_setting, kind "t"), so the copy of
+    // their own setting kept under the team's (team_view_underneath) takes it as well, and it survives the team
+    // changing the place's order or clearing its setting. The page keeps it for the session whatever the server says.
+    save_relevance_collapsed: function (place, collapsed) {
+        var value = NEWSBLUR.relevance_order.collapsed_value(collapsed);
+        var key = place + '';
+        var view_settings = NEWSBLUR.Preferences.view_settings;
+        var setting = _.isString(view_settings[key]) ? { v: view_settings[key] } : _.clone(view_settings[key]) || {};
+        setting.t = value;
+        view_settings[key] = setting;
+        if (this.team_view_underneath && _.has(this.team_view_underneath, key)) {
+            var own = this.team_view_underneath[key];
+            own = _.isString(own) ? { v: own } : _.clone(own) || {};
+            own.t = value;
+            this.team_view_underneath[key] = own;
+        }
+        this.make_request('/profile/set_view_setting', { feed_id: key, feed_relevance_collapsed_setting: value }, null, null);
+    },
+
+    // assetmodel.js: one More like this or Less like this press (apps/relevance/views.py save_feedback,
+    // common/relevance_press.js press_request). Presses have a queue of their own, made with the first one, so they go
+    // out one at a time in the order they were made, never wait behind the reader's read and unread writes and never
+    // hold them up. A press is not sent again here: resent after a later press of the same story, it would undo that
+    // one, so reader.js offers Retry instead. callback hears the server's answer; error_callback hears a refusal
+    // ({code: -1, reason, message}), or null when there is no answer to give.
+    save_relevance_press: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/feedback', data, callback, error_callback);
+    },
+
+    // assetmodel.js: removes one of the person's own contributions from what relevance learns, or with restore=1
+    // puts it back (apps/relevance/views.py remove_contribution, common/relevance_learned.js remove_request). On the
+    // presses' queue, so a Remove and its Undo reach the server in the order they were made.
+    remove_relevance_contribution: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/remove_contribution', data, callback, error_callback);
+    },
+
+    send_relevance_change: function (url, data, callback, error_callback) {
+        if (!this.ajax['relevance']) this.ajax['relevance'] = $.manageAjax.create('relevance', { queue: true });
+        this.relevance_request(url, data, callback, error_callback, { ajax_group: 'relevance', retry: false });
+    },
+
+    // assetmodel.js: a page of a profile's presses (apps/relevance/views.py feedback_history) or of the person's own
+    // contributions to it (contributions), for "What relevance has learned" (reader/reader_relevance.js). params is
+    // the profile, personal or team, and the cursor of the page before.
+    fetch_relevance_history: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/history', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_relevance_contributions: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/contributions', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: why a story sits in its group of the relevance order (apps/relevance/views.py why), scored now,
+    // for "Why it's here" (views/relevance_why_popover.js). params is the story's hash.
+    fetch_relevance_why: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/why', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: what "What relevance has learned" says of a profile in its header (apps/relevance/views.py
+    // profile), and a page of the sites its habits rank (sites). params is the profile, personal or team, and for a
+    // page of sites the cursor of the page before.
+    fetch_relevance_profile: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/profile', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_relevance_sites: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/sites', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: a profile's interests (apps/relevance/views.py interests), with the revision an edit names, for
+    // the Interests tab of "What relevance has learned". params is the profile, personal or team.
+    fetch_relevance_interests: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/interests', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: one edit of a profile's interests (apps/relevance/views.py interest, common/relevance_learned.js
+    // interest_request): an add, a change, a pause or resume, a removal or a restore. On the presses' queue, so edits
+    // reach the server in the order they were made, and never sent again by itself: one the server already made would
+    // be refused for the revision it changed, so the dialog offers Try again.
+    save_relevance_interest: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/interest', data, callback, error_callback);
+    },
+
+    // assetmodel.js: resets a profile (apps/relevance/views.py reset): params is the profile and the word typed. On the
+    // presses' queue, so it reaches the server after every press and removal made before it, and never sent again by
+    // itself: the dialog offers Try again.
+    reset_relevance: function (params, callback, error_callback) {
+        this.send_relevance_change('/relevance/reset', params, callback, error_callback);
+    },
+
+    // assetmodel.js: every relevance request ends in exactly one of its two callbacks: callback hears the server's
+    // answer, and error_callback a refusal ({code: -1, reason, message}), or null when there is no answer to give.
+    relevance_request: function (url, data, callback, error_callback, options) {
+        var settled = false;
+        var settle = function (answer) {
+            if (settled) return;
+            settled = true;
+            if (answer && _.isNumber(answer.code) && answer.code >= 0) {
+                callback(answer);
+            } else {
+                error_callback(answer && _.isNumber(answer.code) ? answer : null);
+            }
+        };
+        this.make_request(url, data, settle, function (response) {
+            settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+        }, _.extend({ on_abandon: function () { settle(null); } }, options));
     },
 
     // ==========

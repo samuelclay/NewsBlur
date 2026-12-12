@@ -678,7 +678,7 @@ struct CardContentView: View {
                         if !cache.isDashboard, cache.isList {
                             Spacer()
                             
-                            Text(story.dateAndAuthor)
+                            story.dateAndAuthorText
                                 .font(font(named: "WhitneySSm-Medium", size: 12))
                                 .foregroundColor(dateAndAuthorColor)
                                 .padding([.top, .leading, .trailing], 5)
@@ -699,7 +699,7 @@ struct CardContentView: View {
                     if cache.isDashboard || !cache.isList {
                         Spacer()
                         
-                        Text(story.dateAndAuthor)
+                        story.dateAndAuthorText
                             .font(font(named: "WhitneySSm-Medium", size: 12))
                             .foregroundColor(dateAndAuthorColor)
                             .padding(.top, 5)

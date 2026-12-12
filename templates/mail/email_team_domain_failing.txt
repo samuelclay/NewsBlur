@@ -1,0 +1,8 @@
+{% load i18n utils_tags %}{% autoescape off %}{% current_domain as site %}{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}
+
+{% blocktrans with domain=domain team=team_name %}NewsBlur couldn't find the DNS record that verifies {{ domain }} for {{ team }}.{% endblocktrans %} {% blocktrans with date=lose_date|date:"F j" domain=domain %}If it isn't back by {{ date }}, {{ domain }} loses its verification and has to be verified again.{% endblocktrans %}
+
+{% blocktrans with record=record_name %}Check the TXT record named {{ record }} at your DNS provider. Its value is in your team's settings:{% endblocktrans %} https://{{ site }}/?next=team&team_tab=security
+
+Sam
+{% endautoescape %}

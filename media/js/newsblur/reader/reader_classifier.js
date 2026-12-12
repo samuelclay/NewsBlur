@@ -98,8 +98,11 @@ NEWSBLUR.ClassifierConstants = {
 
     // reader_classifier.js: Builds the floating tooltip for scope toggles and the
     // matching stories button. Tooltip text is set as text, never parsed as HTML.
-    make_tooltip: function (text, extra_class) {
-        return $.make('div', { className: 'NB-scope-tooltip' + (extra_class ? ' ' + extra_class : '') }).text(text);
+    // A caption, as on a team site's "All sites" toggle, is a second, quieter line.
+    make_tooltip: function (text, extra_class, caption) {
+        var $tip = $.make('div', { className: 'NB-scope-tooltip' + (extra_class ? ' ' + extra_class : '') }).text(text);
+        if (caption) $tip.append($.make('div', { className: 'NB-scope-tooltip-caption' }).text(caption));
+        return $tip;
     },
 
     // reader_classifier.js: Shows each element's data-tooltip on hover, appended to body
@@ -119,7 +122,7 @@ NEWSBLUR.ClassifierConstants = {
                 var text = $(this).attr('data-tooltip');
                 if (!text) return;
                 hide_tip();
-                $tip = NEWSBLUR.ClassifierConstants.make_tooltip(text);
+                $tip = NEWSBLUR.ClassifierConstants.make_tooltip(text, null, $(this).attr('data-tooltip-caption'));
                 $('body').append($tip);
                 var rect = this.getBoundingClientRect();
                 $tip.css({
@@ -251,6 +254,8 @@ var classifier_prototype = {
             this.matching_view_modal_ready();
         }, this));
         this.restore_matching_view_tab();
+        // reader_team.js open_place_training: the team's training of a folder, in Manage Training filtered to it.
+        if (this.options.manage_feed) this.switch_trainer_tab('manage');
 
         this.model.preference('has_trained_intelligence', true);
         NEWSBLUR.reader.check_hide_getting_started();
@@ -291,6 +296,8 @@ var classifier_prototype = {
             _.defer(_.bind(function () {
                 this.load_single_feed_trainer();
             }, this));
+        } else {
+            this.load_team_training();
         }
     },
 
@@ -337,6 +344,8 @@ var classifier_prototype = {
             _.defer(_.bind(function () {
                 this.load_single_feed_trainer();
             }, this));
+        } else {
+            this.load_team_training();
         }
     },
 
@@ -379,6 +388,9 @@ var classifier_prototype = {
         this.feed_tags = trainer_data['feed_tags'];
         this.feed_authors = trainer_data['feed_authors'];
         this.user_classifiers = trainer_data['classifiers'];
+        // reader_classifier.js: on a team site the trainer's answer says which Focus rule its training sends
+        // (draw_team_training).
+        this.team_training = trainer_data['team'] ? { focus_rule: trainer_data['focus_rule'] || null } : null;
         this.feed_publishers = new Backbone.Collection(trainer_data['popular_publishers']);
         this.feed.set('num_subscribers', trainer_data['num_subscribers'], { silent: true });
         this.options.feed_loaded = true;
@@ -516,7 +528,8 @@ var classifier_prototype = {
                     $('.NB-modal-subtitle', this.$modal).prepend($feed_icon);
                 }
             }
-            $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).html(this.feed.get('feed_title'));
+            // reader_classifier.js: a site's name is decoded once and drawn as text (common/text_utils.js).
+            $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).text(NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')));
             $('.NB-modal-subtitle .NB-modal-feed-subscribers', this.$modal).html(interpolate(ngettext("%(count)s subscriber", "%(count)s subscribers", this.feed.get('num_subscribers')), {count: Inflector.commas(this.feed.get('num_subscribers'))}, true));
         }
     },
@@ -1395,6 +1408,10 @@ var classifier_prototype = {
                 ])
             ]),
             $.make('div', { className: 'NB-fieldset-fields NB-ai-filter-card-body' }, [
+                (this.is_trainer_team_site() && $.make('div', { className: 'NB-classifier-team-line NB-classifier-ai-team-line', dir: 'auto' }, [
+                    this.make_team_badge(),
+                    $.make('span').text(NEWSBLUR.team_training.ai_line())
+                ])),
                 this.make_content_filter_section(),
                 this.make_image_filter_section(),
                 $.make('div', { className: 'NB-ai-credits-trainer' })
@@ -1493,6 +1510,8 @@ var classifier_prototype = {
         if ($image_section.length) {
             this.render_image_filter_list($image_section, image_prompts);
         }
+        // Liked natural language classifiers send a Focus rule's notifications too.
+        this.draw_team_training();
     },
 
     render_content_filter_list: function ($section, prompts) {
@@ -1744,11 +1763,13 @@ var classifier_prototype = {
 
         // Scope toggle icons — same as make_classifier() for non-feed types
         var $scope_toggles = $.make('span', { className: 'NB-classifier-scope-toggles' });
+        var all_sites_caption = NEWSBLUR.team_training.all_sites_caption(this.is_trainer_team_site());
         _.each(NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA, function (icon) {
             var $toggle = $.make('span', {
                 className: 'NB-scope-toggle NB-scope-toggle-' + icon.key + (icon.key === scope ? ' NB-active' : ''),
                 'data-tooltip': icon.title
             });
+            if (icon.key === 'global' && all_sites_caption) $toggle.attr('data-tooltip-caption', all_sites_caption);
             $toggle.html(icon.svg);
             $toggle.data('scope', icon.key);
             $scope_toggles.append($toggle);
@@ -1908,6 +1929,110 @@ var classifier_prototype = {
         $modal_title.html($title);
         $modal_title.next('.NB-classifier-explainer').remove();
         $modal_title.after($explainer);
+        if (this.team_lines_drawn) $container.find('.NB-classifier-team-lines').remove();
+        if (this.is_trainer_team_site()) {
+            this.team_lines_drawn = true;
+            $explainer.after(this.make_team_lines());
+        }
+    },
+
+    // ===================================
+    // = The team's training             =
+    // ===================================
+
+    // reader_classifier.js: training on a team site is the team's: anyone on the team changes it, it is kept on the
+    // owner's account and it decides Focus and hidden stories for every teammate (common/team_training.js). A site
+    // that is no team's, and every site of an account on no team, draws the trainer as it always has.
+    is_trainer_team_site: function () {
+        var feed_id = this.trainer_feed_id();
+        if (this.team_site_feed_id !== feed_id) {
+            this.team_site_feed_id = feed_id;
+            this.team_site = !this.options.social_feed && !!feed_id && NEWSBLUR.assets.is_team_site(feed_id);
+        }
+        return this.team_site;
+    },
+
+    // The story list's small team mark (.NB-team-badge). label names it for screen readers where no words beside it
+    // say it is the team's.
+    make_team_badge: function (label) {
+        return $.make('span', _.extend({ className: 'NB-classifier-team-badge NB-team-badge' },
+            label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' }));
+    },
+
+    // The line under the trainer's question on a team site, and below it, while the site's nearest team rule is a
+    // Focus rule, that liked training here sends that rule's notifications (draw_team_training).
+    make_team_lines: function () {
+        var rules = NEWSBLUR.team_training;
+        var root = NEWSBLUR.assets.team_root();
+        var feed_title = this.feed ? NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')) : '';
+        return $.make('div', { className: 'NB-classifier-team-lines' }, _.compact([
+            $.make('div', { className: 'NB-classifier-team-line', dir: 'auto' }, [
+                this.make_team_badge(),
+                $.make('span').text(rules.team_line(feed_title, root && root.team_name))
+            ]),
+            this.make_team_focus_line()
+        ]));
+    },
+
+    make_team_focus_line: function () {
+        var focus_rule = this.team_training && this.team_training.focus_rule;
+        var line = NEWSBLUR.team_training.focus_line(focus_rule);
+        if (!line) return null;
+        return $.make('div', { className: 'NB-classifier-team-line NB-classifier-team-focus', dir: 'auto' }, [
+            $.make('span', { className: 'NB-classifier-team-focus-icon NB-team-icon NB-team-icon-bell', 'aria-hidden': 'true' }),
+            $.make('span').text(line)
+        ]);
+    },
+
+    // The bell mark beside a liked rule whose stories a Focus rule sends, with the places it names for hover and
+    // screen readers. focus_rules is a site's focus_rule, or a team folder rule's focus_places.
+    make_team_focus_mark: function (focus_rules) {
+        var rules = NEWSBLUR.team_training;
+        var words = rules.focus_mark(rules.focus_titles(focus_rules), function (titles) {
+            return NEWSBLUR.team_notifications.join_names(titles);
+        });
+        if (!words) return null;
+        var $mark = $.make('span', {
+            className: 'NB-classifier-team-focus-mark NB-team-icon NB-team-icon-bell',
+            role: 'img',
+            'aria-label': words,
+            'data-tooltip': words
+        });
+        NEWSBLUR.ClassifierConstants.bind_tooltip($mark);
+        return $mark;
+    },
+
+    // A team site's trainer opened on a loaded site or a story has its scores but not which Focus rule its training
+    // sends, so it asks the site's training once (GET /classifier/<feed_id>, contract section 11).
+    load_team_training: function () {
+        var self = this;
+        if (!this.is_trainer_team_site()) return;
+        var feed_id = this.trainer_feed_id();
+        this.model.get_feed_classifier(feed_id, function (data) {
+            if (!data || !data.team || self.trainer_feed_id() !== feed_id) return;
+            self.team_training = { focus_rule: data.focus_rule || null };
+            self.draw_team_training();
+        });
+    },
+
+    // Puts the Focus line and the marks on the liked rules of the site's trainer, once its pills are drawn and again
+    // when the site's Focus rule is known. Only a team site's trainer holds team_training.
+    draw_team_training: function () {
+        if (!this.team_training || !this.$modal || !this.is_trainer_team_site()) return;
+        var self = this;
+        var focus_rule = this.team_training.focus_rule;
+        var $lines = this.$modal.find('.NB-classifier-team-lines');
+        $lines.find('.NB-classifier-team-focus').remove();
+        $lines.append(this.make_team_focus_line());
+        var $tabs = this.$modal.find('.NB-tab').not('.NB-tab-manage');
+        $tabs.find('.NB-classifier-team-focus-mark').remove();
+        if (!focus_rule) return;
+        $tabs.find('.NB-classifier').each(function () {
+            var $classifier = $(this);
+            var liked = $classifier.data('original-state') === 'like';
+            if (!NEWSBLUR.team_training.marks_rule(liked ? 1 : 0, $classifier.data('original-scope'))) return;
+            $classifier.after(self.make_team_focus_mark([focus_rule]));
+        });
     },
 
     make_modal_trainer_count: function () {
@@ -2591,11 +2716,13 @@ var classifier_prototype = {
             $scope_badge = null;
         } else {
             var $scope_toggles = $.make('span', { className: 'NB-classifier-scope-toggles' });
+            var all_sites_caption = NEWSBLUR.team_training.all_sites_caption(this.is_trainer_team_site());
             _.each(NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA, function (icon) {
                 var $toggle = $.make('span', {
                     className: 'NB-scope-toggle NB-scope-toggle-' + icon.key + (icon.key === scope ? ' NB-active' : ''),
                     'data-tooltip': icon.title
                 });
+                if (icon.key === 'global' && all_sites_caption) $toggle.attr('data-tooltip-caption', all_sites_caption);
                 $toggle.html(icon.svg);
                 $toggle.data('scope', icon.key);
                 $scope_toggles.append($toggle);
@@ -4349,8 +4476,12 @@ var classifier_prototype = {
             this.manage_filter_scope = 'all';
             this.manage_filter_search = '';
 
-            // Default to showing all classifiers
+            // Default to showing all classifiers, or once the folder the trainer was opened on (runner_trainer)
             this.manage_filter_feed = null;
+            if (this.options.manage_feed) {
+                this.manage_filter_feed = this.options.manage_feed;
+                this.options.manage_feed = null;
+            }
 
             // Always refresh data when switching to manage tab
             this.all_classifiers_data = null;
@@ -4422,11 +4553,17 @@ var classifier_prototype = {
 
     make_manage_tab_content: function () {
         var $content;
+        // Opened on a team folder (runner_trainer), the add row starts on that folder, once.
+        var add_options;
+        if (this.options.manage_scope) {
+            add_options = { scope_values: [this.options.manage_scope] };
+            this.options.manage_scope = null;
+        }
 
         if (!this.all_classifiers_data || this.all_classifiers_data.total_classifiers === 0) {
             // Empty state, with the add row so a first classifier can be typed in
             $content = $.make('div', { className: 'NB-manage-training-empty-content' }, [
-                this.make_manage_add_row(),
+                this.make_manage_add_row(add_options),
                 $.make('div', { className: 'NB-manage-training-empty' }, [
                     $.make('div', { className: 'NB-manage-training-empty-icon' }),
                     $.make('div', { className: 'NB-manage-training-empty-message' }, [
@@ -4440,7 +4577,7 @@ var classifier_prototype = {
             ]);
         } else {
             $content = $.make('div', { className: 'NB-manage-training-content' }, [
-                this.make_manage_add_row(),
+                this.make_manage_add_row(add_options),
                 this.make_manage_filter_bar(),
                 $.make('div', { className: 'NB-manage-training-folders' }, this.make_manage_classifier_sections()),
                 $.make('div', { className: 'NB-modal-submit-bottom' }, [
@@ -4471,7 +4608,9 @@ var classifier_prototype = {
             var $global_items = [];
 
             var route_scoped_item = function (item, type, value_key) {
-                var $el = self.make_manage_classifier_item(0, type, item[value_key], item.score, item.scope, item.folder_name, item.is_regex);
+                // A team folder's rule carries the team mark, who set it and the Focus rules it sends.
+                var team = item.team ? { folder: true, trained_by: item.trained_by, focus_rules: item.focus_places } : null;
+                var $el = self.make_manage_classifier_item(0, type, item[value_key], item.score, item.scope, item.folder_name, item.is_regex, team);
                 if (item.scope === 'global') {
                     $global_items.push($el);
                 } else if (item.scope === 'folder') {
@@ -4734,6 +4873,9 @@ var classifier_prototype = {
     make_manage_add_scope_items: function () {
         var utils = NEWSBLUR.classifier_add_utils;
         var items = [{ value: 'global', kind: 'global', title: gettext('All sites'), icon_svg: 'global' }];
+        // In a team site's trainer, "All sites" says whose sites it reaches (common/team_training.js).
+        var all_sites_caption = NEWSBLUR.team_training.all_sites_caption(this.is_trainer_team_site());
+        if (all_sites_caption) items[0].caption = all_sites_caption;
 
         var add_folders = function (folders, parent_path, depth) {
             folders.each(function (folder) {
@@ -5325,6 +5467,8 @@ var classifier_prototype = {
         if (!this.all_classifiers_data || !this.all_classifiers_data.folders) {
             return counts;
         }
+        var filter_folder_path = filter_feed && _.string.startsWith(filter_feed, 'river:') ?
+            this.manage_filter_folder_path(filter_feed) : null;
 
         var countItems = function (items, type, feed_id) {
             _.each(items || [], function (item) {
@@ -5347,8 +5491,7 @@ var classifier_prototype = {
                     if (!filter_feed) {
                         feed_match = true;
                     } else if (_.string.startsWith(filter_feed, 'river:')) {
-                        var cf = filter_feed.replace('river:', '');
-                        feed_match = cf === '' || cf === (item.folder_name || '');
+                        feed_match = filter_folder_path === '' || filter_folder_path === (item.folder_name || '');
                     } else {
                         feed_match = false;
                     }
@@ -5806,7 +5949,7 @@ var classifier_prototype = {
                 if (!self.manage_filter_feed) {
                     feed_match = true;
                 } else if (_.string.startsWith(self.manage_filter_feed, 'river:')) {
-                    var filter_folder = self.manage_filter_feed.replace('river:', '');
+                    var filter_folder = self.manage_filter_folder_path(self.manage_filter_feed);
                     var item_folder = $item.data('folder-name') || '';
                     feed_match = filter_folder === '' || filter_folder === item_folder;
                 } else {
@@ -5890,6 +6033,17 @@ var classifier_prototype = {
         this.update_filter_counts();
     },
 
+    // A folder rule keeps its folder as the titles from the top level down ("Port and Shipping - Labor", as
+    // feed.flat_folder_paths() and the server's all_classifiers write it, a team folder under the team's top folder
+    // as the reader's feed list names it), and a folder filter names the folder by its title, so the filter is
+    // compared by the same path. '' is the top level, which every folder rule is in.
+    manage_filter_folder_path: function (filter_value) {
+        var title = filter_value.replace('river:', '');
+        if (title === '') return '';
+        var folder = NEWSBLUR.assets.get_folder(title);
+        return folder && folder.folder_path ? folder.folder_path().join(' - ') : title;
+    },
+
     get_feeds_in_filter: function (filter_value) {
         var feed_ids = {};
 
@@ -5929,35 +6083,39 @@ var classifier_prototype = {
         var self = this;
         var classifiers = feed.classifiers;
         var $classifiers_list = [];
+        // A team site's rules (all_classifiers marks the site team) say who set each and the Focus rule they send.
+        var team_of = function (c) {
+            return feed.team ? { trained_by: c.trained_by, focus_rules: feed.focus_rule ? [feed.focus_rule] : null } : null;
+        };
 
         // Titles
         _.each(classifiers.titles, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'title', c.title, c.score, c.scope, c.folder_name, c.is_regex));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'title', c.title, c.score, c.scope, c.folder_name, c.is_regex, team_of(c)));
         });
 
         // Authors (includes both regular authors and author regex, distinguished by is_regex flag)
         _.each(classifiers.authors, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'author', c.author, c.score, c.scope, c.folder_name, c.is_regex));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'author', c.author, c.score, c.scope, c.folder_name, c.is_regex, team_of(c)));
         });
 
         // Tags
         _.each(classifiers.tags, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'tag', c.tag, c.score, c.scope, c.folder_name));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'tag', c.tag, c.score, c.scope, c.folder_name, false, team_of(c)));
         });
 
         // Texts
         _.each(classifiers.texts, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'text', c.text, c.score, c.scope, c.folder_name, c.is_regex));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'text', c.text, c.score, c.scope, c.folder_name, c.is_regex, team_of(c)));
         });
 
         // URLs (includes both regular URLs and URL regex, distinguished by is_regex flag)
         _.each(classifiers.urls, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'url', c.url, c.score, c.scope, c.folder_name, c.is_regex));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'url', c.url, c.score, c.scope, c.folder_name, c.is_regex, team_of(c)));
         });
 
         // Feed-level classifier (publisher) - use feed_id as value, display feed_title
         _.each(classifiers.feeds, function (c) {
-            var $item = self.make_manage_classifier_item(feed.feed_id, 'feed', feed.feed_id, c.score);
+            var $item = self.make_manage_classifier_item(feed.feed_id, 'feed', feed.feed_id, c.score, undefined, undefined, false, team_of(c));
             // Update the value span (last direct child span of label) to show feed title
             $item.find('.NB-classifier label > span:last-child').text(feed.feed_title);
             $classifiers_list.push($item);
@@ -5965,33 +6123,42 @@ var classifier_prototype = {
 
         // AI Content prompts
         _.each(classifiers.prompts, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'prompt', c.prompt, c.score, c.scope, c.folder_name));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'prompt', c.prompt, c.score, c.scope, c.folder_name, false, team_of(c)));
         });
 
         // AI Image prompts
         _.each(classifiers.image_prompts, function (c) {
-            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'image_prompt', c.prompt, c.score, c.scope, c.folder_name));
+            $classifiers_list.push(self.make_manage_classifier_item(feed.feed_id, 'image_prompt', c.prompt, c.score, c.scope, c.folder_name, false, team_of(c)));
         });
 
         if (!$classifiers_list.length) return null;
 
         return $.make('div', { className: 'NB-manage-feed', 'data-feed-id': feed.feed_id }, [
-            $.make('div', { className: 'NB-manage-feed-header' }, [
+            $.make('div', { className: 'NB-manage-feed-header' }, _.compact([
                 $.favicon_el(feed.feed_id, {
                     image_class: 'NB-manage-feed-favicon feed_favicon'
                 }),
-                $.make('span', { className: 'NB-manage-feed-title' }, feed.feed_title)
-            ]),
+                $.make('span', { className: 'NB-manage-feed-title' }, feed.feed_title),
+                feed.team && $.make('span', { className: 'NB-manage-feed-team' }, [
+                    this.make_team_badge(),
+                    $.make('span', gettext('Team'))
+                ])
+            ])),
             $.make('div', { className: 'NB-manage-feed-classifiers NB-classifiers' }, $classifiers_list)
         ]);
     },
 
-    make_manage_classifier_item: function (feed_id, type, value, score, scope, folder_name, is_regex) {
+    // team, for a rule of the team's training (all_classifiers marks it team), carries who set it (trained_by) and
+    // the Focus rules its stories send (focus_rules: its site's focus_rule, or a team folder rule's focus_places).
+    make_manage_classifier_item: function (feed_id, type, value, score, scope, folder_name, is_regex, team) {
         var type_label = NEWSBLUR.ClassifierConstants.TYPE_LABELS[type] || (type.charAt(0).toUpperCase() + type.slice(1));
 
         var effective_scope = scope || 'feed';
         var has_filter_view = !is_regex &&
             _.contains(NEWSBLUR.ClassifierConstants.FILTER_TYPES, type);
+        var set_by = team && NEWSBLUR.team_training.set_by(team.trained_by, NEWSBLUR.Globals.user_id);
+        var $focus_mark = team && NEWSBLUR.team_training.marks_rule(score, effective_scope) &&
+            this.make_team_focus_mark(team.focus_rules);
 
         // For feed-type classifiers, no scope controls (publisher is always feed-scoped)
         var $scope_badge;
@@ -5999,11 +6166,13 @@ var classifier_prototype = {
             $scope_badge = null;
         } else {
             var $scope_toggles = $.make('span', { className: 'NB-classifier-scope-toggles' });
+            var all_sites_caption = NEWSBLUR.team_training.all_sites_caption(!!team);
             _.each(NEWSBLUR.ClassifierConstants.SCOPE_ICON_DATA, function (icon) {
                 var $toggle = $.make('span', {
                     className: 'NB-scope-toggle NB-scope-toggle-' + icon.key + (icon.key === effective_scope ? ' NB-active' : ''),
                     'data-tooltip': icon.title
                 });
+                if (icon.key === 'global' && all_sites_caption) $toggle.attr('data-tooltip-caption', all_sites_caption);
                 $toggle.html(icon.svg);
                 $toggle.data('scope', icon.key);
                 $scope_toggles.append($toggle);
@@ -6047,12 +6216,15 @@ var classifier_prototype = {
                 $.make('label', [
                     $scope_badge,
                     this.make_notification_bell(type, value, effective_scope, folder_name, score, is_regex),
+                    (team && team.folder && this.make_team_badge(gettext('Team'))),
                     (type !== 'feed' ? $type_label_el : null),
                     (is_regex && $.make('span', { className: 'NB-classifier-regex-badge' }, 'REGEX')),
                     (type === 'feed' && $.favicon_el(feed_id)),
                     $.make('span', value)
                 ])
             ]),
+            $focus_mark,
+            (set_by && $.make('span', { className: 'NB-classifier-set-by', dir: 'auto' }).text(set_by)),
             $filter_view_button
         ]);
 

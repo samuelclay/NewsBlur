@@ -71,7 +71,12 @@ NEWSBLUR.Views.ClassifierNotificationView = Backbone.View.extend({
     toggle_email: function () { this.toggle_type('email'); },
     toggle_ios: function () { this.toggle_type('ios'); },
     toggle_android: function () { this.toggle_type('android'); },
-    toggle_web: function () { this.toggle_type('web'); },
+    // classifier_notification_view.js: a classifier's Web channel reaches a closed browser too, so turning it on
+    // subscribes this browser from the click, as a site's does (reader_web_push.js turn_on).
+    toggle_web: function () {
+        this.toggle_type('web');
+        if (_.contains(this.notification.notification_types, 'web') && NEWSBLUR.web_push) NEWSBLUR.web_push.turn_on();
+    },
 
     toggle_type: function (type) {
         var notification_types = (this.notification.notification_types || []).slice();

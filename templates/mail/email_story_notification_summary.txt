@@ -1,0 +1,11 @@
+{% load i18n social_tags utils_tags %}{% autoescape off %}{{ feed_title|safe }}
+{{ headline }}
+
+{% for story in stories %}{{ story.story_title|safe }}
+https://{% current_domain %}/site/{{ feed.pk }}/{{ feed_title|slugify }}?story={{ story.story_hash }}
+
+{% endfor %}{% if more_line %}{{ more_line }}
+
+{% endif %}{% endautoescape %}
+{% blocktrans %}You received this because you have email notifications for {{ feed_title }}.{% endblocktrans %}
+{% if feed.is_daily_briefing %}https://{% current_domain %}/briefing?next=briefing-notifications{% else %}https://{% current_domain %}/site/{{ feed.pk }}/{{ feed_title|slugify }}?next=notifications{% endif %}

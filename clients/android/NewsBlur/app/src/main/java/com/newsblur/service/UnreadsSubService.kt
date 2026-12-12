@@ -134,7 +134,7 @@ class UnreadsSubService(
 
         // now sort the unreads we need to fetch so they are fetched roughly in the order
         // the user is likely to read them.  if the user reads newest first, those come first.
-        val sortNewest = (prefsRepo.getDefaultStoryOrder() == StoryOrder.NEWEST)
+        val sortNewest = (prefsRepo.getDefaultStoryOrder() != StoryOrder.OLDEST)
         // custom comparator that understands to sort tuples by the value of the second element
         val hashSorter: Comparator<Array<String>> =
             object : Comparator<Array<String>> {

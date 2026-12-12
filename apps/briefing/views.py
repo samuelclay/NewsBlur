@@ -19,9 +19,10 @@ from apps.briefing.models import (
 )
 from apps.briefing.summary import normalize_section_key
 from apps.notifications.models import MUserFeedNotification
-from apps.reader.models import UserSubscription
+from apps.reader.folders import resolve_folders
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory
+from apps.team.accounts import site_accounts
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required
@@ -106,7 +107,9 @@ def load_briefing_stories(request):
     briefings = briefings[:per_page]
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    read_stories_key = "RS:%s" % user.pk
+    # views.py: a story of a team site the person sees is read as the team has read it and named as the team names
+    # its site, read on the team owner's account (apps/team/accounts.py site_accounts).
+    accounts = site_accounts(user)
     all_briefing_hashes = set()
     for briefing in briefings:
         if briefing.summary_story_hash:
@@ -119,7 +122,7 @@ def load_briefing_stories(request):
         pipe = r.pipeline()
         hash_list = list(all_briefing_hashes)
         for h in hash_list:
-            pipe.sismember(read_stories_key, h)
+            pipe.sismember("RS:%s" % accounts.read_user_id(h), h)
         results = pipe.execute()
         for h, is_read in zip(hash_list, results):
             if is_read:
@@ -150,12 +153,7 @@ def load_briefing_stories(request):
             feeds_by_id = {}
             for feed in Feed.objects.filter(pk__in=feed_ids).only("pk", "feed_title", "favicon_color"):
                 feeds_by_id[feed.pk] = feed
-            user_titles = dict(
-                UserSubscription.objects.filter(user=user, feed_id__in=feed_ids)
-                .exclude(user_title__isnull=True)
-                .exclude(user_title="")
-                .values_list("feed_id", "user_title")
-            )
+            user_titles = accounts.site_titles(feed_ids)
 
             for story_hash in curated_hashes:
                 story = stories_by_hash.get(story_hash)
@@ -441,15 +439,9 @@ def briefing_preferences(request):
         resolve_briefing_model_key,
     )
 
-    folders = []
-    try:
-        from apps.reader.models import UserSubscriptionFolders
-
-        usf = UserSubscriptionFolders.objects.get(user_id=user.pk)
-        flat_folders = usf.flatten_folders()
-        folders = sorted([name.strip() for name in flat_folders.keys() if name.strip()])
-    except UserSubscriptionFolders.DoesNotExist:
-        pass
+    # views.py: the team's folders are sources too (apps/reader/folders.py).
+    flat_folders = resolve_folders(user).flatten_folders()
+    folders = sorted([name.strip() for name in flat_folders.keys() if name.strip()])
 
     return {
         "frequency": prefs.frequency,

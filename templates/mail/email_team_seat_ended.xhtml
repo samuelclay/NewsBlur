@@ -1,0 +1,30 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n utils_tags %}
+
+{% block body %}
+    {% current_domain as domain %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with team=team_name %}You're no longer on {{ team }}, so the Premium Pro the team gave your account has ended.{% endblocktrans %}</p>
+    {% if closed %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with team=team_name %}Your account was made by {{ team }}'s single sign-on, so it is closed now. Your sites and folders are kept.{% endblocktrans %}</p>
+    {% elif plan == "free" %}
+    <p style="line-height: 20px;">{% trans "Your account is back on the free plan. All of your sites are muted, and you choose up to 64 of them to keep:" %} <a href="https://{{ domain }}{{ user.profile.autologin_url }}?next=feedchooser">{% trans "Choose your sites" %}</a></p>
+    {% elif plan == "trial" %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with date=trial_date|language_date:"F j, Y" %}Your account is back on your free trial, which ends on {{ date }}.{% endblocktrans %}</p>
+    {% else %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with plan=plan_name %}Your account is back on the plan you have on your own, {{ plan }}.{% endblocktrans %}</p>
+    {% endif %}
+    {% if not closed and plan == "free" or not closed and plan == "trial" %}
+    <p style="line-height: 20px;"><a href="https://{{ domain }}{{ user.profile.autologin_url }}?next=premium">{% trans "You can choose a plan of your own at any time." %}</a></p>
+    {% endif %}
+    {% comment %}An account that stays open, whose email is on one of the team's domains (apps/team/grants.py send_seat_ended_email): where a password reset goes once this address can't be read, never naming the personal email.{% endcomment %}
+    {% if personal_email_line == "reset" %}
+    <p style="line-height: 20px;">{% trans "If you can't read mail at this address anymore, use Forgot password and we'll write to the personal email you added." %}</p>
+    {% elif personal_email_line == "help" %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with address=help_email %}If you can't read mail at this address anymore, write to {{ address }} and we'll help you get back into your account.{% endblocktrans %}</p>
+    {% endif %}
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

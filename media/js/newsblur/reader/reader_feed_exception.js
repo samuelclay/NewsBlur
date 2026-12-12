@@ -12,6 +12,7 @@ NEWSBLUR.ReaderFeedException = function (feed_id, options) {
     this.feed = this.model.get_feed(feed_id);
     this.folder_title = this.options.folder_title;
     this.folder = this.folder_title && NEWSBLUR.assets.get_folder(this.folder_title);
+    this.team_folder = this.find_team_folder();
 
     this.runner();
 };
@@ -20,6 +21,15 @@ NEWSBLUR.ReaderFeedException.prototype = new NEWSBLUR.Modal;
 NEWSBLUR.ReaderFeedException.prototype.constructor = NEWSBLUR.ReaderFeedException;
 
 _.extend(NEWSBLUR.ReaderFeedException.prototype, {
+
+    // reader_feed_exception.js: the team folder entry (common/team_feed_list.js) when the folder these settings are
+    // for is a team folder, or null. The feed list's menu says so when it opened this (reader.js team_place), even
+    // for a folder of the person's own named like a team folder; otherwise the folder found by title is asked.
+    find_team_folder: function () {
+        if (!this.folder) return null;
+        if (_.has(this.options, 'team_folder')) return this.options.team_folder || null;
+        return (this.folder.team_folder && this.folder.team_folder()) || null;
+    },
 
     runner: function () {
         if (this.folder) {
@@ -200,7 +210,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                     $.make('a', { className: 'NB-folder-icon-clear-header', href: '#', style: 'display: none' }, gettext('Clear icon'))
                 ])
             ]),
-            (this.folder && $.make('div', { className: 'NB-modal-tabs' }, [
+            (this.folder && !this.team_folder && $.make('div', { className: 'NB-modal-tabs' }, [
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-settings' }, gettext('Settings')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-folder-icon' }, gettext('Folder Icon'))
             ])),
@@ -843,6 +853,10 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
 
         // Initialize auto-mark-read settings
         this.setup_auto_mark_read_for_folder();
+
+        // reader_feed_exception.js: a team folder's icon is the team's, set in the team dialog (reader_team.js);
+        // this dialog would save one on the person's own account, so it has no icon tab there.
+        if (this.team_folder) return;
 
         // Build folder icon tab content
         this.folder_icon = NEWSBLUR.assets.get_folder_icon(this.folder_title) || {};
@@ -1931,10 +1945,23 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         var max_days = this.get_max_unread_days();
         var feed_id = this.feed ? this.feed.id : null;
         var folder = this.folder ? this.folder_title : null;
+        // reader_feed_exception.js: a team folder is named by its path of titles, the way the server's flat folders name
+        // it (apps/reader/folders.py flatten_folders), since it always sits inside the team's top level folder.
+        if (this.folder && this.team_folder && this.team_folder.path) {
+            folder = this.team_folder.path.join(NEWSBLUR.team_feed_list.PATH_SEPARATOR);
+        }
 
         if (days > max_days) return;
 
         $button.text(gettext('Marking as unread...')).addClass('NB-disabled').attr('disabled', true);
+
+        // reader_feed_exception.js: on team sites this marks the team's stories unread (apps/reader/views.py
+        // mark_stories_as_unread), so the notice after it offers Undo, or for a folder, which runs as a task, says
+        // where its Undo is (reader.js show_team_mark_notice).
+        var feed_ids = this.feed ? [this.feed.id] :
+            (this.folder && this.folder.feed_ids_in_folder ? this.folder.feed_ids_in_folder() : []);
+        var team_question = NEWSBLUR.reader.team_mark_read_question(feed_ids);
+        var title = this.feed ? NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')) : this.folder_title;
 
         NEWSBLUR.assets.mark_stories_as_unread(days, feed_id, folder, _.bind(function (data) {
             if (data.code === -1) {
@@ -1942,6 +1969,11 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                 return;
             }
             $.modal.close();
+            if (team_question) {
+                NEWSBLUR.reader.show_team_mark_notice(data, {
+                    kind: 'unread_days', scope: 'all', title: title, reach: team_question.teammates
+                });
+            }
             if (data.async) {
                 // Celery task dispatched (folder case). Show progress bar and wait for pubsub.
                 NEWSBLUR.reader.flags['pause_feed_refreshing'] = true;

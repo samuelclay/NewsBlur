@@ -15,11 +15,16 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
 import com.newsblur.realtime.RealtimeUpdates.NewStories
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.DefaultSyncServiceState
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncServiceState
+import com.newsblur.network.domain.UnreadStoryHashesResponse
+import com.newsblur.team.TeamFixture
+import com.newsblur.team.TeamState
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadingAction
 import com.newsblur.util.doLocal
@@ -38,7 +43,11 @@ import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -50,6 +59,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.sql.DriverManager
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,6 +102,7 @@ class Test_RealtimeUpdates {
     private fun TestScope.realtime(
         dbHelper: BlurDatabaseHelper = db,
         state: SyncServiceState = syncState,
+        team: TeamState? = null,
     ): RealtimeUpdates {
         val clock = { EPOCH + currentTime }
         every { prefs.getLastSyncTime() } answers { clock() }
@@ -109,6 +122,7 @@ class Test_RealtimeUpdates {
             random = random,
             requestSync = {},
             submitUpdate = { updates += it },
+            team = { team },
         ).also { it.onLiveChanged(true) }
     }
 
@@ -137,6 +151,389 @@ class Test_RealtimeUpdates {
         intelligence.intelligenceFeed = score
         this.read = read
     }
+
+    @Test
+    fun test_sort_again_is_offered_only_for_the_open_lists_snapshot() =
+        runTest {
+            every { prefs.getString(any(), any()) } returns "none"
+            RelevanceLists.clear()
+            try {
+                val open = FeedSet.singleFeed("69")
+                val other = FeedSet.singleFeed("70")
+                val openList = RelevanceLists.list(open, prefs)!!
+                val otherList = RelevanceLists.list(other, prefs)!!
+                openList.takeAnswer(RelevanceList.Answer("relevance", "snapA", "cursor", null, null, null, null, ranking = 3))
+                otherList.takeAnswer(RelevanceList.Answer("relevance", "snapB", "cursor", null, null, null, null, ranking = 2))
+                val realtime = realtime()
+                realtime.setOpenStoryList(open)
+                updates.clear()
+                // Test_RealtimeUpdates.kt: a list not open, or another snapshot, hears nothing and nothing redraws.
+                realtime.send("user:update", "sam", "relevance:ranked:snapB")
+                realtime.send("user:update", "sam", "relevance:ranked:snapZ")
+                assertFalse(otherList.ranked)
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.RANKING, 3), openList.intro(emptyList(), dismissed = true).line)
+                assertTrue(updates.isEmpty())
+                realtime.send("user:update", "sam", "relevance:ranked:snapA")
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.RANKED, 3), openList.intro(emptyList(), dismissed = true).line)
+                assertEquals(listOf(UPDATE_STORY), updates)
+                // Test_RealtimeUpdates.kt: Sort again opens the list afresh, with a new snapshot not yet ranked.
+                openList.restart()
+                assertEquals(null, openList.intro(emptyList(), dismissed = true).line)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    private fun rank(
+        tier: Int,
+        offset: Long,
+    ) = (tier + 2) * com.newsblur.relevance.RelevanceRules.TIER_SPAN + offset
+
+    private fun Story.placed(
+        tier: Int,
+        offset: Long,
+    ) = apply {
+        relevanceTier = tier
+        relevanceRank = rank(tier, offset)
+    }
+
+    // Test_RealtimeUpdates.kt: a folder open in relevance order, paged to a story of the Neutral group (offset 50).
+    private fun relevanceFolder(): Pair<FeedSet, RelevanceList> {
+        every { prefs.getString(any(), any()) } returns "none"
+        val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+        val list = RelevanceLists.list(folder, prefs)!!
+        list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+        return folder to list
+    }
+
+    private fun RealtimeUpdates.announce(vararg hashes: String) {
+        val now = EPOCH / 1000
+        for (hash in hashes) send("feed:story:new", "${hash.substringBefore(':')}:story", "$hash,$now")
+    }
+
+    @Test
+    fun test_new_stories_of_a_list_in_relevance_order_are_asked_with_its_snapshot_and_any_other_order_asks_as_before() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply {
+                        relevanceCounts = mapOf("0" to 7)
+                        stories = arrayOf(story("1:above").placed(0, 60), story("2:below").placed(0, 40), story("1:unplaced"))
+                    }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:above", "2:below", "1:unplaced")
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                // Test_RealtimeUpdates.kt: only a story placed above where paging has reached waits for the pill; the
+                // one below it is left for paging, and the counts hold them both.
+                assertEquals(listOf("1:above"), realtime.newStories.value.storyHashes)
+                assertEquals(7, list.counts(emptyList()).first[0])
+                // Test_RealtimeUpdates.kt: the same list in Newest first asks exactly as it always has.
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.NEWEST
+                realtime.clearOpenStoryList(folder)
+                realtime.setOpenStoryList(folder)
+                realtime.announce("2:newest")
+                settle()
+                assertEquals(emptyList<Pair<String, String>>(), asked.last())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_an_order_out_of_date_places_no_new_story_and_says_so_with_refresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply {
+                        message = "Refresh to see the latest order."
+                        relevanceReason = "snapshot_expired"
+                        stories = arrayOf(story("1:late"))
+                    }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:late")
+                settle()
+                assertEquals(0, realtime.newStories.value.count)
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.STALE), list.intro(emptyList(), dismissed = true).line)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_the_pills_tap_puts_each_new_story_at_its_place_in_its_group_once() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply { stories = arrayOf(story("1:above").placed(1, 70), story("2:top").placed(2, 80)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                every { db.placeRelevanceMoves(7L, any(), any(), any(), any(), any(), any()) } answers {
+                    if (!secondArg<java.util.function.BooleanSupplier>().asBoolean) return@answers false
+                    added += arg<Map<String, Long>>(4)
+                    arg<Runnable>(6).run()
+                    true
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:above", "2:top")
+                settle()
+                assertEquals(listOf("2:top", "1:above").sorted(), realtime.newStories.value.storyHashes.sorted())
+                assertEquals(listOf("2:top", "1:above").sorted(), realtime.placeNewStoriesForTap(folder, 7L)?.sorted())
+                assertEquals(listOf(mapOf("1:above" to rank(1, 70), "2:top" to rank(2, 80))), added)
+                assertEquals(1, list.tierOf("1:above"))
+                assertEquals(0, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: each is placed once; a second tap has nothing left to place.
+                assertEquals(emptyList<String>(), realtime.placeNewStoriesForTap(folder, 7L))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    // Test_RealtimeUpdates.kt: the tap's write to the reading session (session 7), recording each story placed.
+    private fun placesInSession(added: MutableList<Map<String, Long>>) {
+        every { db.placeRelevanceMoves(7L, any(), any(), any(), any(), any(), any()) } answers {
+            if (!secondArg<java.util.function.BooleanSupplier>().asBoolean) return@answers false
+            added += arg<Map<String, Long>>(4)
+            arg<Runnable>(6).run()
+            true
+        }
+    }
+
+    @Test
+    fun test_a_new_story_waits_for_the_first_pages_snapshot_and_is_then_placed_by_the_tap() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                // Test_RealtimeUpdates.kt: the list's first page is on its way (SyncService.kt restarts the list).
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                assertTrue(asked.isEmpty())
+                assertEquals(0, realtime.newStories.value.count)
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                assertEquals(listOf("1:early"), realtime.newStories.value.storyHashes)
+                assertEquals(listOf("1:early"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:early" to rank(0, 60))), added)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_new_stories_waiting_on_a_first_page_that_fails_are_counted_and_the_tap_opens_the_list_afresh_with_nothing_running_meanwhile() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                // Test_RealtimeUpdates.kt: every look at the waiting stories asks this first, so it counts them.
+                var looks = 0
+                every { prefs.isNewStoriesPillEnabled() } answers {
+                    looks += 1
+                    true
+                }
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<String>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += firstArg<List<String>>()
+                    StoriesResponse().apply { stories = emptyArray() }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                val waiting = looks
+                settle()
+                settle()
+                assertEquals(waiting, looks)
+                assertEquals(0, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: the first page doesn't come (SyncService.kt), so the story is counted unplaced.
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.count)
+                assertTrue(asked.isEmpty())
+                val counted = looks
+                settle()
+                settle()
+                assertEquals(counted, looks)
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_new_stories_counted_after_a_failed_first_page_are_fetched_with_the_snapshot_a_refresh_brings() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.unfetchedCount)
+                // Test_RealtimeUpdates.kt: the reader refreshes, and the first page asked again answers.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                assertEquals(NewStories(folder, listOf("1:early"), NewStories.Placement.TOP), realtime.newStories.value)
+                assertEquals(listOf("1:early"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:early" to rank(0, 60))), added)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_stories_counted_after_a_failed_first_page_stay_counted_while_their_placement_is_asked_and_a_tap_meanwhile_opens_the_list_afresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                // Test_RealtimeUpdates.kt: the placement's answer is held until the test lets it go.
+                val placement = CompletableDeferred<StoriesResponse>()
+                val asked = mutableListOf<List<String>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } coAnswers {
+                    asked += firstArg<List<String>>()
+                    placement.await()
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: a refresh brings the snapshot, and the story's placement is asked.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("1:early")), asked)
+                // Test_RealtimeUpdates.kt: while it is out the pill still counts the story, and a tap opens the list afresh.
+                assertEquals(1, realtime.newStories.value.count)
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+                // Test_RealtimeUpdates.kt: the list opens afresh (ItemsList.java restartReadingSession, then SyncService.kt's
+                // first page), and the placement answers after: it places nothing and the pill stays down.
+                realtime.resetNewStories(folder)
+                list.restart()
+                placement.complete(StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) })
+                settle()
+                assertEquals(0, realtime.newStories.value.count)
+                assertTrue(added.isEmpty())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_a_new_story_fetched_before_the_list_started_again_has_the_tap_open_the_list_afresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply { stories = arrayOf(story("1:arrived").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:arrived")
+                settle()
+                assertEquals(listOf("1:arrived"), realtime.newStories.value.storyHashes)
+                // Test_RealtimeUpdates.kt: the list's first page comes again, with another snapshot, before the tap.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap2", "${rank(0, 50)}:1:last", mapOf("0" to 6), 0, false, null))
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+                assertTrue(added.isEmpty())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_a_new_story_of_a_collapsed_group_only_counts_there_and_one_of_an_open_group_is_placed() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "-1"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                // Test_RealtimeUpdates.kt: paged to its end, Less relevant collapsed.
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", null, mapOf("0" to 5, "-1" to 2), 0, false, null))
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply {
+                        relevanceCounts = mapOf("0" to 6, "-1" to 3)
+                        stories = arrayOf(story("1:open").placed(0, 60), story("2:collapsed").placed(-1, 60))
+                    }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:open", "2:collapsed")
+                settle()
+                assertEquals(listOf("1:open"), realtime.newStories.value.storyHashes)
+                assertEquals(3, list.counts(emptyList()).first[-1])
+                assertEquals(listOf("1:open"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:open" to rank(0, 60))), added)
+                assertFalse(list.isLoaded("2:collapsed"))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
 
     @Test
     fun test_count_messages_in_a_burst_share_one_request() =
@@ -209,6 +606,272 @@ class Test_RealtimeUpdates {
             verify(exactly = 1) { db.applyRemoteStoryReadHashes(listOf("1:elsewhere"), true) }
             verify(exactly = 1) { db.applyRemoteStoryReadHashes(listOf("1:restored"), false) }
             assertEquals(listOf(UPDATE_STORY or UPDATE_METADATA), updates)
+        }
+
+    // ===== Team sites changed as a whole (TeamSiteFollow.kt) =====
+
+    // Test_RealtimeUpdates.kt: the demo team's feed list (TeamFixture.kt): City Hall's 84 and 113 are shared team sites,
+    // 373 is maya's own. Every follow below runs with the City Hall river and maya's own site open.
+    private val team = TeamFixture.team()
+    private val openRiver = FeedSet.folder("City Hall", setOf("84", "113", "373"))
+    private val unreadAsked = mutableListOf<List<String>>()
+
+    private fun answerUnread(vararg sites: Pair<String, List<Array<String>>>) {
+        coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+            unreadAsked += firstArg<Collection<String>>().toList()
+            UnreadStoryHashesResponse().apply {
+                authenticated = true
+                unreadHashes = mapOf(*sites)
+            }
+        }
+    }
+
+    private fun unreadAnswer(vararg sites: Pair<String, List<Array<String>>>) =
+        UnreadStoryHashesResponse().apply {
+            authenticated = true
+            unreadHashes = mapOf(*sites)
+        }
+
+    private fun seconds(secondsAgo: Long) = (EPOCH / 1000 - secondsAgo).toString()
+
+    private fun millis(secondsAgo: Long) = EPOCH - secondsAgo * 1000
+
+    @Test
+    fun test_a_teammates_whole_site_mark_reads_the_open_lists_stories_the_server_no_longer_lists() =
+        runTest {
+            answerUnread("84" to listOf(arrayOf("84:kept", seconds(30))), "113" to listOf(arrayOf("113:other", seconds(30))))
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("84:marked" to millis(60), "84:kept" to millis(30), "113:other" to millis(30), "373:own" to millis(60))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+
+            // A whole-site mark sends feed: with no story message before it (apps/team/reads.py publish_sites_changed).
+            realtime.send("user:update", "maya", "feed:84")
+            settle()
+
+            assertEquals(listOf(listOf("84")), unreadAsked)
+            verify { db.reconcileServerUnreadHashes(setOf("84:kept"), any(), any(), any()) }
+            verify { db.markStoryHashesRead(setOf("84:marked"), any()) }
+            assertTrue(UPDATE_STORY or UPDATE_METADATA in updates)
+            // The open list's own count waits for story messages, which a whole-site mark never sends.
+            assertTrue(countRequests.any { "84" in it.second })
+        }
+
+    @Test
+    fun test_a_single_reads_own_feed_message_ones_own_sites_and_no_team_ask_nothing() =
+        runTest {
+            answerUnread("84" to emptyList())
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "story:read:84:one")
+            realtime.send("user:update", "maya", "feed:84")
+            realtime.send("user:update", "maya", "feed:373")
+            realtime.send("user:update", "maya", "refresh:373")
+            settle()
+            assertTrue(unreadAsked.isEmpty())
+
+            // Test_RealtimeUpdates.kt: the next feed: pairs with no story message, so it is a change to the whole site.
+            realtime.send("user:update", "maya", "feed:84")
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
+
+            val casey = realtime(team = null)
+            casey.setOpenStoryList(openRiver)
+            casey.send("user:update", "casey", "refresh:84,113")
+            casey.send("user:update", "casey", "reload:feeds")
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
+        }
+
+    @Test
+    fun test_an_undo_or_reload_follows_every_open_team_site_and_a_full_answer_speaks_only_inside_its_edge() =
+        runTest {
+            // Test_RealtimeUpdates.kt: 113's answer is full (500 stories, the newest 2 minutes old down to the oldest
+            // listed), so a stored unread story older than its oldest listed one may simply have been cut off.
+            val full = (0 until TeamSiteFollow.UNREAD_HASHES_PER_SITE).map { arrayOf("113:listed$it", seconds(120L + it)) }
+            answerUnread("84" to listOf(arrayOf("84:restored", seconds(60))), "113" to full)
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("113:newer" to millis(30), "113:beyond" to millis(5_000), "84:read-elsewhere" to millis(90))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "reload:feeds")
+            settle()
+
+            assertEquals(setOf("84", "113"), unreadAsked.single().toSet())
+            verify { db.markStoryHashesRead(setOf("113:newer", "84:read-elsewhere"), any()) }
+            verify {
+                db.reconcileServerUnreadHashes(
+                    match { "84:restored" in it && it.size == 1 + TeamSiteFollow.UNREAD_HASHES_PER_SITE },
+                    any(),
+                    any(),
+                    match { it.test("113", millis(30)) && !it.test("113", millis(5_000)) && it.test("84", millis(5_000)) },
+                )
+            }
+        }
+
+    @Test
+    fun test_a_whole_site_change_waits_for_this_devices_queued_reads_to_reach_the_server() =
+        runTest {
+            every { db.getUntriedActionCount() } returnsMany listOf(1, 0)
+            answerUnread("84" to emptyList())
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            assertTrue(unreadAsked.isEmpty())
+
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
+        }
+
+    @Test
+    fun test_the_sites_an_answer_leaves_out_are_asked_about_together_once_and_kept_as_they_are_while_still_left_out() =
+        runTest {
+            // Test_RealtimeUpdates.kt: asked with 84, the server leaves 113 and 295 out, as it does sites whose unread
+            // stories training all hides or that have none (UserSubscription.subs_for_feeds). Asked without 84, it lists
+            // every site asked, as it does when none of them has anything unread to list.
+            var listsThem = true
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+                val asked = firstArg<Collection<String>>().toList()
+                unreadAsked += asked
+                when {
+                    "84" in asked -> unreadAnswer("84" to listOf(arrayOf("84:kept", seconds(30))))
+                    listsThem -> unreadAnswer(*asked.map { it to emptyList<Array<String>>() }.toTypedArray())
+                    else -> unreadAnswer()
+                }
+            }
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("84:kept" to millis(30), "113:quiet" to millis(60), "295:quiet" to millis(60))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(FeedSet.folder("Harbor Dispatch", setOf("84", "113", "295", "373")))
+            realtime.send("user:update", "maya", "refresh:84,113,295")
+            settle()
+
+            assertEquals(listOf(listOf("84", "113", "295"), listOf("113", "295")), unreadAsked)
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet", "295:quiet"), any()) }
+
+            // Test_RealtimeUpdates.kt: left out of the second answer too, the sites say nothing, so their stories stay.
+            listsThem = false
+            realtime.send("user:update", "maya", "refresh:84,113,295")
+            settle()
+            assertEquals(4, unreadAsked.size)
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet", "295:quiet"), any()) }
+            verify(exactly = 0) { db.markStoryHashesRead(match { "113:quiet" in it && it.size == 1 }, any()) }
+        }
+
+    @Test
+    fun test_an_answer_that_waits_for_the_write_never_stores_over_a_newer_request() {
+        // Test_RealtimeUpdates.kt: real threads, as in the app (Dispatchers.IO). The mark's answer comes back and waits
+        // for the write while the Undo's request goes out; whichever writes first, the mark's answer must not store.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            every { prefs.getLastSyncTime() } answers { System.currentTimeMillis() }
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val requested = CountDownLatch(1)
+            val lockHeld = CountDownLatch(1)
+            val asked = AtomicInteger()
+            val writes = AtomicInteger()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+                if (asked.incrementAndGet() == 1) {
+                    // Test_RealtimeUpdates.kt: the mark's answer comes back once the write lock is taken elsewhere.
+                    requested.countDown()
+                    lockHeld.await(10, TimeUnit.SECONDS)
+                    unreadAnswer("84" to emptyList())
+                } else {
+                    unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+                }
+            }
+            every { db.markStoryHashesRead(any(), any()) } answers {
+                writes.incrementAndGet()
+                Unit
+            }
+            val realtime =
+                RealtimeUpdates(
+                    socketClient = socket,
+                    prefsRepo = prefs,
+                    dbHelper = db,
+                    feedApi = feedApi,
+                    storyApi = storyApi,
+                    syncServiceState = syncState,
+                    scope = scope,
+                    clock = System::currentTimeMillis,
+                    random = random,
+                    requestSync = {},
+                    submitUpdate = {},
+                    team = { team },
+                ).also { it.onLiveChanged(true) }
+            realtime.setOpenStoryList(openRiver)
+            val accountLock =
+                RealtimeUpdates::class.java
+                    .getDeclaredField("accountLock")
+                    .apply { isAccessible = true }
+                    .get(realtime)
+            realtime.send("user:update", "maya", "feed:84")
+            assertTrue(requested.await(10, TimeUnit.SECONDS))
+            synchronized(accountLock) {
+                lockHeld.countDown()
+                // Test_RealtimeUpdates.kt: the mark's follow is back from its request and waits for the write.
+                Thread.sleep(300)
+                // Test_RealtimeUpdates.kt: the Undo's follow goes out past its pause and waits for the account.
+                realtime.send("user:update", "maya", "feed:84")
+                Thread.sleep(1_800)
+            }
+            waitFor { writes.get() >= 2 }
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun test_an_older_answer_never_overwrites_a_newer_one() =
+        runTest {
+            // Test_RealtimeUpdates.kt: devon marks MakeUseOf (84) read for the team, then presses Undo. The mark's
+            // answer (nothing unread) is held on its way until after the Undo's answer (84:restored unread) is stored.
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val markAnswer = CompletableDeferred<UnreadStoryHashesResponse>()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } coAnswers {
+                unreadAsked += firstArg<Collection<String>>().toList()
+                if (unreadAsked.size == 1) markAnswer.await() else unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+            }
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            markAnswer.complete(unreadAnswer("84" to emptyList()))
+            settle()
+
+            assertEquals(listOf(listOf("84"), listOf("84")), unreadAsked)
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
+        }
+
+    @Test
+    fun test_a_story_message_heard_while_an_answer_is_on_its_way_asks_about_its_site_again() =
+        runTest {
+            // Test_RealtimeUpdates.kt: while the answer to a whole-site change is on its way, a teammate reads one of
+            // 84's stories. The held answer may not hold that read, so 84 is asked about again and the new answer stores.
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val firstAnswer = CompletableDeferred<UnreadStoryHashesResponse>()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } coAnswers {
+                unreadAsked += firstArg<Collection<String>>().toList()
+                if (unreadAsked.size == 1) firstAnswer.await() else unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+            }
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            realtime.send("user:update", "maya", "story:read:84:other")
+            runCurrent()
+            firstAnswer.complete(unreadAnswer("84" to emptyList()))
+            settle()
+
+            assertEquals(listOf(listOf("84"), listOf("84")), unreadAsked)
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
         }
 
     @Test
@@ -728,6 +1391,12 @@ class Test_RealtimeUpdates {
                 assertEquals(listOf("1:local", "1:remote", "1:old"), hashesInSavedOrder())
             }
         }
+    }
+
+    private fun waitFor(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 15_000
+        while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertTrue("timed out", condition())
     }
 
     // FeedUtils.kt's new reading session for a list it wasn't showing.

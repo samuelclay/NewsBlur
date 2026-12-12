@@ -503,6 +503,8 @@ INSTALLED_APPS = (
     "apps.archive_extension",
     "apps.mcp",
     "apps.archive_assistant",
+    "apps.team",
+    "apps.relevance",
     "apps.monitor",
     "utils",  # missing models so no migrations
     "vendor",
@@ -520,6 +522,9 @@ INSTALLED_APPS = (
 
 STRIPE_SECRET = "YOUR-SECRET-API-KEY"
 STRIPE_PUBLISHABLE = "YOUR-PUBLISHABLE-API-KEY"
+# The signing secret of the Stripe webhook endpoint, which vendor/zebra/views.py checks each event against. Outside
+# development, each event that arrives while it is empty reports an error.
+STRIPE_WEBHOOK_SECRET = ""
 ZEBRA_ENABLE_APP = True
 
 # Usage billing for AI credits past a plan's monthly ones, charged at 1 cent each to the card
@@ -532,6 +537,9 @@ STRIPE_PRICE_IMAGE_CLASSIFICATION = ""
 
 PAYPAL_API_CLIENTID = "YOUR-PAYPAL-API-CLIENTID"
 PAYPAL_API_SECRET = "YOUR-PAYPAL-API-SECRET"
+# The id of the PayPal webhook, which apps/profile/views.py paypal_webhooks asks PayPal to verify each notification
+# against. Outside development, each notification that arrives while it is empty reports an error.
+PAYPAL_WEBHOOK_ID = ""
 
 GOOGLE_PLAY_PACKAGE_NAME = "com.newsblur"
 GOOGLE_PLAY_SERVICE_ACCOUNT_INFO = None
@@ -659,6 +667,8 @@ CELERY_IMPORTS = (
     "apps.archive_assistant.tasks",
     "apps.briefing.tasks",
     "apps.clustering.tasks",
+    "apps.team.tasks",
+    "apps.relevance.tasks",
 )
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ACKS_LATE = True  # Retry if task fails
@@ -766,6 +776,99 @@ CELERY_BEAT_SCHEDULE = {
     },
     "premium-expire": {
         "task": "premium-expire",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
+    # Lapses teams past their paid period, puts back teammates' overwritten Pro flags and deletes the undo records of
+    # bulk reads of team sites older than 7 days (apps/team/tasks.py).
+    "team-pro-grants": {
+        "task": "team-pro-grants",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Finishes a Move to team whose read state and training a crash left unmoved (apps/team/move_to_team.py).
+    "team-finish-moves": {
+        "task": "team-finish-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Applies a team folder rename's or move's path moves whose task a crash lost (apps/team/folders.py).
+    "team-finish-path-moves": {
+        "task": "team-finish-path-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Puts right the marker rows of teams' notification rules that a lost sync left (apps/team/notify_rules.py).
+    "team-resync-notification-markers": {
+        "task": "team-resync-notification-markers",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Queues the count of how long each team folder's stories waited for a first read, for each team whose owner's
+    # clock has passed 3 AM two days after its last counted day (apps/team/folder_days.py).
+    "team-folder-days": {
+        "task": "team-folder-days",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
+    # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
+    "team-recheck-domains": {
+        "task": "team-recheck-domains",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
+    # Ends the sessions older than the session length limit a Premium Team Enterprise team set, for each of its
+    # teammates, the owner included (apps/team/sso_sessions.py end_long_sessions).
+    "team-end-long-sessions": {
+        "task": "team-end-long-sessions",
+        "schedule": datetime.timedelta(minutes=10),
+        "options": {"queue": "cron_queue"},
+    },
+    # Ends each seat a deactivation in a Premium Team Enterprise team's SCIM directory still owes, one whose removal
+    # couldn't happen when the directory turned the person off (apps/team/scim.py end_owed_seats).
+    "team-end-owed-directory-seats": {
+        "task": "team-end-owed-directory-seats",
+        "schedule": datetime.timedelta(minutes=10),
+        "options": {"queue": "cron_queue"},
+    },
+    # Reads again the settings of every single sign-on provider a Premium Team Enterprise team saved, keeping the last
+    # good ones when they can't be read (apps/team/sso_connection.py).
+    "team-refresh-sso-metadata": {
+        "task": "team-refresh-sso-metadata",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
+    # Sends the summary of each notification window that ended (apps/notifications/frequency.py).
+    "notifications-flush-held": {
+        "task": "notifications-flush-held",
+        "schedule": datetime.timedelta(minutes=5),
+        "options": {"queue": "cron_queue"},
+    },
+    # Turns the reads waiting for each relevance profile into signals and mirrors its saves and shares
+    # (apps/relevance/tasks.py).
+    "relevance-collect-signals": {
+        "task": "relevance-collect-signals",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Queues the relevance profile rebuilds that presses and collections asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-refresh-requested": {
+        "task": "relevance-refresh-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Queues the rescorings of relevance scores that changes to training asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-rescore-requested": {
+        "task": "relevance-rescore-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Rebuilds every relevance profile used in the last 30 days (apps/relevance/tasks.py).
+    "relevance-refresh-used": {
+        "task": "relevance-refresh-used",
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },

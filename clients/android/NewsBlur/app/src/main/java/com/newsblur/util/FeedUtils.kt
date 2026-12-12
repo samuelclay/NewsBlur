@@ -15,6 +15,7 @@ import com.newsblur.fragment.ReadingActionConfirmationFragment
 import com.newsblur.network.APIConstants
 import com.newsblur.network.APIConstants.NULL_STORY_TEXT
 import com.newsblur.network.FolderApi
+import com.newsblur.network.FolderPath
 import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.NewsBlurResponse
 import com.newsblur.preference.PrefsRepo
@@ -25,6 +26,10 @@ import com.newsblur.service.NbSyncManager.UPDATE_STATUS
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncService
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamMarkReadDialogFragment
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamText
 import com.newsblur.util.FeedExt.disableNotification
 import com.newsblur.util.FeedExt.setNotifyFocus
 import com.newsblur.util.FeedExt.setNotifyUnread
@@ -70,7 +75,13 @@ class FeedUtils(
                                 dbHelper.clearStorySession()
                                 // don't just rely on the auto-prepare code when fetching stories, it might be called
                                 // after we insert our first page and not trigger
-                                dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                                // FeedUtils.kt: a list in relevance order starts from its first page, with a new snapshot,
+                                // never from stories cached in date order, which have no place among its groups.
+                                if (cursorFilters.storyOrder != StoryOrder.RELEVANCE) {
+                                    dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                                } else {
+                                    syncServiceState.restartPaging(feedSet)
+                                }
                                 // note which feedset we are loading so we can trigger another reset when it changes
                                 dbHelper.sessionFeedSet = fs
                                 NbSyncManager.submitUpdate(UPDATE_STORY or UPDATE_STATUS)
@@ -206,6 +217,13 @@ class FeedUtils(
         // update unread state and unread counts in the local DB
         val readHashes = if (read) ClusterReadSelection.hashes(story, prefsRepo) else listOf(story.storyHash)
         val impactedFeeds = dbHelper.applyStoryReadHashes(readHashes, read, true)
+        // FeedUtils.kt: a team story lists its reader at once, as the server will (TeamReadStatus.kt withReader), online
+        // or not. Only a team's member reads team stories, so an account on no team does nothing more here.
+        if (read && TeamStateStore.peek() != null) {
+            prefsRepo.getUserId()?.toLongOrNull()?.let { viewerId ->
+                dbHelper.addStoryTeamReader(readHashes, viewerId, actionTime / 1000L)
+            }
+        }
         syncUpdateStatus(UPDATE_STORY or UPDATE_METADATA)
         syncServiceState.addRecountCandidates(impactedFeeds)
 
@@ -348,6 +366,9 @@ class FeedUtils(
             doImmediate = false
             optionalOverrideMessage = activity.resources.getString(R.string.search_mark_read_warning)
         }
+        // FeedUtils.kt: a mark that reaches teammates asks the team's question instead, whatever the preference says,
+        // and inside a search too: the mark covers the whole site or folder, which the question names.
+        if (askTeamFirst(activity, ra, fs, olderThan != null || newerThan != null, callback)) return
         if (doImmediate) {
             doAction(ra, activity)
             callback?.onReadingActionCompleted()
@@ -373,6 +394,42 @@ class FeedUtils(
             val dialog = ReadingActionConfirmationFragment.newInstance(ra, title, optionalOverrideMessage, choicesRid, callback)
             dialog.show(activity.supportFragmentManager, "dialog")
         }
+    }
+
+    /**
+     * Asks before a mark as read that reaches teammates (TeamMarkReadDialogFragment.kt) and returns true, or returns
+     * false when it reaches none: no team site among its sites, or nobody but the reader reads them with the team. The
+     * mark asked about carries what it marked, for the notice after it (TeamMarkNotices.kt). On no team it asks nothing.
+     */
+    fun askTeamFirst(
+        activity: NbActivity,
+        ra: ReadingAction,
+        fs: FeedSet,
+        range: Boolean,
+        callback: ReadingActionListener?,
+    ): Boolean {
+        val team = TeamStateStore.peek() ?: return false
+        if (ra !is ReadingAction.MarkFeedRead) return false
+        val feedIds = if (ra.feedSet.isAllNormal) dbHelper.allActiveFeeds else ra.feedSet.allFeeds.orEmpty()
+        val title =
+            when {
+                range -> null
+                fs.isAllNormal -> activity.getString(R.string.all_stories)
+                fs.isFolder -> FolderPath.leaf(fs.folderName)
+                else -> dbHelper.getFeed(fs.singleFeed)?.title
+            }
+        val question = TeamReadStatus.markQuestion(feedIds, team.siteReaders, prefsRepo.getUserId()?.toLongOrNull(), title) ?: return false
+        val scope =
+            when {
+                range -> TeamReadStatus.Scope.SOME
+                fs.isAllNormal -> TeamReadStatus.Scope.EVERYTHING
+                else -> TeamReadStatus.Scope.ALL
+            }
+        val asked = ra.copy(teamTitle = title, teamScope = scope.name, teamId = team.teamId, teamUserId = prefsRepo.getUserId())
+        TeamMarkReadDialogFragment
+            .newInstance(asked, TeamText(activity).markQuestion(question), callback != null)
+            .show(activity.supportFragmentManager, "team_mark_read")
+        return true
     }
 
     fun disableNotifications(
@@ -402,14 +459,21 @@ class FeedUtils(
         DeviceNotifications.turnOn(context, prefsRepo)
     }
 
+    /**
+     * Saves a site's notification setting as it is now: its channels and filter, and its frequency only when the
+     * reader chose one (NotificationFrequency.kt), since a request without it keeps the frequency the server has. With
+     * every channel off, the server deletes the setting, frequency and all, so the feed forgets its frequency too.
+     */
     fun updateFeedNotifications(
         context: Context,
         feed: Feed,
+        chosenFrequency: String? = null,
     ) {
+        if (feed.notificationTypes.isNullOrEmpty()) feed.notificationFrequency = null
         NBScope.executeAsyncTask(
             doInBackground = {
                 dbHelper.updateFeed(feed)
-                val ra = ReadingAction.SetNotify(feed.feedId, feed.notificationTypes, feed.notificationFilter)
+                val ra = ReadingAction.SetNotify(feed.feedId, feed.notificationTypes, feed.notificationFilter, chosenFrequency)
                 doAction(ra, context)
             },
         )

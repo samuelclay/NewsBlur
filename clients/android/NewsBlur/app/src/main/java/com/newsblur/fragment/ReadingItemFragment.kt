@@ -9,7 +9,10 @@ import android.icu.text.MessageFormat
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.ContextMenu
 import android.view.ContextMenu.ContextMenuInfo
@@ -41,10 +44,16 @@ import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.Reading
 import com.newsblur.askai.AskAiBottomSheetFragment
 import com.newsblur.database.BlurDatabaseHelper
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamReads
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamText
 import com.newsblur.databinding.FragmentReadingitemBinding
 import com.newsblur.databinding.ReadingItemActionsBinding
 import com.newsblur.delegate.ReadingStoryMenuPopup
@@ -652,6 +661,7 @@ class ReadingItemFragment :
         val popupMenu = PopupMenu(requireActivity(), binding.storyContextMenuButton)
         val menu = popupMenu.menu
         popupMenu.menuInflater.inflate(R.menu.story_context, menu)
+        (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.addPresses(it, menu, fs, story!!) }
 
         menu.findItem(R.id.menu_reading_save).setTitle(if (story!!.starred) R.string.menu_unsave_story else R.string.menu_save_story)
         val listenState = listenManager.state.value
@@ -700,6 +710,9 @@ class ReadingItemFragment :
 
     override fun onMenuItemClick(item: MenuItem): Boolean =
         when (item.itemId) {
+            R.id.menu_relevance_more, R.id.menu_relevance_less, R.id.menu_relevance_why ->
+                (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.pressed(it, item.itemId, fs, story) } ?: false
+
             R.id.menu_reading_original -> {
                 openBrowser()
                 true
@@ -1304,6 +1317,8 @@ class ReadingItemFragment :
             binding.readingItemSavedTimestamp.visibility = View.GONE
         }
 
+        bindTeamReadBy()
+
         binding.readingItemAuthors.setOnClickListener(
             View.OnClickListener {
                 if (story!!.feedId == "0") return@OnClickListener // cannot train on feedless stories
@@ -1323,6 +1338,48 @@ class ReadingItemFragment :
         setupTagsAndIntel()
         nativeHeaderStoryHash = story?.storyHash
         animateHeaderEntrance()
+    }
+
+    // ReadingItemFragment.kt: who on the team read the story and when, first reader first, in shared and read receipts
+    // sites (TeamReadStatus.kt readByLine). A personal site, a story nobody on the team has read, and every story of an
+    // account on no team show nothing.
+    private fun bindTeamReadBy() {
+        val view = binding.readingItemTeamReadBy
+        val story = story
+        val team = TeamStateStore.peek()
+        val viewerId = prefsRepo.getUserId()?.toLongOrNull()
+        val mode = team?.siteMode(story?.feedId)
+        val readers =
+            if (team == null || story?.teamReads == null) {
+                emptyList()
+            } else {
+                TeamReadStatus.readByLine(
+                    TeamReads.toList(story.teamReads),
+                    team.members,
+                    viewerId,
+                    mode,
+                    team.siteReceivers[story.feedId],
+                    TeamStateStore.formerReaders(),
+                )
+            }
+        if (readers.isEmpty()) {
+            view.visibility = View.GONE
+            view.text = null
+            return
+        }
+        val text = TeamText(requireContext())
+        val now = System.currentTimeMillis() / 1000L
+        val line = SpannableStringBuilder(getString(R.string.team_read_by_label))
+        line.setSpan(StyleSpan(Typeface.BOLD), 0, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        line.append("  ").append(readers.joinToString(READ_BY_SEPARATOR) { text.readByEntry(it, now) })
+        view.text = line
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (mode == TeamState.MODE_RECEIPTS) R.drawable.ic_team_receipts_small else R.drawable.ic_team_shared_small,
+            0,
+            0,
+            0,
+        )
+        view.visibility = View.VISIBLE
     }
 
     private fun setupTagsAndIntel() {
@@ -2713,6 +2770,9 @@ class ReadingItemFragment :
     }
 
     companion object {
+        // ReadingItemFragment.kt: between readers on the "Read by" line, "devon, 2 hours ago · priya, just now".
+        private const val READ_BY_SEPARATOR = "  ·  "
+
         // How long ReadingItemFragment.kt ignores photo taps while StoryImageViewerHost.kt starts.
         private const val STORY_IMAGE_HOST_LAUNCH_GUARD_MS = 2_000L
 

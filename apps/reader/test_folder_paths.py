@@ -4,8 +4,9 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import RequestFactory, SimpleTestCase
 
-from apps.reader.models import UserSubscriptionFolders
+from apps.profile.models import Profile
 from apps.reader import views
+from apps.reader.models import UserSubscriptionFolders
 from utils.feed_functions import add_object_to_folder
 from utils.folder_paths import InvalidFolderPath, parse_folder_path, resolve_folder_path
 
@@ -16,6 +17,8 @@ class Test_FolderPaths(SimpleTestCase):
         self.folders = UserSubscriptionFolders(
             user=User(id=1, username="folder-test"), folders=json.dumps(self.tree)
         )
+        # test_folder_paths.py: the profile every request carries (apps/profile/language.py loads it), on no team.
+        self.folders.user.profile = Profile(is_pro=False)
         self.save = patch.object(UserSubscriptionFolders, "save").start()
         patch("apps.reader.models.logging.user").start()
         self.addCleanup(patch.stopall)
@@ -70,9 +73,11 @@ class Test_FolderPaths(SimpleTestCase):
         self.assertEqual([7], resolve_folder_path(tree, ["A ▸ B", "日本語 - Links"]))
 
     def test_classifier_path_lookup_preserves_literal_separators(self):
-        path = "A - B - 日本語 - Links"
-        self.assertEqual(path, views._find_full_folder_path({path: []}, "日本語 - Links", ["A - B"]))
-        self.assertIsNone(views._find_full_folder_path({path: []}, "日本語 - Links", ["Other"]))
+        tree = [{"A - B": [{"日本語 - Links": []}]}]
+        self.assertEqual(
+            ["A - B", "日本語 - Links"], views._renamed_folder_titles(tree, "日本語 - Links", ["A - B"])
+        )
+        self.assertIsNone(views._renamed_folder_titles(tree, "日本語 - Links", ["Other"]))
 
     def test_legacy_leaf_requests_still_work(self):
         self.folders.add_folder("People", "Friends")
@@ -140,13 +145,11 @@ class Test_FolderPaths(SimpleTestCase):
         request = self.request({"folder_path": '["A - B","日本語 - Links"]', "new_folder_name": "References"})
         with patch.object(UserSubscriptionFolders.objects, "get", return_value=self.folders), patch.object(
             views, "get_object_or_404", return_value=self.folders
-        ), patch.object(views.MFolderIcon, "rename_folder_icon") as icon, patch.object(
-            views, "_update_classifiers_for_folder_path_change"
-        ) as classifiers:
+        ), patch.object(views, "move_folder_path") as moved:
             response = views.rename_folder(request)
         self.assertEqual(1, json.loads(response.content)["code"])
-        icon.assert_called_once_with(1, "A - B - 日本語 - Links", "A - B - References")
-        classifiers.assert_called_once_with(1, "A - B - 日本語 - Links", "A - B - References")
+        self.assertEqual(moved.call_count, 1)
+        self.assertEqual(moved.call_args.args, (1, ["A - B", "日本語 - Links"], ["A - B", "References"]))
 
     def test_invalid_path_returns_api_error_without_mutation(self):
         request = self.request({"folder": "Friends", "parent_folder_path": '["Missing","Links"]'})

@@ -10,7 +10,7 @@ import jwt
 import requests
 from django import forms
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, logout
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
@@ -20,7 +20,10 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.profile.models import SocialIdentity
+from apps.profile.session_index import sign_in
 from apps.reader.forms import SignupForm
+from apps.team import sso_policy
+from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from utils.ip_rate_tracker import client_address
 
 APPLE_KEYS = jwt.PyJWKClient("https://appleid.apple.com/auth/keys", timeout=10)
@@ -51,6 +54,13 @@ def failure(message, status=400, **extra):
     return JsonResponse(dict(code=-1, message=message, **extra), status=status)
 
 
+def sso_required(refusal, ticket):
+    """The answer to a sign in that a team's Require single sign-on refuses (apps/team/sso_policy.py), reason
+    sso_required: the team's sentence, and for a sign in an app started (its ticket names a platform) the sentence
+    that says where the app keeps single sign-on."""
+    return failure(refusal.message(app="platform" in ticket), 403, reason=refusal.reason)
+
+
 def remember(kind, value):
     token = secrets.token_urlsafe(32)
     cache.set("social:%s:%s" % (kind, token), value, TTL)
@@ -64,6 +74,22 @@ def consume(kind, token):
     value = cache.get(key)
     cache.delete(key)
     return value
+
+
+def held(kind, token):
+    """social_auth.py: whether something is kept under token for kind, without taking it or marking token used, so a
+    token that names nothing leaves nothing behind (apps/team/sso_signin.py saml_acs)."""
+    if not token or len(token) > 128:
+        return False
+    return cache.get("social:%s:%s" % (kind, token)) is not None
+
+
+def give_back(kind, token, value):
+    """social_auth.py: a token consume took, usable again for a fresh TTL, for a step that used it and then did
+    nothing with it."""
+    key = "social:%s:%s" % (kind, token)
+    cache.set(key, value, TTL)
+    cache.delete(key + ":used")
 
 
 def rate_limited(request):
@@ -606,6 +632,11 @@ def complete_ticket(request, ticket, verifier):
                     can_choose_username=can_choose_username,
                     ticket=remember("ticket", ticket),
                 )
+            # social_auth.py: the password proved the account; a teammate whose team requires single sign-on is
+            # refused before anything is connected, since connecting here also signs in.
+            refusal = sso_policy.sign_in_refusal(user, identity["provider"])
+            if refusal is not None:
+                return sso_required(refusal, ticket)
         else:
             username = request.POST.get("username", "").strip()
             if not username:
@@ -661,7 +692,14 @@ def complete_ticket(request, ticket, verifier):
                 return failure("That account was just connected. Please sign in again.")
     if not user.is_active:
         return failure("This account is inactive. Please contact NewsBlur support.", 403)
-    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    # social_auth.py: an Apple or Google account already connected to a teammate whose team requires single sign-on
+    # signs nothing in (apps/team/sso_policy.py). A new account is on no team, so it is never refused.
+    refusal = sso_policy.sign_in_refusal(user, identity["provider"])
+    if refusal is not None:
+        return sso_required(refusal, ticket)
+    # social_auth.py: the provider names how the session was made (apps/profile/session_index.py), for the apps
+    # (complete) and the web (apps/profile/web_social_auth.py continue_signin) alike.
+    sign_in(request, user, identity["provider"])
     return JsonResponse(dict(code=1, created=created, username=user.username))
 
 
@@ -674,6 +712,11 @@ def delete_account(request):
         return failure("Please wait a minute before trying again.", 429)
     if request.POST.get("confirm") != "Delete":
         return failure("Confirm that you want to permanently delete your account.")
+    # social_auth.py: asked before the verification is used up, so the owner of a team others are on can try again
+    # once the team is handed on, without verifying again (apps/team/lifecycle.py).
+    refusal = account_deletion_refusal(request.user)
+    if refusal:
+        return failure(refusal["message"], reason=refusal["reason"])
     proof = consume("delete-account", request.POST.get("delete_token", ""))
     if (
         not proof
@@ -683,7 +726,13 @@ def delete_account(request):
     ):
         return failure("Account verification expired. Verify with Apple or Google again.", 403)
     # social_auth.py keeps provider verification separate from login, linking, and final deletion consent.
-    request.user.profile.delete_user(confirm=True)
+    if request.user.profile.delete_user(confirm=True) is False:
+        # social_auth.py: the account was kept, a teammate having joined or a hand over begun since the check above
+        # (apps/team/lifecycle.py). The verification is given back unused, with the Apple revocation prepared for it,
+        # which is not sent, so the person can try again without verifying again, and stays signed in.
+        give_back("delete-account", request.POST.get("delete_token", ""), proof)
+        refusal = kept_account_refusal(request.user)
+        return failure(refusal["message"], reason=refusal["reason"])
     result = dict(code=1)
     if "apple_revocation" in proof and not revoke_apple_token(proof["apple_revocation"]):
         result.update(
@@ -711,6 +760,12 @@ def delete_password_account(request):
     user = authenticate(username=request.user.username, password=password)
     if not user or user.pk != request.user.pk:
         return failure("Your password does not match.", 403)
-    request.user.profile.delete_user(confirm=True)
+    refusal = account_deletion_refusal(request.user)
+    if refusal:
+        return failure(refusal["message"], reason=refusal["reason"])
+    if request.user.profile.delete_user(confirm=True) is False:
+        # social_auth.py: kept by a change since the check above (apps/team/lifecycle.py); still signed in.
+        refusal = kept_account_refusal(request.user)
+        return failure(refusal["message"], reason=refusal["reason"])
     logout(request)
     return JsonResponse(dict(code=1))

@@ -24,6 +24,7 @@
     self.swiftUIController = [[PremiumViewHostingController alloc] init];
     self.swiftUIController.scrollToArchive = self.scrollToArchive;
     self.swiftUIController.scrollToPro = self.scrollToPro;
+    self.swiftUIController.scrollToTeams = self.scrollToTeams;
 
     [self addChildViewController:self.swiftUIController];
     self.swiftUIController.view.frame = self.view.bounds;
@@ -47,9 +48,10 @@
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro {
+- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro scrollToTeams:(BOOL)scrollToTeams {
     self.scrollToArchive = scrollToArchive;
     self.scrollToPro = scrollToPro;
+    self.scrollToTeams = scrollToTeams;
 
     // Remove existing SwiftUI controller if present
     if (self.swiftUIController) {
@@ -63,6 +65,7 @@
     self.swiftUIController = [[PremiumViewHostingController alloc] init];
     self.swiftUIController.scrollToArchive = scrollToArchive;
     self.swiftUIController.scrollToPro = scrollToPro;
+    self.swiftUIController.scrollToTeams = scrollToTeams;
 
     [self addChildViewController:self.swiftUIController];
     self.swiftUIController.view.frame = self.view.bounds;

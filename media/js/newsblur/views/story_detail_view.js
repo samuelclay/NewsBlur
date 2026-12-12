@@ -41,6 +41,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-pill-view-classifier": "open_classifier_filter_from_pill",
         "click .NB-feed-story-ai-classifier": "open_trainer_from_ai_pill",
         "click .NB-feed-story-train": "open_story_trainer",
+        "click .NB-feed-story-relevance": "press_relevance",
+        "keydown .NB-feed-story-relevance": "read_button_keydown",
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
         "click .NB-feed-story-toggle-read": "toggle_story_read",
@@ -76,6 +78,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:selected', this.toggle_selected, this);
         this.model.bind('change:starred', this.render_starred, this);
         this.model.bind('change:intelligence', this.render_header, this);
+        this.model.bind('change:team_reads', this.render_team_read_by, this);
+        // story_detail_view.js: only an account with relevance listens for presses (render_relevance_sideoptions).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_sideoptions, this);
+        }
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
@@ -149,6 +156,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_classes();
         this.toggle_read_status();
         this.toggle_intelligence();
+        this.render_team_read_by();
+        this.render_team_saved_by();
         this.generate_gradients();
         this.render_comments();
         this.render_cluster_stories();
@@ -282,12 +291,100 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var params = this.get_render_params();
         this.$('.NB-feed-story-header-feed').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
+        this.render_team_read_by();
+        this.render_team_saved_by();
         this.generate_gradients();
     },
 
+    // story_detail_view.js: a story saved for the team says who saved it where it says it is saved, "Saved for the team
+    // by priya:" in place of "Saved:" (common/team_read_status.js saved_by_text). Only a team save carries
+    // team_saved_by, so a person's own save, and every story of an account on no team, is left as it was without
+    // asking the story's document anything.
+    render_team_saved_by: function () {
+        var team_saved_by = this.model.get('team_saved_by');
+        if (!team_saved_by) return;
+        var label = NEWSBLUR.team_read_status.saved_by_text(team_saved_by, NEWSBLUR.Globals.user_id, true);
+        if (!label) return;
+        this.$('.NB-feed-story-header-info .NB-feed-story-starred-date .NB-title').first().text(label + ' ');
+    },
+
+    // story_detail_view.js: on a team story, everyone on the team who has read it and when, first reader first
+    // (common/team_read_status.js read_by_line), under the date line. A story marked unread again keeps it. A story
+    // without team_reads, such as every story of an account on no team, gets nothing, and for an account on no team
+    // the story's document is not even asked. A line drawn while the person was on a team goes once the view renders
+    // without one, as when their seat ends while the story is open. Names are drawn as text.
+    render_team_read_by: function () {
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.drew_team_read_by) return;
+        this.$('.NB-team-read-by').remove();
+        this.drew_team_read_by = false;
+        if (!team) return;
+        // story_detail_view.js: by the story's own site's read mode, as its row's pill (story_title_view.js).
+        var feed_id = this.model.get('story_feed_id');
+        var mode = (NEWSBLUR.assets.team_sites || {})[feed_id];
+        var line = NEWSBLUR.team_read_status.read_by_line(this.model.get('team_reads'), team.members,
+            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000), NEWSBLUR.assets.team_former_readers,
+            mode, (NEWSBLUR.assets.team_site_receivers || {})[feed_id]);
+        if (!line.length) return;
+
+        var $line = $.make('div', { className: 'NB-team-read-by' }, [
+            $.make('span', { className: 'NB-team-read-by-label' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + (mode == 'receipts' ? 'receipts' : 'shared'), 'aria-hidden': 'true' }),
+                gettext('Read by')
+            ])
+        ].concat(_.map(line, function (reader) {
+            return $.make('span', { className: 'NB-team-read-by-person' + (reader.former ? ' NB-team-read-by-former' : '') }, _.compact([
+                reader.member && NEWSBLUR.Views.Folder.make_face(reader.member, 'small'),
+                $.make('span', { className: 'NB-team-read-by-who' }, NEWSBLUR.utils.interpolate_nodes(gettext('%(name)s, %(when)s'), {
+                    name: $.make('span', { className: 'NB-team-read-by-name', dir: 'auto' }).text(reader.name)[0],
+                    when: $.make('span', { className: 'NB-team-read-by-time' }).text(reader.when)[0]
+                }))
+            ]));
+        })));
+        var $after = this.$('.NB-feed-story-header-info .NB-feed-story-starred-date').first();
+        if (!$after.length) $after = this.$('.NB-feed-story-header-info .NB-feed-story-date-line').first();
+        $after.after($line);
+        this.drew_team_read_by = true;
+    },
+
+    // story_detail_view.js: More and Less, two sideoptions after Train (common/relevance_press.js), for a story of
+    // the reader's own lists, an account with the plan and show_sideoption_relevance on, as it is unless turned off
+    // in Preferences. Anything else gets none, and an account without the plan isn't asked its preference. The
+    // template reads them as obj.relevance_buttons, so a caller drawing it without them gets none.
+    relevance_buttons: function () {
+        var rules = NEWSBLUR.relevance_press;
+        if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, {}, this.model.get('story_hash'))) return [];
+        if (NEWSBLUR.assets.preference('show_sideoption_relevance') === false) return [];
+        return rules.buttons(this.model.get('relevance_vote') || 0,
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')), this.model.get('relevance_voted_by'),
+            NEWSBLUR.Globals.username);
+    },
+
+    // story_detail_view.js: a press of this story from anywhere redraws More and Less in place, so the one pressed
+    // with the keyboard keeps the focus.
+    render_relevance_sideoptions: function () {
+        _.each(this.relevance_buttons(), function (button) {
+            this.$('.NB-feed-story-relevance-' + button.kind).toggleClass('NB-active', button.pressed).attr({
+                'aria-pressed': button.pressed ? 'true' : 'false',
+                'aria-label': button.tip,
+                'data-tip': button.tip
+            });
+        }, this);
+    },
+
+    // story_detail_view.js: More or Less pressed in the open story (NEWSBLUR.reader.press_relevance).
+    press_relevance: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        NEWSBLUR.utils.hide_tip();
+        NEWSBLUR.reader.press_relevance(this.model.get('story_hash'), parseInt($(e.currentTarget).attr('data-value'), 10));
+    },
+
+    // story_detail_view.js: a site's name is decoded once and drawn as text, as story_header_template draws it
+    // (common/text_utils.js).
     update_feed_title: function () {
         if (this.story_feed) {
-            this.$('.NB-feed-story-header-title').text(this.story_feed.get('feed_title'));
+            this.$('.NB-feed-story-header-title').text(NEWSBLUR.text_utils.decode_entities(this.story_feed.get('feed_title')));
         }
     },
 
@@ -319,6 +416,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             show_sideoption_related: NEWSBLUR.assets.preference("show_sideoption_related"),
             show_sideoption_ask_ai: NEWSBLUR.assets.preference("show_sideoption_ask_ai"),
             show_sideoption_listen: NEWSBLUR.assets.preference("show_sideoption_listen") !== false,
+            relevance_buttons: this.relevance_buttons(),
             listen_is_preview: !NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro,
             listen_preview_seconds: this.listen_preview_seconds(),
             listen_state: this.listen_state(),
@@ -402,7 +500,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-feed-story-feed">\
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
                     <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+                    <span class="NB-feed-story-header-title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                 </div>\
             <% } %>\
         </div>\
@@ -530,6 +628,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             </div>\
                         </div>\
                     <% } %>\
+                    <% _.each(obj.relevance_buttons, function (button) { %>\
+                        <button type="button" class="NB-sideoption NB-feed-story-relevance NB-feed-story-relevance-<%= button.kind %> <% if (button.pressed) { %>NB-active<% } %>" data-value="<%= button.value %>" aria-pressed="<%= button.pressed %>" aria-label="<%- button.tip %>" data-tip="<%- button.tip %>">\
+                            <span class="NB-sideoption-title"><%- button.short_title %></span>\
+                            <span class="NB-sideoption-icon" aria-hidden="true"><span class="NB-relevance-icon NB-relevance-icon-<%= button.kind %>"></span></span>\
+                        </button>\
+                    <% }) %>\
                     <% if (show_sideoption_save) { %>\
                         <div class="NB-sideoption NB-feed-story-save" role="button">\
                             <div class="NB-sideoption-title"><%- story.get("starred") ? gettext("Saved") : gettext("Save") %></div>\

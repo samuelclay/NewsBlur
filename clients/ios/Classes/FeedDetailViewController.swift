@@ -260,6 +260,9 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     override func finishedLoadingFeed(_ results: [AnyHashable: Any]!, feedPage: Int, feedId: String!) {
+        // FeedDetailViewController.swift keeps the names a story list gives for readers who have left the team, so
+        // its pills and Read by lines can name them (TeamFeedList.swift).
+        TeamFeedList.shared.takeFormerReaders(results)
         super.finishedLoadingFeed(results, feedPage: feedPage, feedId: feedId)
         guard feedPage == 1, let stories = results?["stories"] as? [Any], stories.isEmpty,
               let receivedID = results?["feed_id"], String(describing: receivedID) == feedId,
@@ -528,6 +531,24 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         super.viewDidLoad()
         
         changedLayout()
+        // FeedDetailViewController.swift: a team folder's read mode, who gets it and who is assigned come with the feed
+        // list, so an open list draws its banner and its stories' read pills again whenever the feed list loads.
+        NotificationCenter.default.addObserver(self, selector: #selector(teamFeedListDidUpdate),
+                                               name: TeamFeedList.didUpdateNotification, object: nil)
+        // FeedDetailViewController.swift: a team folder's banner draws at once, and its notifications line once the
+        // team's rules are in, or again after the team dialog changed one (TeamNotifySummary, TeamRuleEditor.swift).
+        NotificationCenter.default.addObserver(self, selector: #selector(teamNotifySummaryDidChange),
+                                               name: TeamNotifySummary.didChange, object: nil)
+    }
+
+    @objc private func teamFeedListDidUpdate() {
+        guard isViewLoaded, TeamFeedList.shared.isOnTeam else { return }
+        reload()
+    }
+
+    @objc private func teamNotifySummaryDidChange() {
+        guard isViewLoaded, TeamFeedList.shared.isOnTeam else { return }
+        updateTeamBanner()
     }
 
     fileprivate func refreshDailyBriefingPresentation() {
@@ -915,6 +936,8 @@ extension FeedDetailViewController {
             return
         }
 
+        updateTeamBanner()
+
         if isDailyBriefingView {
             refreshDailyBriefingPresentation()
 
@@ -956,6 +979,42 @@ extension FeedDetailViewController {
 //        }
     }
     
+    /// The team's banner above a team folder's or a team site's stories (TeamReading.swift): the story table's header in
+    /// the table layouts, StoryCache's teamBanner above the cards in the others, and nothing on any other list.
+    func updateTeamBanner() {
+        let banner = (isDailyBriefingView || isDashboard) ? nil : TeamStoryList.bannerForOpenList()
+        let tableBanner = isLegacyTable ? banner : nil
+        // FeedDetailViewController.swift: a list drawn before its view has loaded has no table yet.
+        if let table = storyTitlesTable {
+            if let tableBanner {
+                let width = table.bounds.width
+                let current = table.tableHeaderView as? TeamBannerView
+                let drawn = current?.banner == tableBanner && current?.theme == ThemeManager.shared.effectiveTheme &&
+                    current?.measuredWidth == width
+                if !drawn {
+                    let view = TeamBannerView(banner: tableBanner)
+                    view.resize(toWidth: width)
+                    table.tableHeaderView = view
+                }
+            } else if table.tableHeaderView is TeamBannerView {
+                table.tableHeaderView = nil
+            }
+        }
+        let cardBanner = isLegacyTable ? nil : banner
+        if storyCache.teamBanner != cardBanner {
+            storyCache.teamBanner = cardBanner
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // FeedDetailViewController.swift sizes the team's banner again when the story table's width changes.
+        if let banner = storyTitlesTable?.tableHeaderView as? TeamBannerView, banner.measuredWidth != storyTitlesTable.bounds.width {
+            banner.resize(toWidth: storyTitlesTable.bounds.width)
+            storyTitlesTable.tableHeaderView = banner
+        }
+    }
+
     override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         guard GesturePreferences.storyLongPressShowsMenu || isMac else { return nil }
         let location = storyLocation(for: indexPath)
@@ -1753,11 +1812,12 @@ private final class DailyBriefingStore: ObservableObject {
             completion()
             return
         }
-        let parameters: [String: Any] = [
+        // FeedDetailViewController.swift sends own=1, as every save of a site's notifications does (TeamNotifyYours.swift).
+        let parameters = TeamNotifyYours.ownParameters([
             "feed_id": feedId,
             "notification_types": notificationTypes,
             "notification_filter": "unread",
-        ]
+        ])
 
         appDelegate.post(url, parameters: parameters, success: { _, _ in
             completion()

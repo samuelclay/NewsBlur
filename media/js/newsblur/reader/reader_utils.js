@@ -517,7 +517,10 @@ NEWSBLUR.utils = {
         return $chooser;
     },
 
-    make_folders: function (selected_folder_title, toplevel, select_name, include_special_folders, filter_feed_ids) {
+    // reader_utils.js: options.team_values gives each team folder's option its team folder's value
+    // (common/team_feed_list.js option_value), for a picker that sends to the team's endpoints when one is
+    // chosen; a team folder the person can't change is shown but can't be picked.
+    make_folders: function (selected_folder_title, toplevel, select_name, include_special_folders, filter_feed_ids, options) {
         // console.log('make_folders', selected_folder_title);
         var folders = NEWSBLUR.assets.get_folders();
         // data-nb-picker: shown as a searchable list with icons (views/feed_folder_picker_view.js)
@@ -580,13 +583,14 @@ NEWSBLUR.utils = {
             }
         }
 
-        $options = this.make_folder_options($options, folders, '&nbsp;&nbsp;&nbsp;', selected_folder_title, filter_feed_ids, 0);
+        $options = this.make_folder_options($options, folders, '&nbsp;&nbsp;&nbsp;', selected_folder_title, filter_feed_ids, 0, options);
 
         return $options;
     },
 
-    make_folder_options: function ($options, items, depth, selected_folder_title, filter_feed_ids, level) {
+    make_folder_options: function ($options, items, depth, selected_folder_title, filter_feed_ids, level, options) {
         var self = this;
+        options = options || {};
         items.each(function (item) {
             if (item.is_folder()) {
                 // If filtering, check if folder contains any feeds with classifiers
@@ -597,15 +601,19 @@ NEWSBLUR.utils = {
                     });
                     if (!has_filtered_feed) return;
                 }
-                var $option = $.make('option', {
-                    value: 'river:' + item.get('folder_title'),
+                var team_folder = options.team_values && item.team_folder && item.team_folder();
+                var value = team_folder ? NEWSBLUR.team_feed_list.option_value(team_folder) : 'river:' + item.get('folder_title');
+                // reader_utils.js: the title is text inside the indent's markup; a team folder's title is chosen by
+                // a manager.
+                var $option = $.make('option', _.extend({
+                    value: value,
                     'data-depth': level || 0
-                }, depth + ' ' + item.get('folder_title'));
+                }, team_folder && !team_folder.can_edit ? { disabled: 'disabled' } : {}), depth + ' ' + _.escape(item.get('folder_title')));
                 $options.append($option);
-                if (item.get('folder_title') == selected_folder_title) {
+                if (team_folder ? value == selected_folder_title : item.get('folder_title') == selected_folder_title) {
                     $option.attr('selected', true);
                 }
-                $options = self.make_folder_options($options, item.folders, depth + '&nbsp;&nbsp;&nbsp;', selected_folder_title, filter_feed_ids, (level || 0) + 1);
+                $options = self.make_folder_options($options, item.folders, depth + '&nbsp;&nbsp;&nbsp;', selected_folder_title, filter_feed_ids, (level || 0) + 1, options);
             }
         });
 

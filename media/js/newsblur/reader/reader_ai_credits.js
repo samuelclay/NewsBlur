@@ -116,6 +116,9 @@ NEWSBLUR.AICredits = {
         var included = Number(state.included || 0);
         var plans = state.plan_credits || {};
         if (!included) return null;
+        // reader_ai_credits.js: on a team the credits are the team's, sized for its people (apps/analyzer/ai_credits.py
+        // team_credits), for its owner and for a teammate alike.
+        if (this.is_team_x_billing(state)) return gettext("your team's plan");
         if (included === Number(plans.pro)) return gettext('Premium Pro');
         if (included === Number(plans.archive)) return gettext('Premium Archive');
         if (NEWSBLUR.Globals.is_pro) return gettext('Premium Pro');
@@ -133,8 +136,27 @@ NEWSBLUR.AICredits = {
             posts: Number(info.posts || 0),
             media_posts: Number(info.media_posts || 0),
             quoted_posts: Number(info.quoted_posts || 0),
-            feeds: info.feeds || []
+            feeds: info.feeds || [],
+            // reader_ai_credits.js: only a team's owner is sent teammates (apps/team/x_feeds.py x_teammate_shares),
+            // and only once a teammate's share exists.
+            teammates: info.teammates || []
         };
+    },
+
+    // reader_ai_credits.js: on a team the team pays for X feeds (apps/team/x_feeds.py). A teammate's credits are
+    // the team's (is_managed_by_team_owner), and the owner is the account whose team role says so
+    // (templates/base.html NEWSBLUR.Globals.team_role). An account on no team is neither.
+    is_team_x_billing: function (state) {
+        return !!(state && state.is_managed_by_team_owner) || NEWSBLUR.Globals.team_role == 'owner';
+    },
+
+    // reader_ai_credits.js: what Sort by relevance's AI matching took from the month (apps/analyzer/ai_credits.py
+    // _usage_credits relevance_used), 0 included, or null when there is nothing to show for it: an account without
+    // Sort by relevance whose matching took nothing this month, or a server that doesn't send the figure. On a team
+    // it is the team's, for its owner and every teammate.
+    relevance_used: function (state) {
+        if (!state || state.relevance_used === null || state.relevance_used === undefined) return null;
+        return Number(state.relevance_used);
     },
 
     // "Dec 1" from "2026-12-01", in the interface language, without a timezone shift.
@@ -241,6 +263,21 @@ NEWSBLUR.AICredits = {
                 "All within the %(included)s that come with %(plan)s. Nothing billed so far.",
                 this.plural_count(included)
             ), { included: this.format_credits(included), plan: plan }, true);
+        }
+        // reader_ai_credits.js: a teammate's credits past the team's are billed to the team's owner, never to them
+        // (apps/profile/models.py credits_payloads is_managed_by_team_owner).
+        if (state.is_managed_by_team_owner) {
+            return interpolate(ngettext(
+                "%(included)s came with %(plan)s. The other %(over)s is billed to your team's owner at %(cents)s¢ each: %(cost)s.",
+                "%(included)s came with %(plan)s. The other %(over)s are billed to your team's owner at %(cents)s¢ each: %(cost)s.",
+                this.plural_count(billed)
+            ), {
+                included: this.format_credits(included),
+                plan: plan,
+                over: this.format_credits(billed, true),
+                cents: cents,
+                cost: cost
+            }, true);
         }
         return interpolate(ngettext(
             "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s.",
@@ -465,7 +502,18 @@ NEWSBLUR.AICredits = {
                 if (cost_line) description.action_note += ' ' + cost_line;
             }
         }
+        // reader_ai_credits.js: on a team the credits are the owner's, and only the owner turns usage billing on or
+        // changes its limit (apps/profile/views.py _team_billing_refusal), so a teammate reads who does instead.
+        if (state.is_managed_by_team_owner && description.action) {
+            description.action = null;
+            description.action_note = null;
+            description.lines.push(this.team_owner_text());
+        }
         return description;
+    },
+
+    team_owner_text: function () {
+        return gettext("Your team's owner manages usage billing for the team's credits.");
     },
 
     // In the strip and the notice the action opens the Usage credits tab. In the tab itself it
@@ -536,11 +584,14 @@ NEWSBLUR.AICredits = {
     },
 
     // reader_ai_credits.js: What X posts cost, as one sentence, from the prices the server sends
-    // (shared by the Add Site hint in reader_add_feed.js and make_x_billing_action).
-    x_prices_text: function (prices) {
+    // (shared by the Add Site hint in reader_add_feed.js and make_x_billing_action). is_teammate
+    // says they are the team's credits (apps/profile/models.py credits_payloads is_managed_by_team_owner).
+    x_prices_text: function (prices, is_teammate) {
         if (!prices) return null;
         return interpolate(
-            gettext("X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a quoted post. Checks that find nothing new are free."),
+            is_teammate ?
+                gettext("X feeds use your team's usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a quoted post. Checks that find nothing new are free.") :
+                gettext("X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a quoted post. Checks that find nothing new are free."),
             {
                 post: this.format_cents(prices.x_post_credits, prices),
                 media: this.format_cents(prices.x_media_post_credits, prices),
@@ -555,6 +606,10 @@ NEWSBLUR.AICredits = {
     // feed_badge_view.js). Prices come from the denial's usage_credits_prices.
     make_x_billing_action: function (data) {
         data = data || {};
+        // reader_ai_credits.js: a teammate refused because of the team's usage billing is told so in the message
+        // (apps/team/x_feeds.py team_x_message) and has nothing to open: the team's owner manages usage billing.
+        // An empty set, so each caller's append draws nothing and the message stands alone.
+        if (_.contains(['team_billing_off', 'team_limit'], data.x_billing_reason)) return $();
         var rates = this.x_prices_text(this.prices(this.state(), data));
         var label = data.x_billing_reason === 'limit' ?
             gettext('Change limit in Usage credits') :
@@ -617,12 +672,19 @@ NEWSBLUR.AICredits = {
     // = Account dialog: Usage credits tab =
     // =====================================
 
-    // X feeds, each X feed, then natural language classifiers, in credits.
+    // X feeds, each X feed, then natural language classifiers, then Sort by relevance's AI matching while there is
+    // a figure for it (relevance_used), in credits.
     make_breakdown: function (state) {
         var self = this;
         var x = this.x_feeds_info(state);
         if (!Number(state.used || 0) && !state.is_usage_billing) return null;
         var ai_used = Number(state.ai_used !== undefined ? state.ai_used : Math.max(0, Number(state.used || 0) - x.used));
+        // reader_ai_credits.js: classifier_used leaves out what AI matching took, which has a row of its own, so the
+        // rows add up to the month (apps/analyzer/ai_credits.py _usage_credits). A server without it sends ai_used,
+        // classifiers and matching together, under the classifiers alone.
+        var classifier_used = state.classifier_used !== undefined && state.classifier_used !== null ?
+            Number(state.classifier_used) : ai_used;
+        var relevance_used = this.relevance_used(state);
         var make_row = function (label, value) {
             return $.make('div', { className: 'NB-ai-credits-breakdown-row' }, [
                 $.make('span', { className: 'NB-ai-credits-breakdown-label' }).text(label),
@@ -634,15 +696,40 @@ NEWSBLUR.AICredits = {
             rows.push(make_row(gettext('X feeds'), this.credits_text(x.used)));
             if (x.feeds.length) {
                 rows.push($.make('ul', { className: 'NB-ai-credits-x-feeds' }, _.map(x.feeds, function (feed) {
-                    return $.make('li', { className: 'NB-ai-credits-x-feed-row' }, [
-                        $.make('span', { className: 'NB-ai-credits-x-feed-name' }).text(feed.feed_title || ''),
-                        $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(self.format_credits(feed.credits))
-                    ]);
+                    return self.make_x_usage_row(feed.feed_title || '', feed);
                 })));
             }
+            var $teammates = this.make_x_teammates(state, x);
+            if ($teammates) rows.push($teammates);
         }
-        rows.push(make_row(gettext('Natural language classifiers'), this.credits_text(ai_used)));
+        rows.push(make_row(gettext('Natural language classifiers'), this.credits_text(classifier_used)));
+        if (relevance_used !== null) {
+            rows.push(make_row(gettext('Sort by relevance'), this.credits_text(relevance_used)));
+        }
         return $.make('div', { className: 'NB-ai-credits-breakdown' }, rows);
+    },
+
+    // reader_ai_credits.js: one row of the X feeds group, a site or a teammate's share (make_x_teammates), so both
+    // read their credits the same way.
+    make_x_usage_row: function (name, usage) {
+        return $.make('li', { className: 'NB-ai-credits-x-feed-row' }, [
+            $.make('span', { className: 'NB-ai-credits-x-feed-name' }).text(name),
+            $.make('span', { className: 'NB-ai-credits-breakdown-value' }).text(this.format_credits(usage.credits))
+        ]);
+    },
+
+    // reader_ai_credits.js: a team's owner reads what each teammate's own X feeds cost the team this month, in the
+    // order the server sends (most first), without the feeds, which aren't named to the owner. A deleted account has
+    // no username. A teammate is sent no list and is never drawn one.
+    make_x_teammates: function (state, x) {
+        var self = this;
+        if (state.is_managed_by_team_owner || !x.teammates.length) return null;
+        return $.make('div', { className: 'NB-ai-credits-x-teammates' }, [
+            $.make('div', { className: 'NB-ai-credits-x-teammates-heading' }).text(gettext("Your teammates' own X feeds")),
+            $.make('ul', { className: 'NB-ai-credits-x-feeds' }, _.map(x.teammates, function (share) {
+                return self.make_x_usage_row(share.username || gettext("A former teammate"), share);
+            }))
+        ]);
     },
 
     // A free account without usage billing: classifiers wait for Premium, X feeds for usage billing.
@@ -669,8 +756,11 @@ NEWSBLUR.AICredits = {
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('This month'),
+                // reader_ai_credits.js: Sort by relevance is named while its rows show (relevance_used).
                 $.make('div', { className: 'NB-preference-sublabel' },
-                    gettext("Natural language classifiers and X feeds spend the same credits."))
+                    this.relevance_used(state) !== null ?
+                        gettext("Natural language classifiers, X feeds and Sort by relevance spend the same credits.") :
+                        gettext("Natural language classifiers and X feeds spend the same credits."))
             ])
         ]);
     },
@@ -703,6 +793,12 @@ NEWSBLUR.AICredits = {
         };
         items.push({ label: gettext('Text classifier'), value: stories_per_credit(prices.text_classifier_stories_per_credit) });
         items.push({ label: gettext('Image classifier'), value: stories_per_credit(prices.image_classifier_stories_per_credit) });
+        // reader_ai_credits.js: Sort by relevance's AI matching spends a flat price a story too, shown with its help
+        // line while the month has a figure for it (relevance_used) and the server sends the price.
+        var shows_relevance = this.relevance_used(state) !== null && !!prices.relevance_stories_per_credit;
+        if (shows_relevance) {
+            items.push({ label: gettext('Sort by relevance'), value: stories_per_credit(prices.relevance_stories_per_credit) });
+        }
 
         var credit_usd = this.credit_usd(prices);
         var credits_per_dollar = credit_usd ? Math.round(1 / credit_usd) : 0;
@@ -720,8 +816,15 @@ NEWSBLUR.AICredits = {
                         $.make('span', { className: 'NB-ai-credits-rate-value' }).text(item.value)
                     ]);
                 })),
+                // reader_ai_credits.js: on a team the team is charged once for a feed's posts, however many
+                // teammates follow it (utils/twitter_fetcher.py charge_x_feed_subscribers).
                 (x.enabled && $.make('div', { className: 'NB-ai-credits-limit-help' },
-                    gettext("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.")))
+                    gettext("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.") +
+                    (this.is_team_x_billing(state) ?
+                        ' ' + gettext("Your team pays once for each X feed's posts, however many teammates follow it.") :
+                        ''))),
+                (shows_relevance && $.make('div', { className: 'NB-ai-credits-limit-help NB-ai-credits-relevance-help' },
+                    this.relevance_help_text(state, prices)))
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('What credits cost'),
@@ -729,6 +832,25 @@ NEWSBLUR.AICredits = {
                     gettext("Your plan's credits are used first."))
             ])
         ]);
+    },
+
+    // reader_ai_credits.js: the line under the rate card that says Sort by relevance's AI matching spends only the
+    // credits the plan includes and is never billed (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and the
+    // share of them used at which it pauses for the month (prices.relevance_included_percent), which is left out when
+    // the server doesn't send it. On a team they are the team's plan's credits (is_team_x_billing).
+    relevance_help_text: function (state, prices) {
+        var team = this.is_team_x_billing(state);
+        var percent = prices.relevance_included_percent;
+        if (percent === undefined || percent === null) {
+            return team ?
+                gettext("Sort by relevance uses only the credits your team's plan includes and is never billed.") :
+                gettext("Sort by relevance uses only the credits your plan includes and is never billed.");
+        }
+        return interpolate(team ?
+            gettext("Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once %(percent)s of them are used.") :
+            gettext("Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once %(percent)s of them are used."),
+            { percent: (Number(percent) / 100).toLocaleString(this.locale(), { style: 'percent', maximumFractionDigits: 0 }) },
+            true);
     },
 
     // reader_account.js: The Usage credits tab, rebuilt whenever usage_billing_history returns.
@@ -746,7 +868,9 @@ NEWSBLUR.AICredits = {
         var $month = this.make_month_preference(state);
         var $rates = this.make_rates_preference(state);
         var $billing = state.is_billing_available && this.make_billing_preference(state, history);
-        var $invoices = state.is_usage_billing && this.make_invoices_preference(history);
+        // reader_ai_credits.js: a teammate's charges are the team owner's own (apps/profile/views.py
+        // usage_billing_history), so there's no list of them to show.
+        var $invoices = state.is_usage_billing && !state.is_managed_by_team_owner && this.make_invoices_preference(history);
 
         return $.make('div', { className: 'NB-ai-credits-settings' }, [$month, $rates, $billing, $invoices]);
     },
@@ -794,7 +918,11 @@ NEWSBLUR.AICredits = {
     make_billing_preference: function (state, history) {
         var cents = this.format_cents(1, state);
         var $options;
-        if (state.is_usage_billing) {
+        if (state.is_managed_by_team_owner) {
+            $options = $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-ai-credits-line' }).text(this.team_owner_text())
+            ]);
+        } else if (state.is_usage_billing) {
             var included = Number(state.included || 0);
             var charge = this.month_charge(state, history || {});
             var waiting = Number(state.unbilled_credits || 0);

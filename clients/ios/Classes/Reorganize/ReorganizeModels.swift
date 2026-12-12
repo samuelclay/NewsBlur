@@ -108,6 +108,8 @@ struct ReorganizeLimits: Equatable {
     var nextDate: String?
     var running: Bool
     var sitesLeft: Int?
+    /// The reader's active team, whatever their role, or nil on no team (ReorganizeTeam.swift).
+    var teamName: String?
 
     init(_ fields: ReorganizeFields) {
         canApply = fields.bool("can_apply")
@@ -117,6 +119,7 @@ struct ReorganizeLimits: Equatable {
         nextDate = fields.string("next_date")
         running = fields.bool("running")
         sitesLeft = fields.int("sites_left")
+        teamName = fields.string("team_name").flatMap { $0.isEmpty ? nil : $0 }
     }
 }
 
@@ -172,16 +175,28 @@ struct ReorganizeSetup: Equatable {
     var folders: [ReorganizeSetupFolder]
     var sitesSent: Int
     var totalSites: Int
+    /// For someone on a team, the team's top level folder, drawn first and locked, which no row, lock or count
+    /// here holds (ReorganizeTeam.swift). Nil on no team, and in an answer that has no `team_folder`.
+    var teamFolder: ReorganizeTeamFolder?
 
     init(_ fields: ReorganizeFields) {
         folders = fields.objects("folders").map(ReorganizeSetupFolder.init)
         sitesSent = fields.count("sites_sent")
         totalSites = fields.count("total_sites")
+        teamFolder = fields.object("team_folder").map(ReorganizeTeamFolder.init)
     }
 
     /// The paths of the folders locked on their own, which are what a lock save sends as `skip`.
     var ownLockPaths: [[String]] {
         folders.filter { $0.lock == "own" }.map(\.path)
+    }
+
+    /// A lock save's setup, which has no team folder, since that request reads no seat and a lock never changes the
+    /// team's folder (save_locks in apps/reorganize/views.py): the band `shown` keeps stays.
+    func keepingTeamFolder(of shown: ReorganizeSetup?) -> ReorganizeSetup {
+        var setup = self
+        if setup.teamFolder == nil { setup.teamFolder = shown?.teamFolder }
+        return setup
     }
 }
 
@@ -319,6 +334,10 @@ struct ReorganizeSummary: Equatable {
     var review: ReorganizeReview?
     var progressSteps: [ReorganizeProgressStep]
     var applied: ReorganizeApplied?
+    /// What a team's proposal adds, nil for a person's own (ReorganizeTeam.swift).
+    var team: ReorganizeSummaryTeam?
+
+    var isTeam: Bool { team != nil }
 
     init(_ fields: ReorganizeFields) {
         id = fields.text("id")
@@ -352,6 +371,7 @@ struct ReorganizeSummary: Equatable {
         review = fields.object("review").map(ReorganizeReview.init)
         progressSteps = fields.objects("progress_steps").map(ReorganizeProgressStep.init)
         applied = fields.object("applied").map(ReorganizeApplied.init)
+        team = ReorganizeSummaryTeam(fields)
     }
 }
 
@@ -734,6 +754,8 @@ struct ReorganizeSuggest: Equatable {
     var level: String
     var room: Int?
     var adding: Int
+    /// On a team, what this apply frees of the team's room, sent in place of `room` (ReorganizeTeamWords.room).
+    var frees: Int?
 
     init(_ fields: ReorganizeFields) {
         shown = fields.bool("shown")
@@ -742,6 +764,7 @@ struct ReorganizeSuggest: Equatable {
         level = fields.string("level") ?? "none"
         room = fields.int("room")
         adding = fields.count("adding")
+        frees = fields.int("frees")
     }
 }
 

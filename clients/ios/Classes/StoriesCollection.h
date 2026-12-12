@@ -119,6 +119,9 @@
 - (void)markStoryUnread:(NSDictionary *)story;
 - (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId;
 - (void)markStoryUnread:(NSDictionary *)story feed:(NSDictionary *)feed;
+// StoriesCollection.h: TeamReading.swift finds a loaded story and puts back its copy with a teammate's read listed.
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
+- (void)replaceStory:(NSDictionary *)newStory withId:(NSString *)newStoryIdStr;
 
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved;
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved forceUpdate:(BOOL)forceUpdate;

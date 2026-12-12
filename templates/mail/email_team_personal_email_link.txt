@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% comment %}templates/mail/email_team_personal_email_link.txt: the link that confirms a personal email (apps/team/sso_recovery.py add_personal_email), sent to an address nobody has confirmed yet, so it names no account and carries no link with the account's secret token.{% endcomment %}{% trans "Hi," %}
+
+{% blocktrans %}You added this address as the personal email for your NewsBlur account. Open this link within {{ days }} days to confirm it:{% endblocktrans %}
+
+{{ link }}
+
+{% trans "If you didn't add it, ignore this email and nothing changes." %}
+
+Sam
+{% endautoescape %}

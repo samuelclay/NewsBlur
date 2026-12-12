@@ -58,7 +58,9 @@ def process_archive_query(
 
     # Get username for Redis channel (Socket.IO subscribes to username channel)
     try:
-        user = User.objects.get(pk=user_id)
+        # tasks.py: with its profile, which tells whether the account is on a team for the tools that search its
+        # sites (apps/archive_assistant/tools.py execute_tool), at no cost of its own.
+        user = User.objects.select_related("profile").get(pk=user_id)
         channel = user.username
     except User.DoesNotExist:
         logging.error(f"Archive Assistant: User {user_id} not found")
@@ -109,7 +111,7 @@ def process_archive_query(
             input_tokens,
             output_tokens,
             was_truncated,
-        ) = _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_archive)
+        ) = _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_archive, user=user)
 
         # Calculate duration
         duration_ms = int((time.time() - start_time) * 1000)
@@ -180,12 +182,13 @@ def _get_conversation_history(conversation_id, limit=10):
     return messages
 
 
-def _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_archive=True):
+def _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_archive=True, user=None):
     """
     Call Claude API with tools using streaming for real-time response delivery.
 
     Args:
         user_id: User ID for tool execution
+        user: The User of user_id with its profile, for the tools that search the person's sites
         messages: Conversation messages
         model: Claude model to use
         publish_event: Callback to publish events (type, extra_dict)
@@ -307,7 +310,7 @@ def _call_claude_with_tools(user_id, messages, model, publish_event, is_premium_
             # Execute tools in parallel
             def execute_single_tool(tool_block):
                 """Execute a single tool and return (tool_block, result)."""
-                return (tool_block, execute_tool(tool_block["name"], tool_block["input"], user_id))
+                return (tool_block, execute_tool(tool_block["name"], tool_block["input"], user_id, user=user))
 
             tool_execution_results = {}
             with ThreadPoolExecutor(max_workers=6) as executor:

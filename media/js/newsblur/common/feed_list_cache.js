@@ -45,7 +45,7 @@
         var social_feeds = (data.social_feeds || []).map(function (feed) {
             return pick(feed, ['id', 'feed_title', 'username']);
         }).sort(by_id);
-        return JSON.stringify([
+        var signature = [
             data.user_id || null,
             data.folders || [],
             feeds,
@@ -53,7 +53,16 @@
             data.dashboard_rivers || [],
             data.folder_icons || {},
             data.feed_icons || {}
-        ]);
+        ];
+        // feed_list_cache.js: a teammate's team rows draw who is assigned and who muted a site for the team
+        // (views/folder_view.js, views/feed_title_view.js), so those redraw the list too. An account on no team
+        // has neither, and its signature is what it always was.
+        if (data.team_folders) {
+            signature.push(data.team_folders, (data.feeds || []).map(function (feed) {
+                return [feed.id, feed.team_muted_by || null];
+            }).sort(by_id));
+        }
+        return JSON.stringify(signature);
     }
 
     function without_counts(feeds) {

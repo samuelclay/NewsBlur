@@ -154,6 +154,23 @@
             font-size: 16px;
         }
 
+        .invoice-table .receipt-line-teammate td,
+        .invoice-table .receipt-line-rounding td {
+            padding-top: 6px;
+            padding-bottom: 6px;
+        }
+
+        .invoice-table .receipt-line-teammate td:first-child,
+        .invoice-table .receipt-line-rounding td:first-child {
+            padding-inline-start: 32px;
+        }
+
+        .invoice-table .receipt-line-teammate .amount,
+        .invoice-table .receipt-line-rounding .amount {
+            font-weight: normal;
+            font-size: 14px;
+        }
+
         .invoice-total-section {
             display: flex;
             justify-content: flex-end;
@@ -334,13 +351,47 @@
         </tr>
     </thead>
     <tbody>
+        {% if receipt_lines %}
+        {% for line in receipt_lines %}
+        <tr class="receipt-line receipt-line-{{ line.kind }}">
+            <td>
+                {% if line.kind == "base" %}
+                <div class="description">{% blocktrans with plan=line.plan_name month=line.month|date:"F Y" %}{{ plan }} base for {{ month }}{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j" end=line.last_day|date:"F j, Y" %}{{ start }} to {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "unused" %}
+                <div class="description">{% blocktrans with plan=line.plan_name month=line.month|date:"F Y" %}Unused {{ plan }} base for {{ month }}{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j" end=line.last_day|date:"F j, Y" %}{{ start }} to {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "plan" %}
+                <div class="description">{% blocktrans with plan=line.plan_name %}NewsBlur {{ plan }} Subscription{% endblocktrans %}</div>
+                <div class="description-sub">{% blocktrans with start=line.start|date:"F j, Y" end=line.last_day|date:"F j, Y" %}Coverage period: {{ start }} &ndash; {{ end }}{% endblocktrans %}</div>
+                {% elif line.kind == "teammates" or line.kind == "teammates_total" %}
+                <div class="description">{% blocktrans with month=line.month|date:"F Y" %}Active teammates for {{ month }}{% endblocktrans %}</div>
+                {% elif line.kind == "teammate" %}
+                <div class="description-sub">{{ line.username }}: {% for start, end in line.held %}{% blocktrans with start=start|date:"F j" end=end|date:"F j" %}{{ start }} to {{ end }}{% endblocktrans %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+                {% elif line.kind == "rounding" %}
+                <div class="description-sub">{% trans "Rounded down to whole dollars" %}</div>
+                {% elif line.kind == "not_charged" %}
+                <div class="description">{% blocktrans with month=line.month|date:"F Y" %}Active teammates for {{ month }}: not charged{% endblocktrans %}</div>
+                {% elif line.kind == "credit" %}
+                <div class="description">{% trans "Paid from your account credit" %}</div>
+                {% elif line.kind == "brought_forward" %}
+                <div class="description">{% trans "Brought forward from an earlier invoice" %}</div>
+                {% else %}
+                <div class="description">{{ line.description|default:"" }}</div>
+                {% endif %}
+            </td>
+            <td class="amount">{{ line.amount|default:"" }}</td>
+        </tr>
+        {% endfor %}
+        {% else %}
         <tr>
             <td>
-                <div class="description">{% trans "NewsBlur Premium Subscription" %}</div>
+                <div class="description">{% if plan_name %}{% blocktrans with plan=plan_name %}NewsBlur {{ plan }} Subscription{% endblocktrans %}{% else %}{% trans "NewsBlur Premium Subscription" %}{% endif %}</div>
                 <div class="description-sub">{% blocktrans with start=coverage_start|date:"F j, Y" end=coverage_end|date:"F j, Y" %}Coverage period: {{ start }} &ndash; {{ end }}{% endblocktrans %}</div>
             </td>
-            <td class="amount">${{ payment.payment_amount }}.00</td>
+            <td class="amount">{{ total }}</td>
         </tr>
+        {% endif %}
     </tbody>
 </table>
 
@@ -348,18 +399,18 @@
     <div class="invoice-total">
         <div class="row">
             <span class="label">{% trans "Subtotal" %}</span>
-            <span class="value">${{ payment.payment_amount }}.00</span>
+            <span class="value">{{ total }}</span>
         </div>
         <div class="row total">
             <span class="label">{% trans "Total Paid" %}</span>
-            <span class="value">${{ payment.payment_amount }}.00</span>
+            <span class="value">{{ total }}</span>
         </div>
     </div>
 </div>
 
 {% if payment.refunded %}
 <div class="refund-notice">
-    {% trans "This payment has been refunded." %}
+    {% if refunded_part %}{% blocktrans with amount=refunded_part total=total %}{{ amount }} of this payment of {{ total }} has been refunded.{% endblocktrans %}{% else %}{% trans "This payment has been refunded." %}{% endif %}
 </div>
 {% endif %}
 

@@ -62,7 +62,8 @@ internal object NewStoryRules {
         lastPageLoaded: Boolean,
     ): RealtimeUpdates.NewStories.Placement? =
         when (order) {
-            StoryOrder.NEWEST -> RealtimeUpdates.NewStories.Placement.TOP
+            // NewStoryRules.kt: a list in relevance order never reorders itself; its pill opens it afresh at the top.
+            StoryOrder.NEWEST, StoryOrder.RELEVANCE -> RealtimeUpdates.NewStories.Placement.TOP
             StoryOrder.OLDEST -> if (lastPageLoaded) RealtimeUpdates.NewStories.Placement.BOTTOM else null
         }
 }

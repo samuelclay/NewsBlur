@@ -129,6 +129,18 @@ class Test_CustomIconDatabaseMigration {
     }
 
     @Test
+    fun test_repair_of_a_missing_reading_session_table_gives_it_the_relevance_index() {
+        // Test_CustomIconDatabaseMigration.kt: an interrupted reset can leave the reading session table missing; the
+        // repair makes it at the latest schema, and the relevance order's index (version 16) goes on that table too.
+        database.execSQL("DROP TABLE reading_session")
+
+        helper.onUpgrade(database, 12, BlurDatabase.VERSION)
+
+        assertEquals("1", value("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'reading_session_story_rank'"))
+        assertOfflineStatePreserved()
+    }
+
+    @Test
     fun test_repair_recovers_missing_cluster_memberships_without_overwriting_newer_read_receipts() {
         val child = """[{"story_hash":"2:child","story_feed_id":"2","story_timestamp":100,"read_status":true}]"""
         database.execSQL("UPDATE stories SET cluster_stories = '$child' WHERE story_hash = '1:cached'")

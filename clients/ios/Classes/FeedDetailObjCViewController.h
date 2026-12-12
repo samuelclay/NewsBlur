@@ -72,6 +72,9 @@
 
 @property (nonatomic, readwrite) BOOL pageFetching;
 @property (nonatomic, readwrite) BOOL pageFinished;
+// FeedDetailObjCViewController.h: set while a list in relevance order moves itself to a new story placed in its group
+// (NewStoriesPill.swift); the stories it passes are not marked read on scroll.
+@property (nonatomic) BOOL holdsScrollMarkRead;
 @property (nonatomic, readwrite) BOOL dashboardAwaitingFinish;
 @property (nonatomic, readwrite) BOOL finishedAnimatingIn;
 @property (nonatomic, readwrite) BOOL isOnline;

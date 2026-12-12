@@ -961,7 +961,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         boolean showOrder = menu.findItem(R.id.menu_story_order) != null && menu.findItem(R.id.menu_story_order).isVisible();
         boolean showReadFilter = menu.findItem(R.id.menu_read_filter) != null && menu.findItem(R.id.menu_read_filter).isVisible();
 
-        String orderText = storyOrder == StoryOrder.OLDEST ? getString(R.string.oldest) : getString(R.string.newest);
+        String orderText = storyOrder == StoryOrder.OLDEST ? getString(R.string.oldest)
+                : storyOrder == StoryOrder.RELEVANCE ? getString(R.string.relevance_order) : getString(R.string.newest);
         String filterText = readFilter == ReadFilter.UNREAD ? getString(R.string.state_unread) : getString(R.string.state_all);
         expandedOptionsPillTitle = StoryHeaderOptionsTitleFormatter.INSTANCE.format(filterText, orderText, getString(R.string.story_header_options), showReadFilter, showOrder);
         compactOptionsPillTitle = StoryHeaderOptionsTitleFormatter.INSTANCE.format(filterText, orderText, getString(R.string.story_header_options), showReadFilter, showOrder && !showReadFilter);

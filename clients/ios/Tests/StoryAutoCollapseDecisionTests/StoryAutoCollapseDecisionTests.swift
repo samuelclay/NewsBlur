@@ -953,7 +953,8 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
                 feedOpeningPreference: "list",
                 isPhone: false,
                 isDashboard: false,
-                usesOverlay: true
+                usesOverlay: true,
+                inRelevanceOrder: false
             )
         )
     }
@@ -964,7 +965,8 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
                 feedOpeningPreference: "list",
                 isPhone: false,
                 isDashboard: false,
-                usesOverlay: false
+                usesOverlay: false,
+                inRelevanceOrder: false
             )
         )
         XCTAssertTrue(
@@ -972,7 +974,8 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
                 feedOpeningPreference: "story",
                 isPhone: false,
                 isDashboard: false,
-                usesOverlay: false
+                usesOverlay: false,
+                inRelevanceOrder: false
             )
         )
     }
@@ -983,7 +986,8 @@ final class StoryAutoCollapseDecisionTests: XCTestCase {
                 feedOpeningPreference: "story",
                 isPhone: false,
                 isDashboard: true,
-                usesOverlay: true
+                usesOverlay: true,
+                inRelevanceOrder: false
             )
         )
     }

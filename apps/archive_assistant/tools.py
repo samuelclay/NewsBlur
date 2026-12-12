@@ -213,7 +213,7 @@ ARCHIVE_TOOLS = [
 ]
 
 
-def execute_tool(tool_name, tool_input, user_id):
+def execute_tool(tool_name, tool_input, user_id, user=None):
     """
     Execute a tool call and return the result.
 
@@ -221,6 +221,8 @@ def execute_tool(tool_name, tool_input, user_id):
         tool_name: Name of the tool to execute
         tool_input: Dictionary of tool input parameters
         user_id: User ID to scope the query
+        user: The User of user_id with its profile, as apps/archive_assistant/tasks.py has it, for the tools that
+            search the person's sites, the team sites they see among them (apps/team/accounts.py site_accounts)
 
     Returns:
         dict: Tool result with content
@@ -242,7 +244,7 @@ def execute_tool(tool_name, tool_input, user_id):
     elif tool_name == "get_starred_summary":
         return _get_starred_summary(user_id)
     elif tool_name == "search_feed_stories":
-        return _search_feed_stories(user_id, **tool_input)
+        return _search_feed_stories(user_id, user=user, **tool_input)
     elif tool_name == "get_feed_story_content":
         return _get_feed_story_content(user_id, tool_input.get("story_hash"))
     elif tool_name == "search_shared_stories":
@@ -669,8 +671,9 @@ def _get_starred_summary(user_id):
     }
 
 
-def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
-    """Search user's feed stories using Elasticsearch."""
+def _search_feed_stories(user_id, query, feed_ids=None, limit=10, user=None):
+    """Search user's feed stories using Elasticsearch. tools.py: with user, the User of user_id, the person's sites
+    include the team sites they see, and no other site of the team's (apps/team/accounts.py site_accounts)."""
     limit = min(limit or 10, 30)
 
     if not query:
@@ -679,6 +682,10 @@ def _search_feed_stories(user_id, query, feed_ids=None, limit=10):
     # Get the user's subscribed feed IDs if not provided
     if not feed_ids:
         feed_ids = list(UserSubscription.objects.filter(user_id=user_id).values_list("feed_id", flat=True))
+        if user is not None:
+            from apps.team.accounts import site_accounts
+
+            feed_ids += sorted(site_accounts(user).team_feed_ids - set(feed_ids))
 
     if not feed_ids:
         return {

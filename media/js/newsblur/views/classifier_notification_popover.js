@@ -96,6 +96,9 @@ NEWSBLUR.Views.ClassifierNotificationPopover = Backbone.View.extend({
         }
 
         this.channels[type] = !this.channels[type];
+        // classifier_notification_popover.js: a classifier's Web channel reaches a closed browser too, so turning it on
+        // subscribes this browser from the click, as a site's does (reader_web_push.js turn_on).
+        if (type == 'web' && this.channels.web && NEWSBLUR.web_push) NEWSBLUR.web_push.turn_on();
         var func = this.channels[type] ? 'addClass' : 'removeClass';
         this.$('.NB-classifier-notif-' + type)[func]('NB-active');
 

@@ -225,21 +225,26 @@ object ReorganizeText {
     /**
      * The line under the folder size slider (folder_size_context): the reader's open folders over the size now,
      * largest first, naming up to [shown], or the largest folder when there is no limit. Folders the reader locked, or
-     * inside a locked folder, are left out, since the AI won't touch them. Null when there's nothing to say.
+     * inside a locked folder, are left out, since the AI won't touch them; so are a team's folders a run leaves out,
+     * which the team's setup lists locked. On Team folders ([team]) the folders are the team's. Null when there's
+     * nothing to say.
      */
     fun folderSizeContext(
         folders: List<SetupFolder>,
         sites: Int,
         shown: Int = 3,
+        team: Boolean = false,
     ): UiText? {
         val open = folders.filter { it.lock == null }.sortedByDescending { it.sites }
         if (open.isEmpty()) return null
         if (sites == 0) {
             if (open[0].sites == 0) return null
-            return UiText.Res(R.string.organize_ai_largest_folder, listOf(folderWithCount(open[0])))
+            val largest = if (team) R.string.organize_ai_team_largest_folder else R.string.organize_ai_largest_folder
+            return UiText.Res(largest, listOf(folderWithCount(open[0])))
         }
         val over = open.filter { it.sites > sites }
-        if (over.isEmpty()) return UiText.Res(R.string.organize_ai_none_over, listOf(count(sites)))
+        val noneOver = if (team) R.string.organize_ai_team_none_over else R.string.organize_ai_none_over
+        if (over.isEmpty()) return UiText.Res(noneOver, listOf(count(sites)))
         val head = UiText.Plural(R.plurals.organize_ai_folders_over, over.size, listOf(count(over.size), count(sites)))
         val items = over.take(shown).map(::folderWithCount).toMutableList<UiText>()
         val more = over.size - items.size
@@ -259,10 +264,15 @@ object ReorganizeText {
     // = Progress =
     // ============
 
-    fun progressStep(step: ProgressStep): UiText =
+    /** A step of the run in words. On the team's proposal ([team]) the reviser may be a teammate. */
+    fun progressStep(
+        step: ProgressStep,
+        team: Boolean = false,
+    ): UiText =
         when (step.step) {
             "reading" -> UiText.Plural(R.plurals.organize_ai_step_reading, step.count ?: 0, listOf(count(step.count ?: 0)))
-            "making_change" -> UiText.Res(R.string.organize_ai_step_making_change)
+            "making_change" ->
+                UiText.Res(if (team) R.string.organize_ai_team_step_making_change else R.string.organize_ai_step_making_change)
             "sketching" -> UiText.Res(R.string.organize_ai_step_sketching)
             "sorting" -> UiText.Res(R.string.organize_ai_step_sorting)
             "dead" -> UiText.Res(R.string.organize_ai_step_dead)
@@ -477,8 +487,14 @@ object ReorganizeText {
     // = Confirm =
     // ===========
 
-    /** What applying does, one line for each kind with anything in it (make_confirm_screen). */
-    fun confirmLines(tally: ReviewTally): List<UiText> =
+    /**
+     * What applying does, one line for each kind with anything in it (make_confirm_screen). On the team's proposal
+     * ([team]) the team follows sites for everyone on it, not the reader alone.
+     */
+    fun confirmLines(
+        tally: ReviewTally,
+        team: Boolean = false,
+    ): List<UiText> =
         listOf(
             R.plurals.organize_ai_will_move to tally.moved,
             R.plurals.organize_ai_will_copy to tally.copied,
@@ -488,8 +504,8 @@ object ReorganizeText {
             R.plurals.organize_ai_will_merge to tally.merged,
             R.plurals.organize_ai_will_remove to tally.removed,
             R.plurals.organize_ai_will_mute to tally.muted,
-            R.plurals.organize_ai_will_unsubscribe to tally.unsubscribed,
-            R.plurals.organize_ai_will_add to tally.added,
+            (if (team) R.plurals.organize_ai_team_will_unsubscribe else R.plurals.organize_ai_will_unsubscribe) to tally.unsubscribed,
+            (if (team) R.plurals.organize_ai_team_will_add else R.plurals.organize_ai_will_add) to tally.added,
             R.plurals.organize_ai_will_icons to tally.icons,
         ).filter { it.second > 0 }.map { (id, sites) -> UiText.Plural(id, sites, listOf(count(sites))) }
 
@@ -505,8 +521,14 @@ object ReorganizeText {
     // = Applied =
     // ===========
 
-    /** What the apply did (result_lines), then the suggested sites it couldn't add, counted by why. */
-    fun appliedLines(applied: AppliedResult): List<UiText> {
+    /**
+     * What the apply did (result_lines), then the suggested sites it couldn't add, counted by why. On the team's
+     * proposal ([team], the team's name) the team started following them, and the room that ran out is the team's.
+     */
+    fun appliedLines(
+        applied: AppliedResult,
+        team: String? = null,
+    ): List<UiText> {
         val lines =
             listOf(
                 "moved" to R.plurals.organize_ai_did_move,
@@ -517,24 +539,40 @@ object ReorganizeText {
                 "folders_removed" to R.plurals.organize_ai_did_remove,
                 "muted" to R.plurals.organize_ai_did_mute,
                 "unsubscribed" to R.plurals.organize_ai_did_unsubscribe,
-                "added" to R.plurals.organize_ai_did_add,
+                "added" to if (team != null) R.plurals.organize_ai_team_did_add else R.plurals.organize_ai_did_add,
                 "icons" to R.plurals.organize_ai_did_icons,
             ).map { (key, id) -> id to (applied.lines[key] ?: 0) }
+        val siteLimit = if (team != null) R.plurals.organize_ai_team_skipped_site_limit else R.plurals.organize_ai_skipped_site_limit
+        val followed =
+            if (team != null) R.plurals.organize_ai_team_skipped_already_subscribed else R.plurals.organize_ai_skipped_already_subscribed
         val skipped =
             listOf(
-                "site_limit" to R.plurals.organize_ai_skipped_site_limit,
-                "already_subscribed" to R.plurals.organize_ai_skipped_already_subscribed,
+                "site_limit" to siteLimit,
+                "already_subscribed" to followed,
                 "unavailable" to R.plurals.organize_ai_skipped_unavailable,
                 "locked" to R.plurals.organize_ai_skipped_locked,
                 "folder_changed" to R.plurals.organize_ai_skipped_folder_changed,
             ).map { (key, id) -> id to (applied.skippedAdds[key] ?: 0) }
-        return (lines + skipped).filter { it.second > 0 }.map { (id, sites) -> UiText.Plural(id, sites, listOf(count(sites))) }
+        return (lines + skipped).filter { it.second > 0 }.map { (id, sites) ->
+            // ReorganizeText.kt: the team's line names the team whose room ran out.
+            val named = id == R.plurals.organize_ai_team_skipped_site_limit
+            UiText.Plural(id, sites, if (named) listOf(count(sites), team.orEmpty()) else listOf(count(sites)))
+        }
     }
 
-    /** A skipped item in words (skipped_title), from its `what` and the names it came with. */
-    fun skippedTitle(item: SkippedItem): UiText {
+    /**
+     * A skipped item in words (skipped_title), from its `what` and the names it came with. On the team's proposal
+     * ([team]) a site named null is one the team no longer follows.
+     */
+    fun skippedTitle(
+        item: SkippedItem,
+        team: Boolean = false,
+    ): UiText {
         val folder = { key: String -> skippedFolderName(item.names[key]) }
-        val site = { skippedSiteName(item.names["site"]) }
+        val site = {
+            val name = item.names["site"]
+            if (team && name == null) UiText.Res(R.string.organize_ai_team_gone_site) else skippedSiteName(name)
+        }
         return when (item.what) {
             "move" -> UiText.Res(R.string.organize_ai_skipped_move, listOf(site(), folder("folder")))
             "create" -> UiText.Res(R.string.organize_ai_skipped_create, listOf(folder("folder")))

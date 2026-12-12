@@ -1,5 +1,6 @@
 package com.newsblur.view
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Paint
@@ -12,10 +13,12 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
@@ -24,7 +27,9 @@ import androidx.core.view.updateLayoutParams
 import com.newsblur.R
 import com.newsblur.design.TrainerPalette
 import com.newsblur.domain.ClassifierScope
+import com.newsblur.fragment.TrainerScopePicker
 import com.newsblur.fragment.TrainerScores.Level
+import com.newsblur.team.TeamTraining
 import kotlin.math.roundToInt
 
 /**
@@ -34,6 +39,9 @@ import kotlin.math.roundToInt
  * regexBody (a type badge, monospace pattern and dashed border), and natural language prompts get
  * TrainerAIPromptSection.swift's TrainerPromptCapsule, which wraps long prompts.
  */
+// TrainerCapsuleView.kt: the body's touch listener only watches the press and never takes a touch, so Android still
+// performs its click; nothing for TalkBack is lost.
+@SuppressLint("ClickableViewAccessibility")
 class TrainerCapsuleView(
     context: Context,
 ) : LinearLayout(context) {
@@ -56,9 +64,32 @@ class TrainerCapsuleView(
         // ClassifierScope.FEED, FOLDER or GLOBAL, or null to leave out the scope toggles.
         val scope: String? = null,
         val isFolderAvailable: Boolean = true,
+        // On a team site, "Your own sites, not the team's": the All sites toggle's tooltip (team/TeamTraining.kt).
+        val globalCaption: String? = null,
     )
 
     var onTap: (() -> Unit)? = null
+
+    // team/TeamTraining.kt RulePress: the capsule's tap, and a press and hold that says who set a team rule and is never
+    // also a tap. Its toast is the trainer's tooltip, as TrainerScopePicker.kt shows the scope it switched to.
+    private val press =
+        TeamTraining.RulePress(
+            tap = { onTap?.invoke() },
+            show = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+        )
+
+    /**
+     * Who set this team rule ("Set by rosa"), said on a press and hold, on a pointer's hover and to TalkBack, or null when
+     * nobody is named, where the capsule behaves as it always did.
+     */
+    var heldName: String? = null
+        set(value) {
+            field = value
+            press.name = value
+            body.setOnLongClickListener(if (value != null) View.OnLongClickListener { press.hold() } else null)
+            body.isLongClickable = value != null
+            body.tooltipText = value
+        }
     var onDislike: (() -> Unit)? = null
     var onSuperDislike: (() -> Unit)? = null
     var onScope: ((String) -> Unit)? = null
@@ -136,7 +167,16 @@ class TrainerCapsuleView(
         body.addView(favicon, LayoutParams(dp(16), dp(16)).apply { marginStart = dp(5) })
 
         body.addView(label, LayoutParams(0, LayoutParams.WRAP_CONTENT).apply { weight = 1f })
-        body.setOnClickListener { onTap?.invoke() }
+        body.setOnClickListener { press.tap() }
+        // TrainerCapsuleView.kt: the press's touches only, never taken, so the ripple, the click and TalkBack's actions
+        // stay Android's own.
+        body.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> press.down()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> press.up()
+            }
+            false
+        }
 
         addView(divider, LayoutParams(dp(1), dp(18)))
         listOf(dislikeButton, superDislikeButton).forEach { button ->
@@ -285,6 +325,8 @@ class TrainerCapsuleView(
                     else -> 0.5f
                 }
             button.isSelected = isActive
+            // On a team site the All sites toggle's tooltip says whose sites it reaches; no other toggle has one.
+            TrainerScopePicker.caption(buttonScope, model.globalCaption)?.let { button.tooltipText = it }
         }
     }
 

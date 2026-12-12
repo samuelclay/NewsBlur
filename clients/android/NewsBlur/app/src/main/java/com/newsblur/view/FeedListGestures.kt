@@ -146,15 +146,15 @@ class FeedListGestures(
     ) {
         when (action) {
             GestureAction.GEST_ACTION_MARKREAD -> feedUtils.markRead(activity, target.fs, null, null, R.array.mark_all_read_options)
-            GestureAction.GEST_ACTION_READ_RANGE ->
-                ReadingActionConfirmationFragment
-                    .newInstance(
-                        ReadingAction.MarkFeedRead(target.fs, null, null),
-                        target.title,
-                        null,
-                        R.array.mark_all_read_options,
-                        null,
-                    ).show(activity.supportFragmentManager, "dialog")
+            GestureAction.GEST_ACTION_READ_RANGE -> {
+                val action = ReadingAction.MarkFeedRead(target.fs, null, null)
+                // FeedListGestures.kt: a mark that reaches teammates asks the team's question instead (FeedUtils.kt).
+                if (!feedUtils.askTeamFirst(activity, action, target.fs, false, null)) {
+                    ReadingActionConfirmationFragment
+                        .newInstance(action, target.title, null, R.array.mark_all_read_options, null)
+                        .show(activity.supportFragmentManager, "dialog")
+                }
+            }
             GestureAction.GEST_ACTION_STATISTICS -> target.feed?.let { feedUtils.openStatistics(activity, prefs, it.feedId) }
             GestureAction.GEST_ACTION_TRAIN ->
                 target.feed?.let {

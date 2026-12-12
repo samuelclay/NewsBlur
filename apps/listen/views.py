@@ -27,8 +27,10 @@ from apps.listen.manifest import (
 from apps.listen.storage import cached_segment, object_key
 from apps.listen.usage import ListenUsageTracker
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import Feed, MStarredStory, MStory
+from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile
+from apps.team.accounts import site_accounts
+from apps.team.saves import saved_stories
 from utils import json_functions as json_functions
 from utils import log as logging
 from utils.languages import LANGUAGES
@@ -73,10 +75,13 @@ def _record_cost(user_id, model, characters, feature_metadata):
 
 def _can_read_feed(user, feed):
     """The reader's rule for a feed's stories (load_single_feed in apps/reader/views.py): a newsletter needs a
-    subscription, and so does a feed with a single subscriber, since it may be that reader's private feed."""
+    subscription, and so does a feed with a single subscriber, since it may be that reader's private feed. A team site
+    the person sees is theirs to read through the team owner's subscription (apps/team/accounts.py)."""
     if not feed:
         return False
     if UserSubscription.objects.filter(user=user, feed=feed).exists():
+        return True
+    if site_accounts(user).is_team_site(feed.pk):
         return True
     if feed.is_newsletter:
         return False
@@ -104,7 +109,8 @@ def _readable_story(user, story_hash):
     story, _ = MStory.find_story(story_hash=story_hash, original_only=True)
     if story and _can_read_feed(user, Feed.get_by_id(story.story_feed_id)):
         return story
-    saved_story = MStarredStory.objects(user_id=user.pk, story_hash=story_hash).first()
+    # views.py: the person's saved copy, or the team's of a team site they see (apps/team/saves.py).
+    saved_story = saved_stories(user).objects(story_hash=story_hash).first()
     if saved_story:
         return saved_story
     for shared_story in MSharedStory.objects(story_hash=story_hash):

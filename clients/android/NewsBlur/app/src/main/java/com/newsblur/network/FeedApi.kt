@@ -67,10 +67,12 @@ interface FeedApi {
 
     suspend fun setFeedMute(feedId: String, mute: Boolean): NewsBlurResponse?
 
+    /** notifyFrequency is sent only when it isn't null, so the server keeps the frequency it has otherwise. */
     suspend fun updateFeedNotifications(
         feedId: String?,
         notifyTypes: List<String>,
         notifyFilter: String?,
+        notifyFrequency: String? = null,
     ): NewsBlurResponse?
 
     /** StoryPush.kt registers this install's Firebase Cloud Messaging token so the server can push stories to it. */

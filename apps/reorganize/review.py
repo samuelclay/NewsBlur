@@ -1403,7 +1403,7 @@ class Review:
             )
             if decidable:
                 counts["skip" if state["approved"] is False else "add"] += 1
-        return {
+        suggest = {
             "shown": bool(self.adds),
             "total": counts["add"] + counts["skip"],
             "counts": counts,
@@ -1411,6 +1411,15 @@ class Review:
             "room": self.suggest_room(),
             "adding": tally["added"],
         }
+        if self.limits.get("team_name") and suggest["room"] is not None:
+            # review.py: on a team the room is the team's, one number about the whole team that the
+            # limits already carry as sites_left, and which every site a teammate follows on their own
+            # changes. So the review sends only what this apply frees of it, and the client adds the two
+            # (team_room in media/js/newsblur/reader/reader_organizer_ai.js), which keeps the review the
+            # same whatever teammates follow.
+            suggest["frees"] = suggest["room"] - self.limits["sites_left"]
+            suggest["room"] = None
+        return suggest
 
     def _outline(self):
         """The folders as they will be, in reading order, with what arrives in and leaves each one. A

@@ -86,6 +86,12 @@
 						{% trans "Blurblog Profile" %}
 					</div>
 				</li>
+				<li class="NB-menu-item NB-menu-manage-team">
+					<div class="NB-menu-manage-image"></div>
+					<div class="NB-menu-manage-title">
+						{% trans "Team" %}
+					</div>
+				</li>
 				<li class="NB-menu-item NB-menu-manage-account">
 					<div class="NB-menu-manage-image"></div>
 					<div class="NB-menu-manage-logout NB-modal-submit-grey NB-modal-submit-button">
@@ -175,6 +181,15 @@
 						{% endif %}
 					</div>
 				</li>
+				{# manage_module.xhtml: "What relevance has learned" comes with Premium Archive and up, beside the trainer as in the settings menu (media/js/newsblur/reader/reader.js make_manage_menu), which this list mirrors bottom up. #}
+				{% if user.profile.is_archive %}
+				<li class="NB-menu-item NB-menu-manage-relevance">
+					<div class="NB-menu-manage-image"></div>
+					<div class="NB-menu-manage-title">
+						{% trans "Relevance" %}
+					</div>
+				</li>
+				{% endif %}
 				<li class="NB-menu-item NB-menu-manage-trainer">
 					<div class="NB-menu-manage-image"></div>
 					<div class="NB-menu-manage-title">

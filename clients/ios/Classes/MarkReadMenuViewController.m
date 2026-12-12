@@ -94,7 +94,8 @@ typedef NS_ENUM(NSUInteger, MarkReadMenuOlderNewerMode)
             [self addTitle:[NBLocalization text:@"Mark as unread"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeToggle];
         }
         
-        if ([self.olderNewerStoriesCollection.activeOrder isEqualToString:@"newest"]) {
+        // MarkReadMenuViewController.m: newer and older go by dates, in relevance order as in Newest first.
+        if (![self.olderNewerStoriesCollection.activeOrder isEqualToString:@"oldest"]) {
             [self addTitle:[NBLocalization text:@"Mark newer stories read"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeNewer];
             [self addTitle:[NBLocalization text:@"Mark older stories read"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeOlder];
         } else {
@@ -210,13 +211,51 @@ typedef NS_ENUM(NSUInteger, MarkReadMenuOlderNewerMode)
             NSInteger timestamp = [[self.olderNewerStory objectForKey:@"story_timestamp"] integerValue];
             BOOL older = mode == MarkReadMenuOlderNewerModeOlder;
             
-            [self.appDelegate.feedDetailViewController markFeedsReadFromTimestamp:timestamp andOlder:older];
+            // MarkReadMenuViewController.m closes the menu before marking, so a question the mark asks first
+            // (TeamMarkRead.swift) is not closed along with the menu.
+            FeedDetailViewController *feedDetail = self.appDelegate.feedDetailViewController;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [feedDetail markFeedsReadFromTimestamp:timestamp andOlder:older];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
         }
     } else {
         NSInteger days = [options[MarkReadMenuDays] integerValue];
         
-        if (days < 0) {
-            [self.appDelegate.feedsViewController markVisibleStoriesRead];
+        if (days < 0 && [TeamMarkRead needsQuestionForStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds]]) {
+            // MarkReadMenuViewController.m closes the menu as not yet marked and asks whether to mark the visible
+            // stories, which reaches teammates (TeamMarkRead.swift); only once they agree are the stories marked.
+            self.marked = NO;
+            void (^completionHandler)(BOOL) = self.completionHandler;
+            FeedsViewController *feeds = self.appDelegate.feedsViewController;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [TeamMarkRead askBeforeMarkingStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds] confirmed:^{
+                    [feeds markVisibleStoriesReadWithoutAsking];
+                    if (completionHandler) completionHandler(YES);
+                }];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
+        } else if (days < 0) {
+            [self.appDelegate.feedsViewController markVisibleStoriesReadWithoutAsking];
+        } else if ([TeamMarkRead needsQuestionForFeedIds:self.feedIds wholeSites:days == 0]) {
+            // MarkReadMenuViewController.m closes the menu as not yet marked, asks whether to mark the team's sites
+            // (TeamMarkRead.swift), and only once they agree marks them and tells its caller, which may move on.
+            self.marked = NO;
+            void (^completionHandler)(BOOL) = self.completionHandler;
+            NSArray *feedIds = self.feedIds;
+            NewsBlurAppDelegate *appDelegate = self.appDelegate;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [TeamMarkRead askBeforeMarkingFeedIds:feedIds wholeSites:days == 0 confirmed:^{
+                    [appDelegate.feedsViewController markFeedsReadWithoutAsking:feedIds cutoffDays:days];
+                    [appDelegate.feedsViewController reloadFeedTitlesTable];
+                    [appDelegate.feedsViewController refreshHeaderCounts];
+                    if (completionHandler) completionHandler(YES);
+                }];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
         } else {
             [self.appDelegate.feedsViewController markFeedsRead:self.feedIds cutoffDays:days];
         }

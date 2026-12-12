@@ -65,7 +65,7 @@ class Test_TryFeedSessionQuery {
                 sql.execute(DatabaseConstants.READING_SESSION_SQL)
                 sql.execute("INSERT INTO feeds (_id) VALUES (1)")
                 sql.execute("INSERT INTO stories (story_hash, feed_id, starred, starred_date) VALUES ('1:old',1,1,100), ('1:recent',1,1,200), ('1:removed',1,0,0)")
-                sql.execute("INSERT INTO reading_session VALUES ('1:old'), ('1:removed')")
+                sql.execute("INSERT INTO reading_session (session_story_hash) VALUES ('1:old'), ('1:removed')")
 
                 fun hashes(feedSet: FeedSet) = sql.executeQuery(query(feedSet)).use { rows ->
                     buildList { while (rows.next()) add(rows.getString("story_hash")) }
@@ -87,7 +87,7 @@ class Test_TryFeedSessionQuery {
                 sql.execute(DatabaseConstants.READING_SESSION_SQL)
                 sql.execute("INSERT INTO feeds (_id) VALUES (1)")
                 sql.execute("INSERT INTO stories (story_hash, feed_id, starred, starred_date, read) VALUES ('1:next',1,1,100,1), ('1:between',1,1,150,1), ('1:open',1,1,200,1), ('1:removed',1,0,175,1)")
-                sql.execute("INSERT INTO reading_session VALUES ('1:next')")
+                sql.execute("INSERT INTO reading_session (session_story_hash) VALUES ('1:next')")
                 val feedSet = FeedSet.allSaved()
                 val sessionCursor = mockk<Cursor>(relaxed = true)
                 every { sessionCursor.moveToFirst() } returns true
@@ -99,7 +99,7 @@ class Test_TryFeedSessionQuery {
                 sql.executeQuery(query(search, reader = true)).use { rows ->
                     assertEquals(listOf("1:next"), buildList { while (rows.next()) add(rows.getString("story_hash")) })
                 }
-                sql.execute("INSERT INTO reading_session VALUES ('1:removed')")
+                sql.execute("INSERT INTO reading_session (session_story_hash) VALUES ('1:removed')")
                 every { sessionCursor.getString(0) } returns feedSet.toCompactSerial()
                 // Both saves arrived after the session started. The article next to the tapped one must also be swipeable.
                 val version = helper.prepareSavedReadingSession(feedSet, -1L, false)

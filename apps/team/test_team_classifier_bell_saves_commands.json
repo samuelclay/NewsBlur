@@ -1,0 +1,316 @@
+{
+ "archive": {
+  "change its channels": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-archive\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_email\": false, \"is_ios\": false, \"is_web\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "remove the bell on a site": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-archive\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": false}}, \"upsert\": true}]}]",
+    "[\"delete\", {\"delete\": \"classifier_notifications\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "remove the bell on all sites": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"global\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": false}}, \"upsert\": true}]}]",
+    "[\"delete\", {\"delete\": \"classifier_notifications\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on a folder": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"author\", \"classifier_value\": \"Ana\", \"feed_id\": 0, \"folder_name\": \"Desk\", \"is_regex\": false, \"scope\": \"folder\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"author\", \"classifier_value\": \"Ana\", \"feed_id\": 0, \"folder_name\": \"Desk\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"folder\", \"user_id\": \"user:solo-archive\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_android\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on a site": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-archive\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-archive\", \"folder_name\": \"\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"feed\", \"user_id\": \"user:solo-archive\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_email\": true, \"is_ios\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on all sites": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"global\", \"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"global\", \"user_id\": \"user:solo-archive\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ]
+ },
+ "pro": {
+  "change its channels": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-pro\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_email\": false, \"is_ios\": false, \"is_web\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "remove the bell on a site": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-pro\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": false}}, \"upsert\": true}]}]",
+    "[\"delete\", {\"delete\": \"classifier_notifications\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "remove the bell on all sites": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"global\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": false}}, \"upsert\": true}]}]",
+    "[\"delete\", {\"delete\": \"classifier_notifications\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on a folder": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"author\", \"classifier_value\": \"Ana\", \"feed_id\": 0, \"folder_name\": \"Desk\", \"is_regex\": false, \"scope\": \"folder\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"author\", \"classifier_value\": \"Ana\", \"feed_id\": 0, \"folder_name\": \"Desk\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"folder\", \"user_id\": \"user:solo-pro\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_android\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on a site": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-pro\", \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"feed\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"title\", \"classifier_value\": \"Harbor\", \"feed_id\": \"feed:near-pro\", \"folder_name\": \"\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"feed\", \"user_id\": \"user:solo-pro\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_email\": true, \"is_ios\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save a bell on all sites": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_regex\": false, \"scope\": \"global\", \"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\", \"limit\": 2}]",
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"classifier_type\": \"tag\", \"classifier_value\": \"boats\", \"feed_id\": 0, \"folder_name\": \"\", \"is_android\": false, \"is_email\": false, \"is_ios\": false, \"is_regex\": false, \"is_web\": false, \"last_notification_date\": \"<date>\", \"scope\": \"global\", \"user_id\": \"user:solo-pro\"}], \"insert\": \"classifier_notifications\", \"ordered\": true}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"classifier_notifications\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"is_web\": true}}, \"upsert\": true}]}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_notifications\"}]"
+   ],
+   [
+    "authenticated",
+    "classifier_notifications",
+    "result",
+    "user_id"
+   ]
+  ]
+ }
+}

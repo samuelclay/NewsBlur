@@ -80,6 +80,12 @@ extension FeedDetailViewController {
     func showNewestStories(fetched: [[String: Any]], unfetchedHashes: [String], readOverrides: [String: Bool] = [:],
                            profiles: [Any], list: RealtimeStoryList) {
         cancelNewStoriesArrival()
+        // NewStoriesNewestPage.swift: a list in relevance order opens afresh instead, which places the new stories in
+        // their groups (RelevanceOrder.swift).
+        if RelevanceList.shared.groups(storiesCollection) {
+            reloadStories()
+            return
+        }
         let load = NewestStoriesLoad(fetched: fetched, needsDetails: !unfetchedHashes.isEmpty,
                                      readOverrides: readOverrides, profiles: profiles, list: list)
         newestStoriesLoad = load

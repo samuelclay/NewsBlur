@@ -2,7 +2,10 @@ NEWSBLUR.Models.DashboardRiver = Backbone.Model.extend({
 
     initialize: function () {
         var feed_title = NEWSBLUR.reader.feed_title(this.get('river_id'));
-        this.set('feed_title', "\"<b>" + this.get('query') + "</b>\" in <b>" + feed_title + "</b>");
+        // dashboard_rivers.js: the title is markup, the query and the site's name in bold, and what goes in the
+        // bold is text: the query as typed and the site's name decoded once (common/text_utils.js), both escaped.
+        this.set('feed_title', "\"<b>" + _.escape(this.get('query')) + "</b>\" in <b>" +
+            _.escape(NEWSBLUR.text_utils.decode_entities(feed_title)) + "</b>");
     },
 
     change_feed: function (river_id) {

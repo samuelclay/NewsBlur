@@ -21,6 +21,10 @@ struct TrainerView: View {
 
     @ObservedObject var cache: StoryCache
 
+    /// TeamTraining.swift's answer for a team site: its Focus rule and who set each rule. TrainerViewController.swift
+    /// passes the one it keeps across reloads.
+    @ObservedObject var teamTraining = TeamTrainingModel()
+
     let columns = [GridItem(.adaptive(minimum: 50))]
 
     @State private var scopeOverrides: [String: ClassifierScope] = [:]
@@ -33,6 +37,11 @@ struct TrainerView: View {
                 Text(trainerQuestion)
                     .font(font(named: "WhitneySSm-Medium", size: 16))
                     .foregroundColor(textColor)
+
+                if let team {
+                    TeamTrainingLines(team: team, font: font(named: "WhitneySSm-Medium", size: 12))
+                        .padding(.vertical, 2)
+                }
 
                 explainerBanner
             }
@@ -63,7 +72,7 @@ struct TrainerView: View {
 
                             if !addingTitle.isEmpty {
                                 HStack {
-                                    Button(action: {
+                                    Button(action: TeamTrainingFixtures.guarded {
                                         cache.appDelegate.toggleTitleClassifier(addingTitle, feedId: feed?.id, score: 0)
                                         addingTitle = ""
                                     }, label: {
@@ -85,7 +94,7 @@ struct TrainerView: View {
 
                         WrappingHStack(models: titles) { title in
                             classifierRow(
-                                capsule: TrainerCapsule(score: title.score, header: "Title", value: title.name, count: title.count, showsScope: true, scope: scopeBinding(for: "title", name: title.name, default: title.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                type: "title", capsule: TrainerCapsule(score: title.score, header: "Title", value: title.name, count: title.count, showsScope: true, scope: scopeBinding(for: "title", name: title.name, default: title.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                     handleScopeChange(classifierType: "title", name: title.name, score: title.score, defaultScope: title.scope, defaultFolderName: title.folderName, newScope: newScope)
                                 }),
                                 score: title.score,
@@ -98,7 +107,7 @@ struct TrainerView: View {
                         if !titleRegexes.isEmpty {
                             WrappingHStack(models: titleRegexes) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "Title", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "title_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "title_regex", capsule: TrainerCapsule(score: item.score, header: "Title", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "title_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "title_regex", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -122,7 +131,7 @@ struct TrainerView: View {
                     VStack(alignment: .leading) {
                         WrappingHStack(models: authors) { author in
                             classifierRow(
-                                capsule: TrainerCapsule(score: author.score, header: "Author", value: author.name, count: author.count, showsScope: true, scope: scopeBinding(for: "author", name: author.name, default: author.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                type: "author", capsule: TrainerCapsule(score: author.score, header: "Author", value: author.name, count: author.count, showsScope: true, scope: scopeBinding(for: "author", name: author.name, default: author.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                     handleScopeChange(classifierType: "author", name: author.name, score: author.score, defaultScope: author.scope, defaultFolderName: author.folderName, newScope: newScope)
                                 }),
                                 score: author.score,
@@ -135,7 +144,7 @@ struct TrainerView: View {
                         if !authorRegexes.isEmpty {
                             WrappingHStack(models: authorRegexes) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "Author", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "author_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "author_regex", capsule: TrainerCapsule(score: item.score, header: "Author", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "author_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "author_regex", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -158,7 +167,7 @@ struct TrainerView: View {
                 Section(content: {
                     WrappingHStack(models: tags) { tag in
                         classifierRow(
-                            capsule: TrainerCapsule(score: tag.score, header: "Tag", value: tag.name, count: tag.count, showsScope: true, scope: scopeBinding(for: "tag", name: tag.name, default: tag.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                            type: "tag", capsule: TrainerCapsule(score: tag.score, header: "Tag", value: tag.name, count: tag.count, showsScope: true, scope: scopeBinding(for: "tag", name: tag.name, default: tag.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                 handleScopeChange(classifierType: "tag", name: tag.name, score: tag.score, defaultScope: tag.scope, defaultFolderName: tag.folderName, newScope: newScope)
                             }),
                             score: tag.score,
@@ -177,7 +186,7 @@ struct TrainerView: View {
                         if !texts.isEmpty {
                             WrappingHStack(models: texts) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "Text", value: item.name, count: item.count, showsScope: true, scope: scopeBinding(for: "text", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "text", capsule: TrainerCapsule(score: item.score, header: "Text", value: item.name, count: item.count, showsScope: true, scope: scopeBinding(for: "text", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "text", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -191,7 +200,7 @@ struct TrainerView: View {
                         if !textRegexes.isEmpty {
                             WrappingHStack(models: textRegexes) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "Text", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "text_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "text_regex", capsule: TrainerCapsule(score: item.score, header: "Text", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "text_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "text_regex", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -216,7 +225,7 @@ struct TrainerView: View {
                         if !urls.isEmpty {
                             WrappingHStack(models: urls) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "URL", value: item.name, count: item.count, showsScope: true, scope: scopeBinding(for: "url", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "url", capsule: TrainerCapsule(score: item.score, header: "URL", value: item.name, count: item.count, showsScope: true, scope: scopeBinding(for: "url", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "url", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -230,7 +239,7 @@ struct TrainerView: View {
                         if !urlRegexes.isEmpty {
                             WrappingHStack(models: urlRegexes) { item in
                                 classifierRow(
-                                    capsule: TrainerCapsule(score: item.score, header: "URL", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "url_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
+                                    type: "url_regex", capsule: TrainerCapsule(score: item.score, header: "URL", value: item.name, count: item.count, isRegex: true, showsScope: true, scope: scopeBinding(for: "url_regex", name: item.name, default: item.scope), isPremiumArchive: isArchive, onScopeChanged: { newScope in
                                         handleScopeChange(classifierType: "url_regex", name: item.name, score: item.score, defaultScope: item.scope, defaultFolderName: item.folderName, newScope: newScope)
                                     }),
                                     score: item.score,
@@ -254,7 +263,7 @@ struct TrainerView: View {
                     TrainerAIFilterCard(model: interaction.aiPrompts, feed: feed,
                                         story: interaction.isStoryTrainer ? cache.selected : nil,
                                         isPremiumArchive: isArchive, currentFolderName: currentFolderName,
-                                        fontBuilder: font)
+                                        fontBuilder: font, team: team)
                         .listRowBackground(rowBackground)
                 }, header: {
                     TrainerAIFilterHeader(model: interaction.aiPrompts, font: font(named: "WhitneySSm-Medium", size: 16),
@@ -264,13 +273,19 @@ struct TrainerView: View {
                 Section(content: {
                     HStack {
                         if let feed = feed {
-                            Button(action: {
+                            let siteScore = score(key: "feeds", value: feed.id)
+                            Button(action: TeamTrainingFixtures.guarded {
                                 cache.appDelegate.toggleFeedClassifier(feed.id)
                             }, label: {
-                                TrainerCapsule(score: score(key: "feeds", value: feed.id), header: "Site", image: feed.image, value: feed.name)
+                                TrainerCapsule(score: siteScore, header: "Site", image: feed.image, value: feed.name)
                             })
                             .buttonStyle(BorderlessButtonStyle())
+                            .modifier(TeamTrainerNameMenu(text: team?.setBy("feeds", feed.id)))
                             .padding([.top, .bottom], 5)
+
+                            if let mark = team?.focusMark(score: Int(siteScore.rawValue), scope: .feed) {
+                                TeamFocusMark(label: mark)
+                            }
                         }
                     }
                     .listRowBackground(rowBackground)
@@ -296,15 +311,41 @@ struct TrainerView: View {
         interaction.reloadTrainerContext()
         addingTitle = ""
         interaction.aiPrompts.prepare(feedId: feed?.id, storyHash: interaction.isStoryTrainer ? cache.selected?.hash : nil)
+        teamTraining.prepare(feedId: feed?.id)
+    }
+
+    // MARK: - Team
+
+    /// What a team site's trainer shows of the team (TeamTraining.swift), or nil on any other site.
+    var team: TeamTrainerTeam? {
+        TeamTrainerTeam(feedId: feed?.id, siteTitle: feed?.name ?? "", answer: teamTraining.answer)
+    }
+
+    /// The scope a rule is saved at, for its Focus mark: a scope changed in this trainer, or the one the site's
+    /// classifiers give it.
+    func savedScope(type: String, name: String) -> ClassifierScope {
+        scopeOverrides[ClassifierScopeResolver.overrideKey(type: type, name: name)] ??
+            ClassifierScopeResolver.resolveInfo(from: feed?.classifiers, classifierKey: TeamTraining.payloadKey(type), name: name).scope
     }
 
     // MARK: - Classifier Row
 
-    func classifierRow(capsule: TrainerCapsule, score: Feed.Score, onTap: @escaping () -> Void, onDislike: @escaping () -> Void, onSuperDislike: @escaping () -> Void) -> some View {
-        Button(action: onTap) {
-            TrainerCapsule(score: capsule.score, header: capsule.header, image: capsule.image, value: capsule.value, count: capsule.count, isRegex: capsule.isRegex, showsScope: capsule.showsScope, scope: capsule.$scope, isPremiumArchive: capsule.isPremiumArchive, onScopeChanged: capsule.onScopeChanged, onDislike: onDislike, onSuperDislike: onSuperDislike)
+    /// One rule's capsule. On a team site it also carries the "All sites" caption, its Focus mark when its liked
+    /// training sends a Focus rule's notifications, and who set it on press and hold (TeamTraining.swift).
+    func classifierRow(type: String, capsule: TrainerCapsule, score: Feed.Score, onTap: @escaping () -> Void, onDislike: @escaping () -> Void, onSuperDislike: @escaping () -> Void) -> some View {
+        let team = team
+        let mark = team?.focusMark(score: Int(score.rawValue), scope: savedScope(type: type, name: capsule.value))
+        return HStack(spacing: 4) {
+            Button(action: TeamTrainingFixtures.guarded(onTap)) {
+                TrainerCapsule(score: capsule.score, header: capsule.header, image: capsule.image, value: capsule.value, count: capsule.count, isRegex: capsule.isRegex, showsScope: capsule.showsScope, scope: capsule.$scope, isPremiumArchive: capsule.isPremiumArchive, onScopeChanged: capsule.onScopeChanged, globalCaption: team?.allSitesCaption, onDislike: TeamTrainingFixtures.guarded(onDislike), onSuperDislike: TeamTrainingFixtures.guarded(onSuperDislike))
+            }
+            .buttonStyle(BorderlessButtonStyle())
+            .modifier(TeamTrainerNameMenu(text: team?.setBy(TeamTraining.payloadKey(type), capsule.value)))
+
+            if let mark {
+                TeamFocusMark(label: mark)
+            }
         }
-        .buttonStyle(BorderlessButtonStyle())
         .padding([.top, .bottom], 5)
     }
 
@@ -623,7 +664,8 @@ struct TrainerView: View {
         )
         scopeOverrides[key] = newScope
 
-        guard let feedId = feed?.id else { return }
+        // TrainerView.swift: a trainer drawn from TeamTraining.swift's fixtures never saves.
+        guard let feedId = feed?.id, TeamTrainingFixtures.state == nil else { return }
         cache.appDelegate.changeClassifierScope(
             classifierType,
             value: name,

@@ -891,7 +891,9 @@ class RTrendingStory:
         return [member.decode() if isinstance(member, bytes) else member for member in members]
 
     @classmethod
-    def get_well_read_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None):
+    def get_well_read_story_hashes(
+        cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None, read_user_id=None
+    ):
         return cls._get_permanent_list_hashes(
             cls.WELL_READ_KEY,
             cls.WELL_READ_DIVERSE_KEY,
@@ -900,10 +902,13 @@ class RTrendingStory:
             order,
             read_filter,
             user_id,
+            read_user_id,
         )
 
     @classmethod
-    def get_long_read_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None):
+    def get_long_read_story_hashes(
+        cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None, read_user_id=None
+    ):
         return cls._get_permanent_list_hashes(
             cls.LONG_READS_KEY,
             cls.LONG_READS_DIVERSE_KEY,
@@ -912,10 +917,13 @@ class RTrendingStory:
             order,
             read_filter,
             user_id,
+            read_user_id,
         )
 
     @classmethod
-    def get_good_read_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None):
+    def get_good_read_story_hashes(
+        cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None, read_user_id=None
+    ):
         return cls._get_permanent_list_hashes(
             cls.GOOD_READS_KEY,
             cls.GOOD_READS_DIVERSE_KEY,
@@ -924,10 +932,17 @@ class RTrendingStory:
             order,
             read_filter,
             user_id,
+            read_user_id,
         )
 
     @classmethod
-    def _get_permanent_list_hashes(cls, key, diverse_key, offset, limit, order, read_filter, user_id):
+    def _get_permanent_list_hashes(
+        cls, key, diverse_key, offset, limit, order, read_filter, user_id, read_user_id=None
+    ):
+        """A page of one of the site wide trending lists, with read_filter "unread" leaving out the stories user_id
+        has read. read_user_id, a story hash's account (apps/team/accounts.py SiteAccounts.read_user_id), names the
+        account whose read state a story is read with, the team owner's for a team site the person sees; without it
+        every story is read with user_id's."""
         r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
         has_diverse_list = bool(r.exists(diverse_key))
 
@@ -958,7 +973,7 @@ class RTrendingStory:
         r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         pipe = r2.pipeline()
         for story_hash in candidates:
-            pipe.sismember(f"RS:{user_id}", story_hash)
+            pipe.sismember(f"RS:{read_user_id(story_hash) if read_user_id else user_id}", story_hash)
         read_states = pipe.execute()
         unread = [story_hash for story_hash, is_read in zip(candidates, read_states) if not is_read]
         return unread[offset : offset + limit]

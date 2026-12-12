@@ -44,6 +44,7 @@ from apps.reorganize.models import (
     LEVELS,
     NO_FOLDER_LIMIT,
     PROMPT_EVENTS,
+    PROPOSAL_EXPIRED,
     READY,
     REPLACED,
     UNDONE,
@@ -52,19 +53,24 @@ from apps.reorganize.models import (
     MReorganizeProposal,
 )
 from apps.reorganize.tasks import RUN_FAILED
+from apps.reorganize.team_scope import NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING
 
 DAY = datetime.timedelta(hours=24)
 MONTH = datetime.timedelta(days=30)
 
-# The statuses of a run that made a proposal, whatever the reader has done with it since.
+# The statuses of a run that made a proposal, whatever the reader has done with it since. A team's proposal that
+# expired made one too, though it is stored as failed (Reorganize.made_proposal()).
 MADE_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
 KINDS = ("proposal", "revision")
 STEPS = ("asked", "got", "applied", "undid")
 # Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
-# a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
-# (apps/reorganize/usage.py), a revision whose proposal stopped being ready while it worked
-# (_Run.ready() in apps/reorganize/tasks.py), and one whose proposal was gone when it started. Any other
-# error counts as "other_error", so the outcome label keeps a fixed set of values.
+# a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale, and a team's
+# run failed as stale that no task began (apps/reorganize/usage.py fail_stale_runs), a revision whose
+# proposal stopped being ready while it worked
+# (_Run.ready() in apps/reorganize/tasks.py), one whose proposal was gone when it started, and a team's
+# run whose task found its asker no longer the team's owner or a manager, the team lapsed, or a hand over
+# moving the team's sites (_team_scope() in apps/reorganize/tasks.py). Any other error counts as
+# "other_error", so the outcome label keeps a fixed set of values.
 ERRORS = (
     NO_API_KEY,
     NOTHING_TO_ORGANIZE,
@@ -73,14 +79,19 @@ ERRORS = (
     RUN_FAILED,
     usage.NOT_QUEUED,
     usage.STALLED,
+    usage.NOT_STARTED,
     REPLACED,
     NOT_READY,
     ALREADY_APPLIED,
     NOT_FOUND,
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
 )
-# A run that made a proposal has the outcome "ready", even once it has been replaced or applied. A
-# revision whose answer changed nothing the proposal does fails as UNCHANGED, and is no error of the
-# model's or the run's, so it has an outcome of its own.
+# A run that made a proposal has the outcome "ready", even once it has been replaced or applied, or once
+# a team's proposal expired unapplied (PROPOSAL_EXPIRED in apps/reorganize/models.py). A revision whose
+# answer changed nothing the proposal does fails as UNCHANGED, and is no error of the model's or the run's,
+# so it has an outcome of its own.
 OUTCOMES = ("working", "ready", UNCHANGED) + ERRORS + ("other_error",)
 # What acceptance() sums over the applied proposals, one value per proposal.
 ACCEPTANCE_FIELDS = (
@@ -177,7 +188,7 @@ class Reorganize(View):
         collection = MReorganizeProposal._get_collection()
         steps = {
             "asked": {run["user_id"] for run in runs},
-            "got": {run["user_id"] for run in runs if run.get("status") in MADE_STATUSES},
+            "got": {run["user_id"] for run in runs if self.made_proposal(run)},
             "applied": set(collection.distinct("user_id", {"applied_date": {"$gte": since}})),
             "undid": set(collection.distinct("user_id", {"undone_date": {"$gte": since}})),
         }
@@ -246,13 +257,17 @@ class Reorganize(View):
         if any(sizes):
             metric("folder_size", statistics.median(size for size in sizes if size), stat="median")
 
-        made = [run for run in runs if run.get("status") in MADE_STATUSES]
+        made = [run for run in runs if self.made_proposal(run)]
         metric("batches", sum(run.get("batches") or 0 for run in made))
         metric("skipped_batches", sum(run.get("skipped_batches") or 0 for run in made))
         metric("runs_with_skipped_batches", sum(1 for run in made if run.get("skipped_batches")))
         # A revision that changed nothing is stored as failed, but it is timed apart from real failures.
         unchanged = [run for run in runs if run.get("status") == FAILED and run.get("error") == UNCHANGED]
-        failed = [run for run in runs if run.get("status") == FAILED and run.get("error") != UNCHANGED]
+        failed = [
+            run
+            for run in runs
+            if run.get("status") == FAILED and run.get("error") != UNCHANGED and not self.made_proposal(run)
+        ]
         # Every run that stored stats has input_tokens (_Run.spent() in apps/reorganize/generate.py),
         # and a run whose model calls never answered, or that failed before stats were kept for
         # failed runs, stored none.
@@ -288,11 +303,18 @@ class Reorganize(View):
     def kind(self, run):
         return "revision" if run["revision"] else "proposal"
 
+    def made_proposal(self, run):
+        """Whether `run` made a proposal, whatever became of it since: still ready, replaced, applied or
+        undone, or a team's proposal that expired before anyone applied it, which is stored as failed
+        with PROPOSAL_EXPIRED (settle() in apps/reorganize/team_proposals.py)."""
+        status = run.get("status")
+        return status in MADE_STATUSES or (status == FAILED and run.get("error") == PROPOSAL_EXPIRED)
+
     def outcome(self, run):
         status = run.get("status")
         if status == WORKING:
             return "working"
-        if status == FAILED:
+        if status == FAILED and not self.made_proposal(run):
             return run.get("error") if run.get("error") in ERRORS + (UNCHANGED,) else "other_error"
         return "ready"
 

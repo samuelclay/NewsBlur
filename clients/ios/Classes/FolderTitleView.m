@@ -212,10 +212,23 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 #endif
     }
 
+    // FolderTitleView.m draws a team folder on the team's band, across the whole header so the team's tree reads as one
+    // band with its rows (TeamFeedList.swift).
+    BOOL isTeamFolder = isUserFolderName && [TeamFeedList.shared isTeamFolder:folderName];
+    BOOL isTeamRoot = isTeamFolder && [TeamFeedList.shared isTeamRootFolder:folderName];
 #if !TARGET_OS_MACCATALYST
     [backgroundColor set];
-    CGContextFillRect(context, [self nb_directionalRect:rect within:headerBounds]);
+    CGContextFillRect(context, isTeamFolder ? headerBounds : [self nb_directionalRect:rect within:headerBounds]);
 #endif
+    UIColor *teamRingColor = nil;
+    if (isTeamFolder) {
+        [TeamFeedListLook drawBandIn:headerBounds stripe:YES rightToLeft:self.nb_isRightToLeft];
+#if TARGET_OS_MACCATALYST
+        teamRingColor = [TeamFeedListLook bandOver:UIColorFromLightSepiaMediumDarkRGB(0xF0F2ED, 0xF3E2CB, 0x414143, 0x323234)];
+#else
+        teamRingColor = [TeamFeedListLook bandOver:backgroundColor];
+#endif
+    }
 
     UIColor *shadowColor = UIColorFromLightSepiaMediumDarkRGB(0xF0F2E9, 0xEBDDCC, 0x2C2C2E, 0x1C1C1E);
     CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 0, [shadowColor CGColor]);
@@ -227,11 +240,36 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (!isUserFolderName) {
         paragraphStyle.baseWritingDirection = self.nb_interfaceWritingDirection;
     }
-    [folderTitle
-     drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, rect.size.width - 36 - 36 - countWidth, font.pointSize + 5) within:headerBounds]
-     withAttributes:@{NSFontAttributeName: font,
-                      NSForegroundColorAttributeName: textColor,
-                      NSParagraphStyleAttributeName: paragraphStyle}];
+    CGFloat titleWidth = rect.size.width - 36 - 36 - countWidth;
+    if (isTeamFolder) {
+        // FolderTitleView.m: faces of who is assigned sit just before the folder's count, and the name gives way to them.
+        CGFloat faceSize = MAX(14.0, round(font.pointSize * 1.3));
+        CGContextSaveGState(context);
+        CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
+        CGFloat facesWidth = [TeamFeedListLook drawFacesForNativeFolder:folderName
+                                               trailingX:rect.origin.x + rect.size.width - 40 - countWidth
+                                                    midY:CGRectGetMidY(rect)
+                                                    size:faceSize
+                                                    ring:teamRingColor
+                                             rightToLeft:self.nb_isRightToLeft
+                                                  within:headerBounds];
+        CGContextRestoreGState(context);
+        if (facesWidth > 0) titleWidth -= facesWidth + 6;
+        NSArray *ownFeedIds = [(FeedsViewController *)appDelegate.feedsViewController ownFeedIdsForFolder:folderName];
+        NSAttributedString *teamTitle = [TeamFeedListLook folderTitle:folderTitle
+                                                         nativeName:folderName
+                                                         ownFeedIds:ownFeedIds
+                                                               font:font
+                                                          textColor:textColor
+                                                     paragraphStyle:paragraphStyle];
+        [teamTitle drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]];
+    } else {
+        [folderTitle
+         drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]
+         withAttributes:@{NSFontAttributeName: font,
+                          NSForegroundColorAttributeName: textColor,
+                          NSParagraphStyleAttributeName: paragraphStyle}];
+    }
         
     invisibleHeaderButton = [UIButton buttonWithType:UIButtonTypeCustom];
 #if TARGET_OS_MACCATALYST
@@ -253,6 +291,10 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         invisibleHeaderButton.accessibilityLabel = [NSString stringWithFormat:[NBLocalization text:@"%1$@ folder, %2$@"], folderTitle, accessibilityCount];
     } else {
         invisibleHeaderButton.accessibilityLabel = [NSString stringWithFormat:[NBLocalization text:@"%@ folder"], folderTitle];
+    }
+    if (isTeamFolder) {
+        // FolderTitleView.m reads a team folder's teammates, assignees and read mode after its name.
+        invisibleHeaderButton.accessibilityHint = [(FeedsViewController *)appDelegate.feedsViewController teamAccessibilityDetailForFolder:folderName];
     }
     invisibleHeaderButton.accessibilityTraits = UIAccessibilityTraitNone;
     [invisibleHeaderButton addTarget:appDelegate.feedsViewController
@@ -477,11 +519,24 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     }
 
     // Only tint default icons, not custom icons (custom icons already have their color applied)
+    if (isTeamRoot && !hasCustomIcon) {
+        // FolderTitleView.m marks the team's top level folder with the team glyph in the team's blue.
+        folderImage = [TeamFeedListLook teamGlyphWithPointSize:14] ?: folderImage;
+        hasCustomIcon = YES;
+    }
     if (!hasCustomIcon) {
         folderImage = [folderImage imageWithTintColor:UIColorFromLightDarkRGB(0x95968F, 0x95968F)];
     }
     
-    [folderImage drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + folderImageViewX, CGRectGetMidY(rect)-height/2, width, height) within:headerBounds]];
+    CGRect folderImageRect = CGRectMake(rect.origin.x + folderImageViewX, CGRectGetMidY(rect)-height/2, width, height);
+    if (isTeamRoot && folderImage.size.width > 0 && folderImage.size.height > 0) {
+        // FolderTitleView.m keeps the wide team glyph's proportions inside the folder icon's square.
+        CGFloat scale = MIN(width / folderImage.size.width, height / folderImage.size.height);
+        CGSize fitted = CGSizeMake(folderImage.size.width * scale, folderImage.size.height * scale);
+        folderImageRect = CGRectMake(CGRectGetMidX(folderImageRect) - fitted.width / 2, CGRectGetMidY(folderImageRect) - fitted.height / 2,
+                                     fitted.width, fitted.height);
+    }
+    [folderImage drawInRect:[self nb_directionalRect:folderImageRect within:headerBounds]];
     
     [customView setAutoresizingMask:UIViewAutoresizingNone];
     

@@ -1,0 +1,17 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n %}
+
+{% comment %}templates/mail/email_team_personal_email_link.xhtml: the link that confirms a personal email (apps/team/sso_recovery.py add_personal_email), sent to an address nobody has confirmed yet, so it names no account and carries no link with the account's secret token: the footer and the unsubscribe line are left out.{% endcomment %}
+
+{% block body %}
+    <p style="line-height: 20px;">{% trans "Hi," %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed %}You added this address as the personal email for your NewsBlur account. Open this link within {{ days }} days to confirm it:{% endblocktrans %}</p>
+    <p style="line-height: 20px;"><a href="{{ link }}">{% trans "Confirm my personal email" %}</a></p>
+    <p style="line-height: 20px;">{% trans "If you didn't add it, ignore this email and nothing changes." %}</p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block optout %}{% endblock %}

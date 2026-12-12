@@ -119,7 +119,9 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         var order = NEWSBLUR.assets.view_setting(feed_id, "order");
         // dashboard_river_view.js maps view setting identifiers to display labels; the identifiers stay untranslated.
         var read_filter_labels = { all: gettext("All"), unread: gettext("Unread") };
-        var order_labels = { newest: gettext("Newest"), oldest: gettext("Oldest") };
+        var order_labels = { newest: gettext("Newest"), oldest: gettext("Oldest"), relevance: gettext("Relevance") };
+        // dashboard_river_view.js: Relevance shows as the order only with the plan (common/relevance_order.js).
+        order = NEWSBLUR.relevance_order.shown_order(order, NEWSBLUR.Globals, this.options.dashboard_stories.served_order);
         var $options = $(_.template('<div class="NB-feedbar-options-container">\
             <span class="NB-feedbar-options" role="button">\
                 <div class="NB-icon"></div>\
@@ -159,6 +161,11 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
 
         var feeds;
         var visible_only = NEWSBLUR.assets.view_setting(river_id, 'read_filter') == 'unread';
+        // dashboard_river_view.js: a module in relevance order names every site of its folder, those with nothing
+        // unread included, since its snapshot is bound to them (reader.js open_river_stories).
+        if (NEWSBLUR.relevance_order.asks_relevance(NEWSBLUR.assets.view_setting(river_id, 'order'), NEWSBLUR.Globals)) {
+            visible_only = false;
+        }
         if (visible_only && !include_read) {
             feeds = _.pluck(active_folder.feeds_with_unreads(), 'id');
         }
@@ -272,7 +279,11 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     post_load_stories: function (data) {
         // console.log(['post_load_stories', this.model.get('river_id'), this.options.dashboard_stories.length, data, data.stories.length])
         this.story_titles.end_loading();
-        this.fill_out({ new_stories: data.stories.length });
+        var relevance = this.options.dashboard_stories.relevance;
+        this.fill_out({
+            new_stories: data.stories.length,
+            relevance_follow: relevance ? NEWSBLUR.relevance_order.follow(relevance, data.stories.length) : null
+        });
         this.cache.story_hashes = this.options.dashboard_stories.pluck('story_hash');
     },
 
@@ -282,8 +293,13 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             infrequent: this.options.infrequent,
             query: this.options.query
         }, options || {});
+        // dashboard_river_view.js: a module in relevance order pages its own snapshot. It ends where the snapshot's
+        // cursor does, and a page that added nothing while the cursor leads on asks for the next at once, up to the
+        // pages common/relevance_order.js follow asks for in a row; a module never scrolls, so it stops there.
+        var relevance = this.options.dashboard_stories.relevance;
+        var follow_cursor = options.relevance_follow == 'next';
 
-        if (this.options.dashboard_stories.length == 0) {
+        if (this.options.dashboard_stories.length == 0 && !follow_cursor) {
             this.show_end_line();
             return;
         }
@@ -301,12 +317,19 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             this.complete_fill();
             return;
         }
+        if (relevance && relevance.done) {
+            this.show_end_line();
+            return;
+        }
 
+        // dashboard_river_view.js: the folder's unread counts end a module in date order. A module in relevance order
+        // also holds the stories training ranks at the bottom, which those counts leave out, so they never end it; its
+        // cursor does.
         var counts = NEWSBLUR.assets.folders.unread_counts();
         var unread_view = NEWSBLUR.assets.preference('unread_view');
         if (unread_view >= 1) {
             // console.log(['counts', counts['ps'], visible, this.page]);
-            if (counts['ps'] <= visible) {
+            if (!relevance && counts['ps'] <= visible) {
                 this.show_end_line();
                 return;
             }
@@ -315,7 +338,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
                 return;
             }
         } else {
-            if (counts['nt'] <= visible) {
+            if (!relevance && counts['nt'] <= visible) {
                 this.show_end_line();
                 return;
             }
@@ -325,7 +348,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             }
         }
 
-        if (options.new_stories == 0) {
+        if (options.new_stories == 0 && !follow_cursor) {
             this.complete_fill();
             return;
         }

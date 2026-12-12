@@ -17,9 +17,18 @@ struct ScopeToggleView: View {
     var onScopeChanged: ((ClassifierScope) -> Void)?
     /// False for a site outside any folder, which has no folder for a folder scope to apply to.
     var isFolderAvailable = true
+    /// On a team site, what the global scope reaches (TeamTraining.swift allSitesCaption): the person's own sites, not
+    /// the team's. nil on any other site.
+    var globalCaption: String? = nil
 
     @State private var tooltipText: String?
+    @State private var tooltipCaption: String?
     @State private var shakeAmount: CGFloat = 0
+
+    /// The tooltip after a scope is chosen: its label, and under the global scope's, the caption when there is one.
+    static func tooltip(for scope: ClassifierScope, classifierType: String, globalCaption: String?) -> (text: String, caption: String?) {
+        (scope.label(for: classifierType), scope == .global ? globalCaption : nil)
+    }
 
     var body: some View {
         HStack(spacing: 3) {
@@ -33,6 +42,7 @@ struct ScopeToggleView: View {
                     .onTapGesture {
                         handleTap(scope)
                     }
+                    .accessibilityHint(scope == .global ? Text(verbatim: globalCaption ?? "") : Text(verbatim: ""))
             }
         }
         .modifier(ShakeEffect(amount: shakeAmount))
@@ -76,11 +86,15 @@ struct ScopeToggleView: View {
 
         onScopeChanged?(scope)
         activeScope = scope
-        tooltipText = scope.label(for: classifierType)
+        let tooltip = Self.tooltip(for: scope, classifierType: classifierType, globalCaption: globalCaption)
+        tooltipText = tooltip.text
+        tooltipCaption = tooltip.caption
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            if tooltipText == scope.label(for: classifierType) {
+        // ScopeToggleView.swift keeps a captioned tooltip up longer, so its second line can be read.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tooltip.caption == nil ? 1.5 : 3)) {
+            if tooltipText == tooltip.text {
                 tooltipText = nil
+                tooltipCaption = nil
             }
         }
     }
@@ -91,6 +105,7 @@ struct ScopeToggleView: View {
             shakeAmount = 1
         }
         tooltipText = text
+        tooltipCaption = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             shakeAmount = 0
         }
@@ -102,15 +117,22 @@ struct ScopeToggleView: View {
     @ViewBuilder
     private var tooltipOverlay: some View {
         if let text = tooltipText {
-            Text(text)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(text)
+                    .font(.system(size: 10, weight: .semibold))
+                if let caption = tooltipCaption {
+                    Text(verbatim: caption)
+                        .font(.system(size: 9))
+                        .opacity(0.85)
+                }
+            }
                 .fixedSize()
-                .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(.white)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(tooltipBackground)
                 .cornerRadius(4)
-                .offset(y: -22)
+                .offset(y: tooltipCaption == nil ? -22 : -32)
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: tooltipText)
                 .allowsHitTesting(false)

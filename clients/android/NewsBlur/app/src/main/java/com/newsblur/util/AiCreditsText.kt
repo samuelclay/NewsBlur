@@ -9,6 +9,7 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.team.TeamPlanViewer
 import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
@@ -76,15 +77,6 @@ class AiCreditsText(
         return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
     }
 
-    fun planName(plan: AiCreditsPlan): String =
-        context.getString(
-            when (plan) {
-                AiCreditsPlan.PREMIUM -> R.string.ai_credits_plan_premium
-                AiCreditsPlan.ARCHIVE -> R.string.ai_credits_plan_archive
-                AiCreditsPlan.PRO -> R.string.ai_credits_plan_pro
-            },
-        )
-
     // The month figure
 
     /**
@@ -110,15 +102,19 @@ class AiCreditsText(
     /** "Resets Dec 1". */
     fun resets(credits: AiCredits): String = context.getString(R.string.ai_credits_resets, shortDate(credits.resetsOn))
 
-    /** Who pays for the month's credits, with usage billing, or null without it. */
+    /**
+     * Who pays for the month's credits, with usage billing, or null without it. [viewer] is the profile's team fields,
+     * which say whether these are a team owner's credits (AiCreditsStatus.isTeamCredits).
+     */
     fun explain(
         credits: AiCredits,
         isPro: Boolean,
         isArchive: Boolean,
+        viewer: TeamPlanViewer,
     ): String? {
         val explain = AiCreditsStatus.explain(credits) ?: return null
         val cost = dollars(credits.usd(credits.billedCredits))
-        val plan = AiCreditsStatus.planName(credits, isPro, isArchive)?.let(::planName).orEmpty()
+        val plan = AiCreditsStatus.explainPlan(credits, isPro, isArchive, viewer)?.let(context::getString).orEmpty()
         return when (explain) {
             AiCreditsExplain.BILLED_ONLY -> context.getString(R.string.ai_credits_explain_billed, creditCents(credits), cost)
             AiCreditsExplain.WITHIN_PLAN ->
@@ -130,7 +126,7 @@ class AiCreditsText(
                 )
             AiCreditsExplain.PAST_PLAN ->
                 resources.getQuantityString(
-                    R.plurals.ai_credits_explain_past,
+                    AiCreditsStatus.pastPlanSentence(credits),
                     AiCreditsFormat.pluralCount(credits.billedCredits),
                     credits(credits.included),
                     plan,
@@ -187,7 +183,8 @@ class AiCreditsText(
 
     /**
      * The words for the month's pause or warning. [onCreditsScreen] leaves the month's cost out
-     * of the offer's note, since the usage billing section right below already says it.
+     * of the offer's note, since the usage billing section right below already says it, and a
+     * teammate's team owner line for the same reason.
      */
     fun description(
         credits: AiCredits,
@@ -206,6 +203,9 @@ class AiCreditsText(
             buildList {
                 if (description.closeToLimit) add(context.getString(R.string.ai_credits_close_to_limit, limit))
                 description.forecast?.let { add(forecastLine(it)) }
+                // AiCreditsText.kt: a teammate's line where the owner's button would be. The credits screen's usage
+                // billing section says it already, so the month there leaves it out.
+                if (description.teamOwnerManages && !onCreditsScreen) add(teamOwnerManages())
             }
         val cents = creditCents(credits)
         val (label, note) =
@@ -307,6 +307,7 @@ class AiCreditsText(
                 AiCreditsRateKind.X_QUOTED_POST -> R.string.ai_credits_rate_x_quoted_label
                 AiCreditsRateKind.TEXT_CLASSIFIER -> R.string.ai_credits_rate_text_label
                 AiCreditsRateKind.IMAGE_CLASSIFIER -> R.string.ai_credits_rate_image_label
+                AiCreditsRateKind.SORT_BY_RELEVANCE -> R.string.ai_credits_sort_by_relevance
             },
         )
 
@@ -315,7 +316,7 @@ class AiCreditsText(
             AiCreditsRateKind.X_POST, AiCreditsRateKind.X_MEDIA_POST -> creditsCount(rate.amount)
             AiCreditsRateKind.X_QUOTED_POST ->
                 resources.getQuantityString(R.plurals.ai_credits_rate_more, AiCreditsFormat.pluralCount(rate.amount), credits(rate.amount))
-            AiCreditsRateKind.TEXT_CLASSIFIER, AiCreditsRateKind.IMAGE_CLASSIFIER ->
+            AiCreditsRateKind.TEXT_CLASSIFIER, AiCreditsRateKind.IMAGE_CLASSIFIER, AiCreditsRateKind.SORT_BY_RELEVANCE ->
                 resources.getQuantityString(
                     R.plurals.ai_credits_rate_stories,
                     AiCreditsFormat.pluralCount(rate.amount),
@@ -323,7 +324,14 @@ class AiCreditsText(
                 )
         }
 
+    /** The line under the rate card for Sort by relevance (AiCreditsStatus.relevanceHelp), its percent in the app's language. */
+    fun relevanceHelp(help: AiCreditsRelevanceHelp): String =
+        help.pausePercent?.let { context.getString(help.text, AiCreditsFormat.percent(it, locale)) } ?: context.getString(help.text)
+
     // Usage billing
+
+    /** On a team, in place of every usage billing control a teammate may not use (AiCredits.isManagedByTeamOwner). */
+    fun teamOwnerManages(): String = context.getString(R.string.ai_credits_team_owner_manages)
 
     /** "Usage billing is on. Credits past your plan's 100 are billed at 1¢ each." */
     fun billingOn(credits: AiCredits): String =

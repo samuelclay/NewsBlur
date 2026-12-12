@@ -431,3 +431,15 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(60, 60, 60, .4);
 }
+
+/* storyDetailViewDark.css: the team's "Read by" line on a dark page, in the team's lighter blue (storyDetailView.css .NB-team-read-by). */
+.NB-team-read-by {
+    background-color: rgba(143, 189, 232, 0.14);
+    color: #E0E0E0;
+}
+.NB-team-read-by-label {
+    color: #B5D4F0;
+}
+.NB-team-read-by-time {
+    color: #ADB2A6;
+}

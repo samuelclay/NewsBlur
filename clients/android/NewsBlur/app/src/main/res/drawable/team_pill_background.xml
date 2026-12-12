@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- team_pill_background.xml: the rounded tint behind a team story's "Read by" pill (StoryViewAdapter.kt). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/teamPillBackgroundColor" />
+    <corners android:radius="9dp" />
+</shape>

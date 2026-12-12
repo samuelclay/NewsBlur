@@ -11,6 +11,8 @@ RUN set -ex \
         libpq5 \
         libjpeg62-turbo \
         libxslt1.1 \
+        # Signs and checks SAML messages for single sign-on; pysaml2 (config/requirements.txt) runs it
+        xmlsec1 \
         # Build deps (for pip packages with C extensions)
         patch \
         gfortran \

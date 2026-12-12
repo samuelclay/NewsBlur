@@ -10,6 +10,11 @@ import com.newsblur.R
 import com.newsblur.activity.ItemsList
 import com.newsblur.fragment.ItemSetFragment
 import com.newsblur.fragment.SaveSearchFragment
+import com.newsblur.network.FolderPath
+import com.newsblur.team.TeamDialogActivity
+import com.newsblur.team.TeamMenus
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedSet
@@ -23,6 +28,8 @@ import com.newsblur.util.ReadingActionListener
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryContentPreviewStyle
 import com.newsblur.util.StoryListStyle
+import com.newsblur.relevance.RelevanceRules
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.ThumbnailStyle
 
@@ -115,6 +122,14 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_statistics).isVisible = false
         }
 
+        // ItemListContextMenuDelegate.kt: a team folder's and a team site's stories offer the team's notifications,
+        // and on a team site the person's own item says it is theirs. A site that is no team's keeps its own menu.
+        val team = TeamStateStore.peek()
+        if (teamNotificationsPlace(team, fs) != null) {
+            menu.findItem(R.id.menu_team_notifications).isVisible = true
+            if (fs.isSingleNormal) menu.findItem(R.id.menu_notifications).setTitle(R.string.team_menu_your_notifications)
+        }
+
         menu.findItem(R.id.menu_rename_folder).isVisible = fs.isFolder
         menu.findItem(R.id.menu_mute_folder).isVisible = fs.isFolder
         menu.findItem(R.id.menu_unmute_folder).isVisible = fs.isFolder
@@ -137,6 +152,15 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_story_order_newest).isChecked = true
         } else if (storyOrder == StoryOrder.OLDEST) {
             menu.findItem(R.id.menu_story_order_oldest).isChecked = true
+        } else if (storyOrder == StoryOrder.RELEVANCE) {
+            menu.findItem(R.id.menu_story_order_relevance).isChecked = true
+        }
+        // ItemListContextMenuDelegate.kt: Relevance is offered on a site, a folder, All Site Stories and Infrequent,
+        // with the plan's name beside it for an account without the plan (relevance/RelevanceRules.kt).
+        menu.findItem(R.id.menu_story_order_relevance)?.let { item ->
+            item.isVisible = RelevanceRules.offers(fs)
+            item.title =
+                activity.getString(if (RelevanceRules.hasPlan(prefsRepo)) R.string.relevance_order else R.string.relevance_order_archive)
         }
 
         val readFilter = prefsRepo.getReadFilter(fs)
@@ -201,6 +225,19 @@ open class ItemListContextMenuDelegateImpl(
         return true
     }
 
+    // ItemListContextMenuDelegate.kt: where "Notifications for the team" opens the team dialog for these stories: a team
+    // folder's rule, or a team site's own in the first team folder holding it (TeamMenus.notificationsPlace).
+    private fun teamNotificationsPlace(
+        team: TeamState?,
+        fs: FeedSet,
+    ): Pair<Long, Long?>? =
+        when {
+            team == null || fs.isFilterSaved || fs.searchQuery != null -> null
+            fs.isFolder -> TeamMenus.notificationsPlace(team, team.folderAtPath(FolderPath.parts(fs.folderName)), null)
+            fs.isSingleNormal && team.isTeamSite(fs.singleFeed) -> TeamMenus.notificationsPlace(team, null, fs.singleFeed)
+            else -> null
+        }
+
     override fun onOptionsItemSelected(
         item: MenuItem,
         fragment: ItemSetFragment,
@@ -215,6 +252,11 @@ open class ItemListContextMenuDelegateImpl(
         if (item.itemId == android.R.id.home) {
             activity.finish()
             return true
+        } else if (item.itemId == R.id.menu_team_notifications) {
+            teamNotificationsPlace(TeamStateStore.peek(), fs)?.let { (folderId, siteId) ->
+                TeamDialogActivity.openNotifications(activity, folderId, siteId)
+            }
+            return true
         } else if (item.itemId == R.id.menu_mark_all_as_read) {
             feedUtils.markRead(activity, fs, null, null, R.array.mark_all_read_options, this)
             return true
@@ -225,6 +267,15 @@ open class ItemListContextMenuDelegateImpl(
         } else if (item.itemId == R.id.menu_story_order_oldest) {
             updateStoryOrder(fragment, fs, StoryOrder.OLDEST)
             activity.refreshStoryHeaderControls()
+            return true
+        } else if (item.itemId == R.id.menu_story_order_relevance) {
+            // ItemListContextMenuDelegate.kt: without the plan, Relevance saves nothing and asks nothing: it says what it is.
+            if (RelevanceRules.choose(StoryOrder.RELEVANCE, RelevanceRules.hasPlan(prefsRepo)).offer) {
+                RelevanceViews.offerPlan(activity)
+            } else {
+                updateStoryOrder(fragment, fs, StoryOrder.RELEVANCE)
+                activity.refreshStoryHeaderControls()
+            }
             return true
         } else if (item.itemId == R.id.menu_read_filter_all_stories) {
             updateReadFilter(fragment, fs, ReadFilter.ALL)

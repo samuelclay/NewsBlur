@@ -9,6 +9,7 @@
 #import <UIKit/UIKit.h>
 
 @class NewsBlurAppDelegate;
+@class NotificationFrequencyControl;
 
 @interface NotificationFeedCell : UITableViewCell
 
@@ -19,5 +20,6 @@
 @property (nonatomic) UIButton *webNotificationTypeButton;
 @property (nonatomic) UIButton *iOSNotificationTypeButton;
 @property (nonatomic) UIButton *androidNotificationTypeButton;
+@property (nonatomic) NotificationFrequencyControl *frequencyControl;
 
 @end

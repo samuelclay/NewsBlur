@@ -5,7 +5,9 @@
   log = require('./log.js');
 
   // Handler for Reorganize with AI progress messages from Redis PubSub, which
-  // apps/reorganize/tasks.py publishes while it makes a proposal
+  // apps/reorganize/tasks.py publishes while it makes a proposal, and the changed
+  // message apps/reorganize/team_proposals.py publishes to a team's other owners and
+  // managers when someone changes the team's proposal
   handle_reorganize_message = (socket, channel, message) => {
     var data, error, message_type, payload, prefix, proposal_id, request_id;
     prefix = 'reorganize:';
@@ -54,6 +56,13 @@
           request_id: request_id,
           proposal_id: proposal_id,
           code: data.code || ''
+        });
+        break;
+      case 'changed':
+        log.debug(`reorganize:changed ${proposal_id}`);
+        socket.emit('reorganize:changed', {
+          proposal_id: proposal_id,
+          by: data.by || null
         });
         break;
       default:

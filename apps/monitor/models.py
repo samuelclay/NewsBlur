@@ -18,6 +18,12 @@ class MLLMCost(mongo.Document):
     """
 
     user_id = mongo.IntField()  # Optional - some features may be system-level
+    # models.py: the account whose monthly credits a natural language classifier call spent when it was made
+    # (apps/analyzer/ai_credits.py spend), which is the team owner's for a teammate on an active team
+    # (Profile.credits_profile). Only a teammate's row has it; every other row has only user_id, which is also the
+    # account it spent. A team's per teammate breakdown is the rows with the owner here, by user_id, beside the
+    # owner's own rows.
+    billed_user_id = mongo.IntField()
     timestamp = mongo.DateTimeField(default=datetime.utcnow, required=True)
 
     # Provider/Model identification
@@ -50,6 +56,7 @@ class MLLMCost(mongo.Document):
             {"fields": ["model", "-timestamp"]},
             {"fields": ["user_id", "-timestamp"]},
             {"fields": ["user_id", "feature", "-timestamp"]},
+            {"fields": ["billed_user_id", "feature", "-timestamp"]},
         ],
         "db_alias": "nbanalytics",
     }

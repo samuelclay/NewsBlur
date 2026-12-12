@@ -8,7 +8,11 @@ public class PrefConstants {
 	public static final String PREF_COOKIE = "login_cookie";
 	public static final String PREF_UNIQUE_LOGIN = "login_unique";
     public static final String PREF_CUSTOM_SERVER = "custom_server";
-	
+    // PrefConstants.java: whether TeamStateStore.kt kept a team in the database (PrefsRepo.kt hasStoredTeamState).
+    public static final String TEAM_STATE_STORED = "team_state_stored";
+    // The team plan this account is on, from the feed list's user_profile (team/TeamBilling.kt TeamPlanViewer).
+    public static final String TEAM_PLAN_VIEWER = "team_plan_viewer";
+
 	public final static String USER_USERNAME = "username";
 	public final static String USER_WEBSITE = "website";
 	public final static String USER_BIO = "bio";

@@ -20,6 +20,7 @@ import com.newsblur.fragment.InfrequentCutoffDialogFragment
 import com.newsblur.fragment.RenameDialogFragment
 import com.newsblur.network.FolderPath
 import com.newsblur.service.TryFeedRefreshStatus
+import com.newsblur.team.TeamNotifyYours
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.util.FeedExt.isAndroidNotifyFocus
 import com.newsblur.util.FeedExt.isAndroidNotifyUnread
@@ -272,6 +273,12 @@ sealed class StoryListKind {
             menu.findItem(R.id.menu_notifications_disable).isChecked = !notifyUnread && !notifyFocus
             menu.findItem(R.id.menu_notifications_unread).isChecked = notifyUnread
             menu.findItem(R.id.menu_notifications_focus).isChecked = notifyFocus
+            // StoryListKind.kt: on a team site the team's rules reach the person on, "Your notifications" opens the
+            // Notifications screen on the site in place of the three choices, which would read what the rules send
+            // as the person's own (team/TeamNotifyYours.kt).
+            val teamRules = !list.fs.isFilterSaved && TeamNotifyYours.entries(feed).isNotEmpty()
+            menu.findItem(R.id.menu_your_notifications)?.isVisible = teamRules
+            if (teamRules) menu.findItem(R.id.menu_notifications)?.isVisible = false
             return true
         }
 
@@ -307,6 +314,10 @@ sealed class StoryListKind {
 
                 R.id.menu_notifications_unread -> {
                     list.feedUtils.enableUnreadNotifications(list, feed)
+                }
+
+                R.id.menu_your_notifications -> {
+                    NotificationsActivity.openForSite(list, feed.feedId)
                 }
 
                 R.id.menu_instafetch_feed -> {

@@ -33,6 +33,12 @@ class Test_SocialAuthentication(SimpleTestCase):
     def setUp(self):
         cache.clear()
         self.factory = RequestFactory()
+        # test_social_auth.py: these tests stand in for accounts with mocks, which own no team. The check that keeps
+        # the owner of a team others are on from deleting their account runs against real accounts in
+        # apps/team/test_lifecycle.py.
+        owns_no_team = patch.object(social_auth, "account_deletion_refusal", return_value=None)
+        owns_no_team.start()
+        self.addCleanup(owns_no_team.stop)
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.claims = dict(
             sub="provider-subject",
@@ -160,7 +166,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     **metadata,
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="attacker"))
@@ -196,7 +202,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     **metadata,
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="reader"))
@@ -236,7 +242,7 @@ class Test_SocialAuthentication(SimpleTestCase):
                     HTTP_X_FORWARDED_HOST="attacker.example",
                 )
                 with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-                    social_auth, "login"
+                    social_auth, "sign_in"
                 ) as login:
                     identities.filter.return_value.select_related.return_value.first.return_value = (
                         SimpleNamespace(user=SimpleNamespace(is_active=True, username="reader"))
@@ -446,7 +452,7 @@ class Test_SocialAuthentication(SimpleTestCase):
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
             social_auth.User, "objects"
         ) as users, patch.object(social_auth, "authenticate", return_value=None), patch.object(
-            social_auth, "login"
+            social_auth, "sign_in"
         ) as login:
             identities.filter.return_value.select_related.return_value.first.return_value = None
             users.filter.return_value.__getitem__.return_value = [
@@ -472,7 +478,7 @@ class Test_SocialAuthentication(SimpleTestCase):
         user = SimpleNamespace(is_active=True, username="reader")
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
             social_auth.User, "objects"
-        ) as users, patch.object(social_auth, "login") as login:
+        ) as users, patch.object(social_auth, "sign_in") as login:
             identities.filter.return_value.select_related.return_value.first.return_value = SimpleNamespace(
                 user=user
             )
@@ -492,7 +498,7 @@ class Test_SocialAuthentication(SimpleTestCase):
             ),
         )
         with patch.object(social_auth.SocialIdentity, "objects") as identities, patch.object(
-            social_auth, "login"
+            social_auth, "sign_in"
         ) as login:
             identities.filter.return_value.select_related.return_value.first.return_value = SimpleNamespace(
                 user=SimpleNamespace(is_active=False)

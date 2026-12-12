@@ -31,6 +31,18 @@ object AiClassifierPalette {
         val upgradeBackground: Int,
         val upgradeBorder: Int,
         val upgradeText: Int,
+        // The team and relevance screens (team/TeamSheetViews.kt): a notice that needs attention, such as a stale or
+        // unassigned team folder,
+        val warningBackground: Int,
+        val warningBorder: Int,
+        val warningText: Int,
+        // an error or a failure,
+        val pausedBackground: Int,
+        val pausedBorder: Int,
+        val pausedText: Int,
+        // and the team's billing box.
+        val billingBackground: Int,
+        val billingBorder: Int,
         // view/AiCreditsMeterView.kt: the empty track, the plan's credits beside usage billing, and
         // each AiCreditsTone, which also colors a pause's title and the captions' swatches.
         val meterTrack: Int,
@@ -78,6 +90,14 @@ object AiClassifierPalette {
             upgradeBackground = 0xFFF4EEFC.toInt(),
             upgradeBorder = 0xFFD5C2F2.toInt(),
             upgradeText = 0xFF4E3482.toInt(),
+            warningBackground = 0xFFFFF8E1.toInt(),
+            warningBorder = 0xFFFFC107.toInt(),
+            warningText = 0xFF6D5A00.toInt(),
+            pausedBackground = 0xFFFFEBEE.toInt(),
+            pausedBorder = 0xFFEF9A9A.toInt(),
+            pausedText = 0xFFB71C1C.toInt(),
+            billingBackground = 0xFFEEF3FA.toInt(),
+            billingBorder = 0xFFC9D8EE.toInt(),
             meterTrack = 0xFFE6E7E2.toInt(),
             meterPlan = 0xFF8FA3B8.toInt(),
             meterOk = 0xFF34912E.toInt(),
@@ -109,6 +129,8 @@ object AiClassifierPalette {
             scopeInactive = 0xFFB9AC9A.toInt(),
             upgradeBackground = 0xFFF3EAF2.toInt(),
             upgradeBorder = 0xFFD8C4D6.toInt(),
+            billingBackground = 0xFFEEEFEF.toInt(),
+            billingBorder = 0xFFCFD3D6.toInt(),
             // The light meter on a warm card, with a track that matches it.
             meterTrack = 0xFFE6DCCB.toInt(),
         )
@@ -131,6 +153,14 @@ object AiClassifierPalette {
             upgradeBackground = 0xFF2A2238.toInt(),
             upgradeBorder = 0xFF4E3D6E.toInt(),
             upgradeText = 0xFFD9C8F5.toInt(),
+            warningBackground = 0xFF2A2510.toInt(),
+            warningBorder = 0xFF6D5A00.toInt(),
+            warningText = 0xFFE6C84A.toInt(),
+            pausedBackground = 0xFF2E1A1A.toInt(),
+            pausedBorder = 0xFF6D3A3A.toInt(),
+            pausedText = 0xFFEF9A9A.toInt(),
+            billingBackground = 0xFF1A2433.toInt(),
+            billingBorder = 0xFF2E4366.toInt(),
             // Lighter than the trainer's and the credits screen's cards, so the empty part of the meter shows.
             meterTrack = 0xFF56565A.toInt(),
             meterPlan = 0xFF7C93AB.toInt(),
@@ -161,6 +191,10 @@ object AiClassifierPalette {
             neutralBackground = 0xFF262626.toInt(),
             upgradeBackground = 0xFF1C1626.toInt(),
             upgradeBorder = 0xFF3E3158.toInt(),
+            warningBackground = 0xFF1F1B0A.toInt(),
+            pausedBackground = 0xFF221313.toInt(),
+            billingBackground = 0xFF121A26.toInt(),
+            billingBorder = 0xFF26385A.toInt(),
             // The dark meter on a black card, with a track that still shows against it.
             meterTrack = 0xFF3A3A3C.toInt(),
         )

@@ -1,0 +1,13 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n utils_tags %}
+
+{% block body %}
+    {% current_domain as site %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed count days=days with domain=domain team=team_name %}NewsBlur hasn't found the DNS record that verifies {{ domain }} for {{ team }} in {{ days }} day, so {{ domain }} is no longer verified.{% plural %}NewsBlur hasn't found the DNS record that verifies {{ domain }} for {{ team }} in {{ days }} days, so {{ domain }} is no longer verified.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with record=record_name %}Put the TXT record named {{ record }} back at your DNS provider, then press Verify in your team's settings:{% endblocktrans %} <a href="https://{{ site }}/?next=team&amp;team_tab=security">{% trans "Open your team" %}</a></p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

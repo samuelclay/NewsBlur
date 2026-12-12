@@ -17,6 +17,9 @@ import com.newsblur.domain.SavedSearch
 import com.newsblur.domain.SavedStoryCountsQueryResult
 import com.newsblur.domain.SocialFeed
 import com.newsblur.domain.StarredCount
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +31,12 @@ class AllFoldersViewModel
     internal constructor(
         private val dbHelper: BlurDatabaseHelper,
         private val queryDispatcher: CoroutineDispatcher,
+        // AllFoldersViewModel.kt: the person's team, read beside the folders (TeamStateStore.kt), or null on no team.
+        private val readTeam: () -> TeamState? = { null },
     ) : ViewModel() {
         @Inject
-        constructor(dbHelper: BlurDatabaseHelper) : this(dbHelper, Dispatchers.IO)
+        constructor(dbHelper: BlurDatabaseHelper, prefsRepo: PrefsRepo) :
+            this(dbHelper, Dispatchers.IO, { TeamStateStore.current(dbHelper, prefsRepo) })
 
         private val _socialFeeds = MutableLiveData<List<SocialFeed>>()
         val socialFeeds: LiveData<List<SocialFeed>> = _socialFeeds
@@ -113,7 +119,7 @@ class AllFoldersViewModel
                     folders[folder.flatName()] = folder
                     flatFolders[folder.flatName()] = folder
                 }
-                FolderQueryResult(folders, flatFolders)
+                FolderQueryResult(folders, flatFolders, readTeam())
             }
 
         private fun readFeeds(signal: CancellationSignal): FeedQueryResult =

@@ -75,6 +75,12 @@ interface SubscriptionManager {
     fun saveReceipt(purchase: Purchase)
 
     suspend fun hasActiveSubscription(): Boolean
+
+    /**
+     * SubscriptionManager.kt: whether this Google account's own NewsBlur subscription in Google Play renews, read
+     * only, for the premium screen's team row (TeamPlansSection.kt): null when Play holds none or doesn't answer.
+     */
+    suspend fun activeSubscriptionRenews(): Boolean? = null
 }
 
 interface SubscriptionsListener {
@@ -289,6 +295,8 @@ class SubscriptionManagerImpl(
         }
 
     override suspend fun hasActiveSubscription(): Boolean = prefRepository.hasSubscription() || getActiveSubscriptionAsync().await() != null
+
+    override suspend fun activeSubscriptionRenews(): Boolean? = getActiveSubscriptionAsync().await()?.isAutoRenewing
 
     override fun saveReceipt(purchase: Purchase) {
         Log.d(this, "saveReceipt: ${purchase.orderId}")

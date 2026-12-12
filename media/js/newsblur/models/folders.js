@@ -89,6 +89,17 @@ NEWSBLUR.Models.FeedOrFolder = Backbone.Model.extend({
         return _.compact(this.collection.parent_folder_names()).reverse();
     },
 
+    // folders.js: this folder's titles from the top level down, and the team folder it is, if it is one
+    // (common/team_feed_list.js). Null for the person's own folders and for everyone on no team.
+    folder_path: function () {
+        return this.parent_path().concat([this.get('folder_title')]);
+    },
+
+    team_folder: function () {
+        if (!this.is_folder() || !NEWSBLUR.assets.team_folders) return null;
+        return NEWSBLUR.assets.team_folder_for_path(this.folder_path());
+    },
+
     move_to_folder: function (to_folder_path, options) {
         options = options || {};
         var in_folder_path = this.parent_path();
@@ -189,6 +200,19 @@ NEWSBLUR.Collections.Folders = Backbone.Collection.extend({
         return this.select(function (item) {
             return item.is_folder();
         });
+    },
+
+    // folders.js: the folder at this path of titles from the top level down, or null.
+    folder_at_path: function (path) {
+        var folder = null;
+        var items = this;
+        _.each(path, function (title) {
+            folder = items && items.detect(function (item) {
+                return item.is_folder() && item.get('folder_title') == title;
+            });
+            items = folder && folder.folders;
+        });
+        return folder || null;
     },
 
     find_folder: function (folder_name) {
@@ -379,6 +403,16 @@ NEWSBLUR.Collections.Folders = Backbone.Collection.extend({
             low = 1;
         }
 
+        // folders.js: the team's folder is pinned above everything of the person's own in their feed list
+        // (common/team_feed_list.js pinned_first). Only the top level holds it.
+        if (NEWSBLUR.assets.team_folders && modelA.collection && !modelA.collection.parent_folder) {
+            var pinned = NEWSBLUR.team_feed_list.pinned_first(
+                modelA.is_folder() ? modelA.get('folder_title') : null,
+                modelB.is_folder() ? modelB.get('folder_title') : null,
+                NEWSBLUR.assets.team_root_title()
+            );
+            if (pinned) return pinned;
+        }
         if (modelA.is_feed() != modelB.is_feed()) {
             // Feeds above folders
             return modelA.is_feed() ? -1 : 1;

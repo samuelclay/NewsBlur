@@ -622,6 +622,83 @@ import SwiftUI
         XCTAssertEqual(model.customServer, "", "Apple and Google sign-in come back with NewsBlur's own server")
     }
 
+    // MARK: Single sign-on at the password door and on the wire (SingleSignOn.swift)
+
+    func test_singleSignOnPostsFormFieldsThroughTheAppsOwnClientAndReadsARefusalsReason() async throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        var seen: [URLRequest] = []
+        network { request in
+            seen.append(request)
+            return (400, ["code": -1, "reason": "no_team",
+                          "message": "No team signs in with single sign-on at harbor.example. Sign in with your password, or with Apple or Google, instead."])
+        }
+        let answered = expectation(description: "start answered")
+        var answer: [String: Any]?
+        SingleSignOnAppRequests().post(SingleSignOnRules.startPath,
+                                       SingleSignOnRules.startParameters(email: "priya@harbor.example", challenge: SingleSignOnRules.challenge("made-up"))) {
+            answer = $0
+            answered.fulfill()
+        }
+        await fulfillment(of: [answered], timeout: 3)
+        XCTAssertEqual(answer?["reason"] as? String, "no_team", "A refusal's reason and sentence are read whatever its status")
+        let request = try XCTUnwrap(seen.first)
+        XCTAssertEqual(request.url?.host, URL(string: app.url ?? "")?.host, "Only the server the app uses")
+        XCTAssertEqual(request.url?.path, "/api/sso/start")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/x-www-form-urlencoded")
+        XCTAssertNil(request.value(forHTTPHeaderField: "Origin"))
+        XCTAssertNil(request.value(forHTTPHeaderField: "Referer"))
+        XCTAssertEqual(Self.formBody(request), ["email": "priya@harbor.example", "platform": "ios",
+                                                "challenge": SingleSignOnRules.challenge("made-up")])
+    }
+
+    func test_passwordSignInShowsTheServersSentenceAsSentAndNothingNewForAnAccountOnNoTeam() async throws {
+        var paths: [String] = []
+        var bodies: [[String: String]] = []
+        let covered = "Harbor Dispatch signs in with single sign-on. Use \"Sign in with single sign-on\" and your work email. You'll find \"Sign in with single sign-on\" on the login screen. If it isn't there, update the NewsBlur app."
+        var refusal = "Whoopsy-daisy, wrong password. Try again."
+        network { request in
+            paths.append(request.url?.path ?? "")
+            bodies.append(Self.formBody(request))
+            return (200, ["code": -1, "errors": ["__all__": [refusal]]])
+        }
+        var finished = 0
+        let model = OnboardingAccountModel { _, _ in finished += 1 }
+        model.username = "casey"
+        model.password = "made-up-password"
+        await submitAccount(model)
+        XCTAssertEqual(model.message, "Whoopsy-daisy, wrong password. Try again.")
+        XCTAssertNil(model.closedAccount)
+        refusal = covered
+        model.password = "made-up-password"
+        await submitAccount(model)
+        XCTAssertEqual(model.message, covered, "A covered teammate reads the server's sentence as sent")
+        XCTAssertNil(model.closedAccount)
+        XCTAssertEqual(paths, ["/api/login", "/api/login"], "Nothing else is asked")
+        XCTAssertEqual(bodies.first, ["username": "casey", "password": "made-up-password", "email": "", "api": "1"])
+        XCTAssertFalse(model.singleSignOn)
+        XCTAssertEqual(finished, 0)
+    }
+
+    func test_aClosedAccountsPasswordShowsItsSentenceWithEmailMeMySites() async throws {
+        let closed = "This account was made by Harbor Dispatch's single sign-on and closed when you left the team. Your sites and folders are kept."
+        network { _ in (200, ["code": -1, "errors": ["__all__": [closed]], "closed_sites_key": "made-up-closed-sites-key"]) }
+        let requests = RecordedSignInRequests()
+        let answer = "There's no personal email on this account to send your sites to. Write to samuel@newsblur.com and we'll help."
+        requests.answers[SingleSignOnRules.closedSitesPath] = ["code": -1, "reason": "sites_no_personal_email", "message": answer]
+        let model = OnboardingAccountModel(authenticationFinished: { _, _ in XCTFail("A closed account stays signed out") },
+                                           singleSignOn: SingleSignOnSignIn(requests: requests, browser: RecordedSheet()))
+        model.username = "casey"
+        model.password = "made-up-password"
+        await submitAccount(model)
+        XCTAssertNil(model.message)
+        XCTAssertEqual(model.closedAccount?.message, closed, "The closed sentence as sent")
+        XCTAssertEqual(model.closedAccount?.sitesKey, "made-up-closed-sites-key")
+        model.emailMySites()
+        XCTAssertEqual(requests.sent.map { $0.parameters }, [["key": "made-up-closed-sites-key"]])
+        XCTAssertEqual(model.closedAccount?.answer, answer)
+    }
+
     private func submitAccount(_ model: OnboardingAccountModel) async {
         let finished = expectation(description: "Account submission finished")
         let observation = model.$busy.dropFirst().filter { !$0 }.prefix(1).sink { _ in finished.fulfill() }

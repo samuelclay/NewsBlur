@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.domain.Classifier
 import com.newsblur.domain.Story
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
 import com.newsblur.util.Log
@@ -24,9 +26,13 @@ class ReadingViewModel
     internal constructor(
         private val dbHelper: BlurDatabaseHelper,
         private val queryDispatcher: CoroutineDispatcher,
+        // ReadingViewModel.kt: reads the person's team once (TeamStateStore.kt), so a reader opened straight from a
+        // notification can say who on the team read a story.
+        private val loadTeam: () -> Unit = {},
     ) : ViewModel() {
         @Inject
-        constructor(dbHelper: BlurDatabaseHelper) : this(dbHelper, Dispatchers.IO)
+        constructor(dbHelper: BlurDatabaseHelper, prefsRepo: PrefsRepo) :
+            this(dbHelper, Dispatchers.IO, { TeamStateStore.current(dbHelper, prefsRepo) })
 
         private val _activeStories = MutableLiveData<StoryBatch>()
         val activeStories: LiveData<StoryBatch> = _activeStories
@@ -66,6 +72,7 @@ class ReadingViewModel
             val stories = mutableListOf<Story>()
             val feedIds = mutableSetOf<String>()
             var indexOfLastUnread = -1
+            loadTeam()
             preparedSavedSession = dbHelper.prepareSavedReadingSession(request.feedSet, preparedSavedSession, request.restoringReader)
             dbHelper.getReadingStoriesCursor(request.feedSet, request.filters, request.signal).use { cursor ->
                 if (cursor.moveToFirst()) {

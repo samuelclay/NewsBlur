@@ -871,7 +871,8 @@ class StoryTitlesHeaderBar: NSObject {
     }
 
     static func orderTitle(order: String) -> String {
-        order == "oldest" ? NBLocalization.text("OLDEST") : NBLocalization.text("NEWEST")
+        if order == RelevanceRules.relevance { return NBLocalization.text("RELEVANCE") }
+        return order == "oldest" ? NBLocalization.text("OLDEST") : NBLocalization.text("NEWEST")
     }
 
     private func applyOptionsTitle(compact: Bool, iconOnly: Bool = false) {

@@ -166,11 +166,30 @@
                         android:visibility="gone"
                         app:drawableStartCompat="@drawable/ic_saved" />
 
+                    <!-- fragment_readingitem.xml: who on the team read the story and when, "Read by devon, 2 hours
+                         ago" (ReadingItemFragment.kt). Gone on every story that isn't a team story read by someone. -->
+                    <TextView
+                        android:id="@+id/reading_item_team_read_by"
+                        style="?readingItemMetadata"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@id/reading_item_saved_timestamp"
+                        android:layout_alignStart="@id/reading_item_title"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="16dp"
+                        android:drawablePadding="4dp"
+                        android:drawableTint="?attr/teamAccentColor"
+                        android:gravity="center_vertical"
+                        android:textAlignment="viewStart"
+                        android:textDirection="firstStrong"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/reading_item_user_tags"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_below="@id/reading_item_saved_timestamp"
+                        android:layout_below="@id/reading_item_team_read_by"
                         android:layout_alignStart="@id/reading_item_title"
                         android:layout_marginTop="8dp"
                         android:visibility="gone"

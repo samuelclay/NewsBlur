@@ -7,6 +7,7 @@
 //
 
 #import "NotificationService.h"
+#import "Story_Notification_Service_Extension-Swift.h"
 #import <Intents/Intents.h>
 
 @interface NotificationService ()
@@ -21,6 +22,16 @@
 - (void)didReceiveNotificationRequest:(UNNotificationRequest *)request withContentHandler:(void (^)(UNNotificationContent * _Nonnull))contentHandler {
     self.contentHandler = contentHandler;
     self.bestAttemptContent = [request.content mutableCopy];
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]];
+
+    // NotificationService.m hands a test push to NotificationTestAck.swift before any story lookup, so no icon or
+    // image is fetched for it: it is acknowledged at its own ack_url and shown as it came.
+    UNNotificationContent *content = self.bestAttemptContent;
+    if ([NotificationTestAck handle:request.content.userInfo session:session deliver:^{
+        contentHandler(content);
+    }]) {
+        return;
+    }
 
     NSString *feedId = [[request.content.userInfo objectForKey:@"story_feed_id"] description];
     NSString *imageUrl = [request.content.userInfo objectForKey:@"image_url"];
@@ -31,7 +42,6 @@
     }
 
     dispatch_group_t downloadGroup = dispatch_group_create();
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]];
 
     __block NSData *faviconData = nil;
     __block NSURL *storyImageLocalURL = nil;
