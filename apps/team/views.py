@@ -54,6 +54,7 @@ from apps.team.channel_edits import (
     try_channel_again,
 )
 from apps.team.channel_posts import send_channel_test
+from apps.team.coverage import coverage_trend as folder_coverage_trend
 from apps.team.coverage import set_stale_days, team_coverage
 from apps.team.folder_edits import (
     create_team_folder,
@@ -893,6 +894,23 @@ def coverage_stale_days(request):
         return _failure(reason)
     response = {"code": 1}
     response.update(team_coverage(Team.objects.get(pk=membership.team_id), membership))
+    return response
+
+
+@required_params(team_id=int, folder_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def coverage_trend(request):
+    """views.py: one team folder's time to first read over its last weeks (apps/team/coverage.py coverage_trend), for
+    anyone holding a seat who sees the folder. A folder they don't see is answered as one that isn't there."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    trend = folder_coverage_trend(membership.team, membership, int(request.GET["folder_id"]))
+    if trend is None:
+        return folder_failure("not_found")
+    response = {"code": 1}
+    response.update(trend)
     return response
 
 

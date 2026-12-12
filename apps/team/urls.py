@@ -27,6 +27,7 @@ urlpatterns = [
     url(r"^undo_reorganize/?$", views.undo_reorganize, name="team-undo-reorganize"),
     url(r"^coverage/?$", views.coverage, name="team-coverage"),
     url(r"^coverage/stale_days/?$", views.coverage_stale_days, name="team-coverage-stale-days"),
+    url(r"^coverage/trend/?$", views.coverage_trend, name="team-coverage-trend"),
     url(r"^stories/comment/?$", story_views.comment, name="team-stories-comment"),
     url(r"^stories/comment/edit/?$", story_views.edit_comment, name="team-stories-comment-edit"),
     url(r"^stories/comment/delete/?$", story_views.delete_comment, name="team-stories-comment-delete"),

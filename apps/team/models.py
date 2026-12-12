@@ -155,6 +155,10 @@ class Team(models.Model):
     # (apps/team/story_state.py start_story_state). Empty until then, so a story list of a team that never did reads
     # no story state at all (apps/team/accounts.py attach_team_stories) from the row its seat lookup loads.
     story_state_since = models.DateTimeField(null=True, blank=True)
+    # models.py: the last day, in the owner's time zone, whose TeamFolderDay rows are counted
+    # (apps/team/folder_days.py). Empty until the team's first count, so Coverage reads no rows for a team that has
+    # none.
+    folder_days_through = models.DateField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.
@@ -1515,6 +1519,28 @@ class TeamFolderMember(models.Model):
 
     def __str__(self):
         return "%s %s on %s" % (self.user_id, self.kind, self.team_folder_id)
+
+
+class TeamFolderDay(models.Model):
+    """How one day's stories of a team folder waited for their first read, a day in the owner's time zone, counted
+    once two days later and never changed after (apps/team/folder_days.py). own is the folder's own sites, tree the
+    folder and every folder inside it, each site once, so someone who doesn't get a folder inside it reads own. Each is
+    {"in", "read", "within", "seconds", "first", "reads", "escalations", "handoffs"}, and in a read receipts folder
+    also each reader's own "reader_within" and "reader_seconds". A row is written only for a folder that had a story
+    come in that day, and kept for folder_days.KEEP_DAYS."""
+
+    team = models.ForeignKey(Team, related_name="folder_days", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(TeamFolder, related_name="days", on_delete=models.CASCADE)
+    day = models.DateField()
+    own = models.JSONField(default=dict)
+    tree = models.JSONField(default=dict)
+
+    class Meta:
+        unique_together = ("team_folder", "day")
+        indexes = [models.Index(fields=["team", "day"], name="team_folder_day_team_day")]
+
+    def __str__(self):
+        return "%s on %s" % (self.team_folder_id, self.day)
 
 
 # models.py: the names of NotificationFrequency (apps/notifications/models.py), which this module can't import, as a

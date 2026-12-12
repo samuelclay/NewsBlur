@@ -16,10 +16,16 @@ decided in one place, coverage_shows, and each folder says which it is in its re
   whether they have left it unread for the team's days, with how many are caught up and who is called out;
 - a personal folder (READING_PRIVATE) shows who is assigned and nothing of anyone's reading.
 
+A shared folder also shows its time to first read over the team's last counted days (apps/team/folder_days.py), and
+is called out when its median is past SLOW_FIRST_READ_SECONDS, and each assignee's backlog in a read receipts folder
+shows their own. Someone who sees every folder inside one gets the figure of all of them, and anyone else the figure of
+the folder's own sites, so nothing of a folder they don't get reaches them.
+
 The whole answer costs the same few queries and Redis commands however many folders, sites and teammates the team
 has: the folders and their people, the seats, the team's sites, the owner's subscriptions to them, both read records in
-one round trip, the names of former teammates who last read a folder when there are any, and when a read receipts
-folder with assignees is shown, one more for the assignees' own counts (_own_counts)."""
+one round trip, the names of former teammates who last read a folder when there are any, when a read receipts
+folder with assignees is shown, one more for the assignees' own counts (_own_counts), and for a team whose days have
+been counted, one for the last counted days (recent_figures)."""
 
 import datetime
 import time
@@ -29,6 +35,13 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Subquery
 
 from apps.reader.models import UserSubscription
+from apps.team.folder_days import (
+    SLOW_FIRST_READ_SECONDS,
+    first_read_summary,
+    reader_summary,
+    recent_figures,
+    trend_weeks,
+)
 from apps.team.folders import TEAM_SITE_MODES, TeamFolderTree, sees, team_seats
 from apps.team.models import (
     Team,
@@ -173,6 +186,23 @@ def team_coverage(team, member, now=None):
     modes = tree.site_modes(backlog_people, backlog_sites) if backlog_people and backlog_sites else {}
     own_counts = _own_counts(team, modes)
 
+    # coverage.py: time to first read over the team's last counted days, for the folders whose reading or backlogs
+    # this person sees.
+    figures = recent_figures(
+        team,
+        [
+            folder_id
+            for folder_id in folder_ids
+            if coverage_shows(tree.folders[folder_id]["read_mode"]) & {SHOWS_READING, SHOWS_BACKLOGS}
+        ],
+    )
+
+    def first_read_figure(folder_id):
+        """The folder's figure this person reads: of it and every folder inside it when they see them all, and else
+        of its own sites."""
+        own, whole = figures[folder_id]
+        return whole if all(inner_id in shown for inner_id in tree.subtree(folder_id)) else own
+
     def backlog(folder, folder_id, user_id):
         """One assignee's own backlog of a read receipts folder: their counts of its sites they read with the team or
         in read receipts, never one they get only in a personal folder."""
@@ -246,6 +276,12 @@ def team_coverage(team, member, now=None):
         }
         if SHOWS_BACKLOGS in shows:
             backlogs = [backlog(folder, folder_id, user_id) for user_id in assignees]
+            # coverage.py: from the team's first counted day (apps/team/folder_days.py), each assignee's own time to
+            # first read.
+            if figures is not None:
+                figure = first_read_figure(folder_id)
+                for each in backlogs:
+                    each["first_read"] = reader_summary(figure, each["user_id"])
             entry.update(
                 backlogs=backlogs,
                 caught_up=sum(1 for each in backlogs if each["caught_up"]),
@@ -270,6 +306,14 @@ def team_coverage(team, member, now=None):
                 last_story_date=_unix(max(arrivals)) if arrivals else None,
                 stale=unread["ps"] + unread["nt"] > 0 and last_seen <= now - days * DAY_SECONDS,
             )
+            # coverage.py: from the team's first counted day, the folder's time to first read, and whether it is slow
+            # enough to call out.
+            if figures is not None:
+                first_read = first_read_summary(first_read_figure(folder_id))
+                entry.update(
+                    first_read=first_read,
+                    slow=(first_read["median_seconds"] or 0) > SLOW_FIRST_READ_SECONDS,
+                )
         folders.append(entry)
 
     # coverage.py: a folder's last reader may have left the team since, and is still named.
@@ -343,6 +387,28 @@ def set_stale_days(member, days):
         Team.objects.filter(pk=team.pk).update(coverage_stale_days=days)
         TeamActivity.log(team, seat.user, "coverage_stale_days_changed", days=days, old_days=old_days)
     return None
+
+
+def coverage_trend(team, member, folder_id):
+    """One folder's time to first read over its last weeks (apps/team/folder_days.py trend_weeks) as the seat member
+    sees it: of the folder and every folder inside it when they see them all, of its own sites otherwise, and for a
+    personal folder only how many stories came in. None for a folder they don't see, as for one that isn't there. The
+    folders and their people, and one query for the rows of a team whose days have been counted."""
+    tree = TeamFolderTree(team)
+    if folder_id not in tree.folders or not sees(tree.effective_audience(folder_id), member.user_id):
+        return None
+    whole = all(
+        sees(tree.effective_audience(inner_id), member.user_id) for inner_id in tree.subtree(folder_id)
+    )
+    shows = coverage_shows(tree.folders[folder_id]["read_mode"])
+    reading = reading_shown(shows)
+    return {
+        "folder_id": folder_id,
+        "reading": reading,
+        "whole": whole,
+        "through": team.folder_days_through.isoformat() if team.folder_days_through else None,
+        "weeks": trend_weeks(team, folder_id, whole, reading != READING_PRIVATE),
+    }
 
 
 def _own_counts(team, modes):

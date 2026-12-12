@@ -1,9 +1,9 @@
 """Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
 upkeep of teammates' Premium Pro (apps/team/grants.py), the month's bill for a team's teammates
 (apps/team/month_bill.py), the work a change to the team's folders leaves for after its commit, a teammate's visit
-counted as the owner's, the marker rows of the team's notification rules (apps/team/notify_rules.py), and the team's
+counted as the owner's, the marker rows of the team's notification rules (apps/team/notify_rules.py), the team's
 story state and comments when a teammate's account or the team itself goes (apps/team/story_state.py,
-apps/team/story_comments.py)."""
+apps/team/story_comments.py), and each team folder's daily time to first read (apps/team/folder_days.py)."""
 
 import datetime
 
@@ -13,6 +13,7 @@ from django.db import transaction
 from apps.profile.models import Profile
 from apps.profile.tasks import CleanupUser, EmailStaffNotification
 from apps.rss_feeds.models import Feed
+from apps.team.folder_days import count_team_folder_days, teams_due_a_count
 from apps.team.folders import active_seat, apply_path_moves, finish_left_path_moves
 from apps.team.grants import (
     deactivate_team,
@@ -581,6 +582,22 @@ def SyncTeamNotificationMarkers(team_id):
 @app.task(name="team-resync-notification-markers")
 def ResyncTeamNotificationMarkers():
     resync_notification_markers()
+
+
+# tasks.py: hourly. Queues the count of each active team whose owner's clock has passed 3 AM two days after the last
+# day it counted (apps/team/folder_days.py teams_due_a_count), one task per team.
+@app.task(name="team-folder-days")
+def TeamFolderDays():
+    for team_id in teams_due_a_count():
+        CountTeamFolderDays.delay(team_id=team_id)
+
+
+# tasks.py: queued by the hourly TeamFolderDays. Counts each team folder's days due, up to seven, into its rows
+# (apps/team/folder_days.py count_team_folder_days). A row already there is kept, so a count queued twice writes each
+# once, and a count that fails leaves the team due, for the next hour's TeamFolderDays to queue again.
+@app.task(name="team-count-folder-days")
+def CountTeamFolderDays(team_id):
+    count_team_folder_days(team_id)
 
 
 # tasks.py: daily. Looks again for the DNS record of every verified domain of an active Premium Team Enterprise team,

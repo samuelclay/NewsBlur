@@ -804,6 +804,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Queues the count of how long each team folder's stories waited for a first read, for each team whose owner's
+    # clock has passed 3 AM two days after its last counted day (apps/team/folder_days.py).
+    "team-folder-days": {
+        "task": "team-folder-days",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
     # Looks again for the DNS record of every verified single sign-on domain of a Premium Team Enterprise team, emails
     # the owner when one goes missing and unverifies a domain missing it for 7 days (apps/team/sso_domains.py).
     "team-recheck-domains": {
