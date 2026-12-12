@@ -4,6 +4,7 @@
 import datetime
 import json
 import re
+import uuid
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -18,12 +19,9 @@ from apps.profile.web_social_auth import finish_signup as web_social_finish_sign
 from apps.reader.forms import SignupForm
 from apps.static.acquisition import (
     ACQ_COOKIE_NAME,
-    REDIS_VISIT_CHANNEL_DAY_PREFIX,
-    REDIS_VISIT_CHANNEL_TOTAL,
-    REDIS_VISIT_PAGE_DAY_PREFIX,
-    REDIS_VISIT_PAGE_TOTAL,
     MGscSnapshot,
     MUserAcquisition,
+    classify_referrer,
     collect_gsc_snapshot,
     decode_acquisition_cookie,
     encode_acquisition_cookie,
@@ -40,13 +38,10 @@ HUMAN_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 C
 GOOGLEBOT_UA = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 
 
-def _clear_seo_redis():
+def _clear_seo_redis_prefix(prefix: str):
     r = redis.Redis(connection_pool=settings.REDIS_ANALYTICS_POOL)
-    for key in (REDIS_VISIT_PAGE_TOTAL, REDIS_VISIT_CHANNEL_TOTAL):
+    for key in r.scan_iter(match=f"{prefix}*"):
         r.delete(key)
-    for prefix in (REDIS_VISIT_PAGE_DAY_PREFIX, REDIS_VISIT_CHANNEL_DAY_PREFIX):
-        for key in r.scan_iter(match=f"{prefix}*"):
-            r.delete(key)
 
 
 @override_settings(
@@ -59,16 +54,34 @@ def _clear_seo_redis():
 )
 class Test_SeoAcquisitionFunnel(TestCase):
     def setUp(self):
+        self.redis_prefix = f"test:{uuid.uuid4().hex}:seo:"
+        self.visit_page_total = f"{self.redis_prefix}visits:page:total"
+        self.visit_channel_total = f"{self.redis_prefix}visits:channel:total"
+        self.visit_page_day_prefix = f"{self.redis_prefix}visits:page:day:"
+        self.visit_channel_day_prefix = f"{self.redis_prefix}visits:channel:day:"
+        self.patchers = []
+        for module in ("apps.static.acquisition", "apps.monitor.views.newsblur_seo_funnel"):
+            for attr, val in (
+                ("REDIS_VISIT_PAGE_TOTAL", self.visit_page_total),
+                ("REDIS_VISIT_CHANNEL_TOTAL", self.visit_channel_total),
+                ("REDIS_VISIT_PAGE_DAY_PREFIX", self.visit_page_day_prefix),
+                ("REDIS_VISIT_CHANNEL_DAY_PREFIX", self.visit_channel_day_prefix),
+            ):
+                p = patch(f"{module}.{attr}", val)
+                p.start()
+                self.patchers.append(p)
         MUserAcquisition.objects.delete()
         MGscSnapshot.objects.delete()
         MStatistics.objects(key="seo_funnel:v1").delete()
-        _clear_seo_redis()
+        _clear_seo_redis_prefix(self.redis_prefix)
 
     def tearDown(self):
         MUserAcquisition.objects.delete()
         MGscSnapshot.objects.delete()
         MStatistics.objects(key="seo_funnel:v1").delete()
-        _clear_seo_redis()
+        _clear_seo_redis_prefix(self.redis_prefix)
+        for p in reversed(self.patchers):
+            p.stop()
 
     def test_middleware_sets_first_touch_cookie_preserves_it_and_skips_bots(self):
         """First human visit sets signed nb_acq; later pages keep first touch; bots and tampered cookies are handled."""
@@ -96,16 +109,23 @@ class Test_SeoAcquisitionFunnel(TestCase):
         self.assertNotIn(ACQ_COOKIE_NAME, resp2.cookies)
 
         r = redis.Redis(connection_pool=settings.REDIS_ANALYTICS_POOL)
-        self.assertEqual(int(r.hget(REDIS_VISIT_PAGE_TOTAL, "what_is_rss")), 1)
-        self.assertEqual(int(r.hget(REDIS_VISIT_PAGE_TOTAL, "pricing")), 1)
-        self.assertEqual(int(r.hget(REDIS_VISIT_CHANNEL_TOTAL, "organic_search")), 2)
+        self.assertEqual(int(r.hget(self.visit_page_total, "what_is_rss")), 1)
+        self.assertEqual(int(r.hget(self.visit_page_total, "pricing")), 1)
+        self.assertEqual(int(r.hget(self.visit_channel_total, "organic_search")), 2)
 
         # Bots never get an attribution cookie and never inflate visit counts.
         bot_client = self.client_class()
         bot_resp = bot_client.get(reverse("faq"), HTTP_USER_AGENT=GOOGLEBOT_UA)
         self.assertEqual(bot_resp.status_code, 200)
         self.assertNotIn(ACQ_COOKIE_NAME, bot_resp.cookies)
-        self.assertIsNone(r.hget(REDIS_VISIT_PAGE_TOTAL, "faq"))
+        self.assertIsNone(r.hget(self.visit_page_total, "faq"))
+
+        # Non-search Google/Yahoo subdomains must classify as referral, not organic_search.
+        self.assertEqual(classify_referrer("mail.google.com"), "referral")
+        self.assertEqual(classify_referrer("news.google.com"), "referral")
+        self.assertEqual(classify_referrer("mail.yahoo.com"), "referral")
+        self.assertEqual(classify_referrer("google.co.uk"), "organic_search")
+        self.assertEqual(classify_referrer("search.yahoo.com"), "organic_search")
 
         # Tampered cookie is rejected and replaced with a fresh signed first-touch cookie.
         tampered_client = self.client_class()

@@ -164,20 +164,26 @@ AI_SEARCH_HOSTS = (
     "kagi.com",
 )
 
-ORGANIC_SEARCH_HOST_PATTERNS = (
-    "google.",
+ORGANIC_SEARCH_HOSTS = (
     "bing.com",
     "duckduckgo.com",
     "search.yahoo.com",
-    "yahoo.com",
     "ecosia.org",
     "search.brave.com",
     "startpage.com",
-    "yandex.",
     "baidu.com",
     "qwant.com",
     "mojeek.com",
     "search.marginalia.nu",
+)
+
+# Only actual search hosts count as organic search — subdomains like mail.google.com,
+# news.google.com, docs.google.com, and mail.yahoo.com classify as referral instead
+# (apps/static/acquisition.py).
+ORGANIC_SEARCH_HOST_RES = (
+    re.compile(r"^(?:www\.)?google\.[a-z]{2,}(?:\.[a-z]{2})?$"),
+    re.compile(r"^(?:[a-z]{2}\.)?search\.yahoo\.com$"),
+    re.compile(r"^(?:www\.)?yandex\.[a-z]{2,}$"),
 )
 
 SOCIAL_HOSTS = (
@@ -274,11 +280,12 @@ def classify_referrer(referrer_host: str, utm_medium: str = "", utm_source: str 
         if _host_matches(host, ai_host):
             return "ai_search"
 
-    for pattern in ORGANIC_SEARCH_HOST_PATTERNS:
-        if pattern.endswith("."):
-            if host.startswith(pattern) or ("." + pattern) in host:
-                return "organic_search"
-        elif _host_matches(host, pattern):
+    for host_re in ORGANIC_SEARCH_HOST_RES:
+        if host_re.match(host):
+            return "organic_search"
+
+    for search_host in ORGANIC_SEARCH_HOSTS:
+        if _host_matches(host, search_host):
             return "organic_search"
 
     for social_host in SOCIAL_HOSTS:
