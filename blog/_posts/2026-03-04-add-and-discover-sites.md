@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Add + Discover Sites: YouTube, Reddit, podcasts, newsletters, and thousands of feeds to explore"
+description: "Browse over 50,000 curated feeds in NewsBlur's Add + Discover Sites page across eight tabs: YouTube, Reddit, podcasts, newsletters, Google News, and more."
 tags: ["web"]
 ---
 

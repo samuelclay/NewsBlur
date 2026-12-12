@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Intelligence Trainer Overhaul: URL classifiers, regex mode, and manage all training in one place"
+description: "NewsBlur's Intelligence Trainer adds URL classifiers, regex matching for titles, text, and URLs, and a redesigned Manage Training tab for bulk editing."
 tags: ["web"]
 ---
 

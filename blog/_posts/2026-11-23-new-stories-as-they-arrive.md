@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "New stories as they arrive, and live updates in every app"
+description: "Read state, saves, and unread counts now sync live across web, iOS, Mac, and Android, with a new stories button that brings in fresh posts as you read."
 date: 2026-11-23 00:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/realtime-new-stories.jpg

@@ -5,17 +5,57 @@
 {% block title %}{% trans "Story Clustering - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Story Clustering" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="When multiple feeds cover the same story, NewsBlur groups them together so you only see it once. Semantic duplicate detection catches similar headlines automatically.">
+    <meta name="description" content="When multiple feeds cover the same story, NewsBlur groups them together so you only see it once. Choose Title only or Title + related semantic matching powered by Elasticsearch more_like_this.">
     <meta property="og:title" content="Story Clustering - NewsBlur">
-    <meta property="og:description" content="When multiple feeds cover the same story, NewsBlur groups them together so you only see it once.">
+    <meta property="og:description" content="Group duplicate stories across feeds automatically with Title only or Title + related semantic matching.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/clustering.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="Story Clustering - NewsBlur">
-    <meta name="twitter:description" content="When multiple feeds cover the same story, NewsBlur groups them together so you only see it once.">
+    <meta name="twitter:description" content="Group duplicate stories across feeds automatically with Title only or Title + related semantic matching.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/clustering.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is the difference between \"Title only\" and \"Title + related\" modes?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "\"Title only\" normalizes headlines and groups exact and fuzzy title duplicates. \"Title + related\" adds semantic matching via Elasticsearch's more_like_this query to catch stories about the same event even when outlets write completely different headlines."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I automatically mark duplicates as read?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Enable \"Mark all as read\" in the feed options popover under Story Clustering, or in Manage > Preferences > Stories. When you read the representative story, all other stories in the cluster are marked as read."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I turn clustering off?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Toggle \"Keep stories separate\" in the feed options popover or in Preferences. Every story will appear individually as before."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Free and Premium users see clustered stories on popular feeds. Premium Archive ($99/year) and Premium Pro ($29/month) unlock story clustering across all feeds, mode and preview style controls, and automatically marking duplicates as read."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -35,7 +75,7 @@
                 <div class="NB-feature-detail-caption">{% trans "Clustered stories in the titles view" %}</div>
             </div>
             <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/story-clustering-popover.png" alt="{% trans 'Feed options popover showing clustering controls' %}">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-popover.png" alt="{% trans 'Feed options popover showing Story Clustering modes and controls' %}">
                 <div class="NB-feature-detail-caption">{% trans "Clustering controls in the feed options popover" %}</div>
             </div>
         </div>
@@ -45,33 +85,40 @@
         </div>
     </div>
 
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/story-clustering-preferences.png" alt="{% trans 'Story Clustering preferences showing Title only and Title + related modes' %}">
+            <div class="NB-feature-detail-caption">{% trans "Choose between Title only and Title + related modes in Preferences" %}</div>
+        </div>
+    </div>
+
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "When a feed updates, NewsBlur checks for duplicate stories across all your subscriptions" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Title matching catches exact and fuzzy duplicates using significant-word overlap" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Semantic matching uses Elasticsearch to find stories about the same topic with different headlines" %}</li>
+            <li class="NB-feature-detail-step">{% trans "When a feed updates, NewsBlur checks for duplicate stories across your subscriptions" %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In "Title only" mode, normalized headline matching catches exact and fuzzy duplicates{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In "Title + related" mode, Elasticsearch's semantic <code>more_like_this</code> query also groups stories covering the same event with different headlines{% endblocktrans %}</li>
             <li class="NB-feature-detail-step">{% trans "Duplicates fold underneath the highest-scoring version in your river view" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Click any source to read that version instead, or mark all duplicates as read at once" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Click any source to read that version instead, pick your preview style, or auto-mark duplicates read (Archive & Pro)" %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does clustering detect duplicate stories?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Two layers work together. Title matching normalizes headlines and groups exact and fuzzy matches. Semantic matching sends titles to Elasticsearch's more_like_this query to catch stories about the same event written with completely different headlines." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% blocktrans trimmed %}What is the difference between "Title only" and "Title + related" modes?{% endblocktrans %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}"Title only" normalizes headlines and groups exact and fuzzy title duplicates. "Title + related" adds semantic matching via Elasticsearch's <code>more_like_this</code> query to catch stories about the same event even when outlets write completely different headlines.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Can I automatically mark duplicates as read?" %}</h3>
-            <p class="NB-feature-detail-faq-a">Yes. Enable "Mark all as read" in the feed options popover under Story Clustering, or in Manage > Preferences > Stories. When you read the representative story, all other stories in the cluster are marked as read.</p>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Enable "Mark all as read" in the feed options popover under Story Clustering, or in Manage &gt; Preferences &gt; Stories. When you read the representative story, all other stories in the cluster are marked as read.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Can I turn clustering off?" %}</h3>
-            <p class="NB-feature-detail-faq-a">Yes. Toggle "Keep stories separate" in the feed options popover or in Preferences. Every story will appear individually as before.</p>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Toggle "Keep stories separate" in the feed options popover or in Preferences. Every story will appear individually as before.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "All users see clustered stories on popular feeds. Premium Archive subscribers ($99/year) get full control: toggle clustering on or off, choose display styles, and automatically mark duplicates as read." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Free and Premium users see clustered stories on popular feeds. Premium Archive ($99/year) and Premium Pro ($29/month) unlock story clustering across all feeds, mode and preview style controls, and automatically marking duplicates as read." %}</p>
         </div>
     </div>
 

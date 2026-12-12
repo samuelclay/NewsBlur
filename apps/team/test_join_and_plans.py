@@ -19,6 +19,7 @@ from django.urls import reverse
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import CleanupUser
 from apps.social.models import MSocialProfile
+from apps.static.acquisition import ACQ_COOKIE_NAME
 from apps.team import months
 from apps.team.models import Team, TeamInvite, TeamMember
 from apps.team.tests import PLANS, TeamProMixin, TeamStripeMixin
@@ -138,6 +139,33 @@ class Test_TeamJoinLink(JoinAndPlansMixin, TestCase):
         ):
             with self.subTest(next=elsewhere):
                 self.assertEqual(sign_up(username, elsewhere), reverse("index"))
+
+    def test_signing_up_on_the_welcome_page_clears_the_first_visit_cookie_wherever_it_goes_on_to(self):
+        # test_join_and_plans.py: apps/reader/views.py signup ends the first visit's cookie
+        # (apps/static/acquisition.py clear_acquisition_cookie) on its way to the join screen as on its way to the
+        # index.
+        join_screen = "/?next=team_join&team_invite=%s" % self.token
+        for username, next_url, landing in (
+            ("joiner", join_screen, join_screen),
+            ("plain", "", reverse("index")),
+        ):
+            with self.subTest(next=next_url):
+                client = Client(HTTP_USER_AGENT="Mozilla/5.0")
+                client.cookies[ACQ_COOKIE_NAME] = "first-visit"
+                response = client.post(
+                    reverse("welcome-signup"),
+                    {
+                        "signup-username": username,
+                        "signup-password": "password",
+                        "signup-email": "%s@example.com" % username,
+                        "next": next_url,
+                    },
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], landing)
+                self.assertIn(ACQ_COOKIE_NAME, response.cookies)
+                self.assertEqual(response.cookies[ACQ_COOKIE_NAME].value, "")
+                self.assertEqual(response.cookies[ACQ_COOKIE_NAME]["max-age"], 0)
 
 
 class Test_TeamInvitePreviewViewer(JoinAndPlansMixin, TestCase):

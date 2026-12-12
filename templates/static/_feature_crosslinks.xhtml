@@ -5,43 +5,59 @@
     <div class="NB-feature-detail-crosslinks-grid">
         <a href="{% url "feature-intelligence-training" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-training">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-blue">{% trans "Intelligence Training" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Train by author, tag, title, and full text" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Train by author, tag, title, full text, URL, regex & AI" %}</div>
         </a>
         <a href="{% url "feature-ask-ai" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-ask-ai">
-            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral">{% trans "Ask AI & Daily Briefing" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "AI-powered story analysis and daily summaries" %}</div>
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral">{% trans "Ask AI" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Query any story with Claude, GPT, Gemini, or Grok" %}</div>
+        </a>
+        <a href="{% url "feature-daily-briefing" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-briefing">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/briefing.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-indigo">{% trans "Daily Briefing" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Scheduled AI summaries with custom sections and email" %}</div>
         </a>
         <a href="{% url "feature-listen" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-listen">
-            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">{% trans "Listen" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Have any story read aloud" %}</div>
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">{% trans "Listen & Podcasts" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Read stories aloud, play podcasts, and listen over music" %}</div>
         </a>
         <a href="{% url "feature-web-feeds" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-web-feeds">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">{% trans "Web Feeds" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Follow any website, even without RSS" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Follow any website, even without an RSS feed" %}</div>
+        </a>
+        <a href="{% url "feature-discover" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-discover">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-teal">{% trans "Discover & Describe" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Browse 63,000+ sites or describe feeds you want to read" %}</div>
+        </a>
+        <a href="{% url "feature-reorganize" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-reorganize">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-organize.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-gold">{% trans "Reorganize with AI" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Clean up cluttered folders automatically with 30-day undo" %}</div>
+        </a>
+        <a href="{% url "feature-reddit-and-x" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-reddit-x">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/global-shares.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-orange">{% trans "Reddit & X Feeds" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Follow subreddits, Reddit users, and public X profiles" %}</div>
         </a>
         <a href="{% url "feature-newsletters" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-newsletters">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/email.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-pink">{% trans "Email Newsletters" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Read newsletters in your news reader" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Read newsletters via your unique NewsBlur address" %}</div>
         </a>
         <a href="{% url "feature-search" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-search">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/search.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-teal">{% trans "Full-Text Search" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Search across all your subscriptions" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Search across all your subscriptions with Elasticsearch" %}</div>
         </a>
         <a href="{% url "feature-archive" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-archive">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-orange">{% trans "Story Archive" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Every story kept and searchable forever" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Every story back-filled, kept, and searchable forever" %}</div>
         </a>
         <a href="{% url "feature-saved-stories" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-saved">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/tag.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-green">{% trans "Saved Stories & Tags" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Save stories and organize with custom tags" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Save stories, organize with tags, and export tag RSS feeds" %}</div>
         </a>
         <a href="{% url "feature-native-apps" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-native-apps">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-goodies.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-gold">{% trans "Native Apps" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "First-class iOS & Android apps, not wrappers" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Native iOS, iPad, macOS & Android apps plus Mobile Web" %}</div>
         </a>
         <a href="{% url "feature-mcp" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-mcp">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/mcp-agent.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-indigo">{% trans "MCP Server" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Connect AI agents to your feeds and stories" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Connect AI agents to your feeds with 28 MCP tools" %}</div>
         </a>
         <a href="{% url "feature-cli" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-cli">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/cli-terminal.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-cyan">{% trans "CLI Tool" %}</div>
@@ -49,16 +65,21 @@
         </a>
         <a href="{% url "feature-story-clustering" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-clustering">
             <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/stack.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-indigo">{% trans "Story Clustering" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Group duplicate stories across your feeds" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Group duplicate stories across feeds and skip repeats" %}</div>
         </a>
-        <a href="{% url "features" %}#integrations" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-integrations">
-            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/link.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-cyan">{% trans "IFTTT & Zapier" %}</div>
-            <div class="NB-feature-detail-crosslink-desc">{% trans "Automate workflows with hundreds of services" %}</div>
+        <a href="{% url "integrations" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-integrations">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/link.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-cyan">{% trans "Integrations & API" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "Reeder, NetNewsWire, IFTTT, Zapier, REST API, OAuth & OPML" %}</div>
+        </a>
+        <a href="{% url "what-is-rss" %}" class="NB-feature-detail-crosslink NB-feature-detail-crosslink-rss">
+            <div class="NB-feature-detail-crosslink-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/book-open-text.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-orange">{% trans "What Is RSS?" %}</div>
+            <div class="NB-feature-detail-crosslink-desc">{% trans "How RSS feeds and feed readers work" %}</div>
         </a>
     </div>
 </div>
 
 <div class="NB-feature-detail-cta">
     <a href="{% url "features" %}" class="NB-feature-detail-cta-primary">{% trans "See all features" %}</a>
+    <a href="{% url "pricing" %}" class="NB-feature-detail-cta-secondary">{% trans "See pricing" %}</a>
     <a href="{% url "index" %}" class="NB-feature-detail-cta-secondary">{% trans "Try NewsBlur free" %}</a>
 </div>

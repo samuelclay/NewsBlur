@@ -535,15 +535,20 @@ def signup(request):
                 if gift and not gift.redeemed_date:
                     MRedeemedCode.redeem(user=new_user, gift_code=gift_code)
 
-            if not new_user.is_active:
-                url = "https://%s%s" % (Site.objects.get_current().domain, reverse("stripe-form"))
-                return HttpResponseRedirect(url)
+            from apps.static.acquisition import clear_acquisition_cookie
+
             # views.py: the welcome page's form names where to go next, as its login form does, so someone who
             # signs up from a team invite lands back on the join screen. Only a page of this site is followed.
             next_url = request.POST.get("next", "")
-            if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-                return HttpResponseRedirect(next_url)
-            return HttpResponseRedirect(reverse("index"))
+            if not new_user.is_active:
+                url = "https://%s%s" % (Site.objects.get_current().domain, reverse("stripe-form"))
+                response = HttpResponseRedirect(url)
+            elif url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                response = HttpResponseRedirect(next_url)
+            else:
+                response = HttpResponseRedirect(reverse("index"))
+            clear_acquisition_cookie(response)
+            return response
 
     # GET: show signup form, with referrer/gift context if present
     referrer_username = request.GET.get("ref") or request.COOKIES.get("nb_referrer")

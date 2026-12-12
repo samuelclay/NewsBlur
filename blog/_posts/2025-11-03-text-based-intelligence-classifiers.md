@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Full-text filtering lets you train on any phrase
+description: "Train NewsBlur on any phrase inside the full text of articles, not just titles. Select text in a story to highlight topics you want or hide what you don't."
 tags: ["web"]
 ---
 

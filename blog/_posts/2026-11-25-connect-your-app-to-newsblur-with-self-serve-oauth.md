@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Connect your app to NewsBlur with self-serve OAuth."
+description: "Register a NewsBlur OAuth app yourself in Account settings, preview the consent screen, get client credentials right away, and track active readers."
 date: 2026-11-25 00:00:00 -0800
 tags: ["web"]
 image: /assets/oauth-book-club-activity.png

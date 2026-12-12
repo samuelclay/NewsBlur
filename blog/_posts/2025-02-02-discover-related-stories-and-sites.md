@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Discover related stories and sites
+description: "Discover Stories finds related articles in your archive, and Discover Sites recommends similar RSS feeds with story previews based on feed content alone."
 tags: ["web"]
 ---
 

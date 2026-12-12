@@ -125,6 +125,10 @@ class MCategory(mongo.Document):
             folders = add_object_to_folder(feed.pk, folder_title, folders)
         usf.folders = json.encode(folders)
         usf.save()
+        if feeds:
+            from apps.static.acquisition import MUserAcquisition
+
+            MUserAcquisition.record_activation(user_id, method="starter_pack")
 
 
 class MCategorySite(mongo.Document):
