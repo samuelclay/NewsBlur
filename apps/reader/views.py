@@ -499,11 +499,15 @@ def signup(request):
                 if gift and not gift.redeemed_date:
                     MRedeemedCode.redeem(user=new_user, gift_code=gift_code)
 
+            from apps.static.acquisition import clear_acquisition_cookie
+
             if not new_user.is_active:
                 url = "https://%s%s" % (Site.objects.get_current().domain, reverse("stripe-form"))
-                return HttpResponseRedirect(url)
+                response = HttpResponseRedirect(url)
             else:
-                return HttpResponseRedirect(reverse("index"))
+                response = HttpResponseRedirect(reverse("index"))
+            clear_acquisition_cookie(response)
+            return response
 
     # GET: show signup form, with referrer/gift context if present
     referrer_username = request.GET.get("ref") or request.COOKIES.get("nb_referrer")

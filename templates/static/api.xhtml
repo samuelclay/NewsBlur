@@ -7,6 +7,19 @@
 
 {% block title %}{% trans "The NewsBlur API" %}{% endblock %}
 {% block nav_title %}API{% endblock %}
+{% block head %}
+    <meta name="description" content="NewsBlur REST API documentation. Retrieve feeds, stories, unread counts, saved tags, and intelligence classifiers. Open source, no API key required, with self-serve OAuth.">
+    <meta property="og:title" content="The NewsBlur API">
+    <meta property="og:description" content="Open-source REST API for feeds, stories, search, intelligence classifiers, and OAuth integrations. No API key required.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="The NewsBlur API">
+    <meta name="twitter:description" content="Open-source REST API for feeds, stories, search, intelligence classifiers, and OAuth integrations. No API key required.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+{% endblock %}
 
 {% block content %}
 
@@ -23,18 +36,19 @@
       <p>{% blocktrans trimmed %}<a href="/">NewsBlur</a> is a personal news reader that brings people together to talk about the world. A new sound of an old instrument.{% endblocktrans %}</p>
       <p>{% trans "NewsBlur's API allows users to retrieve their feeds, feed counts, feed icons, feed statistics, and individual feed stories. No API key is required, but you are required to authenticate before using any of the API endpoints. Please be considerate, and don't hammer our servers." %}</p>
       <p>{% blocktrans trimmed with reader_path="/reader/" social_path="/social/" feeds_path="/rss_feeds/" %}We're quite pleased to point out that this entire API is open-source, including the implementation of the endpoints. You can find the source of the
-      <a href="http://github.com/samuelclay/NewsBlur/tree/master/apps/reader/views.py">{{ reader_path }} views source</a>,
-      <a href="http://github.com/samuelclay/NewsBlur/tree/master/apps/social/views.py">{{ social_path }} views source</a>,
-      <a href="http://github.com/samuelclay/NewsBlur/tree/master/apps/rss_feeds/views.py">{{ feeds_path }} views source</a>, as well as
-      <a href="http://github.com/samuelclay/NewsBlur/tree/master/templates/static/api.yml">the API definitions in YAML</a>.{% endblocktrans %}</p>
-      <p>{% blocktrans trimmed %}We love pull requests. If you want to add an endpoint, modify output, or make something better, <a href="http://github.com/samuelclay/NewsBlur">NewsBlur's repo on Github</a> is the place to make that happen.{% endblocktrans %}</p>
+      <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/reader/views.py">{{ reader_path }} views source</a>,
+      <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/social/views.py">{{ social_path }} views source</a>,
+      <a href="https://github.com/samuelclay/NewsBlur/tree/main/apps/rss_feeds/views.py">{{ feeds_path }} views source</a>, as well as
+      <a href="https://github.com/samuelclay/NewsBlur/tree/main/templates/static/api.yml">the API definitions in YAML</a>.{% endblocktrans %}</p>
+      <p>{% blocktrans trimmed %}We love pull requests. If you want to add an endpoint, modify output, or make something better, <a href="https://github.com/samuelclay/NewsBlur">NewsBlur's repo on GitHub</a> is the place to make that happen.{% endblocktrans %}</p>
     </div>
   </div>
 
   <div class="NB-api-section">
     <h2 class="NB-api-section-title">{% trans "A Note about OAuth" %}</h2>
     <div class="NB-api-section-content">
-      <p>{% blocktrans trimmed %}With an active Premium Pro account, you can <a href="/account/applications/register/">create an OAuth application</a>. Enter the application name, website, and redirect URL to receive a client ID and secret. People who connect their accounts can use any NewsBlur plan.{% endblocktrans %}</p>
+      {% url "pricing-pro" as pro_url %}
+      <p>{% blocktrans trimmed %}With an active <a href="{{ pro_url }}">Premium Pro</a> account, you can <a href="/account/applications/register/">create a self-serve OAuth application</a>. Enter the application name, website, and redirect URL to receive a client ID and secret. People who connect their accounts can use any NewsBlur plan.{% endblocktrans %}</p>
 
       <p>{% blocktrans trimmed with authorize_path="/oauth/authorize" token_path="/oauth/token" %}To use OAuth when authenticating requests, be sure to pass the Bearer HTTP header with every request, just as you would on any other OAuth API. Use the <code>{{ authorize_path }}</code>
           endpoint to begin the OAuth authentication procedure. Use the <code>{{ token_path }}</code>
@@ -42,6 +56,17 @@
 
       <p>{% blocktrans trimmed with cookie_name="newsblur_sessionid" %}You are not required to use OAuth, in which case you will need to pass the <code>{{ cookie_name }}</code>
           cookie with every request. This cookie is set on <a href="#/api/login">login</a>.{% endblocktrans %}</p>
+    </div>
+  </div>
+
+  <div class="NB-api-section">
+    <h2 class="NB-api-section-title">{% trans "MCP Server, CLI & Integrations" %}</h2>
+    <div class="NB-api-section-content">
+      {% url "feature-mcp" as mcp_url %}
+      {% url "feature-cli" as cli_url %}
+      {% url "integrations" as integrations_url %}
+      {% url "pricing-pro" as pro_url %}
+      <p>{% blocktrans trimmed %}Looking for ready-to-use tooling built on the NewsBlur API? Connect Claude, Cursor, and other AI agents with the hosted <a href="{{ mcp_url }}">NewsBlur MCP Server</a>, manage feeds and stories from your terminal with the <a href="{{ cli_url }}">NewsBlur CLI</a>, or explore third-party apps, IFTTT, Zapier, and OPML workflows on the <a href="{{ integrations_url }}">Integrations</a> page. Developers who need self-serve OAuth application registration can upgrade to <a href="{{ pro_url }}">Premium Pro</a>.{% endblocktrans %}</p>
     </div>
   </div>
 

@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-10T01:32:28-05:00</updated>
+  <updated>2026-12-10T20:58:27-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -585,15 +585,26 @@ A new sound of an old instrument.
   </entry>
   
   <entry>
-    <title type="html">Reddit feeds are back on NewsBlur</title>
-    <link href="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/" rel="alternate" type="text/html" title="Reddit feeds are back on NewsBlur" />
+    <title type="html">Reddit RSS feeds are back on NewsBlur</title>
+    <link href="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/" rel="alternate" type="text/html" title="Reddit RSS feeds are back on NewsBlur" />
     <published>2026-11-21T14:18:05-05:00</published>
     <updated>2026-11-21T14:18:05-05:00</updated>
     <id>https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back</id>
     <content type="html" xml:base="https://blog.newsblur.com/2026/11/21/reddit-feeds-are-back/">
-      <![CDATA[<p>In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds, and by early November every Reddit feed in NewsBlur had stopped updating. It <a href="https://forum.newsblur.com/t/13890">came up on the forum</a> right away. Reddit is also retiring its RSS feeds.</p>
+      <![CDATA[<p>In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds with 403 and 429 errors and “You’ve been blocked by network security” responses. By early November, every Reddit RSS feed in NewsBlur had stopped updating. It <a href="https://forum.newsblur.com/t/13890">came up on the forum</a> right away, alongside news that Reddit is retiring its public RSS feeds.</p>
 
-<p>Since November 10, NewsBlur gets Reddit posts from <a href="https://redlisten.com">RedListen</a>, a service that serves Reddit’s own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and you don’t need to change anything.</p>
+<p>Since November 10, Reddit feeds are working again on NewsBlur. NewsBlur now gets Reddit posts from <a href="https://redlisten.com">RedListen</a>, a service that serves Reddit’s own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and existing subscribers don’t need to change anything.</p>
+
+<h3 id="how-to-follow-a-subreddit-in-newsblur">How to follow a subreddit in NewsBlur</h3>
+
+<p>If you are looking for a way to keep reading Reddit in an RSS reader after Reddit’s network security blocks and RSS shutdown, open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) on <a href="https://www.newsblur.com/">NewsBlur</a> and paste any public Reddit URL:</p>
+
+<ul>
+  <li>A subreddit like <code class="language-plaintext highlighter-rouge">https://www.reddit.com/r/programming</code></li>
+  <li>A user profile, multireddit, comment thread, or Reddit search URL</li>
+</ul>
+
+<p>NewsBlur turns it into a feed automatically, and it works on every NewsBlur plan including Free.</p>
 
 <h3 id="whats-different">What’s different</h3>
 
@@ -621,8 +632,7 @@ A new sound of an old instrument.
     
     
     <summary type="html">
-      <![CDATA[In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds, and by early November every Reddit feed in NewsBlur had stopped updating. It came up on the forum right away. Reddit is also retiring its RSS feeds.
-]]>
+      <![CDATA[In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds with 403 and 429 errors and “You’ve been blocked by network security” responses. By early November, every Reddit RSS feed in NewsBlur had stopped updating. It came up on the forum right away, alongside news that Reddit...]]>
     </summary>
     
   </entry>

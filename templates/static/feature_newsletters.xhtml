@@ -5,17 +5,57 @@
 {% block title %}{% trans "Email Newsletters - NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Email Newsletters" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Read your email newsletters in your news reader, not your inbox. Forward newsletters to your unique NewsBlur email address and they appear as feeds you can train, search, and organize.">
+    <meta name="description" content="Read email newsletters from Substack, Beehiiv, Ghost, Buttondown, or Gmail auto-forwarding in NewsBlur using your unique @newsletters.newsblur.com address. Free on all plans.">
     <meta property="og:title" content="Email Newsletters - NewsBlur">
-    <meta property="og:description" content="Read your email newsletters in your news reader, not your inbox.">
+    <meta property="og:description" content="Read Substack, Beehiiv, Ghost, Buttondown, and forwarded email newsletters in NewsBlur with your unique @newsletters.newsblur.com address.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/newsletters.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="Email Newsletters - NewsBlur">
-    <meta name="twitter:description" content="Read your email newsletters in your news reader, not your inbox.">
+    <meta name="twitter:description" content="Read Substack, Beehiiv, Ghost, Buttondown, and forwarded email newsletters in NewsBlur with your unique @newsletters.newsblur.com address.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/newsletters.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Where do I find my unique NewsBlur newsletter email address?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Every NewsBlur account includes a unique @newsletters.newsblur.com address. Open Manage -> Newsletters or Add Site -> Newsletters to copy yours."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Which newsletter platforms and email providers work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Email newsletters work with Substack, Beehiiv, Ghost, Buttondown, and any other email newsletter, as well as Gmail auto-forwarding rules for subscriptions already landing in your inbox."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I train and search on newsletter content?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Each newsletter sender becomes its own feed, so intelligence training, folders, saved stories, full-text search, and Listen all work on newsletters just like regular RSS feeds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is this available on the free plan?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, email newsletters work on all plans, including Free."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -38,26 +78,30 @@
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "Go to Account Settings to find your unique NewsBlur email address" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Forward or subscribe newsletters to that address" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Each newsletter sender becomes its own feed" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Train, tag, search, and organize newsletters like any feed" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Your inbox stays clean" %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Open Manage &rarr; Newsletters or Add Site &rarr; Newsletters to copy your unique <code>@newsletters.newsblur.com</code> address{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% trans "Subscribe directly on Substack, Beehiiv, Ghost, or Buttondown, or set up Gmail auto-forwarding" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Each newsletter sender automatically becomes its own feed in NewsBlur" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Train, tag, search, listen to, and organize newsletters just like any RSS feed" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Your email inbox stays clean — included on all plans including Free" %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Do I get a unique email address?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, every NewsBlur account has a unique email address for receiving newsletters." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Where do I find my unique NewsBlur newsletter email address?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Every NewsBlur account includes a unique <code>@newsletters.newsblur.com</code> address. Open Manage &rarr; Newsletters or Add Site &rarr; Newsletters to copy yours.{% endblocktrans %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I train on newsletter content?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, all intelligence training features work on newsletters just like regular feeds." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "Which newsletter platforms and email providers work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Email newsletters work with Substack, Beehiiv, Ghost, Buttondown, and any other email newsletter, as well as Gmail auto-forwarding rules for subscriptions already landing in your inbox." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I train and search on newsletter content?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Each newsletter sender becomes its own feed, so intelligence training, folders, saved stories, full-text search, and Listen all work on newsletters just like regular RSS feeds." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Is this available on the free plan?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, email newsletters are a free feature." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes, email newsletters work on all plans, including Free." %}</p>
         </div>
     </div>
 

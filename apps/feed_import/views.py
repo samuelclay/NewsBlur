@@ -56,6 +56,9 @@ def opml_upload(request):
                     message = "OPML import failed. Couldn't parse XML file."
                 else:
                     ProcessOPML.delay(request.user.pk, str(uploaded_opml.pk))
+                    from apps.static.acquisition import MUserAcquisition
+
+                    MUserAcquisition.record_activation(request.user.pk, method="opml_import")
                     logging.user(request, "~FR~SBOPML upload found %s feeds. Tasking..." % feed_count)
                     payload = dict(folders=None, delayed=True, feed_count=feed_count)
                     code = 2

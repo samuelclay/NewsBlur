@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Warm and Gray themes on the web, and Preferences you can see at a glance"
+description: "The NewsBlur web reader adds Warm and Gray themes alongside Light and Dark, custom Auto light and dark pairs, and visual cards in Preferences."
 date: 2026-11-25 09:00:00 -0800
 tags: ["web"]
 image: /assets/web-themes-light-warm-gray-dark.jpg

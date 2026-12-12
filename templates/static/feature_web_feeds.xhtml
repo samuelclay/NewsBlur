@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features NB-static-feature-web-feeds{% endblock %}
-{% block title %}{% trans "Web Feeds - NewsBlur" %}{% endblock %}
+{% block title %}{% trans "Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Web Feeds" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Follow any website, even ones that don't publish an RSS feed. NewsBlur generates a custom feed for any web page by monitoring it for changes.">
-    <meta property="og:title" content="Web Feeds - NewsBlur">
-    <meta property="og:description" content="Follow any website, even ones that don't publish an RSS feed.">
+    <meta name="description" content="Follow websites without RSS feeds. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints on Premium Archive and Pro.">
+    <meta property="og:title" content="Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur">
+    <meta property="og:description" content="Follow any website without RSS. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/web-feeds.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Web Feeds - NewsBlur">
-    <meta name="twitter:description" content="Follow any website, even ones that don't publish an RSS feed.">
+    <meta name="twitter:title" content="Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur">
+    <meta name="twitter:description" content="Follow any website without RSS. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/web-feeds.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What sites can I follow with Web Feeds?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Any public web page that does not publish an RSS feed: independent blogs, company changelogs, release notes, GitHub repos, product pages, job boards, government announcements, and local news sites. Looking for Reddit or X? NewsBlur includes native Reddit (RedListen) and X (API + usage credits) feeds on all plans."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does NewsBlur extract stories from a web page?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur's AI analyzes the page HTML and proposes 3 to 5 extracted feed variants so you can pick the cleanest match. You can also provide optional custom story hints to target the exact articles or listings you want."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How often are Web Feeds checked?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "On the same schedule as regular feeds. Premium Archive gets fast polling, and Premium Pro fetches every feed in your account every 5-15 minutes."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need for Web Feeds?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Web Feeds require a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -23,45 +63,50 @@
 <div class="NB-feature-detail-container">
 
     <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
+        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive & Pro" %}</div>
         <h1 class="NB-feature-detail-title">{% trans "Web Feeds" %}</h1>
         <p class="NB-feature-detail-subtitle">{% trans "Follow any website, even ones that don't publish an RSS feed." %}</p>
     </div>
 
+    <div class="NB-feature-crossbanner">
+        <img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">
+        {% trans "Want to follow Reddit or X?" %} <a href="{% url "feature-reddit-and-x" %}">{% trans "See native Reddit & X Feeds (available on all plans)" %} &rarr;</a>
+    </div>
+
     <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
         <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/web-feeds-old.png" alt="{% trans 'Web feed creation showing a page being converted to a feed' %}">
-            <div class="NB-feature-detail-caption">{% trans "Web feed creation showing page conversion" %}</div>
+            <img src="{{ MEDIA_URL }}img/features/web-feeds.png" alt="{% trans 'Web feed creation showing AI-extracted feed variants for a website' %}">
+            <div class="NB-feature-detail-caption">{% trans "AI-extracted feed variants from any web page" %}</div>
         </div>
     </div>
 
     <div class="NB-feature-detail-how">
         <h2>{% trans "How it works" %}</h2>
         <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">Paste any URL into the "Add Site" dialog</li>
-            <li class="NB-feature-detail-step">{% trans "If no RSS feed is found, NewsBlur offers to create a Web Feed" %}</li>
-            <li class="NB-feature-detail-step">{% trans "NewsBlur monitors the page for changes automatically" %}</li>
-            <li class="NB-feature-detail-step">{% trans "New content appears in your feed just like regular RSS" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Works with social media profiles, job boards, product pages, and more" %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Paste any URL into the "Add Site" dialog{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% trans "If no RSS feed is found, NewsBlur's AI analyzes the page HTML and proposes 3–5 extracted feed variants" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Preview the variants and add optional custom story hints if you want to focus on specific items" %}</li>
+            <li class="NB-feature-detail-step">{% trans "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Works with blogs without RSS, release notes, GitHub repos, product pages, job boards, and news sites" %}</li>
         </ol>
     </div>
 
     <div class="NB-feature-detail-faq">
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "What sites can I follow with Web Feeds?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Any public web page. Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government sites, and more." %}</p>
+            <p class="NB-feature-detail-faq-a">{% url "feature-reddit-and-x" as reddit_x_url %}{% blocktrans trimmed %}Any public web page that does not publish an RSS feed: independent blogs, company changelogs, release notes, GitHub repos, product pages, job boards, government announcements, and local news sites. Looking for Reddit or X? NewsBlur includes <a href="{{ reddit_x_url }}">native Reddit (RedListen) and X (API + usage credits) feeds</a> on all plans.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does NewsBlur extract stories from a web page?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur's AI analyzes the page HTML and proposes 3 to 5 extracted feed variants so you can pick the cleanest match. You can also provide optional custom story hints to target the exact articles or listings you want." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "How often are Web Feeds checked?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "The same as regular feeds. Premium and Pro users get faster update frequencies." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "On the same schedule as regular feeds. Premium Archive gets fast polling, and Premium Pro fetches every feed in your account every 5-15 minutes." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is this different from RSS?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Web Feeds monitor a page's HTML for changes, while RSS reads a structured feed file. Web Feeds work even when sites don't offer RSS." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is this available on the free plan?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Web Feeds require a Premium Archive ($99/year) or Premium Pro ($29/month) subscription. Page-scraping is more resource-intensive than RSS fetching, so it's reserved for paid tiers." %}</p>
+            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need for Web Feeds?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Web Feeds require a Premium Archive ($99/year) or Premium Pro ($29/month) subscription." %}</p>
         </div>
     </div>
 

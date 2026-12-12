@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "X (Twitter) feeds are back on NewsBlur with usage-based billing"
+description: "Follow public X (Twitter) accounts as feeds in NewsBlur on any plan. Pay 1 credit (1 cent) per post with usage credits, skipping replies and retweets."
 date: 2026-12-08 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/x-feeds-newsblur-feed.png

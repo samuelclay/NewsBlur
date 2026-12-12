@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "NewsBlur 15 for iOS and Mac: faster story lists, a glass toolbar, and Add + Discover Sites"
+description: "NewsBlur 15 for iOS and Mac speeds up story lists and adds a floating glass toolbar, a full-screen image viewer with hover text, and Add + Discover Sites."
 tags: ["ios"]
 image: /assets/ios-15-story-list.png
 mobile_release: true

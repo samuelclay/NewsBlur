@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Filter stories by date range
+description: "Filter NewsBlur stories by date range across feeds, folders, saved stories, and read stories using exact dates, quick durations, and full-text search."
 tags: ["web"]
 ---
 

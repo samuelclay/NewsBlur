@@ -1,12 +1,16 @@
 """Static views: render static content pages and application manifests."""
 
+import html
+import json
 import os
+import re
 
 import redis
 import yaml
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils.html import strip_tags
 
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import SearchFeed
@@ -123,6 +127,30 @@ def feature_story_clustering(request):
     return render(request, "static/feature_story_clustering.xhtml")
 
 
+def feature_daily_briefing(request):
+    return render(request, "static/feature_daily_briefing.xhtml")
+
+
+def feature_discover(request):
+    return render(request, "static/feature_discover.xhtml")
+
+
+def feature_reorganize(request):
+    return render(request, "static/feature_reorganize.xhtml")
+
+
+def feature_reddit_and_x(request):
+    return render(request, "static/feature_reddit_and_x.xhtml")
+
+
+def what_is_rss(request):
+    return render(request, "static/what_is_rss.xhtml")
+
+
+def integrations(request):
+    return render(request, "static/integrations.xhtml")
+
+
 def pricing_premium(request):
     return render(request, "static/pricing_premium.xhtml", {"current_plan": "premium"})
 
@@ -135,24 +163,63 @@ def pricing_pro(request):
     return render(request, "static/pricing_pro.xhtml", {"current_plan": "pro"})
 
 
+def _build_faq_json_ld(data):
+    """Build FAQPage JSON-LD from faq.yml for server-rendered SEO markup in apps/static/views.py."""
+    main_entity = []
+    for section in data.get("sections", []):
+        for item in section.get("items", []):
+            question = (item.get("question") or "").strip()
+            answer_text = re.sub(r"\s+", " ", html.unescape(strip_tags(item.get("answer") or ""))).strip()
+            if not question or not answer_text:
+                continue
+            main_entity.append(
+                {
+                    "@type": "Question",
+                    "name": question,
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": answer_text,
+                    },
+                }
+            )
+    payload = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": main_entity,
+    }
+    return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+
+
 def faq(request):
-    return render(request, "static/faq.xhtml")
+    data, json_ld = _load_faq_bundle()
+    return render(
+        request,
+        "static/faq.xhtml",
+        {
+            "faq_data": data,
+            "faq_json_ld": json_ld,
+        },
+    )
 
 
-_faq_data_cache = None
+_faq_bundle_cache = None
 
 
-def _load_faq_data():
-    # Cache the parsed YAML in process memory. When DEBUG is True we always
-    # reload so local edits to faq.yml show up on refresh.
-    global _faq_data_cache
-    if _faq_data_cache is not None and not settings.DEBUG:
-        return _faq_data_cache
+def _load_faq_bundle():
+    # Cache the parsed YAML and prebuilt JSON-LD in process memory. When DEBUG is True
+    # we always reload so local edits to faq.yml show up on refresh.
+    global _faq_bundle_cache
+    if _faq_bundle_cache is not None and not settings.DEBUG:
+        return _faq_bundle_cache
     filename = os.path.join(settings.TEMPLATES[0]["DIRS"][0], "static", "faq.yml")
     with open(filename) as fh:
         data = yaml.safe_load(fh)
-    _faq_data_cache = data
-    return data
+    _faq_bundle_cache = (data, _build_faq_json_ld(data))
+    return _faq_bundle_cache
+
+
+def _load_faq_data():
+    return _load_faq_bundle()[0]
 
 
 def faq_data(request):
@@ -161,8 +228,8 @@ def faq_data(request):
 
 def api(request):
     filename = settings.TEMPLATES[0]["DIRS"][0] + "/static/api.yml"
-    api_yml_file = open(filename).read()
-    data = yaml.load(api_yml_file)
+    with open(filename) as fh:
+        data = yaml.safe_load(fh)
 
     return render(request, "static/api.xhtml", {"data": data})
 
@@ -211,6 +278,10 @@ def firefox(request):
 
 def ios(request):
     return render(request, "static/ios.xhtml")
+
+
+def mac(request):
+    return render(request, "static/mac.xhtml")
 
 
 def android(request):

@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-features NB-static-feature-daily-briefing{% endblock %}
+{% block title %}{% trans "Daily Briefing: Personalized AI News Summaries — NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "Daily Briefing" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Get a personalized daily news briefing and AI news digest built from your own RSS feeds. Reorder 6 smart sections plus 5 custom keyword topics, pick Bullets, Editorial, or Headlines, and read in NewsBlur or by email.">
+    <meta property="og:title" content="Daily Briefing: Personalized AI News Summaries — NewsBlur">
+    <meta property="og:description" content="A personalized daily news summary built from your own RSS feeds, with 6 reorderable sections, custom keyword topics, 3 writing styles, email delivery, and your choice of AI model.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/daily-briefing-summary.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="Daily Briefing: Personalized AI News Summaries — NewsBlur">
+    <meta name="twitter:description" content="A personalized daily news summary built from your own RSS feeds, delivered in NewsBlur and by email on your schedule.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/daily-briefing-summary.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What sections are included in the Daily Briefing?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "The Daily Briefing includes six built-in sections you can toggle and drag to reorder: Top stories, From infrequent sites, Long reads for later, Based on your interests, Follow-ups, and Widely covered. You can also add up to five custom keyword sections powered by Elasticsearch."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I choose the writing style and AI model?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Choose between three writing styles—Bullets for one-sentence summaries, Editorial for narrative prose with inline feed favicons, or Headlines for linked titles only—and pick from Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, or Grok 4.7 at any time."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How often is the Daily Briefing delivered?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "You can schedule your briefing once, twice, or three times daily (delivered at 8:30 AM, 12:30 PM, and 5:00 PM in your local timezone), or once a week on the day you choose. Stories never repeat across same-day briefings."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I receive my Daily Briefing by email or push notifications?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Every briefing appears as a feed in your NewsBlur sidebar across web, iPhone, iPad, Mac, and Android, and you can turn on full HTML email delivery as well as web, iOS, Mac, and Android push notifications."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need for Daily Briefing?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Everyone on any NewsBlur plan can open Daily Briefing to see a preview with top stories from their feeds. Full briefings with all six sections, custom keyword sections, scheduled delivery, and email notifications are included with Premium Archive ($99/year) and Premium Pro ($29/month)."
+                }
+            }
+        ]
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-feature-detail-container">
+
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "Daily Briefing" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "A personalized AI news summary built strictly from your own feeds, organized into sections you control and delivered on your schedule." %}</p>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" alt="{% trans "Daily Briefing summary view showing Top stories, Based on your interests, and Long reads for later with feed favicons" %}">
+            <div class="NB-feature-detail-caption">{% trans "Daily Briefing organized into personalized sections with feed favicons and classifier pills" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-screenshots">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/daily-briefing-editorial.png" alt="{% trans "Daily Briefing in Editorial writing style with narrative prose and inline feed favicons" %}">
+            <div class="NB-feature-detail-caption">{% trans "Editorial style connects related stories in narrative prose" %}</div>
+        </div>
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/daily-briefing-email.png" alt="{% trans "Daily Briefing HTML email in an inbox showing formatted sections and story summaries" %}">
+            <div class="NB-feature-detail-caption">{% trans "Full HTML email digest delivered on your schedule" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-how">
+        <h2>{% trans "How it works" %}</h2>
+        <ol class="NB-feature-detail-steps">
+            <li class="NB-feature-detail-step">{% trans "Open Daily Briefing in your sidebar and pick your schedule, writing style, AI model, and sections" %}</li>
+            <li class="NB-feature-detail-step">{% trans "NewsBlur scores your unread stories using trending engagement, how often you read each site, your intelligence training, and recency" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Enable, disable, and drag to reorder six built-in sections—and add up to five custom keyword sections" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Read your personalized AI news digest in NewsBlur on the web, iPhone, iPad, Mac, and Android" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Turn on full HTML email delivery or push notifications so each briefing comes straight to you" %}</li>
+        </ol>
+    </div>
+
+    <div class="NB-about-section">
+        <h2 class="NB-about-section-title">{% trans "Six built-in sections, plus five custom keywords" %}</h2>
+        <div class="NB-about-cards">
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/briefing.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Top stories" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "The most important stories from your subscriptions, ranked by trending read engagement, how often you read each feed, your classifier training, and recency." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/frequency.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "From infrequent sites" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Posts from blogs and newsletters that publish only occasionally, surfaced so they never get buried under high-volume news feeds." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/book-open-text.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Long reads for later" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Longer essays and deep-dive reporting detected by word count so you can spot articles worth setting time aside for." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Based on your interests" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Stories matching the topics, authors, and tags you trained as interesting, complete with green classifier pills showing why each story made the cut." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/history.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Follow-ups" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Fresh posts from sites where you recently read other articles, keeping ongoing threads and favorite writers front and center." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/stack.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Widely covered" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% blocktrans trimmed %}Stories appearing across three or more of your feeds, powered by <a href="/features/story-clustering">Story Clustering</a> so big events are grouped once.{% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Up to five custom keyword sections" %}</h2>
+        <p class="NB-compare-section-text">
+            {% trans "Want a dedicated section every time your feeds mention a specific company, technology, city, or beat? Add up to five custom keywords or phrases. NewsBlur runs Elasticsearch across your subscriptions and writes a dedicated section whenever matching stories appear." %}
+        </p>
+    </div>
+
+    <table class="NB-compare-table">
+        <thead>
+            <tr>
+                <th>{% trans "Option" %}</th>
+                <th>{% trans "Details" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{% trans "Writing styles" %}</td>
+                <td>{% trans "Bullets (one-sentence summaries per story), Editorial (thematic narrative prose with inline favicons), or Headlines (linked story titles only)" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Delivery schedule" %}</td>
+                <td>{% trans "1x, 2x, or 3x daily (8:30 AM, 12:30 PM, and 5:00 PM in your local timezone) or Weekly on the day you choose; stories never repeat across same-day briefings" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Delivery channels" %}</td>
+                <td>{% trans "NewsBlur sidebar feed on web, iOS, Mac, and Android, plus full HTML email (styled for Gmail, Apple Mail, and Outlook) and push notifications" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "AI models" %}</td>
+                <td>{% trans "Choose Claude Sonnet 5.5 (Anthropic), GPT-6 Luna (OpenAI), Gemini 3.8 Flash (Google), or Grok 4.7 (SpaceXSI)—your feed data is never used to train models" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Availability" %}</td>
+                <td>{% blocktrans trimmed %}Preview available on all plans (including Free); full briefings included with <a href="/pricing/archive">Premium Archive ($99/year)</a> and <a href="/pricing/pro">Premium Pro ($29/month)</a>{% endblocktrans %}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="NB-feature-crossbanner">
+        <img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral" alt="">
+        {% trans "Want to ask follow-up questions about any single story?" %} <a href="{% url "feature-ask-ai" %}">{% trans "Explore Ask AI" %} &rarr;</a>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently asked questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What sections are included in the Daily Briefing?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "The Daily Briefing includes six built-in sections you can toggle and drag to reorder: Top stories, From infrequent sites, Long reads for later, Based on your interests, Follow-ups, and Widely covered. You can also add up to five custom keyword sections powered by Elasticsearch." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I choose the writing style and AI model?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Choose between three writing styles—Bullets for one-sentence summaries, Editorial for narrative prose with inline feed favicons, or Headlines for linked titles only—and pick from Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, or Grok 4.7 at any time." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How often is the Daily Briefing delivered?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "You can schedule your briefing once, twice, or three times daily (delivered at 8:30 AM, 12:30 PM, and 5:00 PM in your local timezone), or once a week on the day you choose. Stories never repeat across same-day briefings." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I receive my Daily Briefing by email or push notifications?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Every briefing appears as a feed in your NewsBlur sidebar across web, iPhone, iPad, Mac, and Android, and you can turn on full HTML email delivery as well as web, iOS, Mac, and Android push notifications." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need for Daily Briefing?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Everyone on any NewsBlur plan can open Daily Briefing to see a preview with top stories from their feeds. Full briefings with all six sections, custom keyword sections, scheduled delivery, and email notifications are included with <a href="/pricing/archive">Premium Archive ($99/year)</a> and <a href="/pricing/pro">Premium Pro ($29/month)</a>.{% endblocktrans %}</p>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "features" %}
+{% endblock footer %}
