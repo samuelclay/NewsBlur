@@ -320,6 +320,28 @@ struct AICredits: Equatable {
         }
     }
 
+    /// One teammate's share of what the team spent this month on X feeds only teammates follow, as the team's owner is
+    /// sent it in usage_credits.x_feeds.teammates (apps/team/x_feeds.py x_teammates), never with a feed. A deleted
+    /// account's username is null.
+    struct XTeammateShare: Equatable {
+        var username: String?
+        var posts: Int
+        var credits: Double
+
+        init(username: String?, posts: Int, credits: Double) {
+            self.username = username
+            self.posts = posts
+            self.credits = credits
+        }
+
+        init?(json: Any) {
+            guard let json = json as? [AnyHashable: Any] else { return nil }
+            username = (json["username"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            posts = AIClassifierValue.int(json["posts"])
+            credits = AICredits.amount(json["credits"], scale: 1) ?? 0
+        }
+    }
+
     /// X feeds this month: whether the server has them, whether the reader can follow them, and what they spent.
     struct XFeedsUsage: Equatable {
         var enabled: Bool = false
@@ -330,6 +352,9 @@ struct AICredits: Equatable {
         var mediaPosts: Int = 0
         var quotedPosts: Int = 0
         var feeds: [XFeedUsage] = []
+        /// The team's owner's teammates' shares, most first in the server's order, or empty: the key is sent only to
+        /// the owner of an active team once a share exists, and only usage_credits' is read (AICredits.init(usageCredits:)).
+        var teammates: [XTeammateShare] = []
 
         init() {}
 
@@ -424,6 +449,10 @@ struct AICredits: Equatable {
         // does, so an older server's month leaves both nil.
         classifierUsed = Self.amount(json["classifier_used"], scale: 1)
         relevanceUsed = Self.amount(json["relevance_used"], scale: 1)
+        // AIClassifiers.swift: the teammates' shares are read from usage_credits alone, so an older server's
+        // ai_credits changes nothing (apps/profile/models.py credits_payloads sends both payloads the list).
+        let xFeedsJSON = json["x_feeds"] as? [AnyHashable: Any]
+        xFeeds.teammates = (xFeedsJSON?["teammates"] as? [Any] ?? []).compactMap(XTeammateShare.init(json:))
     }
 
     /// ai_credits from a server that predates usage_credits, counted in its own credit_usd (a thousandth of a cent).
@@ -517,6 +546,19 @@ struct AICredits: Equatable {
         return (AIClassifierValue.bool(profile?["is_pro"]), AIClassifierValue.bool(profile?["is_archive"]))
     }
 
+    /// Whether the signed in account owns an active team. The credits payload names a teammate
+    /// (is_managed_by_team_owner) but never the owner, so the profile's team role says it (TeamPlanViewer.isOwner), as
+    /// the web reads NEWSBLUR.Globals.team_role. NewsBlurTests replace it.
+    @MainActor static var isSignedInTeamOwner: () -> Bool = { TeamPlanViewer.current.isOwner }
+
+    /// Whether these are a team's credits, for a teammate (isManagedByTeamOwner) or the team's owner, the one rule that
+    /// picks the team's words on the credits screen and in the trainer, as reader_ai_credits.js is_team_x_billing does:
+    /// "your team's plan", the X note's "Your team pays once", and Sort by relevance's help line. An account on no team
+    /// is neither.
+    func isTeamCredits(isTeamOwner: Bool) -> Bool {
+        isManagedByTeamOwner || isTeamOwner
+    }
+
     var status: Status {
         if isUnlimited { return .unlimited }
         switch pauseReason {
@@ -557,8 +599,9 @@ struct AICredits: Equatable {
 
     /// The plan whose credits the month includes, by name, for "100 came with Premium Archive". The payload's
     /// plan_credits decide it, so it always agrees with included, as media/js/newsblur/reader/reader_ai_credits.js
-    /// plan_name does.
+    /// plan_name does. On a team the credits are the team's, sized for its people, for its owner and a teammate alike.
     @MainActor var planName: String {
+        if isTeamCredits(isTeamOwner: Self.isSignedInTeamOwner()) { return NBLocalization.text("your team's plan") }
         if let planCredits {
             if included == planCredits.pro { return NBLocalization.text("Premium Pro") }
             if included == planCredits.archive { return NBLocalization.text("Premium Archive") }
@@ -612,6 +655,15 @@ struct AICredits: Equatable {
             return NBLocalization.plural("All within the %2$@ that come with %3$@. Nothing billed so far.",
                                          count: AICreditsFormat.pluralCount(included),
                                          arguments: [AICreditsFormat.credits(included), planName])
+        }
+        // AIClassifiers.swift: a teammate's credits past the team's are billed to the team's owner, never to them
+        // (apps/profile/models.py credits_payloads is_managed_by_team_owner), as reader_ai_credits.js says it.
+        if isManagedByTeamOwner {
+            return NBLocalization.plural("%2$@ came with %3$@. The other %4$@ are billed to your team's owner at %5$@¢ each: %6$@.",
+                                         count: AICreditsFormat.pluralCount(billedCredits),
+                                         arguments: [AICreditsFormat.credits(included), planName,
+                                                     AICreditsFormat.credits(billedCredits, inSentence: true),
+                                                     creditCentsText, cost])
         }
         return NBLocalization.plural("%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.",
                                      count: AICreditsFormat.pluralCount(billedCredits),

@@ -174,13 +174,18 @@ import SwiftUI
         }
     }
 
-    /// Shows fresh credits, keeping the last ones when a fetch failed, preserving per-feed X usage when a
-    /// lighter endpoint omits x_feeds.feeds, and keeping billing on while waiting for Stripe's webhook.
+    /// Shows fresh credits, keeping the last ones when a fetch failed, preserving per-feed X usage and a team's
+    /// owner's teammates' shares when a lighter endpoint omits x_feeds.feeds and x_feeds.teammates, and keeping
+    /// billing on while waiting for Stripe's webhook.
     private func apply(_ fresh: AICredits?) {
         guard var fresh else { return }
         if fresh.xFeeds.feeds.isEmpty, let existing = credits, !existing.xFeeds.feeds.isEmpty,
            fresh.xUsed == existing.xUsed {
             fresh.xFeeds.feeds = existing.xFeeds.feeds
+        }
+        if fresh.xFeeds.teammates.isEmpty, let existing = credits, !existing.xFeeds.teammates.isEmpty,
+           fresh.xUsed == existing.xUsed {
+            fresh.xFeeds.teammates = existing.xFeeds.teammates
         }
         if activationChecksRemaining > 0, !fresh.isUsageBilling {
             fresh = fresh.assumingUsageBilling
@@ -491,7 +496,7 @@ extension AICredits {
     /// team_role), they are the team's plan's credits, as reader_ai_credits.js relevance_help_text says.
     func relevanceHelpText(_ prices: Prices, isTeamOwner: Bool) -> String? {
         guard relevanceUsed != nil, prices.relevanceStoriesPerCredit != nil else { return nil }
-        let isTeam = isManagedByTeamOwner || isTeamOwner
+        let isTeam = isTeamCredits(isTeamOwner: isTeamOwner)
         guard let percent = prices.relevanceIncludedPercent else {
             return isTeam ?
                 NBLocalization.text("Sort by relevance uses only the credits your team's plan includes and is never billed.") :
@@ -501,6 +506,38 @@ extension AICredits {
             NBLocalization.text("Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once %@ of them are used.") :
             NBLocalization.text("Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once %@ of them are used."),
             AICreditsFormat.percent(percent))
+    }
+
+    /// The note under the rate card's X rows while the server has X feeds. On a team, for a teammate and for the team's
+    /// owner (isTeamCredits), it also says the team is charged once for a feed's posts, however many teammates follow
+    /// it (utils/twitter_fetcher.py charge_x_feed_subscribers), as reader_ai_credits.js make_rates_preference says.
+    func xFeedsNoteText(isTeamOwner: Bool) -> String? {
+        guard xFeeds.enabled else { return nil }
+        let note = NBLocalization.text("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.")
+        guard isTeamCredits(isTeamOwner: isTeamOwner) else { return note }
+        return note + " " + NBLocalization.text("Your team pays once for each X feed's posts, however many teammates follow it.")
+    }
+
+    /// One row of the X feeds group, a site or a teammate's share, so both read their credits the same way, as
+    /// reader_ai_credits.js make_x_usage_row draws them: the name, then whole credits or "Less than 1".
+    static func xUsageRow(_ name: String, credits: Double) -> AICreditsRow {
+        AICreditsRow(label: name, value: AICreditsFormat.credits(credits))
+    }
+
+    /// The X feeds group's sites, as the answer lists them.
+    var xFeedRows: [AICreditsRow] {
+        xFeeds.feeds.map { Self.xUsageRow($0.feedTitle, credits: $0.credits) }
+    }
+
+    /// The rows under "Your teammates' own X feeds": what each teammate's own X feeds cost the team this month, in the
+    /// server's order (most first), without the feeds, which aren't named to the owner. A deleted account reads "A
+    /// former teammate". Empty, so neither the heading nor a row is drawn, for a teammate (who is sent no list) and
+    /// while there is no share, as reader_ai_credits.js make_x_teammates does.
+    var xTeammateRows: [AICreditsRow] {
+        guard !isManagedByTeamOwner else { return [] }
+        return xFeeds.teammates.map {
+            Self.xUsageRow($0.username ?? NBLocalization.text("A former teammate"), credits: $0.credits)
+        }
     }
 }
 
@@ -647,21 +684,23 @@ struct AICreditsView: View {
             Divider().padding(.bottom, 2)
             if x.used > 0 || credits.isUsageBilling {
                 breakdownRow(NBLocalization.text("X feeds"), AICreditsFormat.creditsText(x.used))
-                if !x.feeds.isEmpty {
+                let siteRows = credits.xFeedRows
+                if !siteRows.isEmpty {
+                    xUsageList(siteRows)
+                }
+                // AICreditsView.swift: the team's owner reads each teammate's share under the sites (owner only).
+                let teammateRows = credits.xTeammateRows
+                if !teammateRows.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(x.feeds, id: \.feedId) { feed in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(feed.feedTitle)
-                                    .lineLimit(1)
-                                Spacer(minLength: 8)
-                                Text(AICreditsFormat.credits(feed.credits))
-                                    .monospacedDigit()
-                            }
-                            .font(.system(size: 13))
+                        Text(NBLocalization.text("Your teammates' own X feeds"))
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(AICreditsPalette.muted)
-                        }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.leading, 12)
+                            .padding(.top, 2)
+                        xUsageList(teammateRows)
                     }
-                    .padding(.leading, 12)
+                    .accessibilityIdentifier("ai-credits-x-teammates")
                 }
             }
             ForEach(credits.breakdownRows, id: \.label) { row in
@@ -669,6 +708,24 @@ struct AICreditsView: View {
             }
         }
         .accessibilityIdentifier("ai-credits-breakdown")
+    }
+
+    /// The X feeds group's sites, or a team's owner's teammates' shares, each as AICredits.xUsageRow reads it.
+    func xUsageList(_ rows: [AICreditsRow]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(row.label)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(row.value)
+                        .monospacedDigit()
+                }
+                .font(.system(size: 13))
+                .foregroundColor(AICreditsPalette.muted)
+            }
+        }
+        .padding(.leading, 12)
     }
 
     func breakdownRow(_ label: String, _ value: String) -> some View {
@@ -688,10 +745,11 @@ struct AICreditsView: View {
     /// The rate card: what a credit is worth, then what each thing costs (AICredits.rateRows), with the help lines of
     /// X feeds and Sort by relevance under it.
     func ratesSection(_ credits: AICredits, prices: AICredits.Prices) -> some View {
-        let x = credits.xFeeds
         let rows = credits.rateRows(prices)
         // AICreditsView.swift: the payload doesn't say who owns a team, so the profile's team_role does.
-        let relevanceHelp = credits.relevanceHelpText(prices, isTeamOwner: TeamPlanViewer.current.isOwner)
+        let isTeamOwner = AICredits.isSignedInTeamOwner()
+        let xFeedsNote = credits.xFeedsNoteText(isTeamOwner: isTeamOwner)
+        let relevanceHelp = credits.relevanceHelpText(prices, isTeamOwner: isTeamOwner)
         return section(title: NBLocalization.text("What credits cost"), detail: NBLocalization.text("Your plan's credits are used first.")) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(format: NBLocalization.text("1 credit = %1$@¢, so %2$@ credits = %3$@."),
@@ -719,8 +777,9 @@ struct AICreditsView: View {
                         }
                     }
                 }
-                if x.enabled {
-                    noteText(NBLocalization.text("X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out."))
+                if let xFeedsNote {
+                    noteText(xFeedsNote)
+                        .accessibilityIdentifier("ai-credits-x-note")
                 }
                 if let relevanceHelp {
                     noteText(relevanceHelp)
@@ -1400,7 +1459,7 @@ enum AICreditsPalette {
     private var feedsObserver: NSObjectProtocol?
 
     init(model: AICreditsModel? = nil, startingSetup: Bool = false) {
-        self.model = model ?? AICreditsModel()
+        self.model = model ?? UsageCreditsFixtures.model()
         startsSetup = startingSetup
         super.init(nibName: nil, bundle: nil)
     }
