@@ -1361,6 +1361,19 @@ Extensions, in the order of the sections above, each on all three platforms wher
   - [ ] I1 to I3. iOS and macOS: the same
   - [ ] A1 to A3. Android: the same
 - [ ] 18. Coverage and schedules (section 12)
+  - [ ] S1. Server: a folder's timetable, and who is on duty for it at any moment
+  - [ ] S2. Server: a rotation among a folder's assigned teammates
+  - [ ] S3. Server: time off, with teammates covering
+  - [ ] S4. Server: "Whoever is on duty" as the people a notification rule reaches
+  - [x] S5. Server: how long each team folder's stories wait for a first read, counted each night, in Coverage and as a 12 week trend
+  - [ ] S6. Server: the notices of schedules (covering, a rotation's turn, a handoff note, an escalation, an unread folder), by each person's own choices
+  - [ ] S7. Server: escalation when nobody reads a story
+  - [ ] S8. Server: handoff notes
+  - [ ] S9. Server: the alert when a folder goes unread for the team's number of days
+  - [ ] S10. Server: the weekly coverage report by email
+  - [ ] W1 to W5. Web: the schedule in a folder's settings and who is on duty, time off, "Whoever is on duty" and escalation in rules, handoff notes, and the numbers and choices
+  - [ ] I1 to I3. iOS and macOS: the same
+  - [ ] A1 to A3. Android: the same
 - [ ] 19. Alerts and delivery (section 13)
 - [ ] 20. Digests and reports (section 14)
 - [ ] 21. Sources (section 15)
