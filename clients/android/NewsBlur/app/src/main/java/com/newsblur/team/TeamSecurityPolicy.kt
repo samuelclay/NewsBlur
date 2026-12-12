@@ -469,6 +469,34 @@ object TeamSecurityPolicy {
         mode: Mode,
     ): Boolean = read.scim?.on == true && mode.changes
 
+    /**
+     * What the token's row says where it shows a refusal (team_security.js token_notices): the server's reason no token
+     * can be made yet, and, while missed (TeamSecuritySource.tokenMissed), that a new token was made the app never showed,
+     * so the one before it has stopped working.
+     */
+    fun tokenNotices(
+        scim: Scim,
+        missed: Boolean,
+    ): List<Line> =
+        listOfNotNull(
+            scim.refusal?.let { Line(server = it, tone = Tone.WAIT) },
+            ours(R.string.team_security_token_missed, tone = Tone.WAIT).takeIf { missed },
+        )
+
+    /**
+     * Whether a kept read shows a token made since a token request the app never heard back from, or one a dialog that is
+     * gone had out (TeamSecuritySource.checkTokenHint, team_security.js token_made_since): SCIM on with a token hint other
+     * than the one the tab showed as that request went out ("" when SCIM was off). The same hint, none, or SCIM off: no
+     * token was made.
+     */
+    fun tokenMadeSince(
+        askedHint: String,
+        read: Read,
+    ): Boolean {
+        val hint = read.scim?.takeIf { it.on }?.tokenHint
+        return !hint.isNullOrEmpty() && hint != askedHint
+    }
+
     // ===== The setup help =====
 
     /**

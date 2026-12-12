@@ -76,6 +76,14 @@ interface TeamTokenField {
  *   Done, Back, leaving the tab, the dialog going, a new token, and a kept read that says SCIM is off or ends the owner's
  *   changes (TeamSecurityPolicy.tokenStays). While it shows, the dialog's window is kept out of screenshots and the recents
  *   screen (Host.secure). saved() never carries it, so a dialog made again never shows it.
+ * - A token that comes when its sheet can't be drawn (the tab was left, or the reader can no longer change things) is
+ *   dropped, and tokenMissed, never the token, keeps that one was made: the token's row says so until a token is shown,
+ *   SCIM is turned off, or a kept read says SCIM is off or ends the owner's changes. Leaving the tab keeps it. A token
+ *   request that got no answer at all, or that a dialog made again can't hear, may have made a token: tokenCheckHint
+ *   keeps the token hint the tab showed as it went out, and the first read kept after it sets tokenMissed when its hint
+ *   is another (checkTokenHint). A refusal is the server's own answer: nothing is remembered. saved() carries one hint,
+ *   never the token: the one from before the token the notice is about, or else the one still waiting or out, so a
+ *   dialog made again, once or many times, comes to the same notice.
  * Its jobs run in the dialog's own scope, so nothing runs once the dialog goes.
  */
 class TeamSecuritySource(
@@ -200,6 +208,18 @@ class TeamSecuritySource(
     var tokenShown = false
         private set
 
+    /** A new SCIM token was made that the app never showed, so the one before it has stopped working (showToken). */
+    var tokenMissed = false
+        private set
+
+    // TeamSecuritySource.kt: token hints as the tab showed them ("" with SCIM off), never the token. tokenOutHint is the
+    // one as this dialog's token request went out, while it is out. tokenCheckHint is the one before a request that got
+    // no answer, or one a dialog made again brings (restore), until a kept read is compared with it. tokenMissedFrom is
+    // the one before the token the notice is about, while the notice shows.
+    private var tokenOutHint: String? = null
+    private var tokenCheckHint: String? = null
+    private var tokenMissedFrom: String? = null
+
     private var teamId: Long? = null
     var role: String? = null
         private set
@@ -270,6 +290,9 @@ class TeamSecuritySource(
         help = null
         resetForm()
         closeToken()
+        endTokenMissed()
+        tokenOutHint = null
+        tokenCheckHint = null
         pendingJoining = null
         pendingRequire = null
         daysDraft = null
@@ -305,7 +328,10 @@ class TeamSecuritySource(
             var crossed = false
             if (fresh != null) {
                 crossed = sentWhileChanging || sent != changesSent || changesOut > 0
-                if (!crossed) take(fresh)
+                if (!crossed) {
+                    checkTokenHint(fresh)
+                    take(fresh)
+                }
                 readError = null
             } else {
                 readError = host.refusal(answer)
@@ -322,6 +348,21 @@ class TeamSecuritySource(
         readError = null
         load()
         host.changed()
+    }
+
+    /**
+     * A token request that got no answer, or one a dialog made again brought (tokenCheckHint), is decided by the first
+     * read kept after it: another token hint means one was made and not shown (TeamSecurityPolicy.tokenMadeSince). Either
+     * way the remembered hint is let go. take runs after, so a read that says SCIM is off or ends the owner's changes
+     * leaves no notice.
+     */
+    private fun checkTokenHint(fresh: Read) {
+        val hint = tokenCheckHint ?: return
+        tokenCheckHint = null
+        if (TeamSecurityPolicy.tokenMadeSince(hint, fresh)) {
+            tokenMissed = true
+            tokenMissedFrom = tokenMissedFrom ?: hint
+        }
     }
 
     /**
@@ -348,6 +389,8 @@ class TeamSecuritySource(
             }
         }
         if (tokenShown && !TeamSecurityPolicy.tokenStays(fresh, mode)) closeToken()
+        // TeamSecuritySource.kt: a read that would close the token's sheet ends the notice of one made and not shown too.
+        if (!TeamSecurityPolicy.tokenStays(fresh, mode)) endTokenMissed()
         help?.let { if (!TeamSecurityPolicy.helpOpen(it, fresh, mode, role)) help = null }
     }
 
@@ -623,12 +666,21 @@ class TeamSecuritySource(
     private fun requestToken() {
         val scim = read?.scim ?: return
         if (!TeamSecurityPolicy.scimTokenOpen(scim, mode, busy)) return
+        val before = if (scim.on) scim.tokenHint.orEmpty() else ""
+        tokenOutHint = before
         send(Change.ScimToken, done = { answer, _ ->
+            tokenOutHint = null
             answered(Question.ScimNew)
             val body = answer.body
             val made = body?.let { TeamSecurityRules.text(it, "scim_token") }
             body?.remove("scim_token")
-            showToken(made)
+            showToken(made, before)
+        }, refused = { answer ->
+            tokenOutHint = null
+            // TeamSecuritySource.kt: a refusal is the server's own answer (it has a code), so no token was made and
+            // nothing is remembered. A request that got no answer may have made one: the first read kept after it
+            // decides (checkTokenHint), against the oldest such hint still waiting.
+            if (answer.code == null && tokenCheckHint == null) tokenCheckHint = before
         })
     }
 
@@ -641,24 +693,49 @@ class TeamSecuritySource(
 
     private fun sendScimOff() {
         if (!mode.changes || read?.scim == null) return
-        send(Change.ScimOff, done = { _, _ -> answered(Question.ScimOff) })
+        send(Change.ScimOff, done = { _, _ ->
+            answered(Question.ScimOff)
+            // TeamSecuritySource.kt: with SCIM off no token works, so a token made and not shown is nothing to act on.
+            endTokenMissed()
+            tokenCheckHint = null
+        })
     }
 
     // ===== The SCIM token =====
 
     /**
      * A new token takes the old one's place. It is held only while its sheet can be drawn: the tab shown and the reader
-     * able to change things; otherwise it is dropped at once and never shown.
+     * able to change things; otherwise it is dropped at once and never shown, and the token's row says a new one was made
+     * (tokenMissed) until a token is shown. before is the token hint the tab showed as the request went out.
      */
-    private fun showToken(value: String?) {
+    private fun showToken(
+        value: String?,
+        before: String,
+    ) {
         token.clear()
-        if (value.isNullOrEmpty() || !shown || !mode.changes) {
+        if (value.isNullOrEmpty()) {
             closeToken()
             return
         }
+        // TeamSecuritySource.kt: either way the newest token is known now, so a request that got no answer before it
+        // (tokenCheckHint) has nothing left to tell.
+        tokenCheckHint = null
+        if (!shown || !mode.changes) {
+            closeToken()
+            tokenMissed = true
+            tokenMissedFrom = tokenMissedFrom ?: before
+            return
+        }
+        endTokenMissed()
         token.show(value)
         tokenShown = true
         host.secure(true)
+    }
+
+    /** The notice of a token made and not shown goes, and saved() stops carrying the hint from before that token. */
+    private fun endTokenMissed() {
+        tokenMissed = false
+        tokenMissedFrom = null
     }
 
     /** The token goes: its field emptied, its sheet closed, and the window no longer kept out of screenshots. */
@@ -847,7 +924,10 @@ class TeamSecuritySource(
 
     /**
      * What was typed in the tab's fields, for the dialog's saved state. Never the client secret, never a file, never the
-     * SCIM token nor that its sheet was open.
+     * SCIM token nor that its sheet was open. Of the token, only one token hint the tab showed (SAVED_TOKEN_BEFORE): the
+     * one from before the token the notice is about while it shows, else the one a request that got no answer left, else
+     * the one as a request still out went out, so the dialog made again can tell from its first kept read whether a token
+     * was made and not shown.
      */
     fun saved(): Map<String, String> {
         val teamId = teamId ?: return emptyMap()
@@ -868,6 +948,7 @@ class TeamSecuritySource(
             put("replacing", replaceSecret.toString())
             put("records", openRecords.joinToString(","))
             daysDraft?.let { put(SAVED_DAYS, it) }
+            (tokenMissedFrom ?: tokenCheckHint ?: tokenOutHint)?.let { put(SAVED_TOKEN_BEFORE, it) }
         }
     }
 
@@ -895,6 +976,7 @@ class TeamSecuritySource(
         replaceSecret = state["replacing"] == "true"
         openRecords = state["records"].orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
         daysDraft = state[SAVED_DAYS]
+        tokenCheckHint = state[SAVED_TOKEN_BEFORE]
     }
 
     companion object {
@@ -902,6 +984,10 @@ class TeamSecuritySource(
 
         // TeamSecuritySource.kt: the days field's draft, kept only while it differs from what is saved (daysDraft not null).
         const val SAVED_DAYS = "days"
+
+        // TeamSecuritySource.kt: present only while a SCIM token may have been made and not shown (saved): the token hint
+        // the tab showed before it, "" when SCIM was off. Never the token.
+        const val SAVED_TOKEN_BEFORE = "token_before"
 
         // TeamSecuritySource.kt: a pasted metadata XML larger than this isn't kept for the screen's saved state, which
         // Android caps at about 1 MB for the whole screen.

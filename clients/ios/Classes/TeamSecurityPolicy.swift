@@ -340,6 +340,27 @@ extension TeamSecurityRules {
         read.scim?.on == true && mode.changes
     }
 
+    /// What the token's row says where it shows a refusal (team_security.js token_notices): the server's reason no
+    /// token can be made yet, and, while missed (TeamSecurityModel.tokenMissed), that a new token was made the app
+    /// never showed, so the one before it has stopped working.
+    static func tokenNotices(_ scim: TeamSecurityScim, missed: Bool) -> [TeamSecurityLine] {
+        var lines: [TeamSecurityLine] = []
+        if let refusal = scim.refusal { lines.append(.server(refusal, tone: .wait)) }
+        if missed {
+            lines.append(.ours(NBLocalization.text("A new token was made but wasn't shown, and the one before it has stopped working. Make a new token to copy one."),
+                               tone: .wait))
+        }
+        return lines
+    }
+
+    /// Whether a kept read shows a token made since a token request the app never heard back from
+    /// (team_security.js token_made_since): SCIM on with a token hint other than the one the tab showed as that request
+    /// went out ("" when SCIM was off). The same hint, none, or SCIM off: no token was made.
+    static func tokenMadeSince(_ hintBefore: String, read: TeamSecurityRead) -> Bool {
+        guard let scim = read.scim, scim.on, let hint = scim.tokenHint, !hint.isEmpty else { return false }
+        return hint != hintBefore
+    }
+
     // MARK: The setup help
 
     /// Whether a setup help sheet can stay open with this read: the SAML help while a SAML provider is chosen, the SCIM

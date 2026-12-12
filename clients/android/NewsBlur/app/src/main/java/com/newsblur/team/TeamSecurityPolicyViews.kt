@@ -401,7 +401,7 @@ class TeamSecurityPolicyViews(
             sheet(row)
             return
         }
-        scim.refusal?.let { lines(row, listOf(Line(server = it, tone = Tone.WAIT)), 13f) }
+        lines(row, TeamSecurityPolicy.tokenNotices(scim, source.tokenMissed), 13f)
         val making = Change.ScimToken.key in source.busy
         val stopping = Change.ScimOff.key in source.busy
         val tokenOpen = TeamSecurityPolicy.scimTokenOpen(scim, mode, source.busy)

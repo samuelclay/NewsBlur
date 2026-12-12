@@ -1274,6 +1274,214 @@ import XCTest
         XCTAssertNil(holder, "Closing the dialog lets go of the token with its model")
     }
 
+    // MARK: A new token made and not shown
+    //
+    // The ways it can fail, listed before its code (the web's node/tests/team_security.test.js has the same list): the
+    // notice shows when the token was shown; it is missing when the token's answer came after the tab was left, or once
+    // the reader could no longer change things; the dropped token is held anywhere once the notice is set; the notice
+    // stays after a new token is shown, SCIM is turned off, or a kept read says SCIM is off or ends the owner's changes;
+    // leaving the tab and coming back loses it; a refused request shows it in place of the refusal's own sentence.
+
+    private nonisolated static let missedToken = "made-up-scim-token-1031"
+    private nonisolated static let tokenMissed = "A new token was made but wasn't shown, and the one before it has stopped working. Make a new token to copy one."
+
+    /// SCIM on with the token the server made in place of the one before (scimJSON's 0103).
+    private nonisolated static func remadeJSON() -> [String: Any] {
+        var scim = scimJSON(on: true)
+        scim["token_hint"] = "1031"
+        scim["token_date"] = "2026-12-11T10:00:00Z"
+        return scim
+    }
+
+    /// What the token's row says where it shows a refusal, as TeamSecurityPolicyView.swift draws it.
+    private func rowNotices(_ model: TeamSecurityModel) throws -> [String] {
+        TeamSecurityRules.tokenNotices(try XCTUnwrap(model.read?.scim), missed: model.tokenMissed).map(\.text)
+    }
+
+    /// The owner confirms "Make a new token" and leaves the tab while it is out; the server makes it and answers; the
+    /// owner comes back to Security, which reads again.
+    private func tokenAnsweredAway(_ requests: Requests) throws -> TeamSecurityModel {
+        let model = try loadedModel(requests, policyJSON(scim: Self.scimJSON(on: true)))
+        model.makeToken()
+        model.confirmNewToken()
+        let out = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(out.path, "/team/sso/scim_token")
+        model.tabLeft()
+        var answer = policyJSON(scim: Self.remadeJSON())
+        answer["scim_token"] = Self.missedToken
+        out.done(answer)
+        XCTAssertNil(model.tokenHolder.value, "The token answered away is dropped")
+        model.show(teamId: 1, role: "owner")
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON()))
+        return model
+    }
+
+    /// Rule: a new token shown in its sheet leaves its row without the notice; one answered after the tab was left is
+    /// dropped unseen, held nowhere, and its row says a new one was made, through leaving the tab and coming back.
+    func test_aTokenAnsweredAfterTheTabWasLeftIsDroppedAndItsRowSaysOneWasMade() throws {
+        let requests = Requests()
+        let shown = try tokenModel(requests)
+        XCTAssertFalse(try rowNotices(shown).contains(Self.tokenMissed), "A token shown leaves no notice")
+        shown.closeToken()
+        XCTAssertFalse(try rowNotices(shown).contains(Self.tokenMissed), "nor once Done lets it go")
+
+        let away = try tokenAnsweredAway(requests)
+        XCTAssertFalse(away.tokenShown)
+        XCTAssertNil(away.tokenHolder.value, "The holder is empty")
+        XCTAssertFalse(strings(in: away).contains { $0.contains(Self.missedToken) }, "Nothing in the model keeps the token")
+        XCTAssertEqual(try rowNotices(away), [Self.tokenMissed])
+        away.tabLeft()
+        away.show(teamId: 1, role: "owner")
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(away), [Self.tokenMissed], "Leaving the tab and coming back keeps it")
+    }
+
+    /// Rule: a new token that comes once the reader can no longer change things is never held, and the token's row says
+    /// one was made when the tab can change things again.
+    func test_aTokenAnsweredOnceTheReaderCantChangeThingsIsNeverHeldAndItsRowSaysSo() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON())
+        model.makeToken()
+        let token = try XCTUnwrap(requests.security.last)
+        model.daysDraft = "45"
+        model.saveDays()
+        let days = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual([token.path, days.path], ["/team/sso/scim_token", "/team/sso/session_days"])
+        // TeamSecurityTests.swift: the server makes the token, then finds the plan ended; the session length's answer,
+        // which says so, comes before the token's.
+        days.done(policyJSON(session: Self.sessionJSON(days: 45), scim: Self.remadeJSON(),
+                             refusal: "This team's plan has ended, so its single sign-on can't be changed right now.", canChange: false))
+        var answer = policyJSON(scim: Self.remadeJSON())
+        answer["scim_token"] = Self.missedToken
+        token.done(answer)
+        XCTAssertNil(model.tokenHolder.value)
+        XCTAssertFalse(model.tokenShown)
+        XCTAssertFalse(strings(in: model).contains { $0.contains(Self.missedToken) })
+        // The read made once both are in finds the plan going again, with the token the server made.
+        let catchUp = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(catchUp.method, "GET")
+        catchUp.done(policyJSON(scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(model), [Self.tokenMissed])
+    }
+
+    /// Rule: the notice goes once a new token is shown, SCIM is turned off, or a kept read says SCIM is off or leaves
+    /// the reader unable to change things.
+    func test_theNoticeGoesWithANewTokenSCIMTurnedOffOrAKeptReadThatEndsIt() throws {
+        let requests = Requests()
+
+        let replaced = try tokenAnsweredAway(requests)
+        replaced.makeToken()
+        replaced.confirmNewToken()
+        var newer = policyJSON(scim: Self.remadeJSON())
+        newer["scim_token"] = "made-up-scim-token-1032"
+        try XCTUnwrap(requests.security.last).done(newer)
+        XCTAssertTrue(replaced.tokenShown)
+        replaced.closeToken()
+        XCTAssertEqual(try rowNotices(replaced), [], "A new token shown")
+
+        // TeamSecurityTests.swift: a session length saved while "Turn off" is out is answered first, from before SCIM
+        // went off, so it is "Turn off"'s own answer that ends the notice.
+        let turnedOff = try tokenAnsweredAway(requests)
+        turnedOff.askScimOff()
+        turnedOff.confirmScimOff()
+        let off = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(off.path, "/team/sso/scim_off")
+        turnedOff.daysDraft = "45"
+        turnedOff.saveDays()
+        try XCTUnwrap(requests.security.last).done(policyJSON(session: Self.sessionJSON(days: 45), scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(turnedOff), [Self.tokenMissed])
+        off.done(policyJSON(scim: Self.scimJSON()))
+        XCTAssertEqual(try rowNotices(turnedOff), [], "SCIM turned off")
+
+        let scimOff = try tokenAnsweredAway(requests)
+        scimOff.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON()))
+        XCTAssertEqual(try rowNotices(scimOff), [], "A kept read with SCIM off")
+
+        let ended = try tokenAnsweredAway(requests)
+        ended.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON(),
+                                                              refusal: "This team's plan has ended, so its single sign-on can't be changed right now.",
+                                                              canChange: false))
+        ended.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(ended), [], "A kept read whose plan ended, which a later read with the plan going doesn't undo")
+    }
+
+    /// Rule: a refused token request makes no token, so its row shows the refusal's own sentence and no notice, even
+    /// when it is answered after the tab was left.
+    func test_aRefusedTokenRequestShowsItsOwnSentenceAndNoNotice() throws {
+        let requests = Requests()
+        let model = try loadedModel(requests, policyJSON(scim: Self.scimJSON(on: true)))
+        model.makeToken()
+        model.confirmNewToken()
+        let out = try XCTUnwrap(requests.security.last)
+        model.tabLeft()
+        out.done(["code": -1, "reason": "provider_not_saved", "message": "Save your provider's settings first."])
+        model.show(teamId: 1, role: "owner")
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON(on: true)))
+        XCTAssertEqual(model.errors[TeamSecurityChange.scimToken.key], "Save your provider's settings first.")
+        XCTAssertEqual(try rowNotices(model), [])
+    }
+
+    /// The owner's model with SCIM as given, and a token request ("Make a new token", or "Make a token" with SCIM off)
+    /// that got the answer given: nil when none came.
+    private func tokenRequestAnswered(_ requests: Requests, scim: [String: Any], answer: Any?) throws -> TeamSecurityModel {
+        let model = try loadedModel(requests, policyJSON(scim: scim))
+        model.makeToken()
+        model.confirmNewToken()
+        let out = try XCTUnwrap(requests.security.last)
+        XCTAssertEqual(out.path, "/team/sso/scim_token")
+        out.done(answer)
+        return model
+    }
+
+    /// Rule: a token request that got no answer shows what it shows today, and the next read the tab keeps decides:
+    /// another token hint sets the notice; the same hint, or SCIM still off, sets none.
+    func test_aTokenRequestWithNoAnswerIsDecidedByTheNextRead() throws {
+        let requests = Requests()
+        // TeamSecurityTests.swift: SCIM as the tab showed it when the request went out, SCIM as the next read finds it,
+        // and whether the notice shows then. With SCIM off the request is "Make a token", with no hint before it.
+        let cases: [(String, [String: Any], [String: Any], Bool)] = [
+            ("another hint", Self.scimJSON(on: true), Self.remadeJSON(), true),
+            ("the same hint", Self.scimJSON(on: true), Self.scimJSON(on: true), false),
+            ("SCIM was off and is on", Self.scimJSON(), Self.remadeJSON(), true),
+            ("SCIM still off", Self.scimJSON(), Self.scimJSON(), false),
+        ]
+        for (name, before, after, notice) in cases {
+            let model = try tokenRequestAnswered(requests, scim: before, answer: nil)
+            XCTAssertEqual(model.errors[TeamSecurityChange.scimToken.key], TeamDialogRules.refusalMessage([:]), name)
+            XCTAssertEqual(try rowNotices(model), [], "\(name): nothing is said before the read")
+            model.retryRead()
+            try XCTUnwrap(requests.security.last).done(policyJSON(scim: after))
+            XCTAssertEqual(try rowNotices(model), notice ? [Self.tokenMissed] : [], name)
+        }
+    }
+
+    /// Rule: the token hint remembered after a request that got no answer is let go once a read has compared it, so a
+    /// token made later, in another window, sets no notice.
+    func test_theHintRememberedAfterNoAnswerIsLetGoOnceCompared() throws {
+        let requests = Requests()
+        let model = try tokenRequestAnswered(requests, scim: Self.scimJSON(on: true), answer: nil)
+        model.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.scimJSON(on: true)))
+        model.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(model), [])
+    }
+
+    /// Rule: a refusal is the server's own answer, so no token was made and no hint is remembered: a later read with
+    /// another token hint (one made in another window) sets no notice.
+    func test_aRefusedTokenRequestRemembersNoHint() throws {
+        let requests = Requests()
+        let refusal: [String: Any] = ["code": -1, "reason": "provider_not_saved", "message": "Save your provider's settings first."]
+        let model = try tokenRequestAnswered(requests, scim: Self.scimJSON(on: true), answer: refusal)
+        XCTAssertEqual(model.errors[TeamSecurityChange.scimToken.key], "Save your provider's settings first.")
+        model.retryRead()
+        try XCTUnwrap(requests.security.last).done(policyJSON(scim: Self.remadeJSON()))
+        XCTAssertEqual(try rowNotices(model), [])
+    }
+
     /// Rule: while its scene isn't active the token's label shows nothing, so the app switcher's snapshot has no token.
     func test_theTokenIsHiddenWhileItsSceneIsntActive() {
         let label = TeamSecurityTokenLabel()

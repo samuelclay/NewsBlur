@@ -33,6 +33,12 @@ import UniformTypeIdentifiers
 ///   in the read, published state, a draft, the status pill, a log or a user default. Done, the sheet going any other
 ///   way, leaving the tab, closing the dialog, a new token, and a kept read that says SCIM is off, carries no scim or
 ///   leaves the reader unable to change things each let it go.
+/// - A token that comes when its sheet can't be drawn (the tab was left, or the reader can no longer change things) is
+///   dropped, and tokenMissed, never the token, keeps that one was made: the token's row says so until a token is
+///   shown, SCIM is turned off, or a kept read says SCIM is off or leaves the reader unable to change things. Leaving
+///   the tab keeps it; it goes with the dialog. A token request that got no answer at all may have made a token, so
+///   tokenCheckHint keeps the token hint the tab showed as it went out, and the first read kept after it sets
+///   tokenMissed when its hint is another. A refusal is the server's own answer: nothing is remembered.
 /// - The reads after "Try it" (watch) run every 5 seconds while the tab shows, for at most 10 minutes, until a read
 ///   carries a newer test. Leaving the tab stops the timer (coming back reads and picks the watch up if it still has
 ///   time); a read that leaves the reader unable to change things ends the watch. An older
@@ -89,6 +95,11 @@ import UniformTypeIdentifiers
     /// The SCIM token's sheet is open. The token itself is in tokenHolder alone, never in published state.
     @Published private(set) var tokenShown = false
     @Published private(set) var tokenCopied = false
+    /// A new SCIM token was made that the app never showed, so the one before it has stopped working (showToken).
+    @Published private(set) var tokenMissed = false
+    /// The token hint the tab showed as a token request that got no answer went out ("" with SCIM off), until the next
+    /// kept read decides whether a token was made (checkTokenHint). Never the token.
+    private var tokenCheckHint: String?
 
     let requests: TeamRequesting
     /// The client secret's field, which alone holds what is typed in it.
@@ -178,6 +189,8 @@ import UniformTypeIdentifiers
         pendingRequire = nil
         daysDraft = nil
         closeToken()
+        tokenMissed = false
+        tokenCheckHint = nil
     }
 
     // MARK: Reading
@@ -206,7 +219,10 @@ import UniformTypeIdentifiers
             var crossedAChange = false
             if let fresh = TeamSecurityRead(json: response) {
                 crossedAChange = sentWhileChanging || sent != self.changesSent || self.changesOut > 0
-                if !crossedAChange { self.take(fresh) }
+                if !crossedAChange {
+                    self.checkTokenHint(fresh)
+                    self.take(fresh)
+                }
                 self.readError = nil
             } else {
                 self.readError = TeamDialogRules.refusalMessage(response as? [String: Any] ?? [:])
@@ -225,6 +241,15 @@ import UniformTypeIdentifiers
     func retryRead() {
         readError = nil
         load()
+    }
+
+    /// A token request that got no answer (requestToken) is decided by the first read kept after it: another token hint
+    /// means one was made and not shown (TeamSecurityRules.tokenMadeSince). Either way the remembered hint is let go.
+    /// take runs after, so a read that says SCIM is off or ends the owner's changes leaves no notice.
+    private func checkTokenHint(_ fresh: TeamSecurityRead) {
+        guard let hint = tokenCheckHint else { return }
+        tokenCheckHint = nil
+        if TeamSecurityRules.tokenMadeSince(hint, read: fresh), !tokenMissed { tokenMissed = true }
     }
 
     /// A read to draw. One that leaves the reader unable to change things (a manager, or the plan ended while the tab
@@ -248,7 +273,11 @@ import UniformTypeIdentifiers
                 pollGeneration += 1
             }
         }
-        if !TeamSecurityRules.tokenStays(fresh, mode: mode) { closeToken() }
+        if !TeamSecurityRules.tokenStays(fresh, mode: mode) {
+            closeToken()
+            // TeamSecurityView.swift: such a read ends the notice of a token made and not shown too (showToken).
+            if tokenMissed { tokenMissed = false }
+        }
         // TeamSecurityView.swift: the SAML help goes with a SAML provider, the SCIM help with the owner's SCIM group.
         if let help, !TeamSecurityRules.helpOpen(help, read: fresh, mode: mode, role: role) { self.help = nil }
     }
@@ -659,10 +688,18 @@ import UniformTypeIdentifiers
     /// never holds it (TeamSecurityRead reads no scim_token); the answer's token goes to its sheet alone.
     private func requestToken() {
         guard mode.changes, let scim = read?.scim, TeamSecurityRules.scimTokenOpen(scim, mode: mode, busy: busy) else { return }
+        // TeamSecurityView.swift: the token hint the tab shows as the request goes out, "" with SCIM off.
+        let hintBefore = scim.on ? scim.tokenHint ?? "" : ""
         send(.scimToken, done: { [weak self] answer, _ in
             guard let self else { return }
             if self.asking == .scimNew { self.asking = nil }
             self.showToken(answer["scim_token"] as? String)
+        }, refused: { [weak self] answer in
+            // TeamSecurityView.swift: a refusal is the server's own answer, so no token was made and nothing is
+            // remembered. A request that got no answer may have made one: the first read kept after it decides
+            // (checkTokenHint), against the oldest such hint still waiting.
+            guard let self, answer["code"] == nil, self.tokenCheckHint == nil else { return }
+            self.tokenCheckHint = hintBefore
         })
     }
 
@@ -677,20 +714,33 @@ import UniformTypeIdentifiers
         guard asking == .scimOff, mode.changes, read?.scim != nil else { return }
         send(.scimOff, done: { [weak self] _, _ in
             if self?.asking == .scimOff { self?.asking = nil }
+            // TeamSecurityView.swift: with SCIM off no token works, so a token made and not shown is nothing to act on.
+            if self?.tokenMissed == true { self?.tokenMissed = false }
+            self?.tokenCheckHint = nil
         })
     }
 
     // MARK: The SCIM token
 
     /// A new token takes the old one's place. It is held only while its sheet can be drawn: the tab shown and the
-    /// reader able to change things; otherwise it is dropped at once.
+    /// reader able to change things; otherwise it is dropped at once, and the token's row says a new one was made
+    /// (tokenMissed) until a token is shown.
     private func showToken(_ value: String?) {
         tokenHolder.clear()
         tokenCopied = false
-        guard let value, !value.isEmpty, shown, mode.changes else {
+        guard let value, !value.isEmpty else {
             if tokenShown { tokenShown = false }
             return
         }
+        // TeamSecurityView.swift: either way the newest token is known now, so a request that got no answer before it
+        // (tokenCheckHint) has nothing left to tell.
+        tokenCheckHint = nil
+        guard shown, mode.changes else {
+            if tokenShown { tokenShown = false }
+            if !tokenMissed { tokenMissed = true }
+            return
+        }
+        if tokenMissed { tokenMissed = false }
         help = nil
         tokenHolder.hold(value)
         tokenShown = true

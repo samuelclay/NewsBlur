@@ -1006,6 +1006,192 @@ test('Copy puts the SCIM base URL, from its row and from each setup help, and th
     assert.deepEqual(clipboard, [SCIM_BASE_URL, SCIM_BASE_URL, SCIM_BASE_URL, SCIM_TOKEN]);
 });
 
+// team_security.test.js: a new SCIM token the dialog made but never showed. The ways it can fail, listed before its
+// code: the notice shows when the token was shown; it is missing when the token's answer came after Security was left,
+// or once the tab could no longer change things; the dropped token is held anywhere once the notice is set; the notice
+// stays after a new token is shown, SCIM is turned off, or a kept read says SCIM is off or the tab can't change things;
+// leaving Security and coming back loses it; a refused request shows it in place of the refusal's own sentence.
+const MISSED_TOKEN = 'made-up-scim-token-1031';
+const TOKEN_MISSED = 'A new token was made but wasn\'t shown, and the one before it has stopped working. Make a new token to copy one.';
+// team_security.test.js: SCIM on with the token the server made in place of the one before (SCIM_ON's XMPL).
+const SCIM_REMADE = { on: true, token_hint: '1031', token_date: iso(0), token_by: { user_id: 23, username: 'maya' } };
+const token_row = draw => spaced(draw().find('NB-team-sso-scim-row')[0].text());
+const held_anywhere = (dialog, token) => !!dialog.$sso_token ||
+    JSON.stringify([dialog.security, dialog.security_view, dialog.drafts, dialog.errors]).includes(token);
+
+// team_security.test.js: the owner confirms "Make a new token" and picks Members while it is out; the server makes it,
+// and its answer comes; the owner comes back to Security, which reads the team's single sign-on again.
+function token_answered_away() {
+    const harness = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    const { dialog, sent, reads } = harness;
+    dialog.ask_sso_scim_token();
+    dialog.make_sso_scim_token();
+    dialog.switch_to_tab('members');
+    sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_REMADE) }), { scim_token: MISSED_TOKEN }));
+    assert.equal(held_anywhere(dialog, MISSED_TOKEN), false, 'The token answered away is dropped');
+    dialog.switch_to_tab('security');
+    reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_REMADE) }));
+    return harness;
+}
+
+test('a new SCIM token shown in its sheet leaves its row without the notice, and one answered after Security was left is dropped unseen and its row says so, through leaving and coming back', () => {
+    const shown = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    shown.dialog.ask_sso_scim_token();
+    shown.dialog.make_sso_scim_token();
+    shown.sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_REMADE) }), { scim_token: MISSED_TOKEN }));
+    assert.equal(shown.draw().find('NB-team-sso-token-sheet')[0].find('NB-team-sso-token')[0].text(), MISSED_TOKEN);
+    shown.dialog.close_sso_token();
+    assert.ok(!token_row(shown.draw).includes(TOKEN_MISSED), token_row(shown.draw));
+
+    const away = token_answered_away();
+    const $tab = away.draw();
+    assert.deepEqual($tab.find('NB-team-sso-token-sheet'), []);
+    assert.ok(!$tab.text().includes(MISSED_TOKEN));
+    assert.equal(held_anywhere(away.dialog, MISSED_TOKEN), false);
+    assert.ok(token_row(away.draw).includes(TOKEN_MISSED), token_row(away.draw));
+    // Leaving Security again, and a read that keeps SCIM on, keep the notice: that is when the owner reads it.
+    away.dialog.switch_to_tab('members');
+    away.dialog.switch_to_tab('security');
+    away.reads[away.reads.length - 1].success(sso_read({ scim: scim(Object.assign({}, SCIM_REMADE, { last_request_date: iso(0) })) }));
+    assert.ok(token_row(away.draw).includes(TOKEN_MISSED), token_row(away.draw));
+});
+
+test('a new SCIM token answered once the tab could no longer change things is never held, and its row says so when the tab can change things again', () => {
+    const ended_message = read('apps/team/sso_policy.py').match(/ENDED_MESSAGE = gettext_lazy\(\s*"([^"]+)"/)[1];
+    const ended = fields => sso_read(Object.assign({ can_change: false, enterprise_refusal: { reason: 'enterprise_only', message: ended_message } }, fields));
+    const { dialog, sent, reads, draw, type } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    // team_security.test.js: "Make a new token", then a session length saved while it is out. The server makes the
+    // token, then finds the plan ended; the session length's answer, which says so, comes before the token's.
+    dialog.ask_sso_scim_token();
+    dialog.make_sso_scim_token();
+    type('sso_days', '45');
+    dialog.save_sso_days(false);
+    assert.deepEqual(sent.map(change => change.action), ['sso/scim_token', 'sso/session_days']);
+    sent[1].success(ended({ scim: scim(SCIM_REMADE), session_length: session_length({ days: 45 }) }));
+    sent[0].success(Object.assign(sso_read({ scim: scim(SCIM_REMADE) }), { scim_token: MISSED_TOKEN }));
+    assert.equal(held_anywhere(dialog, MISSED_TOKEN), false);
+    assert.ok(!draw().text().includes(MISSED_TOKEN));
+    // The read made once both are in finds the plan going again, with the token the server made.
+    reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_REMADE) }));
+    assert.deepEqual(draw().find('NB-team-sso-token-sheet'), []);
+    assert.ok(token_row(draw).includes(TOKEN_MISSED), token_row(draw));
+});
+
+test('the notice of a token made and not shown goes once a new token is shown, SCIM is turned off, or a kept read says SCIM is off or the tab can\'t change things', () => {
+    const ended_message = read('apps/team/sso_policy.py').match(/ENDED_MESSAGE = gettext_lazy\(\s*"([^"]+)"/)[1];
+    const ways = {
+        'a new token shown, then Done': ({ dialog, sent }) => {
+            dialog.ask_sso_scim_token();
+            dialog.make_sso_scim_token();
+            sent[sent.length - 1].success(Object.assign(sso_read({ scim: scim(SCIM_REMADE) }), { scim_token: 'made-up-scim-token-1032' }));
+            dialog.close_sso_token();
+        },
+        // team_security.test.js: a session length saved while "Turn off" is out is answered first, from before SCIM
+        // went off, so it is "Turn off"'s own answer that ends the notice.
+        'SCIM turned off': ({ dialog, sent, type }) => {
+            dialog.ask_sso_scim_off();
+            dialog.turn_off_sso_scim();
+            type('sso_days', '45');
+            dialog.save_sso_days(false);
+            sent[sent.length - 1].success(sso_read({ scim: scim(SCIM_REMADE), session_length: session_length({ days: 45 }) }));
+            sent[sent.length - 2].success(sso_read({ scim: scim() }));
+        },
+        'a kept read with SCIM off': ({ dialog, reads }) => {
+            dialog.load_security();
+            reads[reads.length - 1].success(sso_read({ scim: scim() }));
+        },
+        // The plan ended draws no buttons and no notice; the notice must not come back with the plan.
+        'a kept read whose plan ended': ({ dialog, reads }) => {
+            dialog.load_security();
+            reads[reads.length - 1].success(sso_read({ can_change: false, enterprise_refusal: { reason: 'enterprise_only', message: ended_message }, scim: scim(SCIM_REMADE) }));
+            dialog.load_security();
+            reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_REMADE) }));
+        },
+    };
+    for (const [way, end] of Object.entries(ways)) {
+        const harness = token_answered_away();
+        assert.ok(token_row(harness.draw).includes(TOKEN_MISSED), way);
+        end(harness);
+        assert.ok(!token_row(harness.draw).includes(TOKEN_MISSED), `${way}: ${token_row(harness.draw)}`);
+    }
+});
+
+test('a refused SCIM token request shows the refusal\'s own sentence and no notice, even when it is answered after Security was left', () => {
+    const refused = { code: -1, reason: 'provider_not_saved', message: 'Save your provider\'s settings first.' };
+    const { dialog, sent, reads, draw } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    dialog.ask_sso_scim_token();
+    dialog.make_sso_scim_token();
+    dialog.switch_to_tab('members');
+    sent[0].success(refused);
+    dialog.switch_to_tab('security');
+    reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_ON) }));
+    const row = token_row(draw);
+    assert.ok(row.includes(refused.message), row);
+    assert.ok(!row.includes(TOKEN_MISSED), row);
+});
+
+// team_security.test.js: a token request that got no answer at all (the connection dropped), as assetmodel.js
+// make_request's error callback hands it on: a jqXHR, with no code of the server's.
+const NO_ANSWER = { status: 0, readyState: 0, statusText: 'error' };
+
+test('a token request that got no answer shows what it shows today, and the next read decides: another token hint sets the notice, the same hint or SCIM still off sets none', () => {
+    const no_answer = 'That didn\'t go through. Check your connection and try again.';
+    // team_security.test.js: SCIM as the tab showed it when the request went out, SCIM as the next read finds it, and
+    // whether the notice shows then. With SCIM off the request is "Make a token", with no hint before it.
+    const cases = {
+        'another hint': [SCIM_ON, SCIM_REMADE, true],
+        'the same hint': [SCIM_ON, SCIM_ON, false],
+        'SCIM was off and is on': [{}, SCIM_REMADE, true],
+        'SCIM still off': [{}, {}, false],
+    };
+    const seen = {};
+    for (const [name, [before, after]] of Object.entries(cases)) {
+        const { dialog, sent, reads, draw } = security_dialog({ read: sso_read({ scim: scim(before) }) });
+        dialog.ask_sso_scim_token();
+        dialog.make_sso_scim_token();
+        sent[0].failure(NO_ANSWER);
+        const row = token_row(draw);
+        assert.ok(row.includes(no_answer) && !row.includes(TOKEN_MISSED), `${name}: ${row}`);
+        dialog.load_security();
+        reads[reads.length - 1].success(sso_read({ scim: scim(after) }));
+        seen[name] = token_row(draw).includes(TOKEN_MISSED);
+    }
+    assert.deepEqual(seen, Object.fromEntries(Object.entries(cases).map(([name, [, , notice]]) => [name, notice])));
+});
+
+test('the token hint remembered after a request that got no answer is let go once a read has compared it', () => {
+    const { dialog, sent, reads, draw } = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+    dialog.ask_sso_scim_token();
+    dialog.make_sso_scim_token();
+    sent[0].failure(NO_ANSWER);
+    dialog.load_security();
+    reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_ON) }));
+    // A token made after that, in another window, is not one this dialog made and missed.
+    dialog.load_security();
+    reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_REMADE) }));
+    assert.ok(!token_row(draw).includes(TOKEN_MISSED), token_row(draw));
+});
+
+test('a refused token request remembers no hint, so a later read with another token hint sets no notice', () => {
+    const message = 'Save your provider\'s settings first.';
+    const refusals = {
+        'a refusal in the answer': ({ sent }) => sent[0].success({ code: -1, reason: 'provider_not_saved', message: message }),
+        'a refusal with an HTTP error': ({ sent }) => sent[0].failure({ status: 400, responseJSON: { code: -1, reason: 'provider_not_saved', message: message } }),
+    };
+    for (const [way, refuse] of Object.entries(refusals)) {
+        const harness = security_dialog({ read: sso_read({ scim: scim(SCIM_ON) }) });
+        const { dialog, reads, draw } = harness;
+        dialog.ask_sso_scim_token();
+        dialog.make_sso_scim_token();
+        refuse(harness);
+        assert.ok(token_row(draw).includes(message), way);
+        // team_security.test.js: a token made meanwhile in another window, not by this request.
+        dialog.load_security();
+        reads[reads.length - 1].success(sso_read({ scim: scim(SCIM_REMADE) }));
+        assert.ok(!token_row(draw).includes(TOKEN_MISSED), `${way}: ${token_row(draw)}`);
+    }
+});
+
 test('SCIM on without its token\'s date or hint says only "On.", never a sentence with a gap, and with both says the whole line', () => {
     const token_row = fields => {
         const { draw } = security_dialog({ read: sso_read({ scim: scim(Object.assign({}, SCIM_ON, fields)) }) });

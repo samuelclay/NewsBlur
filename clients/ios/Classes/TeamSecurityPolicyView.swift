@@ -226,7 +226,9 @@ struct TeamSecurityScimGroup: View {
             TeamSecurityRowTitle(text: NBLocalization.text("Token"))
             TeamSecurityLines(lines: TeamSecurityRules.scimLines(scim, now: model.clock(), formats: model.formats))
             if mode.controls {
-                if let refusal = scim.refusal { TeamSecurityLineView(line: .server(refusal, tone: .wait)) }
+                ForEach(Array(TeamSecurityRules.tokenNotices(scim, missed: model.tokenMissed).enumerated()), id: \.offset) { _, line in
+                    TeamSecurityLineView(line: line)
+                }
                 if mode.changes, model.asking == .scimNew {
                     TeamSecurityQuestionBox(text: NBLocalization.text("Make a new token? The old one stops working now, so update your provider right away."),
                                             button: NBLocalization.text("Make a new token"), destructive: false, busy: making) {

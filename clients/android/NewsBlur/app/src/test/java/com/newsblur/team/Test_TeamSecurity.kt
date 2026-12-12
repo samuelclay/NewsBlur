@@ -710,7 +710,8 @@ class Test_TeamSecurity {
         people: Int = 0,
         signedIn: Int = 0,
         refused: Boolean = false,
-    ) = """{"on": $on, "token_hint": ${quoted("1030", on)}, "token_date": ${quoted("2026-12-05T18:04:11Z", on)},
+        hint: String = "1030",
+    ) = """{"on": $on, "token_hint": ${quoted(hint, on)}, "token_date": ${quoted("2026-12-05T18:04:11Z", on)},
         "token_by": ${if (on) """{"user_id": 13, "username": "maya"}""" else "null"}, "last_request_date": null,
         "base_url": "$base", "people": $people, "signed_in": $signedIn, "can_change": ${!refused},
         "refusal": ${if (refused) """{"reason": "provider_not_saved", "message": "Save your provider's settings first."}""" else "null"}}"""
@@ -734,8 +735,10 @@ class Test_TeamSecurity {
     )
 
     /** The token's answer: the whole read with SCIM on, and the token beside it. */
-    private fun tokenAnswer(token: String = made) =
-        policyRead(scim = scimJson(true)).replace("\"code\": 1,", "\"code\": 1, \"scim_token\": \"$token\",")
+    private fun tokenAnswer(
+        token: String = made,
+        hint: String = "1030",
+    ) = policyRead(scim = scimJson(true, hint = hint)).replace("\"code\": 1,", "\"code\": 1, \"scim_token\": \"$token\",")
 
     /** Makes a token (asking first when SCIM is on) and answers it with the token's answer. */
     private fun TestScope.makeToken(
@@ -1130,6 +1133,298 @@ class Test_TeamSecurity {
             makeToken(h)
             h.source.tabLeft()
             assertFalse("Leaving the tab", h.secure)
+        }
+
+    // ===== A new token made and not shown =====
+    //
+    // The ways it can fail, listed before its code (iOS's TeamSecurityTests.swift and the web's team_security.test.js have
+    // the same list, and Android's own): the notice shows when the token was shown; it is missing when the token's answer
+    // came after the tab was left, or once the reader could no longer change things; the dropped token is held anywhere
+    // once the notice is set; the notice stays after a new token is shown, SCIM is turned off, or a kept read says SCIM is
+    // off or ends the owner's changes; leaving the tab and coming back loses it; a refused request shows it in place of the
+    // refusal's own sentence; a dialog made again while a token request was out sets no notice when the token's hint
+    // changed, or sets one when it didn't; the saved state carries the token.
+
+    private val tokenMissed =
+        "A new token was made but wasn't shown, and the one before it has stopped working. Make a new token to copy one."
+
+    /** SCIM on with the token the server made in place of the one before (scimJson's 1030). */
+    private val remade = policyRead(scim = scimJson(true, hint = "1031"))
+
+    /** What the token's row says where it shows a refusal, as TeamSecurityPolicyViews.kt draws it. */
+    private fun notices(h: Harness): List<String> =
+        TeamSecurityPolicy.tokenNotices(requireNotNull(h.source.read?.scim), h.source.tokenMissed).map(::say)
+
+    /** Nothing in the source, its read or its saved state holds the token, and its field is empty. */
+    private fun heldNowhere(
+        h: Harness,
+        token: String,
+    ) = gone(h) && !h.source.read.toString().contains(token) && h.source.saved().values.none { token in it }
+
+    /**
+     * The owner confirms "Make a new token" and leaves the tab while it is out; the server makes it and answers; the owner
+     * comes back to Security, which reads again.
+     */
+    private fun TestScope.tokenAnsweredAway(h: Harness) {
+        with(h) { open("owner", policyRead(scim = scimJson(true))) }
+        h.source.makeToken()
+        h.source.confirmQuestion()
+        runCurrent()
+        h.source.tabLeft()
+        with(h) { answer(tokenAnswer(hint = "1031")) }
+        assertTrue("The token answered away is dropped", heldNowhere(h, made))
+        h.source.show(12, "owner")
+        runCurrent()
+        with(h) { answer(remade) }
+    }
+
+    @Test
+    fun test_a_token_answered_after_the_tab_was_left_is_dropped_and_its_row_says_one_was_made() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(scim = scimJson(true))) }
+            makeToken(h)
+            assertTrue(h.source.tokenShown)
+            assertFalse("A token shown leaves no notice", tokenMissed in notices(h))
+            h.source.doneToken()
+            assertFalse("nor once Done lets it go", tokenMissed in notices(h))
+
+            val away = Harness(this)
+            tokenAnsweredAway(away)
+            assertTrue("The field is empty and nothing holds the token", heldNowhere(away, made))
+            assertFalse(away.secure)
+            assertEquals(listOf(tokenMissed), notices(away))
+            away.source.tabLeft()
+            away.source.show(12, "owner")
+            runCurrent()
+            with(away) { answer(remade) }
+            assertEquals("Leaving the tab and coming back keeps it", listOf(tokenMissed), notices(away))
+        }
+
+    @Test
+    fun test_a_token_answered_once_the_reader_cant_change_things_is_never_held_and_its_row_says_so() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(scim = scimJson(false))) }
+            h.source.makeToken()
+            runCurrent()
+            val token = h.sent.lastIndex
+            h.source.daysDraft = "45"
+            h.source.saveDays()
+            runCurrent()
+            assertEquals(listOf("/team/sso/scim_token", "/team/sso/session_days"), h.posts.map { it.first.path })
+            // Test_TeamSecurity.kt: the server makes the token, then finds the plan ended; the session length's answer,
+            // which says so, comes before the token's.
+            with(h) {
+                answer(policyRead(days = 45, scim = scimJson(true, hint = "1031"), canChange = false, refusal = "This team's plan has ended."))
+                answer(tokenAnswer(hint = "1031"), index = token)
+            }
+            assertTrue(heldNowhere(h, made))
+            assertFalse(h.secure)
+            // The read made once both are in finds the plan going again, with the token the server made.
+            assertFalse(h.sent.last().first.post)
+            with(h) { answer(remade) }
+            assertEquals(listOf(tokenMissed), notices(h))
+        }
+
+    @Test
+    fun test_the_notice_goes_with_a_new_token_scim_turned_off_or_a_kept_read_that_ends_it() =
+        runTest {
+            val replaced = Harness(this)
+            tokenAnsweredAway(replaced)
+            makeToken(replaced, "made-up-scim-token-1032")
+            assertTrue(replaced.source.tokenShown)
+            replaced.source.doneToken()
+            assertEquals("A new token shown", emptyList<String>(), notices(replaced))
+
+            // Test_TeamSecurity.kt: a session length saved while "Turn off" is out is answered first, from before SCIM went
+            // off, so it is "Turn off"'s own answer that ends the notice.
+            val turnedOff = Harness(this)
+            tokenAnsweredAway(turnedOff)
+            turnedOff.source.askScimOff()
+            turnedOff.source.confirmQuestion()
+            runCurrent()
+            val off = turnedOff.sent.lastIndex
+            assertEquals("/team/sso/scim_off", turnedOff.sent[off].first.path)
+            turnedOff.source.daysDraft = "45"
+            turnedOff.source.saveDays()
+            runCurrent()
+            with(turnedOff) { answer(policyRead(days = 45, scim = scimJson(true, hint = "1031"))) }
+            assertEquals(listOf(tokenMissed), notices(turnedOff))
+            with(turnedOff) { answer(policyRead(scim = scimJson(false)), index = off) }
+            assertEquals("SCIM turned off", emptyList<String>(), notices(turnedOff))
+
+            val scimOff = Harness(this)
+            tokenAnsweredAway(scimOff)
+            scimOff.source.load()
+            runCurrent()
+            with(scimOff) { answer(policyRead(scim = scimJson(false))) }
+            assertEquals("A kept read with SCIM off", emptyList<String>(), notices(scimOff))
+
+            val ended = Harness(this)
+            tokenAnsweredAway(ended)
+            ended.source.load()
+            runCurrent()
+            with(ended) { answer(policyRead(scim = scimJson(true, hint = "1031"), canChange = false, refusal = "This team's plan has ended.")) }
+            ended.source.load()
+            runCurrent()
+            with(ended) { answer(remade) }
+            assertEquals("A kept read whose plan ended, which a later read with the plan going doesn't undo", emptyList<String>(), notices(ended))
+        }
+
+    @Test
+    fun test_a_refused_token_request_shows_its_own_sentence_and_no_notice() =
+        runTest {
+            val h = Harness(this)
+            with(h) { open("owner", policyRead(scim = scimJson(true))) }
+            h.source.makeToken()
+            h.source.confirmQuestion()
+            runCurrent()
+            h.source.tabLeft()
+            with(h) { answer("""{"code": -1, "reason": "provider_not_saved", "message": "Save your provider's settings first."}""") }
+            h.source.show(12, "owner")
+            runCurrent()
+            with(h) { answer(policyRead(scim = scimJson(true))) }
+            assertEquals("Save your provider's settings first.", h.source.errors[TeamSecurityRules.Change.ScimToken.key])
+            assertEquals(emptyList<String>(), notices(h))
+        }
+
+    @Test
+    fun test_a_dialog_made_again_while_a_token_request_was_out_says_one_was_made_only_when_the_hint_changed() =
+        runTest {
+            // Test_TeamSecurity.kt: the owner sends a token request from SCIM as read (shown is the hint its row showed),
+            // and the device turns while it is out. The dialog made again never hears its answer; it reads the tab.
+            fun madeAgain(
+                before: String,
+                shown: String,
+                after: String,
+            ): Harness {
+                val h = Harness(this)
+                with(h) { open("owner", policyRead(scim = before)) }
+                h.source.makeToken()
+                h.source.confirmQuestion()
+                runCurrent()
+                assertEquals("/team/sso/scim_token", h.sent.last().first.path)
+                val saved = h.source.saved()
+                assertEquals("Saved state holds the hint the tab showed", shown, saved[TeamSecuritySource.SAVED_TOKEN_BEFORE])
+                assertFalse("and never the token", saved.values.any { made in it })
+                h.source.dialogGone()
+                val again = Harness(this)
+                again.source.restore(saved)
+                again.source.show(12, "owner")
+                runCurrent()
+                with(again) { answer(policyRead(scim = after)) }
+                return again
+            }
+            val changed = madeAgain(scimJson(true), "1030", scimJson(true, hint = "1031"))
+            assertEquals("Another hint: a new token was made", listOf(tokenMissed), notices(changed))
+            assertTrue(heldNowhere(changed, made))
+            val first = madeAgain(scimJson(false), "", scimJson(true, hint = "1031"))
+            assertEquals("SCIM was off and is on: the first token was made", listOf(tokenMissed), notices(first))
+            val same = madeAgain(scimJson(true), "1030", scimJson(true))
+            assertEquals("The same hint: nothing was made", emptyList<String>(), notices(same))
+            assertNull("and nothing is waited for once a read is kept", same.source.saved()[TeamSecuritySource.SAVED_TOKEN_BEFORE])
+            val stillOff = madeAgain(scimJson(false), "", scimJson(false))
+            assertEquals("SCIM still off: nothing was made", emptyList<String>(), notices(stillOff))
+        }
+
+    /** SCIM as the tab showed it when a token request went out, SCIM as the next read finds it, and whether the notice shows. */
+    private data class HintCase(
+        val name: String,
+        val before: String,
+        val after: String,
+        val notice: Boolean,
+    )
+
+    /** "Make a new token" (or with SCIM off "Make a token") from SCIM as given, answered with answer (null: no answer). */
+    private fun TestScope.tokenRequestAnswered(
+        h: Harness,
+        scim: String,
+        answer: String?,
+    ) {
+        with(h) { open("owner", policyRead(scim = scim)) }
+        h.source.makeToken()
+        h.source.confirmQuestion()
+        runCurrent()
+        assertEquals("/team/sso/scim_token", h.sent.last().first.path)
+        with(h) { answer(answer) }
+    }
+
+    @Test
+    fun test_a_token_request_with_no_answer_is_decided_by_the_next_read() =
+        runTest {
+            val cases =
+                listOf(
+                    HintCase("another hint", scimJson(true), scimJson(true, hint = "1031"), notice = true),
+                    HintCase("the same hint", scimJson(true), scimJson(true), notice = false),
+                    HintCase("SCIM was off and is on", scimJson(false), scimJson(true, hint = "1031"), notice = true),
+                    HintCase("SCIM still off", scimJson(false), scimJson(false), notice = false),
+                )
+            for (case in cases) {
+                val h = Harness(this)
+                tokenRequestAnswered(h, case.before, null)
+                assertEquals(case.name, "That didn't work. Please try again.", h.source.errors[TeamSecurityRules.Change.ScimToken.key])
+                assertEquals("${case.name}: nothing is said before the read", emptyList<String>(), notices(h))
+                h.source.load()
+                runCurrent()
+                with(h) { answer(policyRead(scim = case.after)) }
+                assertEquals(case.name, if (case.notice) listOf(tokenMissed) else emptyList(), notices(h))
+            }
+        }
+
+    @Test
+    fun test_the_hint_remembered_after_no_answer_is_let_go_once_compared() =
+        runTest {
+            val h = Harness(this)
+            tokenRequestAnswered(h, scimJson(true), null)
+            h.source.load()
+            runCurrent()
+            with(h) { answer(policyRead(scim = scimJson(true))) }
+            assertNull("Saved state carries nothing once compared", h.source.saved()[TeamSecuritySource.SAVED_TOKEN_BEFORE])
+            // Test_TeamSecurity.kt: a token made after that, in another window, is not one this dialog made and missed.
+            h.source.load()
+            runCurrent()
+            with(h) { answer(remade) }
+            assertEquals(emptyList<String>(), notices(h))
+        }
+
+    @Test
+    fun test_a_refused_token_request_remembers_no_hint() =
+        runTest {
+            val h = Harness(this)
+            tokenRequestAnswered(h, scimJson(true), """{"code": -1, "reason": "provider_not_saved", "message": "Save your provider's settings first."}""")
+            assertEquals("Save your provider's settings first.", h.source.errors[TeamSecurityRules.Change.ScimToken.key])
+            assertNull(h.source.saved()[TeamSecuritySource.SAVED_TOKEN_BEFORE])
+            // Test_TeamSecurity.kt: a token made meanwhile in another window, not by this request.
+            h.source.load()
+            runCurrent()
+            with(h) { answer(remade) }
+            assertEquals(emptyList<String>(), notices(h))
+        }
+
+    @Test
+    fun test_the_notice_comes_back_after_each_recreation_and_saved_state_never_holds_the_token() =
+        runTest {
+            var dialog = Harness(this)
+            tokenAnsweredAway(dialog)
+            assertEquals(listOf(tokenMissed), notices(dialog))
+            for (turn in 1..2) {
+                val saved = dialog.source.saved()
+                assertEquals("Turn $turn: saved state holds the hint from before the token", "1030", saved[TeamSecuritySource.SAVED_TOKEN_BEFORE])
+                assertFalse("Turn $turn: and never the token", saved.values.any { made in it })
+                dialog.source.dialogGone()
+                val again = Harness(this)
+                again.source.restore(saved)
+                again.source.show(12, "owner")
+                runCurrent()
+                with(again) { answer(remade) }
+                assertEquals("Turn $turn: the notice comes back", listOf(tokenMissed), notices(again))
+                dialog = again
+            }
+            makeToken(dialog, "made-up-scim-token-1032")
+            dialog.source.doneToken()
+            assertEquals("A new token shown", emptyList<String>(), notices(dialog))
+            assertNull("and saved state stops carrying the hint", dialog.source.saved()[TeamSecuritySource.SAVED_TOKEN_BEFORE])
         }
 
     @Test

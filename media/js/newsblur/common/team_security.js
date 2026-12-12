@@ -506,6 +506,27 @@
         return !!(read && read.scim && read.scim.on === true && tab_mode(read, role).changes);
     }
 
+    // What the token's row says where it shows a refusal: the server's reason no token can be made yet, and, while
+    // missed (reader_team.js show_sso_token, security_view.token_missed), that a new token was made the dialog never
+    // showed, so the one before it has stopped working.
+    function token_notices(scim, missed) {
+        var lines = [];
+        if (scim && scim.refusal && scim.refusal.message) lines.push(line(scim.refusal.message, null, 'wait'));
+        if (missed) {
+            lines.push(line(gettext('A new token was made but wasn\'t shown, and the one before it has stopped working. Make a new token to copy one.'), null, 'wait'));
+        }
+        return lines;
+    }
+
+    // Whether a kept read shows a token made since a token request the dialog never heard back from (reader_team.js
+    // make_sso_scim_token, security_view.token_check): SCIM on with a token hint other than the one the tab showed as
+    // that request went out ('' when SCIM was off). The same hint, none, or SCIM off: no token was made.
+    function token_made_since(hint_before, read) {
+        var scim = read && read.scim;
+        var hint = scim && scim.on === true && typeof scim.token_hint == 'string' ? scim.token_hint : '';
+        return !!hint && hint !== hint_before;
+    }
+
     function _extend(target, extra) {
         var copy = {};
         Object.keys(target).forEach(function (key) { copy[key] = target[key]; });
@@ -817,6 +838,8 @@
         scim_lines: scim_lines,
         scim_people: scim_people,
         token_stays: token_stays,
+        token_notices: token_notices,
+        token_made_since: token_made_since,
         help_sheet: help_sheet,
         PERSONAL_EMAIL_DISMISSED: PERSONAL_EMAIL_DISMISSED,
         requires_sso: requires_sso,

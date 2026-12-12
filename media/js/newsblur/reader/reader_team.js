@@ -91,11 +91,13 @@ NEWSBLUR.ReaderTeam = function (options) {
     // shows: the domains whose DNS record is open, when each domain's Verify comes back on, the provider form being
     // changed and how its settings are given, the setup help open, the test sign in being watched for, and joining and
     // Require single sign-on as switched while their change is out. A SCIM token shown once is in no part of this: it
-    // lives in its sheet's one element alone (show_sso_token).
+    // lives in its sheet's one element alone (show_sso_token). token_missed is only that a new token was made the tab
+    // never showed, which the token's row says (show_sso_token); token_check is the token hint the tab showed as a
+    // token request that got no answer went out, until the next read decides whether one was made (load_security).
     this.security = { read: null, loading: false, again: false, error: null, sent: 0, out: 0, overlapped: false };
     this.security_view = {
         record_open: {}, retry: {}, editing: false, replace_secret: false, way: null, subject: null, file: null,
-        help: null, watch: null, pending_joining: null, pending_require: null
+        help: null, watch: null, pending_joining: null, pending_require: null, token_missed: false, token_check: null
     };
     // reader_team.js: the personal email card on Members (make_personal_email_card). What it asks comes from the
     // team's personal_email; this is what the card is doing: the field opened again by "Use a different address", the
@@ -9109,7 +9111,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (!mode.controls) return controls;
         if (mode.changes && this.$sso_token) return controls.concat([this.make_sso_token_sheet()]);
         var refusal = scim.refusal && scim.refusal.message;
-        if (refusal) controls.push(this.make_sso_lines([{ message: refusal, values: null, tone: 'wait' }]).addClass('NB-team-sso-switch-lines'));
+        var notices = rules.token_notices(scim, this.security_view.token_missed);
+        if (notices.length) controls.push(this.make_sso_lines(notices).addClass('NB-team-sso-switch-lines'));
         var confirming = mode.changes ? this.confirming : null;
         if (confirming == 'sso_scim_new') {
             return controls.concat([this.make_sso_confirm([gettext('Make a new token? The old one stops working now, so update your provider right away.')],
@@ -9179,6 +9182,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var scim = this.security.read && this.security.read.scim;
         if (!this.sso_changes() || !scim || !scim.can_change || scim.refusal || this.busy.sso_scim_token) return;
         var token = null;
+        // reader_team.js: the token hint the tab shows as the request goes out, '' with SCIM off.
+        var hint_before = scim.on && _.isString(scim.token_hint) ? scim.token_hint : '';
         this.sso_act('sso_scim_token', 'sso/scim_token', {}, {
             focus: scim.on ? 'sso-scim-token-confirm' : 'sso-scim-token',
             focus_success: 'sso-token-copy',
@@ -9195,6 +9200,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.confirming = null;
                 this.show_sso_token(token);
                 token = null;
+            },
+            // reader_team.js: a refusal is the server's own answer, so no token was made and nothing is remembered. A
+            // request that got no answer may have made one: the first read the tab keeps after it decides
+            // (load_security), against the oldest such hint still waiting.
+            failure: function (response) {
+                var refused = !!response && (_.isNumber(response.code) ||
+                    (!!response.responseJSON && _.isNumber(response.responseJSON.code)));
+                if (!refused && !_.isString(this.security_view.token_check)) this.security_view.token_check = hint_before;
             }
         });
     },
@@ -9205,7 +9218,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.sso_act('sso_scim_off', 'sso/scim_off', {}, {
             focus: 'sso-scim-off-confirm',
             focus_success: 'sso-scim-token',
-            success: function () { this.confirming = null; }
+            success: function () {
+                this.confirming = null;
+                // reader_team.js: with SCIM off no token works, so a token made and not shown is nothing to act on.
+                this.security_view.token_missed = false;
+                this.security_view.token_check = null;
+            }
         });
     },
 
@@ -9214,9 +9232,18 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // (forget_sso_token) on Done, Esc, leaving the tab, closing the dialog, a new token taking its place, and a read
     // the tab keeps that says SCIM is off or has no scim, or leaves the tab unable to change things, where no sheet is
     // drawn (team_security.js token_stays). Any other read or answer redraws the tab around the open sheet.
+    // A token whose sheet can't be drawn (the dialog closed, another tab shown, or the tab no longer able to change
+    // things) is dropped unseen, and the token's row says a new one was made (token_missed) until a token is shown,
+    // SCIM is turned off, or a kept read says SCIM is off or leaves the tab unable to change things.
     show_sso_token: function (token) {
         this.forget_sso_token();
-        if (!_.isString(token) || !token || this.closed || this.active_tab != 'security') return;
+        if (!_.isString(token) || !token) return;
+        var drawn = !this.closed && this.active_tab == 'security' && this.sso_changes();
+        this.security_view.token_missed = !drawn;
+        // reader_team.js: either way the newest token is known now, so a request that got no answer before it
+        // (token_check) has nothing left to tell.
+        this.security_view.token_check = null;
+        if (!drawn) return;
         this.$sso_token = $.make('code', { className: 'NB-team-sso-copy-value NB-team-sso-token', dir: 'ltr' }).text(token);
     },
 
@@ -9268,10 +9295,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 crossed_a_change = sent_while_changing || sent != security.sent || security.out > 0;
                 if (!crossed_a_change) {
                     security.read = data;
+                    // reader_team.js: a token request that got no answer (make_sso_scim_token) is decided by the first
+                    // read kept after it: another token hint means one was made and not shown (team_security.js
+                    // token_made_since). Either way the remembered hint is let go.
+                    if (_.isString(this.security_view.token_check)) {
+                        if (NEWSBLUR.team_security.token_made_since(this.security_view.token_check, data)) {
+                            this.security_view.token_missed = true;
+                        }
+                        this.security_view.token_check = null;
+                    }
                     // reader_team.js: a read holds no token, so an open SCIM token's sheet stays through it unless
                     // the read says SCIM is off or has no scim, or leaves the tab unable to change things, where no
-                    // sheet is drawn (team_security.js token_stays).
-                    if (!NEWSBLUR.team_security.token_stays(data, this.team.role)) this.forget_sso_token();
+                    // sheet is drawn (team_security.js token_stays). Such a read ends the notice of a token made and
+                    // not shown too (show_sso_token).
+                    if (!NEWSBLUR.team_security.token_stays(data, this.team.role)) {
+                        this.forget_sso_token();
+                        this.security_view.token_missed = false;
+                    }
                 }
                 security.error = null;
             } else {
@@ -9318,7 +9358,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     // out first), so an open SCIM token's sheet stays through any change's answer unless the read
                     // says SCIM is off or has no scim, or leaves the tab unable to change things, where no sheet is
                     // drawn (team_security.js token_stays). A new token takes the old one's place (show_sso_token).
-                    if (!NEWSBLUR.team_security.token_stays(response, this.team.role)) this.forget_sso_token();
+                    // Such a read ends the notice of a token made and not shown too.
+                    if (!NEWSBLUR.team_security.token_stays(response, this.team.role)) {
+                        this.forget_sso_token();
+                        this.security_view.token_missed = false;
+                    }
                 }
                 if (options.focus_success || options.focus) this.focus_after_render = options.focus_success || options.focus;
                 if (options.success) options.success.call(this, response);

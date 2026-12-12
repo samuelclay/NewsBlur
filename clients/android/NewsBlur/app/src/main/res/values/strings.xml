@@ -3914,6 +3914,7 @@ people together to talk about the world.</string>
     <string name="team_security_your_token">Your SCIM token</string>
     <string name="team_security_token_once">Copy it into your provider now. You won\'t see it again.</string>
     <string name="team_security_token_done">Done</string>
+    <string name="team_security_token_missed">A new token was made but wasn\'t shown, and the one before it has stopped working. Make a new token to copy one.</string>
     <string name="team_security_scim_help_open">In %1$s, open the app you made for NewsBlur under %2$s, then go to %3$s.</string>
     <string name="team_security_scim_help_turn_on">Turn on %1$s, then save.</string>
     <string name="team_security_scim_help_then">Then go to %1$s.</string>
