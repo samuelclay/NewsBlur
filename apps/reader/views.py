@@ -56,10 +56,12 @@ from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import (
     SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierHiddenText,
     MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
@@ -1466,6 +1468,7 @@ def load_single_feed(request, feed_id):
         except UserSubscriptionFolders.DoesNotExist:
             folder_feed_ids = {}
 
+    hidden_text_filters = HiddenTextFilters.for_user(user)
     classifiers = get_classifiers_for_user(
         user,
         feed_id=feed_id,
@@ -1476,6 +1479,7 @@ def load_single_feed(request, feed_id):
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
         folder_feed_ids=folder_feed_ids,
+        classifier_hidden_texts=hidden_text_filters.classifiers_for_feed(feed.pk),
     )
     checkpoint3 = time.time()
 
@@ -1563,6 +1567,10 @@ def load_single_feed(request, feed_id):
         # Apply YouTube captions if user preference is enabled
         if youtube_captions_enabled and "story_content" in story and story["story_content"]:
             story["story_content"] = Feed.apply_youtube_captions(story["story_content"])
+
+        # Hide Text patterns run after scoring, so text classifiers still read the whole
+        # story (apps/analyzer/hidden_text.py).
+        hidden_text_filters.apply_to_stories([story])
 
         if not include_story_content:
             del story["story_content"]
@@ -1728,6 +1736,7 @@ def load_single_feed(request, feed_id):
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    hidden_text_filters=hidden_text_filters,
                 )
 
     data = dict(
@@ -2066,6 +2075,9 @@ def load_starred_stories(request):
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
             )
+
+    # Hide Text patterns (apps/analyzer/hidden_text.py).
+    HiddenTextFilters.for_user(user).apply_to_stories(stories)
 
     search_log = "~SN~FG(~SB%s~SN)" % query if query else ""
     logging.user(request, "~FCLoading starred stories: ~SB%s stories %s" % (len(stories), search_log))
@@ -2567,6 +2579,9 @@ def load_read_stories(request):
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
             )
+
+    # Hide Text patterns (apps/analyzer/hidden_text.py).
+    HiddenTextFilters.for_user(user).apply_to_stories(stories)
 
     search_log = "~SN~FG(~SB%s~SN)" % query if query else ""
     logging.user(request, "~FCLoading read stories: ~SB%s stories %s" % (len(stories), search_log))
@@ -3093,6 +3108,7 @@ def load_river_stories__redis(request):
         except UserSubscriptionFolders.DoesNotExist:
             folder_feed_ids = {}
 
+    hidden_text_filters = HiddenTextFilters.for_user(user)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=found_feed_ids,
@@ -3103,6 +3119,7 @@ def load_river_stories__redis(request):
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
         folder_feed_ids=folder_feed_ids,
+        hidden_text_filters=hidden_text_filters,
     )
     checkpoint3 = time.time()
 
@@ -3200,6 +3217,10 @@ def load_river_stories__redis(request):
         if youtube_captions_enabled and "story_content" in story and story["story_content"]:
             story["story_content"] = Feed.apply_youtube_captions(story["story_content"])
 
+        # Hide Text patterns run after scoring, so text classifiers still read the whole
+        # story (apps/analyzer/hidden_text.py).
+        hidden_text_filters.apply_to_stories([story])
+
     if include_feeds:
         feeds = Feed.objects.filter(pk__in=set([story["story_feed_id"] for story in stories]))
         feeds = [feed.canonical(include_favicon=False) for feed in feeds]
@@ -3243,6 +3264,7 @@ def load_river_stories__redis(request):
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    hidden_text_filters=hidden_text_filters,
                 )
 
     checkpoint4 = time.time()
@@ -4495,7 +4517,7 @@ def _find_full_folder_path(flat_folders, folder_leaf_name, parent_leaf_name):
 
 def _update_classifiers_for_folder_path_change(user_id, old_path, new_path):
     with classifier_write_lock(user_id):
-        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierPrompt]:
+        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierHiddenText, MClassifierPrompt]:
             field = "folder_id" if model is MClassifierPrompt else "folder_name"
             lookup = {"user_id": user_id, field + "__startswith": old_path}
             if model is not MClassifierPrompt:
@@ -5092,6 +5114,8 @@ def feeds_trainer(request):
             folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
         except UserSubscriptionFolders.DoesNotExist:
             folder_feed_ids = {}
+    # Hide Text patterns load once, not once per site (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
 
     for us in usersubs:
         if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id:
@@ -5116,9 +5140,14 @@ def feeds_trainer(request):
                     classifier_texts=classifier_texts,
                     classifier_urls=classifier_urls,
                     folder_feed_ids=folder_feed_ids,
+                    classifier_hidden_texts=hidden_text_filters.classifiers_for_feed(us.feed.pk),
                 )
             else:
-                classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
+                classifier["classifiers"] = get_classifiers_for_user(
+                    user,
+                    feed_id=us.feed.pk,
+                    classifier_hidden_texts=hidden_text_filters.classifiers_for_feed(us.feed.pk),
+                )
             classifier["feed_id"] = us.feed_id
             classifier["stories_last_month"] = us.feed.stories_last_month
             classifier["num_subscribers"] = us.feed.num_subscribers
@@ -5163,6 +5192,7 @@ def all_classifiers(request):
     classifier_feeds = list(MClassifierFeed.objects.filter(user_id=user.pk, score__ne=0))
     classifier_urls = list(MClassifierUrl.objects.filter(user_id=user.pk, score__ne=0))
     classifier_prompts = list(MClassifierPrompt.objects.filter(user_id=user.pk))
+    classifier_hidden_texts = list(MClassifierHiddenText.objects.filter(user_id=user.pk))
 
     # Group classifiers by feed_id
     from collections import defaultdict
@@ -5177,11 +5207,19 @@ def all_classifiers(request):
             "urls": [],
             "prompts": [],
             "image_prompts": [],
+            "hidden_texts": [],
         }
     )
 
     # Separate scoped classifiers (global/folder) from feed-scoped ones
-    scoped_classifiers = {"titles": [], "authors": [], "tags": [], "texts": [], "urls": []}
+    scoped_classifiers = {
+        "titles": [],
+        "authors": [],
+        "tags": [],
+        "texts": [],
+        "urls": [],
+        "hidden_texts": [],
+    }
 
     for c in classifier_titles:
         entry = {
@@ -5249,6 +5287,19 @@ def all_classifiers(request):
             scoped_classifiers["urls"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["urls"].append(entry)
+    # Hide Text patterns (apps/analyzer/hidden_text.py) are on while they exist, score 1.
+    for c in classifier_hidden_texts:
+        entry = {
+            "text": c.text,
+            "score": 1,
+            "is_regex": c.is_regex,
+            "scope": c.scope,
+            "folder_name": c.folder_name,
+        }
+        if c.scope != "feed":
+            scoped_classifiers["hidden_texts"].append(entry)
+        else:
+            classifiers_by_feed[c.feed_id]["hidden_texts"].append(entry)
     for c in classifier_prompts:
         score = 1 if c.classifier_type == "focus" else -1
         key = "image_prompts" if c.include_images else "prompts"
@@ -6300,6 +6351,7 @@ def load_trending_stories(request):
         classifier_texts = []
         classifier_urls = []
 
+    hidden_text_filters = HiddenTextFilters.for_user(user)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=story_feed_ids,
@@ -6310,6 +6362,7 @@ def load_trending_stories(request):
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
         folder_feed_ids=folder_feed_ids,
+        hidden_text_filters=hidden_text_filters,
     )
 
     user_is_pro = user.profile.is_pro
@@ -6395,6 +6448,8 @@ def load_trending_stories(request):
         }
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
+    # Hide Text patterns run after scoring (apps/analyzer/hidden_text.py).
+    hidden_text_filters.apply_to_stories(stories)
 
     type_labels = {
         "well_read": "widely-read",

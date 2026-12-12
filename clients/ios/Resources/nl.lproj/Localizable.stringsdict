@@ -1586,6 +1586,22 @@
 			<string>Ontvang een voorstel voor mappen voor je %@ sites en keur daarna elke wijziging goed of wijs die af.</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Verbergt %@ passage in dit artikel</string>
+			<key>other</key>
+			<string>Verbergt %@ passages in dit artikel</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

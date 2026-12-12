@@ -794,6 +794,42 @@ class Test_SameFeedClusterFolding(TestCase):
             [{"prompt": "Non-apple related news", "score": 1, "include_images": False}],
         )
 
+    def test_hidden_text_stays_out_of_an_off_page_members_preview(self):
+        from datetime import datetime
+
+        from apps.analyzer.hidden_text import HiddenTextFilters
+        from apps.analyzer.models import MClassifierHiddenText
+        from apps.clustering.models import apply_clustering_to_stories
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.models import MStory
+
+        # Off-page members only come from feeds the reader actively subscribes to.
+        UserSubscription.objects.filter(user=self.user, feed=self.forum_posts).update(active=True)
+        original = self.story(self.blog, "h1d100", self.IOS_TITLE, score=1)
+        member = MStory(
+            story_feed_id=self.forum_posts.pk,
+            story_guid="http://forum.fold.example.com/h1d200",
+            story_title=self.IOS_TITLE,
+            story_date=datetime.now(),
+            story_content="<p>Forum copy.</p><p>The post %s appeared first on The NewsBlur Blog.</p>"
+            % self.IOS_TITLE,
+            story_permalink="http://forum.fold.example.com/h1d200",
+        )
+        member.save()
+        self.addCleanup(member.delete)
+        self.store_cluster(original["story_hash"], [original["story_hash"], member.story_hash])
+        filters = HiddenTextFilters(
+            [MClassifierHiddenText(text="The post * appeared first on *", scope="global")]
+        )
+
+        result = apply_clustering_to_stories(
+            [original], self.user, include_expanded_data=True, hidden_text_filters=filters
+        )
+
+        previews = {s["story_hash"]: s["story_content"] for s in result[0]["cluster_stories"]}
+        self.assertIn("Forum copy.", previews[member.story_hash])
+        self.assertNotIn("appeared first on", previews[member.story_hash])
+
     def test_new_category_copy_joins_existing_short_headline(self):
         from apps.clustering.models import store_clusters_to_redis
 

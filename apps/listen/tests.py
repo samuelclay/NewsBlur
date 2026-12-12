@@ -270,9 +270,14 @@ class ListenTestCase(TestCase):
         )
 
     def make_story(
-        self, story_hash="900:abc123", paragraphs=12, feed_id=900, title="Council approves housing plan"
+        self,
+        story_hash="900:abc123",
+        paragraphs=12,
+        feed_id=900,
+        title="Council approves housing plan",
+        body=None,
     ):
-        body = self.story_body(paragraphs)
+        body = body or self.story_body(paragraphs)
         story = MStory(
             story_feed_id=feed_id,
             story_hash=story_hash,
@@ -348,6 +353,29 @@ class Test_ListenViews(ListenTestCase):
             "/listen/segment", {"manifest_id": manifest["manifest_id"], "index": len(manifest["segments"])}
         )
         self.assertEqual(beyond["reason"], "preview_ended")
+
+    def test_hide_text_patterns_stay_out_of_what_listen_reads(self, configured):
+        # tests.py: the reader's Hide Text patterns (apps/analyzer/hidden_text.py) take boilerplate out of the
+        # story they read, so Listen must not read it aloud either.
+        from apps.analyzer.models import MClassifierHiddenText
+
+        self.set_tier(premium=True, archive=True)
+        footer = "<p>The post Council approves housing plan appeared first on City Desk.</p>"
+        story = self.make_story(body=self.story_body(4) + footer)
+        MClassifierHiddenText.objects.create(
+            user_id=self.user.pk,
+            feed_id=900,
+            social_user_id=0,
+            text="The post * appeared first on *",
+            score=1,
+        )
+        self.addCleanup(lambda: MClassifierHiddenText.objects(user_id=self.user.pk).delete())
+
+        manifest = self.post("/listen/manifest", {"story_hash": story.story_hash})
+
+        texts = [paragraph["text"] for paragraph in manifest["paragraphs"]]
+        self.assertGreater(len(texts), 2)
+        self.assertFalse([text for text in texts if "appeared first on" in text])
 
     def test_archive_users_get_the_whole_story(self, configured):
         self.set_tier(premium=True, archive=True)

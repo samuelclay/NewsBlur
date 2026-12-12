@@ -39,7 +39,7 @@ class ReadingItemViewModel
             viewModelScope.launch(Dispatchers.IO) {
                 val result = database.getStoryText(hash)
                 if (result != null) {
-                    _readingPayload.emit(StoryOriginalText(result))
+                    _readingPayload.emit(StoryOriginalText(result, database.getStoryTextHasHiddenText(hash)))
                 } else {
                     val response = storyApi.getStoryText(inferFeedId(hash), hash)
                     val text =
@@ -64,11 +64,12 @@ class ReadingItemViewModel
                             else -> response.originalText
                         }
 
+                    val hasHiddenText = text != NULL_STORY_TEXT && response?.hasHiddenText == true
                     if (text != NULL_STORY_TEXT) {
-                        database.putStoryText(hash, text)
+                        database.putStoryText(hash, text, hasHiddenText)
                     }
 
-                    _readingPayload.emit(StoryOriginalText(text))
+                    _readingPayload.emit(StoryOriginalText(text, hasHiddenText))
                 }
             }
         }
@@ -125,6 +126,8 @@ class ReadingItemViewModel
 
         data class StoryOriginalText(
             val text: String,
+            // The reader's Hide Text patterns removed text from it, see ReadingItemFragment.kt.
+            val hasHiddenText: Boolean = false,
         ) : ReadingPayload
 
         data object Idle : ReadingPayload

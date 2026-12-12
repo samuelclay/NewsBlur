@@ -77,6 +77,11 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             this.error();
         } else {
             $content.html(this.story.original_text());
+            // text_tab_view.js: The header was drawn before the text arrived, so redraw it
+            // for the "Show hidden text" link (media/js/newsblur/views/story_detail_view.js).
+            if (this.story.get('original_text_has_hidden_text')) {
+                this.story_detail.render_header();
+            }
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
         }

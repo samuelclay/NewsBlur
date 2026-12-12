@@ -434,9 +434,11 @@ class FeedUtils(
         feedId: String?,
         classifier: Classifier?,
         fs: FeedSet?,
+        // The story trainer's story, which a Hide Text change refetches first (util/ReadingAction.kt).
+        storyHash: String?,
         context: Context,
     ) {
-        val ra = ReadingAction.UpdateIntel(feedId, classifier, fs)
+        val ra = ReadingAction.UpdateIntel(feedId, classifier, fs, storyHash)
         doAction(ra, context)
     }
 

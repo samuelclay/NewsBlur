@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-10T01:32:28-05:00</updated>
+  <updated>2026-12-11T22:34:36-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,54 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Hide the boilerplate that feeds tack onto every story</title>
+    <link href="https://blog.newsblur.com/2026/12/14/hide-the-boilerplate-in-your-stories/" rel="alternate" type="text/html" title="Hide the boilerplate that feeds tack onto every story" />
+    <published>2026-12-14T12:00:00-05:00</published>
+    <updated>2026-12-14T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/14/hide-the-boilerplate-in-your-stories</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/14/hide-the-boilerplate-in-your-stories/">
+      <![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
+
+<p>Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.</p>
+
+<p><img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Like other classifiers, a pattern can apply to one site, a folder, or every site. A few worth setting up:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">This article, "*" first appeared on MacRumors.com</code> and <code class="language-plaintext highlighter-rouge">Discuss this article in our forums</code> on MacRumors.</li>
+  <li><code class="language-plaintext highlighter-rouge">The post * appeared first on *</code> on all your sites, since WordPress adds it to thousands of blogs.</li>
+  <li><code class="language-plaintext highlighter-rouge">View this email in your browser</code> on your newsletters folder.</li>
+  <li><code class="language-plaintext highlighter-rouge">^Sponsored by .*$</code> as a regex, which removes a paragraph only when it starts with “Sponsored by”. Regex patterns need Premium Pro.</li>
+</ul>
+
+<p>Hide Text never hides a story or changes its score. When a story has text hidden, a “Show hidden text” link sits next to the date, and clicking it brings the text back in pink.</p>
+
+<p><img src="/assets/hide-text-story-hidden.webp" alt="The top and end of a MacRumors story about the Disney+ app, with Show hidden text next to the date and the story ending at Related Forum: iPhone" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<p>Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive. The iOS and Android apps show cleaned stories now, and their next updates add the trainer section and link. Thanks to AvocadoToast for the idea. If there’s boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    
+    <summary type="html">
+      <![CDATA[Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum asked for a way to hide that text without hiding the stories, so the Intelligence Trainer now has a Hide Text section.
+]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title>
@@ -1980,44 +2028,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Quote and share highlighted text from any story</title>
-    <link href="https://blog.newsblur.com/2026/04/03/quote-and-share/" rel="alternate" type="text/html" title="Quote and share highlighted text from any story" />
-    <published>2026-04-03T00:00:00-04:00</published>
-    <updated>2026-04-03T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/03/quote-and-share</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/03/quote-and-share/">
-      <![CDATA[<p>When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you can select any text in a story, click Quote, and it drops into the share dialog as a styled blockquote, ready for you to add your own commentary underneath.</p>
-
-<h3 id="how-it-works">How it works</h3>
-
-<p>Select text in any story and a popover appears with the usual options: Highlight, Train, and Search. There’s now a new option: <strong>Quote</strong>. Click it, and the share dialog opens with your selected text rendered as a blockquote above the comment field.</p>
-
-<p><img src="/assets/quote-selection-popover.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Add your own comment below the quote, or just share the quote by itself. The share button updates to say “Share with comment” when there’s a quote or comment present. If you change your mind, click the × on the blockquote to remove it.</p>
-
-<p><img src="/assets/quote-share-dialog.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Once shared, the blockquote renders with a left border and italic styling in the comment thread, so other readers can see exactly what caught your eye before reading your take on it.</p>
-
-<p><img src="/assets/quote-shared-comment.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The quote feature works anywhere text selection is available: the story detail view, highlighted text, and search results. It’s available now on the web. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you...]]>
     </summary>
     
   </entry>

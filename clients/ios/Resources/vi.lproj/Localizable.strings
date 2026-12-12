@@ -182,6 +182,7 @@
 "Add it directly to your selected folder." = "Thêm trực tiếp vào thư mục bạn đã chọn.";
 "Add keyword section" = "Thêm mục từ khóa";
 "Add site" = "Thêm trang web";
+"Add some text besides *" = "Thêm văn bản ngoài dấu *";
 "Add the folder %@" = "Thêm thư mục %@";
 "Add these %@ sites" = "Thêm %@ trang web này";
 "Add this site" = "Thêm trang web này";
@@ -479,6 +480,7 @@
 "Enter a web page URL..." = "Nhập URL trang web...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Nhập URL của bất kỳ trang web nào, NewsBlur sẽ dùng AI phân tích cấu trúc trang, tìm bài viết và tạo một nguồn cấp RSS tùy chỉnh để bạn đăng ký.";
 "Enter author phrase..." = "Nhập cụm từ về tác giả...";
+"Enter text above" = "Nhập văn bản ở trên";
 "Enter text phrase..." = "Nhập cụm từ…";
 "Enter the name of the new folder." = "Nhập tên thư mục mới.";
 "Enter title phrase..." = "Nhập cụm từ trong tiêu đề...";
@@ -612,12 +614,15 @@
 "Hide Changes" = "Ẩn thay đổi";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
+"Hide Text" = "Ẩn văn bản";
 "Hide [training level]" = "Ẩn";
 "Hide beats any number of likes:" = "“Ẩn” có giá trị hơn bất kỳ số lượt thích nào:";
 "Hide hidden stories" = "Ẩn các bài viết đã bị ẩn";
 "Hide status bar" = "Ẩn thanh trạng thái";
+"Hide text again" = "Ẩn văn bản lại";
 "Hide them" = "Ẩn";
 "Hide toolbars when reading" = "Ẩn thanh công cụ khi đọc";
+"Hides %@ passages in this story" = "Ẩn %@ đoạn trong bài viết này";
 "Hides the music settings" = "Ẩn cài đặt nhạc";
 "Highlight the paragraph being read" = "Tô sáng đoạn văn đang được đọc";
 "How much emotion" = "Mức độ cảm xúc";
@@ -662,6 +667,7 @@
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Thay vì theo chế độ sáng/tối của hệ thống, tự động chuyển giao diện dựa trên độ sáng màn hình. Hữu ích khi muốn đổi giao diện theo ánh sáng môi trường.";
 "Interactions" = "Tương tác";
 "Into %@, then removed" = "Chuyển vào %@, rồi xóa khỏi vị trí cũ";
+"Invalid regex" = "Biểu thức chính quy không hợp lệ";
 "Invalid: %@" = "Không hợp lệ: %@";
 "Invoice" = "Hóa đơn";
 "It has never had a story." = "Trang web này chưa từng có bài viết.";
@@ -937,6 +943,7 @@
 "None left until %@" = "Không còn tín dụng cho đến %@";
 "None of your folders is over %@ now." = "Hiện không có thư mục nào của bạn vượt quá %@.";
 "Normal" = "Bình thường";
+"Not found in story" = "Không tìm thấy trong bài viết";
 "Not included in bundle" = "Không có trong gói";
 "Not the stories you wanted?" = "Không phải những bài viết bạn muốn đọc?";
 "Nothing changed." = "Không có gì thay đổi.";
@@ -1102,6 +1109,8 @@
 "Refresh site" = "Làm mới trang web";
 "Regex" = "Biểu thức chính quy";
 "Regex Patterns" = "Mẫu Regex";
+"Regex patterns only apply with Premium Pro" = "Mẫu biểu thức chính quy chỉ áp dụng với Premium Pro";
+"Regex requires %@" = "Biểu thức chính quy cần có %@";
 "Registering..." = "Đang đăng ký...";
 "Reject" = "Từ chối";
 "Reject all" = "Từ chối tất cả";
@@ -1116,6 +1125,7 @@
 "Remove This List" = "Xóa danh sách này";
 "Remove from Up Next" = "Xóa khỏi danh sách phát tiếp theo";
 "Remove from history" = "Xóa khỏi lịch sử";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Xóa văn bản lặp lại trong nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào trong một đoạn.";
 "Remove the folder %@" = "Xóa thư mục %@";
 "Removed from Up Next" = "Đã xóa khỏi danh sách phát tiếp theo";
 "Rename" = "Đổi tên";
@@ -1137,6 +1147,7 @@
 "Reply" = "Trả lời";
 "Reply to %@" = "Trả lời %@";
 "Replying" = "Đang trả lời";
+"Requires %@" = "Cần %@";
 "Reset" = "Đặt lại";
 "Resets %@" = "Đặt lại sau %@";
 "Resets on %@" = "Đặt lại vào %@";
@@ -1262,6 +1273,7 @@
 "Show feed list" = "Hiển thị danh sách nguồn cấp";
 "Show feeds after being read" = "Hiển thị các nguồn cấp sau khi đã đọc";
 "Show hidden stories" = "Hiện các bài viết đã bị ẩn";
+"Show hidden text" = "Hiện văn bản đã ẩn";
 "Show new stories as they arrive" = "Hiển thị bài viết mới ngay khi có";
 "Show original story" = "Hiển thị bài viết gốc";
 "Show original text" = "Hiển thị văn bản gốc";
@@ -1710,6 +1722,7 @@
 "e.g. %@" = "ví dụ: %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "ví dụ: \"AI và học máy\" hoặc \"chính trị địa phương\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "ví dụ: \"ảnh chụp món ăn\" hoặc \"biểu đồ và đồ thị\"";
+"e.g., The post * appeared first on *" = "ví dụ: Bài viết * xuất hiện đầu tiên trên *";
 "less than 1" = "chưa đến 1";
 "like" = "thích";
 "no content" = "không có nội dung";

@@ -5,3 +5,9 @@
 /**
  *  None; just provided to enable switching themes via JavaScript.
  */
+
+/* Text revealed by "Show hidden text" keeps the del color without a strikethrough. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
+}

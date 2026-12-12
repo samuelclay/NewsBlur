@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " – Ordner: Oberste Ebene"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "„%(pattern)s“ kann nicht zum Ausblenden von Text verwendet werden."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2910,6 +2914,9 @@ msgstr "Hallo, ich bin eine der Stimmen, die dir auf NewsBlur deine Artikel vorl
 
 msgid "Hide"
 msgstr "Ausblenden"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "Zum Ausblenden von Text ist Premium Archive erforderlich"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Blende Artikel aus, die dir nicht gefallen, und hebe die hervor, die dir gefallen"

@@ -69,6 +69,7 @@ import com.newsblur.repository.StoryRepository
 import com.newsblur.service.NbSyncManager.UPDATE_INTEL
 import com.newsblur.service.NbSyncManager.UPDATE_SOCIAL
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
+import com.newsblur.service.NbSyncManager.UPDATE_STORY_CONTENT
 import com.newsblur.service.NbSyncManager.UPDATE_TEXT
 import com.newsblur.util.AppConstants
 import com.newsblur.util.AppConstants.READING_BASE_URL
@@ -200,6 +201,15 @@ class ReadingItemFragment :
 
     private var textViewUnavailable = false
     private var storyChangesState: StoryChangesState? = StoryChangesState.SHOW_CHANGES
+
+    // The text the reader's Hide Text patterns removed (apps/analyzer/hidden_text.py) is shown
+    // again, marked, in the story and in the Text view. See toggleHiddenText.
+    private var showingHiddenText = false
+    private var showingHiddenOriginalText = false
+
+    // The Text view's article lost text to the reader's Hide Text patterns.
+    private var originalTextHasHiddenText = false
+    private var isLoadingHiddenText = false
 
     /** The story HTML, as provided by the 'content' element of the stories API.  */
     private var storyContent: String? = null
@@ -612,6 +622,7 @@ class ReadingItemFragment :
 
             is ReadingItemViewModel.StoryContent -> {
                 storyContent = readingPayload.content
+                showingHiddenText = false
             }
 
             is ReadingItemViewModel.StoryOriginalText -> {
@@ -619,6 +630,8 @@ class ReadingItemFragment :
                     textViewUnavailable = true
                 } else {
                     originalText = readingPayload.text
+                    originalTextHasHiddenText = readingPayload.hasHiddenText
+                    showingHiddenOriginalText = false
                 }
             }
         }
@@ -1291,6 +1304,7 @@ class ReadingItemFragment :
             binding.readingStoryChanges.visibility = View.VISIBLE
             binding.readingStoryChanges.setOnClickListener { loadStoryChanges() }
         }
+        updateHiddenTextLink()
 
         if (story!!.starred && story!!.starredTimestamp != 0L) {
             val savedTimestampText =
@@ -1810,6 +1824,60 @@ class ReadingItemFragment :
         }
 
         binding.readingStoryChanges.visibility = if (enableStoryChanges) View.VISIBLE else View.GONE
+        updateHiddenTextLink()
+    }
+
+    // The Text view shows the article text, unless it couldn't be extracted and the story stands in.
+    private fun showsOriginalText(): Boolean = selectedViewMode == DefaultFeedView.TEXT && !textViewUnavailable
+
+    /**
+     * media/js/newsblur/views/story_detail_view.js's "Show hidden text" link beside the date, on a
+     * story or Text view article the reader's Hide Text patterns removed text from.
+     */
+    private fun updateHiddenTextLink() {
+        val story = story ?: return
+        val inTextView = showsOriginalText()
+        val hasHiddenText = if (inTextView) originalText != null && originalTextHasHiddenText else story.hasHiddenText
+        val showing = if (inTextView) showingHiddenOriginalText else showingHiddenText
+        binding.readingHiddenText.isVisible = hasHiddenText
+        binding.readingHiddenText.setText(if (showing) R.string.story_hide_hidden_text else R.string.story_show_hidden_text)
+        binding.readingHiddenText.setOnClickListener { toggleHiddenText() }
+    }
+
+    /**
+     * Fetches the story again with the text the reader's Hide Text patterns removed marked as
+     * <del class="NB-hidden-text"> (pink, never struck through, see assets/reading.css), or without
+     * it again, like story_detail_view.js toggle_hidden_text. The story keeps showing its changes if
+     * they're shown, and the Text view fetches its article text instead.
+     */
+    private fun toggleHiddenText() {
+        val story = story ?: return
+        if (isLoadingHiddenText) return
+        val inTextView = showsOriginalText()
+        val show = !(if (inTextView) showingHiddenOriginalText else showingHiddenText)
+        val showChanges = storyChangesState == StoryChangesState.HIDE_CHANGES
+        isLoadingHiddenText = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            val content =
+                withContext(Dispatchers.IO) {
+                    if (inTextView) {
+                        storyApi.getStoryText(FeedUtils.inferFeedId(story.storyHash), story.storyHash, show)?.originalText
+                    } else {
+                        storyApi.getStoryChanges(story.storyHash, showChanges, show)?.takeIf { !it.isError }?.story?.content
+                    }
+                }
+            isLoadingHiddenText = false
+            // A failed fetch leaves the link as it was, to try again.
+            if (content == null) return@launch
+            if (inTextView) {
+                originalText = content
+                showingHiddenOriginalText = show
+            } else {
+                storyContent = content
+                showingHiddenText = show
+            }
+            reloadStoryContent()
+        }
     }
 
     private fun enableProgress(loading: Boolean) {
@@ -1879,6 +1947,19 @@ class ReadingItemFragment :
     }
 
     fun handleUpdate(updateType: Int) {
+        if (updateType and UPDATE_STORY_CONTENT != 0) {
+            // The stored story changed under this reader, as after a Hide Text change
+            // (util/ReadingAction.kt), so its body and Text view are read again.
+            storyContent = null
+            originalText = null
+            textViewUnavailable = false
+            originalTextHasHiddenText = false
+            showingHiddenText = false
+            showingHiddenOriginalText = false
+            storyChangesState = StoryChangesState.SHOW_CHANGES
+            binding.readingStoryChanges.setText(R.string.story_show_changes)
+            reloadStoryContent()
+        }
         if (updateType and UPDATE_STORY != 0) {
             updateSaveButton()
             updateShareButton()
@@ -1907,7 +1988,8 @@ class ReadingItemFragment :
                     binding.readingStoryChanges.setText(R.string.story_changes_loading)
                 },
                 doInBackground = {
-                    storyApi.getStoryChanges(story.storyHash, showChanges)
+                    // Hidden text the reader brought back stays shown with or without the changes.
+                    storyApi.getStoryChanges(story.storyHash, showChanges, showingHiddenText)
                 },
                 onPostExecute = { response ->
                     if (response != null && !response.isError && response.story != null) {
@@ -2462,7 +2544,8 @@ class ReadingItemFragment :
      * This ensures that only fragments that actually need the update will process it,
      * preventing unnecessary reprocessing.
      */
-    fun shouldReceiveUpdateText(updateType: Int) = updateType and UPDATE_TEXT != 0 && originalText == null
+    fun shouldReceiveUpdateText(updateType: Int) =
+        updateType and UPDATE_STORY_CONTENT != 0 || (updateType and UPDATE_TEXT != 0 && originalText == null)
 
     private fun handleWebviewAction(
         actionType: WebviewActionType,

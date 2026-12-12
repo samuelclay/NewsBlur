@@ -90,6 +90,21 @@ class Classifier : Serializable {
     @SerializedName("urls_scope")
     val urlsScope: LinkedHashMap<String, ClassifierScope> = linkedMapOf()
 
+    // Classifier.kt: Hide Text patterns (apps/analyzer/hidden_text.py), keyed by pattern. They
+    // remove text from story bodies and never score a story, so a pattern is only on (LIKE) or
+    // removed (CLEAR_LIKE). Plain patterns and regexes share hidden_texts_scope, like texts_scope.
+    @JvmField
+    @SerializedName("hidden_texts")
+    val hiddenTexts: LinkedHashMap<String, Int> = linkedMapOf()
+
+    @JvmField
+    @SerializedName("hidden_text_regex")
+    val hiddenTextRegex: LinkedHashMap<String, Int> = linkedMapOf()
+
+    @JvmField
+    @SerializedName("hidden_texts_scope")
+    val hiddenTextsScope: LinkedHashMap<String, ClassifierScope> = linkedMapOf()
+
     // Not vended by the API. The trainers (fragment/IntelTrainerSections.kt) fill this through
     // recordChanges with every classifier they changed, the only ones /classifier/save receives.
     @JvmField
@@ -125,6 +140,8 @@ class Classifier : Serializable {
             URL_REGEX -> urlRegex
             PROMPT -> prompts
             IMAGE_PROMPT -> imagePrompts
+            HIDDEN_TEXT -> hiddenTexts
+            HIDDEN_TEXT_REGEX -> hiddenTextRegex
             else -> throw IllegalArgumentException("Not a classifier type: $type")
         }
 
@@ -138,6 +155,7 @@ class Classifier : Serializable {
             URL, URL_REGEX -> urlsScope
             PROMPT -> promptsScope
             IMAGE_PROMPT -> imagePromptsScope
+            HIDDEN_TEXT, HIDDEN_TEXT_REGEX -> hiddenTextsScope
             else -> null
         }
 
@@ -252,6 +270,7 @@ class Classifier : Serializable {
             copy.tagsScope.putAll(tagsScope)
             copy.textsScope.putAll(textsScope)
             copy.urlsScope.putAll(urlsScope)
+            copy.hiddenTextsScope.putAll(hiddenTextsScope)
         }
 
     /**
@@ -295,6 +314,12 @@ class Classifier : Serializable {
 
     private fun isOpinion(score: Int?): Boolean = score == LIKE || score == DISLIKE || score == SUPER_DISLIKE
 
+    /**
+     * Whether the changes recordChanges listed add, remove or move a Hide Text pattern, after
+     * which the stories already loaded show stale text (ReadingAction.kt UpdateIntel refetches them).
+     */
+    fun changesHiddenText(): Boolean = changes.any { it.type == HIDDEN_TEXT || it.type == HIDDEN_TEXT_REGEX }
+
     private fun clearValue(score: Int): Int =
         when (score) {
             SUPER_DISLIKE -> CLEAR_SUPER_DISLIKE
@@ -329,10 +354,27 @@ class Classifier : Serializable {
                 URL -> URL_POSTFIX
                 URL_REGEX -> URL_REGEX_POSTFIX
                 PROMPT -> PROMPT_POSTFIX
+                HIDDEN_TEXT -> HIDDEN_TEXT_POSTFIX
+                HIDDEN_TEXT_REGEX -> HIDDEN_TEXT_REGEX_POSTFIX
                 else -> IMAGE_PROMPT_POSTFIX
             }
-        return if (type == PROMPT || type == IMAGE_PROMPT) buildPromptTupleKey(value, postfix) else buildAPITupleKey(value, postfix)
+        return when (type) {
+            PROMPT, IMAGE_PROMPT -> buildPromptTupleKey(value, postfix)
+            HIDDEN_TEXT, HIDDEN_TEXT_REGEX -> buildHiddenTextTupleKey(value, postfix)
+            else -> buildAPITupleKey(value, postfix)
+        }
     }
+
+    // A Hide Text pattern is on or off, so apps/analyzer/views.py HIDDEN_TEXT_KEYS only has these two.
+    private fun buildHiddenTextTupleKey(
+        action: Int,
+        postfix: String,
+    ): String? =
+        when (action) {
+            LIKE -> LIKE_PREFIX + postfix
+            CLEAR_LIKE -> CLEAR_LIKE_PREFIX + postfix
+            else -> null
+        }
 
     // Prompts have no super dislike, so apps/analyzer/views.py only accepts these four keys.
     private fun buildPromptTupleKey(
@@ -474,6 +516,8 @@ class Classifier : Serializable {
             valuesList.add(regexValues)
         }
 
+        hiddenTexts.forEach { (key, value) -> valuesList.add(promptContentValues(HIDDEN_TEXT, key, value.toString())) }
+        hiddenTextRegex.forEach { (key, value) -> valuesList.add(promptContentValues(HIDDEN_TEXT_REGEX, key, value.toString())) }
         prompts.forEach { (key, value) -> valuesList.add(promptContentValues(PROMPT, key, value.toString())) }
         imagePrompts.forEach { (key, value) -> valuesList.add(promptContentValues(IMAGE_PROMPT, key, value.toString())) }
         // Classifier.kt stores each prompt's scope as JSON in the value column.
@@ -525,10 +569,28 @@ class Classifier : Serializable {
         const val TAG_SCOPE: Int = 16
         const val TEXT_SCOPE: Int = 17
         const val URL_SCOPE: Int = 18
+        const val HIDDEN_TEXT: Int = 19
+        const val HIDDEN_TEXT_REGEX: Int = 20
+        const val HIDDEN_TEXT_SCOPE: Int = 21
 
         /** Every type a trainer can change, in the order recordChanges lists them. */
         private val SAVED_TYPES =
-            listOf(AUTHOR, AUTHOR_REGEX, TITLE, TITLE_REGEX, TAG, FEED, TEXT, TEXT_REGEX, URL, URL_REGEX, PROMPT, IMAGE_PROMPT)
+            listOf(
+                AUTHOR,
+                AUTHOR_REGEX,
+                TITLE,
+                TITLE_REGEX,
+                TAG,
+                FEED,
+                TEXT,
+                TEXT_REGEX,
+                URL,
+                URL_REGEX,
+                PROMPT,
+                IMAGE_PROMPT,
+                HIDDEN_TEXT,
+                HIDDEN_TEXT_REGEX,
+            )
 
         /** The types the previous release's getAPITuples sent, in its order, see legacyTuples. */
         private val LEGACY_SAVED_TYPES = listOf(AUTHOR, AUTHOR_REGEX, TITLE, TAG, FEED, TEXT, URL)
@@ -541,6 +603,7 @@ class Classifier : Serializable {
                 TAG_SCOPE to { it.tagsScope },
                 TEXT_SCOPE to { it.textsScope },
                 URL_SCOPE to { it.urlsScope },
+                HIDDEN_TEXT_SCOPE to { it.hiddenTextsScope },
             )
 
         /** Whether apps/analyzer/views.py save_classifier can store [type] at a folder or global scope. */
@@ -567,6 +630,8 @@ class Classifier : Serializable {
         private const val URL_REGEX_POSTFIX = "url_regex"
         private const val PROMPT_POSTFIX = "prompt"
         private const val IMAGE_PROMPT_POSTFIX = "image_prompt"
+        private const val HIDDEN_TEXT_POSTFIX = "hidden_text"
+        private const val HIDDEN_TEXT_REGEX_POSTFIX = "hidden_text_regex"
         private const val LIKE_PREFIX = "like_"
         private const val DISLIKE_PREFIX = "dislike_"
         private const val SUPER_DISLIKE_PREFIX = "super_dislike_"
@@ -613,6 +678,8 @@ class Classifier : Serializable {
                     TITLE_REGEX -> classifier.titleRegex[key] = value
                     PROMPT -> classifier.prompts[key] = value
                     IMAGE_PROMPT -> classifier.imagePrompts[key] = value
+                    HIDDEN_TEXT -> classifier.hiddenTexts[key] = value
+                    HIDDEN_TEXT_REGEX -> classifier.hiddenTextRegex[key] = value
                 }
             }
 

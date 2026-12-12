@@ -32,12 +32,14 @@ import kotlin.math.roundToInt
  * holding the score icon, the optional scope toggles of ScopeToggleView.swift, the "Author: Name"
  * label and the inline dislike and super dislike buttons. Regexes get TrainerCapsule.swift's
  * regexBody (a type badge, monospace pattern and dashed border), and natural language prompts get
- * TrainerAIPromptSection.swift's TrainerPromptCapsule, which wraps long prompts.
+ * TrainerAIPromptSection.swift's TrainerPromptCapsule, which wraps long prompts. Hide Text patterns
+ * (fragment/TrainerHiddenTextSection.kt) are on or off: an eye-slash instead of the thumb, a
+ * HIDE TEXT badge and the web's dark gray when on.
  */
 class TrainerCapsuleView(
     context: Context,
 ) : LinearLayout(context) {
-    enum class Style { PHRASE, REGEX, PROMPT }
+    enum class Style { PHRASE, REGEX, PROMPT, HIDE_TEXT }
 
     data class Model(
         val style: Style,
@@ -56,6 +58,8 @@ class TrainerCapsuleView(
         // ClassifierScope.FEED, FOLDER or GLOBAL, or null to leave out the scope toggles.
         val scope: String? = null,
         val isFolderAvailable: Boolean = true,
+        // A Hide Text regex, drawn monospace with a dashed border like the other regexes.
+        val isRegexPattern: Boolean = false,
     )
 
     var onTap: (() -> Unit)? = null
@@ -157,22 +161,25 @@ class TrainerCapsuleView(
     ) {
         val isActive = model.level != Level.NEUTRAL
         val isPrompt = model.style == Style.PROMPT
-        val isRegex = model.style == Style.REGEX
+        val isHideText = model.style == Style.HIDE_TEXT
+        val isRegex = model.style == Style.REGEX || (isHideText && model.isRegexPattern)
         val hasButtons = model.showsDislike || model.showsSuperDislike
 
         // Score icon: TrainerCapsule.swift scoreIcon, regexIconColor and TrainerPromptCapsule's icon.
         scoreIcon.setImageResource(
-            when (model.level) {
-                Level.LIKE -> R.drawable.ic_thumb_up_green
-                Level.DISLIKE -> R.drawable.ic_thumb_down_red
-                Level.SUPER_DISLIKE -> R.drawable.ic_thumb_down_double_crimson
-                Level.NEUTRAL -> R.drawable.ic_trainer_thumb_up_outline
+            when {
+                isHideText -> R.drawable.ic_eye_slash
+                model.level == Level.LIKE -> R.drawable.ic_thumb_up_green
+                model.level == Level.DISLIKE -> R.drawable.ic_thumb_down_red
+                model.level == Level.SUPER_DISLIKE -> R.drawable.ic_thumb_down_double_crimson
+                else -> R.drawable.ic_trainer_thumb_up_outline
             },
         )
         scoreIcon.imageTintList =
             ColorStateList.valueOf(
                 when {
                     isActive -> colors.capsuleActiveText
+                    isHideText -> colors.capsuleNeutralLabel
                     isRegex -> colors.regexNeutralIcon
                     isPrompt -> colors.capsuleNeutralLabel
                     else -> colors.capsuleNeutralIcon
@@ -186,8 +193,8 @@ class TrainerCapsuleView(
 
         bindScope(model, colors)
 
-        // The type badge: regexes and prompts only. TrainerCapsule.swift regexBadgeBackground.
-        badge.isVisible = isRegex || isPrompt
+        // The type badge: regexes, prompts and Hide Text only. TrainerCapsule.swift regexBadgeBackground.
+        badge.isVisible = isRegex || isPrompt || isHideText
         badge.text = model.label.uppercase()
         badge.setTextColor(colors.capsuleActiveText)
         badge.background =
@@ -195,6 +202,7 @@ class TrainerCapsuleView(
                 when {
                     isActive -> ColorUtils.setAlphaComponent(colors.capsuleActiveText, 64)
                     isPrompt -> colors.promptAccent
+                    isHideText -> colors.hiddenTextOn
                     else -> colors.regexAccent
                 },
                 radius = dp(3).toFloat(),
@@ -233,14 +241,31 @@ class TrainerCapsuleView(
 
         val radius = if (isPrompt) dp(15).toFloat() else dp(100).toFloat()
         val fill =
-            when (model.level) {
-                Level.LIKE -> colors.capsuleLike
-                Level.DISLIKE -> colors.capsuleDislike
-                Level.SUPER_DISLIKE -> colors.capsuleSuperDislike
-                Level.NEUTRAL -> if (isRegex) colors.regexNeutral else colors.capsuleNeutral
+            when {
+                isHideText && isActive -> colors.hiddenTextOn
+                model.level == Level.LIKE -> colors.capsuleLike
+                model.level == Level.DISLIKE -> colors.capsuleDislike
+                model.level == Level.SUPER_DISLIKE -> colors.capsuleSuperDislike
+                isRegex -> colors.regexNeutral
+                else -> colors.capsuleNeutral
             }
         val background = rounded(fill, radius)
         when {
+            // A Hide Text pattern still being typed: dashed like a draft prompt, on its own colors.
+            isHideText && model.isDraft ->
+                background.setStroke(
+                    dp(1.5f),
+                    ColorUtils.setAlphaComponent(colors.capsuleActiveText, 153),
+                    dp(4f).toFloat(),
+                    dp(3f).toFloat(),
+                )
+            isHideText && isRegex ->
+                background.setStroke(
+                    dp(1.5f),
+                    if (isActive) colors.hiddenTextOnBorder else colors.regexNeutralIcon,
+                    dp(4f).toFloat(),
+                    dp(3f).toFloat(),
+                )
             // TrainerCapsule.swift dashedBorderColor: every regex has a dashed border.
             isRegex -> background.setStroke(dp(1.5f), regexBorder(model.level, colors), dp(4f).toFloat(), dp(3f).toFloat())
             model.isDraft || model.isPlaceholder ->
@@ -254,7 +279,9 @@ class TrainerCapsuleView(
         this.background = background
         body.background = ripple(oval = false, radius = radius)
         body.isClickable = onTap != null
-        ViewCompat.setStateDescription(body, stateDescription(model.level))
+        // A Hide Text capsule is on or off rather than liked, which TalkBack reads as selected.
+        body.isSelected = isHideText && isActive
+        ViewCompat.setStateDescription(body, if (isHideText) null else stateDescription(model.level))
     }
 
     private fun bindScope(
@@ -297,7 +324,7 @@ class TrainerCapsuleView(
             when {
                 isActive -> colors.capsuleActiveText
                 model.isPlaceholder -> colors.textSecondary
-                model.style == Style.REGEX -> colors.regexText
+                model.style == Style.REGEX || model.isRegexPattern -> colors.regexText
                 model.style == Style.PROMPT -> colors.textPrimary
                 else -> colors.capsuleNeutralText
             }
@@ -334,6 +361,10 @@ class TrainerCapsuleView(
             Style.REGEX -> {
                 label.typeface = Typeface.MONOSPACE
                 label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            }
+            Style.HIDE_TEXT -> {
+                label.typeface = if (model.isRegexPattern) Typeface.MONOSPACE else medium
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (model.isRegexPattern) 13f else 14f)
             }
             Style.PROMPT -> {
                 label.typeface = if (model.isPlaceholder) Typeface.create(medium, Typeface.ITALIC) else medium

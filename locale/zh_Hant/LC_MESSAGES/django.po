@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - 資料夾：最上層"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "無法使用「%(pattern)s」來隱藏文字。"
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2641,6 +2645,9 @@ msgstr "嗨，我是可以在 NewsBlur 為你朗讀文章的其中一種語音�
 
 msgid "Hide"
 msgstr "隱藏"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "隱藏文字需要 Premium Archive"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "隱藏你不喜歡的文章，並醒目顯示你喜歡的文章"

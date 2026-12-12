@@ -336,6 +336,40 @@ class MClassifierTag(mongo.Document):
         return "%s - %s/%s: (%s) %s" % (user, self.feed_id, self.social_user_id, self.score, self.tag[:30])
 
 
+class MClassifierHiddenText(mongo.Document):
+    """A Hide Text pattern: text removed from story bodies, never a story score.
+
+    models.py: Shaped like MClassifierText (text, is_regex, scope, score) so the
+    shared helpers save_classifier_score, move_classifier and the folder rename in
+    apps/reader/views.py treat it like any other scoped rule. score is always 1
+    while the rule exists; apps/analyzer/hidden_text.py does the removing.
+    """
+
+    user_id = mongo.IntField()
+    feed_id = mongo.IntField()
+    social_user_id = mongo.IntField()
+    text = mongo.StringField(max_length=255)
+    score = mongo.IntField()
+    is_regex = mongo.BooleanField(default=False)
+    scope = mongo.StringField(default="feed", choices=("feed", "folder", "global"))
+    folder_name = mongo.StringField(default="")
+    creation_date = mongo.DateTimeField(default=datetime.datetime.now)
+
+    meta = {
+        "collection": "classifier_hidden_text",
+        "indexes": [
+            ("user_id", "feed_id"),
+            ("user_id", "scope", "folder_name"),
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    def __str__(self):
+        regex_indicator = " [regex]" if self.is_regex else ""
+        return "%s - %s: %s%s" % (self.user_id, self.feed_id, self.text[:30], regex_indicator)
+
+
 class MClassifierFeed(mongo.Document):
     user_id = mongo.IntField(unique_with=("feed_id", "social_user_id"))
     feed_id = mongo.IntField()
@@ -458,7 +492,14 @@ def move_classifier(classifier, location, destination):
 
 def move_feed_classifiers(user_id, old_feed_id, new_feed_id):
     with classifier_write_lock(user_id):
-        for model in (MClassifierAuthor, MClassifierFeed, MClassifierTag, MClassifierText, MClassifierTitle):
+        for model in (
+            MClassifierAuthor,
+            MClassifierFeed,
+            MClassifierTag,
+            MClassifierText,
+            MClassifierTitle,
+            MClassifierHiddenText,
+        ):
             rules = model.objects(user_id=user_id, feed_id=old_feed_id).read_preference(
                 ReadPreference.PRIMARY
             )
@@ -1421,6 +1462,7 @@ def get_classifiers_for_user(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    classifier_hidden_texts=None,
 ):
     params = dict(user_id=user.pk)
     if isinstance(feed_id, list):
@@ -1446,6 +1488,13 @@ def get_classifiers_for_user(
         if not social_user_id and feed_id:
             params["social_user_id"] = 0
         classifier_feeds = list(MClassifierFeed.objects(**params))
+    if classifier_hidden_texts is None:
+        # Like the story views (HiddenTextFilters.for_user), only Premium Archive gets them.
+        classifier_hidden_texts = (
+            hidden_text_classifiers_for_feed(user.pk, feed_id, folder_feed_ids)
+            if user.profile.is_archive
+            else []
+        )
 
     # Filter scoped classifiers to only those applicable to the current feed.
     # Without this, folder-scoped classifiers bleed into other folders for
@@ -1575,6 +1624,18 @@ def get_classifiers_for_user(
             if scope_info:
                 prompts_scope[p.prompt] = scope_info
 
+    hidden_texts_dict = {}
+    hidden_text_regex_dict = {}
+    hidden_texts_scope = {}
+    for h in classifier_hidden_texts:
+        if h.is_regex:
+            hidden_text_regex_dict[h.text] = 1
+        else:
+            hidden_texts_dict[h.text] = 1
+        info = _scope_info(h)
+        if info:
+            hidden_texts_scope[h.text] = info
+
     payload = {
         "feeds": dict(feeds),
         "authors": authors_dict,
@@ -1595,9 +1656,29 @@ def get_classifiers_for_user(
         "image_prompts": image_prompts_dict,
         "prompts_scope": prompts_scope,
         "image_prompts_scope": image_prompts_scope,
+        "hidden_texts": hidden_texts_dict,
+        "hidden_text_regex": hidden_text_regex_dict,
+        "hidden_texts_scope": hidden_texts_scope,
     }
 
     return payload
+
+
+def hidden_text_classifiers_for_feed(user_id, feed_id, folder_feed_ids=None):
+    """The Hide Text patterns that apply to feed_id: its own plus folder and global ones.
+
+    models.py: feed_id may be a list (every pattern for any of them) or None (all of the
+    user's patterns), matching how get_classifiers_for_user reads its other classifiers.
+    """
+    classifiers = list(MClassifierHiddenText.objects(user_id=user_id))
+    if not feed_id:
+        return classifiers
+    if folder_feed_ids is None and any(c.scope == "folder" for c in classifiers):
+        folder_feed_ids = load_folder_feed_ids(user_id)
+    feed_ids = [int(f) for f in feed_id] if isinstance(feed_id, list) else [int(feed_id)]
+    return [
+        c for c in classifiers if any(classifier_matches_story_feed(c, f, folder_feed_ids) for f in feed_ids)
+    ]
 
 
 def sort_classifiers_by_feed(
@@ -1610,6 +1691,7 @@ def sort_classifiers_by_feed(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    hidden_text_filters=None,
 ):
     def sort_by_feed(classifiers):
         """Sort classifiers by feed_id, distributing global/folder classifiers to all relevant feeds."""
@@ -1651,6 +1733,13 @@ def sort_classifiers_by_feed(
                 classifier_tags=classifier_tags[feed_id],
                 classifier_texts=classifier_texts[feed_id],
                 classifier_urls=classifier_urls[feed_id],
+                # HiddenTextFilters (apps/analyzer/hidden_text.py) already placed folder and global
+                # patterns on each feed, which sort_by_feed can't without the folder map.
+                classifier_hidden_texts=(
+                    hidden_text_filters.classifiers_for_feed(feed_id)
+                    if hidden_text_filters is not None
+                    else []
+                ),
             )
 
     return classifiers

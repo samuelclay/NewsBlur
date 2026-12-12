@@ -935,12 +935,32 @@ def visible_copies_match(members, page_stories, other_stories, feeds_by_id):
     return len(source_ids) >= 2 and len(article_keys) == 1 and None not in article_keys
 
 
+def off_page_preview(content_z, feed_id, hidden_text_filters=None):
+    """An off-page member's first 500 characters for the expanded cluster preview.
+
+    The reader's Hide Text patterns (apps/analyzer/hidden_text.py) clean the whole body first,
+    so the cut never splits a passage.
+    """
+    import zlib
+
+    content = ""
+    if content_z:
+        try:
+            content = zlib.decompress(content_z).decode("utf-8", errors="replace")
+        except Exception:
+            content = ""
+    if content and hidden_text_filters is not None:
+        content, _ = hidden_text_filters.apply_to_html(content, feed_id)
+    return content[:500]
+
+
 def apply_clustering_to_stories(
     stories,
     user,
     classifiers_context=None,
     include_expanded_data=False,
     cluster_mode=CLUSTER_TIER_RELATED,
+    hidden_text_filters=None,
 ):
     """Apply clustering to a list of story dicts from the river view.
 
@@ -957,6 +977,8 @@ def apply_clustering_to_stories(
             folder_feed_ids, user_is_pro, unread_feed_story_hashes, read_filter
         include_expanded_data: if True, include image_urls, story_content,
             secure_image_thumbnails for expanded cluster preview
+        hidden_text_filters: the reader's Hide Text patterns (apps/analyzer/hidden_text.py),
+            applied to off-page members' previews. Page stories arrive already cleaned.
         cluster_mode: "title" to read only Tier 1 title-match clusters, or
             "related" (default) to read the merged title+related namespace.
 
@@ -1033,8 +1055,6 @@ def apply_clustering_to_stories(
                     if off_page_limit and cid_count >= off_page_limit:
                         break
 
-    import zlib
-
     from apps.analyzer.models import (
         apply_classifier_authors,
         apply_classifier_feeds,
@@ -1101,8 +1121,6 @@ def apply_clustering_to_stories(
             "story_tags",
             "image_urls",
         ]
-        if include_expanded_data:
-            only_fields.append("story_content_z")
 
         off_page_list = list(off_page_hashes)
         for batch_start in range(0, len(off_page_list), 100):
@@ -1163,18 +1181,6 @@ def apply_clustering_to_stories(
                     Feed.secure_image_thumbnails(image_urls) if image_urls else {}
                 )
 
-                # Include content preview only for expanded mode
-                if include_expanded_data:
-                    content = ""
-                    if hasattr(story, "story_content_z") and story.story_content_z:
-                        try:
-                            content = zlib.decompress(story.story_content_z).decode("utf-8", errors="replace")
-                        except Exception:
-                            content = ""
-                    if len(content) > 500:
-                        content = content[:500]
-                    meta["story_content"] = content
-
                 off_page_metadata[story.story_hash] = meta
 
     # Group page stories by cluster_id
@@ -1188,6 +1194,8 @@ def apply_clustering_to_stories(
     clustered_hashes = set()
     representative_hashes = set()
     cluster_data = {}
+    # Off-page members that made it into a cluster, given previews after the loop below.
+    kept_off_page_entries = []
 
     for cid, page_group in cluster_page_stories.items():
         all_members = cluster_all_members.get(cid, [])
@@ -1297,10 +1305,30 @@ def apply_clustering_to_stories(
                 # Off-page member fetched from MongoDB — tag with tier before emitting
                 entry = dict(off_page_metadata[member_hash])
                 entry["cluster_tier"] = member_tier
+                if include_expanded_data:
+                    entry["story_content"] = ""
+                    kept_off_page_entries.append(entry)
                 cluster_stories.append(entry)
 
         if cluster_stories:
             cluster_data[representative["story_hash"]] = cluster_stories
+
+    # Expanded previews: bodies load only for the off-page members kept above, a batch at a time,
+    # and each batch is released once its previews are built.
+    entries_by_hash = {}
+    for entry in kept_off_page_entries:
+        entries_by_hash.setdefault(entry["story_hash"], []).append(entry)
+    kept_hashes = list(entries_by_hash)
+    for batch_start in range(0, len(kept_hashes), 100):
+        batch = kept_hashes[batch_start : batch_start + 100]
+        for story in (
+            MStory.objects(story_hash__in=batch)
+            .only("story_hash", "story_feed_id", "story_content_z")
+            .order_by()
+        ):
+            preview = off_page_preview(story.story_content_z, story.story_feed_id, hidden_text_filters)
+            for entry in entries_by_hash[story.story_hash]:
+                entry["story_content"] = preview
 
     # Rebuild stories list: keep representatives (with cluster_stories attached),
     # remove non-representative clustered stories

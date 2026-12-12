@@ -22,6 +22,7 @@ from django.utils import feedgenerator
 from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import (
     MClassifierAuthor,
     MClassifierFeed,
@@ -325,6 +326,9 @@ def load_social_stories(request, user_id, username=None):
             "url_regex": (apply_classifier_url_regex(classifier_urls, story) if user.profile.is_pro else 0),
         }
 
+    # Hide Text patterns run after scoring (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
+    hidden_text_filters.apply_to_stories(stories)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=story_feed_ids,
@@ -334,6 +338,7 @@ def load_social_stories(request, user_id, username=None):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
+        hidden_text_filters=hidden_text_filters,
     )
     if socialsub:
         socialsub.feed_opens += 1
@@ -611,6 +616,9 @@ def load_river_blurblog(request):
             ):
                 story["read_status"] = 1
 
+    # Hide Text patterns run after scoring (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
+    hidden_text_filters.apply_to_stories(stories)
     classifiers = sort_classifiers_by_feed(
         user=user,
         feed_ids=story_feed_ids,
@@ -620,6 +628,7 @@ def load_river_blurblog(request):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
+        hidden_text_filters=hidden_text_filters,
     )
 
     diff = time.time() - start
