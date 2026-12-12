@@ -499,6 +499,39 @@ class Test_StoryStateStart(StoryStateMixin, TestCase):
         self.assertEqual(Team.objects.get(pk=self.team.pk).story_state_since, started)
 
 
+class Test_StoryStateListIndexes(StoryStateMixin, TestCase):
+    def test_the_indexes_of_assigned_must_read_and_shared_stories_hold_only_the_stories_on_those_lists(self):
+        """A write to a story on none of these lists updates none of their indexes: each holds an entry only for a
+        document on its list, as the server counts them (the validate command's keys per index)."""
+        self.team_story(
+            self.fair,
+            assignee_id=self.rosa.pk,
+            assigned_by=self.marta.pk,
+            assigned_date=moment(ASSIGNED_AT),
+            assign_kind="assigned",
+        )
+        self.team_story(self.ferry, must_read_by=self.marta.pk, must_read_date=moment(MUST_READ_AT))
+        self.team_story(
+            self.vote, shares={str(self.rosa.pk): CLAIMED_AT}, last_shared_date=moment(CLAIMED_AT)
+        )
+        self.team_story(self.scoop, status="done", status_by=self.marta.pk, status_date=moment(STATUS_AT))
+        on_lists = {
+            "team_story": MTeamStory.objects.count(),
+            "team_assigned": MTeamStory.objects(assignee_id__exists=True).count(),
+            "team_must_read": MTeamStory.objects(must_read_date__exists=True).count(),
+            "team_shared": MTeamStory.objects(last_shared_date__exists=True).count(),
+        }
+
+        collection = MTeamStory._get_collection()
+        validated = collection.database.command("validate", collection.name)
+        # apps/team/test_story_state.py: older servers name each index "<database>.<collection>.$<name>".
+        keys = {index.split("$")[-1]: count for index, count in validated["keysPerIndex"].items()}
+
+        self.assertEqual({name: keys[name] for name in on_lists}, on_lists)
+        for name in ("team_assigned", "team_must_read", "team_shared"):
+            self.assertLess(on_lists[name], on_lists["team_story"], name)
+
+
 class StoryStateCostMixin(TeamStoryStateMixin, ExtrasRecordingMixin):
     """apps/team/test_story_state.py: Harbor Dispatch as ReadingMixin has it, beside a Premium Archive and a Premium
     Pro account on no team. Each of them and rosa, a teammate, files two sites of their own, one at the top level and

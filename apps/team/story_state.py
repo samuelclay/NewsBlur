@@ -93,12 +93,28 @@ class MTeamStory(mongo.Document):
             {"fields": PAGE_INDEX, "unique": True, "name": "team_story"},
             # story_state.py: what changed while a teammate was away.
             {"fields": ["team_id", "-updated_date"], "name": "team_updated"},
-            # story_state.py: the stories assigned to a teammate.
-            {"fields": ["team_id", "assignee_id", "-assigned_date"], "sparse": True, "name": "team_assigned"},
-            # story_state.py: the team's must reads.
-            {"fields": ["team_id", "-must_read_date"], "sparse": True, "name": "team_must_read"},
-            # story_state.py: the stories the team shared.
-            {"fields": ["team_id", "-last_shared_date"], "sparse": True, "name": "team_shared"},
+            # story_state.py: the stories assigned to a teammate. It holds only documents with an assignee, so the server
+            # uses it only for a query that names the assignee (assignee_id equal to a user id) or asks for
+            # assignee_id $exists: true.
+            {
+                "fields": ["team_id", "assignee_id", "-assigned_date"],
+                "partialFilterExpression": {"assignee_id": {"$exists": True}},
+                "name": "team_assigned",
+            },
+            # story_state.py: the team's must reads. It holds only documents with a must_read_date, so a must read list
+            # asks for must_read_date $exists: true (or a range of it) beside team_id for the server to use it.
+            {
+                "fields": ["team_id", "-must_read_date"],
+                "partialFilterExpression": {"must_read_date": {"$exists": True}},
+                "name": "team_must_read",
+            },
+            # story_state.py: the stories the team shared. It holds only documents with a last_shared_date, so a list of
+            # shares asks for last_shared_date $exists: true (or a range of it) beside team_id for the server to use it.
+            {
+                "fields": ["team_id", "-last_shared_date"],
+                "partialFilterExpression": {"last_shared_date": {"$exists": True}},
+                "name": "team_shared",
+            },
             # story_state.py: a team's documents of one site, for cleaning up and for feed merges.
             {"fields": ["team_id", "story_feed_id"], "name": "team_site"},
         ],
