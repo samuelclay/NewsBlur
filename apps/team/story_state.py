@@ -5,8 +5,9 @@ team's id rather than its owner's, so a hand over moves none of it and a lapse r
 first act on a story, so a story nobody acted on has none.
 
 A story list reads the documents of its page in one query (attach), and gives each story of a team site the person
-sees (apps/team/accounts.py team_feed_ids) its team_story, in every read mode, since these are acts, not reading. A
-team that never acted on a story reads nothing (Team.story_state_since).
+sees (apps/team/accounts.py team_feed_ids) its team_story, in every read mode, since these are acts, not reading, with
+the newest comments of a story that has any in one more (apps/team/story_comments.py). A team that never acted on a
+story reads nothing (Team.story_state_since). Each change is told to everyone who sees the site (announce_story_state).
 
 What happens to them:
 - A teammate who leaves, is removed or deletes their account: the stories they claimed are free and those assigned to
@@ -18,6 +19,7 @@ What happens to them:
   doesn't see shows nothing, and shows its state again once they see the site."""
 
 import datetime
+import json
 import time
 
 import mongoengine as mongo
@@ -187,9 +189,11 @@ def attach(accounts, stories, former_names):
     {user id: username}. accounts is the person's TeamAccounts. Nothing is read for a team that never acted on a
     story, which the team row the seat lookup loaded says, nor for a page with no story of a team site the person
     sees. Otherwise one query for the page, on the team and story index with a projection; the team's site map, which
-    the request's cache keeps, only when a story on the page is a must read; and one query for names, only when a
-    team_story names someone who has left. A story is seen only when the site its payload names and the site of its
-    hash are both team sites the person sees, so no hash reaches a folder they don't see."""
+    the request's cache keeps, only when a story on the page is a must read; one more query, only when a story on the
+    page has comments, for the newest of each such story's (apps/team/story_comments.py attach_threads); and one query
+    for names, only when a team_story or a comment names someone who has left. A story is seen only when the site its
+    payload names and the site of its hash are both team sites the person sees, so no hash reaches a folder they don't
+    see."""
     if accounts.team.story_state_since is None:
         return former_names
     seen = [
@@ -216,8 +220,22 @@ def attach(accounts, stories, former_names):
         if team_story:
             story["team_story"] = team_story
             named.update(_people(team_story))
+    # story_state.py: the newest comments of each story that has any, in one more query for the page, and none for a
+    # page where no story has (apps/team/story_comments.py imports this module).
+    commented = [story for story in seen if story.get("team_story", {}).get("comments")]
+    if commented:
+        from apps.team.story_comments import attach_threads
+
+        named.update(attach_threads(accounts.team_id, commented))
+    return name_former_teammates(accounts, named, former_names)
+
+
+def name_former_teammates(accounts, user_ids, former_names):
+    """former_names, {user id: username} of former teammates a story list names, with those of user_ids who are no
+    longer on the team added, in one query and only when there are any: an account since deleted has no name and is
+    left out."""
     left = {
-        user_id for user_id in named if user_id not in accounts.member_ids and user_id not in former_names
+        user_id for user_id in user_ids if user_id not in accounts.member_ids and user_id not in former_names
     }
     if not left:
         return former_names
@@ -273,6 +291,21 @@ def team_story_payload(document, audience=None):
     if document.get("comment_count"):
         payload["comments"] = document["comment_count"]
     return _with_values(payload)
+
+
+def site_team_story(accounts, document):
+    """team_story_payload of a document of a story of a team site the person sees, as a write reads it back, with its
+    site (story_feed_id): a must read's audience is counted on that site."""
+    return team_story_payload(document, lambda: _audience(accounts, document))
+
+
+def announce_story_state(accounts, story_hash, team_story):
+    """Tell everyone who sees the story's site in a team folder (apps/team/accounts.py state_channels) the story's
+    team_story after a change, as team:story:<story hash>:<team_story as JSON>, {} once nothing of it shows, so each
+    client holding the story sets or clears it. A client that doesn't know the message passes over it."""
+    accounts.announce_state(
+        [story_hash], "team:story:%s:%s" % (story_hash, json.dumps(team_story, separators=(",", ":")))
+    )
 
 
 def release_teammate(team_id, user_id):

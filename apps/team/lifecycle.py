@@ -402,7 +402,8 @@ def end_team_with_owner(user):
     the account, returning the refusal then. Its folders, seats, invites and join link, activity, settings and undo
     records are deleted with the team row, and once that commits so is what Redis keeps for it, the last read of each
     site (apps/team/reads.py), and the marker rows of its notification rules (apps/team/notify_rules.py), and a task
-    deletes every story's state the team kept (apps/team/story_state.py). An invite or join link anyone kept then
+    deletes every story's state the team kept and every comment of the team (apps/team/story_state.py,
+    apps/team/story_comments.py). An invite or join link anyone kept then
     answers that it isn't valid, as an unknown one does (apps/team/views.py invite_preview). Returns None once nothing
     of a team is left."""
     # lifecycle.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
@@ -437,24 +438,21 @@ def end_seat_with_account(user):
     each is locked before any stint is closed, as every change to who holds a seat is made: a revival waits for the
     deletion to commit and then finds no seat to open a stint for, or committed first and its stint is closed here.
     Once the deletion commits, a task frees the stories they claimed for each team and clears those assigned to them,
-    as leaving does (apps/team/story_state.py release_teammate).
+    as leaving does (apps/team/story_state.py release_teammate), and removes their comments
+    (apps/team/story_comments.py remove_comments_of), on each team they hold a seat on and each they held one on
+    before, whose threads keep their comments after they left.
     """
     # lifecycle.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
     from apps.team.tasks import ReleaseTeamStoryState
 
-    team_ids = sorted(
-        set(
-            TeamMember.objects.filter(user=user, status=TeamMember.STATUS_ACTIVE).values_list(
-                "team_id", flat=True
-            )
-        )
-    )
+    seats = list(TeamMember.objects.filter(user=user).values_list("team_id", "status"))
+    team_ids = sorted({team_id for team_id, status in seats if status == TeamMember.STATUS_ACTIVE})
     for team_id in team_ids:
         Team.objects.select_for_update().filter(pk=team_id).first()
     for team_id in team_ids:
         TeamSeatStint.close_seats(team_id, user_id=user.pk)
     user_id = user.pk
-    for team_id in team_ids:
+    for team_id in sorted({team_id for team_id, _ in seats}):
         transaction.on_commit(
             lambda team_id=team_id: ReleaseTeamStoryState.delay(team_id=team_id, user_id=user_id)
         )

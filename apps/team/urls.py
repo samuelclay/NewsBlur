@@ -1,6 +1,6 @@
 from django.conf.urls import url
 
-from apps.team import sso_views, views
+from apps.team import sso_views, story_views, views
 
 urlpatterns = [
     url(r"^$", views.load_team, name="team-load"),
@@ -27,6 +27,10 @@ urlpatterns = [
     url(r"^undo_reorganize/?$", views.undo_reorganize, name="team-undo-reorganize"),
     url(r"^coverage/?$", views.coverage, name="team-coverage"),
     url(r"^coverage/stale_days/?$", views.coverage_stale_days, name="team-coverage-stale-days"),
+    url(r"^stories/comment/?$", story_views.comment, name="team-stories-comment"),
+    url(r"^stories/comment/edit/?$", story_views.edit_comment, name="team-stories-comment-edit"),
+    url(r"^stories/comment/delete/?$", story_views.delete_comment, name="team-stories-comment-delete"),
+    url(r"^stories/comments/?$", story_views.comments, name="team-stories-comments"),
     url(r"^notifications/?$", views.notifications, name="team-notifications"),
     url(r"^notifications/rule/?$", views.notification_rule, name="team-notifications-rule"),
     url(

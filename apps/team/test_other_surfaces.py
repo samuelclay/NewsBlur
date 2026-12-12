@@ -9,6 +9,7 @@ import zlib
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import elasticsearch
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase
@@ -27,7 +28,14 @@ from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import MUserSearch, SearchStory
-from apps.social.models import MSocialSubscription
+from apps.social.models import (
+    MActivity,
+    MInteraction,
+    MSharedStory,
+    MSocialSubscription,
+)
+from apps.team.story_comments import MTeamComment
+from apps.team.story_state import MTeamStory
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import CITY_HALL
 from apps.team.test_marking import MarkingMixin
@@ -240,6 +248,85 @@ class Test_BlurblogsAndGlobalSharedStories(OtherSurfacesTeamMixin, TestCase):
         self.assertEqual(
             set(self.by_title(json.decode(solo_global.content)["stories"], "read_status").values()), {0}
         )
+
+    def test_a_team_comment_reaches_no_blurblog_public_comment_activity_or_interaction(self):
+        self.addCleanup(lambda: MTeamComment.objects(team_id=self.team.pk).delete())
+        self.addCleanup(lambda: MTeamStory.objects(team_id=self.team.pk).delete())
+        # apps/team/test_other_surfaces.py: rosa shares Harbor fair on her blurblog with a comment of her own, which solo
+        # follows, and talks it over with the team, mentioning tomas, who answers her.
+        MSharedStory(
+            user_id=self.rosa.pk,
+            story_feed_id=self.fair.story_feed_id,
+            story_guid=self.fair.story_guid,
+            story_title=self.fair.story_title,
+            story_date=self.fair.story_date,
+            story_permalink=self.fair.story_permalink,
+            story_content=self.fair.story_title,
+            shared_date=datetime.datetime.utcnow() - datetime.timedelta(hours=1),
+            comments="Worth the trip.",
+            has_comments=True,
+        ).save()
+        self.follow_blurblog(self.solo, self.rosa)
+        people = [user.pk for user in (self.owner, self.marta, self.rosa, self.tomas, self.solo)]
+        public = (MSharedStory, MActivity, MInteraction)
+        kept_before = [document.objects(user_id__in=people).count() for document in public]
+
+        written = self.post(
+            self.rosa,
+            "stories/comment",
+            story_hash=self.fair.story_hash,
+            text="Team only: the fair is moving.",
+            highlight="Harbor fair",
+            **{"mentions[]": [str(self.tomas.pk)]}
+        )
+        self.assertEqual(written["code"], 1, written)
+        edited = self.post(
+            self.rosa,
+            "stories/comment/edit",
+            comment_id=written["comment"]["id"],
+            text="Team only: the fair moved to Saturday.",
+            **{"mentions[]": [str(self.tomas.pk)]}
+        )
+        self.assertEqual(edited["code"], 1, edited)
+        answer = self.post(
+            self.tomas,
+            "stories/comment",
+            story_hash=self.fair.story_hash,
+            text="Team only: noted.",
+            **{"mentions[]": [str(self.rosa.pk)]}
+        )
+        self.assertEqual(answer["code"], 1, answer)
+
+        self.assertEqual([document.objects(user_id__in=people).count() for document in public], kept_before)
+        surfaces = (
+            ("blurblog stories", self.solo, "/social/stories/%s/rosa" % self.rosa.pk, {}),
+            (
+                "blurblog river",
+                self.solo,
+                "/social/river_stories",
+                {"social_user_ids": [self.rosa.pk], "read_filter": "all"},
+            ),
+            (
+                "public comments",
+                self.solo,
+                "/social/public_comments",
+                {"feed_id": self.harbor.pk, "story_id": self.fair.story_guid},
+            ),
+            ("blurblog page", None, "/social/page/%s/rosa" % self.rosa.pk, {}),
+            ("blurblog feed", None, "/social/rss/%s/rosa" % self.rosa.pk, {}),
+            ("public activity", self.solo, "/social/activities", {"user_id": self.rosa.pk}),
+            ("own activity", self.rosa, "/social/activities", {}),
+            ("mentioned interactions", self.tomas, "/social/interactions", {}),
+            ("answered interactions", self.rosa, "/social/interactions", {}),
+        )
+        for name, user, path, data in surfaces:
+            with self.subTest(surface=name):
+                response = self.client_for(user).get(path, data)
+                self.assertEqual(response.status_code, 200)
+                page = response.content.decode()
+                self.assertNotIn("Team only", page)
+                if "blurblog" in name or "comments" in name:
+                    self.assertIn("Worth the trip.", page)
 
     def test_reading_a_team_story_through_a_blurblog_reads_it_for_the_team(self):
         self.share(self.solo, self.budget)
@@ -567,6 +654,31 @@ class Test_TeamSearch(OtherSurfacesTeamMixin, TestCase):
         )
         self.assertEqual(hidden.status_code, 404)
         self.assertEqual(self.titles(marta["stories"]), ["Rival scoop"])
+
+    def test_a_team_comment_is_never_sent_to_the_search_index(self):
+        self.addCleanup(lambda: MTeamComment.objects(team_id=self.team.pk).delete())
+        self.addCleanup(lambda: MTeamStory.objects(team_id=self.team.pk).delete())
+        requests = []
+        self.patch(
+            elasticsearch.Transport,
+            "perform_request",
+            side_effect=lambda *args, **kwargs: requests.append(args),
+        )
+
+        written = self.post(
+            self.rosa,
+            "stories/comment",
+            story_hash=self.fair.story_hash,
+            text="Team only: the fair is moving.",
+        )
+        self.assertEqual(written["code"], 1, written)
+        comment_id = written["comment"]["id"]
+        edited = self.post(self.rosa, "stories/comment/edit", comment_id=comment_id, text="Team only: moved.")
+        self.assertEqual(edited["code"], 1, edited)
+        deleted = self.post(self.marta, "stories/comment/delete", comment_id=comment_id)
+        self.assertEqual(deleted["code"], 1, deleted)
+
+        self.assertEqual(requests, [])
 
 
 class Test_TeamIFTTT(OtherSurfacesTeamMixin, TestCase):
