@@ -5141,6 +5141,10 @@ class MStarredStory(mongo.DynamicDocument):
     # the team it was saved for and the teammate who saved it. A save without team_id is its account's own.
     team_id = mongo.IntField()
     saved_by = mongo.IntField()
+    # models.py: on a team's save, {key of a highlight's text: the user id of the teammate who made it}
+    # (apps/team/saves.py highlight_makers). No default, so a save that names no maker, every save of a person's own
+    # among them, stores none.
+    highlighted_by = mongo.DictField(mongo.IntField(), default=None)
 
     meta = {
         "collection": "starred_stories",

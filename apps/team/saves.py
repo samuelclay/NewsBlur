@@ -23,6 +23,11 @@ kept on their own account and the owner's is refused (apps/reader/views.py _mark
 A teammate's saved counts, the team's saves they see added to their own, are kept between requests (team_counts), so a
 feed list that comes after no change reads one cache entry where it would count the team's saves again.
 
+A save of the team's may name the highlights and tags it adds and removes (SaveChanges) where a client that predates
+them sends whole lists, so teammates changing one save at the same moment keep each other's changes (merge_changes).
+The team's save names who made each of its highlights (highlighted_by, highlight_makers), and the story lists that
+carry its highlights carry their makers (attach_highlighted_by). A person's own save takes none of this.
+
 An account on no team, and the owner reading their own account, run exactly the queries they ran before."""
 
 import datetime
@@ -42,6 +47,7 @@ from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import feed_id_of, site_accounts
+from apps.team.story_state import name_former_teammates
 from utils import log as logging
 
 # saves.py: where a User's request keeps its SavedStories (saved_stories).
@@ -64,6 +70,18 @@ KEEP_HIGHLIGHTS = "highlights"
 # its address (stored_story_at). The stories are found by the site and date index, so the lookup reads no more than
 # these however many stories the site has kept, and a story older than them is saved by address as the person's own.
 ADDRESS_LOOKUP_STORIES = 500
+# saves.py: each list field of a save, with the arguments a save of the team's names what it adds to it and removes
+# from it with (SaveChanges). A list argument arrives as its name or its name with [] (posted_list).
+CHANGE_ARGUMENTS = (
+    ("highlights", "add_highlights", "remove_highlights"),
+    ("user_tags", "add_user_tags", "remove_user_tags"),
+)
+# saves.py: how many times a save that names its changes is written to the team's save, each from the save as it is
+# then, when other requests keep changing its highlights or tags between this one reading it and writing it
+# (SavedStories.merge_changes).
+MERGE_ATTEMPTS = 5
+# saves.py: how many characters of the SHA-1 of a highlight's text it is named by in highlighted_by (highlight_key).
+HIGHLIGHT_KEY_LENGTH = 12
 
 
 def saves_version_key(team_id):
@@ -90,6 +108,83 @@ def team_saves_changed(team_id):
     version of the team's saves. Made once the change is written, so a count made before it is never served after.
     """
     cache.set(saves_version_key(team_id), secrets.token_hex(8), SAVES_VERSION_SECONDS)
+
+
+def highlight_key(text):
+    """The key a highlight's maker is kept under in a team save's highlighted_by: the first HIGHLIGHT_KEY_LENGTH
+    characters of the SHA-1 of its text, so the same text always has the same key, and hexadecimal, which Mongo takes as
+    a field name where the text itself may hold a dot or start with a dollar sign."""
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:HIGHLIGHT_KEY_LENGTH]
+
+
+def highlight_makers(highlights_before, highlights, makers, maker_id):
+    """A team save's highlighted_by once its highlights go from highlights_before to highlights: each highlight that
+    stays keeps the maker makers names for it, each that appears is made by maker_id, who sent it, and each that goes
+    takes its maker with it. None when no highlight it holds has a maker, so the save keeps no empty map."""
+    before = set(highlights_before)
+    named = {}
+    for text in highlights:
+        key = highlight_key(text)
+        if text not in before:
+            named[key] = maker_id
+        elif key in makers:
+            named[key] = makers[key]
+    return named or None
+
+
+def posted_list(post, name):
+    """A list argument of a request, which arrives as its name or its name with []."""
+    return post.getlist(name) or post.getlist("%s[]" % name)
+
+
+class SaveChanges:
+    """What a save of the team's changes when it names the highlights and tags it adds and removes with any of
+    add_highlights[], remove_highlights[], add_user_tags[] and remove_user_tags[] (apps/reader/views.py
+    _mark_story_as_starred). A field it names additions or removals for changes by exactly those, from what the team's
+    save holds when they are written (SavedStories.merge_changes), and its whole list (highlights[], user_tags[]) is
+    ignored. A field it names none for keeps what it holds, unless the request sends its whole list, which replaces it,
+    and the note likewise: replaced when the request sends user_notes, kept when it doesn't. A save naming none of them
+    sends whole lists, as every client did before these arguments, and they replace the save's."""
+
+    def __init__(self, merges, replaces):
+        # saves.py: {field: (added, removed)} of the fields the request names changes for, and {field: what replaces
+        # it} of the whole lists and note it sends beside them.
+        self.merges = merges
+        self.replaces = replaces
+
+    @classmethod
+    def from_request(cls, post):
+        """The changes a save request names, or None when it names none."""
+        merges = {}
+        for field, add_argument, remove_argument in CHANGE_ARGUMENTS:
+            added, removed = posted_list(post, add_argument), posted_list(post, remove_argument)
+            if added or removed:
+                merges[field] = (added, removed)
+        if not merges:
+            return None
+        replaces = {
+            field: posted_list(post, field)
+            for field, _, _ in CHANGE_ARGUMENTS
+            if field not in merges and (field in post or "%s[]" % field in post)
+        }
+        if "user_notes" in post:
+            replaces["user_notes"] = post.get("user_notes")
+        return cls(merges, replaces)
+
+    def applied(self, held):
+        """{field: what it holds once these changes are made} of each field they change, from held, {field: what the
+        save holds}, where a list field holding nothing is []. Removals go first and additions follow in the order sent,
+        each once: one the field holds already stays where it is, and one both removed and added stays."""
+        after = dict(self.replaces)
+        for field, (added, removed) in self.merges.items():
+            kept = [value for value in held.get(field) or [] if value not in removed]
+            after[field] = kept + [value for value in dict.fromkeys(added) if value not in kept]
+        return after
+
+    def first_save(self):
+        """(tags, highlights, notes) of a first save made with these changes, as they change a save holding nothing."""
+        made = self.applied({})
+        return made.get("user_tags", []), made.get("highlights", []), made.get("user_notes")
 
 
 def saved_stories(user):
@@ -197,18 +292,18 @@ class SavedStories:
             if saver_id in names
         }
 
-    def saved_by_for(self, stories):
-        """saved_by of the team's saves of these story payloads, read for them: for the saved story list, whose
-        payloads are made before anything asks who saved them. One query for an account on a team, none otherwise.
-        """
+    def team_saves_for(self, stories):
+        """The team's saves of these story payloads, read for them: for the saved story list, whose payloads are made
+        before anything asks who saved them or made their highlights (saved_by, highlighted_by). One query for an
+        account on a team, none otherwise."""
         if not self.team_id or not stories:
-            return {}
+            return []
         story_hashes = [story["story_hash"] for story in stories]
         team_sites = sorted(self.accounts.team_feed_ids)
         if not team_sites:
-            return {}
+            return []
         team = self.team_saves(team_sites, distinct=self.through_team)
-        return self.saved_by(MStarredStory.objects(team, story_hash__in=story_hashes))
+        return list(MStarredStory.objects(team, story_hash__in=story_hashes))
 
     @staticmethod
     def attach_saved_by(stories, saved_by):
@@ -216,6 +311,44 @@ class SavedStories:
         for story in stories:
             if story["story_hash"] in saved_by:
                 story["team_saved_by"] = saved_by[story["story_hash"]]
+
+    def highlighted_by(self, saves):
+        """{story hash: the save's highlighted_by} of the team's saves among these that name who made any of their
+        highlights, for story payloads (attach_highlighted_by), read from the saves the story list loaded. Nothing for
+        an account on no team."""
+        if not self.team_id:
+            return {}
+        return {
+            save.story_hash: dict(save.highlighted_by)
+            for save in saves
+            if getattr(save, "team_id", None) == self.team_id
+            and save.user_id == self.owner_id
+            and getattr(save, "highlighted_by", None)
+        }
+
+    def attach_highlighted_by(self, stories, highlighted_by, former_names):
+        """Give each story payload whose team save names who made its highlights (highlighted_by, {story hash: the
+        save's highlighted_by}) a highlighted_by of its own, {highlight text: the user id of its maker} of each
+        highlight the payload carries whose maker the save names, and return former_names, {user id: username} of the
+        former teammates the story list names (team_former_readers), with each maker who has left the team added
+        (apps/team/story_state.py name_former_teammates). Nothing is read for an account on no team or a page without
+        such a save, and one query for names only when a maker has left."""
+        if not highlighted_by:
+            return former_names
+        makers = set()
+        for story in stories:
+            named = highlighted_by.get(story["story_hash"])
+            if not named:
+                continue
+            made_by = {
+                text: named[highlight_key(text)]
+                for text in story.get("highlights") or []
+                if highlight_key(text) in named
+            }
+            if made_by:
+                story["highlighted_by"] = made_by
+                makers.update(made_by.values())
+        return name_former_teammates(self.accounts, makers, former_names)
 
     def counts(self, own_counts, own_total):
         """(starred_counts, starred_count) the person sees, from their own (MStarredStoryCounts.user_counts): for a
@@ -440,8 +573,82 @@ class SavedStories:
         story's site and guid."""
         return save.team_id == self.team_id and save.story_hash == story.story_hash
 
+    def merge_changes(self, team_save, changes, maker_id):
+        """Write changes (SaveChanges) to the team's save in one update, made only while the highlights and tags they
+        change are still what they were worked out from, so a teammate's change written a moment before is never
+        lost: when one was, they are worked out again from the save as it is now and written again, up to
+        MERGE_ATTEMPTS times. The first attempt works from team_save as this request read it; each later one reads the
+        save again. The same update names maker_id as the maker of each highlight the save gains (highlight_makers)
+        and marks the save changed for the apps' sync (starred_updated). Returns (what the save held, what it holds
+        now), each {"highlights", "user_tags", "user_notes"}, or None when the save is no longer the team's or kept
+        changing."""
+        collection = MStarredStory._get_collection()
+        found = {"_id": team_save.pk, "user_id": self.owner_id, "team_id": self.team_id}
+        held = {
+            "highlights": list(team_save.highlights or []),
+            "user_tags": list(team_save.user_tags or []),
+            "user_notes": team_save.user_notes,
+            "highlighted_by": dict(team_save.highlighted_by or {}),
+        }
+        for _ in range(MERGE_ATTEMPTS):
+            after = changes.applied(held)
+            unchanged = dict(found)
+            written = {"starred_updated": datetime.datetime.now()}
+            cleared = {}
+            for field, _, _ in CHANGE_ARGUMENTS:
+                if field not in after:
+                    continue
+                written[field] = after[field]
+                # saves.py: a list holding nothing may be stored as [] or not at all, and neither has a first item.
+                unchanged.update(
+                    {field: held[field]} if held[field] else {"%s.0" % field: {"$exists": False}}
+                )
+            if "highlights" in after:
+                makers = highlight_makers(
+                    held["highlights"], after["highlights"], held["highlighted_by"], maker_id
+                )
+                if makers:
+                    written["highlighted_by"] = makers
+                else:
+                    cleared["highlighted_by"] = True
+            if "user_notes" in after:
+                if after["user_notes"] is None:
+                    cleared["user_notes"] = True
+                else:
+                    written["user_notes"] = after["user_notes"]
+            update = {"$set": written}
+            if cleared:
+                update["$unset"] = cleared
+            if collection.update_one(unchanged, update).matched_count:
+                return (
+                    {field: held[field] for field in ("highlights", "user_tags", "user_notes")},
+                    {
+                        field: after.get(field, held[field])
+                        for field in ("highlights", "user_tags", "user_notes")
+                    },
+                )
+            now = collection.find_one(found, {field: 1 for field in held})
+            if now is None:
+                return None
+            held = {
+                "highlights": now.get("highlights") or [],
+                "user_tags": now.get("user_tags") or [],
+                "user_notes": now.get("user_notes"),
+                "highlighted_by": now.get("highlighted_by") or {},
+            }
+        return None
+
     def save_for_team(
-        self, request, story, story_values, user_tags, user_notes, highlights, team_save, keeps=None
+        self,
+        request,
+        story,
+        story_values,
+        user_tags,
+        user_notes,
+        highlights,
+        team_save,
+        keeps=None,
+        changes=None,
     ):
         """Save this story of a team site for the team, on the owner's account, as the person whose saved stories these
         are (accounts.user), who is the one asking even when a request names them by token (apps/api/views.py
@@ -459,6 +666,13 @@ class SavedStories:
         notes and keeps its highlights, as each path treats a save the team has already. Everyone who sees the site
         was told of that save by the request that made it, and isn't told again. With no keeps, the reader's save
         updates that save with what it was sent.
+
+        changes are the reader's SaveChanges when the request names the highlights and tags it adds and removes: a
+        first save is made with them, and a save the team has already changes by them as merge_changes writes them,
+        so teammates changing it at the same moment keep each other's changes. The team's save returned is then the
+        one this request read before writing them. Without changes the whole lists replace what the save holds, as
+        they always have. Either way the save names who made each highlight it holds (highlight_makers): the maker of
+        one it held already stays, and the person asking made each it gains.
         """
         actor = self.accounts.user
         feed_id = story.story_feed_id
@@ -467,8 +681,17 @@ class SavedStories:
         removed_user_tags = []
         highlights_before = []
         if team_save is None:
+            if changes is not None:
+                user_tags, highlights, user_notes = changes.first_save()
+                story_values = dict(
+                    story_values, user_tags=user_tags, highlights=highlights, user_notes=user_notes
+                )
             params = dict(story_values, story_guid=story.story_guid, user_id=self.owner_id)
-            params.update(team_id=self.team_id, saved_by=actor.pk)
+            params.update(
+                team_id=self.team_id,
+                saved_by=actor.pk,
+                highlighted_by=highlight_makers([], highlights, {}, actor.pk),
+            )
             params.pop("story_latest_content_z", None)
             try:
                 team_save = MStarredStory.objects.create(**params)
@@ -505,11 +728,35 @@ class SavedStories:
             new_user_tags = user_tags
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(self.owner_id, feed_id=feed_id, amount=1)
+        elif changes is not None:
+            merged = self.merge_changes(team_save, changes, actor.pk)
+            if merged is None:
+                return (
+                    {
+                        "code": -1,
+                        "message": gettext("Could not save story."),
+                        "story_hash": story.story_hash,
+                    },
+                    False,
+                    None,
+                )
+            before, after = merged
+            highlights_before, highlights, user_tags = (
+                before["highlights"],
+                after["highlights"],
+                after["user_tags"],
+            )
+            new_user_tags = list(set(user_tags) - set(before["user_tags"]))
+            removed_user_tags = list(set(before["user_tags"]) - set(user_tags))
+            changed_user_notes = bool(after["user_notes"] != before["user_notes"])
         else:
             new_user_tags = list(set(user_tags) - set(team_save.user_tags or []))
             removed_user_tags = list(set(team_save.user_tags or []) - set(user_tags))
             highlights_before = team_save.highlights or []
             changed_user_notes = bool(user_notes != team_save.user_notes)
+            team_save.highlighted_by = highlight_makers(
+                highlights_before, highlights, team_save.highlighted_by or {}, actor.pk
+            )
             team_save.user_tags = user_tags
             team_save.highlights = highlights
             team_save.user_notes = user_notes
@@ -540,8 +787,7 @@ class SavedStories:
             self.accounts.announce_state([feed_id], "story:starred:%s" % story.story_hash)
         logging.user(
             request,
-            "~FCStarring for the team: ~SB%s (~FM~SB%s~FC~SN)"
-            % (story.story_title[:32], team_save.user_tags),
+            "~FCStarring for the team: ~SB%s (~FM~SB%s~FC~SN)" % (story.story_title[:32], user_tags),
         )
         starred_counts, starred_count = self.counts(
             *MStarredStoryCounts.user_counts(self.user_id, include_total=True)
@@ -643,6 +889,7 @@ def save_values(story, user_tags, highlights, user_notes):
         "user_notes",
         "team_id",
         "saved_by",
+        "highlighted_by",
     ):
         story_db.pop(field, None)
     return dict(

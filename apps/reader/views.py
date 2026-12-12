@@ -126,7 +126,7 @@ from apps.team.models import TeamReadUndo, TeamSiteMute
 from apps.team.notify_feedlist import feed_notifications
 from apps.team.read_rows import team_row_of
 from apps.team.reads import TeamBulkRead
-from apps.team.saves import save_values, saved_stories
+from apps.team.saves import SaveChanges, save_values, saved_stories
 from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
 from apps.team.training import FocusRules, TeamTraining, team_site_names, trainers_by_feed
@@ -1687,6 +1687,7 @@ def load_single_feed(request, feed_id):
 
     story_read_filter = "all" if query else read_filter
     unread_story_hashes = []
+    team_highlighted_by = {}
     if stories:
         if story_read_filter == "all" and usersub:
             unread_story_hashes = single_feed_unread_hashes(user, usersub)
@@ -1712,6 +1713,7 @@ def load_single_feed(request, feed_id):
             ]
         )
         saved_stories(user).attach_saved_by(stories, saved_stories(user).saved_by(starred_stories.values()))
+        team_highlighted_by = saved_stories(user).highlighted_by(starred_stories.values())
 
     checkpoint4 = time.time()
 
@@ -1782,6 +1784,9 @@ def load_single_feed(request, feed_id):
     # views.py: the team's state of each story of a team site the person sees, its claim, assignment, status, must
     # read and reactions (apps/team/story_state.py), and the names of anyone in it who has left the team.
     former_readers = accounts.attach_team_stories(stories, former_readers)
+    # views.py: who on the team made each highlight of the team's saves on the page (apps/team/saves.py), and the
+    # names of those makers who have left the team.
+    former_readers = saved_stories(user).attach_highlighted_by(stories, team_highlighted_by, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
@@ -2169,7 +2174,11 @@ def load_starred_stories(request):
         stories = Feed.format_stories(mstories)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
-    saves.attach_saved_by(stories, saves.saved_by_for(stories))
+    team_saves = saves.team_saves_for(stories)
+    saves.attach_saved_by(stories, saves.saved_by(team_saves))
+    # views.py: who on the team made each highlight of the team's saves listed (apps/team/saves.py), and the names of
+    # those makers who have left the team.
+    former_readers = saves.attach_highlighted_by(stories, saves.highlighted_by(team_saves), {})
 
     # views.py: the team sites in team folders the person sees are theirs to read, through the team owner's
     # subscriptions and read state (apps/team/accounts.py).
@@ -2206,7 +2215,7 @@ def load_starred_stories(request):
     # views.py: the team's state of each saved story of a team site the person sees (apps/team/story_state.py), read
     # once a merged site's saves name the site they were merged into, and the names of anyone in it who has left the
     # team, as the other story lists give them.
-    former_readers = accounts.attach_team_stories(stories, {})
+    former_readers = accounts.attach_team_stories(stories, former_readers)
 
     shared_story_hashes = MSharedStory.check_shared_story_hashes(user.pk, story_hashes)
     shared_stories = []
@@ -3228,6 +3237,7 @@ def load_river_stories__redis(request):
         # views.py: one save a story, the person's own ahead of the team's, and who on the team saved it.
         starred_stories = saved_stories(user).by_hash(starred_stories).values()
         team_saved_by = saved_stories(user).saved_by(starred_stories)
+        team_highlighted_by = saved_stories(user).highlighted_by(starred_stories)
         starred_stories = dict(
             [
                 (
@@ -3245,6 +3255,7 @@ def load_river_stories__redis(request):
     else:
         starred_stories = {}
         team_saved_by = {}
+        team_highlighted_by = {}
     saved_stories(user).attach_saved_by(stories, team_saved_by)
 
     # Intelligence classifiers for all feeds involved. views.py: the person's own for their sites, and for team sites
@@ -3332,6 +3343,9 @@ def load_river_stories__redis(request):
     # views.py: the team's state of each story of a team site the person sees, its claim, assignment, status, must
     # read and reactions (apps/team/story_state.py), and the names of anyone in it who has left the team.
     former_readers = accounts.attach_team_stories(stories, former_readers)
+    # views.py: who on the team made each highlight of the team's saves on the page (apps/team/saves.py), and the
+    # names of those makers who have left the team.
+    former_readers = saved_stories(user).attach_highlighted_by(stories, team_highlighted_by, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
@@ -6313,6 +6327,10 @@ def _mark_story_as_starred(request):
     user_tags = request.POST.getlist("user_tags") or request.POST.getlist("user_tags[]")
     user_notes = request.POST.get("user_notes", None)
     highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
+    # views.py: a save of the team's may name the highlights and tags it adds and removes in place of whole lists, so
+    # teammates changing one save at the same moment keep each other's changes (apps/team/saves.py SaveChanges). A
+    # person's own save takes whole lists only.
+    changes = SaveChanges.from_request(request.POST)
     message = ""
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
@@ -6344,7 +6362,7 @@ def _mark_story_as_starred(request):
         team_save = saves.save_to_team(story)
         if team_save:
             data, created, _ = saves.save_for_team(
-                request, story, story_values, user_tags, user_notes, highlights, team_save[0]
+                request, story, story_values, user_tags, user_notes, highlights, team_save[0], changes=changes
             )
             if data is not None:
                 datas.append(data)

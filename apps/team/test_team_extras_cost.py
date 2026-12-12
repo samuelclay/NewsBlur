@@ -265,17 +265,36 @@ class Test_TeamExtrasCostOnNoTeam(ExtrasRecordingMixin, TestCase):
                     {"story_hash": ferry.story_hash, "user_tags": ["harbor"], "highlights": ["Ferry"]},
                 ),
             ),
+            # apps/team/test_team_extras_cost.py: the next two also send the arguments a save of the team's names its
+            # changes with (apps/team/saves.py SaveChanges), which a person's own save takes no notice of, so each runs
+            # what the commit before ran for the same request without them.
             (
                 "save again with a tag",
                 (
                     "post",
                     "/reader/mark_story_hash_as_starred",
-                    {"story_hash": ferry.story_hash, "user_tags": ["harbor", "boats"]},
+                    {
+                        "story_hash": ferry.story_hash,
+                        "user_tags": ["harbor", "boats"],
+                        "add_highlights": ["delays"],
+                        "remove_highlights": ["Ferry"],
+                        "add_user_tags": ["ferry"],
+                        "remove_user_tags": ["harbor"],
+                    },
                 ),
             ),
             (
                 "save by story id",
-                ("post", "/reader/mark_story_as_starred", {"story_id": fair.story_guid, "feed_id": near.pk}),
+                (
+                    "post",
+                    "/reader/mark_story_as_starred",
+                    {
+                        "story_id": fair.story_guid,
+                        "feed_id": near.pk,
+                        "add_highlights": ["fair"],
+                        "add_user_tags": ["harbor"],
+                    },
+                ),
             ),
             ("saved list", ("get", "/reader/starred_stories", {})),
             ("saved list by tag", ("get", "/reader/starred_stories", {"tag": "harbor"})),

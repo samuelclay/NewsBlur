@@ -149,6 +149,23 @@ class TeamSavesMixin(ExtrasIdsMixin, MarkingMixin):
             sum(count["count"] for count in starred_counts if count["is_highlights"]),
         )
 
+    def makers_shown(self, user, feed, title):
+        """{story list: (the highlighted_by the story carries there, the list's team_former_readers)} of each list
+        that carries a save's highlights: its site's stories, the river over its site and the saved list."""
+        shown = {}
+        for name, answer in (
+            ("site", self.reader_get(user, "feed/%s" % feed.pk, read_filter="all")),
+            ("river", self.river(user, feed, read_filter="all")),
+            ("saved list", self.reader_get(user, "starred_stories")),
+        ):
+            story = next(story for story in answer["stories"] if story["story_title"] == title)
+            shown[name] = (story.get("highlighted_by"), answer.get("team_former_readers"))
+        return shown
+
+    def stored_save(self, user, story):
+        """A person's save of a story as Mongo holds it."""
+        return MStarredStory.objects(user_id=user.pk, story_hash=story.story_hash).as_pymongo().first()
+
 
 class Test_TeamSaves(TeamSavesMixin, TestCase):
     def test_a_members_save_of_a_team_story_is_the_teams_on_the_owners_account_and_names_them(self):
@@ -315,6 +332,224 @@ class Test_TeamSaves(TeamSavesMixin, TestCase):
                 )
                 self.assertEqual(self.counts(user)[1:], ({"boats": 1, "port": 1}, {self.harbor.pk: 1}, 0))
 
+    def test_teammates_changing_a_team_save_from_pages_that_knew_nothing_of_each_others_changes_keep_all_of_them(
+        self,
+    ):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(
+            self.rosa,
+            fair,
+            add_highlights=["Harbor fair opens"],
+            add_user_tags=["port"],
+            user_notes="Ask the harbor master",
+        )
+        # apps/team/test_team_saves.py: tomas's page was loaded before rosa saved, so the whole lists it sends beside
+        # what it adds hold nothing of hers. They are ignored, and the note it doesn't send stays.
+        self.save_story(
+            self.tomas,
+            fair,
+            add_highlights=["Ferries run late"],
+            add_user_tags=["boats"],
+            highlights=["Ferries run late"],
+            user_tags=["boats"],
+        )
+
+        self.assertEqual(
+            self.held_by_hash(fair),
+            [
+                (
+                    self.owner.pk,
+                    self.team.pk,
+                    self.rosa.pk,
+                    ["boats", "port"],
+                    "Ask the harbor master",
+                    ["Harbor fair opens", "Ferries run late"],
+                )
+            ],
+        )
+        makers = {"Harbor fair opens": self.rosa.pk, "Ferries run late": self.tomas.pk}
+        for user in (self.owner, self.marta, self.rosa, self.tomas):
+            with self.subTest(user=user.username):
+                shown = self.makers_shown(user, self.harbor, "Harbor fair")
+                self.assertEqual(shown, dict.fromkeys(shown, (makers, None)))
+                self.assertEqual(self.counts(user)[1:], ({"boats": 1, "port": 1}, {self.harbor.pk: 1}, 1))
+
+    def test_removing_a_highlight_or_a_tag_leaves_a_teammates_others_and_the_counts_follow(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.rosa, fair, add_highlights=["Harbor fair opens"], add_user_tags=["port"])
+        self.save_story(self.tomas, fair, add_highlights=["Ferries run late"], add_user_tags=["boats"])
+
+        self.save_story(
+            self.marta,
+            fair,
+            remove_highlights=["Harbor fair opens"],
+            remove_user_tags=["port"],
+            user_notes="Ferries first",
+        )
+
+        self.assertEqual(
+            self.held_by_hash(fair),
+            [(self.owner.pk, self.team.pk, self.rosa.pk, ["boats"], "Ferries first", ["Ferries run late"])],
+        )
+        self.assertEqual(
+            self.makers_shown(self.rosa, self.harbor, "Harbor fair")["site"],
+            ({"Ferries run late": self.tomas.pk}, None),
+        )
+        for user in (self.owner, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.counts(user)[1:], ({"boats": 1}, {self.harbor.pk: 1}, 1))
+
+        self.save_story(self.rosa, fair, remove_highlights=["Ferries run late"], remove_user_tags=["boats"])
+
+        self.assertEqual(
+            self.held_by_hash(fair), [(self.owner.pk, self.team.pk, self.rosa.pk, [], "Ferries first", [])]
+        )
+        self.assertNotIn("highlighted_by", self.payload_story(self.rosa, self.harbor, "Harbor fair"))
+        for user in (self.owner, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.counts(user)[1:], ({}, {self.harbor.pk: 1}, 0))
+
+    def test_the_same_highlight_or_tag_added_twice_is_kept_once_and_the_highlight_names_its_first_maker(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.rosa, fair, add_highlights=["Harbor fair opens"], add_user_tags=["port"])
+
+        self.save_story(
+            self.tomas,
+            fair,
+            add_highlights=["Harbor fair opens", "Harbor fair opens"],
+            add_user_tags=["port"],
+        )
+
+        self.assertEqual(
+            self.held_by_hash(fair),
+            [(self.owner.pk, self.team.pk, self.rosa.pk, ["port"], None, ["Harbor fair opens"])],
+        )
+        self.assertEqual(
+            self.makers_shown(self.tomas, self.harbor, "Harbor fair")["site"],
+            ({"Harbor fair opens": self.rosa.pk}, None),
+        )
+        for user in (self.owner, self.tomas):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.counts(user)[1:], ({"port": 1}, {self.harbor.pk: 1}, 1))
+
+    def test_a_whole_list_from_a_client_without_the_new_arguments_replaces_and_keeps_the_makers_of_what_stays(
+        self,
+    ):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.rosa, fair, add_highlights=["Harbor fair opens"], add_user_tags=["port"])
+        self.save_story(self.tomas, fair, add_highlights=["Ferries run late"])
+
+        self.save_story(
+            self.marta, fair, highlights=["Harbor fair opens", "Pier closes"], user_tags=["council"]
+        )
+
+        self.assertEqual(
+            self.held_by_hash(fair),
+            [
+                (
+                    self.owner.pk,
+                    self.team.pk,
+                    self.rosa.pk,
+                    ["council"],
+                    None,
+                    ["Harbor fair opens", "Pier closes"],
+                )
+            ],
+        )
+        shown = self.makers_shown(self.tomas, self.harbor, "Harbor fair")
+        self.assertEqual(
+            shown,
+            dict.fromkeys(shown, ({"Harbor fair opens": self.rosa.pk, "Pier closes": self.marta.pk}, None)),
+        )
+        self.assertEqual(self.counts(self.owner)[1:], ({"council": 1}, {self.harbor.pk: 1}, 1))
+
+        self.save_story(self.tomas, fair)
+
+        self.assertNotIn("highlighted_by", self.stored_save(self.owner, fair))
+        self.assertNotIn("highlighted_by", self.payload_story(self.rosa, self.harbor, "Harbor fair"))
+        self.assertEqual(self.counts(self.rosa)[1:], ({}, {self.harbor.pk: 1}, 0))
+
+    def test_a_highlights_maker_who_has_left_the_team_is_named_through_team_former_readers(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.tomas, fair, add_highlights=["Ferries run late"])
+        shown = self.makers_shown(self.rosa, self.harbor, "Harbor fair")
+        self.assertEqual(shown, dict.fromkeys(shown, ({"Ferries run late": self.tomas.pk}, None)))
+
+        self.leave(self.tomas)
+
+        shown = self.makers_shown(self.rosa, self.harbor, "Harbor fair")
+        self.assertEqual(
+            shown,
+            dict.fromkeys(shown, ({"Ferries run late": self.tomas.pk}, {str(self.tomas.pk): "tomas"})),
+        )
+
+    def test_a_persons_own_save_takes_none_of_the_new_arguments_and_names_no_maker(self):
+        solo_site = self.site("solo-site")
+        self.own_folders(self.solo, [solo_site.pk])
+        for user, site in ((self.solo, solo_site), (self.owner, self.weather)):
+            with self.subTest(user=user.username):
+                column = self.story(site, "Desk column")
+                self.save_story(
+                    user,
+                    column,
+                    highlights=["Desk column"],
+                    user_tags=["mine"],
+                    add_highlights=["Not this"],
+                    add_user_tags=["nor this"],
+                )
+                self.save_story(
+                    user,
+                    column,
+                    highlights=["Desk column", "Second look"],
+                    user_tags=["mine"],
+                    remove_highlights=["Desk column"],
+                    remove_user_tags=["mine"],
+                    add_user_tags=["other"],
+                )
+
+                stored = self.stored_save(user, column)
+                self.assertEqual(
+                    (
+                        stored.get("team_id"),
+                        stored["highlights"],
+                        stored["user_tags"],
+                        "highlighted_by" in stored,
+                    ),
+                    (None, ["Desk column", "Second look"], ["mine"], False),
+                )
+                self.assertNotIn("highlighted_by", self.payload_story(user, site, "Desk column"))
+                listed = self.reader_get(user, "starred_stories")["stories"]
+                self.assertEqual(
+                    [
+                        story.get("highlighted_by", "none")
+                        for story in listed
+                        if story["story_title"] == "Desk column"
+                    ],
+                    ["none"],
+                )
+
+    def test_a_teammate_changes_nothing_of_a_team_save_of_a_site_in_a_folder_they_cannot_see(self):
+        scoop = self.story(self.rival, "Rival scoop")
+        self.save_story(self.marta, scoop, add_highlights=["Rival scoop"], add_user_tags=["rivals"])
+        team_save = (self.owner.pk, self.team.pk, self.marta.pk, ["rivals"], None, ["Rival scoop"])
+
+        self.save_story(
+            self.rosa,
+            scoop,
+            remove_highlights=["Rival scoop"],
+            remove_user_tags=["rivals"],
+            add_highlights=["Leaked"],
+            add_user_tags=["leak"],
+        )
+
+        self.assertEqual(
+            self.held_by_hash(scoop), sorted([team_save, (self.rosa.pk, None, None, [], None, [])])
+        )
+        self.assertEqual(
+            self.makers_shown(self.marta, self.rival, "Rival scoop")["site"],
+            ({"Rival scoop": self.marta.pk}, None),
+        )
+
     def test_a_site_that_leaves_the_team_leaves_its_team_saves_with_the_owner_alone(self):
         fair = self.story(self.harbor, "Harbor fair")
         self.save_story(self.rosa, fair)
@@ -355,6 +590,68 @@ class Test_TeamSavesAtOnce(TeamSavesMixin, TestCase):
 
         self.assertEqual(saved["starred_count"], 1)
         self.assertEqual(self.saves_held(fair), [(self.owner.pk, self.team.pk, self.tomas.pk, ["rosa"])])
+
+    def test_two_teammates_changing_one_team_save_at_the_same_moment_keep_both_changes(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.rosa, fair, add_user_tags=["port"])
+        save_to_team = SavedStories.save_to_team
+
+        def tomas_changes_it_meanwhile(saves, story):
+            found = save_to_team(saves, story)
+            if saves.user_id == self.marta.pk:
+                self.save_story(
+                    self.tomas, story, add_highlights=["Ferries run late"], remove_user_tags=["port"]
+                )
+            return found
+
+        with patch.object(
+            SavedStories, "save_to_team", autospec=True, side_effect=tomas_changes_it_meanwhile
+        ):
+            self.save_story(self.marta, fair, add_highlights=["Pier closes"], add_user_tags=["council"])
+
+        self.assertEqual(
+            self.held_by_hash(fair),
+            [
+                (
+                    self.owner.pk,
+                    self.team.pk,
+                    self.rosa.pk,
+                    ["council"],
+                    None,
+                    ["Ferries run late", "Pier closes"],
+                )
+            ],
+        )
+        makers = {"Ferries run late": self.tomas.pk, "Pier closes": self.marta.pk}
+        self.assertEqual(self.makers_shown(self.rosa, self.harbor, "Harbor fair")["site"], (makers, None))
+        self.assertEqual(self.counts(self.owner)[1:], ({"council": 1}, {self.harbor.pk: 1}, 1))
+
+    def test_a_teammates_change_meeting_an_unsave_of_the_team_save_at_that_moment_brings_none_of_it_back(
+        self,
+    ):
+        fair = self.story(self.harbor, "Harbor fair")
+        self.save_story(self.rosa, fair, add_user_tags=["port"])
+        save_to_team = SavedStories.save_to_team
+
+        def tomas_unsaves_it_meanwhile(saves, story):
+            found = save_to_team(saves, story)
+            self.unsave_story(self.tomas, story)
+            return found
+
+        with patch.object(
+            SavedStories, "save_to_team", autospec=True, side_effect=tomas_unsaves_it_meanwhile
+        ):
+            answer = self.reader_post(
+                self.marta,
+                "mark_story_hash_as_starred",
+                story_hash=fair.story_hash,
+                add_highlights=["Pier closes"],
+                add_user_tags=["council"],
+            )
+
+        self.assertEqual(answer["code"], -1)
+        self.assertEqual(self.held_by_hash(fair), [])
+        self.assertEqual(self.counts(self.owner), (0, {}, {}, 0))
 
 
 class Test_TeamSavesOfOneGuid(TeamSavesMixin, TestCase):
