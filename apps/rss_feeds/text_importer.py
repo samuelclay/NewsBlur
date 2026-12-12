@@ -125,7 +125,7 @@ def is_blocked_response(response):
 
 
 class ProxiedPage:
-    """The article page as ScrapingBee returned it, shaped like the requests response
+    """The article page as ScrapingBee (or the rendered fetch) returned it, shaped like the requests response
     TextImporter.fetch_manually reads (content, encoding, url). The url is the article's
     final address (the story link, or where the site redirected the proxy), never the
     proxy call itself, so readability resolves relative links and images against the
@@ -163,6 +163,7 @@ class TextImporter:
         self.feed = feed
         self.request = request
         self.debug = debug
+        self.direct_page_loaded = False
 
     @property
     def headers(self):
@@ -193,6 +194,9 @@ class TextImporter:
             )
 
             results = self.fetch_manually(skip_save=skip_save, return_document=return_document)
+
+        if not results and getattr(settings, "ORIGINAL_TEXT_RENDERED_FETCH", False):
+            results = self.fetch_rendered(skip_save=skip_save, return_document=return_document)
 
         return results
 
@@ -290,6 +294,15 @@ class TextImporter:
             )
             return
 
+        # The page loaded directly, with no block and no consent wall. If readability finds no text
+        # in it, the text may be built in JavaScript, which is the one case fetch_rendered handles.
+        self.direct_page_loaded = not isinstance(resp, ProxiedPage)
+        return self.extract_page(resp, skip_save=skip_save, return_document=return_document)
+
+    def extract_page(self, resp, skip_save=False, return_document=False):
+        """Run readability over a fetched article page (a requests response, or a ProxiedPage from
+        ScrapingBee or the rendered fetch) and hand the result to process_content."""
+
         @timelimit(5)
         def extract_text(resp):
             try:
@@ -368,6 +381,56 @@ class TextImporter:
             return_document=return_document,
             original_text_doc=original_text_doc,
         )
+
+    def fetch_rendered(self, skip_save=False, return_document=False):
+        """Fetch the article as a browser renders it, for pages that load fine but build their text
+        in JavaScript, so the plain fetch hands readability an empty shell (GitHub #2120). Opt-in
+        with ORIGINAL_TEXT_RENDERED_FETCH and runs through WebRouter (pip install webrouter, Python
+        3.11+). The default backend, obscura, is a headless browser on this server, so no story URL
+        leaves it; ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER names another. It runs only after the plain
+        fetch loaded the page: a block is the ScrapingBee fallback's job, and an error page or a
+        timeout has no article to render."""
+        if not self.direct_page_loaded:
+            return
+        url = self.story_url
+        try:
+            validate_public_url(url)
+        except UnsafeUrlError as e:
+            logging.user(self.request, "~SN~FRRendered original text URL rejected: %s" % e)
+            return
+        try:
+            from web_router import WebRouter
+        except ImportError:
+            logging.user(
+                self.request, "~SN~FRRendered original text fetch is on but webrouter is not installed"
+            )
+            return
+
+        provider = getattr(settings, "ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER", "obscura")
+        provider_config = getattr(settings, "ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER_CONFIG", None)
+        logging.user(
+            self.request, "~SN~FYRetrying ~FGoriginal text~FY rendered with %s: %s" % (provider, url)
+        )
+        try:
+            # use_environment=False: only the keys in provider_config are used, never ones that
+            # happen to be in the process environment.
+            with WebRouter(provider_config=provider_config, use_environment=False) as router:
+                response = router.extract(url, provider=provider, format="html", timeout=20, data_apis=False)
+        except Exception as e:
+            logging.user(
+                self.request, "~SN~FRRendered original text fetch failed: %s: %s" % (type(e).__name__, e)
+            )
+            return
+
+        document = response.documents[0] if response.documents else None
+        if not document or not document.content:
+            logging.user(self.request, "~SN~FRRendered original text fetch returned no page")
+            return
+        page = ProxiedPage(content=smart_bytes(document.content), encoding="utf-8", url=url)
+        if is_blocked_response(page):
+            logging.user(self.request, "~SN~FRRendered original text fetch returned a bot challenge page")
+            return
+        return self.extract_page(page, skip_save=skip_save, return_document=return_document)
 
     def fetch_blocked_page_with_scrapingbee(self, blocked_response):
         """Fetch the article page through ScrapingBee after the site blocked a direct request.

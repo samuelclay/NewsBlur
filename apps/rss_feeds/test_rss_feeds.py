@@ -1261,6 +1261,113 @@ class Test_TextImporterEncoding(TestCase):
         self.assertNotIn("\x01", result["content"])
 
 
+class Test_TextImporterRenderedFetch(TestCase):
+    """GitHub #2120: an article that loads but builds its text in JavaScript leaves readability an
+    empty shell. With ORIGINAL_TEXT_RENDERED_FETCH on, TextImporter renders it through WebRouter and
+    reads the rendered page; blocked pages, errors and a missing install fall through as before."""
+
+    STORY_URL = "http://example.com/article"
+    SUMMARY = (
+        b"<p>The feed only carries a short summary of this story, a sentence or two that stops well "
+        b"before the article does, so the Text view is worth fetching for the full piece.</p>"
+    )
+    SHELL = (
+        b'<html><head><title>Article</title></head><body><div id="app"></div>'
+        b'<script src="/app.js"></script></body></html>'
+    )
+    RENDERED = (
+        '<html><head><title>Article</title></head><body><div id="app"><article>'
+        + "<p>The rendered article body, built by the page's scripts, runs for several paragraphs.</p>" * 12
+        + "</article></div></body></html>"
+    )
+
+    def _response(self, status_code=200, content=SHELL):
+        resp = MagicMock()
+        resp.status_code = status_code
+        resp.content = content
+        resp.encoding = "utf-8"
+        resp.url = self.STORY_URL
+        resp.connection = MagicMock()
+        return resp
+
+    def _importer(self):
+        from apps.rss_feeds.text_importer import TextImporter
+
+        story = MagicMock()
+        story.story_permalink = self.STORY_URL
+        story.story_content_z = zlib.compress(self.SUMMARY)
+        story.image_urls = []
+        return TextImporter(story=story, story_url=self.STORY_URL)
+
+    def _web_router(self, rendered=RENDERED, error=None):
+        """A stand-in for the web_router module whose WebRouter returns `rendered` as the page."""
+        router = MagicMock()
+        router.__enter__.return_value = router
+        if error:
+            router.extract.side_effect = error
+        else:
+            document = MagicMock(content=rendered, url=self.STORY_URL)
+            router.extract.return_value = MagicMock(documents=[document])
+        module = MagicMock()
+        module.WebRouter.return_value = router
+        return module
+
+    @patch("apps.rss_feeds.text_importer.safe_requests_get")
+    def test_off_by_default(self, mock_get):
+        mock_get.return_value = self._response()
+        web_router = self._web_router()
+        with patch.dict(sys.modules, {"web_router": web_router}):
+            result = self._importer().fetch(skip_save=True, use_mercury=False)
+
+        self.assertIsNone(result)
+        web_router.WebRouter.assert_not_called()
+
+    @override_settings(ORIGINAL_TEXT_RENDERED_FETCH=True)
+    @patch("apps.rss_feeds.text_importer.safe_requests_get")
+    def test_renders_a_javascript_shell(self, mock_get):
+        mock_get.return_value = self._response()
+        web_router = self._web_router()
+        with patch.dict(sys.modules, {"web_router": web_router}):
+            result = self._importer().fetch(skip_save=True, use_mercury=False)
+
+        self.assertIn("The rendered article body", result)
+        web_router.WebRouter.assert_called_once_with(provider_config=None, use_environment=False)
+        router = web_router.WebRouter.return_value
+        router.extract.assert_called_once_with(
+            self.STORY_URL, provider="obscura", format="html", timeout=20, data_apis=False
+        )
+
+    @override_settings(ORIGINAL_TEXT_RENDERED_FETCH=True, SCRAPINGBEE_API_KEY=None)
+    @patch("apps.rss_feeds.text_importer.safe_requests_get")
+    def test_blocked_page_is_left_to_scrapingbee(self, mock_get):
+        mock_get.return_value = self._response(status_code=403, content=b"Forbidden")
+        web_router = self._web_router()
+        with patch.dict(sys.modules, {"web_router": web_router}):
+            result = self._importer().fetch(skip_save=True, use_mercury=False)
+
+        self.assertIsNone(result)
+        web_router.WebRouter.assert_not_called()
+
+    @override_settings(ORIGINAL_TEXT_RENDERED_FETCH=True)
+    @patch("apps.rss_feeds.text_importer.safe_requests_get")
+    def test_rendered_challenge_page_is_not_saved(self, mock_get):
+        mock_get.return_value = self._response()
+        challenge = "<html><head><title>Just a moment...</title></head><body>" + "x" * 2000 + "</body></html>"
+        with patch.dict(sys.modules, {"web_router": self._web_router(rendered=challenge)}):
+            result = self._importer().fetch(skip_save=True, use_mercury=False)
+
+        self.assertIsNone(result)
+
+    @override_settings(ORIGINAL_TEXT_RENDERED_FETCH=True)
+    @patch("apps.rss_feeds.text_importer.safe_requests_get")
+    def test_render_failure_or_missing_install_falls_through(self, mock_get):
+        mock_get.return_value = self._response()
+        with patch.dict(sys.modules, {"web_router": self._web_router(error=RuntimeError("no obscura"))}):
+            self.assertIsNone(self._importer().fetch(skip_save=True, use_mercury=False))
+        with patch.dict(sys.modules, {"web_router": None}):
+            self.assertIsNone(self._importer().fetch(skip_save=True, use_mercury=False))
+
+
 class Test_HttpsUpgradeOnDeadHttp(TestCase):
     """When a publisher stops answering on port 80 (rss.cbc.ca did on June 30, 2026,
     forum #13830) every http:// feed address goes quiet with no redirect to follow.
