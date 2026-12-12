@@ -399,6 +399,11 @@ class ReorganizeViewModel
                         proposal.review
                     }
                 }
+            // ReorganizeViewModel.kt: the question about setting aside the team's ready proposal names that one: once a
+            // teammate applied or replaced it, or another proposal is current, it goes, so Propose asks about the one there is.
+            val offer = next.setAsideOffer
+            val stillOffered = proposal != null && proposal.id == offer?.id && proposal.status == "ready"
+            if (offer != null && !stillOffered) next = next.copy(setAsideOffer = null)
             return next.copy(proposal = proposal, review = review)
         }
 

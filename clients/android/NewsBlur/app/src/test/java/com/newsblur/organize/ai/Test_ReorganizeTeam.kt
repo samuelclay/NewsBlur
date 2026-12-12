@@ -391,6 +391,52 @@ class Test_ReorganizeTeam {
             assertNull(model.state.value.setAsideOffer)
         }
 
+    // Rule: the question about setting aside the team's ready proposal names that proposal, so it goes once a status
+    // (the quiet load a teammate's change makes) brings another one, and stays while the same one is still ready.
+    // Breaks if the question outlives its proposal, which keeps Propose off and would set aside an id no longer ready.
+    @Test
+    fun test_the_set_aside_question_goes_once_a_teammate_replaces_the_proposal_and_stays_for_the_same_one() =
+        runTest(main.dispatcher) {
+            holdStatuses()
+            val asides = mutableListOf<String?>()
+            coEvery { api.propose(any(), ReorganizeScope.TEAM, captureNullable(asides)) } returns
+                done("""{"code": 1, "proposal": ${teamProposal("t3", status = "working")}, "limits": $limits}""")
+            val model = model()
+            model.load()
+            advanceUntilIdle()
+            answerStatus(0, personalStatus())
+            advanceUntilIdle()
+            model.switchScope(ReorganizeScope.TEAM)
+            advanceUntilIdle()
+            answerStatus(1, teamStatus(teamProposal("t1")))
+            advanceUntilIdle()
+            model.visitStep(ReorganizeStep.SETUP)
+            model.propose()
+            advanceUntilIdle()
+            assertEquals("t1", model.state.value.setAsideOffer?.id)
+
+            model.load(quiet = true)
+            advanceUntilIdle()
+            answerStatus(2, teamStatus(teamProposal("t1", version = 4)))
+            advanceUntilIdle()
+            assertEquals("t1", model.state.value.setAsideOffer?.id)
+            assertEquals(ReorganizeScreen.SETUP, model.state.value.screen)
+
+            model.load(quiet = true)
+            advanceUntilIdle()
+            answerStatus(3, teamStatus(teamProposal("t2")))
+            advanceUntilIdle()
+            assertNull(model.state.value.setAsideOffer)
+            model.visitStep(ReorganizeStep.SETUP)
+            model.propose()
+            advanceUntilIdle()
+            assertTrue(asides.isEmpty())
+            assertEquals("t2", model.state.value.setAsideOffer?.id)
+            model.confirmSetAside()
+            advanceUntilIdle()
+            assertEquals(listOf<String?>("t2"), asides)
+        }
+
     // Rule: every code the contract's section 4 and 5 name has a sentence of its own on the team's run, never the general
     // line, and the team's where a reader's own would be wrong. A team undo's refusal shows the sentence the server
     // sent, as sent; one refused for the reader's seat, with none, leaves the team's run for My folders with why.

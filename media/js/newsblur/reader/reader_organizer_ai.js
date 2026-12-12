@@ -351,6 +351,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.error_code = null;
             }
         }
+        // The question about setting aside the team's ready proposal names that one: once a teammate applied or
+        // replaced it, or another proposal is current, it goes, so Propose asks about the proposal there is now.
+        var offer = this.set_aside_offer;
+        if (offer && !(proposal && proposal.id == offer.id && proposal.status == 'ready')) this.set_aside_offer = null;
         this.proposal = proposal;
     },
 
@@ -1404,14 +1408,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             options.scope = 'team';
             if (set_aside) options.set_aside = set_aside;
         }
+        // An answer about the team's folders the reader has left since (leave_team_run) shows nothing, but the start is
+        // over either way, so the switch is let go.
         this.model.reorganize_propose(options, _.bind(function (data) {
-            if (scope_count != this.scope_count) return;
             this.proposing = false;
+            if (scope_count != this.scope_count) {
+                this.fill_scope_switch();
+                return;
+            }
             this.update(data);
         }, this), _.bind(function (data) {
-            if (scope_count != this.scope_count) return;
             this.proposing = false;
             this.fill_scope_switch();
+            if (scope_count != this.scope_count) return;
             if (this.closed) return;
             if (data && data.limits) this.limits = data.limits;
             var reason = this.refusal_reason(data);
@@ -4733,14 +4742,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_scope_switch();
         var scope_count = this.scope_count;
         this.after_saves(_.bind(function () {
+            // As for a start (propose): an answer about the scope the reader has left shows nothing, but lets the
+            // switch go.
             this.model.reorganize_revise(this.proposal.id, request, _.bind(function (data) {
-                if (scope_count != this.scope_count) return;
                 this.revising = false;
+                if (scope_count != this.scope_count) {
+                    this.fill_scope_switch();
+                    return;
+                }
                 this.update(data);
             }, this), _.bind(function (data) {
-                if (scope_count != this.scope_count) return;
                 this.revising = false;
                 this.fill_scope_switch();
+                if (scope_count != this.scope_count) return;
                 if (this.closed) return;
                 if (data && data.limits) this.limits = data.limits;
                 var reason = data && data.reason;
@@ -4971,28 +4985,35 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.start_folder_change();
         // The team's proposal is applied only with the choices of the version the screen shows.
         var version = this.is_team_proposal() ? this.decisions_version : null;
+        var scope_count = this.scope_count;
         this.model.reorganize_apply(proposal.id, _.bind(function (data) {
             // The applied screen shows only the server's answer, so it goes up as soon as the apply
-            // answers, and the folders load behind it.
+            // answers, and the folders load behind it. An answer about the team's folders the reader
+            // has left meanwhile (leave_team_run) draws nothing, while the folders still load again.
             this.applying = false;
             this.set_loading(false);
             this.finish_folder_change(true);
+            if (scope_count != this.scope_count) {
+                this.fill_scope_switch();
+                return;
+            }
             this.update(data);
         }, this), _.bind(function (data) {
-            this.apply_failed(proposal.id, data);
+            this.apply_failed(proposal.id, data, scope_count);
         }, this), version);
     },
 
     // A refusal changed nothing, except already_applied, where another client may have applied it.
     // A request that failed may have applied some or all of it. Either way the reader hears at once,
-    // without waiting on the folders to load.
-    apply_failed: function (proposal_id, data) {
+    // without waiting on the folders to load, unless they have left the scope the apply was sent from
+    // (`scope_count`): then the folders load again and nothing else is said or asked.
+    apply_failed: function (proposal_id, data, scope_count) {
         var reason = this.refusal_reason(data);
         this.applying = false;
         this.set_loading(false);
         this.finish_folder_change(!reason || reason == 'already_applied');
         this.fill_scope_switch();
-        if (this.closed) return;
+        if (this.closed || scope_count != this.scope_count) return;
         if (data && data.limits) this.limits = data.limits;
         if (reason == 'archive_required') {
             this.render();
@@ -5493,12 +5514,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.set_loading(true);
         this.start_folder_change();
         var is_team = this.is_team_proposal();
+        // An answer about the team's folders the reader has left meanwhile (leave_team_run) draws and
+        // asks nothing, while the folders still load again.
+        var scope_count = this.scope_count;
         this.model.reorganize_undo(proposal.id, _.bind(function (data) {
             this.finish_folder_change(true, _.bind(function () {
                 this.undoing = false;
                 this.set_loading(false);
                 this.fill_scope_switch();
-                if (this.closed) return;
+                if (this.closed || scope_count != this.scope_count) return;
                 if (is_team) {
                     // The undone screen says what the team's undo put back and what it left.
                     this.undo_outcome = _.extend({ proposal_id: proposal.id }, _.pick(data, 'put_back', 'replaced', 'left', 'left_items', 'renamed'));
@@ -5518,7 +5542,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.asking_undo = false;
                 this.set_loading(false);
                 this.fill_scope_switch();
-                if (this.closed) return;
+                if (this.closed || scope_count != this.scope_count) return;
                 // A team's undo refused for the reader's seat says so and leaves the team's run. Any
                 // other refusal of the team's undo carries a sentence of its own (`message`).
                 if (is_team && reason == 'not_allowed' && !(data && data.message)) {

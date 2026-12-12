@@ -392,6 +392,98 @@ test('a new start on the team names a ready proposal to set aside only once the 
     assert.equal(sent.pop().data.set_aside, 'newer');
 });
 
+test('the question about setting aside the team\'s ready proposal goes once a teammate replaces that proposal, and stays while it is the same one', () => {
+    const { tab, sent, tick } = team_review(team_proposal({ id: 'shown' }));
+    tab.visit_step('setup');
+    tab.propose();
+    const question = () => find_all(tab.$setup_notes, node => node.hasClass('NB-organizer-ai-set-aside')).length;
+    assert.equal(question(), 1);
+
+    // A teammate's choice on the same proposal: the quiet load brings it back still ready, and the question stays.
+    tab.handle_event('changed', { proposal_id: 'shown', by: DEVON });
+    sent.pop().callback(team_status({ proposal: team_proposal({ id: 'shown', decisions_version: 4 }) }));
+    assert.equal(tab.set_aside_offer.id, 'shown');
+    assert.equal(tab.screen, 'setup');
+    assert.equal(question(), 1);
+
+    // devon replaced it with a proposal of his own: the question about the old one goes, Propose works again, and it
+    // asks about the proposal there is now.
+    tab.handle_event('changed', { proposal_id: 'shown', by: DEVON });
+    tick(2000);
+    sent.pop().callback(team_status({ proposal: team_proposal({ id: 'newer' }) }));
+    assert.equal(tab.set_aside_offer, null);
+    tab.visit_step('setup');
+    assert.equal(question(), 0);
+    assert.equal(tab.$propose.attributes.disabled, false);
+    const before = sent.length;
+    tab.propose();
+    assert.equal(sent.length, before);
+    tab.confirm_set_aside();
+    assert.equal(sent.pop().data.set_aside, 'newer');
+});
+
+// reorganize_team.test.js: the team's tab with `proposal`, a request of the team's run sent by `start`, then the reader
+// made a member meanwhile: the quiet load a teammate's change makes is refused, which leaves for My folders, and that
+// status answers. The feed list loads count in `reloads`.
+function left_while_out(proposal, start) {
+    const view = team_review(proposal);
+    const { tab, sent } = view;
+    view.reloads = 0;
+    tab.model.load_feeds = done => { view.reloads += 1; done(); };
+    start(tab);
+    view.request = sent.pop();
+    tab.handle_event('changed', { proposal_id: proposal ? proposal.id : 'other', by: DEVON });
+    sent.pop().error_callback({ code: -1, reason: 'not_allowed' });
+    assert.equal(tab.scope, 'personal');
+    sent.pop().callback(personal_status({ team_run: null }));
+    return view;
+}
+
+test('an apply or undo of the team\'s proposal answered after the reader left the team\'s folders draws and asks nothing, while the feed list loads again', () => {
+    const left = "Only the team's owner and managers can reorganize the team's folders.";
+    const applied = left_while_out(team_proposal(), tab => {
+        tab.apply_changes();
+        tab.apply_proposal();
+    });
+    assert.equal(applied.request.url, '/reorganize/apply');
+    applied.request.callback({ code: 1, proposal: team_proposal({ status: 'applied', applied_by: MAYA }), folders: [], limits: personal_status().limits });
+    assert.deepEqual(plain([applied.tab.proposal, applied.tab.applying, applied.reloads, applied.tab.$notice.text()]), [null, false, 1, left]);
+
+    // One refused asks for no status with the team's proposal: the reader is on their own folders now.
+    const refused = left_while_out(team_proposal(), tab => {
+        tab.apply_changes();
+        tab.apply_proposal();
+    });
+    const asked = refused.sent.length;
+    refused.request.error_callback({ code: -1, reason: 'already_applied', limits: personal_status().limits });
+    assert.deepEqual(plain([refused.sent.length - asked, refused.tab.proposal, refused.reloads, refused.tab.$notice.text()]), [0, null, 1, left]);
+
+    const undone = left_while_out(team_proposal({ status: 'applied', can_undo: true }), tab => tab.undo_proposal());
+    assert.equal(undone.request.url, '/reorganize/undo');
+    undone.request.callback({ code: 1, put_back: 3, replaced: 0, left: 0, left_items: [], renamed: [],
+        proposal: team_proposal({ status: 'undone' }), folders: [] });
+    assert.deepEqual(plain([undone.tab.proposal, undone.tab.undo_outcome, undone.tab.undoing, undone.reloads]), [null, null, false, 1]);
+});
+
+test('a start or a revision of the team\'s answered after the reader left the team\'s folders lets go of the run, so the reader\'s own can start', () => {
+    const started = left_while_out(null, tab => tab.propose());
+    assert.deepEqual(plain([started.request.url, started.request.data.scope]), ['/reorganize/propose', 'team']);
+    started.request.callback({ code: 1, proposal: team_proposal({ status: 'working' }), limits: personal_status().limits });
+    assert.deepEqual(plain([started.tab.proposing, started.tab.proposal]), [false, null]);
+    started.tab.propose();
+    const own = started.sent.pop();
+    assert.deepEqual([own.url, 'scope' in own.data], ['/reorganize/propose', false]);
+
+    const revised = left_while_out(team_proposal(), tab => {
+        tab.revise_text = 'Put the harbor with the city.';
+        tab.revise();
+    });
+    assert.equal(revised.request.url, '/reorganize/revise');
+    const asked = revised.sent.length;
+    revised.request.error_callback({ code: -1, reason: 'already_running', running_by: DEVON, limits: personal_status().limits });
+    assert.deepEqual(plain([revised.tab.revising, revised.sent.length - asked]), [false, 0]);
+});
+
 test('every refusal, run error, skipped item and item an undo left that the contract names has a sentence of its own', () => {
     const view = team_review(team_proposal());
     const { tab } = view;
