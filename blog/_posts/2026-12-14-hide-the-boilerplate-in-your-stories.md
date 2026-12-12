@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Hide the boilerplate that feeds tack onto every story"
-date: 2026-12-07 09:00:00 -0800
+date: 2026-12-14 09:00:00 -0800
 tags: ["web", "ios", "android"]
 ---
 
