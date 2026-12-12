@@ -5254,6 +5254,157 @@ people together to talk about the world.</string>
     <string name="organize_ai_error_not_found">This proposal couldn\'t be found.</string>
     <string name="organize_ai_error_empty_request">Say what the AI should change, then try again.</string>
     <string name="organize_ai_error_generic">Something went wrong. Please try again.</string>
+    <!-- ReorganizeSetupScreen.kt: in place of a lock on the team's top level folder, which is listed first on a teammate's own Set up of Reorganize with AI and which their own run leaves alone. -->
+    <string name="organize_ai_team_folder_band">Team folders are organized by your team</string>
+    <!-- ReorganizeTab.kt and ReorganizeTeamText.kt: Reorganize with AI on a team's folders, which its owner and managers run beside their own (reader_organizer_ai.js). The choice above every screen between the reader's own folders and the team's. -->
+    <string name="organize_ai_team_my_folders">My folders</string>
+    <string name="organize_ai_team_team_folders">Team folders</string>
+    <!-- Read by a screen reader for the choice between My folders and Team folders. -->
+    <string name="organize_ai_team_switch_label">Whose folders to reorganize</string>
+    <string name="organize_ai_team_checking">Checking the team\'s folder locks and latest proposal…</string>
+    <!-- Set up on the team's folders: what the Tidy level does. -->
+    <string name="organize_ai_team_level_tidy_text">File sites into the folders the team already has.</string>
+    <plurals name="organize_ai_team_sends">
+        <item quantity="one">Sends the names, addresses and recent headlines of %1$s site to the AI model. Nothing changes until it\'s approved.</item>
+        <item quantity="other">Sends the names, addresses and recent headlines of %1$s sites to the AI model. Nothing changes until it\'s approved.</item>
+    </plurals>
+    <!-- In place of a lock on a team folder a run of the team's folders leaves alone, because it is shared with only some teammates. -->
+    <string name="organize_ai_team_left_out_audience">Shared with chosen teammates</string>
+    <string name="organize_ai_team_left_out_audience_title">Shared with chosen teammates, so the AI leaves this folder and its sites alone.</string>
+    <!-- In place of a lock on a team folder a run of the team's folders leaves alone, because each teammate reads it on their own. -->
+    <string name="organize_ai_team_left_out_read_mode">Read personally or with read receipts</string>
+    <string name="organize_ai_team_left_out_read_mode_title">Read personally or with read receipts, so the AI leaves this folder and its sites alone.</string>
+    <!-- Under the folder size slider: none of the team's folders holds more sites than the size, a number of sites. -->
+    <string name="organize_ai_team_none_over">None of the team\'s folders is over %1$s now.</string>
+    <!-- Under the folder size slider when the team's folders have no size limit; the folder is its name, then how many sites are in it. -->
+    <string name="organize_ai_team_largest_folder">The team\'s largest folder is %1$s.</string>
+    <string name="organize_ai_team_nothing_sent">Every team site is in a folder that is locked or left out. Unlock a folder so the AI has sites to look at.</string>
+    <!-- On the reader's own folders while a run of the team's folders they started is being made. -->
+    <string name="organize_ai_team_run_working">Your team proposal is being made. You can follow it under Team folders.</string>
+    <string name="organize_ai_team_set_aside_yours">Start a new proposal? The one you made, with the choices made on it, will be set aside.</string>
+    <!-- The name is the teammate who made the waiting proposal. -->
+    <string name="organize_ai_team_set_aside_named">Start a new proposal? The one %1$s made, with the choices made on it, will be set aside.</string>
+    <string name="organize_ai_team_set_aside_waiting">Start a new proposal? The one waiting, with the choices made on it, will be set aside.</string>
+    <string name="organize_ai_team_review_it">Review it</string>
+    <string name="organize_ai_team_start_new">Start a new proposal</string>
+    <string name="organize_ai_team_running_by">%1$s is making a proposal.</string>
+    <string name="organize_ai_team_working_title">AI is looking through the team\'s sites</string>
+    <!-- A step of a revision of the team's proposal, which any owner or manager may have asked for. -->
+    <string name="organize_ai_team_step_making_change">Making the change</string>
+    <string name="organize_ai_team_you_asked">You asked for this change: “%1$s”</string>
+    <string name="organize_ai_team_named_asked">%1$s asked for this change: “%2$s”</string>
+    <string name="organize_ai_team_you_started">You started this proposal.</string>
+    <string name="organize_ai_team_named_started">%1$s started this proposal.</string>
+    <string name="organize_ai_team_decisions">The team\'s decisions</string>
+    <!-- Who made the team's proposal and when, and who revised it and when. A time is used for today, a date otherwise. -->
+    <string name="organize_ai_team_made_at">Made by %1$s at %2$s.</string>
+    <string name="organize_ai_team_made_on">Made by %1$s on %2$s.</string>
+    <string name="organize_ai_team_made_at_revised_at">Made by %1$s at %2$s, revised by %3$s at %4$s.</string>
+    <string name="organize_ai_team_made_on_revised_at">Made by %1$s on %2$s, revised by %3$s at %4$s.</string>
+    <string name="organize_ai_team_made_on_revised_on">Made by %1$s on %2$s, revised by %3$s on %4$s.</string>
+    <string name="organize_ai_team_made_revised_at">Made by %1$s, revised by %2$s at %3$s.</string>
+    <string name="organize_ai_team_made_revised_on">Made by %1$s, revised by %2$s on %3$s.</string>
+    <string name="organize_ai_team_revised_at">Revised by %1$s at %2$s.</string>
+    <string name="organize_ai_team_revised_on">Revised by %1$s on %2$s.</string>
+    <string name="organize_ai_team_revised_as_named">Revised as %1$s asked: “%2$s”</string>
+    <string name="organize_ai_team_revised_as">Revised as asked: “%1$s”</string>
+    <string name="organize_ai_team_changed">%1$s changed this proposal.</string>
+    <!-- A mark on a site sent to a folder someone on the team chose instead of the one the AI proposed. -->
+    <string name="organize_ai_team_pill_chosen">Chosen instead</string>
+    <string name="organize_ai_team_blocked_rejected">It needs a new folder that was turned down.</string>
+    <string name="organize_ai_team_blocked_other">This change doesn\'t fit with the other choices.</string>
+    <!-- The first value is how many more sites, the second the team's name. -->
+    <plurals name="organize_ai_team_room">
+        <item quantity="one">%2$s has room for %1$s more site. Some suggested sites may be left out.</item>
+        <item quantity="other">%2$s has room for %1$s more sites. Some suggested sites may be left out.</item>
+    </plurals>
+    <string name="organize_ai_team_no_room">%1$s has no room for more sites, so suggested sites may not be added.</string>
+    <!-- The first value is how many days, the second the team's name. -->
+    <plurals name="organize_ai_team_confirm_undo_days">
+        <item quantity="one">These changes apply for everyone on %2$s. You or any manager can undo them from the team\'s Activity for %1$s day.</item>
+        <item quantity="other">These changes apply for everyone on %2$s. You or any manager can undo them from the team\'s Activity for %1$s days.</item>
+    </plurals>
+    <string name="organize_ai_team_superseded_yours">Once this is applied, your reorganization from %1$s can no longer be undone.</string>
+    <string name="organize_ai_team_superseded_named">Once this is applied, %1$s\'s reorganization from %2$s can no longer be undone.</string>
+    <string name="organize_ai_team_superseded">Once this is applied, the reorganization from %1$s can no longer be undone.</string>
+    <plurals name="organize_ai_team_will_unsubscribe">
+        <item quantity="one">The team stops following %1$s dead site</item>
+        <item quantity="other">The team stops following %1$s dead sites</item>
+    </plurals>
+    <plurals name="organize_ai_team_will_add">
+        <item quantity="one">The team starts following %1$s new site</item>
+        <item quantity="other">The team starts following %1$s new sites</item>
+    </plurals>
+    <string name="organize_ai_team_changed_since_named">%1$s changed some choices since you looked. Check them and apply again.</string>
+    <string name="organize_ai_team_folders_updated">Team folders updated</string>
+    <string name="organize_ai_team_being_applied">The changes are being applied</string>
+    <string name="organize_ai_team_being_applied_text">This shows what changed once it\'s done.</string>
+    <string name="organize_ai_team_you_applied">You applied it on %1$s.</string>
+    <string name="organize_ai_team_applied_by">Applied by %1$s on %2$s.</string>
+    <plurals name="organize_ai_team_did_add">
+        <item quantity="one">The team started following %1$s new site</item>
+        <item quantity="other">The team started following %1$s new sites</item>
+    </plurals>
+    <!-- The first value is how many sites, the second the team's name. -->
+    <plurals name="organize_ai_team_skipped_site_limit">
+        <item quantity="one">%1$s suggested site wasn\'t added because %2$s has no room for more sites.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because %2$s has no room for more sites.</item>
+    </plurals>
+    <plurals name="organize_ai_team_skipped_already_subscribed">
+        <item quantity="one">%1$s suggested site wasn\'t added because it\'s already in one of the team\'s folders.</item>
+        <item quantity="other">%1$s suggested sites weren\'t added because they\'re already in the team\'s folders.</item>
+    </plurals>
+    <string name="organize_ai_team_reason_locked">It involves a locked folder.</string>
+    <string name="organize_ai_team_reason_already_subscribed">The site is already in one of the team\'s folders.</string>
+    <string name="organize_ai_team_reason_site_limit">%1$s has no room for another active site.</string>
+    <string name="organize_ai_team_reason_unavailable">The site can no longer be subscribed to.</string>
+    <!-- In place of a site's name in a change the team's apply couldn't make. -->
+    <string name="organize_ai_team_gone_site">a site the team no longer follows</string>
+    <string name="organize_ai_team_undone_text">The team\'s folders and sites it changed are back to how they were before it.</string>
+    <string name="organize_ai_team_you_undid">You undid it on %1$s.</string>
+    <string name="organize_ai_team_undid">%1$s undid it on %2$s.</string>
+    <string name="organize_ai_team_undone_on">Undone on %1$s.</string>
+    <string name="organize_ai_team_nothing_put_back">Nothing needed putting back.</string>
+    <!-- Why a request on the team's folders was refused, or why the team's run stopped. -->
+    <string name="organize_ai_team_error_not_allowed">Only the team\'s owner and managers can reorganize the team\'s folders.</string>
+    <string name="organize_ai_team_error_inactive">The plan for %1$s has ended, so the team\'s folders can\'t be reorganized.</string>
+    <string name="organize_ai_team_error_moving">%1$s is being handed over to a new owner. Try again in a few minutes.</string>
+    <string name="organize_ai_team_error_waiting">A proposal for the team is waiting to be reviewed.</string>
+    <string name="organize_ai_team_error_daily_revisions">You\'ve reached today\'s limit on revisions.</string>
+    <string name="organize_ai_team_error_invalid_decisions">Your last choice couldn\'t be saved. Please try again.</string>
+    <plurals name="organize_ai_team_error_expired">
+        <item quantity="one">This proposal expired after %1$s day without being applied. Start a new one.</item>
+        <item quantity="other">This proposal expired after %1$s days without being applied. Start a new one.</item>
+    </plurals>
+    <string name="organize_ai_team_error_decisions_changed">Some choices changed since you looked. Check them and apply again.</string>
+    <string name="organize_ai_team_error_outdated">This proposal was made before a change to how proposals are kept, so it can no longer be applied. Start a new one.</string>
+    <string name="organize_ai_team_error_undo_not_found">This reorganization can\'t be found, so it can\'t be undone.</string>
+    <string name="organize_ai_team_error_already_undone">This reorganization was already undone.</string>
+    <string name="organize_ai_team_error_handed_over">The team has had a new owner since this was applied, so it can no longer be undone.</string>
+    <string name="organize_ai_team_error_superseded">A later reorganization of the team\'s folders was applied, so this one can no longer be undone.</string>
+    <string name="organize_ai_team_error_nothing_to_organize">There was nothing for the AI to organize. Every team folder is locked or left out, or holds no sites.</string>
+    <string name="organize_ai_team_error_already_running">A proposal for the team is already being made.</string>
+    <string name="organize_ai_team_error_locks_failed">The team\'s locked folders couldn\'t be saved. Please try again.</string>
+    <string name="organize_ai_team_error_model_declined">The AI couldn\'t finish a proposal for the team\'s sites. Please try again.</string>
+    <!-- The first value is how many days, the second the date the proposal was made. -->
+    <plurals name="organize_ai_team_run_expired_yours">
+        <item quantity="one">Your proposal from %2$s expired after %1$s day without being applied.</item>
+        <item quantity="other">Your proposal from %2$s expired after %1$s days without being applied.</item>
+    </plurals>
+    <!-- The first value is how many days, the second who made the proposal, the third the date it was made. -->
+    <plurals name="organize_ai_team_run_expired_named">
+        <item quantity="one">%2$s\'s proposal from %3$s expired after %1$s day without being applied.</item>
+        <item quantity="other">%2$s\'s proposal from %3$s expired after %1$s days without being applied.</item>
+    </plurals>
+    <plurals name="organize_ai_team_run_expired">
+        <item quantity="one">The proposal from %2$s expired after %1$s day without being applied.</item>
+        <item quantity="other">The proposal from %2$s expired after %1$s days without being applied.</item>
+    </plurals>
+    <string name="organize_ai_team_run_not_started">The proposal never started, so nothing was used up. Please try again.</string>
+    <string name="organize_ai_team_run_not_queued">The proposal couldn\'t be started, so nothing was used up. Please try again in a few minutes.</string>
+    <string name="organize_ai_team_run_not_allowed">The proposal stopped before it began, since whoever started it is no longer an owner or manager of the team. Nothing was used up.</string>
+    <string name="organize_ai_team_run_inactive">The proposal stopped before it began, since the team\'s plan ended. Nothing was used up.</string>
+    <string name="organize_ai_team_run_moving">The proposal stopped before it began, since the team was being handed over. Nothing was used up. Please try again in a few minutes.</string>
     <!-- OrganizePromptDialog.kt: the growth prompt that invites a reader with 20 or more sites into Reorganize with AI (reader_growth_prompts.js). -->
     <string name="organize_prompt_title">Let NewsBlur organize your sites</string>
     <plurals name="organize_prompt_body">
