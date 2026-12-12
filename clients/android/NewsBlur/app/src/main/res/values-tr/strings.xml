@@ -402,6 +402,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="menu_shortcuts">Kısayollar…</string>
     <string name="main_menu_preferences">Tercihler</string>
     <string name="main_menu_mute_sites">Siteleri sessize al</string>
+    <string name="main_menu_organize_sites">Siteleri Düzenle</string>
     <string name="main_menu_widget_sites">Widget Siteleri</string>
     <string name="main_menu_notifications">Bildirimler</string>
     <string name="main_menu_interactions">Etkileşimler</string>
@@ -472,6 +473,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
         <item quantity="one">Doğal dil sınıflandırıcıları için ayda %1$s kredi</item>
         <item quantity="other">Doğal dil sınıflandırıcıları için ayda %1$s kredi</item>
     </plurals>
+    <string name="premium_ai_classifiers">Doğal dil metin ve görsel sınıflandırıcıları</string>
+    <string name="plan_ai_credits_more">Doğal dil sınıflandırıcıları için ayda daha fazla kredi</string>
     <string name="premium_shiloh">NewsBlur\'ın aç köpeği Lyric\'i 6 gün boyunca besliyorsunuz</string>
     <string name="archive_everything_premium">Elbette Premium aboneliğindeki her şey</string>
     <string name="archive_enable_sites">4.096 siteye kadar takip edin</string>
@@ -1337,96 +1340,146 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="ai_scope_global">Tüm siteler</string>
     <string name="ai_scope_folder_named">%1$s içindeki tüm siteler</string>
     <string name="ai_scope_requires_archive">Premium Archive gerektirir</string>
-    <string name="ai_credits_title">Krediler</string>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%2$s kredinin %1$s kadarı kullanıldı</item>
-        <item quantity="other">%2$s kredinin %1$s kadarı kullanıldı</item>
+    <string name="ai_credits_title">Kullanım kredileri</string>
+    <string name="ai_credits_less_than_one">1\'den az</string>
+    <string name="ai_credits_less_than_one_in_sentence">1\'den az</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Bu ay</string>
+    <string name="ai_credits_month_subtitle">Doğal dil sınıflandırıcıları ve X akışları aynı kredileri kullanır.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">Planınızla gelen %2$s kredinin %1$s kadarı kullanıldı</item>
+        <item quantity="other">Planınızla gelen %2$s kredinin %1$s kadarı kullanıldı</item>
     </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s kredi kullanıldı, planınızın %3$s sınırını %2$s aşıyor</item>
-        <item quantity="other">%1$s kredi kullanıldı; planınızın %3$s sınırını %2$s aşıyor</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">Bu ay %1$s kredi</item>
+        <item quantity="other">Bu ay %1$s kredi</item>
     </plurals>
     <string name="ai_credits_resets">%1$s tarihinde sıfırlanır</string>
-    <string name="ai_credits_free">Doğal dil sınıflandırıcıları kaydedilir ancak yalnızca Premium\'da çalışır. Premium %1$s, Archive %2$s ve Pro %3$s kredi içerir.</string>
-    <string name="ai_credits_upgrade">Yükselt</string>
+    <string name="ai_credits_explain_billed">Her biri %1$s¢ üzerinden ücretlendirilir: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">%2$s ile gelen %1$s kredi sınırları içinde. Şimdiye kadar ücretlendirme yok.</item>
+        <item quantity="other">%2$s ile gelen %1$s kredinin tamamı sınırlar içinde. Şimdiye kadar ücret alınmadı.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%2$s ile %1$s kredi geldi. Kalan %3$s kredi, her biri %4$s¢ üzerinden ücretlendirilir: %5$s.</item>
+        <item quantity="other">%2$s ile %1$s kredi geldi. Kalan %3$s kredi, her biri %4$s¢ üzerinden ücretlendirilir: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">Plan: %1$s kredinin tümü kullanıldı</item>
+        <item quantity="other">Plan: %1$s kredinin tümü kullanıldı</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Plan: %1$s / %2$s</string>
+    <string name="ai_credits_meter_none_left">%1$s tarihine kadar kredi kalmadı</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%2$s tarihine kadar %1$s kaldı</item>
+        <item quantity="other">%2$s tarihine kadar %1$s kaldı</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">Aylık %2$s sınırınızın %1$s kadarı</string>
+    <string name="ai_credits_meter_billed_pace">%1$s ücretlendirildi; mevcut kullanım hızınızla %3$s itibarıyla yaklaşık %2$s olur</string>
+    <string name="ai_credits_meter_billed">%1$s ücretlendirildi</string>
+    <string name="ai_credits_paused_until">Doğal dil sınıflandırıcılarınız %1$s tarihine kadar duraklatıldı.</string>
+    <string name="ai_credits_paused_limit">Aylık %1$s sınırınıza ulaştınız. Doğal dil sınıflandırıcıları ve X akışları, %2$s tarihine kadar duraklatılır.</string>
+    <string name="ai_credits_close_to_limit">Aylık %1$s sınırınıza yaklaştınız.</string>
+    <string name="ai_credits_runs_out">Bu hızla kredileriniz yaklaşık %1$s tarihinde tükenir.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">Bu hızla bu ay yaklaşık %1$s kredi kullanacaksınız.</item>
+        <item quantity="other">Bu hızla bu ay yaklaşık %1$s kredi kullanacaksınız.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Kullanım başına faturalandırmayı aç</string>
+    <string name="ai_credits_turn_on_note">Planınızdaki miktarı aşan her kredi için %1$s¢.</string>
+    <string name="ai_credits_keep_running">Sınıflandırıcıları çalışır durumda tut</string>
+    <string name="ai_credits_keep_running_note">Planınızdaki kredi miktarını aştığınızda sınıflandırıcılar kredi başına %1$s¢ karşılığında çalışmaya devam eder.</string>
+    <string name="ai_credits_billing_forecast">Bu hızla bu ay yaklaşık %1$s tutarında kullanım olur.</string>
+    <string name="ai_credits_change_limit">Sınırı değiştir</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">Ayda %1$s kredi karşılığında Premium Archive\'a yükseltin.</item>
         <item quantity="other">Ayda %1$s kredi karşılığında Premium Archive\'a yükseltin.</item>
     </plurals>
+    <string name="ai_credits_open">Kredileri görüntüle</string>
+    <string name="ai_credits_plan_only_premium">Doğal dil sınıflandırıcıları kaydedilir ancak yalnızca Premium\'da çalışır.</string>
+    <string name="ai_credits_plan_amounts">Premium ayda %1$s kredi, Premium Archive %2$s kredi ve Premium Pro %3$s kredi içerir.</string>
+    <string name="ai_credits_x_any_plan">Kullanıma dayalı faturalandırma açıldığında X akışları Free dahil her planda kullanılabilir.</string>
+    <string name="ai_credits_upgrade">Yükselt</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">Bu sitedeki bir metin sınıflandırıcı ayda yaklaşık %1$s kredi kullanır</item>
-        <item quantity="other">Bu sitedeki bir metin sınıflandırıcı ayda yaklaşık %1$s kredi kullanır</item>
+        <item quantity="one">Bu sitedeki bir metin sınıflandırıcısı ayda yaklaşık %1$s kredi kullanır.</item>
+        <item quantity="other">Bu sitedeki bir metin sınıflandırıcısı ayda yaklaşık %1$s kredi kullanır.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">Bu sitedeki bir görsel sınıflandırıcısı ayda yaklaşık %1$s kredi kullanır</item>
-        <item quantity="other">Bu sitedeki bir görsel sınıflandırıcı ayda yaklaşık %1$s kredi kullanır</item>
+        <item quantity="one">Bu sitedeki bir görsel sınıflandırıcısı ayda yaklaşık %1$s kredi kullanır.</item>
+        <item quantity="other">Bu sitedeki bir görsel sınıflandırıcı ayda yaklaşık %1$s kredi kullanır.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Bu sitedeki bir metin sınıflandırıcı ayda bir krediden az kullanır</string>
-    <string name="ai_credits_image_estimate_under_one">Bu sitedeki görüntü sınıflandırıcısı ayda bir krediden az kullanıyor</string>
-    <string name="ai_credits_runs_out">Bu hızla kredileriniz yaklaşık %1$s tarihinde tükenir.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">Doğal dil sınıflandırıcılarınız %1$s tarihine kadar duraklatıldı. Bu ayki %2$s kredi kullanıldı.</item>
-        <item quantity="other">Doğal dil sınıflandırıcılarınız %1$s tarihine kadar duraklatıldı. Bu ayki %2$s krediniz tükendi.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Doğal dil sınıflandırıcılarınız aylık %1$s sınırınıza ulaştı ve %2$s tarihine kadar duraklatıldı.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">Kullanım bazlı ücretlendirme açık. %1$s sınırını aşan krediler %2$s başına 1¢: Bu ay şimdiye kadar %3$s.</item>
-        <item quantity="other">Kullanım bazlı ücretlendirme açık. %1$s sınırını aşan krediler %2$s başına 1¢: Bu ay şimdiye kadar %3$s.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Kullanıma göre faturalandırma açık. Krediler %1$s başına 1¢: bu ay şu ana kadar %2$s.</string>
-    <string name="ai_credits_unbilled">%1$s ücretlendirilmek üzere bekliyor: gelecek ayın başında %2$s veya üzerindeyse ya da hemen %3$s tutarında.</string>
-    <string name="ai_credits_keep_running">Sınıflandırıcıları çalışır durumda tut</string>
-    <string name="ai_credits_billing_rate">Kredileriniz tükendikten sonra sınıflandırıcılar her %1$s kredi için 1¢ ücretle çalışmaya devam eder.</string>
-    <string name="ai_credits_billing_forecast">Bu hızla bu ay yaklaşık %1$s tutarında kullanım olur.</string>
-    <string name="ai_credits_turn_on_billing">Kullanım başına faturalandırmayı aç</string>
-    <string name="ai_credits_turn_on_rate">Planınızdaki kredileri aştıktan sonra her %1$s için 1¢; bu ay yaklaşık %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">Planınızı aşan her %1$s kredi için 1¢</string>
-    <string name="ai_credits_or_wait">veya %1$s tarihine kadar bekleyin</string>
-    <string name="ai_credits_manage_billing">Faturalandırmayı yönetin</string>
-    <string name="ai_credits_change_limit">Sınırı değiştir</string>
-    <string name="ai_credits_open">Kredileri görüntüle</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">Planınızda ayda %1$s kredi bulunur. Bir kredi, metin sınıflandırıcısıyla yaklaşık bir habere karşılık gelir; görsel sınıflandırıcı ise haber başına yaklaşık 10 kredi kullanır. Krediler her ayın 1\'inde sıfırlanır ve kullanılmayan krediler sonraki aya aktarılmaz.</item>
-        <item quantity="other">Planınızda ayda %1$s kredi bulunur. Bir kredi, metin sınıflandırıcısıyla yaklaşık bir habere karşılık gelir; görüntü sınıflandırıcısı haber başına yaklaşık 10 kredi kullanır. Krediler her ayın 1’inde yenilenir ve kullanılmayan krediler sonraki aya aktarılmaz.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">Bu hızla bu ay %2$s kredinizin yaklaşık %1$s kadarını kullanacaksınız.</item>
-        <item quantity="other">Bu hızla bu ay %2$s kredinizin yaklaşık %1$s kadarını kullanırsınız.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Bu sunucu kredi saymadığından doğal dil sınıflandırıcıları her zaman çalışır.</string>
+    <string name="ai_credits_text_estimate_under_one">Bu sitedeki bir metin sınıflandırıcı ayda bir krediden az kullanır.</string>
+    <string name="ai_credits_image_estimate_under_one">Bu sitedeki bir görsel sınıflandırıcısı ayda bir krediden az kullanır.</string>
+    <string name="ai_credits_unlimited">Bu sunucuda doğal dil sınıflandırıcıları ve X akışları kredi kullanmadan çalışır.</string>
     <string name="ai_credits_load_failed">Kredileriniz yüklenemedi. Yeniden denemek için aşağı çekin.</string>
+    <string name="ai_credits_breakdown_x">X akışları</string>
+    <string name="ai_credits_breakdown_ai">Doğal dil sınıflandırıcıları</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s kredi</item>
+        <item quantity="other">%1$s kredi</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Kredi ücretleri</string>
+    <string name="ai_credits_rates_subtitle">Önce planınızın kredileri kullanılır.</string>
+    <string name="ai_credits_rate_equals">1 kredi = %1$s¢, yani %2$s kredi = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">X gönderisi</string>
+    <string name="ai_credits_rate_x_media_label">Fotoğraf veya video içeren X gönderisi</string>
+    <string name="ai_credits_rate_x_quoted_label">Alıntılanan gönderi</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s kredi daha</item>
+        <item quantity="other">%1$s kredi daha</item>
+    </plurals>
+    <string name="ai_credits_rate_text_label">Metin sınıflandırıcısı</string>
+    <string name="ai_credits_rate_image_label">Görsel sınıflandırıcısı</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">Haber başına 1 kredi: %1$s</item>
+        <item quantity="other">%1$s haber başına 1 kredi</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">X akışları her planda kullanım ücretlendirmesine tabidir. Yeni içeriği olmayan bir hesabı kontrol etmek ücretsizdir; yanıtlar ve retweetler hesaba katılmaz.</string>
     <string name="usage_billing_title">Kullanıma dayalı faturalandırma</string>
-    <string name="usage_billing_terms">Kartınızdan, tutar en az %1$s olduğunda her ayın başında veya %2$s tutarına ulaştığında hemen tahsil edilir. Daha küçük tutarlar sonraki aylara aktarılır.</string>
+    <string name="usage_billing_on">Açık</string>
+    <string name="usage_billing_off">Kapalı</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">Kullanıma dayalı faturalandırma açık. Planınızla gelen %1$s krediyi aşan krediler, her biri %2$s¢ üzerinden ücretlendirilir.</item>
+        <item quantity="other">Kullanıma dayalı faturalandırma açık. Planınızla gelen %1$s krediyi aşan krediler, her biri %2$s¢ üzerinden ücretlendirilir.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">Kullanıma dayalı faturalandırma açık. Krediler, her biri %1$s¢ üzerinden ücretlendirilir.</string>
+    <string name="usage_billing_month_charge">%1$s, %2$s tarihinde kartınızdan tahsil edildi.</string>
+    <string name="usage_billing_waiting">%1$s ücretlendirilmeyi bekliyor: %2$s tutarına ulaştığında hemen veya en az %3$s tutarındaysa gelecek ayın başında.</string>
+    <string name="usage_billing_cadence">Toplam %1$s tutarına ulaştığında veya ay sonunda bakiye %2$s tutarına ulaşıyorsa kartınızdan tahsilat yapılır. Daha küçük tutarlar bekletilir.</string>
+    <string name="usage_billing_pace">Mevcut kullanım hızınızla ay sonunda tutar yaklaşık %1$s olur.</string>
     <string name="usage_billing_set_up">Kullanım başına faturalandırmayı ayarla</string>
+    <string name="usage_billing_offer">Her planda X hesaplarını takip edin ve doğal dil sınıflandırıcılarını plan kredileriniz tükendikten sonra da kredi başına %1$s¢ karşılığında çalıştırmaya devam edin.</string>
+    <string name="usage_billing_only_past">Yalnızca planınızla gelen kredileri aşan kullanımlar için ödeme yaparsınız.</string>
+    <string name="usage_billing_limit_any_time">Aylık bir sınır belirleyin veya kullanıma dayalı faturalandırmayı istediğiniz zaman kapatın.</string>
     <string name="usage_billing_manage">Stripe\'ta kartı güncelle</string>
     <string name="usage_billing_cancel">Kullanım başına faturalandırmayı kapat</string>
-    <string name="usage_billing_cancel_confirm">Kullanıma göre ücretlendirme kapatılsın mı? Planınızın kredi sınırını aşan kullanım şimdi ücretlendirilir (tutar %1$s olduğunda) ve bu ayki krediler kullanıldığında doğal dil sınıflandırıcıları duraklatılır.</string>
+    <string name="usage_billing_off_note">Bunu kapatmak X akışı güncellemelerini duraklatır ve en az %1$s tutarındaki faturalanmamış bakiyeyi tahsil eder.</string>
+    <string name="usage_billing_cancel_confirm">Kullanım faturalandırması kapatılsın mı? X akışı güncellemeleri durur, doğal dil sınıflandırıcıları bu ayki kredileriniz kullanıldığında duraklatılır ve planınızdaki kredileri aşan tutar en az %1$s olduğunda hemen tahsil edilir.</string>
+    <string name="usage_billing_cancel_confirm_plain">Kullanıma dayalı faturalandırma kapatılsın mı? Bu ayki kredileriniz tükendiğinde X akışı güncellemeleri durur ve doğal dil sınıflandırıcıları duraklatılır.</string>
     <string name="usage_billing_cancel_keep">Açık kalsın</string>
     <string name="usage_billing_cancelled">Kullanıma dayalı faturalandırma kapalı.</string>
     <string name="usage_billing_cancel_failed">Kullanım başına faturalandırma kapatılamadı. Lütfen tekrar deneyin.</string>
     <string name="usage_billing_limit_label">Aylık sınır</string>
     <string name="usage_billing_limit_hint">Sınır yok</string>
-    <string name="usage_billing_limit_help">Kullanıma göre ücretlendirme sınıra ulaştığında sınıflandırıcılar duraklatılır. Sınır koymamak için boş bırakın.</string>
+    <string name="usage_billing_limit_help">Kullanım faturalandırması bu sınıra ulaştığında sınıflandırıcılar ve X akışları duraklatılır. Sınır koymamak için boş bırakın.</string>
     <string name="usage_billing_limit_save">Sınırı kaydet</string>
-    <string name="usage_billing_limit_saved">Aylık sınır kaydedildi</string>
-    <string name="usage_billing_limit_cleared">Aylık sınır kaldırıldı</string>
+    <string name="usage_billing_limit_saved_amount">Kaydedildi. Sınıflandırıcılar ve X akışları ayda %1$s sınırında duraklatılır.</string>
+    <string name="usage_billing_limit_saved_none">Kaydedildi. Aylık sınır yok.</string>
     <string name="usage_billing_limit_failed">Aylık sınır kaydedilemedi. Lütfen tekrar deneyin.</string>
     <string name="usage_billing_limit_invalid">Sınırı dolar cinsinden girin; örneğin %1$s.</string>
     <string name="usage_billing_limit_read_only">Aylık sınır: %1$s</string>
     <string name="usage_billing_no_limit">Aylık sınır yok</string>
-    <string name="usage_billing_history_title">Kullanım faturalandırma geçmişi</string>
-    <string name="usage_billing_no_invoices">Henüz kullanım faturalandırması faturası yok.</string>
+    <string name="usage_billing_history_title">Kullanıma dayalı faturalandırma ücretleri</string>
+    <string name="usage_billing_no_invoices">Henüz kullanıma dayalı faturalandırma ücreti yok.</string>
     <string name="usage_billing_upcoming">Yaklaşan</string>
     <string name="usage_billing_invoice">Fatura</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s kredi</item>
-        <item quantity="other">%1$s kredi</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe\'a ulaşılamadı. Lütfen tekrar deneyin.</string>
     <string name="usage_billing_already_active">Kullanım ücretlendirmesi zaten ayarlanmış.</string>
     <string name="usage_billing_activating">Kullanım başına faturalandırma açılıyor. Stripe ödeme bilgilerinizi doğruladıktan sonra bu işlem birkaç saniye sürer.</string>
     <string name="usage_billing_activating_slow">Stripe faturalandırmanızı hâlâ onaylıyor. Biraz sonra tekrar kontrol etmek için aşağı çekin.</string>
-    <string name="usage_billing_setup_complete">Kullanıma dayalı faturalandırma açık. Doğal dil sınıflandırıcılarınız kredileriniz tükendikten sonra da çalışmaya devam eder.</string>
+    <string name="usage_billing_setup_complete">Kullanıma dayalı faturalandırma açık. X akışlarını takip edebilir ve doğal dil sınıflandırıcılarını kredileriniz tükendikten sonra da çalıştırabilirsiniz.</string>
     <string name="usage_billing_no_browser">Kullanıma dayalı faturalandırmayı ayarlamak için bir web tarayıcısı yükleyin.</string>
     <string name="listen_story_button">Dinle</string>
     <string name="listen_resume">Devam et</string>
@@ -1651,4 +1704,587 @@ bir araya getiren kişisel haber okuyucusu.</string>
         <item quantity="one">%d yeni haber</item>
         <item quantity="other">%d yeni haber</item>
     </plurals>
+    <string name="organize_sites_title">Siteleri düzenle</string>
+    <string name="organize_tab_ai">Yapay zekâyla yeniden düzenle</string>
+    <string name="organize_tab_manual">Elle düzenle</string>
+    <string name="organize_ai_checking">Klasör kilitleriniz ve en son öneri kontrol ediliyor…</string>
+    <string name="organize_ai_load_failed">Yapay zekâyla yeniden düzenleme yüklenemedi.</string>
+    <string name="organize_ai_try_again">Tekrar deneyin</string>
+    <string name="organize_ai_step_setup">Kurulumu yap</string>
+    <string name="organize_ai_step_review">Gözden geçir</string>
+    <string name="organize_ai_step_apply">Uygula</string>
+    <string name="organize_ai_propose">Değişiklik öner</string>
+    <string name="organize_ai_proposing">Öneri hazırlanıyor…</string>
+    <string name="organize_ai_lock_title">Yapay zekânın dokunmamasını istediğiniz klasörleri kilitleyin</string>
+    <string name="organize_ai_locked_folders">Kilitli klasörler: %1$s</string>
+    <string name="organize_ai_how_much">Ne kadar değiştirilsin</string>
+    <string name="organize_ai_level_tidy">Düzenle</string>
+    <string name="organize_ai_level_tidy_text">Siteleri mevcut klasörlerinize yerleştirin.</string>
+    <string name="organize_ai_level_reorganize">Yeniden düzenle</string>
+    <string name="organize_ai_level_reorganize_text">Ayrıca klasörleri ekleyin, yeniden adlandırın, birleştirin, iç içe taşıyın ve kaldırın.</string>
+    <string name="organize_ai_level_fresh">Baştan başla</string>
+    <string name="organize_ai_level_fresh_text">Yeni bir klasör düzeni önerin. Kilitli klasörler olduğu gibi kalır.</string>
+    <string name="organize_ai_also_look_for">Şunları da ara</string>
+    <string name="organize_ai_find_dead">Yayın yapmayı bırakan veya sürekli hata veren siteler</string>
+    <string name="organize_ai_find_sites">Yeni siteler öner</string>
+    <string name="organize_ai_amount_none">Hiçbiri</string>
+    <string name="organize_ai_amount_few">Birkaç</string>
+    <string name="organize_ai_amount_some">Bazı</string>
+    <string name="organize_ai_amount_many">Çok</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">Klasör başına %1$s</item>
+        <item quantity="other">klasör başına %1$s</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Yapay zekânın bilmesi gereken bir şey var mı?</string>
+    <string name="organize_ai_instructions_hint">Kişisel blogları bir arada tutun. Teknoloji klasörünü daha küçük klasörlere bölün.</string>
+    <string name="organize_ai_folder_size">Klasör boyutu</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">%1$s siteden fazla olan klasörleri böl</item>
+        <item quantity="other">%1$s üzerindeki siteleri ayrı klasörlere böl</item>
+    </plurals>
+    <string name="organize_ai_no_split">Klasörleri boyutlarına göre bölmeyin</string>
+    <string name="organize_ai_largest_folder">En büyük klasörünüz %1$s.</string>
+    <string name="organize_ai_none_over">Şu anda hiçbir klasörünüz %1$s sınırını aşmıyor.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">%1$s klasörü artık %2$s üzerinde:</item>
+        <item quantity="other">%1$s klasör şu anda %2$s sınırını aşıyor:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="one">%1$s tane daha</item>
+        <item quantity="other">%1$s tane daha</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">%1$s sitenin adlarını, adreslerini ve son haber başlıklarını yapay zekâ modeline gönderir. Siz onaylayana kadar hiçbir şey değişmez.</item>
+        <item quantity="other">%1$s sitenin adlarını, adreslerini ve son haber başlıklarını yapay zekâ modeline gönderir. Siz onaylayana kadar hiçbir şey değişmez.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Yeniden öneri oluşturursanız incelediğiniz önerinin yerini alır.</string>
+    <string name="organize_ai_propose_ends_undo">Yeniden öneri oluşturduğunuzda son yeniden düzenlemenizi artık geri alamazsınız.</string>
+    <string name="organize_ai_loading">Yükleniyor…</string>
+    <string name="organize_ai_month_used_date">Bu ayın önerisini zaten aldınız. Bir sonraki öneri %1$s tarihinde sunulacak.</string>
+    <string name="organize_ai_month_used">Bu ayki önerinizi zaten aldınız.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">Son 24 saatte %1$s öneri oluşturdunuz. Bir sonraki öneri %2$s tarihinde kullanılabilir.</item>
+        <item quantity="other">Son bir günde %1$s öneride bulundunuz. Bir sonraki öneri %2$s tarihinde kullanılabilir.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">Son bir günde %1$s öneri oluşturdunuz.</item>
+        <item quantity="other">Son bir günde %1$s öneride bulundunuz.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Tüm siteler kapsam dışında bıraktığınız bir klasörde. Yapay zekânın inceleyebileceği siteler olması için bir klasör açın.</string>
+    <string name="organize_ai_one_a_month">Ayda bir öneri alırsınız. Bir öneriyi uygulamak için Premium Archive gerekir.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">Ayda %1$s öneri alırsınız. Birini uygulamak için Premium Archive gerekir.</item>
+        <item quantity="other">Ayda %1$s öneri alırsınız. Uygulamak için Premium Archive gerekir.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Üst klasörle birlikte kilitli</string>
+    <string name="organize_ai_locked">Kilitli</string>
+    <string name="organize_ai_locked_hint">Yapay zekâ bu klasöre ve içindeki sitelere dokunmaz.</string>
+    <string name="organize_ai_lock_this">Bu klasörü kilitle</string>
+    <string name="organize_ai_revising_title">Yapay zekâ öneriyi gözden geçiriyor</string>
+    <string name="organize_ai_working_title">Yapay zekâ sitelerinizi inceliyor</string>
+    <string name="organize_ai_progress">İlerleme</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">%1$s site okunuyor</item>
+        <item quantity="other">%1$s site inceleniyor</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Değişikliğiniz yapılıyor</string>
+    <string name="organize_ai_step_sketching">Klasör yapısı tasarlanıyor</string>
+    <string name="organize_ai_step_sorting">Siteler klasörlere ayrılıyor</string>
+    <string name="organize_ai_step_dead">Güncellenmeyen siteler kontrol ediliyor</string>
+    <string name="organize_ai_step_finding_sites">Eklenecek siteler bulunuyor</string>
+    <string name="organize_ai_step_choosing_sites">Her klasör için siteler seçiliyor</string>
+    <string name="organize_ai_step_icons">Klasör simgeleri seçiliyor</string>
+    <string name="organize_ai_step_assembling">Öneri hazırlanıyor</string>
+    <string name="organize_ai_top_level">En üst düzey</string>
+    <string name="organize_ai_a_folder">bir klasör</string>
+    <string name="organize_ai_view_folders">Klasöre göre</string>
+    <string name="organize_ai_view_list">Tüm taşımalar</string>
+    <string name="organize_ai_view_preview">Son önizleme</string>
+    <string name="organize_ai_filter_all">Tümü</string>
+    <string name="organize_ai_filter_open">Karar verilecek</string>
+    <string name="organize_ai_filter_no">Reddedildi</string>
+    <string name="organize_ai_filter_both">İki klasörde</string>
+    <string name="organize_ai_filter_suggested">Önerilen</string>
+    <string name="organize_ai_icon_new">Yeni simge</string>
+    <string name="organize_ai_icon_skipped">Simge atlandı</string>
+    <string name="organize_ai_stale">Güncelliğini yitirmiş: %1$s</string>
+    <string name="organize_ai_no_stories">Haber yok</string>
+    <string name="organize_ai_dead_intro">Her site için başlangıçta önerilen bir seçenek belirlenir.</string>
+    <string name="organize_ai_dead_sites">Artık güncellenmeyen siteler</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s abone</item>
+        <item quantity="other">%1$s abone</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">Ayda %1$s haber</item>
+        <item quantity="other">Ayda %1$s haber</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Alınamıyor</string>
+    <string name="organize_ai_group_quiet">Yeni haber yok</string>
+    <string name="organize_ai_keep">Koru</string>
+    <string name="organize_ai_mute">Sessize al</string>
+    <string name="organize_ai_unsubscribe">Abonelikten çık</string>
+    <string name="organize_ai_no_stories_since">%1$s tarihinden beri haber yok.</string>
+    <string name="organize_ai_never_story">Hiç haber yayınlamadı.</string>
+    <string name="organize_ai_moves_legend">Bu siteler eski klasörlerinde kalacak ve yeni bir klasöre de eklenecek. Her birinin hangi klasörde olacağını seçin.</string>
+    <string name="organize_ai_route_move">Taşı</string>
+    <string name="organize_ai_route_both">Her ikisi</string>
+    <string name="organize_ai_route_stay">Yerinde kalsın</string>
+    <string name="organize_ai_new_folder">Yeni klasör</string>
+    <string name="organize_ai_rename_detail">“%1$s” adı “%2$s” olarak değiştiriliyor</string>
+    <string name="organize_ai_renamed">Yeniden adlandırıldı</string>
+    <string name="organize_ai_skip_icon">Bu simgeyi atla</string>
+    <string name="organize_ai_no_longer_in">Artık %1$s içinde değil</string>
+    <string name="organize_ai_muted">Sessize alındı</string>
+    <string name="organize_ai_suggested_mark">Önerilen</string>
+    <string name="organize_ai_turn_down">Bu değişikliği reddet</string>
+    <string name="organize_ai_declined_add">Atlandı</string>
+    <string name="organize_ai_declined_dead">Tutuldu</string>
+    <string name="organize_ai_declined_move">Yerinde kalıyor</string>
+    <string name="organize_ai_copy_from">%1$s konumundan kopyala</string>
+    <string name="organize_ai_from">%1$s konumundan</string>
+    <string name="organize_ai_tally_approved">onaylandı</string>
+    <string name="organize_ai_tally_rejected">reddedildi</string>
+    <string name="organize_ai_tally_open">karar verilecek</string>
+    <string name="organize_ai_revise_hint">Fotoğraf bloglarını bir arada tutun. Haberleri ülkelere göre ayırın.</string>
+    <string name="organize_ai_revise">Öneriyi düzenle</string>
+    <string name="organize_ai_revising">Gözden geçiriliyor…</string>
+    <string name="organize_ai_your_decisions">Kararlarınız</string>
+    <string name="organize_ai_filter">Filtrele</string>
+    <string name="organize_ai_suggested_sites">Önerilen siteler</string>
+    <string name="organize_ai_folders_after">Sonraki klasörler</string>
+    <string name="organize_ai_ask_revise">Yapay zekâya yeniden düzenlemesini söyle</string>
+    <string name="organize_ai_overview">Genel bakış</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">Önerilen %1$s</item>
+        <item quantity="other">Önerilen %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s işaretlendi</item>
+        <item quantity="other">%1$s işaretlendi</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Bu filtreyle eşleşen bir şey yok.</string>
+    <string name="organize_ai_nothing_found">Yapay zekâ değiştirilecek bir şey bulamadı.</string>
+    <string name="organize_ai_pill_chosen">Seçiminiz</string>
+    <string name="organize_ai_show_move_in">Bu taşımayı %1$s içinde göster</string>
+    <string name="organize_ai_pill_both">Her iki klasörde</string>
+    <string name="organize_ai_do_not_put">Buraya koyma</string>
+    <string name="organize_ai_copy_offered_to">%1$s kişisine kopya sunuldu</string>
+    <string name="organize_ai_to">%1$s konumuna</string>
+    <string name="organize_ai_choose_another">Başka bir klasör seçin</string>
+    <string name="organize_ai_choose_folder_for">%1$s için bir klasör seçin</string>
+    <string name="organize_ai_proposed">Önerildi</string>
+    <string name="organize_ai_also_in">Ayrıca %1$s içinde</string>
+    <string name="organize_ai_copy_undecided">Kararsızları kopyala</string>
+    <string name="organize_ai_no_copy">Kopyalama</string>
+    <string name="organize_ai_keep_here">Burada kalsın</string>
+    <string name="organize_ai_merge_reason">Birleştirilirken %1$s ile birlikte taşınır.</string>
+    <string name="organize_ai_locked_keep">Siteleri korumak için klasörü kilitli.</string>
+    <string name="organize_ai_remove_reason">Diğer değişikliklerden sonra bu klasörde hiçbir şey kalmıyor.</string>
+    <string name="organize_ai_op_rename">Yeniden adlandır</string>
+    <string name="organize_ai_op_nest">İç içe yerleştir</string>
+    <string name="organize_ai_op_merge">Birleştir</string>
+    <string name="organize_ai_op_remove">Kaldır</string>
+    <string name="organize_ai_reject">Reddet</string>
+    <string name="organize_ai_inside">%1$s içinde</string>
+    <string name="organize_ai_goes_inside">%1$s içine taşınır</string>
+    <string name="organize_ai_merge_into">%1$s klasörüne taşı, ardından kaldır</string>
+    <string name="organize_ai_blocked_child">İçindeki bir klasör kalacağı için kalıyor.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">%1$s site içinde kaldığından klasör kalıyor.</item>
+        <item quantity="other">%1$s site bu klasörde kaldığı için klasör kalır.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Bu klasöre hiçbir şey taşınmadığı için klasör oluşturulmayacak.</string>
+    <string name="organize_ai_blocked_name">Orada bu ada sahip başka bir klasör zaten var.</string>
+    <string name="organize_ai_blocked_rejected">Reddettiğiniz yeni bir klasöre ihtiyacı var.</string>
+    <string name="organize_ai_blocked_other">Bu değişiklik diğer seçimlerinizle uyumlu değil.</string>
+    <string name="organize_ai_skip_site">Bu siteyi atla</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">%1$s alınamadı</item>
+        <item quantity="other">%1$s alınamadı</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">%1$s süredir yeni haber yok</item>
+        <item quantity="other">%1$s yeni haber yok</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s site</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s korunacak olarak ayarlandı</item>
+        <item quantity="other">Tutulacak %1$s öğe</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s sessize alındı</item>
+        <item quantity="other">%1$s sessize alındı</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s abonelikten çıkmak üzere ayarlandı</item>
+        <item quantity="other">%1$s abonelikten çıkacak şekilde ayarlandı</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">Eklenecek %1$s küme</item>
+        <item quantity="other">Eklenecek %1$s küme</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s atlanacak olarak ayarlandı</item>
+        <item quantity="other">%1$s atlanacak şekilde ayarlandı</item>
+    </plurals>
+    <string name="organize_ai_no_room">Planınızda daha fazla siteye yer olmadığından bunlar eklenmeyecek.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">Planınızda %1$s site daha için yer var.</item>
+        <item quantity="other">Paketinizde %1$s site daha eklemek için yer var.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">Önerilen %1$s site dışarıda bırakılacak.</item>
+        <item quantity="other">Önerilen %1$s site dışarıda bırakılacak.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmedi.</string>
+    <string name="organize_ai_note_keep_locked">Bu klasörden hiçbir şey çıkmaz.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">Buradaki %1$s diğer site hiçbir değişikliğin parçası değil.</item>
+        <item quantity="other">Buradaki diğer %1$s site hiçbir değişikliğe dahil değil.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">Burada %1$s site var, hiçbiri herhangi bir değişikliğin parçası değil.</item>
+        <item quantity="other">Burada %1$s site var; hiçbiri herhangi bir değişikliğin parçası değil.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s site</item>
+        <item quantity="other">%1$s → %2$s site</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">%1$s geliyor</item>
+        <item quantity="other">%1$s geliyor</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">%1$s klasöründen ayrılıyor</item>
+        <item quantity="other">%1$s ayrılıyor</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">Başka yerde kopya olarak sunuldu: %1$s</item>
+        <item quantity="other">Başka yerde kopya olarak sunulanlar: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">Bu %1$s siteyi taşı</item>
+        <item quantity="other">Bu %1$s siteyi taşı</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">Bu %1$s siteyi ekle</item>
+        <item quantity="other">Bu %1$s siteyi ekle</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">%1$s sitesini atla</item>
+        <item quantity="other">Bu %1$s siteyi atla</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Tümünü kabul et</string>
+    <string name="organize_ai_bulk_reject">Tümünü reddet</string>
+    <string name="organize_ai_bulk_keep">Hepsini burada tut</string>
+    <string name="organize_ai_bulk_decline">Tüm kopyaları reddet</string>
+    <string name="organize_ai_no_changes">Değişiklik yok</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">İsteğiniz doğrultusunda yeniden düzenlendi: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">Karar verilmesi gereken %1$s öğe kaldı. Karar verilmeyenler olduğu gibi kalır.</item>
+        <item quantity="other">Karar verilmeyi bekleyen %1$s öğe var. Karar verilmeyenler olduğu gibi kalır.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Değişiklikleri uygulamak için Premium Archive gerekir. Kararlarınız kaydedilir ve yükselttiğinizde burada görünür.</string>
+    <string name="organize_ai_upgrade">Premium Archive\'a yükselt</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">%1$s değişikliği uygula</item>
+        <item quantity="other">%1$s değişikliği uygula</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">Son bir günde %1$s revizyon yaptınız. Bir sonraki revizyon %2$s tarihinde kullanılabilir.</item>
+        <item quantity="other">Son bir günde %1$s düzenleme yaptınız. Bir sonraki düzenlemeyi %2$s tarihinde yapabilirsiniz.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">Son 24 saatte %1$s düzeltme yaptınız.</item>
+        <item quantity="other">Son bir günde %1$s düzenleme yaptınız.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">%1$s değişikliği uygulansın mı?</item>
+        <item quantity="other">%1$s değişiklik uygulansın mı?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">%1$s site için henüz karar verilmedi; olduğu gibi kalacak.</item>
+        <item quantity="other">%1$s site için henüz karar verilmedi; olduğu gibi kalacak.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">Mevcut klasörleriniz önce kaydedilir; böylece bu işlem %1$s gün boyunca geri alınabilir.</item>
+        <item quantity="other">Mevcut klasörleriniz önce kaydedilir; böylece bu işlemi %1$s gün boyunca geri alabilirsiniz.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s site başka bir klasöre taşınacak</item>
+        <item quantity="other">%1$s site başka bir klasöre taşınacak</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">%1$s site ikinci bir klasöre ekleniyor</item>
+        <item quantity="other">%1$s site ikinci bir klasöre ekleniyor</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">%1$s klasör eklenecek</item>
+        <item quantity="other">%1$s klasör eklenecek</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">%1$s klasör yeniden adlandırılacak</item>
+        <item quantity="other">%1$s klasör yeniden adlandırılıyor</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s klasör başka bir klasörün içine taşınıyor</item>
+        <item quantity="other">%1$s klasör başka klasörlerin içine taşınacak</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s klasör başka bir klasörle birleştiriliyor</item>
+        <item quantity="other">%1$s klasör başka klasörlerle birleştiriliyor</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">%1$s boş klasör kaldırılıyor</item>
+        <item quantity="other">%1$s boş klasör kaldırıldı</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s güncellenmeyen site sessize alınacak</item>
+        <item quantity="other">%1$s etkin olmayan site sessize alındı</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">%1$s etkin olmayan siteye aboneliğinizi sonlandırıyorsunuz</item>
+        <item quantity="other">%1$s çalışmayan site aboneliğinden çıkıyorsunuz</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">%1$s yeni siteye abone oluyorsunuz</item>
+        <item quantity="other">%1$s yeni siteye abonesiniz</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">%1$s klasörüne yeni bir simge eklenecek</item>
+        <item quantity="other">%1$s klasöre yeni bir simge ekleniyor</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Hiçbir şey değişmiyor.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">%1$s çalışmayan site aboneliğinden çıkma işlemi geri alınamaz. Geri alırsanız klasörleriniz eski hâline döner, ancak siteye yeniden abone olmazsınız.</item>
+        <item quantity="other">%1$s etkin olmayan sitenin aboneliğinden çıkmak geri alınamaz. Geri al seçeneği klasörlerinizi eski hâline getirir, ancak sitelere yeniden abone olmaz.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">İncelemeye dön</string>
+    <string name="organize_ai_applying">Uygulanıyor…</string>
+    <string name="organize_ai_apply_changes">Değişiklikleri uygula</string>
+    <string name="organize_ai_applied_on">%1$s tarihinde uygulandı.</string>
+    <string name="organize_ai_stopped_on">%1$s üzerinde uygulama yarıda durdu; bu nedenle bazı klasörleriniz değişmiş olabilir.</string>
+    <string name="organize_ai_stopped">Uygulama işlemi yarıda durdu; bazı klasörleriniz değişmiş olabilir.</string>
+    <string name="organize_ai_folders_updated">Klasörler güncellendi</string>
+    <string name="organize_ai_didnt_finish">Bu düzenleme tamamlanmadı</string>
+    <string name="organize_ai_undo_puts_back">Geri al seçeneği, klasörlerinizi işlem başlamadan önceki hâline getirir.</string>
+    <string name="organize_ai_nothing_changed">Hiçbir şey değişmedi.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s site başka bir klasöre taşındı</item>
+        <item quantity="other">%1$s site başka bir klasöre taşındı</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">%1$s site ikinci bir klasöre eklendi</item>
+        <item quantity="other">%1$s site ikinci bir klasöre eklendi</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">%1$s klasör eklendi</item>
+        <item quantity="other">%1$s klasör eklendi</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">%1$s klasörü yeniden adlandırıldı veya taşındı</item>
+        <item quantity="other">%1$s klasör yeniden adlandırıldı veya taşındı</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">%1$s klasör başka bir klasörle birleştirildi</item>
+        <item quantity="other">%1$s klasör diğer klasörlerle birleştirildi</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">%1$s boş klasör kaldırıldı</item>
+        <item quantity="other">%1$s boş klasör kaldırıldı</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">%1$s güncellenmeyen site sessize alındı</item>
+        <item quantity="other">%1$s çalışmayan site sessize alındı</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">%1$s çalışmayan site aboneliğinden çıkıldı</item>
+        <item quantity="other">Çalışmayan %1$s site aboneliğinden çıkıldı</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">%1$s yeni siteye abone olundu</item>
+        <item quantity="other">%1$s yeni siteye abone olundu</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">%1$s klasörüne yeni bir simge eklendi</item>
+        <item quantity="other">%1$s klasöre yeni bir simge eklendi</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">%1$s önerilen site, planınızda daha fazla site için yer olmadığından eklenmedi.</item>
+        <item quantity="other">%1$s önerilen site, planınızda daha fazla siteye yer olmadığı için eklenmedi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">%1$s önerilen site zaten takip ettiğiniz için eklenmedi.</item>
+        <item quantity="other">Zaten takip ettiğiniz için %1$s önerilen site eklenmedi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">%1$s önerilen siteye artık abone olunamadığı için site eklenmedi.</item>
+        <item quantity="other">Abone olunamadığı için önerilen %1$s site eklenmedi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s önerilen site, klasörü kilitli olduğu için eklenmedi.</item>
+        <item quantity="other">Klasörleri kilitli olduğu için önerilen %1$s site eklenmedi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">%1$s önerilen site, klasörü artık bulunmadığı için eklenmedi.</item>
+        <item quantity="other">%1$s önerilen site, klasörleri artık bulunmadığı için eklenmedi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">%1$s değişiklik yapılamadı.</item>
+        <item quantity="other">%1$s değişiklik yapılamadı.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Göster</string>
+    <string name="organize_ai_hide_them">Gizle</string>
+    <string name="organize_ai_skipped_move">%1$s öğesini %2$s konumuna taşı</string>
+    <string name="organize_ai_skipped_create">%1$s klasörünü ekleyin</string>
+    <string name="organize_ai_skipped_rename">“%1$s” adı “%2$s” olarak değiştirilsin</string>
+    <string name="organize_ai_skipped_nest">%1$s öğesini %2$s içine yerleştir</string>
+    <string name="organize_ai_skipped_merge">%1$s öğesini %2$s ile birleştir</string>
+    <string name="organize_ai_skipped_remove">%1$s klasörünü kaldır</string>
+    <string name="organize_ai_skipped_unsubscribe">%1$s aboneliğini iptal et</string>
+    <string name="organize_ai_skipped_mute">%1$s sessize al</string>
+    <string name="organize_ai_skipped_add">%1$s öğesini %2$s konumuna ekle</string>
+    <string name="organize_ai_skipped_other">Önerilen değişikliklerden biri</string>
+    <string name="organize_ai_gone_site">Artık takip etmediğiniz bir site</string>
+    <string name="organize_ai_reason_invalid">Öneri, uygulanamayacak şekilde açıklanmış.</string>
+    <string name="organize_ai_reason_folder_changed">Öneri oluşturulduktan sonra gerekli bir klasör yeniden adlandırıldı, taşındı veya silindi.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Site artık öneride belirtilen yerde değil.</string>
+    <string name="organize_ai_reason_locked">Kilitli bir klasörünüzü etkiliyor.</string>
+    <string name="organize_ai_reason_name_taken">Aynı adla başka bir klasör zaten var.</string>
+    <string name="organize_ai_reason_would_cycle">Bir klasörü kendi içine taşıyacaktı.</string>
+    <string name="organize_ai_reason_not_empty">Klasörde hâlâ siteler veya klasörler olduğu için klasör yerinde kaldı.</string>
+    <string name="organize_ai_reason_folder_rejected">Reddettiğiniz yeni bir klasör gerekiyor.</string>
+    <string name="organize_ai_reason_already_subscribed">Bu siteyi zaten takip ediyorsunuz.</string>
+    <string name="organize_ai_reason_other">Bu değişiklik yapılamadı.</string>
+    <string name="organize_ai_undo_until">%1$s tarihine kadar bu işlemi geri alabilirsiniz.</string>
+    <string name="organize_ai_cannot_undo">Bu düzenleme artık geri alınamaz.</string>
+    <string name="organize_ai_undo_start">Bu yeniden düzenlemeyi geri al</string>
+    <string name="organize_ai_reorganize_again">Yeniden düzenle</string>
+    <string name="organize_ai_done">Bitti</string>
+    <string name="organize_ai_undo_title">Bu yeniden düzenleme geri alınsın mı?</string>
+    <string name="organize_ai_undo_folders_back">Klasörleriniz yeniden düzenleme öncesindeki hâline döner.</string>
+    <string name="organize_ai_undo_new_sites_stay">O zamandan beri abone olduğunuz siteler kalır.</string>
+    <string name="organize_ai_undo_unmuted">Sessize alınan ölü sitelerin sesi açıldı.</string>
+    <string name="organize_ai_undo_not_back">Aboneliğinizi iptal ettiği siteler geri eklenmez.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">Aboneliğinden çıkılan %1$s çalışmayan site geri eklenmeyecek.</item>
+        <item quantity="other">Aboneliğinizi iptal ettiği %1$s etkin olmayan site geri getirilmez.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Yeni klasörleri koru</string>
+    <string name="organize_ai_undo">Geri al</string>
+    <string name="organize_ai_undoing">Geri alınıyor…</string>
+    <string name="organize_ai_restored">Klasörleriniz düzenleme öncesindeki hâline döndürüldü.</string>
+    <string name="organize_ai_error_archive_required">Değişiklikleri uygulamak için Premium Archive gerekir.</string>
+    <string name="organize_ai_error_apply_not_ready">Bu öneri uygulanmaya hazır değil.</string>
+    <string name="organize_ai_error_apply_failed">Değişiklikler uygulanamadı. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_not_applied">Bu yeniden düzenleme uygulanmadı; dolayısıyla geri alınacak bir şey yok.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">%1$s günden fazla zaman geçtiği için bu yeniden düzenleme artık geri alınamaz.</item>
+        <item quantity="other">%1$s günden fazla zaman geçtiğinden bu yeniden düzenleme artık geri alınamaz.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Daha sonraki bir yeniden düzenleme uygulandığından bu işlem artık geri alınamaz.</string>
+    <string name="organize_ai_error_undo_failed">Yeniden düzenleme geri alınamadı. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_no_api_key">Yapay zekâ şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.</string>
+    <string name="organize_ai_error_nothing_to_organize">Yapay zekânın düzenleyeceği bir şey yoktu. Daha fazla klasörünüzü açın veya yeni klasörler eklemesi için Yeniden düzenle\'yi seçin.</string>
+    <string name="organize_ai_error_model_declined">Yapay zekâ siteleriniz için bir öneri oluşturamadı. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_model_failed">Yapay zekâ yanıt oluştururken sorun yaşadı. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_run_failed">Öneri oluşturulurken bir sorun oluştu. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_unchanged">Öneri değişmedi. Başka bir şekilde ifade etmeyi deneyin.</string>
+    <string name="organize_ai_error_stalled">Önerinin hazırlanması çok uzun sürdü ve işlem durduruldu. Lütfen yeniden deneyin.</string>
+    <string name="organize_ai_error_already_applied">Bu öneri zaten uygulanmış.</string>
+    <string name="organize_ai_error_already_running">Zaten bir öneri hazırlanıyor.</string>
+    <string name="organize_ai_error_daily_cap">Bugünkü öneri sınırınıza ulaştınız.</string>
+    <string name="organize_ai_error_unknown_level">Ne kadar değişiklik yapmak istediğinizi seçin ve tekrar deneyin.</string>
+    <string name="organize_ai_error_unknown_site_amount">Aranacak yeni site sayısını seçin ve tekrar deneyin.</string>
+    <string name="organize_ai_error_unknown_folder_size">Bir klasörün alabileceği site sayısını seçin, ardından tekrar deneyin.</string>
+    <string name="organize_ai_error_locks_failed">Kilitli klasörleriniz kaydedilemedi. Lütfen tekrar deneyin.</string>
+    <string name="organize_ai_error_decisions_failed">Son seçiminiz kaydedilemedi; bu nedenle burada kaydedilmiş seçimler gösteriliyor. Lütfen yeniden deneyin.</string>
+    <string name="organize_ai_error_replaced">Bu önerinin yerini daha yeni bir öneri aldı.</string>
+    <string name="organize_ai_error_not_ready">Bu öneri şu anda değiştirilemiyor.</string>
+    <string name="organize_ai_error_not_found">Bu öneri bulunamadı.</string>
+    <string name="organize_ai_error_empty_request">Yapay zekânın neyi değiştirmesi gerektiğini belirtin ve yeniden deneyin.</string>
+    <string name="organize_ai_error_generic">Bir sorun oluştu. Lütfen tekrar deneyin.</string>
+    <string name="organize_prompt_title">Sitelerinizi NewsBlur düzenlesin</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">%1$s siteniz için önerilen klasör yapısını alın, ardından her değişikliği onaylayın veya reddedin.</item>
+        <item quantity="other">%1$s siteniz için önerilen klasör düzenini alın, ardından her değişikliği kabul edin veya reddedin.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Bir öneriyi görüntüleyin</string>
+    <string name="organize_prompt_later">Belki daha sonra</string>
+    <string name="organize_prompt_close">Kapat</string>
+    <string name="organize_manual_sort">Sırala</string>
+    <string name="organize_manual_sort_name">Ad</string>
+    <string name="organize_manual_sort_subscribers">Aboneler</string>
+    <string name="organize_manual_sort_frequency">Sıklık</string>
+    <string name="organize_manual_sort_recency">Güncellik</string>
+    <string name="organize_manual_sort_opens">Açılma sayısı</string>
+    <string name="organize_manual_select">Seç</string>
+    <string name="organize_manual_select_all">Tümü</string>
+    <string name="organize_manual_select_none">Hiçbiri</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s seçildi</item>
+        <item quantity="other">%s seçildi</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Klasörleri göster</string>
+    <string name="organize_manual_nested">İç içe</string>
+    <string name="organize_manual_flat">Düz</string>
+    <string name="organize_manual_top_level">Üst düzey</string>
+    <string name="organize_manual_move_to_folder">Klasöre taşı</string>
+    <string name="organize_manual_add_folder">Klasör ekle</string>
+    <string name="organize_manual_new_folder_hint">Yeni klasör adı…</string>
+    <string name="organize_manual_move">Taşı</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">%s siteyi taşı</item>
+        <item quantity="other">%s siteyi taşı</item>
+    </plurals>
+    <string name="organize_manual_moving">Taşınıyor…</string>
+    <string name="organize_manual_moved">Taşındı!</string>
+    <string name="organize_manual_move_error">Üzgünüz, akışlar taşınırken bir sorun oluştu.</string>
+    <string name="organize_manual_delete_sites">Siteleri sil</string>
+    <string name="organize_manual_delete">Sil</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">%s siteyi sil</item>
+        <item quantity="other">%s siteyi sil</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">%s site silinsin mi?</item>
+        <item quantity="other">%s site silinsin mi?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Siliniyor…</string>
+    <string name="organize_manual_deleted">Silindi!</string>
+    <string name="organize_manual_delete_error">Üzgünüz, akışlar silinirken bir sorun oluştu.</string>
+    <string name="organize_manual_jump_to_folder">Klasöre git</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s abone</item>
+        <item quantity="other">%s abone</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">Ayda %s haber</item>
+        <item quantity="other">Ayda %s haber</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s açılıyor</item>
+        <item quantity="other">%s açılıyor</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">%s dakika önce</item>
+        <item quantity="other">%s dakika önce</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">%s saat önce</item>
+        <item quantity="other">%s saat önce</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">%s gün önce</item>
+        <item quantity="other">%s gün önce</item>
+    </plurals>
+    <string name="organize_manual_never">Hiçbir zaman</string>
 </resources>

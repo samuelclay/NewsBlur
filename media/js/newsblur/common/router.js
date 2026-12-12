@@ -2,6 +2,7 @@ NEWSBLUR.Router = Backbone.Router.extend({
 
     routes: {
         "welcome": "welcome",
+        "add/describe(/:prompt)(/)": "describe",
         "add/:tab/:category/:subcategory": "add_site",
         "add/:tab/:category": "add_site",
         "add/:tab": "add_site",
@@ -29,6 +30,17 @@ NEWSBLUR.Router = Backbone.Router.extend({
 
     welcome: function () {
         // No-op: keep URL as /welcome
+    },
+
+    describe: function (prompt) {
+        if (NEWSBLUR.welcome) {
+            if (NEWSBLUR.welcome.is_mobile()) {
+                NEWSBLUR.welcome.activate_mobile_layout();
+            } else if (!NEWSBLUR.welcome.flags.loaded) {
+                NEWSBLUR.welcome.show_tryout();
+            }
+        }
+        NEWSBLUR.reader.open_add_site({ tab: 'describe', shared_prompt: prompt || '', router: true });
     },
 
     add_site: function (tab, category, subcategory) {

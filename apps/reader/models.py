@@ -1027,6 +1027,12 @@ class UserSubscription(models.Model):
             % (feed_address, folder, "~FCAUTO-ADD" if not auto_active else ""),
         )
 
+        from utils.twitter_fetcher import is_x_user_address, mark_x_feed_enabled, x_url_access_error
+
+        x_error = x_url_access_error(user, feed_address)
+        if x_error:
+            return -1, x_error, None
+
         feed = Feed.get_feed_from_url(feed_address, user=user)
 
         if not feed:
@@ -1041,14 +1047,42 @@ class UserSubscription(models.Model):
                 # Skip resync if there are already active archive subscribers
                 allow_skip_resync = True
 
-            us, subscription_created = cls.objects.get_or_create(
-                feed=feed,
-                user=user,
-                defaults={
-                    "needs_unread_recalc": True,
-                    "active": auto_active,
-                },
-            )
+            is_x_feed = is_x_user_address(feed.feed_address)
+            will_activate = bool(auto_active or user.profile.is_premium)
+            if is_x_feed:
+                from django.db import transaction
+
+                # Serialize the final X quota check and activation on the user row lock
+                # (same lock as apps/reader/subscription_batch.py) while keeping outbound
+                # feed discovery above outside the transaction. apps/reader/models.py
+                with transaction.atomic():
+                    User.objects.select_for_update().get(pk=user.pk)
+                    if will_activate:
+                        locked_error = x_url_access_error(user, feed.feed_address, refresh_profile=True)
+                        if locked_error:
+                            return -1, locked_error, None
+                    us, subscription_created = cls.objects.get_or_create(
+                        feed=feed,
+                        user=user,
+                        defaults={
+                            "needs_unread_recalc": True,
+                            "active": will_activate,
+                        },
+                    )
+                    was_active = us.active
+                    if will_activate and not us.active:
+                        us.active = True
+                        us.save()
+            else:
+                us, subscription_created = cls.objects.get_or_create(
+                    feed=feed,
+                    user=user,
+                    defaults={
+                        "needs_unread_recalc": True,
+                        "active": auto_active,
+                    },
+                )
+                was_active = us.active
             code = 1
             message = ""
 
@@ -1064,12 +1098,30 @@ class UserSubscription(models.Model):
             user_sub_folders_object.folders = json.encode(user_sub_folders)
             user_sub_folders_object.save()
 
-            if auto_active or user.profile.is_premium:
+            if not is_x_feed and will_activate:
                 us.active = True
                 us.save()
 
-            if not skip_fetch and feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
-                feed = feed.update(verbose=True)
+            if is_x_feed and us.active and (subscription_created or not was_active):
+                mark_x_feed_enabled(feed.pk)
+
+            now_utc = datetime.datetime.utcnow()
+            needs_refresh = feed.last_update < now_utc - datetime.timedelta(days=1)
+            if (
+                is_x_feed
+                and feed.has_feed_exception
+                and feed.last_update < now_utc - datetime.timedelta(minutes=5)
+            ):
+                needs_refresh = True
+            if not skip_fetch and needs_refresh:
+                if is_x_feed:
+                    feed = feed.update(
+                        verbose=True,
+                        requesting_user_id=user.pk,
+                        reader_requested=True,
+                    )
+                else:
+                    feed = feed.update(verbose=True)
 
             from apps.social.models import MActivity
 
@@ -3482,25 +3534,73 @@ class UserSubscriptionFolders(models.Model):
             self.save()
 
     def auto_activate(self):
-        max_feed_limit = self.user.profile.max_feed_limit
-        active_count = UserSubscription.objects.filter(user=self.user, active=True).count()
-        if active_count:
-            return
+        from django.db import transaction
+
+        from utils.twitter_fetcher import is_x_user_address, user_can_use_x
 
         all_feeds = self.flat()
         if not all_feeds:
             return
 
-        feeds_to_activate = all_feeds[:max_feed_limit]
-        for feed in feeds_to_activate:
+        feeds_to_recount = []
+        with transaction.atomic():
+            # Serialize auto-activation on the user row lock (same lock as add_subscription,
+            # subscription_batch, set_feed_mute, save_feed_chooser, and _auto_unmute_expired_subs)
+            # so overlapping feed loads cannot both pass active_count == 0 and overshoot limits.
+            # apps/reader/models.py
+            User.objects.select_for_update().get(pk=self.user_id)
+            if UserSubscription.objects.filter(user=self.user, active=True).exists():
+                return
+
+            max_feed_limit = self.user.profile.max_feed_limit
+            x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+                self.user, refresh_profile=True
+            )
+            activated = 0
+            subs_by_feed_id = {
+                sub.feed_id: sub
+                for sub in UserSubscription.objects.select_related("feed").filter(
+                    user=self.user, feed_id__in=all_feeds
+                )
+            }
+            if any(sub.active for sub in subs_by_feed_id.values()):
+                return
+            seen = set()
+            sub_ids_to_activate = []
+            for feed_id in all_feeds:
+                if max_feed_limit is not None and activated >= max_feed_limit:
+                    break
+                if feed_id in seen:
+                    continue
+                seen.add(feed_id)
+                sub = subs_by_feed_id.get(feed_id)
+                if not sub:
+                    continue
+                is_x_sub = is_x_user_address(sub.feed.feed_address)
+                if is_x_sub and not x_allowed:
+                    continue
+                sub_ids_to_activate.append(sub.pk)
+                activated += 1
+                if sub.feed.active_subscribers <= 0:
+                    feeds_to_recount.append(sub.feed)
+
+            # Activate in bounded bulk batches so grandfathered unlimited accounts do not
+            # issue thousands of per-row UPDATEs while holding the user row lock.
+            batch_size = 500
+            for start in range(0, len(sub_ids_to_activate), batch_size):
+                batch_ids = sub_ids_to_activate[start : start + batch_size]
+                UserSubscription.objects.filter(pk__in=batch_ids, user=self.user, active=False).update(
+                    active=True
+                )
+
+        for feed in feeds_to_recount:
             try:
-                sub = UserSubscription.objects.get(user=self.user, feed=feed)
-            except UserSubscription.DoesNotExist:
-                continue
-            sub.active = True
-            sub.save()
-            if sub.feed.active_subscribers <= 0:
-                sub.feed.count_subscribers()
+                feed.count_subscribers()
+            except Exception as exc:
+                logging.error(
+                    " ---> Failed to recount subscribers for feed %s during auto_activate for user %s: %s"
+                    % (feed.pk, self.user_id, exc)
+                )
 
 
 class Feature(models.Model):

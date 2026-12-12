@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-04T17:14:25-05:00</updated>
+  <updated>2026-12-11T22:34:29-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,80 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title>
+    <link href="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/" rel="alternate" type="text/html" title="X (Twitter) feeds are back on NewsBlur with usage-based billing" />
+    <published>2026-12-08T12:00:00-05:00</published>
+    <updated>2026-12-08T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/08/x-feeds-are-back</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/">
+      <![CDATA[<p>X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by <a href="/2026/04/02/natural-language-text-and-image-classifiers/">natural language classifiers</a>.</p>
+
+<p>Because you only pay for the posts you fetch, X feeds are open to every NewsBlur plan, including Free, with no cap on how many X accounts you can follow.</p>
+
+<p><img src="/assets/x-feeds-newsblur-feed.png" alt="The @NewsBlur on X feed open in the NewsBlur web reader in the Light theme, showing recent posts in the story list and an open post with its link, tags, and embedded image" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-to-turn-it-on-and-add-accounts">How to turn it on and add accounts</h3>
+
+<ol>
+  <li>Open <strong>Account → Usage credits</strong> on the web and click <strong>Set up usage billing</strong> to save a card on Stripe. You can add a monthly spending limit before or after turning it on.</li>
+  <li>Open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) and paste any public profile address, like <code class="language-plaintext highlighter-rouge">https://x.com/newsblur</code>. Old <code class="language-plaintext highlighter-rouge">twitter.com/username</code> links work too and reuse existing feeds.</li>
+</ol>
+
+<p><img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing what an X post costs along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If you still have older X feeds sitting paused in your sidebar, NewsBlur won’t start charging for them on its own. Refresh one manually or re-add it once usage billing is on to wake it back up.</p>
+
+<h3 id="what-it-costs">What it costs</h3>
+
+<p>Each X post delivered costs 1 credit, and a credit is 1¢, so 100 credits is $1. A post with photos or video costs 2 credits, and a quoted post adds 1 more. Credits come from the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (10 on Premium, 100 on Premium Archive, and 1,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.</p>
+
+<ul>
+  <li><strong>X post:</strong> 1 credit (1¢) per post delivered.</li>
+  <li><strong>X post with photos or video:</strong> 2 credits.</li>
+  <li><strong>Quoted post:</strong> 1 more credit when a post quotes another post.</li>
+  <li><strong>Profile lookups and empty checks:</strong> free.</li>
+</ul>
+
+<p>Your first card charge runs right away once unbilled usage hits $5. After that, charges run right away at $10. At the end of the month, any remaining balance of at least $5 is billed, and anything smaller rolls over to a later month.</p>
+
+<p><img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credits, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-x-feeds-are-fetched">How X feeds are fetched</h3>
+
+<ul>
+  <li><strong>Individual public profiles only.</strong> Lists, search feeds, and protected accounts aren’t supported.</li>
+  <li><strong>Replies and retweets are excluded</strong> so you aren’t paying for noise.</li>
+  <li><strong>Full posts and media come through,</strong> including long-form posts, expanded links, photos, and videos.</li>
+  <li><strong>Quiet polling and daily guardrails.</strong> Feeds check at most every two hours, back off up to 24 hours when quiet, and cap at 50 posts per feed per day.</li>
+  <li><strong>Monthly limits protect your bill.</strong> If usage hits your limit, both X feeds and natural language classifiers pause until the 1st of next month unless you raise or clear it.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>X feeds work on any plan, including Free, subject to your plan’s normal site limit (64 sites on Free). Fetching happens on NewsBlur’s servers, so once you turn on usage billing on the web, your X feeds update on the web and in the iPhone, iPad, Mac, and Android apps automatically. The updated <strong>Usage credits</strong> screen ships on the web now and comes to iPhone, iPad, Mac, and Android in their next updates.</p>
+
+<p>If an X account isn’t coming through the way you’d expect, or you have questions about credit usage, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur,...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Hide the boilerplate that feeds tack onto every story</title>
@@ -1954,44 +2028,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Quote and share highlighted text from any story</title>
-    <link href="https://blog.newsblur.com/2026/04/03/quote-and-share/" rel="alternate" type="text/html" title="Quote and share highlighted text from any story" />
-    <published>2026-04-03T00:00:00-04:00</published>
-    <updated>2026-04-03T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/03/quote-and-share</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/03/quote-and-share/">
-      <![CDATA[<p>When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you can select any text in a story, click Quote, and it drops into the share dialog as a styled blockquote, ready for you to add your own commentary underneath.</p>
-
-<h3 id="how-it-works">How it works</h3>
-
-<p>Select text in any story and a popover appears with the usual options: Highlight, Train, and Search. There’s now a new option: <strong>Quote</strong>. Click it, and the share dialog opens with your selected text rendered as a blockquote above the comment field.</p>
-
-<p><img src="/assets/quote-selection-popover.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Add your own comment below the quote, or just share the quote by itself. The share button updates to say “Share with comment” when there’s a quote or comment present. If you change your mind, click the × on the blockquote to remove it.</p>
-
-<p><img src="/assets/quote-share-dialog.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Once shared, the blockquote renders with a left border and italic styling in the comment thread, so other readers can see exactly what caught your eye before reading your take on it.</p>
-
-<p><img src="/assets/quote-shared-comment.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The quote feature works anywhere text selection is available: the story detail view, highlighted text, and search results. It’s available now on the web. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you...]]>
     </summary>
     
   </entry>

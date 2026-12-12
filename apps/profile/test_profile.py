@@ -2872,17 +2872,17 @@ class Test_UsageBillingWebhooks(TestCase):
         staff.assert_called_once()
 
     def test_turning_usage_billing_off_charges_what_is_past_the_minimum(self):
-        """Turning it off charges what's past the plan now, but never under $1."""
+        """Turning it off charges what's past the plan now, but never under $5."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(is_premium=True, is_archive=False, is_pro=False)
         included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
-        # Premium's credits, then 60,000 past them (60 cents), then 90,000 more.
-        for credits, charged in ((included + 60_000, []), (90_000, [150])):
+        # Premium's credits, then 300 past them ($3.00), then 250 more ($5.50 total).
+        for credits, charged in ((included + 300, []), (250, [550])):
             Profile.objects.filter(pk=self.profile.pk).update(is_usage_billing=True, stripe_id="cus_hooks")
-            ai_credits.spend(self.user.pk, "story_classification", credits * ai_credits.CREDIT_USD)
+            spend_credits(self.user.pk, credits)
             with FakeStripeInvoices().installed() as invoices:
                 response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
             self.assertEqual(invoices.charged, charged, credits)
@@ -2893,35 +2893,35 @@ class Test_UsageBillingWebhooks(TestCase):
         """Otherwise the credits due would never be charged: the monthly charge only charges
         readers with usage billing on."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
         included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
-        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        spend_credits(self.user.pk, included + 550)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_create = True
             response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
 
         self.assertEqual(response["code"], -1)
         self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
-        self.assertEqual(response["ai_credits"]["unbilled_usd"], 1.5)
+        self.assertEqual(response["ai_credits"]["unbilled_usd"], 5.5)
 
     def test_usage_billing_stays_on_while_an_invoice_stripe_couldnt_answer_about_is_pending(self):
         """The invoice's line failed and Stripe couldn't be asked about the draft, so the credits
         wait on that invoice rather than in the unbilled ones. Usage billing stays on until a
         charge settles it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
         included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
-        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        spend_credits(self.user.pk, included + 550)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_item = True
             invoices.fail_retrieve = 1
@@ -2936,14 +2936,14 @@ class Test_UsageBillingWebhooks(TestCase):
         """Stripe saying the pending invoice doesn't exist settles it, so turning usage billing off
         charges its credits once and goes through instead of waiting on it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
         included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
-        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        spend_credits(self.user.pk, included + 550)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_item = True
             invoices.lose_delete_response = True
@@ -2953,7 +2953,7 @@ class Test_UsageBillingWebhooks(TestCase):
         profile = Profile.objects.get(pk=self.profile.pk)
         self.assertEqual(refused["code"], -1)
         self.assertEqual(response["code"], 0)
-        self.assertEqual(invoices.charged, [150])
+        self.assertEqual(invoices.charged, [550])
         self.assertFalse(ai_credits.has_pending_invoices(profile))
         self.assertFalse(profile.is_usage_billing)
 

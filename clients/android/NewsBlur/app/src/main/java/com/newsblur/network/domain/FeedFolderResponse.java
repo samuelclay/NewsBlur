@@ -44,9 +44,13 @@ public class FeedFolderResponse {
     public boolean isArchiveExtra;
     public boolean isPro;
     public long premiumExpire;
-    // This month's AI credits (AiClassifierResponses.kt), null from a server without them.
-    public AiCredits aiCredits;
+    // This month's usage credits as the server sent them (usage_credits, and ai_credits for older
+    // builds, see AiCredits.kt), or null from a server without credits.
+    public CreditsEnvelope credits;
     public boolean isStaff;
+    // FeedFolderResponse.java: whether the server wants the organize growth prompt shown (apps/reader/views.py
+    // organize_prompt_due), which OrganizePrompt.kt shows once over the feed list.
+    public boolean organizePromptDue;
 	public int starredCount;
     public Boolean storyClustering;
     public String clusterMode;
@@ -68,6 +72,9 @@ public class FeedFolderResponse {
         if (asJsonObject.has("is_staff")) {
             this.isStaff = asJsonObject.get("is_staff").getAsBoolean();
         }
+        if (asJsonObject.has("organize_prompt_due") && !asJsonObject.get("organize_prompt_due").isJsonNull()) {
+            this.organizePromptDue = asJsonObject.get("organize_prompt_due").getAsBoolean();
+        }
         if (asJsonObject.has("share_ext_token")) {
             this.shareExtToken = asJsonObject.get("share_ext_token").getAsString();
         }
@@ -86,8 +93,17 @@ public class FeedFolderResponse {
             if (profile.has("is_pro")) {
                 this.isPro = profile.get("is_pro").getAsBoolean();
             }
+            CreditsPayload usageCredits = null;
+            CreditsPayload legacyCredits = null;
+            if (profile.has("usage_credits") && profile.get("usage_credits").isJsonObject()) {
+                usageCredits = gson.fromJson(profile.get("usage_credits"), CreditsPayload.class);
+            }
             if (profile.has("ai_credits") && profile.get("ai_credits").isJsonObject()) {
-                this.aiCredits = gson.fromJson(profile.get("ai_credits"), AiCredits.class);
+                legacyCredits = gson.fromJson(profile.get("ai_credits"), CreditsPayload.class);
+            }
+            CreditsEnvelope credits = new CreditsEnvelope(usageCredits, legacyCredits);
+            if (credits.resolve() != null) {
+                this.credits = credits;
             }
             if (profile.has("preferences")) {
                 JsonObject preferences = parsePreferences(profile.get("preferences"));

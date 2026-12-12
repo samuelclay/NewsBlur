@@ -92,7 +92,9 @@ private struct PremiumColors {
 // MARK: - Premium Feature Model
 
 struct PremiumFeature: Identifiable {
-    let id = UUID()
+    /// PremiumView.swift builds its feature lists on each render (their classifier lines read the server's plan
+    /// credits), so a row keeps its identity by its title, which is unique within a plan's list.
+    var id: String { title }
     let title: String
     let icon: String
     let iconColor: Color
@@ -193,45 +195,68 @@ struct PremiumView: View {
     var onRestore: () -> Void
     var scrollToArchive: Bool = false
     var scrollToPro: Bool = false
+    /// Each plan's monthly usage credits from the server (AIClassifiers.swift AICredits.PlanCredits), or nil when it
+    /// didn't send them, so the classifier lines name no number.
+    var planCredits: AICredits.PlanCredits? = nil
 
-    private let premiumFeatures: [PremiumFeature] = [
-        PremiumFeature(title: NBLocalization.text("Follow up to 1,024 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
-        PremiumFeature(title: NBLocalization.text("Sites updated up to 5x more often"), icon: "bolt.fill", iconColor: .yellow),
-        PremiumFeature(title: NBLocalization.text("River of News (reading by folder)"), icon: "newspaper.fill", iconColor: .orange),
-        PremiumFeature(title: NBLocalization.text("Search sites and folders"), icon: "magnifyingglass", iconColor: .purple),
-        PremiumFeature(title: NBLocalization.text("Save stories with searchable tags"), icon: "tag.fill", iconColor: .pink),
-        PremiumFeature(title: NBLocalization.text("Privacy options for your blurblog"), icon: "lock.shield.fill", iconColor: .green),
-        PremiumFeature(title: NBLocalization.text("Custom RSS feeds for saved stories"), icon: "dot.radiowaves.up.forward", iconColor: .orange),
-        PremiumFeature(title: NBLocalization.text("Text view conveniently extracts the story"), icon: "doc.text.fill", iconColor: .cyan),
-        PremiumFeature(title: NBLocalization.text("Discover related stories and sites"), icon: "arrow.triangle.branch", iconColor: .teal),
-        PremiumFeature(title: NBLocalization.text("Natural language text and image classifiers, with 100 credits a month"), icon: "pencil.line", iconColor: .purple),
-        PremiumFeature(title: NBLocalization.text("You feed Lyric, NewsBlur's hungry hound, for 6 days"), icon: "fork.knife", iconColor: .brown)
-    ]
+    /// The natural language classifier line of a plan's features, with the plan's monthly credits when the server
+    /// sent them, as media/js/newsblur/reader/reader_premium_upgrade.js make_classifier_credits_text words it.
+    static func classifierCreditsText(_ credits: Double?, isPremium: Bool) -> String {
+        guard let credits, credits > 0 else {
+            return isPremium
+                ? NBLocalization.text("Natural language text and image classifiers")
+                : NBLocalization.text("More credits a month for natural language classifiers")
+        }
+        let count = AICreditsFormat.pluralCount(credits)
+        let display = AICreditsFormat.credits(credits)
+        return isPremium
+            ? NBLocalization.plural("Natural language text and image classifiers, with %2$@ credits a month", count: count,
+                                    arguments: [display])
+            : NBLocalization.plural("%2$@ credits a month for natural language classifiers", count: count, arguments: [display])
+    }
 
-    private let archiveFeatures: [PremiumFeature] = [
-        PremiumFeature(title: NBLocalization.text("Everything in the premium subscription, of course"), icon: "sparkles", iconColor: .yellow),
-        PremiumFeature(title: NBLocalization.text("Follow up to 4,096 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
-        PremiumFeature(title: NBLocalization.text("Web Feeds from any website, even without RSS"), icon: "web-feed-100", iconColor: .purple, isCustomImage: true),
-        PremiumFeature(title: NBLocalization.text("Listen to 1 hour of stories read aloud a month"), icon: "headphones", iconColor: .purple,
-                       isArchiveListenAllowance: true),
-        PremiumFeature(title: NBLocalization.text("Ask AI questions about stories"), icon: "icons8-prompt-100", iconColor: Color(red: 0.85, green: 0.45, blue: 0.37), isCustomImage: true),
-        PremiumFeature(title: NBLocalization.text("10,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
-        PremiumFeature(title: NBLocalization.text("Apply training across a folder"), icon: "folder.fill", iconColor: .mint),
-        PremiumFeature(title: NBLocalization.text("Apply training globally"), icon: "globe", iconColor: .indigo),
-        PremiumFeature(title: NBLocalization.text("Daily briefing with your top stories and keywords"), icon: "briefing", iconColor: .orange, isCustomImage: true),
-        PremiumFeature(title: NBLocalization.text("Every story from every site is archived and searchable forever"), icon: "archivebox.fill", iconColor: .purple),
-        PremiumFeature(title: NBLocalization.text("Cluster duplicate stories across all your feeds"), icon: "circle.grid.2x2.fill", iconColor: .green),
-        PremiumFeature(title: NBLocalization.text("Train stories on full text content"), icon: "doc.text.fill", iconColor: .cyan),
-        PremiumFeature(title: NBLocalization.text("Notifications on trained intelligence classifiers"), icon: "bell.fill", iconColor: .yellow),
-        PremiumFeature(title: NBLocalization.text("Choose when stories are automatically marked as read"), icon: "book.fill", iconColor: .blue),
-        PremiumFeature(title: NBLocalization.text("Customize auto-read by site or folder"), icon: "slider.horizontal.3", iconColor: .green),
-        PremiumFeature(title: NBLocalization.text("Feeds that support paging are back-filled in for a complete archive"), icon: "arrow.clockwise.circle.fill", iconColor: .teal),
-        PremiumFeature(title: NBLocalization.text("Discover related stories across your archive"), icon: "arrow.triangle.branch", iconColor: .teal),
-        PremiumFeature(title: NBLocalization.text("Export trained stories from folders as RSS feeds"), icon: "square.and.arrow.up.fill", iconColor: .orange),
-        PremiumFeature(title: NBLocalization.text("Stories can stay unread forever"), icon: "calendar.badge.clock", iconColor: .red),
-        PremiumFeature(title: NBLocalization.text("Filter stories by date range"), icon: "calendar", iconColor: .pink),
-        PremiumFeature(title: NBLocalization.text("Connect AI agents with MCP server and CLI"), icon: "cable.connector", iconColor: .indigo)
-    ]
+    private var premiumFeatures: [PremiumFeature] {
+        [
+            PremiumFeature(title: NBLocalization.text("Follow up to 1,024 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
+            PremiumFeature(title: NBLocalization.text("Sites updated up to 5x more often"), icon: "bolt.fill", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("River of News (reading by folder)"), icon: "newspaper.fill", iconColor: .orange),
+            PremiumFeature(title: NBLocalization.text("Search sites and folders"), icon: "magnifyingglass", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("Save stories with searchable tags"), icon: "tag.fill", iconColor: .pink),
+            PremiumFeature(title: NBLocalization.text("Privacy options for your blurblog"), icon: "lock.shield.fill", iconColor: .green),
+            PremiumFeature(title: NBLocalization.text("Custom RSS feeds for saved stories"), icon: "dot.radiowaves.up.forward", iconColor: .orange),
+            PremiumFeature(title: NBLocalization.text("Text view conveniently extracts the story"), icon: "doc.text.fill", iconColor: .cyan),
+            PremiumFeature(title: NBLocalization.text("Discover related stories and sites"), icon: "arrow.triangle.branch", iconColor: .teal),
+            PremiumFeature(title: Self.classifierCreditsText(planCredits?.premium, isPremium: true), icon: "pencil.line", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("You feed Lyric, NewsBlur's hungry hound, for 6 days"), icon: "fork.knife", iconColor: .brown)
+        ]
+    }
+
+    private var archiveFeatures: [PremiumFeature] {
+        [
+            PremiumFeature(title: NBLocalization.text("Everything in the premium subscription, of course"), icon: "sparkles", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("Follow up to 4,096 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
+            PremiumFeature(title: NBLocalization.text("Web Feeds from any website, even without RSS"), icon: "web-feed-100", iconColor: .purple, isCustomImage: true),
+            PremiumFeature(title: NBLocalization.text("Listen to 1 hour of stories read aloud a month"), icon: "headphones", iconColor: .purple,
+                           isArchiveListenAllowance: true),
+            PremiumFeature(title: NBLocalization.text("Ask AI questions about stories"), icon: "icons8-prompt-100", iconColor: Color(red: 0.85, green: 0.45, blue: 0.37), isCustomImage: true),
+            PremiumFeature(title: Self.classifierCreditsText(planCredits?.archive, isPremium: false), icon: "pencil.line", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("Apply training across a folder"), icon: "folder.fill", iconColor: .mint),
+            PremiumFeature(title: NBLocalization.text("Apply training globally"), icon: "globe", iconColor: .indigo),
+            PremiumFeature(title: NBLocalization.text("Daily briefing with your top stories and keywords"), icon: "briefing", iconColor: .orange, isCustomImage: true),
+            PremiumFeature(title: NBLocalization.text("Every story from every site is archived and searchable forever"), icon: "archivebox.fill", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("Cluster duplicate stories across all your feeds"), icon: "circle.grid.2x2.fill", iconColor: .green),
+            PremiumFeature(title: NBLocalization.text("Train stories on full text content"), icon: "doc.text.fill", iconColor: .cyan),
+            PremiumFeature(title: NBLocalization.text("Notifications on trained intelligence classifiers"), icon: "bell.fill", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("Choose when stories are automatically marked as read"), icon: "book.fill", iconColor: .blue),
+            PremiumFeature(title: NBLocalization.text("Customize auto-read by site or folder"), icon: "slider.horizontal.3", iconColor: .green),
+            PremiumFeature(title: NBLocalization.text("Feeds that support paging are back-filled in for a complete archive"), icon: "arrow.clockwise.circle.fill", iconColor: .teal),
+            PremiumFeature(title: NBLocalization.text("Discover related stories across your archive"), icon: "arrow.triangle.branch", iconColor: .teal),
+            PremiumFeature(title: NBLocalization.text("Export trained stories from folders as RSS feeds"), icon: "square.and.arrow.up.fill", iconColor: .orange),
+            PremiumFeature(title: NBLocalization.text("Stories can stay unread forever"), icon: "calendar.badge.clock", iconColor: .red),
+            PremiumFeature(title: NBLocalization.text("Filter stories by date range"), icon: "calendar", iconColor: .pink),
+            PremiumFeature(title: NBLocalization.text("Connect AI agents with MCP server and CLI"), icon: "cable.connector", iconColor: .indigo)
+        ]
+    }
 
     @available(iOS 15.0, *)
     private var proFeatures: [PremiumFeature] {
@@ -240,7 +265,7 @@ struct PremiumView: View {
             PremiumFeature(title: NBLocalization.text("Follow up to 10,000 sites"), icon: "square.stack.3d.up.fill", iconColor: .green),
             PremiumFeature(title: NBLocalization.text("All feeds fetched every 5-15 minutes"), icon: "bolt.fill", iconColor: PremiumColors.proOrange),
             PremiumFeature(title: NBLocalization.text("Train stories with regular expressions"), icon: "textformat.abc", iconColor: .yellow),
-            PremiumFeature(title: NBLocalization.text("100,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
+            PremiumFeature(title: Self.classifierCreditsText(planCredits?.pro, isPremium: false), icon: "pencil.line", iconColor: .purple),
             PremiumFeature(title: NBLocalization.text("Listen to 10 hours of stories read aloud a week"), icon: "headphones", iconColor: .purple),
             PremiumFeature(title: NBLocalization.text("Create OAuth applications"), icon: "key.fill", iconColor: .yellow),
             PremiumFeature(title: NBLocalization.text("Priority support"), icon: "lifepreserver", iconColor: .yellow)
@@ -320,10 +345,11 @@ struct PremiumView: View {
 
             // Features list
             VStack(spacing: 0) {
-                ForEach(premiumFeatures) { feature in
+                let features = premiumFeatures
+                ForEach(features) { feature in
                     featureRow(feature)
 
-                    if feature.id != premiumFeatures.last?.id {
+                    if feature.id != features.last?.id {
                         Divider()
                             .background(PremiumColors.border)
                             .padding(.leading, 52)
@@ -357,14 +383,15 @@ struct PremiumView: View {
 
             // Features list
             VStack(spacing: 0) {
-                ForEach(archiveFeatures) { feature in
+                let features = archiveFeatures
+                ForEach(features) { feature in
                     if feature.isArchiveListenAllowance && card.showsListenToggle {
                         archiveListenRow(feature, card: card)
                     } else {
                         featureRow(feature)
                     }
 
-                    if feature.id != archiveFeatures.last?.id {
+                    if feature.id != features.last?.id {
                         Divider()
                             .background(PremiumColors.border)
                             .padding(.leading, 52)
@@ -975,7 +1002,8 @@ class PremiumViewModel: ObservableObject {
                 self?.viewModel.restore()
             },
             scrollToArchive: scrollToArchive,
-            scrollToPro: scrollToPro
+            scrollToPro: scrollToPro,
+            planCredits: AICredits.current?.planCredits
         )
 
         let hosting = UIHostingController(rootView: premiumView)

@@ -62,6 +62,7 @@ function popover_fixture(open_tab) {
     const dom = fake_dom();
     let timers = 0;
     const requests = [];
+    const urls = [];
     // A test answers a URL with respond(url, fn); fn gets (params, callback, error_callback) the way
     // assetmodel.js make_request calls them, where any response with code < 0 goes to error_callback.
     const responders = {};
@@ -109,9 +110,10 @@ function popover_fixture(open_tab) {
             Views: {},
             Collections: { TrendingFeeds: Collection },
             Models: {},
-            Globals: { MEDIA_URL: '/media/', is_premium: true, is_archive: true },
+            Globals: { MEDIA_URL: '/media/', is_authenticated: true, is_premium: true, is_archive: true },
+            log: function () {},
             assets: assets,
-            router: { navigate: function () {} },
+            router: { navigate: function (url) { urls.push(url); } },
             // A card's folder picker; the fake DOM stands in for the markup.
             utils: { make_folders: function () { return '<select></select>'; } }
         },
@@ -129,7 +131,7 @@ function popover_fixture(open_tab) {
     context.jQuery = context.$;
     vm.createContext(context);
     ['media/js/vendor/underscore-1.4.3.js', 'media/js/vendor/underscore.string.js',
-        'media/js/newsblur/reader/reader.js',
+        'media/js/newsblur/reader/reader.js', 'media/js/newsblur/common/router.js',
         'media/js/newsblur/views/add_site_view.js',
         'media/js/newsblur/views/describe_feeds_view.js'].forEach(function (filename) {
         vm.runInContext(fs.readFileSync(path.join(repo_root, filename), 'utf8'), context);
@@ -148,6 +150,8 @@ function popover_fixture(open_tab) {
 
     return {
         reader: reader,
+        urls: urls,
+        router: context.NEWSBLUR.Router,
         add_site_view: add_site_view,
         requests: requests,
         values: dom.values,
@@ -159,6 +163,30 @@ function popover_fixture(open_tab) {
 function describe_starts(requests) {
     return requests.filter(function (request) { return request.url === '/discover/describe/start'; });
 }
+
+test('a shared Describe URL restores the exact prompt without starting a search, even after Back', function () {
+    const h = popover_fixture('search');
+    const prompt = 'C++ / café & city walks?';
+    const search = {prompt: prompt, status: 'complete', results: []};
+    h.respond('/discover/describe/start', (params, done) => done({code: 1, search: {...search, id: 'own-id'}}));
+    h.reader.open_add_site({tab: 'describe', initial_query: prompt});
+    const url = h.urls.at(-1);
+    assert.equal(decodeURIComponent(url), '/add/describe/' + prompt);
+    const fresh = popover_fixture('search');
+    let reply;
+    fresh.respond('/discover/describe/lookup', (params, done) => { reply = done; });
+    fresh.router.describe(decodeURIComponent(url.split('/').pop()));
+    assert.equal(fresh.values.get('.NB-describe-input'), prompt);
+    assert.equal(describe_starts(fresh.requests).length, 0);
+    reply({code: 1, search: search});
+    assert.equal(fresh.add_site_view.describe_view.search.status, 'complete');
+    fresh.router.describe('another description');
+    fresh.router.describe();
+    reply({code: 1, search: {...search, prompt: 'another description'}});
+    assert.equal(fresh.add_site_view.describe_view.search, null);
+    assert.equal(fresh.values.get('.NB-describe-input'), '');
+    assert.equal(fresh.urls.at(-1), '/add/describe');
+});
 
 for (const open_tab of ['describe', 'search']) {
     test('a description from the popover starts a Describe search when Add Site is already open on ' +
@@ -228,6 +256,7 @@ test('a refused search leaves the results on screen in place', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
     describe_view.show_search({ id: 'done-1', status: 'complete', prompt: 'ham radio operators', results: [] });
+    const shown_url = h.urls.at(-1);
     h.respond('/discover/describe/start', function (params, callback, error_callback) {
         error_callback({ code: -1, message: 'You already have a search running. Wait for it to finish first.' });
     });
@@ -237,6 +266,7 @@ test('a refused search leaves the results on screen in place', function () {
 
     assert.equal(describe_starts(h.requests).length, 1);
     assert.equal(describe_view.search.id, 'done-1');
+    assert.equal(h.urls.at(-1), shown_url);
     assert.ok(h.htmls.indexOf('.NB-describe-body') === -1, 'the shown results are not replaced by an error');
 });
 
@@ -437,4 +467,473 @@ test('a card story keeps the time the search stored, wherever the reader is', fu
         if (zone === undefined) delete process.env.TZ;
         else process.env.TZ = zone;
     }
+});
+
+// Mini tree-tracking DOM for testing X usage-billing inline errors, hints, and CTA buttons
+// across assetmodel.js, reader_add_feed.js, add_site_view.js, and feed_badge_view.js.
+function x_billing_dom() {
+    function make_node(tag, attrs, children) {
+        const node = {
+            tag: tag || 'div',
+            attrs: Object.assign({}, attrs || {}),
+            classes: new Set(String((attrs && attrs.className) || '').split(/\s+/).filter(Boolean)),
+            children: [],
+            text_value: '',
+            value_prop: (attrs && attrs.value) || '',
+            data_map: {},
+            autocomplete_opts: null,
+            visible: true
+        };
+        if (attrs) {
+            Object.keys(attrs).forEach(function (k) {
+                if (k.indexOf('data-') === 0) {
+                    const key = k.slice(5);
+                    node.data_map[key] = attrs[k];
+                    node.data_map[key.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); })] = attrs[k];
+                }
+            });
+        }
+        function add_child(child) {
+            if (child === null || child === undefined || child === false) return;
+            if (Array.isArray(child)) {
+                child.forEach(add_child);
+            } else if (typeof child === 'string' || typeof child === 'number') {
+                node.children.push({ text_node: true, text: String(child) });
+            } else if (child && child._nodes) {
+                child._nodes.forEach(function (n) { node.children.push(n); });
+            } else if (child && child.text_node) {
+                node.children.push(child);
+            } else if (child && typeof child === 'object') {
+                node.children.push(child);
+            }
+        }
+        add_child(children);
+        return node;
+    }
+
+    function matches(node, selector) {
+        if (!node || node.text_node) return false;
+        const parts = selector.trim().split(/\s+/);
+        const last = parts[parts.length - 1];
+        const class_matches = last.match(/\.[A-Za-z0-9_-]+/g) || [];
+        const tag_match = last.match(/^[a-zA-Z0-9]+/);
+        if (tag_match && node.tag.toLowerCase() !== tag_match[0].toLowerCase()) return false;
+        for (const cls of class_matches) {
+            if (!node.classes.has(cls.slice(1))) return false;
+        }
+        return class_matches.length > 0 || Boolean(tag_match);
+    }
+
+    function find_all(root, selector) {
+        const out = [];
+        function walk(n) {
+            if (!n || n.text_node) return;
+            if (matches(n, selector)) out.push(n);
+            (n.children || []).forEach(walk);
+        }
+        (root.children || []).forEach(walk);
+        return out;
+    }
+
+    function text_of(node) {
+        if (!node) return '';
+        if (node.text_node) return node.text;
+        let out = node.text_value || '';
+        (node.children || []).forEach(function (c) { out += text_of(c); });
+        return out;
+    }
+
+    function wrap(nodes) {
+        const arr = (nodes || []).filter(Boolean);
+        const obj = {
+            _nodes: arr,
+            length: arr.length,
+            find: function (sel) {
+                const found = [];
+                arr.forEach(function (n) { find_all(n, sel).forEach(function (m) { found.push(m); }); });
+                return wrap(found);
+            },
+            closest: function (sel) {
+                for (const n of arr) {
+                    if (matches(n, sel)) return wrap([n]);
+                    if (n.parent && matches(n.parent, sel)) return wrap([n.parent]);
+                }
+                return wrap([]);
+            },
+            addClass: function (cls) {
+                cls.split(/\s+/).filter(Boolean).forEach(function (c) {
+                    arr.forEach(function (n) { n.classes.add(c); });
+                });
+                return obj;
+            },
+            removeClass: function (cls) {
+                cls.split(/\s+/).filter(Boolean).forEach(function (c) {
+                    arr.forEach(function (n) { n.classes.delete(c); });
+                });
+                return obj;
+            },
+            hasClass: function (cls) {
+                return arr.some(function (n) { return n.classes.has(cls); });
+            },
+            empty: function () {
+                arr.forEach(function (n) { n.children = []; n.text_value = ''; });
+                return obj;
+            },
+            remove: function () {
+                arr.forEach(function (n) {
+                    if (n.parent && n.parent.children) {
+                        n.parent.children = n.parent.children.filter(function (c) { return c !== n; });
+                    }
+                });
+                return obj;
+            },
+            html: function (child) {
+                if (!arguments.length) return arr.map(text_of).join('');
+                obj.empty();
+                return obj.append(child);
+            },
+            append: function (child) {
+                arr.forEach(function (n) {
+                    const list = (child && child._nodes) ? child._nodes : [child];
+                    list.forEach(function (c) {
+                        if (!c) return;
+                        if (typeof c === 'string') {
+                            n.children.push({ text_node: true, text: c });
+                        } else {
+                            c.parent = n;
+                            n.children.push(c);
+                        }
+                    });
+                });
+                return obj;
+            },
+            text: function (val) {
+                if (!arguments.length) return arr.map(text_of).join('');
+                arr.forEach(function (n) { n.children = []; n.text_value = String(val); });
+                return obj;
+            },
+            val: function (val) {
+                if (!arguments.length) return arr.length ? arr[0].value_prop : '';
+                arr.forEach(function (n) { n.value_prop = String(val); });
+                return obj;
+            },
+            data: function (key, val) {
+                if (arguments.length === 1) {
+                    return arr.length ? arr[0].data_map[key] : undefined;
+                }
+                arr.forEach(function (n) { n.data_map[key] = val; });
+                return obj;
+            },
+            attr: function (key, val) {
+                if (arguments.length === 1) return arr.length ? arr[0].attrs[key] : undefined;
+                arr.forEach(function (n) { n.attrs[key] = val; });
+                return obj;
+            },
+            slideDown: function () { arr.forEach(function (n) { n.visible = true; }); return obj; },
+            slideUp: function () { arr.forEach(function (n) { n.visible = false; }); return obj; },
+            focus: function () { return obj; },
+            is: function () { return false; },
+            bind: function () { return obj; },
+            autocomplete: function (opts) {
+                if (typeof opts === 'object') {
+                    arr.forEach(function (n) {
+                        n.autocomplete_opts = opts;
+                        n.data_map['ui-autocomplete'] = {};
+                    });
+                }
+                return obj;
+            },
+            outerWidth: function () { return 400; }
+        };
+        return obj;
+    }
+
+    const $ = function (arg, scope) {
+        if (arg && arg._nodes) return arg;
+        if (arg && typeof arg === 'object') return wrap([arg]);
+        if (typeof arg === 'string') {
+            if (scope && scope._nodes) return scope.find(arg);
+            return wrap([]);
+        }
+        return wrap([]);
+    };
+    $.make = function (tag, attrs, children) {
+        if (Array.isArray(attrs) || typeof attrs === 'string' || (attrs && attrs._nodes)) {
+            children = attrs;
+            attrs = {};
+        }
+        return wrap([make_node(tag, attrs, children)]);
+    };
+    $.trim = function (v) { return String(v || '').trim(); };
+    $.extend = function () { return Object.assign.apply(Object, arguments); };
+    $.rescope = function (fn, this_arg) {
+        return function (a, b, c, d, e, f) {
+            return fn.call(this_arg, this, a, b, c, d, e, f);
+        };
+    };
+    return { $, make_node, wrap, text_of };
+}
+
+function load_x_billing_sandbox(server_response) {
+    const dom = x_billing_dom();
+    const opened_modals = [];
+    const opened_add_sites = [];
+    const Backbone = {
+        Model: { extend: function (m) { return function () {}; } },
+        Collection: { extend: function (m) { return function () {}; } },
+        Router: { extend: function (m) { return m; } },
+        Events: {},
+        View: {
+            extend: function (methods) {
+                function View(options) {
+                    this.options = options || {};
+                    this.el = dom.make_node('div', { className: methods.className || '' });
+                    this.$el = dom.wrap([this.el]);
+                    this.$ = function (sel) { return this.$el.find(sel); };
+                    if (this.initialize) this.initialize(this.options);
+                }
+                View.prototype = Object.assign({
+                    initialize: function () {},
+                    render: function () { return this; },
+                    close: function (cb) { this._closed = true; if (cb) cb(); }
+                }, methods);
+                View.extend = Backbone.View.extend;
+                return View;
+            }
+        }
+    };
+
+    const context = {
+        NEWSBLUR: {
+            Views: {},
+            Collections: {},
+            Models: { Feed: function (d) { this.attrs = d || {}; this.get = function (k) { return this.attrs[k]; }; } },
+            Globals: {
+                MEDIA_URL: '/media/',
+                is_authenticated: true,
+                is_anonymous: false,
+                is_premium: false,
+                is_archive: false,
+                is_pro: false,
+                usage_credits: {
+                    is_unlimited: false,
+                    is_usage_billing: false,
+                    credit_usd: 0.01,
+                    prices: {
+                        credit_usd: 0.01,
+                        text_classifier_stories_per_credit: 50,
+                        image_classifier_stories_per_credit: 10,
+                        x_post_credits: 1.0,
+                        x_media_post_credits: 2.0,
+                        x_quoted_post_credits: 1.0
+                    },
+                    x_feeds: { enabled: true, can_use: false, pause_reason: 'billing_off', used: 0, posts: 0 }
+                }
+            },
+            ReaderPopover: Backbone.View.extend({}),
+            log: function () {},
+            utils: {
+                make_folders: function () { return dom.$.make('select', { className: 'NB-folders' }); },
+                is_rtl: function () { return false; }
+            },
+            reader: {
+                flags: {},
+                open_add_site: function (opts) { opened_add_sites.push(Object.assign({}, opts)); },
+                open_account_modal: function (opts) { opened_modals.push(Object.assign({}, opts)); },
+                load_recommended_feed: function () {},
+                handle_mouse_indicator_hover: function () {},
+                check_hide_getting_started: function () {}
+            }
+        },
+        Backbone: Backbone,
+        $: dom.$,
+        jQuery: dom.$,
+        gettext: function (t) { return t; },
+        ngettext: function (s, p, c) { return c === 1 ? s : p; },
+        interpolate: function (fmt, obj) {
+            return fmt.replace(/%\(([^)]+)\)s/g, function (_, k) { return obj && obj[k] !== undefined ? obj[k] : ''; });
+        },
+        Inflector: { commas: function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); } },
+        document: { createTextNode: function (t) { return { text_node: true, text: String(t) }; } },
+        window: { addEventListener: function () {}, location: { pathname: '/' } },
+        setTimeout: function () { return 1; },
+        clearTimeout: function () {},
+        console: { log: function () {}, warn: function () {}, error: function () {} }
+    };
+    vm.createContext(context);
+
+    // Load real underscore, reader_ai_credits, assetmodel (only save_add_url tested), reader_add_feed,
+    // add_site_view, and feed_badge_view.
+    [
+        'media/js/vendor/underscore-1.4.3.js',
+        'media/js/vendor/underscore.string.js',
+        'media/js/newsblur/reader/reader_ai_credits.js',
+        'media/js/newsblur/reader/reader_add_feed.js',
+        'media/js/newsblur/views/add_site_view.js',
+        'media/js/newsblur/views/feed_badge_view.js'
+    ].forEach(function (filename) {
+        vm.runInContext(fs.readFileSync(path.join(repo_root, filename), 'utf8'), context);
+    });
+
+    // Extract the real save_add_url method from assetmodel.js without booting the full AssetModel stack.
+    const assetmodel_src = fs.readFileSync(path.join(repo_root, 'media/js/newsblur/common/assetmodel.js'), 'utf8');
+    const match = assetmodel_src.match(/save_add_url:\s*function\s*\([\s\S]*?\n    \},/);
+    assert.ok(match, 'save_add_url not found in assetmodel.js');
+    const save_add_url_fn = vm.runInContext('({' + match[0] + '}).save_add_url', context);
+
+    let current_response = server_response;
+    const assets = {
+        save_add_url: save_add_url_fn,
+        make_request: function (url, params, callback, error_callback) {
+            const resp = typeof current_response === 'function' ? current_response(url, params) : current_response;
+            if (resp && resp._network_error) {
+                error_callback(resp.xhr, params, 'error', 'Gateway Timeout');
+            } else if (resp && resp.code < 0 && error_callback) {
+                error_callback(resp, params);
+            } else if (callback) {
+                callback(resp, params);
+            }
+        },
+        feeds: { active: function () { return []; } },
+        get_feed: function () { return null; },
+        load_feeds: function (cb) { if (cb) cb(); },
+        preference: function () { return null; }
+    };
+    context.NEWSBLUR.assets = assets;
+
+    return {
+        context,
+        dom,
+        assets,
+        opened_modals,
+        opened_add_sites,
+        set_response: function (r) { current_response = r; }
+    };
+}
+
+test('save_add_url preserves X billing denial fields so the Add Site popover stays inline instead of redirecting to Web Feed', function () {
+    const denial = {
+        code: -1,
+        message: 'Turn on usage billing in Account > Usage credits to follow X accounts (750 credits / $0.0075 per post).',
+        x_billing_reason: 'billing_off',
+        requires_usage_billing: true,
+        x_post_credits: 750,
+        x_post_usd: 0.0075,
+        x_lookup_credits: 1500,
+        x_lookup_usd: 0.015
+    };
+    const sb = load_x_billing_sandbox(denial);
+
+    // 1. Direct save_add_url check: JSON error keeps structured fields, jqXHR error does not leak xhr fields.
+    let direct_payload = null;
+    sb.assets.save_add_url('https://x.com/newsblur', '', function (d) { direct_payload = d; });
+    assert.equal(direct_payload.requires_usage_billing, true);
+    assert.equal(direct_payload.x_billing_reason, 'billing_off');
+    assert.equal(direct_payload.x_post_credits, 750);
+    assert.equal(direct_payload.message, denial.message);
+
+    sb.set_response({ _network_error: true, xhr: { readyState: 4, status: 504, statusText: 'Gateway Timeout' } });
+    let xhr_payload = null;
+    sb.assets.save_add_url('https://x.com/newsblur', '', function (d) { xhr_payload = d; });
+    assert.equal(xhr_payload.readyState, undefined);
+    assert.match(xhr_payload.message, /problem trying to add/i);
+
+    // 2. End-to-end through ReaderAddFeed: stays open with inline error + Open Usage credits button.
+    sb.set_response(denial);
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: 'https://x.com/newsblur' });
+    popover.save_add_url();
+
+    assert.equal(sb.opened_add_sites.length, 0, 'X billing denial must not redirect to Web Feed tab');
+    assert.notEqual(popover._closed, true, 'Add Site popover must stay open to show the billing button');
+    const $err = popover.$('.NB-error-message');
+    assert.match($err.text(), /Turn on usage billing/);
+    const $cta = $err.find('.NB-add-open-usage-credits');
+    assert.equal($cta.length, 1, 'Expected Open Usage credits button inside .NB-error-message');
+    assert.equal($cta.text(), 'Open Usage credits');
+});
+
+test('selecting an X profile from Add Site autocomplete displays the X pricing hint', function () {
+    const sb = load_x_billing_sandbox({ code: 1 });
+    const popover = new sb.context.NEWSBLUR.ReaderAddFeed({ url: '' });
+    const $input = popover.$('.NB-add-url');
+    const $hint = popover.$('.NB-add-x-hint');
+    assert.equal($hint.hasClass('NB-hidden'), true);
+
+    const select_fn = $input._nodes[0].autocomplete_opts.select;
+    select_fn({}, { item: { value: 'https://x.com/newsblur' } });
+
+    assert.equal($input.val(), 'https://x.com/newsblur');
+    assert.equal($hint.hasClass('NB-hidden'), false, 'Picking an X feed from autocomplete should show pricing hint');
+    assert.equal($hint.find('.NB-add-open-usage-credits').length, 1);
+});
+
+test('Add & Discover Sites card shows an inline X usage-billing notice and Usage credits button on add failure', function () {
+    const denial = {
+        code: -1,
+        message: 'Turn on usage billing in Account > Usage credits to follow X accounts (750 credits / $0.0075 per post).',
+        x_billing_reason: 'billing_off',
+        requires_usage_billing: true,
+        x_post_credits: 750,
+        x_post_usd: 0.0075,
+        x_lookup_credits: 1500,
+        x_lookup_usd: 0.015
+    };
+    const sb = load_x_billing_sandbox(denial);
+    const view = Object.create(sb.context.NEWSBLUR.Views.AddSiteView.prototype);
+
+    const $btn = sb.dom.$.make('div', {
+        className: 'NB-add-site-subscribe-btn',
+        'data-feed-url': 'https://x.com/newsblur'
+    }, 'Add');
+    const $select = sb.dom.$.make('select', { className: 'NB-add-site-folder-select' });
+    const $card = sb.dom.$.make('div', { className: 'NB-add-site-card' }, [$select, $btn]);
+    $btn._nodes[0].parent = $card._nodes[0];
+    $select._nodes[0].parent = $card._nodes[0];
+
+    view.subscribe_to_feed({ currentTarget: $btn._nodes[0] });
+
+    const $notice = $card.find('.NB-add-site-card-error');
+    assert.equal($notice.length, 1, 'Expected inline .NB-add-site-card-error inside the card');
+    assert.match($notice.text(), /Turn on usage billing/);
+    const $cta = $notice.find('.NB-add-open-usage-credits');
+    assert.equal($cta.length, 1, 'Expected Open Usage credits button inside the card error');
+    assert.equal($btn.text(), 'Add', 'Button should reset to Add rather than flashing Error');
+
+    const handler_name = view.events['click .NB-add-open-usage-credits'];
+    assert.ok(handler_name && typeof view[handler_name] === 'function', 'AddSiteView must wire .NB-add-open-usage-credits click');
+    view[handler_name]({ preventDefault: function () {} });
+    assert.deepEqual(sb.opened_modals, [{ tab: 'aicredits' }]);
+});
+
+test('Try-feed badge shows an Open Usage credits button when adding an X feed requires usage billing', function () {
+    const denial = {
+        code: -1,
+        message: 'Turn on usage billing in Account > Usage credits to follow X accounts (750 credits / $0.0075 per post).',
+        x_billing_reason: 'billing_off',
+        requires_usage_billing: true,
+        x_post_credits: 750,
+        x_post_usd: 0.0075,
+        x_lookup_credits: 1500,
+        x_lookup_usd: 0.015
+    };
+    const sb = load_x_billing_sandbox(denial);
+    const badge = Object.create(sb.context.NEWSBLUR.Views.FeedBadge.prototype);
+    const $btn = sb.dom.$.make('div', { className: 'NB-badge-action-add' }, 'Add');
+    const $err = sb.dom.$.make('div', { className: 'NB-error' });
+    const $loading = sb.dom.$.make('div', { className: 'NB-loading' });
+    const $folder = sb.dom.$.make('select', { className: 'NB-folders' });
+    badge.$el = sb.dom.$.make('div', { className: 'NB-feed-badge' }, [$btn, $err, $loading, $folder]);
+    badge.$ = function (sel) { return badge.$el.find(sel); };
+    badge.options = {};
+    badge.model = { get: function (k) { return k === 'feed_address' ? 'https://x.com/newsblur' : ''; } };
+
+    badge.save_add_url();
+
+    assert.match($err.text(), /Turn on usage billing/);
+    const $cta = $err.find('.NB-add-open-usage-credits');
+    assert.equal($cta.length, 1, 'Expected Open Usage credits button inside FeedBadge .NB-error');
+    const handler_name = badge.events['click .NB-add-open-usage-credits'];
+    assert.ok(handler_name && typeof badge[handler_name] === 'function', 'FeedBadge must wire .NB-add-open-usage-credits click');
+    badge[handler_name]({ preventDefault: function () {} });
+    assert.deepEqual(sb.opened_modals, [{ tab: 'aicredits' }]);
 });

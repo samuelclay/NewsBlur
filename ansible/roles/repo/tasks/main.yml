@@ -16,3 +16,8 @@
     # Staging stays shallow (ansible/group_vars/staging.yml); other servers fetch normally.
     depth: "{{ git_depth | default(omit) }}"
     refspec: "{{ git_refspec | default(omit) }}"
+
+- name: Schedule Git maintenance on production app and task hosts
+  import_tasks: maintenance.yml
+  when: "'happ' in group_names or 'htask' in group_names"
+  tags: git-maintenance

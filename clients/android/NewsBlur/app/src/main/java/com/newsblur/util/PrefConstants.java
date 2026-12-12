@@ -32,8 +32,11 @@ public class PrefConstants {
     public static final String IS_ARCHIVE_EXTRA = "is_archive_extra";
     public static final String IS_PRO = "is_pro";
     public static final String IS_STAFF = "is_staff";
-    // This month's AI credits from /reader/feeds user_profile, as JSON, see util/AiCreditsStatus.kt.
-    public static final String AI_CREDITS = "ai_credits";
+    // This month's usage credits as the server last sent them, /reader/feeds user_profile or a credit
+    // endpoint's usage_credits and ai_credits keys, as JSON (network/domain/AiCredits.kt CreditsEnvelope).
+    public static final String USAGE_CREDITS = "usage_credits";
+    // PrefConstants.java: where builds before usage_credits kept the older ai_credits payload alone.
+    public static final String LEGACY_AI_CREDITS = "ai_credits";
     // don't update key value for backward compat
 	public static final String SUBSCRIPTION_EXPIRE = "premium_expire";
 
@@ -153,6 +156,9 @@ public class PrefConstants {
 
     public static final String ENABLE_NOTIFICATIONS = "enable_notifications";
     public static final String NOTIFICATIONS_PROMPT_SEEN = "notifications_prompt_seen";
+    // PrefConstants.java: the last synced feed list's organize_prompt_due and site count, for OrganizePrompt.kt.
+    public static final String ORGANIZE_PROMPT_DUE = "organize_prompt_due";
+    public static final String ORGANIZE_PROMPT_SITES = "organize_prompt_sites";
     public static final String PUSH_TOKEN_REGISTERED = "push_token_registered";
     public static final String PUSH_TOKEN_REGISTERED_AT = "push_token_registered_at";
     public static final String SHOW_ASK_AI = "show_ask_ai";

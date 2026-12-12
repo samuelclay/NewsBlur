@@ -2,8 +2,8 @@
 // set to https://localhost:<port>, see NewsBlurAppDelegate.m url) accept that stack's self-signed certificate, for the
 // AFNetworking manager and the URLSession-based view models alike. The gate is targetEnvironment(simulator), not DEBUG:
 // NewsBlur.xcodeproj sets no SWIFT_ACTIVE_COMPILATION_CONDITIONS for the app, so `#if DEBUG` is never true there (the
-// socket client's Debug trust in NewsBlurSocketClient.swift is dead for the same reason). Device and Mac builds keep
-// full certificate validation: the host check always answers no and the session is URLSession.shared.
+// socket client in NewsBlurSocketClient.swift asks allowsUntrustedCertificates for the same reason). Device and Mac
+// builds keep full certificate validation: the host check always answers no and the session is URLSession.shared.
 import Foundation
 
 @objcMembers final class DevelopmentServerTrust: NSObject, URLSessionDelegate {

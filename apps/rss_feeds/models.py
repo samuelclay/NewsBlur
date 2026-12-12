@@ -20,6 +20,7 @@ import re
 import threading
 import time
 import urllib.parse
+import uuid
 import zlib
 from collections import defaultdict
 from operator import itemgetter
@@ -44,20 +45,18 @@ from django.urls import reverse
 from django.utils.encoding import DjangoUnicodeDecodeError, smart_bytes, smart_str
 from mongoengine.errors import ValidationError
 from mongoengine.queryset import NotUniqueError, OperationError, Q
-from redis.exceptions import LockError
+from redis.exceptions import LockError, RedisError
 
 from apps.rss_feeds.tasks import (
+    MERGE_FEEDS_QUEUED_TOKEN_HEADER,
+    MERGE_FEEDS_TIME_LIMIT_SECONDS,
     IndexDiscoverStories,
     MergeFeeds,
     PushFeeds,
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import (
-    TextImporter,
-    is_google_consent_text,
-    is_google_news_url,
-)
+from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -86,6 +85,13 @@ from utils.story_functions import (
     strip_comments,
     strip_comments__lxml,
     strip_tags,
+)
+from utils.twitter_fetcher import (
+    canonical_x_user_url,
+    extract_x_username,
+    is_x_host,
+    legacy_x_user_urls,
+    twitter_fetch_floor_minutes,
 )
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 from vendor.timezones.utilities import localtime_for_timezone
@@ -799,8 +805,14 @@ class Feed(models.Model):
                 return cls.objects.filter(feed_address=url)[0]
             except cls.DoesNotExist:
                 return None
-        if url and re.match("(https?://)?twitter.com/\w+/?", url):
+        x_username = extract_x_username(url) if url else None
+        skip_feedfinder = False
+        if x_username:
+            url = canonical_x_user_url(x_username)
             without_rss = True
+            skip_feedfinder = True
+        elif url and is_x_host(url):
+            return None
         if url and re.match(r"(https?://)?(www\.)?facebook.com/\w+/?$", url):
             without_rss = True
         # Turn url @username@domain.com into domain.com/users/username.rss
@@ -900,6 +912,14 @@ class Feed(models.Model):
             return
 
         feed = by_url(url)
+        if not feed and x_username:
+            # Reuse an existing legacy twitter.com/<user> or alternate-cased Feed row so
+            # subscribers share one X API v2 timeline fetch (utils/twitter_fetcher.py).
+            for candidate_url in legacy_x_user_urls(x_username):
+                if candidate_url != url:
+                    feed = by_url(candidate_url)
+                    if feed:
+                        break
         if not feed and openrss_preview_url:
             # A pre-change feed may still be stored at the preview address; reuse it
             # (it migrates to /feed/ on its next fetch) rather than create a duplicate.
@@ -915,17 +935,18 @@ class Feed(models.Model):
         if feed and len(feed) > offset:
             feed = feed[offset]
         else:
-            try:
-                found_feed_urls = _feedfinder_forman(url)
-            except TimeoutError:
-                logging.debug("   ---> Feed finder timed out...")
-                found_feed_urls = []
-            if not found_feed_urls:
+            if not skip_feedfinder:
                 try:
-                    found_feed_urls = _feedfinder_pilgrim(url)
+                    found_feed_urls = _feedfinder_forman(url)
                 except TimeoutError:
-                    logging.debug("   ---> Feed finder old timed out...")
+                    logging.debug("   ---> Feed finder timed out...")
                     found_feed_urls = []
+                if not found_feed_urls:
+                    try:
+                        found_feed_urls = _feedfinder_pilgrim(url)
+                    except TimeoutError:
+                        logging.debug("   ---> Feed finder old timed out...")
+                        found_feed_urls = []
 
             if len(found_feed_urls):
                 feed_finder_url = found_feed_urls[0]
@@ -950,13 +971,18 @@ class Feed(models.Model):
             elif without_rss:
                 logging.debug(" ---> Found without_rss feed: %s / %s" % (url, original_url))
                 try:
-                    feed = cls.objects.create(feed_address=url, feed_link=original_url)
+                    feed = cls.objects.create(
+                        feed_address=url,
+                        feed_link=url if x_username else original_url,
+                    )
                     if not feed.pk:
                         feed = by_url(url)
                         feed = feed[offset] if feed and len(feed) > offset else None
                     else:
                         feed = feed.update(
-                            requesting_user_id=user.pk if user else None, max_stories=max_stories
+                            requesting_user_id=user.pk if user else None,
+                            reader_requested=bool(user and x_username),
+                            max_stories=max_stories,
                         )
                 except IntegrityError:
                     feed = by_url(url)
@@ -1156,6 +1182,13 @@ class Feed(models.Model):
         self.sync_redis(allow_skip_resync=allow_skip_resync)
 
     def schedule_fetch_archive_feed(self):
+        # X/Twitter feeds all route through TwitterFetcher (since_id pagination for users, 410
+        # for non-profiles), never RSS RFC 5005 / ?page= / ?paged= archive walks
+        # (apps/rss_feeds/models.py, utils/twitter_fetcher.py).
+        if is_x_host(self.feed_address):
+            logging.debug(f"~FC~SBSkipping fetch of archive feed for X feed ~SB{self.log_title}")
+            return
+
         from apps.profile.tasks import FetchArchiveFeedsChunk
 
         logging.debug(f"~FC~SBScheduling fetch of archive feed ~SB{self.log_title}")
@@ -1994,6 +2027,10 @@ class Feed(models.Model):
             disp = feed_fetcher.Dispatcher(options, 1)
             disp.add_jobs([[self.pk]])
             feed = disp.run_jobs()
+
+        if options.get("_x_skip_schedule"):
+            r.zrem("tasked_feeds", original_feed_id)
+            return feed or self
 
         if feed:
             feed = Feed.get_by_id(feed.pk)
@@ -3377,9 +3414,7 @@ class Feed(models.Model):
             else:
                 existing_story_content = ""
 
-            # Title distance + content distance, checking if story changed
-            story_title_difference = abs(levenshtein_distance(story.get("title"), existing_story.story_title))
-
+            # Title similarity + content distance, checking if story changed
             title_ratio = difflib.SequenceMatcher(
                 None, story.get("title", ""), existing_story.story_title
             ).ratio()
@@ -3413,9 +3448,15 @@ class Feed(models.Model):
             ):
                 content_ratio = seq.ratio()
 
-            if story_title_difference > 0 and content_ratio > 0.98:
-                story_in_system = existing_story
-                if story_title_difference > 0 or content_ratio < 1.0:
+            if content_ratio > 0.98:
+                # Defer pure-Python O(N*M) levenshtein_distance until content matches so rejected
+                # pairs skip quadratic DP (apps/rss_feeds/models.py _exists_story).
+                story_title_difference = abs(
+                    levenshtein_distance(story.get("title"), existing_story.story_title)
+                )
+
+                if story_title_difference > 0:
+                    story_in_system = existing_story
                     if settings.DEBUG:
                         logging.debug(
                             "   ---> Title difference - %s/%s (%s): %s"
@@ -3429,21 +3470,21 @@ class Feed(models.Model):
                     story_has_changed = True
                     break
 
-            # More restrictive content distance, still no story match
-            if not story_in_system and content_ratio > 0.98:
-                if settings.DEBUG:
-                    logging.debug(
-                        "   ---> Content difference - %s/%s (%s): %s"
-                        % (
-                            story.get("title"),
-                            existing_story.story_title,
-                            story_title_difference,
-                            content_ratio,
+                # More restrictive content distance, still no story match
+                if not story_in_system:
+                    if settings.DEBUG:
+                        logging.debug(
+                            "   ---> Content difference - %s/%s (%s): %s"
+                            % (
+                                story.get("title"),
+                                existing_story.story_title,
+                                story_title_difference,
+                                content_ratio,
+                            )
                         )
-                    )
-                story_in_system = existing_story
-                story_has_changed = True
-                break
+                    story_in_system = existing_story
+                    story_has_changed = True
+                    break
 
             if story_in_system and not story_has_changed:
                 if story_content != existing_story_content:
@@ -3726,13 +3767,6 @@ class Feed(models.Model):
             if before_cl != total:
                 adjustments.append("Craigslist minimum: %s min -> %s min (6 hour min)" % (before_cl, total))
 
-        # Twitter feeds get 2 hours minimum
-        if "twitter" in self.feed_address:
-            before_tw = total
-            total = max(total, 60 * 2)
-            if before_tw != total:
-                adjustments.append("Twitter minimum: %s min -> %s min (2 hour min)" % (before_tw, total))
-
         # Pro subscribers get absolute minimum
         if self.pro_subscribers and self.pro_subscribers >= 1:
             before_pro = total
@@ -3793,6 +3827,13 @@ class Feed(models.Model):
         if reddit_floor and total < reddit_floor:
             adjustments.append("Reddit via RedListen minimum: %s min -> %s min" % (total, reddit_floor))
             total = reddit_floor
+
+        # X/Twitter feeds run on X API v2 pay-per-use (utils/twitter_fetcher.py); override
+        # Pro boosts with a 2-hour floor and back off quiet/dormant feeds up to 24 hours.
+        x_floor = twitter_fetch_floor_minutes(self.feed_address, self.pk)
+        if x_floor and total < x_floor:
+            adjustments.append("X API minimum: %s min -> %s min" % (total, x_floor))
+            total = x_floor
 
         if verbose and adjustments:
             logging.debug(
@@ -6198,11 +6239,46 @@ MERGE_FEEDS_INVERTED_BRANCH_MIN_READERS = 10
 # merge_feeds_locked logs the call that finishes it if it is cut short. apps/rss_feeds/models.py
 MERGE_FEEDS_LARGE_MOVE_SUBSCRIPTIONS = 1000
 # Set while a MergeFeeds for a pair of feeds is queued or running, so each failing fetch of the
-# feed during a long merge does not queue another one (queue_merge_feeds_once). It lives as
-# long as the task's hard time limit, so a merge killed without clearing it can be queued again
-# after that. apps/rss_feeds/models.py
+# feed during a long merge does not queue another one (queue_merge_feeds_once). Its value says
+# which task owns the pair and whether that task is still waiting in the queue
+# ("queued:<token>") or merging ("running:<token>"). A task that starts takes the pair unless
+# another task is already merging it, then re-arms the key with a full lifetime, so a wait in
+# the queue does not use up that lifetime; only the owner's token clears it when it ends. It
+# lives exactly as long as Celery lets the task run, so a task killed before it could clear it
+# frees the pair when the kill would have landed. apps/rss_feeds/models.py
 MERGE_FEEDS_QUEUED_KEY = "merge_feeds_queued:%s:%s"
-MERGE_FEEDS_QUEUED_SECONDS = 65 * 60
+MERGE_FEEDS_QUEUED_SECONDS = MERGE_FEEDS_TIME_LIMIT_SECONDS
+MERGE_FEEDS_QUEUED_PREFIX = "queued:"
+MERGE_FEEDS_RUNNING_PREFIX = "running:"
+# A starting task takes the pair's key ("running:<its token>", fresh lifetime) unless any
+# execution is already running the merge, and says whether it did. Rejecting every "running:"
+# holder (even one with the same token) keeps a Celery redelivery after Kombu's 1-hour
+# visibility timeout from entering finally and deleting the live worker's key. A queued task
+# that has not started yet gives way: whichever task starts first does the merge, so a queue
+# that stays behind can never keep handing the pair to a newer task that is still waiting.
+# apps/rss_feeds/models.py
+MERGE_FEEDS_CLAIM_SCRIPT = """
+local holder = redis.call('get', KEYS[1])
+if holder and string.sub(holder, 1, 8) == 'running:' then
+    return 0
+end
+redis.call('set', KEYS[1], 'running:' .. ARGV[1], 'EX', ARGV[2])
+return 1
+"""
+# Clears the pair's key only while it still holds one of the given values (this task's token,
+# waiting or running), so a task never frees a pair another task owns. apps/rss_feeds/models.py
+MERGE_FEEDS_RELEASE_SCRIPT = """
+local holder = redis.call('get', KEYS[1])
+for _, value in ipairs(ARGV) do
+    if holder == value then
+        return redis.call('del', KEYS[1])
+    end
+end
+return 0
+"""
+# What the key held before tasks carried tokens; a task queued then carries no token and
+# clears this value when it ends. apps/rss_feeds/models.py
+MERGE_FEEDS_LEGACY_QUEUED_VALUE = "1"
 # The merge locks this thread holds, by feed id. merge_feeds_locked ends with a full
 # Feed.save of the survivor, which merges again on a hash collision; that nested merge must
 # not wait on locks its own caller holds, and a long merge renews the leases of all of them.
@@ -6382,24 +6458,65 @@ def merge_feeds_orientation(original_feed, duplicate_feed, force=False, preserve
     return original_feed, duplicate_feed, survivor_address, force, preserve_branch_from_feed, parked_duplicate
 
 
+def merge_feeds_queued_key(original_feed_id, duplicate_feed_id):
+    """The pair's MERGE_FEEDS_QUEUED_KEY, the same whichever way round the pair is given.
+    apps/rss_feeds/models.py"""
+    return MERGE_FEEDS_QUEUED_KEY % tuple(sorted([int(original_feed_id), int(duplicate_feed_id)]))
+
+
 def queue_merge_feeds_once(original_feed_id, duplicate_feed_id, feed_address=None):
     """Queue MergeFeeds for this pair unless one is already queued or running, and say whether
-    this call queued it. The key is the same whichever way round the pair is given.
+    this call queued it. The pair's key gets a fresh token that only the queued task carries.
     apps/rss_feeds/models.py
     """
     r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
-    key = MERGE_FEEDS_QUEUED_KEY % tuple(sorted([original_feed_id, duplicate_feed_id]))
-    if not r.set(key, 1, nx=True, ex=MERGE_FEEDS_QUEUED_SECONDS):
+    key = merge_feeds_queued_key(original_feed_id, duplicate_feed_id)
+    token = uuid.uuid4().hex
+    if not r.set(key, MERGE_FEEDS_QUEUED_PREFIX + token, nx=True, ex=MERGE_FEEDS_QUEUED_SECONDS):
         return False
-    MergeFeeds.apply_async(args=(original_feed_id, duplicate_feed_id, feed_address))
+    try:
+        MergeFeeds.apply_async(
+            args=(original_feed_id, duplicate_feed_id, feed_address),
+            headers={MERGE_FEEDS_QUEUED_TOKEN_HEADER: token},
+        )
+    except Exception:
+        # The task never reached the broker, so nothing would ever clear the key and the pair
+        # would sit blocked for its whole lifetime. Free it for the next collision and let the
+        # fetch fail the way it would have without the key. If Redis is down too, the broker
+        # error is still the one that surfaces.
+        try:
+            release_merge_feeds_queued(original_feed_id, duplicate_feed_id, token)
+        except RedisError as e:
+            logging.debug(
+                " ***> Could not free merge_feeds_queued for %s/%s after a failed publish: %s"
+                % (original_feed_id, duplicate_feed_id, e)
+            )
+        raise
     return True
 
 
-def clear_merge_feeds_queued(original_feed_id, duplicate_feed_id):
-    """Let the next collision of this pair queue a merge again (MergeFeeds calls this when it
-    ends, however it ends). apps/rss_feeds/models.py"""
+def claim_merge_feeds_queued(original_feed_id, duplicate_feed_id, token):
+    """A MergeFeeds starting: take the pair's key for this task's token with a full lifetime
+    from now, unless another task is already running the merge. A task that is only queued
+    gives way to this one. Says whether this task owns the pair. apps/rss_feeds/models.py
+    """
     r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
-    r.delete(MERGE_FEEDS_QUEUED_KEY % tuple(sorted([original_feed_id, duplicate_feed_id])))
+    key = merge_feeds_queued_key(original_feed_id, duplicate_feed_id)
+    return bool(r.eval(MERGE_FEEDS_CLAIM_SCRIPT, 1, key, token, MERGE_FEEDS_QUEUED_SECONDS))
+
+
+def release_merge_feeds_queued(original_feed_id, duplicate_feed_id, token):
+    """Let the next collision of this pair queue a merge again, if this token still owns the
+    pair (MergeFeeds calls this when it ends, however it ends). A task queued before tokens
+    existed passes None and clears the old "1" value it was queued with.
+    apps/rss_feeds/models.py"""
+    r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+    key = merge_feeds_queued_key(original_feed_id, duplicate_feed_id)
+    if token:
+        values = [MERGE_FEEDS_QUEUED_PREFIX + token, MERGE_FEEDS_RUNNING_PREFIX + token]
+    else:
+        values = [MERGE_FEEDS_LEGACY_QUEUED_VALUE]
+    r.eval(MERGE_FEEDS_RELEASE_SCRIPT, 1, key, *values)
 
 
 def settle_address_check_merge(feed, feed_address):

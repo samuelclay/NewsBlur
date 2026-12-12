@@ -15,9 +15,9 @@ from django.test import TransactionTestCase, override_settings
 from django.test.client import Client
 from PIL import Image
 
-from apps.analyzer import ai_credits, jev
+from apps.analyzer import jev
 from apps.analyzer.models import MClassifierPrompt
-from apps.analyzer.test_ai_credits import isolate_ai_credits
+from apps.analyzer.test_ai_credits import isolate_ai_credits, spend_credits
 from apps.analyzer.views import TEST_PROMPT_DAILY_LIMIT, _test_prompt_count_key
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
@@ -480,7 +480,7 @@ class Test_TestPromptView(TransactionTestCase):
 
     def test_a_reader_out_of_credits_gets_ten_tests_a_day(self):
         self.set_plan(is_premium=True)
-        ai_credits.spend(self.user.pk, "story_classification", 1020 * ai_credits.CREDIT_USD)
+        spend_credits(self.user.pk, 10.2)
         with fake_jev(probability=0.9), patch("apps.profile.tasks.EmailAICreditsPaused.delay"):
             results = [self.post() for _ in range(TEST_PROMPT_DAILY_LIMIT + 1)]
         self.assertEqual([r["code"] for r in results[:-1]], [0] * TEST_PROMPT_DAILY_LIMIT)

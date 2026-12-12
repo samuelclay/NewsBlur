@@ -22,6 +22,7 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.UserApi
 import com.newsblur.network.domain.NewsBlurResponse
 import com.newsblur.network.domain.StoriesResponse
+import com.newsblur.organize.OrganizePromptGate
 import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.realtime.RealtimeUpdates
@@ -526,8 +527,10 @@ open class SyncService :
             prefsRepo.setArchive(feedResponse.isArchive, feedResponse.premiumExpire)
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
-            feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
+            feedResponse.credits?.let(prefsRepo::setCreditsPayload)
             prefsRepo.setIsStaff(feedResponse.isStaff)
+            // SyncService.kt keeps the organize growth prompt's answer for the feed list (OrganizePrompt.kt).
+            OrganizePromptGate.feedsSynced(prefsRepo, feedResponse.organizePromptDue, feedResponse.feeds.size)
             prefsRepo.setExtToken(feedResponse.shareExtToken)
             feedResponse.storyClustering?.let {
                 prefsRepo.putBoolean(PrefConstants.STORY_CLUSTERING, it)

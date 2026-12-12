@@ -3,6 +3,7 @@
 Every test drives generate_proposal() with a stand-in for the model and real database rows.
 """
 
+import base64
 import datetime
 import itertools
 import json
@@ -297,13 +298,14 @@ class GenerateTestCase(TestCase):
         )
         return feed_ids
 
-    def add_story(self, feed_id, title, days):
+    def add_story(self, feed_id, title, days, content=None):
         MStory(
             story_feed_id=feed_id,
             story_date=days_ago(days),
             story_title=title,
             story_guid="%s-%s" % (feed_id, title),
             story_permalink="https://example.com/%s/%s" % (feed_id, days),
+            story_content=content,
         ).save()
 
     def set_tree(self, folders):
@@ -373,6 +375,25 @@ class Test_WhatTheModelSees(GenerateTestCase):
         self.assertTrue(digests[untitled]["title"].startswith("A feed title that runs on"))
         self.assertLessEqual(len(digests[untitled]["title"]), sites.TITLE_LIMIT)
         self.assertFalse(digests[untitled].get("headlines"))
+
+    def test_headlines_are_read_when_the_newest_stories_together_are_too_large_for_mongodb_to_sort(self):
+        """MongoDB 4.0 refuses to sort more than 32 MB of whole stories in memory, and an account
+        with hundreds of sites reaches that with their newest stories alone."""
+        site_ids = [self.add_site("Long Read %s" % number) for number in range(8)]
+        for site in site_ids:
+            for position in range(sites.HEADLINES_PER_SITE):
+                # Text that zlib can hardly shrink, so each story keeps about a megabyte.
+                content = base64.b64encode(os.urandom(1024 * 1024)).decode()
+                self.add_story(site, "Story %s" % position, 10 + position, content=content)
+        self.set_tree([{"Reading": site_ids}])
+
+        model = FakeModel()
+        self.generate("tidy", model)
+
+        self.assertEqual(
+            model.digests()[site_ids[0]]["headlines"],
+            ["Story %s" % position for position in range(sites.HEADLINES_PER_SITE)],
+        )
 
     def test_only_the_hostname_of_a_sites_address_reaches_the_model(self):
         # A private feed with no site link, whose address holds credentials and a token.

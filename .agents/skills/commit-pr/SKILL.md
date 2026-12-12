@@ -33,7 +33,7 @@ If genuinely blocked (a review check is stuck, CI is broken by something outside
 | Repo | `samuelclay/NewsBlur`, default branch `main` |
 | PR template | none; use the body the caller supplies, else the generic default at the bottom |
 | CI on pull requests | `tests.yml` (Django Tests, job `test`), `ios-actions.yml` (iOS Tests, only when the PR touches `clients/ios/` or that workflow), `android-actions.yml` (Android Tests) |
-| Review bots on pull requests | `claude-pr-review.yml` (Claude PR Review) and `codex-pr-review.yml` (Codex PR Review); both run on open, reopen, ready_for_review, and every synchronize. Each posts its top-level summary once, on the PR's first review; later pushes add inline threads only, or nothing when clean |
+| Review bots on pull requests | `claude-pr-review.yml` (Claude PR Review, on the Claude Max subscription via `CLAUDE_CODE_OAUTH_TOKEN`; runs on open, reopen, ready_for_review, and synchronize, posting one top-level summary per PR and inline threads after) and the ChatGPT Codex GitHub App (`chatgpt-codex-connector[bot]`, on the ChatGPT subscription via `chatgpt.com/codex/settings/code-review` automatic reviews or `@codex review`; reads `## Review guidelines` in `AGENTS.md`) |
 | Commit subjects | Plain imperative sentence, no conventional prefix (`Fix`, `Add`, `Never ration ...`). Match `git log --oneline -10`. |
 | Commit trailers | The attribution lines from the current session's system reminder (`Co-Authored-By`, `Claude-Session`) |
 | PR footer | `🤖 Generated with [Claude Code](https://claude.com/claude-code)` then the session URL, per the session reminder |
@@ -173,7 +173,7 @@ After **every** push that changes the head SHA, inspect the checks on that head:
 gh pr checks --json name,workflow,bucket,state,link
 ```
 
-`Claude PR Review` and `Codex PR Review` are the automated review tasks; identify them by workflow, not by a name that happens to contain "review". While either has `bucket: pending`, wait for it the way section 5 waits (their recent durations come from `gh run list --workflow=claude-pr-review.yml` and `codex-pr-review.yml`; Codex normally takes 3 to 9 minutes). When neither is pending for the current head, the review wait is over: query the threads once more and handle what they posted.
+`Claude PR Review` (`claude-pr-review.yml`) is the GitHub Actions review workflow; identify it by workflow, not by a name that happens to contain "review". While it has `bucket: pending`, wait for it the way section 5 waits (recent durations come from `gh run list --workflow=claude-pr-review.yml`). Codex runs via the ChatGPT Codex GitHub App (`chatgpt-codex-connector[bot]`, on the ChatGPT subscription rather than a GitHub Actions workflow check run): comment `@codex review` if you want an on-demand re-review after pushing, and check for any `chatgpt-codex-connector[bot]` review threads. When no review check is pending for the current head, query the threads once more and handle what the bots posted.
 
 Review threads, not flat PR comments, are the source of truth. Read every page: a single `first: 100` query hides each thread past the hundredth, which happened on #2133 at exactly 100, and a single `last: 100` hides old unresolved ones. `--paginate` follows `endCursor` and prints one JSON document per page.
 
@@ -197,7 +197,7 @@ query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
 }'
 ```
 
-Unresolved threads whose author is a bot (`github-actions[bot]`, `claude[bot]`) or whose body names Claude or Codex are the ones to clear. If Sam asked to resolve all comments, include human threads too.
+Unresolved threads whose author is a bot (`github-actions[bot]`, `claude[bot]`, `chatgpt-codex-connector[bot]`) or whose body names Claude or Codex are the ones to clear. If Sam asked to resolve all comments, include human threads too.
 
 For each actionable thread:
 
@@ -239,7 +239,7 @@ Sections 3, 5 and 6 assume a branch in `samuelclay/NewsBlur`. A PR from someone'
   gh api -X POST repos/samuelclay/NewsBlur/actions/runs/<id>/approve
   ```
   A shortened SHA makes `gh run list --commit` return nothing. A subagent reports the run IDs and waits; the lead approves.
-- **No bot review.** Claude PR Review and Codex PR Review fail during setup on a fork PR because they get no secrets ("Could not fetch an OIDC token", "Error reading server info"). They post no threads, so section 6 has nothing to clear and zero unresolved threads proves nothing. Read the whole diff yourself and say in the report that no bot reviewed it.
+- **No bot review.** `Claude PR Review` fails during setup on a fork PR because it gets no secrets ("Could not fetch an OIDC token", "Error reading server info"), and the Codex GitHub App may not auto-review outside forks. If neither bot posts threads, zero unresolved threads proves nothing: read the whole diff yourself and say in the report that no bot reviewed it.
 
 ## When Sam says merge
 

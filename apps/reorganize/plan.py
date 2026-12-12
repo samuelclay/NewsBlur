@@ -275,29 +275,15 @@ def resolve_decisions(proposal, decisions, folders, locks):
     icon_decisions = _as_dict(decisions.get("icons"))
     folder_entries = _as_dict(proposal.get("folders"))
 
-    ops = {
-        entry["id"]: op_decisions.get(entry["id"]) is not False
-        for entry in _entries(proposal, "ops", unique=True)
-    }
+    ops = _approved_ops(proposal, op_decisions)
     rejected_folders = _rejected_new_folders(proposal, ops)
-
-    # Folders an approved op takes away, which a reader's choice of folder cannot send a site to.
-    taken_away = {
-        entry.get("folder")
-        for entry in _entries(proposal, "ops", unique=True)
-        if entry.get("type") in ("remove", "merge") and ops[entry["id"]]
-    }
+    taken_away = _taken_away_folders(proposal, ops)
     moves = {}
     for entry in _entries(proposal, "moves", unique=True):
         decision = _as_dict(move_decisions.get(entry["id"]))
         chosen = chosen_folder(entry, decision)
         if chosen is not None:
-            if (
-                chosen == entry.get("from")
-                or chosen in rejected_folders
-                or chosen in taken_away
-                or lock_for(_made_in(folder_entries, chosen), locks) is not None
-            ):
+            if _chosen_folder_refused(entry, chosen, rejected_folders, taken_away, folder_entries, locks):
                 moves[entry["id"]] = "stay"
                 continue
         # A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
@@ -326,6 +312,57 @@ def resolve_decisions(proposal, decisions, folders, locks):
         for entry in _entries(proposal, "icons", unique=True)
     }
     return {"moves": moves, "ops": ops, "dead": dead, "adds": adds, "icons": icons}
+
+
+def _approved_ops(proposal, op_decisions):
+    """{op id: whether it is approved}: every op is, unless the user rejected it."""
+    return {
+        entry["id"]: op_decisions.get(entry["id"]) is not False
+        for entry in _entries(proposal, "ops", unique=True)
+    }
+
+
+def _taken_away_folders(proposal, ops_approved):
+    """Folder keys an approved remove or merge takes away, which a reader's choice of folder cannot
+    send a site to."""
+    return {
+        entry.get("folder")
+        for entry in _entries(proposal, "ops", unique=True)
+        if entry.get("type") in ("remove", "merge") and ops_approved[entry["id"]]
+    }
+
+
+def _chosen_folder_refused(entry, key, rejected_folders, taken_away, folder_entries, locks):
+    """Whether a move whose reader chose the folder `key` stays where it is: the folder is the move's
+    own source, a new folder whose create was turned down, one an approved remove or merge takes
+    away, or a locked one, or a new one that would be made inside a locked one."""
+    return (
+        key == entry.get("from")
+        or key in rejected_folders
+        or key in taken_away
+        or lock_for(_made_in(folder_entries, key), locks) is not None
+    )
+
+
+def folder_choices(proposal, decisions, locks):
+    """A test of whether a reader can choose the folder `key` for a move `entry` with the decisions as
+    they stand: `key` names the top level or a folder of the proposal's folder map, the move does not
+    only remove an extra copy, and resolve_decisions() would not make the move stay for it
+    (_chosen_folder_refused()). The review's folder chooser in apps/reorganize/review.py offers these."""
+    proposal = _as_dict(proposal)
+    ops = _approved_ops(proposal, _as_dict(_as_dict(decisions).get("ops")))
+    rejected_folders = _rejected_new_folders(proposal, ops)
+    taken_away = _taken_away_folders(proposal, ops)
+    folder_entries = _as_dict(proposal.get("folders"))
+
+    def can_choose(entry, key):
+        if not isinstance(key, str) or removes_copy(entry):
+            return False
+        if key != ROOT_KEY and key not in folder_entries:
+            return False
+        return not _chosen_folder_refused(entry, key, rejected_folders, taken_away, folder_entries, locks)
+
+    return can_choose
 
 
 def _add_outcome(entry, decision, rejected_folders, folder_entries, locks):
@@ -727,6 +764,19 @@ class _Applier:
         self.added = []  # (add id, feed id, destination folder)
         self.icons = []  # (icon id, folder)
 
+        # What the review in apps/reorganize/review.py reads of a run besides result(). None of it
+        # changes what the run does. `loaded_feeds` holds every folder's sites as loaded, the top
+        # level's too; `reasons` the reason each item was last skipped for by _skip(), which leaves
+        # out the duplicates and malformed entries _validated() drops; `happened` the (section, id)
+        # of each op and move that changed the tree; `arrivals` the sites a move or copy put in each
+        # folder, in the order they arrived; `merged_folders` and `removed_folders` the folders a
+        # merge or a remove took out of the tree.
+        self.loaded_feeds = {folder: folder.feeds() for folder in self.tree.root.walk()}
+        self.reasons = {section: {} for section in SECTIONS}
+        self.happened = set()
+        self.arrivals = {}
+        self.merged_folders, self.removed_folders = set(), set()
+
     def run(self):
         for section in SECTIONS:
             self.entries[section] = self._validated(section)
@@ -826,6 +876,7 @@ class _Applier:
 
     def _skip(self, section, entry, reason):
         self.skipped.append((section, entry["id"], reason))
+        self.reasons[section][entry["id"]] = reason
 
     def _bind_existing(self):
         for key, entry in self.folder_entries.items():
@@ -1022,13 +1073,16 @@ class _Applier:
             if removes_copy(entry):
                 if outcome == "move":
                     self.moved.append((feed_id, source, None))
+                    self.happened.add(("moves", entry["id"]))
                 continue
             already_there = feed_id in held_after.of(destination)
             if not already_there:
                 destination.append(feed_id)
                 held_after.of(destination).add(feed_id)
+                self.arrivals.setdefault(destination, []).append(feed_id)
             if outcome == "move" or not already_there:
                 (self.moved if outcome == "move" else self.copied).append((feed_id, source, destination))
+                self.happened.add(("moves", entry["id"]))
                 if chosen_folder(entry, self.move_decisions.get(entry["id"])) is not None:
                     self.redirected.append(feed_id)
 
@@ -1083,10 +1137,13 @@ class _Applier:
             elif action == "mute":
                 self.mute.append(feed_id)
             elif action == "unsubscribe":
-                for folder in self.tree.root.walk():
-                    if feed_id in folder.items:
-                        folder.items.remove(feed_id)
                 self.unsubscribe.append(feed_id)
+        # Each unsubscribed site leaves every folder that holds it, all found in one walk of the tree.
+        leaving = set(self.unsubscribe)
+        if leaving:
+            for folder in self.tree.root.walk():
+                for feed_id in leaving.intersection(folder.items):
+                    folder.items.remove(feed_id)
 
     def _apply_renames(self):
         for entry in self._ops("rename"):
@@ -1104,6 +1161,7 @@ class _Applier:
                 self._skip("ops", entry, NAME_TAKEN)
             else:
                 folder.name = name
+                self.happened.add(("ops", entry["id"]))
 
     def _apply_nests(self):
         for entry in self._ops("nest"):
@@ -1122,6 +1180,7 @@ class _Applier:
             else:
                 folder.detach()
                 parent.append(folder)
+                self.happened.add(("ops", entry["id"]))
 
     def _apply_merges(self):
         # The sites in a merged folder leave through their own entries in "moves", which ran already.
@@ -1147,6 +1206,8 @@ class _Applier:
                     subfolder.detach()
                     into.append(subfolder)
                 self.merged.append((self.original_paths[folder], into))
+                self.merged_folders.add(folder)
+                self.happened.add(("ops", entry["id"]))
                 self._drop(folder)
 
     def _subfolders_clash(self, folder, into):
@@ -1177,6 +1238,8 @@ class _Applier:
                 self._skip("ops", entry, NOT_EMPTY)
             else:
                 self.removed.append(self.original_paths[folder])
+                self.removed_folders.add(folder)
+                self.happened.add(("ops", entry["id"]))
                 self._drop(folder)
 
     def _apply_adds(self):
@@ -1237,6 +1300,105 @@ class _Applier:
         for _, folder in sorted(self.created_folders, key=lambda created: -len(created[1].path())):
             if self.attached(folder) and not folder.items:
                 self._drop(folder)
+
+    def offers(self):
+        """{section: {id: offered}} for every item of the proposal with an id, after run(): whether the
+        review offers it, which it does while the locks and the folders as they were loaded let it
+        happen, whatever the decisions say. The review in apps/reorganize/review.py shows nothing it
+        does not offer.
+
+        A move is offered out of a folder that held its site and is not skip-locked, into a folder
+        that can take it other than its source. One that removes an extra copy never looks at its
+        "to", and is offered while another folder also held the site, since without one the run skips
+        it rather than leave the site in no folder. A create is offered when its folder could be made,
+        under existing folders that are not locked, and any other folder change on an existing folder
+        that holds no lock, toward a folder that can take it. A dead site is offered while the user
+        follows it outside the locked folders, an add unless the run found it invalid, and an icon
+        unless the run found it invalid while its folder could take one.
+        """
+
+        def start_node(key):
+            if key == ROOT_KEY:
+                return self.tree.root
+            if _is_existing_key(key) and key in self.existing:
+                return self.existing[key][0]
+            return None
+
+        def placeable(key, visiting=frozenset()):
+            if not _is_new_key(key):
+                folder = start_node(key)
+                return folder is not None and not self._is_locked(folder)
+            entry = self.folder_entries.get(key)
+            if not isinstance(entry, dict) or key in visiting or clean_folder_name(entry.get("name")) is None:
+                return False
+            return placeable(entry.get("parent"), visiting | {key})
+
+        # Each folder's sites as loaded, as a set made the first time a move asks about the folder, and
+        # how many folders held each site, counted only when a move removes an extra copy.
+        loaded_sets = {}
+        holder_counts = {}
+        if any(removes_copy(entry) for entry in self.entries["moves"]):
+            for feeds in self.loaded_feeds.values():
+                for feed_id in feeds:
+                    holder_counts[feed_id] = holder_counts.get(feed_id, 0) + 1
+
+        def held_loaded(folder, feed_id):
+            if folder not in self.loaded_feeds:
+                return False
+            if folder not in loaded_sets:
+                loaded_sets[folder] = set(self.loaded_feeds[folder])
+            return feed_id in loaded_sets[folder]
+
+        moves = {}
+        for entry in _entries(self.proposal, "moves", unique=True):
+            feed_id = entry.get("feed_id")
+            source = start_node(entry.get("from"))
+            if removes_copy(entry):
+                goes_somewhere = holder_counts.get(feed_id, 0) > 1
+            else:
+                goes_somewhere = placeable(entry.get("to")) and start_node(entry.get("to")) is not source
+            moves[entry["id"]] = (
+                is_feed_id(feed_id)
+                and source is not None
+                and self._lock_mode(source) != "skip"
+                and held_loaded(source, feed_id)
+                and goes_somewhere
+            )
+
+        offered_ops = {}
+        for entry in self.entries["ops"]:
+            key = entry.get("folder")
+            folder = start_node(key)
+            if entry["type"] == "create":
+                offered = isinstance(key, str) and self.create_ops.get(key) is entry and placeable(key)
+            else:
+                offered = folder is not None and folder is not self.tree.root and not self._holds_lock(folder)
+                if entry["type"] == "nest":
+                    offered = offered and placeable(entry.get("parent"))
+                elif entry["type"] == "merge":
+                    offered = offered and placeable(entry.get("into"))
+            offered_ops[entry["id"]] = offered
+        ops = {
+            entry["id"]: offered_ops.get(entry["id"], False)
+            for entry in _entries(self.proposal, "ops", unique=True)
+        }
+
+        locked_feeds = {feed_id for folder in self.locked for feed_id in self.loaded_feeds.get(folder, ())}
+        dead = {
+            entry["id"]: is_feed_id(entry.get("feed_id"))
+            and entry["feed_id"] in self.feeds_before
+            and entry["feed_id"] not in locked_feeds
+            for entry in _entries(self.proposal, "dead", unique=True)
+        }
+        adds = {
+            entry["id"]: self.reasons["adds"].get(entry["id"]) != INVALID
+            for entry in _entries(self.proposal, "adds", unique=True)
+        }
+        icons = {
+            entry["id"]: self.reasons["icons"].get(entry["id"]) != INVALID and placeable(entry.get("folder"))
+            for entry in _entries(self.proposal, "icons", unique=True)
+        }
+        return {"moves": moves, "ops": ops, "dead": dead, "adds": adds, "icons": icons}
 
     def _check_invariants(self):
         expected_feeds = (self.feeds_before - set(self.unsubscribe)) | {

@@ -405,6 +405,7 @@ les gens pour parler du monde.</string>
     <string name="menu_shortcuts">Raccourcis…</string>
     <string name="main_menu_preferences">Préférences</string>
     <string name="main_menu_mute_sites">Mettre des sites en sourdine</string>
+    <string name="main_menu_organize_sites">Organiser les sites</string>
     <string name="main_menu_widget_sites">Sites du widget</string>
     <string name="main_menu_notifications">Notifications</string>
     <string name="main_menu_interactions">Interactions</string>
@@ -477,6 +478,8 @@ les gens pour parler du monde.</string>
         <item quantity="one">%1$s crédit par mois pour les classificateurs en langage naturel</item>
         <item quantity="other">%1$s crédits par mois pour les classificateurs en langage naturel</item>
     </plurals>
+    <string name="premium_ai_classifiers">Classificateurs de texte en langage naturel et d’images</string>
+    <string name="plan_ai_credits_more">Davantage de crédits par mois pour les classificateurs de langage naturel</string>
     <string name="premium_shiloh">Vous nourrissez Lyric, le chien affamé de NewsBlur, pendant 6 jours</string>
     <string name="archive_everything_premium">Bien sûr, tout ce qui est inclus dans l’abonnement Premium</string>
     <string name="archive_enable_sites">Suivez jusqu’à 4 096 sites</string>
@@ -1363,106 +1366,160 @@ les gens pour parler du monde.</string>
     <string name="ai_scope_global">Tous les sites</string>
     <string name="ai_scope_folder_named">Tous les sites dans %1$s</string>
     <string name="ai_scope_requires_archive">Nécessite Premium Archive</string>
-    <string name="ai_credits_title">Crédits</string>
-    <plurals name="ai_credits_meter">
-        <item quantity="many">%1$s crédits sur %2$s utilisés</item>
-        <item quantity="one">%1$s crédit utilisé sur %2$s</item>
-        <item quantity="other">%1$s crédit(s) utilisé(s) sur %2$s</item>
+    <string name="ai_credits_title">Crédits d’utilisation</string>
+    <string name="ai_credits_less_than_one">Moins de 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">moins de 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Ce mois-ci</string>
+    <string name="ai_credits_month_subtitle">Les classificateurs de langage naturel et les flux X utilisent les mêmes crédits.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="many">%1$s des crédits de %2$s inclus dans votre abonnement utilisés</item>
+        <item quantity="one">%1$s du crédit de %2$s inclus dans votre abonnement utilisé</item>
+        <item quantity="other">%1$s des crédits de %2$s inclus dans votre abonnement utilisés</item>
     </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="many">%1$s crédits utilisés, %2$s au-delà des %3$s de votre offre</item>
-        <item quantity="one">%1$s crédits utilisés, %2$s au-delà des %3$s de votre offre</item>
-        <item quantity="other">%1$s crédits utilisés, %2$s au-delà des %3$s de votre offre</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="many">%1$s crédits ce mois-ci</item>
+        <item quantity="one">%1$s crédit ce mois-ci</item>
+        <item quantity="other">%1$s crédit ce mois-ci</item>
     </plurals>
     <string name="ai_credits_resets">Réinitialisation : %1$s</string>
-    <string name="ai_credits_free">Les classificateurs en langage naturel sont enregistrés, mais ne fonctionnent qu’avec Premium. Premium comprend %1$s crédits par mois, Archive %2$s et Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Mettre à niveau</string>
+    <string name="ai_credits_explain_billed">Facturé %1$s¢ par crédit : %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="many">Tout est compris dans les %1$s inclus avec %2$s. Aucun montant facturé pour le moment.</item>
+        <item quantity="one">Tout est compris dans les %1$s inclus avec %2$s. Aucun montant facturé pour le moment.</item>
+        <item quantity="other">Tout est compris dans les %1$s crédits inclus avec %2$s. Aucun frais facturé pour l’instant.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="many">%1$s crédits étaient inclus avec %2$s. Les %3$s crédits supplémentaires sont facturés %4$s¢ chacun : %5$s.</item>
+        <item quantity="one">%1$s était inclus avec %2$s. Le %3$s restant est facturé %4$s¢ : %5$s.</item>
+        <item quantity="other">%1$s était inclus avec %2$s. Les %3$s restants sont facturés %4$s¢ chacun : %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="many">Abonnement : les %1$s crédits ont tous été utilisés</item>
+        <item quantity="one">Abonnement : les %1$s crédits ont tous été utilisés</item>
+        <item quantity="other">Abonnement : les %1$s crédits ont tous été utilisés</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Forfait : %1$s sur %2$s</string>
+    <string name="ai_credits_meter_none_left">Aucun crédit restant jusqu’au %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="many">%1$s restants jusqu’au %2$s</item>
+        <item quantity="one">%1$s restant jusqu’au %2$s</item>
+        <item quantity="other">%1$s restant jusqu’au %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s sur votre limite mensuelle de %2$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s facturé, soit environ %2$s d’ici %3$s à votre rythme</string>
+    <string name="ai_credits_meter_billed">%1$s facturé</string>
+    <string name="ai_credits_paused_until">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s.</string>
+    <string name="ai_credits_paused_limit">Vous avez atteint votre limite mensuelle de %1$s. Les classificateurs en langage naturel et les flux X sont suspendus jusqu’au %2$s.</string>
+    <string name="ai_credits_close_to_limit">Vous approchez de votre limite mensuelle de %1$s.</string>
+    <string name="ai_credits_runs_out">À ce rythme, vos crédits seront épuisés vers le %1$s.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="many">À ce rythme, vous utiliserez environ %1$s crédits ce mois-ci.</item>
+        <item quantity="one">À ce rythme, vous utiliserez environ %1$s crédit ce mois-ci.</item>
+        <item quantity="other">À ce rythme, vous utiliserez environ %1$s crédits ce mois-ci.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Activer la facturation à l’usage</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ par crédit au-delà de ceux inclus dans votre abonnement.</string>
+    <string name="ai_credits_keep_running">Continuer à exécuter les classificateurs</string>
+    <string name="ai_credits_keep_running_note">Au-delà des crédits inclus dans votre abonnement, les classificateurs continuent de fonctionner au tarif de %1$s¢ par crédit.</string>
+    <string name="ai_credits_billing_forecast">À ce rythme, le montant sera d’environ %1$s ce mois-ci.</string>
+    <string name="ai_credits_change_limit">Modifier la limite</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="many">Passez à Premium Archive pour %1$s crédits par mois.</item>
         <item quantity="one">Passez à Premium Archive pour %1$s crédit par mois.</item>
         <item quantity="other">Passez à Premium Archive pour %1$s crédits par mois.</item>
     </plurals>
+    <string name="ai_credits_open">Voir les crédits</string>
+    <string name="ai_credits_plan_only_premium">Les classificateurs en langage naturel sont enregistrés, mais ne s’exécutent qu’avec Premium.</string>
+    <string name="ai_credits_plan_amounts">Premium inclut %1$s crédits par mois, Premium Archive %2$s et Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">Les flux X sont disponibles avec tous les abonnements, y compris Free, une fois la facturation à l’usage activée.</string>
+    <string name="ai_credits_upgrade">Mettre à niveau</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="many">Un classificateur de texte sur ce site utilise environ %1$s crédits par mois</item>
-        <item quantity="one">Un classificateur de texte sur ce site utilise environ %1$s crédit par mois</item>
-        <item quantity="other">Un classificateur de texte sur ce site utilise environ %1$s crédits par mois</item>
+        <item quantity="many">Un classificateur de texte sur ce site utilise environ %1$s crédits par mois.</item>
+        <item quantity="one">Un classificateur de texte sur ce site utilise environ %1$s crédit par mois.</item>
+        <item quantity="other">Un classificateur de texte sur ce site utilise environ %1$s crédits par mois.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="many">Un classificateur d’images sur ce site utilise environ %1$s crédits par mois</item>
-        <item quantity="one">Un classificateur d’images sur ce site utilise environ %1$s crédit par mois</item>
-        <item quantity="other">Un classificateur d’images sur ce site utilise environ %1$s crédits par mois</item>
+        <item quantity="many">Un classificateur d’images sur ce site utilise environ %1$s crédits par mois.</item>
+        <item quantity="one">Un classificateur d’images sur ce site utilise environ %1$s crédit par mois.</item>
+        <item quantity="other">Un classificateur d’images sur ce site utilise environ %1$s crédit par mois.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Un classificateur de texte sur ce site utilise moins d’un crédit par mois</string>
-    <string name="ai_credits_image_estimate_under_one">Un classificateur d’images sur ce site utilise moins d’un crédit par mois</string>
-    <string name="ai_credits_runs_out">À ce rythme, vos crédits seront épuisés vers le %1$s.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="many">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s. Les %2$s crédits de ce mois-ci sont épuisés.</item>
-        <item quantity="one">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s. Le crédit %2$s de ce mois-ci est utilisé.</item>
-        <item quantity="other">Vos classificateurs en langage naturel sont suspendus jusqu’au %1$s. Les %2$s crédits de ce mois-ci sont épuisés.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Vos classificateurs en langage naturel ont atteint votre limite mensuelle de %1$s et sont suspendus jusqu’au %2$s.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="many">La facturation à l’usage est activée. Les crédits au-delà de votre %1$s coûtent 1 ¢ par %2$s : %3$s utilisés depuis le début du mois.</item>
-        <item quantity="one">La facturation à l’usage est activée. Les crédits au-delà de votre %1$s coûtent 1 ¢ par %2$s : %3$s utilisés depuis le début du mois.</item>
-        <item quantity="other">La facturation à l’usage est activée. Les crédits au-delà de votre %1$s coûtent 1 ¢ par %2$s : %3$s utilisés depuis le début du mois.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">La facturation à l’usage est activée. Les crédits coûtent 1 ¢ par %1$s : %2$s utilisés jusqu’ici ce mois-ci.</string>
-    <string name="ai_credits_unbilled">%1$s est en attente de facturation : au début du mois prochain si le montant atteint au moins %2$s, ou immédiatement à %3$s.</string>
-    <string name="ai_credits_keep_running">Continuer à exécuter les classificateurs</string>
-    <string name="ai_credits_billing_rate">Une fois vos crédits épuisés, les classificateurs continuent de fonctionner au tarif de 1¢ par tranche de %1$s crédits.</string>
-    <string name="ai_credits_billing_forecast">À ce rythme, le montant sera d’environ %1$s ce mois-ci.</string>
-    <string name="ai_credits_turn_on_billing">Activer la facturation à l’usage</string>
-    <string name="ai_credits_turn_on_rate">1 ¢ par %1$s crédits au-delà de ceux inclus dans votre abonnement, environ %2$s ce mois-ci</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1 ¢ pour %1$s crédits au-delà de ceux de votre abonnement</string>
-    <string name="ai_credits_or_wait">ou attendez jusqu’au %1$s</string>
-    <string name="ai_credits_manage_billing">Gérer la facturation</string>
-    <string name="ai_credits_change_limit">Modifier la limite</string>
-    <string name="ai_credits_open">Voir les crédits</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="many">Votre offre comprend %1$s crédits par mois. Un crédit correspond environ au traitement d’un article par un classificateur de texte ; un classificateur d’images utilise environ 10 crédits par article. Les crédits sont réinitialisés le 1er du mois et les crédits inutilisés ne sont pas reportés.</item>
-        <item quantity="one">Votre offre comprend %1$s crédit par mois. Un crédit correspond environ au traitement d’un article par un classificateur de texte ; un classificateur d’images utilise environ 10 crédits par article. Les crédits sont réinitialisés le 1er du mois et les crédits inutilisés ne sont pas reportés.</item>
-        <item quantity="other">Votre forfait comprend %1$s crédits par mois. Un crédit permet de traiter environ un article avec un classificateur de texte ; un classificateur d’images utilise environ 10 crédits par article. Les crédits sont réinitialisés le 1er du mois et les crédits non utilisés ne sont pas reportés.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="many">À ce rythme, vous utiliserez environ %1$s de vos %2$s crédits ce mois-ci.</item>
-        <item quantity="one">À ce rythme, vous utiliserez environ %1$s de votre crédit de %2$s ce mois-ci.</item>
-        <item quantity="other">À ce rythme, vous utiliserez environ %1$s de vos %2$s crédits ce mois-ci.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Ce serveur ne décompte pas les crédits ; les classificateurs en langage naturel fonctionnent donc sans interruption.</string>
+    <string name="ai_credits_text_estimate_under_one">Un classificateur de texte sur ce site utilise moins d’un crédit par mois.</string>
+    <string name="ai_credits_image_estimate_under_one">Un classificateur d’images sur ce site utilise moins d’un crédit par mois.</string>
+    <string name="ai_credits_unlimited">Les classificateurs en langage naturel et les flux X fonctionnent sans crédits sur ce serveur.</string>
     <string name="ai_credits_load_failed">Impossible de charger vos crédits. Faites glisser vers le bas pour réessayer.</string>
+    <string name="ai_credits_breakdown_x">Flux X</string>
+    <string name="ai_credits_breakdown_ai">Classificateurs en langage naturel</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="many">%1$s crédits</item>
+        <item quantity="one">%1$s crédit</item>
+        <item quantity="other">%1$s crédit</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Coût des crédits</string>
+    <string name="ai_credits_rates_subtitle">Les crédits inclus dans votre abonnement sont utilisés en premier.</string>
+    <string name="ai_credits_rate_equals">1 crédit = %1$s¢, donc %2$s crédits = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">Publication X</string>
+    <string name="ai_credits_rate_x_media_label">Publication X avec photos ou vidéo</string>
+    <string name="ai_credits_rate_x_quoted_label">Publication citée</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="many">%1$s crédits supplémentaires</item>
+        <item quantity="one">%1$s crédit supplémentaire</item>
+        <item quantity="other">%1$s crédit supplémentaire</item>
+    </plurals>
+    <string name="ai_credits_rate_text_label">Classificateur de texte</string>
+    <string name="ai_credits_rate_image_label">Classificateur d’images</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="many">1 crédit pour %1$s articles</item>
+        <item quantity="one">1 crédit pour %1$s article</item>
+        <item quantity="other">1 crédit pour %1$s article</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">Les flux X nécessitent l’activation de la facturation à l’usage avec tous les abonnements. Vérifier un compte sans nouveauté est gratuit ; les réponses et les republications sont exclues.</string>
     <string name="usage_billing_title">Facturation à l’usage</string>
-    <string name="usage_billing_terms">Votre carte est débitée au début de chaque mois dès que le montant atteint %1$s, ou immédiatement lorsqu’il atteint %2$s. Les montants inférieurs sont reportés aux mois suivants.</string>
+    <string name="usage_billing_on">Activée</string>
+    <string name="usage_billing_off">Désactivée</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="many">La facturation à l’usage est activée. Les crédits au-delà des %1$s inclus dans votre abonnement sont facturés %2$s¢ chacun.</item>
+        <item quantity="one">La facturation à l’usage est activée. Les crédits au-delà des %1$s inclus dans votre abonnement sont facturés %2$s¢ chacun.</item>
+        <item quantity="other">La facturation à l’usage est activée. Les crédits au-delà des %1$s inclus dans votre abonnement sont facturés %2$s¢ chacun.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">La facturation à l’usage est activée. Les crédits sont facturés %1$s¢ chacun.</string>
+    <string name="usage_billing_month_charge">%1$s a été débité de votre carte le %2$s.</string>
+    <string name="usage_billing_waiting">%1$s est en attente de facturation : immédiatement dès qu’il atteint %2$s, ou au début du mois prochain s’il atteint au moins %3$s.</string>
+    <string name="usage_billing_cadence">Votre carte est débitée lorsque le total atteint %1$s, ou à la fin d’un mois où il atteint %2$s. Les montants inférieurs restent en attente.</string>
+    <string name="usage_billing_pace">À votre rythme, le total du mois sera d’environ %1$s.</string>
     <string name="usage_billing_set_up">Configurer la facturation à l’usage</string>
+    <string name="usage_billing_offer">Suivez des comptes X avec n’importe quel abonnement et continuez à utiliser les classificateurs de langage naturel au-delà des crédits inclus, à %1$s¢ le crédit.</string>
+    <string name="usage_billing_only_past">Vous ne payez que les crédits qui dépassent ceux inclus dans votre abonnement.</string>
+    <string name="usage_billing_limit_any_time">Définissez une limite mensuelle ou désactivez la facturation à l’usage à tout moment.</string>
     <string name="usage_billing_manage">Mettre à jour la carte sur Stripe</string>
     <string name="usage_billing_cancel">Désactiver la facturation à l’utilisation</string>
-    <string name="usage_billing_cancel_confirm">Désactiver la facturation à l’usage ? Les crédits déjà utilisés au-delà des limites de votre offre vous seront facturés maintenant s’ils atteignent %1$s, et les classificateurs en langage naturel seront suspendus lorsque les crédits de ce mois-ci seront épuisés.</string>
+    <string name="usage_billing_off_note">Désactiver cette option suspend les mises à jour des flux X et facture tout solde non facturé d’au moins %1$s.</string>
+    <string name="usage_billing_cancel_confirm">Désactiver la facturation à l’usage ? Les mises à jour des flux X s’arrêteront et les classificateurs en langage naturel seront suspendus lorsque les crédits de ce mois seront épuisés. Les crédits dépassant ceux inclus dans votre forfait vous seront facturés immédiatement s’ils atteignent au moins %1$s.</string>
+    <string name="usage_billing_cancel_confirm_plain">Désactiver la facturation à l’usage ? Les mises à jour des flux X s’arrêtent et les classificateurs en langage naturel sont suspendus une fois les crédits de ce mois utilisés.</string>
     <string name="usage_billing_cancel_keep">La garder activée</string>
     <string name="usage_billing_cancelled">La facturation à l’usage est désactivée.</string>
     <string name="usage_billing_cancel_failed">Impossible de désactiver la facturation à l’utilisation. Veuillez réessayer.</string>
     <string name="usage_billing_limit_label">Limite mensuelle</string>
     <string name="usage_billing_limit_hint">Aucune limite</string>
-    <string name="usage_billing_limit_help">Les classificateurs s’interrompent lorsque la facturation à l’usage atteint ce montant. Laissez le champ vide pour ne pas fixer de limite.</string>
+    <string name="usage_billing_limit_help">Les classificateurs et les flux X sont suspendus lorsque la facturation à l’usage atteint cette limite. Laissez le champ vide pour ne pas définir de limite.</string>
     <string name="usage_billing_limit_save">Enregistrer la limite</string>
-    <string name="usage_billing_limit_saved">Limite mensuelle enregistrée</string>
-    <string name="usage_billing_limit_cleared">Limite mensuelle supprimée</string>
+    <string name="usage_billing_limit_saved_amount">Enregistré. Les classificateurs et les flux X sont suspendus à %1$s par mois.</string>
+    <string name="usage_billing_limit_saved_none">Enregistré. Aucune limite mensuelle.</string>
     <string name="usage_billing_limit_failed">Impossible d’enregistrer la limite mensuelle. Veuillez réessayer.</string>
     <string name="usage_billing_limit_invalid">Saisissez la limite en dollars, par exemple %1$s.</string>
     <string name="usage_billing_limit_read_only">Limite mensuelle : %1$s</string>
     <string name="usage_billing_no_limit">Aucune limite mensuelle</string>
-    <string name="usage_billing_history_title">Historique de facturation à l’usage</string>
-    <string name="usage_billing_no_invoices">Aucune facture de facturation à l’usage pour le moment.</string>
+    <string name="usage_billing_history_title">Frais de facturation à l’usage</string>
+    <string name="usage_billing_no_invoices">Aucun frais de facturation à l’usage pour le moment.</string>
     <string name="usage_billing_upcoming">À venir</string>
     <string name="usage_billing_invoice">Facture</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="many">%1$s crédits</item>
-        <item quantity="one">%1$s crédit</item>
-        <item quantity="other">%1$s crédits</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Impossible de joindre Stripe. Veuillez réessayer.</string>
     <string name="usage_billing_already_active">La facturation à l’usage est déjà configurée.</string>
     <string name="usage_billing_activating">Activation de la facturation à l’usage. Cela prend quelques secondes, le temps que Stripe confirme vos informations de paiement.</string>
     <string name="usage_billing_activating_slow">Stripe confirme encore votre facturation. Faites glisser vers le bas pour vérifier à nouveau dans un instant.</string>
-    <string name="usage_billing_setup_complete">La facturation à l’usage est activée. Vos classificateurs en langage naturel continuent de fonctionner au-delà de vos crédits.</string>
+    <string name="usage_billing_setup_complete">La facturation à l’usage est activée. Vous pouvez suivre des flux X et continuer à utiliser les classificateurs en langage naturel au-delà des crédits de votre forfait.</string>
     <string name="usage_billing_no_browser">Installez un navigateur web pour configurer la facturation à l’usage.</string>
     <string name="listen_story_button">Écouter</string>
     <string name="listen_resume">Reprendre</string>
@@ -1701,4 +1758,668 @@ les gens pour parler du monde.</string>
         <item quantity="one">%d nouvel article</item>
         <item quantity="other">%d nouveaux articles</item>
     </plurals>
+    <string name="organize_sites_title">Organiser les sites</string>
+    <string name="organize_tab_ai">Réorganiser avec l’IA</string>
+    <string name="organize_tab_manual">Organiser manuellement</string>
+    <string name="organize_ai_checking">Vérification des dossiers verrouillés et de la dernière proposition…</string>
+    <string name="organize_ai_load_failed">Impossible de charger « Réorganiser avec l’IA ».</string>
+    <string name="organize_ai_try_again">Réessayer</string>
+    <string name="organize_ai_step_setup">Configurer</string>
+    <string name="organize_ai_step_review">Vérifier</string>
+    <string name="organize_ai_step_apply">Appliquer</string>
+    <string name="organize_ai_propose">Proposer des modifications</string>
+    <string name="organize_ai_proposing">Proposition en cours…</string>
+    <string name="organize_ai_lock_title">Verrouiller les dossiers que l’IA doit laisser tels quels</string>
+    <string name="organize_ai_locked_folders">Dossiers verrouillés : %1$s</string>
+    <string name="organize_ai_how_much">Ampleur des changements</string>
+    <string name="organize_ai_level_tidy">Soigné</string>
+    <string name="organize_ai_level_tidy_text">Classez les sites dans les dossiers que vous avez déjà.</string>
+    <string name="organize_ai_level_reorganize">Réorganiser</string>
+    <string name="organize_ai_level_reorganize_text">Vous pouvez aussi ajouter, renommer, fusionner, imbriquer et supprimer des dossiers.</string>
+    <string name="organize_ai_level_fresh">Repartir de zéro</string>
+    <string name="organize_ai_level_fresh_text">Proposer un nouvel ensemble de dossiers. Les dossiers verrouillés restent inchangés.</string>
+    <string name="organize_ai_also_look_for">Rechercher aussi</string>
+    <string name="organize_ai_find_dead">Sites inactifs qui ne publient plus ou rencontrent des problèmes persistants</string>
+    <string name="organize_ai_find_sites">Suggérer de nouveaux sites</string>
+    <string name="organize_ai_amount_none">Aucun</string>
+    <string name="organize_ai_amount_few">Quelques-uns</string>
+    <string name="organize_ai_amount_some">Quelques-uns</string>
+    <string name="organize_ai_amount_many">Nombreux</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="many">%1$s par dossier</item>
+        <item quantity="one">%1$s par dossier</item>
+        <item quantity="other">%1$s par dossier</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Ce que l’IA devrait savoir</string>
+    <string name="organize_ai_instructions_hint">Regroupez les blogs personnels. Répartissez les sites Tech dans des dossiers plus petits.</string>
+    <string name="organize_ai_folder_size">Taille du dossier</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="many">Scinder les dossiers de plus de %1$s sites</item>
+        <item quantity="one">Scinder les dossiers de plus de %1$s site</item>
+        <item quantity="other">Scinder les dossiers de plus de %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_no_split">Ne pas scinder les dossiers en fonction de leur taille</string>
+    <string name="organize_ai_largest_folder">Votre dossier le plus volumineux est %1$s.</string>
+    <string name="organize_ai_none_over">Aucun de vos dossiers ne dépasse désormais %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="many">Les dossiers %1$s sont maintenant au-dessus de %2$s :</item>
+        <item quantity="one">Le dossier %1$s contient maintenant plus de %2$s sites :</item>
+        <item quantity="other">%1$s dossiers dépassent maintenant %2$s :</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="many">%1$s de plus</item>
+        <item quantity="one">%1$s de plus</item>
+        <item quantity="other">%1$s de plus</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="many">Envoie les noms, adresses et titres récents des articles de %1$s sites au modèle d’IA. Rien ne change tant que vous ne l’avez pas approuvé.</item>
+        <item quantity="one">Les noms, adresses et titres récents de %1$s site sont envoyés au modèle d’IA. Rien ne change tant que vous n’avez pas approuvé.</item>
+        <item quantity="other">Envoie les noms, adresses et titres récents des articles de %1$s sites au modèle d’IA. Rien ne change tant que vous ne l’avez pas approuvé.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Une nouvelle proposition remplace celle que vous examinez.</string>
+    <string name="organize_ai_propose_ends_undo">Dès que vous soumettrez une nouvelle proposition, votre dernière réorganisation ne pourra plus être annulée.</string>
+    <string name="organize_ai_loading">Chargement…</string>
+    <string name="organize_ai_month_used_date">Vous avez déjà reçu la proposition de ce mois-ci. La prochaine sera disponible le %1$s.</string>
+    <string name="organize_ai_month_used">Vous avez déjà utilisé la proposition de ce mois-ci.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="many">Vous avez fait %1$s propositions au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+        <item quantity="one">Vous avez fait %1$s proposition au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+        <item quantity="other">Vous avez fait %1$s propositions au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="many">Vous avez soumis %1$s propositions au cours des dernières 24 heures.</item>
+        <item quantity="one">Vous avez soumis %1$s proposition au cours des dernières 24 heures.</item>
+        <item quantity="other">Vous avez soumis %1$s propositions au cours des dernières 24 heures.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Tous les sites se trouvent dans des dossiers que vous avez laissés de côté. Ouvrez un dossier pour que l’IA ait des sites à examiner.</string>
+    <string name="organize_ai_one_a_month">Vous avez droit à une proposition par mois. Pour l’appliquer, vous devez avoir Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="many">Vous recevez %1$s propositions par mois. Pour en appliquer une, vous avez besoin de Premium Archive.</item>
+        <item quantity="one">Vous obtenez %1$s proposition par mois. Pour en appliquer une, vous devez avoir Premium Archive.</item>
+        <item quantity="other">Vous recevez %1$s propositions par mois. Pour en appliquer une, vous devez avoir Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Verrouillé avec le dossier parent</string>
+    <string name="organize_ai_locked">Verrouillé</string>
+    <string name="organize_ai_locked_hint">L’IA ne modifie ni ce dossier ni les sites qu’il contient.</string>
+    <string name="organize_ai_lock_this">Verrouiller ce dossier</string>
+    <string name="organize_ai_revising_title">L’IA révise la proposition</string>
+    <string name="organize_ai_working_title">L’IA examine vos sites</string>
+    <string name="organize_ai_progress">Progression</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="many">Lecture de %1$s sites</item>
+        <item quantity="one">Lecture de %1$s site</item>
+        <item quantity="other">Consultation de %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Application de votre modification</string>
+    <string name="organize_ai_step_sketching">Ébauche des dossiers</string>
+    <string name="organize_ai_step_sorting">Classement des sites dans des dossiers</string>
+    <string name="organize_ai_step_dead">Recherche de sites inactifs</string>
+    <string name="organize_ai_step_finding_sites">Recherche de sites à ajouter</string>
+    <string name="organize_ai_step_choosing_sites">Choix des sites pour chaque dossier</string>
+    <string name="organize_ai_step_icons">Choisir les icônes des dossiers</string>
+    <string name="organize_ai_step_assembling">Préparation de la proposition</string>
+    <string name="organize_ai_top_level">Niveau supérieur</string>
+    <string name="organize_ai_a_folder">un dossier</string>
+    <string name="organize_ai_view_folders">Par dossier</string>
+    <string name="organize_ai_view_list">Tous les déplacements</string>
+    <string name="organize_ai_view_preview">Aperçu final</string>
+    <string name="organize_ai_filter_all">Tout</string>
+    <string name="organize_ai_filter_open">À décider</string>
+    <string name="organize_ai_filter_no">Refusé</string>
+    <string name="organize_ai_filter_both">Dans deux dossiers</string>
+    <string name="organize_ai_filter_suggested">Suggérés</string>
+    <string name="organize_ai_icon_new">Nouvelle icône</string>
+    <string name="organize_ai_icon_skipped">Icône ignorée</string>
+    <string name="organize_ai_stale">%1$s obsolète</string>
+    <string name="organize_ai_no_stories">Aucun article</string>
+    <string name="organize_ai_dead_intro">Chaque site commence avec un choix suggéré.</string>
+    <string name="organize_ai_dead_sites">Sites inactifs</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="many">%1$s abonnés</item>
+        <item quantity="one">%1$s abonné</item>
+        <item quantity="other">%1$s abonnés</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="many">%1$s articles par mois</item>
+        <item quantity="one">%1$s article par mois</item>
+        <item quantity="other">%1$s articles par mois</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Échec de la récupération</string>
+    <string name="organize_ai_group_quiet">Aucun nouvel article</string>
+    <string name="organize_ai_keep">Conserver</string>
+    <string name="organize_ai_mute">Mettre en sourdine</string>
+    <string name="organize_ai_unsubscribe">Se désabonner</string>
+    <string name="organize_ai_no_stories_since">Aucun article depuis %1$s.</string>
+    <string name="organize_ai_never_story">Il n’a jamais publié d’article.</string>
+    <string name="organize_ai_moves_legend">Ces sites sont configurés pour rester dans leur ancien dossier et sont également proposés dans un nouveau dossier. Choisissez où placer chacun d’eux.</string>
+    <string name="organize_ai_route_move">Déplacer</string>
+    <string name="organize_ai_route_both">Les deux</string>
+    <string name="organize_ai_route_stay">Conserver</string>
+    <string name="organize_ai_new_folder">Nouveau dossier</string>
+    <string name="organize_ai_rename_detail">« %1$s » devient « %2$s »</string>
+    <string name="organize_ai_renamed">Renommé</string>
+    <string name="organize_ai_skip_icon">Ignorer cette icône</string>
+    <string name="organize_ai_no_longer_in">N’est plus dans %1$s</string>
+    <string name="organize_ai_muted">En sourdine</string>
+    <string name="organize_ai_suggested_mark">Suggéré</string>
+    <string name="organize_ai_turn_down">Refuser cette modification</string>
+    <string name="organize_ai_declined_add">Ignoré</string>
+    <string name="organize_ai_declined_dead">Conservé</string>
+    <string name="organize_ai_declined_move">Conservé</string>
+    <string name="organize_ai_copy_from">Copier depuis %1$s</string>
+    <string name="organize_ai_from">Depuis %1$s</string>
+    <string name="organize_ai_tally_approved">approuvé</string>
+    <string name="organize_ai_tally_rejected">rejeté</string>
+    <string name="organize_ai_tally_open">à décider</string>
+    <string name="organize_ai_revise_hint">Regroupez les blogs photo. Séparez les actualités par pays.</string>
+    <string name="organize_ai_revise">Modifier la proposition</string>
+    <string name="organize_ai_revising">Révision…</string>
+    <string name="organize_ai_your_decisions">Vos décisions</string>
+    <string name="organize_ai_filter">Filtrer</string>
+    <string name="organize_ai_suggested_sites">Sites suggérés</string>
+    <string name="organize_ai_folders_after">Dossiers après</string>
+    <string name="organize_ai_ask_revise">Demander à l’IA de modifier</string>
+    <string name="organize_ai_overview">Vue d’ensemble</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="many">%1$s suggérés</item>
+        <item quantity="one">%1$s suggéré</item>
+        <item quantity="other">%1$s suggérés</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="many">%1$s signalés</item>
+        <item quantity="one">%1$s signalé</item>
+        <item quantity="other">%1$s signalés</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Aucun résultat ne correspond à ce filtre.</string>
+    <string name="organize_ai_nothing_found">L’IA n’a trouvé aucune modification à apporter.</string>
+    <string name="organize_ai_pill_chosen">Votre choix</string>
+    <string name="organize_ai_show_move_in">Afficher ce déplacement dans %1$s</string>
+    <string name="organize_ai_pill_both">Dans les deux dossiers</string>
+    <string name="organize_ai_do_not_put">Ne pas le placer ici</string>
+    <string name="organize_ai_copy_offered_to">Copie proposée à %1$s</string>
+    <string name="organize_ai_to">Vers %1$s</string>
+    <string name="organize_ai_choose_another">Choisir un autre dossier</string>
+    <string name="organize_ai_choose_folder_for">Choisissez un dossier pour %1$s</string>
+    <string name="organize_ai_proposed">Proposé</string>
+    <string name="organize_ai_also_in">Également dans %1$s</string>
+    <string name="organize_ai_copy_undecided">Copier les éléments indécis</string>
+    <string name="organize_ai_no_copy">Ne pas copier</string>
+    <string name="organize_ai_keep_here">Le garder ici</string>
+    <string name="organize_ai_merge_reason">Est déplacé avec %1$s lors de sa fusion.</string>
+    <string name="organize_ai_locked_keep">Son dossier est verrouillé pour conserver ses sites.</string>
+    <string name="organize_ai_remove_reason">Il ne reste rien dans ce dossier après les autres modifications.</string>
+    <string name="organize_ai_op_rename">Renommer</string>
+    <string name="organize_ai_op_nest">Imbriquer</string>
+    <string name="organize_ai_op_merge">Fusionner</string>
+    <string name="organize_ai_op_remove">Supprimer</string>
+    <string name="organize_ai_reject">Rejeter</string>
+    <string name="organize_ai_inside">Dans %1$s</string>
+    <string name="organize_ai_goes_inside">Va dans %1$s</string>
+    <string name="organize_ai_merge_into">Dans %1$s, puis supprimé</string>
+    <string name="organize_ai_blocked_child">Il reste, car un dossier qu’il contient reste.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="many">Il est conservé, car %1$s sites y restent.</item>
+        <item quantity="one">Conservé, car le dossier contient %1$s site.</item>
+        <item quantity="other">Conservé, car %1$s sites y restent.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Rien ne va dans ce dossier, il ne sera donc pas créé.</string>
+    <string name="organize_ai_blocked_name">Un autre dossier porte déjà ce nom.</string>
+    <string name="organize_ai_blocked_rejected">Un nouveau dossier qu’il vous faut a été refusé.</string>
+    <string name="organize_ai_blocked_other">Cette modification n’est pas compatible avec vos autres choix.</string>
+    <string name="organize_ai_skip_site">Ignorer ce site</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="many">Échec de récupération de %1$s</item>
+        <item quantity="one">Échec de la récupération de %1$s</item>
+        <item quantity="other">Échec de récupération de %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="many">Aucun nouvel article %1$s</item>
+        <item quantity="one">Aucun nouvel article %1$s</item>
+        <item quantity="other">Aucun nouvel article %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="many">%1$s sites</item>
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="many">%1$s définis pour être conservés</item>
+        <item quantity="one">%1$s défini comme à conserver</item>
+        <item quantity="other">%1$s défini à conserver</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="many">%1$s défini comme à mettre en sourdine</item>
+        <item quantity="one">%1$s site mis en sourdine</item>
+        <item quantity="other">%1$s définis sur « mettre en sourdine »</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="many">%1$s sites marqués pour désabonnement</item>
+        <item quantity="one">%1$s ensemble à désabonner</item>
+        <item quantity="other">%1$s défini pour le désabonnement</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="many">%1$s à ajouter</item>
+        <item quantity="one">%1$s ensemble à ajouter</item>
+        <item quantity="other">%1$s à ajouter</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="many">%1$s défini comme à ignorer</item>
+        <item quantity="one">%1$s à ignorer</item>
+        <item quantity="other">%1$s défini sur « ignorer »</item>
+    </plurals>
+    <string name="organize_ai_no_room">Votre offre ne permet pas d’ajouter d’autres sites. Ceux-ci ne seront donc pas ajoutés.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="many">Votre abonnement peut accueillir %1$s site supplémentaire.</item>
+        <item quantity="one">Votre forfait vous permet d’ajouter encore %1$s site.</item>
+        <item quantity="other">Votre forfait permet d’ajouter encore %1$s sites.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="many">%1$s sites suggérés seront exclus.</item>
+        <item quantity="one">%1$s site suggéré sera exclu.</item>
+        <item quantity="other">%1$s sites suggérés ne seront pas inclus.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Écarté. Rien ne change dans ce dossier.</string>
+    <string name="organize_ai_note_keep_locked">Aucun élément ne quitte ce dossier.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="many">%1$s autres sites ne sont concernés par aucune modification.</item>
+        <item quantity="one">%1$s autre site ici ne fait partie d’aucune modification.</item>
+        <item quantity="other">%1$s autres sites ici ne sont concernés par aucun changement.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="many">%1$s sites ici, concernés par aucun changement.</item>
+        <item quantity="one">%1$s site ici, aucun concerné par une modification.</item>
+        <item quantity="other">%1$s sites ici, concernés par aucun changement.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="many">%1$s → %2$s sites</item>
+        <item quantity="one">%1$s → %2$s site</item>
+        <item quantity="other">%1$s → %2$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="many">Arrivée dans %1$s</item>
+        <item quantity="one">Arrivée de %1$s</item>
+        <item quantity="other">Arrivée %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="many">Retrait de %1$s</item>
+        <item quantity="one">Quitter %1$s</item>
+        <item quantity="other">Désabonnement de %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="many">Proposés ailleurs comme copies %1$s</item>
+        <item quantity="one">Proposée ailleurs en tant que copie %1$s</item>
+        <item quantity="other">Proposés ailleurs sous forme de copies %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="many">Déplacer ces %1$s sites</item>
+        <item quantity="one">Déplacer ce site %1$s</item>
+        <item quantity="other">Déplacer ces %1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="many">Ajouter ces %1$s sites</item>
+        <item quantity="one">Ajouter ce site %1$s</item>
+        <item quantity="other">Ajouter ces %1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="many">Ignorer ces %1$s sites</item>
+        <item quantity="one">Ignorer ce site %1$s</item>
+        <item quantity="other">Ignorer ces %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Tout accepter</string>
+    <string name="organize_ai_bulk_reject">Tout rejeter</string>
+    <string name="organize_ai_bulk_keep">Tout conserver ici</string>
+    <string name="organize_ai_bulk_decline">Refuser toutes les copies</string>
+    <string name="organize_ai_no_changes">Aucune modification</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Révisé comme demandé : « %1$s »</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="many">Il reste %1$s éléments à décider. Tout élément laissé sans décision reste en l’état.</item>
+        <item quantity="one">%1$s à décider. Tout élément restant sans décision ne change pas.</item>
+        <item quantity="other">%1$s restent à décider. Tout élément non décidé reste inchangé.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">L’application des modifications nécessite Premium Archive. Vos décisions sont enregistrées et seront toujours là lorsque vous passerez à cette offre.</string>
+    <string name="organize_ai_upgrade">Passer à Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="many">Appliquer %1$s modifications</item>
+        <item quantity="one">Appliquer %1$s modification</item>
+        <item quantity="other">Appliquer %1$s modifications</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="many">Vous avez effectué %1$s modifications au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+        <item quantity="one">Vous avez effectué %1$s modification au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+        <item quantity="other">Vous avez effectué %1$s révisions au cours des dernières 24 heures. La prochaine sera disponible le %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="many">Vous avez effectué %1$s révisions au cours des dernières 24 heures.</item>
+        <item quantity="one">Vous avez effectué %1$s révision au cours de la dernière journée.</item>
+        <item quantity="other">Vous avez apporté %1$s modifications au cours des dernières 24 heures.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="many">Appliquer %1$s modifications ?</item>
+        <item quantity="one">Appliquer la modification de %1$s ?</item>
+        <item quantity="other">Appliquer %1$s modifications ?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="many">%1$s sites n’ont pas encore fait l’objet d’une décision et restent en l’état.</item>
+        <item quantity="one">%1$s site n’a pas encore de décision et reste tel quel.</item>
+        <item quantity="other">%1$s sites n’ont toujours pas de décision et restent inchangés.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="many">Vos dossiers actuels sont d’abord enregistrés, ce qui vous permet d’annuler cette opération pendant %1$s jours.</item>
+        <item quantity="one">Vos dossiers actuels sont d’abord enregistrés. Vous pouvez donc annuler cette opération pendant %1$s jour.</item>
+        <item quantity="other">Vos dossiers actuels sont d’abord enregistrés ; vous pouvez donc annuler cette opération pendant %1$s jours.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="many">%1$s sites déplacés vers un autre dossier</item>
+        <item quantity="one">%1$s site déplacé vers un autre dossier</item>
+        <item quantity="other">%1$s sites déplacés vers un autre dossier</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="many">%1$s sites sont ajoutés à un second dossier</item>
+        <item quantity="one">%1$s site est ajouté à un deuxième dossier</item>
+        <item quantity="other">%1$s sites sont ajoutés à un deuxième dossier</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="many">%1$s dossiers sont ajoutés</item>
+        <item quantity="one">%1$s dossier est ajouté</item>
+        <item quantity="other">%1$s dossiers sont ajoutés</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="many">%1$s dossiers renommés</item>
+        <item quantity="one">Le dossier %1$s est renommé</item>
+        <item quantity="other">%1$s dossiers renommés</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="many">%1$s dossiers sont déplacés à l’intérieur d’autres dossiers</item>
+        <item quantity="one">%1$s déplacement de dossier dans un autre dossier</item>
+        <item quantity="other">%1$s dossiers sont imbriqués dans d’autres</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="many">%1$s dossiers sont fusionnés avec d’autres</item>
+        <item quantity="one">%1$s dossier est fusionné avec un autre</item>
+        <item quantity="other">%1$s dossiers sont fusionnés avec d’autres</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="many">%1$s dossiers vides supprimés</item>
+        <item quantity="one">%1$s dossier vide est supprimé</item>
+        <item quantity="other">%1$s dossier vide supprimé</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="many">%1$s sites inactifs sont mis en sourdine</item>
+        <item quantity="one">%1$s site inactif mis en sourdine</item>
+        <item quantity="other">%1$s sites inactifs sont mis en sourdine</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="many">Vous résiliez l’abonnement à %1$s sites inactifs</item>
+        <item quantity="one">Vous vous désabonnez de %1$s site inactif</item>
+        <item quantity="other">Vous vous désabonnez de %1$s sites inactifs</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="many">Vous vous abonnez à %1$s nouveaux sites</item>
+        <item quantity="one">Vous vous abonnez à %1$s nouveau site</item>
+        <item quantity="other">Vous vous abonnez à %1$s nouveau site</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="many">%1$s dossiers auront une nouvelle icône</item>
+        <item quantity="one">Une nouvelle icône est attribuée au dossier %1$s</item>
+        <item quantity="other">%1$s dossiers recevront une nouvelle icône</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Aucun changement.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="many">Vous ne pouvez pas annuler le désabonnement de %1$s sites inactifs. L’annulation restaure vos dossiers, mais ne vous réabonne pas aux sites.</item>
+        <item quantity="one">Se désabonner de %1$s site inactif est irréversible. Annuler restaure vos dossiers, mais ne vous réabonne pas.</item>
+        <item quantity="other">Vous ne pouvez pas annuler le désabonnement de %1$s sites inactifs. L’annulation restaure vos dossiers, mais ne vous réabonne pas aux sites.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Retour à la vérification</string>
+    <string name="organize_ai_applying">Application…</string>
+    <string name="organize_ai_apply_changes">Appliquer les modifications</string>
+    <string name="organize_ai_applied_on">Appliquée le %1$s.</string>
+    <string name="organize_ai_stopped_on">L’application des changements sur %1$s s’est interrompue en cours de route ; certains de vos dossiers ont peut-être été modifiés.</string>
+    <string name="organize_ai_stopped">L’application de la proposition s’est interrompue en cours de route. Certains de vos dossiers ont donc peut-être été modifiés.</string>
+    <string name="organize_ai_folders_updated">Dossiers mis à jour</string>
+    <string name="organize_ai_didnt_finish">Cette réorganisation n’a pas abouti</string>
+    <string name="organize_ai_undo_puts_back">L’annulation remet vos dossiers dans leur état initial.</string>
+    <string name="organize_ai_nothing_changed">Aucune modification.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="many">%1$s sites déplacés vers un autre dossier</item>
+        <item quantity="one">%1$s site déplacé dans un autre dossier</item>
+        <item quantity="other">%1$s sites déplacés vers un autre dossier</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="many">%1$s sites ajoutés à un second dossier</item>
+        <item quantity="one">%1$s site ajouté à un deuxième dossier</item>
+        <item quantity="other">%1$s sites ajoutés à un deuxième dossier</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="many">%1$s dossiers ajoutés</item>
+        <item quantity="one">%1$s dossier ajouté</item>
+        <item quantity="other">%1$s dossiers ajoutés</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="many">%1$s dossiers renommés ou déplacés</item>
+        <item quantity="one">%1$s dossier renommé ou déplacé</item>
+        <item quantity="other">%1$s dossiers renommés ou déplacés</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="many">%1$s dossiers fusionnés avec d’autres</item>
+        <item quantity="one">%1$s dossier fusionné avec un autre</item>
+        <item quantity="other">%1$s dossier fusionné avec d’autres</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="many">%1$s dossiers vides supprimés</item>
+        <item quantity="one">%1$s dossier vide supprimé</item>
+        <item quantity="other">%1$s dossier vide supprimé</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="many">%1$s sites inactifs mis en sourdine</item>
+        <item quantity="one">%1$s site inactif mis en sourdine</item>
+        <item quantity="other">%1$s sites inactifs mis en sourdine</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="many">Désabonné de %1$s sites inactifs</item>
+        <item quantity="one">Désabonnement du site inactif %1$s</item>
+        <item quantity="other">Désabonnement de %1$s sites inactifs</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="many">Abonnement à %1$s nouveaux sites</item>
+        <item quantity="one">Abonnement à %1$s nouveau site effectué</item>
+        <item quantity="other">Abonnement à %1$s nouveaux sites effectué</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="many">%1$s dossiers ont reçu une nouvelle icône</item>
+        <item quantity="one">Une nouvelle icône a été attribuée au dossier %1$s</item>
+        <item quantity="other">%1$s dossiers ont une nouvelle icône</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="many">%1$s sites suggérés n’ont pas été ajoutés, car votre forfait ne permet pas d’ajouter d’autres sites.</item>
+        <item quantity="one">Le site suggéré %1$s n’a pas été ajouté, car votre forfait ne permet pas d’ajouter d’autres sites.</item>
+        <item quantity="other">%1$s sites suggérés n’ont pas été ajoutés, car votre offre ne permet pas d’ajouter d’autres sites.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="many">%1$s sites suggérés n’ont pas été ajoutés, car vous les suivez déjà.</item>
+        <item quantity="one">%1$s site suggéré n’a pas été ajouté, car vous le suivez déjà.</item>
+        <item quantity="other">%1$s sites suggérés n’ont pas été ajoutés, car vous les suivez déjà.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="many">%1$s sites suggérés n’ont pas été ajoutés, car il n’est plus possible de s’y abonner.</item>
+        <item quantity="one">Le site suggéré %1$s n’a pas été ajouté, car il n’est plus possible de s’y abonner.</item>
+        <item quantity="other">%1$s sites suggérés n’ont pas été ajoutés, car il n’est plus possible de s’y abonner.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="many">%1$s sites suggérés n’ont pas été ajoutés, car leurs dossiers sont verrouillés.</item>
+        <item quantity="one">%1$s site suggéré n’a pas été ajouté, car son dossier est verrouillé.</item>
+        <item quantity="other">%1$s sites suggérés n’ont pas été ajoutés, car leurs dossiers sont verrouillés.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="many">%1$s sites suggérés n’ont pas été ajoutés, car leurs dossiers n’existent plus.</item>
+        <item quantity="one">%1$s site suggéré n’a pas été ajouté, car son dossier a disparu.</item>
+        <item quantity="other">%1$s sites suggérés n’ont pas été ajoutés, car leurs dossiers n’existent plus.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="many">Impossible d’effectuer %1$s changements.</item>
+        <item quantity="one">%1$s modification n’a pas pu être effectuée.</item>
+        <item quantity="other">%1$s modifications n’ont pas pu être effectuées.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Les afficher</string>
+    <string name="organize_ai_hide_them">Les masquer</string>
+    <string name="organize_ai_skipped_move">Déplacer %1$s vers %2$s</string>
+    <string name="organize_ai_skipped_create">Ajouter le dossier %1$s</string>
+    <string name="organize_ai_skipped_rename">Renommer « %1$s » en « %2$s »</string>
+    <string name="organize_ai_skipped_nest">Placer %1$s dans %2$s</string>
+    <string name="organize_ai_skipped_merge">Fusionner %1$s avec %2$s</string>
+    <string name="organize_ai_skipped_remove">Supprimer le dossier %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Se désabonner de %1$s</string>
+    <string name="organize_ai_skipped_mute">Mettre %1$s en sourdine</string>
+    <string name="organize_ai_skipped_add">Ajouter %1$s à %2$s</string>
+    <string name="organize_ai_skipped_other">L’une des modifications proposées</string>
+    <string name="organize_ai_gone_site">un site que vous ne suivez plus</string>
+    <string name="organize_ai_reason_invalid">La proposition le décrivait d’une manière qui ne permettait pas de l’appliquer.</string>
+    <string name="organize_ai_reason_folder_changed">Un dossier nécessaire a été renommé, déplacé ou supprimé après la création de la proposition.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Le site ne se trouvait plus à l’emplacement prévu par la proposition.</string>
+    <string name="organize_ai_reason_locked">Cela concerne un dossier que vous avez verrouillé.</string>
+    <string name="organize_ai_reason_name_taken">Un autre dossier porte déjà ce nom.</string>
+    <string name="organize_ai_reason_would_cycle">Cela aurait placé un dossier à l’intérieur de lui-même.</string>
+    <string name="organize_ai_reason_not_empty">Le dossier contenait encore des sites ou des dossiers ; il a donc été conservé.</string>
+    <string name="organize_ai_reason_folder_rejected">Un nouveau dossier est nécessaire, mais vous l’avez refusé.</string>
+    <string name="organize_ai_reason_already_subscribed">Vous suivez déjà ce site.</string>
+    <string name="organize_ai_reason_other">Cette modification n’a pas pu être effectuée.</string>
+    <string name="organize_ai_undo_until">Vous pouvez annuler cette opération jusqu’au %1$s.</string>
+    <string name="organize_ai_cannot_undo">Cette réorganisation ne peut plus être annulée.</string>
+    <string name="organize_ai_undo_start">Annuler cette réorganisation</string>
+    <string name="organize_ai_reorganize_again">Réorganiser à nouveau</string>
+    <string name="organize_ai_done">Terminé</string>
+    <string name="organize_ai_undo_title">Annuler cette réorganisation ?</string>
+    <string name="organize_ai_undo_folders_back">Vos dossiers retrouvent leur état d’avant cette réorganisation.</string>
+    <string name="organize_ai_undo_new_sites_stay">Les sites auxquels vous vous êtes abonné depuis restent.</string>
+    <string name="organize_ai_undo_unmuted">Les sites inactifs mis en sourdine sont réactivés.</string>
+    <string name="organize_ai_undo_not_back">Les sites dont vous vous êtes désabonné ne sont pas rétablis.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="many">Les %1$s sites inactifs dont vous avez été désabonné ne sont pas rétablis.</item>
+        <item quantity="one">Le site inactif %1$s dont vous avez été désabonné ne sera pas rétabli.</item>
+        <item quantity="other">Les %1$s sites inactifs dont vous vous êtes désabonné ne sont pas rétablis.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Conserver les nouveaux dossiers</string>
+    <string name="organize_ai_undo">Annuler</string>
+    <string name="organize_ai_undoing">Annulation…</string>
+    <string name="organize_ai_restored">Vos dossiers ont été rétablis dans leur état antérieur à la réorganisation.</string>
+    <string name="organize_ai_error_archive_required">Pour appliquer les changements, vous devez avoir Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Cette proposition n’est pas prête à être appliquée.</string>
+    <string name="organize_ai_error_apply_failed">Impossible d’appliquer les modifications. Veuillez réessayer.</string>
+    <string name="organize_ai_error_not_applied">Cette réorganisation n’a pas été appliquée ; il n’y a donc rien à annuler.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="many">Plus de %1$s jours se sont écoulés. Cette réorganisation ne peut donc plus être annulée.</item>
+        <item quantity="one">Plus de %1$s jour s’est écoulé : cette réorganisation ne peut plus être annulée.</item>
+        <item quantity="other">Cela fait plus de %1$s jours ; cette réorganisation ne peut donc plus être annulée.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Une réorganisation ultérieure a été appliquée ; celle-ci ne peut donc plus être annulée.</string>
+    <string name="organize_ai_error_undo_failed">La réorganisation n’a pas pu être annulée. Veuillez réessayer.</string>
+    <string name="organize_ai_error_no_api_key">L’IA n’est pas disponible pour le moment. Veuillez réessayer plus tard.</string>
+    <string name="organize_ai_error_nothing_to_organize">L’IA n’avait rien à organiser. Ouvrez davantage de dossiers ou choisissez « Réorganiser » pour qu’elle puisse en ajouter.</string>
+    <string name="organize_ai_error_model_declined">L’IA n’a pas pu terminer une proposition pour vos sites. Veuillez réessayer.</string>
+    <string name="organize_ai_error_model_failed">L’IA a rencontré un problème lors de sa réponse. Veuillez réessayer.</string>
+    <string name="organize_ai_error_run_failed">Une erreur s’est produite lors de la création de la proposition. Veuillez réessayer.</string>
+    <string name="organize_ai_error_unchanged">Cela n’a pas modifié la proposition. Essayez de le formuler autrement.</string>
+    <string name="organize_ai_error_stalled">La proposition a pris trop de temps et a été interrompue. Veuillez réessayer.</string>
+    <string name="organize_ai_error_already_applied">Cette proposition a déjà été appliquée.</string>
+    <string name="organize_ai_error_already_running">Une proposition est déjà en cours d’élaboration.</string>
+    <string name="organize_ai_error_daily_cap">Vous avez atteint la limite de propositions pour aujourd’hui.</string>
+    <string name="organize_ai_error_unknown_level">Choisissez l’ampleur des changements, puis réessayez.</string>
+    <string name="organize_ai_error_unknown_site_amount">Choisissez le nombre de nouveaux sites à rechercher, puis réessayez.</string>
+    <string name="organize_ai_error_unknown_folder_size">Choisissez le nombre maximal de sites par dossier, puis réessayez.</string>
+    <string name="organize_ai_error_locks_failed">Impossible d’enregistrer vos dossiers verrouillés. Veuillez réessayer.</string>
+    <string name="organize_ai_error_decisions_failed">Impossible d’enregistrer votre dernier choix ; les choix affichés sont donc ceux qui sont enregistrés. Veuillez réessayer.</string>
+    <string name="organize_ai_error_replaced">Cette proposition a été remplacée par une plus récente.</string>
+    <string name="organize_ai_error_not_ready">Cette proposition ne peut pas être modifiée pour le moment.</string>
+    <string name="organize_ai_error_not_found">Cette proposition est introuvable.</string>
+    <string name="organize_ai_error_empty_request">Indiquez ce que l’IA doit modifier, puis réessayez.</string>
+    <string name="organize_ai_error_generic">Une erreur s’est produite. Veuillez réessayer.</string>
+    <string name="organize_prompt_title">Laissez NewsBlur organiser vos sites</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="many">Obtenez une proposition de dossiers pour vos %1$s sites, puis approuvez ou refusez chaque modification.</item>
+        <item quantity="one">Obtenez une proposition de dossiers pour votre %1$s site, puis approuvez ou rejetez chaque modification.</item>
+        <item quantity="other">Obtenez une proposition de dossiers pour vos %1$s sites, puis approuvez ou refusez chaque modification.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Voir une proposition</string>
+    <string name="organize_prompt_later">Peut-être plus tard</string>
+    <string name="organize_prompt_close">Fermer</string>
+    <string name="organize_manual_sort">Trier</string>
+    <string name="organize_manual_sort_name">Nom</string>
+    <string name="organize_manual_sort_subscribers">Abonnés</string>
+    <string name="organize_manual_sort_frequency">Fréquence</string>
+    <string name="organize_manual_sort_recency">Récence</string>
+    <string name="organize_manual_sort_opens">Ouvertures</string>
+    <string name="organize_manual_select">Sélectionner</string>
+    <string name="organize_manual_select_all">Tout</string>
+    <string name="organize_manual_select_none">Aucun</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="many">%s sélectionnés</item>
+        <item quantity="one">%s sélectionné</item>
+        <item quantity="other">%s sélectionnés</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Afficher les dossiers</string>
+    <string name="organize_manual_nested">Imbriqué</string>
+    <string name="organize_manual_flat">À plat</string>
+    <string name="organize_manual_top_level">Niveau supérieur</string>
+    <string name="organize_manual_move_to_folder">Déplacer vers un dossier</string>
+    <string name="organize_manual_add_folder">Ajouter un dossier</string>
+    <string name="organize_manual_new_folder_hint">Nom du nouveau dossier…</string>
+    <string name="organize_manual_move">Déplacer</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="many">Déplacer %s sites</item>
+        <item quantity="one">Déplacer %s site</item>
+        <item quantity="other">Déplacer %s sites</item>
+    </plurals>
+    <string name="organize_manual_moving">Déplacement…</string>
+    <string name="organize_manual_moved">Déplacé !</string>
+    <string name="organize_manual_move_error">Désolé, un problème est survenu lors du déplacement des flux.</string>
+    <string name="organize_manual_delete_sites">Supprimer les sites</string>
+    <string name="organize_manual_delete">Supprimer</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="many">Supprimer %s sites</item>
+        <item quantity="one">Supprimer %s site</item>
+        <item quantity="other">Supprimer %s site</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="many">Supprimer %s sites ?</item>
+        <item quantity="one">Supprimer le site %s ?</item>
+        <item quantity="other">Supprimer %s sites ?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Suppression…</string>
+    <string name="organize_manual_deleted">Supprimé !</string>
+    <string name="organize_manual_delete_error">Désolé, un problème est survenu lors de la suppression des flux.</string>
+    <string name="organize_manual_jump_to_folder">Aller au dossier</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="many">%s abonnés</item>
+        <item quantity="one">%s abonné</item>
+        <item quantity="other">%s abonnés</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="many">%s articles/mois</item>
+        <item quantity="one">%s article/mois</item>
+        <item quantity="other">%s articles/mois</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="many">%s ouvertures</item>
+        <item quantity="one">%s ouverture</item>
+        <item quantity="other">%s ouvertures</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="many">Il y a %s minutes</item>
+        <item quantity="one">Il y a %s minute</item>
+        <item quantity="other">Il y a %s minutes</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="many">Il y a %s heures</item>
+        <item quantity="one">Il y a %s heure</item>
+        <item quantity="other">Il y a %s heures</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="many">Il y a %s jours</item>
+        <item quantity="one">Il y a %s jour</item>
+        <item quantity="other">Il y a %s jours</item>
+    </plurals>
+    <string name="organize_manual_never">Jamais</string>
 </resources>

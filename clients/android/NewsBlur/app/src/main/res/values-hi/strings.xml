@@ -402,6 +402,7 @@
     <string name="menu_shortcuts">शॉर्टकट…</string>
     <string name="main_menu_preferences">प्राथमिकताएँ</string>
     <string name="main_menu_mute_sites">साइटें म्यूट करें</string>
+    <string name="main_menu_organize_sites">साइटें व्यवस्थित करें</string>
     <string name="main_menu_widget_sites">विजेट साइटें</string>
     <string name="main_menu_notifications">सूचनाएँ</string>
     <string name="main_menu_interactions">इंटरैक्शन</string>
@@ -472,6 +473,8 @@
         <item quantity="one">प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने %1$s क्रेडिट</item>
         <item quantity="other">प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %1$s क्रेडिट</item>
     </plurals>
+    <string name="premium_ai_classifiers">प्राकृतिक भाषा के टेक्स्ट और इमेज क्लासिफ़ायर</string>
+    <string name="plan_ai_credits_more">प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने ज़्यादा क्रेडिट</string>
     <string name="premium_shiloh">आप NewsBlur के भूखे शिकारी कुत्ते Lyric को 6 दिनों तक खाना खिलाते हैं</string>
     <string name="archive_everything_premium">प्रीमियम सदस्यता में सब कुछ शामिल है, ज़ाहिर है</string>
     <string name="archive_enable_sites">4,096 साइटों तक फ़ॉलो करें</string>
@@ -1337,96 +1340,146 @@
     <string name="ai_scope_global">सभी साइटें</string>
     <string name="ai_scope_folder_named">%1$s की सभी साइटें</string>
     <string name="ai_scope_requires_archive">Premium Archive आवश्यक है</string>
-    <string name="ai_credits_title">क्रेडिट</string>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%2$s में से %1$s क्रेडिट इस्तेमाल हुआ</item>
-        <item quantity="other">%2$s में से %1$s क्रेडिट इस्तेमाल हुए</item>
+    <string name="ai_credits_title">उपयोग क्रेडिट</string>
+    <string name="ai_credits_less_than_one">1 से कम</string>
+    <string name="ai_credits_less_than_one_in_sentence">1 से कम</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">इस महीने</string>
+    <string name="ai_credits_month_subtitle">प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड समान क्रेडिट इस्तेमाल करते हैं।</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">आपके प्लान के %2$s क्रेडिट में से %1$s उपयोग हुआ</item>
+        <item quantity="other">आपके प्लान के %2$s क्रेडिट में से %1$s उपयोग हुए</item>
     </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s क्रेडिट इस्तेमाल हुए, आपके प्लान के %3$s से %2$s अधिक</item>
-        <item quantity="other">%1$s क्रेडिट इस्तेमाल हुए, आपके प्लान के %3$s से %2$s ज़्यादा</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">इस महीने %1$s क्रेडिट</item>
+        <item quantity="other">इस महीने %1$s क्रेडिट</item>
     </plurals>
     <string name="ai_credits_resets">%1$s को रीसेट होगा</string>
-    <string name="ai_credits_free">प्राकृतिक भाषा क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में हर महीने %1$s क्रेडिट शामिल हैं, Archive में %2$s और Pro में %3$s।</string>
-    <string name="ai_credits_upgrade">अपग्रेड करें</string>
+    <string name="ai_credits_explain_billed">हर एक का शुल्क %1$s¢: %2$s।</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">%2$s के साथ मिले %1$s क्रेडिट की सीमा के भीतर। अब तक कोई बिल नहीं लिया गया।</item>
+        <item quantity="other">%2$s के साथ मिलने वाले %1$s क्रेडिट की सीमा के भीतर। अब तक कोई शुल्क नहीं लगा।</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%2$s के साथ %1$s क्रेडिट मिला। बाकी %3$s क्रेडिट के लिए हर क्रेडिट पर %4$s¢ का शुल्क लिया जाएगा: %5$s।</item>
+        <item quantity="other">%2$s के साथ %1$s क्रेडिट मिले। बाकी %3$s क्रेडिट के लिए हर क्रेडिट पर %4$s¢ का शुल्क लिया जाएगा: %5$s।</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">प्लान: सभी %1$s इस्तेमाल हो चुके हैं</item>
+        <item quantity="other">प्लान: सभी %1$s इस्तेमाल हो चुके हैं</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">प्लान: %2$s में से %1$s</string>
+    <string name="ai_credits_meter_none_left">%1$s तक कोई क्रेडिट नहीं बचा</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%2$s तक %1$s बाकी</item>
+        <item quantity="other">%2$s तक %1$s बाकी</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">आपकी %2$s की मासिक सीमा में से %1$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s का बिल लिया गया; आपकी मौजूदा गति से %3$s तक लगभग %2$s होगा</string>
+    <string name="ai_credits_meter_billed">%1$s का बिल लिया गया</string>
+    <string name="ai_credits_paused_until">आपके प्राकृतिक भाषा के क्लासिफ़ायर %1$s तक रुके रहेंगे।</string>
+    <string name="ai_credits_paused_limit">आपकी %1$s मासिक सीमा पूरी हो गई है। प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड %2$s तक रुके रहेंगे।</string>
+    <string name="ai_credits_close_to_limit">आपकी %1$s की मासिक सीमा लगभग पूरी हो गई है।</string>
+    <string name="ai_credits_runs_out">इसी रफ़्तार से आपके क्रेडिट लगभग %1$s तक ख़त्म हो जाएँगे।</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">इसी रफ़्तार से इस महीने आप लगभग %1$s क्रेडिट इस्तेमाल करेंगे।</item>
+        <item quantity="other">इसी रफ़्तार से इस महीने आप लगभग %1$s क्रेडिट इस्तेमाल करेंगे।</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">उपयोग-आधारित बिलिंग चालू करें</string>
+    <string name="ai_credits_turn_on_note">आपके प्लान की सीमा से अधिक हर क्रेडिट पर %1$s¢।</string>
+    <string name="ai_credits_keep_running">क्लासिफ़ायर चालू रखें</string>
+    <string name="ai_credits_keep_running_note">आपके प्लान के क्रेडिट समाप्त होने के बाद भी क्लासिफ़ायर चलते रहेंगे; हर क्रेडिट पर %1$s¢ का शुल्क लगेगा।</string>
+    <string name="ai_credits_billing_forecast">आपकी मौजूदा रफ़्तार से इस महीने लगभग %1$s।</string>
+    <string name="ai_credits_change_limit">सीमा बदलें</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">%1$s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।</item>
         <item quantity="other">%1$s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।</item>
     </plurals>
+    <string name="ai_credits_open">क्रेडिट देखें</string>
+    <string name="ai_credits_plan_only_premium">प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं।</string>
+    <string name="ai_credits_plan_amounts">Premium में हर महीने %1$s क्रेडिट शामिल हैं, Premium Archive में %2$s और Premium Pro में %3$s।</string>
+    <string name="ai_credits_x_any_plan">उपयोग-आधारित बिलिंग चालू होने पर X फ़ीड किसी भी प्लान पर, Free सहित, काम करते हैं।</string>
+    <string name="ai_credits_upgrade">अपग्रेड करें</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
-        <item quantity="other">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
+        <item quantity="one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है।</item>
+        <item quantity="other">इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट का उपयोग करता है।</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
-        <item quantity="other">इस साइट पर एक छवि क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है</item>
+        <item quantity="one">इस साइट पर इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट का उपयोग करता है।</item>
+        <item quantity="other">इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %1$s क्रेडिट इस्तेमाल करता है।</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है</string>
-    <string name="ai_credits_image_estimate_under_one">इस साइट पर एक छवि क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है</string>
-    <string name="ai_credits_runs_out">इसी रफ़्तार से आपके क्रेडिट लगभग %1$s तक ख़त्म हो जाएँगे।</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">आपके प्राकृतिक भाषा क्लासिफ़ायर %1$s तक रुके हुए हैं। इस महीने का %2$s क्रेडिट इस्तेमाल हो चुका है।</item>
-        <item quantity="other">आपके प्राकृतिक भाषा क्लासिफ़ायर %1$s तक रुके हुए हैं। इस महीने के %2$s क्रेडिट इस्तेमाल हो चुके हैं।</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">आपके प्राकृतिक भाषा क्लासिफ़ायर ने आपकी %1$s की मासिक सीमा पूरी कर ली है और %2$s तक रुके रहेंगे।</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">इस्तेमाल के आधार पर बिलिंग चालू है। आपके %1$s में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर %2$s के लिए 1¢ लगता है: इस महीने अब तक %3$s।</item>
-        <item quantity="other">इस्तेमाल के आधार पर बिलिंग चालू है। आपके %1$s में शामिल क्रेडिट से ज़्यादा इस्तेमाल पर हर %2$s के लिए 1¢ लगता है: इस महीने अब तक %3$s।</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">उपयोग-आधारित बिलिंग चालू है। प्रति %1$s क्रेडिट की क़ीमत 1¢ है: इस महीने अब तक %2$s।</string>
-    <string name="ai_credits_unbilled">%1$s का शुल्क लिया जाना बाकी है: अगले महीने की शुरुआत में, यदि यह कम से कम %2$s हो, या तुरंत %3$s पर।</string>
-    <string name="ai_credits_keep_running">क्लासिफ़ायर चालू रखें</string>
-    <string name="ai_credits_billing_rate">आपके क्रेडिट खत्म होने के बाद, क्लासिफ़ायर हर %1$s क्रेडिट पर 1¢ की दर से चलते रहेंगे।</string>
-    <string name="ai_credits_billing_forecast">आपकी मौजूदा रफ़्तार से इस महीने लगभग %1$s।</string>
-    <string name="ai_credits_turn_on_billing">उपयोग-आधारित बिलिंग चालू करें</string>
-    <string name="ai_credits_turn_on_rate">आपकी योजना में शामिल क्रेडिट से अधिक उपयोग पर %1$s के लिए 1¢, इस महीने लगभग %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर %1$s क्रेडिट के लिए 1¢</string>
-    <string name="ai_credits_or_wait">या %1$s तक प्रतीक्षा करें</string>
-    <string name="ai_credits_manage_billing">बिलिंग प्रबंधित करें</string>
-    <string name="ai_credits_change_limit">सीमा बदलें</string>
-    <string name="ai_credits_open">क्रेडिट देखें</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">आपके प्लान में हर महीने %1$s क्रेडिट शामिल है। टेक्स्ट क्लासिफ़ायर से लगभग एक लेख के लिए एक क्रेडिट लगता है; छवि क्लासिफ़ायर से एक लेख के लिए लगभग 10 क्रेडिट लगते हैं। क्रेडिट हर महीने की 1 तारीख को रीसेट होते हैं और इस्तेमाल न किए गए क्रेडिट आगे नहीं जुड़ते।</item>
-        <item quantity="other">आपके प्लान में हर महीने %1$s क्रेडिट शामिल हैं। एक क्रेडिट से टेक्स्ट क्लासिफ़ायर लगभग एक लेख का विश्लेषण करता है; छवि क्लासिफ़ायर एक लेख के लिए लगभग 10 क्रेडिट इस्तेमाल करता है। क्रेडिट हर महीने की 1 तारीख़ को रीसेट होते हैं और इस्तेमाल न किए गए क्रेडिट आगे नहीं जुड़ते।</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">इस गति से आप इस महीने अपने %2$s क्रेडिट का लगभग %1$s इस्तेमाल करेंगे।</item>
-        <item quantity="other">इसी रफ़्तार से, इस महीने आप अपने %2$s क्रेडिट में से लगभग %1$s इस्तेमाल करेंगे।</item>
-    </plurals>
-    <string name="ai_credits_unlimited">यह सर्वर क्रेडिट नहीं गिनता, इसलिए प्राकृतिक भाषा के क्लासिफ़ायर हमेशा चलते रहते हैं।</string>
+    <string name="ai_credits_text_estimate_under_one">इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है।</string>
+    <string name="ai_credits_image_estimate_under_one">इस साइट पर इमेज क्लासिफ़ायर हर महीने 1 से कम क्रेडिट का उपयोग करता है।</string>
+    <string name="ai_credits_unlimited">इस सर्वर पर प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड बिना क्रेडिट के चलते हैं।</string>
     <string name="ai_credits_load_failed">आपके क्रेडिट लोड नहीं हो सके। फिर से कोशिश करने के लिए नीचे खींचें।</string>
+    <string name="ai_credits_breakdown_x">X फ़ीड</string>
+    <string name="ai_credits_breakdown_ai">प्राकृतिक भाषा क्लासिफ़ायर</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s क्रेडिट</item>
+        <item quantity="other">%1$s क्रेडिट</item>
+    </plurals>
+    <string name="ai_credits_rates_title">क्रेडिट की लागत</string>
+    <string name="ai_credits_rates_subtitle">आपके प्लान के क्रेडिट पहले इस्तेमाल होते हैं।</string>
+    <string name="ai_credits_rate_equals">1 क्रेडिट = %1$s¢, इसलिए %2$s क्रेडिट = %3$s।</string>
+    <string name="ai_credits_rate_x_post_label">X पोस्ट</string>
+    <string name="ai_credits_rate_x_media_label">फ़ोटो या वीडियो वाली X पोस्ट</string>
+    <string name="ai_credits_rate_x_quoted_label">उद्धृत पोस्ट</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s अतिरिक्त क्रेडिट</item>
+        <item quantity="other">%1$s अतिरिक्त क्रेडिट</item>
+    </plurals>
+    <string name="ai_credits_rate_text_label">टेक्स्ट क्लासिफ़ायर</string>
+    <string name="ai_credits_rate_image_label">इमेज क्लासिफ़ायर</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">हर %1$s लेख पर 1 क्रेडिट</item>
+        <item quantity="other">%1$s लेखों पर 1 क्रेडिट</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">किसी भी प्लान पर X फ़ीड के लिए उपयोग-आधारित बिलिंग ज़रूरी है। जिस खाते में कुछ नया नहीं है, उसे जाँचने का कोई शुल्क नहीं है; जवाब और रीट्वीट इसमें शामिल नहीं हैं।</string>
     <string name="usage_billing_title">इस्तेमाल के आधार पर बिलिंग</string>
-    <string name="usage_billing_terms">जब राशि कम से कम %1$s हो जाएगी, तब हर महीने की शुरुआत में आपके कार्ड से शुल्क लिया जाएगा, या %2$s तक पहुँचने पर तुरंत। इससे कम राशि का शुल्क आने वाले महीनों में लिया जाएगा।</string>
+    <string name="usage_billing_on">चालू</string>
+    <string name="usage_billing_off">बंद</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">उपयोग-आधारित बिलिंग चालू है। आपके प्लान के %1$s से अधिक क्रेडिट पर हर क्रेडिट के लिए %2$s¢ का शुल्क लिया जाएगा।</item>
+        <item quantity="other">उपयोग-आधारित बिलिंग चालू है। आपके प्लान के %1$s से अधिक क्रेडिट पर हर क्रेडिट के लिए %2$s¢ का शुल्क लिया जाएगा।</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">उपयोग-आधारित बिलिंग चालू है। हर क्रेडिट पर %1$s¢ का शुल्क लिया जाएगा।</string>
+    <string name="usage_billing_month_charge">%1$s का शुल्क %2$s को आपके कार्ड से लिया गया।</string>
+    <string name="usage_billing_waiting">%1$s से शुल्क लिया जाना बाकी है: %2$s तक पहुँचते ही, या अगले महीने की शुरुआत में, यदि यह कम से कम %3$s हो।</string>
+    <string name="usage_billing_cadence">कुल राशि %1$s तक पहुँचने पर, या %2$s तक पहुँचने वाले महीने के अंत में, आपके कार्ड से शुल्क लिया जाएगा। इससे कम राशि का शुल्क बाद में लिया जाएगा।</string>
+    <string name="usage_billing_pace">आपकी मौजूदा गति से महीने का कुल लगभग %1$s होगा।</string>
     <string name="usage_billing_set_up">उपयोग-आधारित बिलिंग सेट अप करें</string>
+    <string name="usage_billing_offer">किसी भी प्लान पर X खातों को फ़ॉलो करें और अपने प्लान के क्रेडिट खत्म होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर चलाते रहें। हर क्रेडिट का शुल्क %1$s¢ है।</string>
+    <string name="usage_billing_only_past">आप केवल अपने प्लान में शामिल क्रेडिट से अधिक के लिए भुगतान करते हैं।</string>
+    <string name="usage_billing_limit_any_time">मासिक सीमा तय करें, या उपयोग-आधारित बिलिंग कभी भी बंद करें।</string>
     <string name="usage_billing_manage">Stripe पर कार्ड अपडेट करें</string>
     <string name="usage_billing_cancel">उपयोग-आधारित बिलिंग बंद करें</string>
-    <string name="usage_billing_cancel_confirm">उपयोग के हिसाब से बिलिंग बंद करें? आपके प्लान की सीमा से ज़्यादा इस्तेमाल किए गए क्रेडिट का शुल्क अभी लिया जाएगा, यदि वे %1$s तक पहुँचते हैं। इस महीने के क्रेडिट इस्तेमाल होने पर प्राकृतिक भाषा क्लासिफ़ायर रुक जाएंगे।</string>
+    <string name="usage_billing_off_note">इसे बंद करने पर X फ़ीड अपडेट रुक जाएँगे और कम से कम %1$s की कोई भी अवैतनिक शेष राशि वसूल की जाएगी।</string>
+    <string name="usage_billing_cancel_confirm">उपयोग बिलिंग बंद करें? इस महीने के क्रेडिट इस्तेमाल होने पर X फ़ीड अपडेट रुक जाएँगे और प्राकृतिक भाषा क्लासिफ़ायर ठहर जाएँगे। आपके प्लान में शामिल क्रेडिट से अधिक का शुल्क अभी लिया जाएगा, यदि वह कम से कम %1$s हो।</string>
+    <string name="usage_billing_cancel_confirm_plain">उपयोग-आधारित बिलिंग बंद करें? X फ़ीड के अपडेट रुक जाएँगे और इस महीने के क्रेडिट खत्म होने पर प्राकृतिक भाषा के क्लासिफ़ायर रुक जाएँगे।</string>
     <string name="usage_billing_cancel_keep">इसे चालू रखें</string>
     <string name="usage_billing_cancelled">इस्तेमाल के आधार पर बिलिंग बंद है।</string>
     <string name="usage_billing_cancel_failed">उपयोग-आधारित बिलिंग बंद नहीं हो सकी। कृपया फिर से कोशिश करें।</string>
     <string name="usage_billing_limit_label">मासिक सीमा</string>
     <string name="usage_billing_limit_hint">कोई सीमा नहीं</string>
-    <string name="usage_billing_limit_help">उपयोग की बिलिंग इस सीमा तक पहुँचने पर क्लासिफ़ायर रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।</string>
+    <string name="usage_billing_limit_help">उपयोग बिलिंग की सीमा पूरी होने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।</string>
     <string name="usage_billing_limit_save">सीमा सहेजें</string>
-    <string name="usage_billing_limit_saved">मासिक सीमा सहेजी गई</string>
-    <string name="usage_billing_limit_cleared">मासिक सीमा हटा दी गई</string>
+    <string name="usage_billing_limit_saved_amount">सहेज लिया गया। क्लासिफ़ायर और X फ़ीड हर महीने %1$s पर रुक जाते हैं।</string>
+    <string name="usage_billing_limit_saved_none">सहेजा गया। कोई मासिक सीमा नहीं।</string>
     <string name="usage_billing_limit_failed">मासिक सीमा सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।</string>
     <string name="usage_billing_limit_invalid">डॉलर में सीमा दर्ज करें, जैसे %1$s।</string>
     <string name="usage_billing_limit_read_only">मासिक सीमा: %1$s</string>
     <string name="usage_billing_no_limit">कोई मासिक सीमा नहीं</string>
-    <string name="usage_billing_history_title">उपयोग बिलिंग का इतिहास</string>
-    <string name="usage_billing_no_invoices">उपयोग-आधारित बिलिंग के कोई इनवॉइस अभी तक नहीं हैं।</string>
+    <string name="usage_billing_history_title">उपयोग-आधारित बिलिंग के शुल्क</string>
+    <string name="usage_billing_no_invoices">अभी तक उपयोग-आधारित बिलिंग का कोई शुल्क नहीं लिया गया है।</string>
     <string name="usage_billing_upcoming">आगामी</string>
     <string name="usage_billing_invoice">चालान</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s क्रेडिट</item>
-        <item quantity="other">%1$s क्रेडिट</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe से संपर्क नहीं हो सका। कृपया फिर से कोशिश करें।</string>
     <string name="usage_billing_already_active">उपयोग के लिए बिलिंग पहले से सेट अप है।</string>
     <string name="usage_billing_activating">उपयोग-आधारित बिलिंग चालू हो रही है। Stripe द्वारा आपके भुगतान विवरण की पुष्टि करने के बाद इसमें कुछ सेकंड लगेंगे।</string>
     <string name="usage_billing_activating_slow">Stripe अभी भी आपकी बिलिंग की पुष्टि कर रहा है। कुछ देर बाद फिर जाँचने के लिए नीचे खींचें।</string>
-    <string name="usage_billing_setup_complete">उपयोग के आधार पर बिलिंग चालू है। आपके प्राकृतिक भाषा क्लासिफ़ायर आपके क्रेडिट खत्म होने के बाद भी चलते रहेंगे।</string>
+    <string name="usage_billing_setup_complete">उपयोग के अनुसार बिलिंग चालू है। आप X फ़ीड फ़ॉलो कर सकते हैं और क्रेडिट समाप्त होने के बाद भी प्राकृतिक भाषा के क्लासिफ़ायर चला सकते हैं।</string>
     <string name="usage_billing_no_browser">इस्तेमाल के आधार पर बिलिंग सेट अप करने के लिए वेब ब्राउज़र इंस्टॉल करें।</string>
     <string name="listen_story_button">सुनें</string>
     <string name="listen_resume">फिर से शुरू करें</string>
@@ -1651,4 +1704,587 @@
         <item quantity="one">%d नया लेख</item>
         <item quantity="other">%d नए लेख</item>
     </plurals>
+    <string name="organize_sites_title">साइटें व्यवस्थित करें</string>
+    <string name="organize_tab_ai">AI से पुनर्गठित करें</string>
+    <string name="organize_tab_manual">मैन्युअल रूप से व्यवस्थित करें</string>
+    <string name="organize_ai_checking">आपके फ़ोल्डर लॉक और नवीनतम प्रस्ताव की जाँच की जा रही है…</string>
+    <string name="organize_ai_load_failed">AI से पुनर्गठित करें लोड नहीं हो सका।</string>
+    <string name="organize_ai_try_again">फिर से कोशिश करें</string>
+    <string name="organize_ai_step_setup">सेट अप करें</string>
+    <string name="organize_ai_step_review">समीक्षा करें</string>
+    <string name="organize_ai_step_apply">लागू करें</string>
+    <string name="organize_ai_propose">बदलाव सुझाएँ</string>
+    <string name="organize_ai_proposing">प्रस्ताव दिया जा रहा है…</string>
+    <string name="organize_ai_lock_title">उन फ़ोल्डरों को लॉक करें जिन्हें AI को नहीं बदलना चाहिए</string>
+    <string name="organize_ai_locked_folders">लॉक किए गए फ़ोल्डर: %1$s</string>
+    <string name="organize_ai_how_much">कितना बदलना है</string>
+    <string name="organize_ai_level_tidy">व्यवस्थित करें</string>
+    <string name="organize_ai_level_tidy_text">साइटों को आपके मौजूदा फ़ोल्डरों में रखें।</string>
+    <string name="organize_ai_level_reorganize">पुनर्गठित करें</string>
+    <string name="organize_ai_level_reorganize_text">फ़ोल्डर जोड़ें, उनका नाम बदलें, उन्हें मिलाएँ, भीतर रखें और हटाएँ।</string>
+    <string name="organize_ai_level_fresh">नई शुरुआत करें</string>
+    <string name="organize_ai_level_fresh_text">फ़ोल्डरों का नया सेट प्रस्तावित करें। लॉक किए गए फ़ोल्डर वैसे ही रहेंगे।</string>
+    <string name="organize_ai_also_look_for">यह भी देखें</string>
+    <string name="organize_ai_find_dead">वे साइटें जो प्रकाशित करना बंद कर चुकी हैं या जिनमें लगातार समस्याएँ आती हैं</string>
+    <string name="organize_ai_find_sites">नई साइटें सुझाएँ</string>
+    <string name="organize_ai_amount_none">कोई नहीं</string>
+    <string name="organize_ai_amount_few">कुछ</string>
+    <string name="organize_ai_amount_some">कुछ</string>
+    <string name="organize_ai_amount_many">कई</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">हर फ़ोल्डर में %1$s</item>
+        <item quantity="other">हर फ़ोल्डर में %1$s</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">AI को कुछ बताना चाहते हैं</string>
+    <string name="organize_ai_instructions_hint">निजी ब्लॉग एक साथ रखें। टेक को छोटे फ़ोल्डरों में बाँटें।</string>
+    <string name="organize_ai_folder_size">फ़ोल्डर का आकार</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">%1$s साइट से ज़्यादा वाली साइटों के फ़ोल्डर बाँटें</item>
+        <item quantity="other">%1$s से ज़्यादा साइटों वाले फ़ोल्डर बाँटें</item>
+    </plurals>
+    <string name="organize_ai_no_split">फ़ोल्डर का आकार देखकर उन्हें अलग-अलग न करें</string>
+    <string name="organize_ai_largest_folder">आपका सबसे बड़ा फ़ोल्डर %1$s है।</string>
+    <string name="organize_ai_none_over">अब आपके किसी भी फ़ोल्डर में %1$s से ज़्यादा नहीं हैं।</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">%1$s फ़ोल्डर अब %2$s के अंतर्गत है:</item>
+        <item quantity="other">अब %1$s फ़ोल्डर %2$s से ज़्यादा हैं:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="one">%1$s और</item>
+        <item quantity="other">%1$s और</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">AI मॉडल को %1$s साइट के नाम, पते और हाल के शीर्षक भेजे जाते हैं। आपकी मंज़ूरी मिलने तक कुछ भी नहीं बदलेगा।</item>
+        <item quantity="other">%1$s साइटों के नाम, पते और हाल की सुर्खियाँ AI मॉडल को भेजी जाती हैं। आपकी मंज़ूरी मिलने तक कुछ भी नहीं बदलेगा।</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">फिर से प्रस्ताव देने पर आपके द्वारा समीक्षा किया जा रहा प्रस्ताव बदल जाएगा।</string>
+    <string name="organize_ai_propose_ends_undo">जब आप फिर से प्रस्ताव देंगे, तो आपके पिछले पुनर्गठन को पहले जैसा नहीं किया जा सकेगा।</string>
+    <string name="organize_ai_loading">लोड हो रहा है…</string>
+    <string name="organize_ai_month_used_date">आपको इस महीने का प्रस्ताव मिल चुका है। अगला प्रस्ताव %1$s को उपलब्ध होगा।</string>
+    <string name="organize_ai_month_used">आप इस महीने का प्रस्ताव इस्तेमाल कर चुके हैं।</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">आपने पिछले दिन में %1$s प्रस्ताव दिया है। अगला प्रस्ताव %2$s उपलब्ध होगा।</item>
+        <item quantity="other">आपने पिछले दिन में %1$s प्रस्ताव दिए हैं। अगला प्रस्ताव %2$s को उपलब्ध होगा।</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">आपने पिछले दिन में %1$s प्रस्ताव दिया है।</item>
+        <item quantity="other">आपने पिछले दिन में %1$s प्रस्ताव दिए हैं।</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">हर साइट उस फ़ोल्डर में है जिसे आपने शामिल नहीं किया। AI को देखने के लिए साइटें देने हेतु कोई फ़ोल्डर खोलें।</string>
+    <string name="organize_ai_one_a_month">आपको महीने में एक प्रस्ताव मिलता है। इसे लागू करने के लिए Premium Archive आवश्यक है।</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">आपको महीने में %1$s प्रस्ताव मिलता है। किसी प्रस्ताव को लागू करने के लिए Premium Archive आवश्यक है।</item>
+        <item quantity="other">आपको हर महीने %1$s प्रस्ताव मिलते हैं। एक प्रस्ताव लागू करने के लिए Premium Archive आवश्यक है।</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">पैरेंट के साथ लॉक है</string>
+    <string name="organize_ai_locked">लॉक किया गया</string>
+    <string name="organize_ai_locked_hint">AI इस फ़ोल्डर और इसकी साइटों को जस का तस छोड़ देगा।</string>
+    <string name="organize_ai_lock_this">इस फ़ोल्डर को लॉक करें</string>
+    <string name="organize_ai_revising_title">AI प्रस्ताव में संशोधन कर रहा है</string>
+    <string name="organize_ai_working_title">AI आपकी साइटों की जाँच कर रहा है</string>
+    <string name="organize_ai_progress">प्रगति</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">%1$s साइट पढ़ी जा रही है</item>
+        <item quantity="other">%1$s साइटें पढ़ी जा रही हैं</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">आपका बदलाव किया जा रहा है</string>
+    <string name="organize_ai_step_sketching">फ़ोल्डर की रूपरेखा बन रही है</string>
+    <string name="organize_ai_step_sorting">साइटों को फ़ोल्डरों में व्यवस्थित किया जा रहा है</string>
+    <string name="organize_ai_step_dead">बंद साइटों की जाँच की जा रही है</string>
+    <string name="organize_ai_step_finding_sites">जोड़ने के लिए साइटें खोजी जा रही हैं</string>
+    <string name="organize_ai_step_choosing_sites">हर फ़ोल्डर के लिए साइटें चुनी जा रही हैं</string>
+    <string name="organize_ai_step_icons">फ़ोल्डर आइकन चुने जा रहे हैं</string>
+    <string name="organize_ai_step_assembling">प्रस्ताव तैयार किया जा रहा है</string>
+    <string name="organize_ai_top_level">शीर्ष स्तर</string>
+    <string name="organize_ai_a_folder">एक फ़ोल्डर</string>
+    <string name="organize_ai_view_folders">फ़ोल्डर के अनुसार</string>
+    <string name="organize_ai_view_list">सभी स्थानांतरण</string>
+    <string name="organize_ai_view_preview">अंतिम पूर्वावलोकन</string>
+    <string name="organize_ai_filter_all">सब कुछ</string>
+    <string name="organize_ai_filter_open">निर्णय करना है</string>
+    <string name="organize_ai_filter_no">अस्वीकृत</string>
+    <string name="organize_ai_filter_both">दोनों फ़ोल्डरों में</string>
+    <string name="organize_ai_filter_suggested">सुझाए गए</string>
+    <string name="organize_ai_icon_new">नया आइकन</string>
+    <string name="organize_ai_icon_skipped">आइकन छोड़ दिया गया</string>
+    <string name="organize_ai_stale">पुराना %1$s</string>
+    <string name="organize_ai_no_stories">कोई लेख नहीं</string>
+    <string name="organize_ai_dead_intro">हर साइट के लिए पहले से एक सुझाया गया विकल्प चुना गया है।</string>
+    <string name="organize_ai_dead_sites">बंद हो चुकी साइटें</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s सब्सक्राइबर</item>
+        <item quantity="other">%1$s सब्सक्राइबर</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">महीने में %1$s लेख</item>
+        <item quantity="other">हर महीने %1$s लेख</item>
+    </plurals>
+    <string name="organize_ai_group_failing">फ़ेच नहीं हो सके</string>
+    <string name="organize_ai_group_quiet">कोई नया लेख नहीं</string>
+    <string name="organize_ai_keep">रखें</string>
+    <string name="organize_ai_mute">म्यूट करें</string>
+    <string name="organize_ai_unsubscribe">सदस्यता समाप्त करें</string>
+    <string name="organize_ai_no_stories_since">%1$s से कोई लेख नहीं</string>
+    <string name="organize_ai_never_story">इसने कभी कोई लेख प्रकाशित नहीं किया।</string>
+    <string name="organize_ai_moves_legend">ये साइटें अपने पुराने फ़ोल्डर में रहेंगी और इन्हें नए फ़ोल्डर में भी रखने का विकल्प दिया गया है। चुनें कि हर साइट कहाँ होनी चाहिए।</string>
+    <string name="organize_ai_route_move">ले जाएँ</string>
+    <string name="organize_ai_route_both">दोनों</string>
+    <string name="organize_ai_route_stay">यहीं रखें</string>
+    <string name="organize_ai_new_folder">नया फ़ोल्डर</string>
+    <string name="organize_ai_rename_detail">“%1$s” का नाम बदलकर “%2$s” किया जाएगा</string>
+    <string name="organize_ai_renamed">नाम बदला गया</string>
+    <string name="organize_ai_skip_icon">इस आइकन को छोड़ें</string>
+    <string name="organize_ai_no_longer_in">अब %1$s में नहीं</string>
+    <string name="organize_ai_muted">म्यूट किया गया</string>
+    <string name="organize_ai_suggested_mark">सुझाया गया</string>
+    <string name="organize_ai_turn_down">इस बदलाव को अस्वीकार करें</string>
+    <string name="organize_ai_declined_add">छोड़ दिया गया</string>
+    <string name="organize_ai_declined_dead">रखा गया</string>
+    <string name="organize_ai_declined_move">यहीं रह रहा है</string>
+    <string name="organize_ai_copy_from">%1$s से कॉपी करें</string>
+    <string name="organize_ai_from">%1$s से</string>
+    <string name="organize_ai_tally_approved">स्वीकृत</string>
+    <string name="organize_ai_tally_rejected">अस्वीकृत</string>
+    <string name="organize_ai_tally_open">निर्णय लेना बाकी</string>
+    <string name="organize_ai_revise_hint">फ़ोटो ब्लॉग एक साथ रखें। समाचार को देश के अनुसार बाँटें।</string>
+    <string name="organize_ai_revise">प्रस्ताव में बदलाव करें</string>
+    <string name="organize_ai_revising">संशोधन हो रहा है…</string>
+    <string name="organize_ai_your_decisions">आपके निर्णय</string>
+    <string name="organize_ai_filter">फ़िल्टर</string>
+    <string name="organize_ai_suggested_sites">सुझाई गई साइटें</string>
+    <string name="organize_ai_folders_after">बाद के फ़ोल्डर</string>
+    <string name="organize_ai_ask_revise">AI से संशोधन करने को कहें</string>
+    <string name="organize_ai_overview">अवलोकन</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">सुझाया गया %1$s</item>
+        <item quantity="other">सुझाए गए %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s फ़्लैग किया गया</item>
+        <item quantity="other">%1$s फ़्लैग किए गए</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">इस फ़िल्टर से कुछ नहीं मिलता।</string>
+    <string name="organize_ai_nothing_found">AI को बदलने के लिए कुछ नहीं मिला।</string>
+    <string name="organize_ai_pill_chosen">आपकी पसंद</string>
+    <string name="organize_ai_show_move_in">इस बदलाव को %1$s में दिखाएँ</string>
+    <string name="organize_ai_pill_both">दोनों फ़ोल्डरों में</string>
+    <string name="organize_ai_do_not_put">इसे यहाँ न रखें</string>
+    <string name="organize_ai_copy_offered_to">%1$s को कॉपी ऑफ़र की गई</string>
+    <string name="organize_ai_to">%1$s तक</string>
+    <string name="organize_ai_choose_another">कोई दूसरा फ़ोल्डर चुनें</string>
+    <string name="organize_ai_choose_folder_for">%1$s के लिए एक फ़ोल्डर चुनें</string>
+    <string name="organize_ai_proposed">प्रस्तावित</string>
+    <string name="organize_ai_also_in">%1$s में भी</string>
+    <string name="organize_ai_copy_undecided">अनिर्णीत की कॉपी करें</string>
+    <string name="organize_ai_no_copy">कॉपी नहीं</string>
+    <string name="organize_ai_keep_here">इसे यहीं रखें</string>
+    <string name="organize_ai_merge_reason">%1$s के साथ मिलते समय स्थानांतरित होता है।</string>
+    <string name="organize_ai_locked_keep">इसकी साइटें बनाए रखने के लिए इसका फ़ोल्डर लॉक है।</string>
+    <string name="organize_ai_remove_reason">बाकी बदलावों के बाद इस फ़ोल्डर में कुछ नहीं बचता।</string>
+    <string name="organize_ai_op_rename">नाम बदलें</string>
+    <string name="organize_ai_op_nest">नेस्ट करें</string>
+    <string name="organize_ai_op_merge">मर्ज करें</string>
+    <string name="organize_ai_op_remove">हटाएँ</string>
+    <string name="organize_ai_reject">अस्वीकार करें</string>
+    <string name="organize_ai_inside">%1$s के अंदर</string>
+    <string name="organize_ai_goes_inside">%1$s के अंदर जाएगा</string>
+    <string name="organize_ai_merge_into">%1$s में डालें, फिर हटाएँ</string>
+    <string name="organize_ai_blocked_child">यह बना रहेगा, क्योंकि इसके अंदर का एक फ़ोल्डर बना रहेगा।</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">रहने दें, क्योंकि इसमें %1$s साइट बनी रहेगी।</item>
+        <item quantity="other">यह बनी रहेगी, क्योंकि इसमें %1$s साइटें बनी रहेंगी।</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">इस फ़ोल्डर में कुछ नहीं जाएगा, इसलिए इसे बनाया नहीं जाएगा।</string>
+    <string name="organize_ai_blocked_name">वहाँ पहले से ही इस नाम का एक और फ़ोल्डर है।</string>
+    <string name="organize_ai_blocked_rejected">इसके लिए एक नया फ़ोल्डर चाहिए, जिसे आपने अस्वीकार कर दिया।</string>
+    <string name="organize_ai_blocked_other">यह बदलाव आपके दूसरे विकल्पों के अनुरूप नहीं है।</string>
+    <string name="organize_ai_skip_site">इस साइट को छोड़ें</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">%1$s फ़ीड नहीं मिल सकी</item>
+        <item quantity="other">%1$s फ़ेच नहीं हो सके</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">%1$s में कोई नया लेख नहीं</item>
+        <item quantity="other">%1$s कोई नया लेख नहीं</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">%1$s साइट</item>
+        <item quantity="other">%1$s साइटें</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s रखने के लिए सेट किया गया</item>
+        <item quantity="other">%1$s को बनाए रखने के लिए सेट किया गया</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s को म्यूट करने के लिए सेट किया गया</item>
+        <item quantity="other">%1$s को म्यूट पर सेट किया गया</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s की सदस्यता छोड़ने के लिए सेट किया गया</item>
+        <item quantity="other">%1$s सदस्यता छोड़ने के लिए सेट है</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">जोड़ने के लिए %1$s सेट</item>
+        <item quantity="other">जोड़ने के लिए %1$s सेट</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s को छोड़ने के लिए सेट किया गया</item>
+        <item quantity="other">%1$s को छोड़ने के लिए सेट किया गया</item>
+    </plurals>
+    <string name="organize_ai_no_room">आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए ये जोड़ी नहीं जाएँगी।</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">आपके प्लान में %1$s और साइट के लिए जगह है।</item>
+        <item quantity="other">आपके प्लान में %1$s और साइटों के लिए जगह है।</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">%1$s सुझाई गई साइट शामिल नहीं की जाएगी।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें शामिल नहीं की जाएँगी।</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">छोड़ दिया गया। इस फ़ोल्डर में कुछ नहीं बदलेगा।</string>
+    <string name="organize_ai_note_keep_locked">इस फ़ोल्डर से कुछ भी नहीं हटेगा।</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">यहाँ की %1$s अन्य साइट किसी बदलाव का हिस्सा नहीं है।</item>
+        <item quantity="other">यहाँ की %1$s अन्य साइटें किसी बदलाव का हिस्सा नहीं हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">%1$s साइट यहाँ है, इनमें से कोई भी बदलाव का हिस्सा नहीं है।</item>
+        <item quantity="other">यहाँ की %1$s साइटें किसी भी बदलाव का हिस्सा नहीं हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s साइट</item>
+        <item quantity="other">%1$s → %2$s साइटें</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">%1$s आ रही हैं</item>
+        <item quantity="other">%1$s आ रही हैं</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">%1$s को छोड़कर</item>
+        <item quantity="other">%1$s छोड़ा जा रहा है</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">कहीं और प्रतिलिपि के रूप में पेश किया गया %1$s</item>
+        <item quantity="other">दूसरी जगह प्रतियों के रूप में दी गईं %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">इस %1$s साइट को स्थानांतरित करें</item>
+        <item quantity="other">इन %1$s साइटों को ले जाएँ</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">यह %1$s साइट जोड़ें</item>
+        <item quantity="other">इन %1$s साइटों को जोड़ें</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">इस %1$s साइट को छोड़ें</item>
+        <item quantity="other">इन %1$s साइटों को छोड़ें</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">सभी स्वीकार करें</string>
+    <string name="organize_ai_bulk_reject">सभी अस्वीकार करें</string>
+    <string name="organize_ai_bulk_keep">सब कुछ यहीं रखें</string>
+    <string name="organize_ai_bulk_decline">सभी प्रतियाँ अस्वीकार करें</string>
+    <string name="organize_ai_no_changes">कोई बदलाव नहीं</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">आपके कहने पर संशोधित: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">अभी %1$s का निर्णय लेना बाकी है। जिन पर निर्णय नहीं लिया जाएगा, वे वैसे ही रहेंगे।</item>
+        <item quantity="other">अभी %1$s पर निर्णय लेना बाकी है। जिन पर निर्णय नहीं लिया जाएगा, वे वैसे ही रहेंगे।</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">बदलाव लागू करने के लिए Premium Archive आवश्यक है। आपके फ़ैसले सहेजे गए हैं और अपग्रेड करने के बाद भी यहाँ उपलब्ध रहेंगे।</string>
+    <string name="organize_ai_upgrade">Premium Archive में अपग्रेड करें</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">%1$s बदलाव लागू करें</item>
+        <item quantity="other">%1$s बदलाव लागू करें</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">आपने पिछले दिन में %1$s संशोधन किया है। अगला संशोधन %2$s को उपलब्ध होगा।</item>
+        <item quantity="other">आपने पिछले दिन में %1$s संशोधन किए हैं। अगला संशोधन %2$s को उपलब्ध होगा।</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">आपने पिछले दिन में %1$s संशोधन किया है।</item>
+        <item quantity="other">आपने पिछले दिन में %1$s संशोधन किए हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">%1$s बदलाव लागू करें?</item>
+        <item quantity="other">%1$s बदलाव लागू करें?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">%1$s साइट के लिए अभी कोई निर्णय नहीं हुआ है, इसलिए वह जैसी है वैसी ही रहेगी।</item>
+        <item quantity="other">%1$s साइटों के बारे में अभी भी कोई निर्णय नहीं लिया गया है; वे जैसी हैं वैसी ही रहेंगी।</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">आपके मौजूदा फ़ोल्डर पहले सहेजे जाते हैं, इसलिए इसे %1$s दिन तक पूर्ववत किया जा सकता है।</item>
+        <item quantity="other">आपके मौजूदा फ़ोल्डर पहले सहेजे जाते हैं, इसलिए इसे %1$s दिनों तक वापस बदला जा सकता है।</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s साइट दूसरे फ़ोल्डर में जाएगी</item>
+        <item quantity="other">%1$s साइटें दूसरे फ़ोल्डर में चली जाएँगी</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">%1$s साइट को दूसरे फ़ोल्डर में जोड़ा जाएगा</item>
+        <item quantity="other">%1$s साइटें दूसरे फ़ोल्डर में जोड़ी जाएँगी</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">%1$s फ़ोल्डर जोड़ा गया है</item>
+        <item quantity="other">%1$s फ़ोल्डर जोड़े जाते हैं</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">%1$s फ़ोल्डर का नाम बदला जाएगा</item>
+        <item quantity="other">%1$s फ़ोल्डरों के नाम बदले जाएँगे</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s फ़ोल्डर दूसरे फ़ोल्डर के अंदर जाता है</item>
+        <item quantity="other">%1$s फ़ोल्डर दूसरे फ़ोल्डरों के अंदर रखे जाएँगे</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s फ़ोल्डर दूसरे फ़ोल्डर में मिल जाता है</item>
+        <item quantity="other">%1$s फ़ोल्डर दूसरे फ़ोल्डरों में मिलाए जाएँगे</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">%1$s खाली फ़ोल्डर हटाया जाता है</item>
+        <item quantity="other">%1$s खाली फ़ोल्डर हटाए जाएँगे</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s बंद साइट म्यूट है</item>
+        <item quantity="other">%1$s निष्क्रिय साइटें म्यूट हैं</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">आप %1$s बंद पड़ी साइट की सदस्यता छोड़ते हैं</item>
+        <item quantity="other">आप %1$s बंद साइटों की सदस्यता समाप्त करते हैं</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">आप %1$s नई साइट की सदस्यता लेते हैं</item>
+        <item quantity="other">आप %1$s नई साइटों की सदस्यता लेंगे</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">%1$s फ़ोल्डर को नया आइकन मिलेगा</item>
+        <item quantity="other">%1$s फ़ोल्डरों को नया आइकन मिलेगा</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">कुछ नहीं बदलेगा।</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">%1$s निष्क्रिय साइट की सदस्यता छोड़ने की कार्रवाई वापस नहीं ली जा सकती। वापस लेने पर आपके फ़ोल्डर पहले जैसे हो जाएँगे, लेकिन साइट की सदस्यता फिर से नहीं ली जाएगी।</item>
+        <item quantity="other">%1$s निष्क्रिय साइटों की सदस्यता छोड़ने को पहले जैसा नहीं किया जा सकता। पहले जैसा करने पर आपके फ़ोल्डर वापस आ जाएँगे, लेकिन उन साइटों की सदस्यता फिर से नहीं ली जाएगी।</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">समीक्षा पर वापस जाएँ</string>
+    <string name="organize_ai_applying">लागू किया जा रहा है…</string>
+    <string name="organize_ai_apply_changes">बदलाव लागू करें</string>
+    <string name="organize_ai_applied_on">%1$s को लागू किया गया।</string>
+    <string name="organize_ai_stopped_on">%1$s पर बदलाव लागू करने की प्रक्रिया बीच में रुक गई, इसलिए आपके कुछ फ़ोल्डर बदल गए होंगे।</string>
+    <string name="organize_ai_stopped">इसे लागू करना बीच में ही रुक गया, इसलिए हो सकता है कि आपके कुछ फ़ोल्डर बदल गए हों।</string>
+    <string name="organize_ai_folders_updated">फ़ोल्डर अपडेट किए गए</string>
+    <string name="organize_ai_didnt_finish">यह पुनर्व्यवस्था पूरी नहीं हुई</string>
+    <string name="organize_ai_undo_puts_back">पूर्ववत करने से आपके फ़ोल्डर वैसे ही हो जाएँगे जैसे यह प्रक्रिया शुरू होने से पहले थे।</string>
+    <string name="organize_ai_nothing_changed">कुछ नहीं बदला।</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s साइट को दूसरे फ़ोल्डर में ले जाया गया</item>
+        <item quantity="other">%1$s साइटें दूसरे फ़ोल्डर में ले जाई गईं</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">%1$s साइट दूसरे फ़ोल्डर में जोड़ी गई</item>
+        <item quantity="other">%1$s साइटें दूसरे फ़ोल्डर में जोड़ी गईं</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">%1$s फ़ोल्डर जोड़ा गया</item>
+        <item quantity="other">%1$s फ़ोल्डर जोड़े गए</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">%1$s फ़ोल्डर का नाम बदला गया या उसे स्थानांतरित किया गया</item>
+        <item quantity="other">%1$s फ़ोल्डरों का नाम बदला गया या उन्हें स्थानांतरित किया गया</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">%1$s फ़ोल्डर दूसरे फ़ोल्डर में मिला दिया गया</item>
+        <item quantity="other">%1$s फ़ोल्डरों को अन्य फ़ोल्डरों में मर्ज किया गया</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">%1$s खाली फ़ोल्डर हटाया गया</item>
+        <item quantity="other">%1$s खाली फ़ोल्डर हटाए गए</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">%1$s बंद साइट को म्यूट किया गया</item>
+        <item quantity="other">%1$s निष्क्रिय साइटें म्यूट की गईं</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">%1$s बंद साइट की सदस्यता समाप्त की गई</item>
+        <item quantity="other">%1$s मृत साइटों की सदस्यता समाप्त की गई</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">%1$s नई साइट की सदस्यता ली गई</item>
+        <item quantity="other">%1$s नई साइटों की सदस्यता ली गई</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">%1$s फ़ोल्डर को नया आइकन मिला</item>
+        <item quantity="other">%1$s फ़ोल्डरों को नया आइकन मिला</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">%1$s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि आपके प्लान में और साइटों के लिए जगह नहीं है।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि आपके प्लान में और साइटों के लिए जगह नहीं है।</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">%1$s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि आप पहले से उसे फ़ॉलो कर रहे हैं।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि आप उन्हें पहले से फ़ॉलो कर रहे हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">%1$s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि अब उसकी सदस्यता नहीं ली जा सकती।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि अब उनकी सदस्यता नहीं ली जा सकती।</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर लॉक है।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर लॉक हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">%1$s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर मौजूद नहीं है।</item>
+        <item quantity="other">%1$s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर मौजूद नहीं हैं।</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">%1$s बदलाव नहीं किया जा सका।</item>
+        <item quantity="other">%1$s बदलाव नहीं किए जा सके।</item>
+    </plurals>
+    <string name="organize_ai_show_them">उन्हें दिखाएँ</string>
+    <string name="organize_ai_hide_them">उन्हें छिपाएँ</string>
+    <string name="organize_ai_skipped_move">%1$s को %2$s में ले जाएँ</string>
+    <string name="organize_ai_skipped_create">फ़ोल्डर %1$s जोड़ें</string>
+    <string name="organize_ai_skipped_rename">“%1$s” का नाम बदलकर “%2$s” करें</string>
+    <string name="organize_ai_skipped_nest">%1$s को %2$s के अंदर रखें</string>
+    <string name="organize_ai_skipped_merge">%1$s को %2$s में मिलाएँ</string>
+    <string name="organize_ai_skipped_remove">फ़ोल्डर %1$s हटाएँ</string>
+    <string name="organize_ai_skipped_unsubscribe">%1$s से सदस्यता समाप्त करें</string>
+    <string name="organize_ai_skipped_mute">%1$s को म्यूट करें</string>
+    <string name="organize_ai_skipped_add">%1$s को %2$s में जोड़ें</string>
+    <string name="organize_ai_skipped_other">प्रस्तावित बदलावों में से एक</string>
+    <string name="organize_ai_gone_site">एक ऐसी साइट जिसे अब आप फ़ॉलो नहीं करते</string>
+    <string name="organize_ai_reason_invalid">प्रस्ताव में इसका वर्णन ऐसे किया गया था कि इसे लागू नहीं किया जा सकता था।</string>
+    <string name="organize_ai_reason_folder_changed">इस प्रस्ताव के बनने के बाद, इसके लिए ज़रूरी एक फ़ोल्डर का नाम बदल दिया गया, उसे स्थानांतरित कर दिया गया या हटा दिया गया।</string>
+    <string name="organize_ai_reason_feed_not_in_folder">साइट अब उस जगह पर नहीं थी जहाँ प्रस्ताव के अनुसार उसे होना चाहिए था।</string>
+    <string name="organize_ai_reason_locked">इसमें एक ऐसा फ़ोल्डर शामिल है जिसे आपने लॉक किया है।</string>
+    <string name="organize_ai_reason_name_taken">वहाँ पहले से ही इसी नाम का एक और फ़ोल्डर है।</string>
+    <string name="organize_ai_reason_would_cycle">इससे एक फ़ोल्डर अपने ही अंदर चला जाता।</string>
+    <string name="organize_ai_reason_not_empty">फ़ोल्डर में अभी भी साइटें या फ़ोल्डर थे, इसलिए उसे वैसा ही रखा गया।</string>
+    <string name="organize_ai_reason_folder_rejected">इसके लिए एक नया फ़ोल्डर चाहिए, जिसे आपने अस्वीकार किया है।</string>
+    <string name="organize_ai_reason_already_subscribed">आप पहले से ही इस साइट को फ़ॉलो कर रहे हैं।</string>
+    <string name="organize_ai_reason_other">यह बदलाव नहीं किया जा सका।</string>
+    <string name="organize_ai_undo_until">आप इसे %1$s तक पूर्ववत कर सकते हैं।</string>
+    <string name="organize_ai_cannot_undo">अब इस पुनर्गठन को पूर्ववत नहीं किया जा सकता।</string>
+    <string name="organize_ai_undo_start">इस पुनर्गठन को पूर्ववत करें</string>
+    <string name="organize_ai_reorganize_again">फिर से व्यवस्थित करें</string>
+    <string name="organize_ai_done">हो गया</string>
+    <string name="organize_ai_undo_title">क्या इस पुनर्गठन को पहले जैसा करें?</string>
+    <string name="organize_ai_undo_folders_back">आपके फ़ोल्डर फिर से वैसे हो जाएँगे जैसे इस पुनर्गठन से पहले थे।</string>
+    <string name="organize_ai_undo_new_sites_stay">उसके बाद आपने जिन साइटों की सदस्यता ली है, वे बनी रहेंगी।</string>
+    <string name="organize_ai_undo_unmuted">म्यूट की गई निष्क्रिय साइटें अनम्यूट की गई हैं।</string>
+    <string name="organize_ai_undo_not_back">जिन साइटों की सदस्यता आपने छोड़ी है, वे वापस नहीं जोड़ी जाएँगी।</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">जिस %1$s बंद साइट की सदस्यता समाप्त की गई थी, उसे वापस नहीं जोड़ा जाएगा।</item>
+        <item quantity="other">जिन %1$s निष्क्रिय साइटों की सदस्यता आपने छोड़ी थी, वे वापस नहीं लाई जाएँगी।</item>
+    </plurals>
+    <string name="organize_ai_keep_new">नए फ़ोल्डर रखें</string>
+    <string name="organize_ai_undo">पहले जैसा करें</string>
+    <string name="organize_ai_undoing">पूर्ववत किया जा रहा है…</string>
+    <string name="organize_ai_restored">आपके फ़ोल्डर पुनर्गठन से पहले जैसी स्थिति में वापस आ गए हैं।</string>
+    <string name="organize_ai_error_archive_required">बदलाव लागू करने के लिए Premium Archive आवश्यक है।</string>
+    <string name="organize_ai_error_apply_not_ready">यह प्रस्ताव लागू करने के लिए तैयार नहीं है।</string>
+    <string name="organize_ai_error_apply_failed">बदलाव लागू नहीं किए जा सके। कृपया फिर कोशिश करें।</string>
+    <string name="organize_ai_error_not_applied">इस पुनर्गठन को लागू नहीं किया गया है, इसलिए पहले जैसी स्थिति में लाने के लिए कुछ नहीं है।</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">%1$s दिन से ज़्यादा हो चुके हैं, इसलिए इस पुनर्व्यवस्था को अब पूर्ववत नहीं किया जा सकता।</item>
+        <item quantity="other">%1$s दिनों से ज़्यादा हो गए हैं, इसलिए अब इस पुनर्गठन को पहले जैसी स्थिति में नहीं लाया जा सकता।</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">बाद में एक और पुनर्व्यवस्था लागू की गई, इसलिए अब इसे पहले जैसा नहीं किया जा सकता।</string>
+    <string name="organize_ai_error_undo_failed">पुनर्गठन को पूर्ववत नहीं किया जा सका। कृपया फिर से प्रयास करें।</string>
+    <string name="organize_ai_error_no_api_key">AI अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।</string>
+    <string name="organize_ai_error_nothing_to_organize">AI के लिए व्यवस्थित करने को कुछ नहीं था। अपने और फ़ोल्डर खोलें, या फ़ोल्डर जोड़ने के लिए “पुनर्गठित करें” चुनें।</string>
+    <string name="organize_ai_error_model_declined">AI आपकी साइटों के लिए प्रस्ताव पूरा नहीं कर सका। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_model_failed">AI को जवाब देने में समस्या हुई। कृपया फिर कोशिश करें।</string>
+    <string name="organize_ai_error_run_failed">प्रस्ताव बनाते समय कुछ गड़बड़ हुई। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_unchanged">इससे प्रस्ताव में कोई बदलाव नहीं हुआ। इसे दूसरे तरीके से कहकर देखें।</string>
+    <string name="organize_ai_error_stalled">प्रस्ताव में बहुत समय लगा और इसे रोक दिया गया। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_already_applied">यह प्रस्ताव पहले ही लागू किया जा चुका है।</string>
+    <string name="organize_ai_error_already_running">एक प्रस्ताव पहले से तैयार किया जा रहा है।</string>
+    <string name="organize_ai_error_daily_cap">आप आज के प्रस्तावों की सीमा तक पहुँच गए हैं।</string>
+    <string name="organize_ai_error_unknown_level">बदलाव का स्तर चुनें, फिर फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_unknown_site_amount">देखने के लिए नई साइटों की संख्या चुनें, फिर दोबारा कोशिश करें।</string>
+    <string name="organize_ai_error_unknown_folder_size">चुनें कि एक फ़ोल्डर में कितनी साइटें हो सकती हैं, फिर दोबारा कोशिश करें।</string>
+    <string name="organize_ai_error_locks_failed">आपके लॉक किए गए फ़ोल्डर सहेजे नहीं जा सके। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_decisions_failed">आपका पिछला चयन सहेजा नहीं जा सका, इसलिए यहाँ सहेजे गए चयन दिखाए जा रहे हैं। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_ai_error_replaced">इस प्रस्ताव की जगह एक नया प्रस्ताव ले चुका है।</string>
+    <string name="organize_ai_error_not_ready">इस प्रस्ताव को अभी बदला नहीं जा सकता।</string>
+    <string name="organize_ai_error_not_found">यह प्रस्ताव नहीं मिला।</string>
+    <string name="organize_ai_error_empty_request">बताएँ कि AI को क्या बदलना चाहिए, फिर दोबारा कोशिश करें।</string>
+    <string name="organize_ai_error_generic">कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।</string>
+    <string name="organize_prompt_title">NewsBlur को अपनी साइटें व्यवस्थित करने दें</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">अपनी %1$s साइट के लिए सुझाए गए फ़ोल्डर पाएँ, फिर हर बदलाव को स्वीकार या अस्वीकार करें।</item>
+        <item quantity="other">अपनी %1$s साइटों के लिए सुझाए गए फ़ोल्डर पाएँ, फिर हर बदलाव स्वीकार या अस्वीकार करें।</item>
+    </plurals>
+    <string name="organize_prompt_cta">एक प्रस्ताव देखें</string>
+    <string name="organize_prompt_later">शायद बाद में</string>
+    <string name="organize_prompt_close">बंद करें</string>
+    <string name="organize_manual_sort">क्रमबद्ध करें</string>
+    <string name="organize_manual_sort_name">नाम</string>
+    <string name="organize_manual_sort_subscribers">सब्सक्राइबर</string>
+    <string name="organize_manual_sort_frequency">आवृत्ति</string>
+    <string name="organize_manual_sort_recency">नवीनता</string>
+    <string name="organize_manual_sort_opens">खुलने की संख्या</string>
+    <string name="organize_manual_select">चुनें</string>
+    <string name="organize_manual_select_all">सभी</string>
+    <string name="organize_manual_select_none">कोई नहीं</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s चुना गया</item>
+        <item quantity="other">%s चुने गए</item>
+    </plurals>
+    <string name="organize_manual_show_folders">फ़ोल्डर दिखाएँ</string>
+    <string name="organize_manual_nested">नेस्टेड</string>
+    <string name="organize_manual_flat">समतल</string>
+    <string name="organize_manual_top_level">शीर्ष स्तर</string>
+    <string name="organize_manual_move_to_folder">फ़ोल्डर में ले जाएँ</string>
+    <string name="organize_manual_add_folder">फ़ोल्डर जोड़ें</string>
+    <string name="organize_manual_new_folder_hint">नया फ़ोल्डर नाम…</string>
+    <string name="organize_manual_move">स्थानांतरित करें</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">%s साइट को स्थानांतरित करें</item>
+        <item quantity="other">%s साइटें स्थानांतरित करें</item>
+    </plurals>
+    <string name="organize_manual_moving">स्थानांतरित हो रहा है…</string>
+    <string name="organize_manual_moved">स्थानांतरित हो गया!</string>
+    <string name="organize_manual_move_error">क्षमा करें, फ़ीड ले जाने में समस्या हुई।</string>
+    <string name="organize_manual_delete_sites">साइटें हटाएँ</string>
+    <string name="organize_manual_delete">हटाएँ</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">%s साइट हटाएँ</item>
+        <item quantity="other">%s साइटें हटाएँ</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">%s साइट मिटाएँ?</item>
+        <item quantity="other">%s साइटें मिटाएँ?</item>
+    </plurals>
+    <string name="organize_manual_deleting">मिटाया जा रहा है…</string>
+    <string name="organize_manual_deleted">हटा दिया गया!</string>
+    <string name="organize_manual_delete_error">क्षमा करें, फ़ीड हटाते समय समस्या हुई।</string>
+    <string name="organize_manual_jump_to_folder">फ़ोल्डर पर जाएँ</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s सब्सक्राइबर</item>
+        <item quantity="other">%s सब्सक्राइबर</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s लेख/महीना</item>
+        <item quantity="other">%s लेख/माह</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s खुला</item>
+        <item quantity="other">%s बार खोला गया</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">%s मिनट पहले</item>
+        <item quantity="other">%s मिनट पहले</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">%s घंटे पहले</item>
+        <item quantity="other">%s घंटे पहले</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">%s दिन पहले</item>
+        <item quantity="other">%s दिन पहले</item>
+    </plurals>
+    <string name="organize_manual_never">कभी नहीं</string>
 </resources>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run weekly Git maintenance for NewsBlur
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00
+RandomizedDelaySec=4h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

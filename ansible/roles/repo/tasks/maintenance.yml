@@ -1,0 +1,26 @@
+---
+- name: Install the Git repack script
+  become: true
+  copy:
+    src: newsblur-git-repack
+    dest: /usr/local/bin/newsblur-git-repack
+    mode: "0755"
+
+- name: Install the weekly Git maintenance units
+  become: true
+  copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - newsblur-git-repack.service
+    - newsblur-git-repack.timer
+  register: git_maintenance_units
+
+- name: Enable the Git maintenance timer
+  become: true
+  systemd_service:
+    name: newsblur-git-repack.timer
+    daemon_reload: "{{ git_maintenance_units.changed }}"
+    enabled: true
+    state: started

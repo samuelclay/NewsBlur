@@ -10,8 +10,8 @@ import org.junit.Test
 // outside Google Play: no Stripe button, session, invoice link or editable limit, while a reader
 // who already has usage billing still sees it. With the switch on everything is back.
 class Test_UsageBillingFeature {
-    private val offered = AiCredits(included = 50, isBillingAvailable = true)
-    private val billing = AiCredits(included = 50, isBillingAvailable = true, isUsageBilling = true, monthlyLimit = 5.0)
+    private val offered = AiCredits(included = 50.0, isBillingAvailable = true)
+    private val billing = AiCredits(included = 50.0, isBillingAvailable = true, isUsageBilling = true, monthlyLimit = 5.0)
     private val selfHosted = AiCredits(isUnlimited = true, isBillingAvailable = true)
 
     @Test
@@ -35,7 +35,7 @@ class Test_UsageBillingFeature {
     fun test_billing_switched_on_offers_setup_then_management() {
         assertEquals(UsageBillingAction.SET_UP, UsageBillingFeature.action(offered, enabled = true))
         assertTrue(UsageBillingFeature.showsBillingSection(offered, enabled = true))
-        assertFalse("No limit before there's billing to cap", UsageBillingFeature.editsLimit(offered, enabled = true))
+        assertTrue("A limit typed before setup caps the very first month", UsageBillingFeature.editsLimit(offered, enabled = true))
         assertFalse(UsageBillingFeature.cancels(offered, enabled = true))
 
         assertEquals(UsageBillingAction.MANAGE, UsageBillingFeature.action(billing, enabled = true))

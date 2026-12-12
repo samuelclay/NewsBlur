@@ -1,6 +1,52 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-04T17:14:25-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.4">Jekyll</generator><link href="https://blog.newsblur.com/atom.xml" rel="self" type="application/atom+xml" /><link href="https://blog.newsblur.com/" rel="alternate" type="text/html" /><updated>2026-12-11T22:34:29-05:00</updated><id>https://blog.newsblur.com/atom.xml</id><title type="html">The NewsBlur Blog</title><subtitle>NewsBlur is a personal news reader that brings people together to talk about the world.
 A new sound of an old instrument.
-</subtitle><entry><title type="html">Hide the boilerplate that feeds tack onto every story</title><link href="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/" rel="alternate" type="text/html" title="Hide the boilerplate that feeds tack onto every story" /><published>2026-12-07T12:00:00-05:00</published><updated>2026-12-07T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/"><![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
+</subtitle><entry><title type="html">X (Twitter) feeds are back on NewsBlur with usage-based billing</title><link href="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/" rel="alternate" type="text/html" title="X (Twitter) feeds are back on NewsBlur with usage-based billing" /><published>2026-12-08T12:00:00-05:00</published><updated>2026-12-08T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/08/x-feeds-are-back</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/"><![CDATA[<p>X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by <a href="/2026/04/02/natural-language-text-and-image-classifiers/">natural language classifiers</a>.</p>
+
+<p>Because you only pay for the posts you fetch, X feeds are open to every NewsBlur plan, including Free, with no cap on how many X accounts you can follow.</p>
+
+<p><img src="/assets/x-feeds-newsblur-feed.png" alt="The @NewsBlur on X feed open in the NewsBlur web reader in the Light theme, showing recent posts in the story list and an open post with its link, tags, and embedded image" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-to-turn-it-on-and-add-accounts">How to turn it on and add accounts</h3>
+
+<ol>
+  <li>Open <strong>Account → Usage credits</strong> on the web and click <strong>Set up usage billing</strong> to save a card on Stripe. You can add a monthly spending limit before or after turning it on.</li>
+  <li>Open <strong>Add Site</strong> (<strong>+</strong> at the bottom of the sidebar) and paste any public profile address, like <code class="language-plaintext highlighter-rouge">https://x.com/newsblur</code>. Old <code class="language-plaintext highlighter-rouge">twitter.com/username</code> links work too and reuse existing feeds.</li>
+</ol>
+
+<p><img src="/assets/x-feeds-add-site-hint.png" alt="The Add Site popup with https://x.com/newsblur entered in the box, showing what an X post costs along with a link to turn on usage billing" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If you still have older X feeds sitting paused in your sidebar, NewsBlur won’t start charging for them on its own. Refresh one manually or re-add it once usage billing is on to wake it back up.</p>
+
+<h3 id="what-it-costs">What it costs</h3>
+
+<p>Each X post delivered costs 1 credit, and a credit is 1¢, so 100 credits is $1. A post with photos or video costs 2 credits, and a quoted post adds 1 more. Credits come from the same monthly pool and Stripe invoice as natural language classifiers. Paid plans spend their included monthly credits first (10 on Premium, 100 on Premium Archive, and 1,000 on Premium Pro), though usage billing must be on to add or fetch X feeds.</p>
+
+<ul>
+  <li><strong>X post:</strong> 1 credit (1¢) per post delivered.</li>
+  <li><strong>X post with photos or video:</strong> 2 credits.</li>
+  <li><strong>Quoted post:</strong> 1 more credit when a post quotes another post.</li>
+  <li><strong>Profile lookups and empty checks:</strong> free.</li>
+</ul>
+
+<p>Your first card charge runs right away once unbilled usage hits $5. After that, charges run right away at $10. At the end of the month, any remaining balance of at least $5 is billed, and anything smaller rolls over to a later month.</p>
+
+<p><img src="/assets/x-feeds-usage-credits.png" alt="The Usage credits tab in Account on the web, showing the month's credits, the split between natural language classifiers and X feeds with per-feed totals, the rate card, and usage billing controls with a $10 monthly limit" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="how-x-feeds-are-fetched">How X feeds are fetched</h3>
+
+<ul>
+  <li><strong>Individual public profiles only.</strong> Lists, search feeds, and protected accounts aren’t supported.</li>
+  <li><strong>Replies and retweets are excluded</strong> so you aren’t paying for noise.</li>
+  <li><strong>Full posts and media come through,</strong> including long-form posts, expanded links, photos, and videos.</li>
+  <li><strong>Quiet polling and daily guardrails.</strong> Feeds check at most every two hours, back off up to 24 hours when quiet, and cap at 50 posts per feed per day.</li>
+  <li><strong>Monthly limits protect your bill.</strong> If usage hits your limit, both X feeds and natural language classifiers pause until the 1st of next month unless you raise or clear it.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>X feeds work on any plan, including Free, subject to your plan’s normal site limit (64 sites on Free). Fetching happens on NewsBlur’s servers, so once you turn on usage billing on the web, your X feeds update on the web and in the iPhone, iPad, Mac, and Android apps automatically. The updated <strong>Usage credits</strong> screen ships on the web now and comes to iPhone, iPad, Mac, and Android in their next updates.</p>
+
+<p>If an X account isn’t coming through the way you’d expect, or you have questions about credit usage, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn’t work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X’s API and billed through the same usage credits system used by natural language classifiers.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/x-feeds-newsblur-feed.png" /><media:content medium="image" url="https://blog.newsblur.com/assets/x-feeds-newsblur-feed.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Hide the boilerplate that feeds tack onto every story</title><link href="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/" rel="alternate" type="text/html" title="Hide the boilerplate that feeds tack onto every story" /><published>2026-12-07T12:00:00-05:00</published><updated>2026-12-07T12:00:00-05:00</updated><id>https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories</id><content type="html" xml:base="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/"><![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
 
 <p>Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.</p>
 
@@ -456,56 +502,4 @@ A new sound of an old instrument.
 
 <p>The mobile web version and the faster feed list are live on the web now.</p>
 
-<p>If the mobile web version does something your phone’s apps wouldn’t, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[NewsBlur has a mobile web version again. On a phone, newsblur.com used to give you the desktop reader squeezed onto a tiny screen. Now it works like the iOS and Android apps, with screens that slide over each other, swiping between stories, and going back the way you’d expect. The web reader also draws your feed list the moment the page loads, instead of waiting on the server.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">Three new features in Listen: podcasts, your music, and voice rotation</title><link href="https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music/" rel="alternate" type="text/html" title="Three new features in Listen: podcasts, your music, and voice rotation" /><published>2026-11-19T03:00:00-05:00</published><updated>2026-11-19T03:00:00-05:00</updated><id>https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music</id><content type="html" xml:base="https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music/"><![CDATA[<p>When a story has a podcast episode in it, the iPhone, iPad, Mac, and Android apps used to play it with the plain audio control built into the story. It had no skip buttons and no lock screen controls, and it started from the beginning every time you came back to it. Now episodes play in the same player as <a href="/2026/10/30/listen-to-your-stories/">Listen</a>, with everything that comes with it. Listen itself can now read over your music, and take turns between voices from one story to the next.</p>
-
-<h3 id="play-play-next-play-last">Play, Play Next, Play Last</h3>
-
-<p>Each episode in a story is now a card with three buttons. <strong>Play audio</strong> starts it right away, <strong>Play Next</strong> puts it at the top of Up Next, and <strong>Play Last</strong> puts it at the end.</p>
-
-<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/android-podcast-card.webp" alt="An audio card in a story on Android, with Play audio, Play Next, and Play Last buttons" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-<p>The episode plays in the mini player above the bottom bar. Tap it to open Now Playing, with the scrubber, the skip buttons, speed, and Up Next. It keeps playing with the screen off, with controls on the lock screen, in Control Center and Android’s media controls, and on your headphones. iPhone and iPad have an AirPlay button, and Android shows its output picker. The skip buttons use the same intervals you set in the web’s player.</p>
-
-<!-- SCREENSHOT: iPhone Now Playing with a real podcast episode from one of my feeds, framed in the iPhone 17 bezel -->
-
-<p>Videos and YouTube embeds still play inside the story.</p>
-
-<h3 id="pick-up-where-you-left-off-on-any-device">Pick up where you left off, on any device</h3>
-
-<p>Your place in an episode is saved to your account every few seconds while it plays, and again whenever you pause, skip, or leave the app. Start an episode on your phone and the web picks it up at the same spot, or the other way around. Finished episodes move to History, and Up Next holds podcast episodes and Listen stories in one queue. Starting an episode stops a Listen story that’s playing, and the other way around.</p>
-
-<p>This turned up a bug on the server. When you came back to an episode, the web resumed from the last place you paused or started it, not from where you’d actually gotten to while it played. Every device, the web included, now resumes from the latest position.</p>
-
-<h3 id="listen-over-your-music">Listen over your music</h3>
-
-<p>Listen used to pause whatever else was playing. On iPhone, iPad, and Android it can now read your stories over music from another app, like Apple Music or Spotify. Open Now Playing and turn on <strong>Play over other audio</strong> in the new Music section.</p>
-
-<p><img src="/assets/listen-music-balance.webp" alt="The Music section of Listen's Now Playing on iPhone, with Play over other audio and Lower music while voice speaks turned on, and a slider between Music and Voice" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p><strong>Lower music while voice speaks</strong> is on by default. It dips the music while a story is being read and brings it back up when you pause.</p>
-
-<p>The <strong>Music</strong> and <strong>Voice</strong> slider sets the balance between them. Neither iOS nor Android lets one app turn down another app’s music, so the slider works on the voice instead. Toward Music the voice gets quieter, and toward Voice it gets louder than it would normally play, with a limiter so it doesn’t distort.</p>
-
-<p>These settings stay on each device and don’t sync. The Music section folds away with the arrow in its header, and stays folded. Podcast episodes still pause your music like before. On the Mac, apps already play over each other, so there’s nothing to turn on.</p>
-
-<h3 id="a-different-voice-for-each-story">A different voice for each story</h3>
-
-<p>Listen can also take turns between voices, one per story. In the voice picker, the <strong>+</strong> next to a voice adds it to your rotation, and the list at the top shows the order. The first story gets the first voice, the next story gets the second, and so on. Each time you start listening, the rotation starts again from the top.</p>
-
-<p><img src="/assets/listen-voice-rotation.webp" alt="The Listen voice picker with Amelia and Jon in the voice rotation at the top, numbered 1 and 2, and a + beside each voice in the list below to add it" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The <strong>×</strong> on a voice takes it out of the rotation, and <strong>Use only this voice</strong> goes back to a single narrator. Click a name in the rotation to find that voice in the list. Each language has its own rotation, and your list syncs between the web and the apps.</p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Podcasts in Listen’s player and Listen over your music are in NewsBlur 16.2 and later for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. Voice rotation is on the web now, and comes to the iPhone, iPad, Mac, and Android apps with their next updates. Listen itself is part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
-
-<p>If an episode doesn’t play the way you’d expect, or the balance between your music and Listen needs more range, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="ios" /><category term="android" /><category term="macos" /><summary type="html"><![CDATA[When a story has a podcast episode in it, the iPhone, iPad, Mac, and Android apps used to play it with the plain audio control built into the story. It had no skip buttons and no lock screen controls, and it started from the beginning every time you came back to it. Now episodes play in the same player as Listen, with everything that comes with it. Listen itself can now read over your music, and take turns between voices from one story to the next.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/listen-music-balance.webp" /><media:content medium="image" url="https://blog.newsblur.com/assets/listen-music-balance.webp" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>
+<p>If the mobile web version does something your phone’s apps wouldn’t, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>]]></content><author><name></name></author><category term="web" /><summary type="html"><![CDATA[NewsBlur has a mobile web version again. On a phone, newsblur.com used to give you the desktop reader squeezed onto a tiny screen. Now it works like the iOS and Android apps, with screens that slide over each other, swiping between stories, and going back the way you’d expect. The web reader also draws your feed list the moment the page loads, instead of waiting on the server.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" /><media:content medium="image" url="https://blog.newsblur.com/assets/web-phone-layout.jpg" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>

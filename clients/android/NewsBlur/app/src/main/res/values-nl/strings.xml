@@ -402,6 +402,7 @@ om over de wereld te praten.</string>
     <string name="menu_shortcuts">Sneltoetsen…</string>
     <string name="main_menu_preferences">Voorkeuren</string>
     <string name="main_menu_mute_sites">Sites dempen</string>
+    <string name="main_menu_organize_sites">Sites ordenen</string>
     <string name="main_menu_widget_sites">Widgetsites</string>
     <string name="main_menu_notifications">Meldingen</string>
     <string name="main_menu_interactions">Interacties</string>
@@ -472,6 +473,8 @@ om over de wereld te praten.</string>
         <item quantity="one">%1$s credit per maand voor classifiers in natuurlijke taal</item>
         <item quantity="other">%1$s credits per maand voor classifiers voor natuurlijke taal</item>
     </plurals>
+    <string name="premium_ai_classifiers">Classifiers in natuurlijke taal voor tekst en afbeeldingen</string>
+    <string name="plan_ai_credits_more">Meer credits per maand voor classifiers in natuurlijke taal</string>
     <string name="premium_shiloh">Je voedt Lyric, de hongerige hond van NewsBlur, gedurende 6 dagen</string>
     <string name="archive_everything_premium">Natuurlijk alles uit het Premium-abonnement</string>
     <string name="archive_enable_sites">Volg tot 4.096 sites</string>
@@ -1337,96 +1340,146 @@ om over de wereld te praten.</string>
     <string name="ai_scope_global">Alle sites</string>
     <string name="ai_scope_folder_named">Alle sites in %1$s</string>
     <string name="ai_scope_requires_archive">Vereist Premium Archive</string>
-    <string name="ai_credits_title">Credits</string>
-    <plurals name="ai_credits_meter">
-        <item quantity="one">%1$s van %2$s credit gebruikt</item>
-        <item quantity="other">%1$s van %2$s credits gebruikt</item>
+    <string name="ai_credits_title">Gebruikscredits</string>
+    <string name="ai_credits_less_than_one">Minder dan 1</string>
+    <string name="ai_credits_less_than_one_in_sentence">minder dan 1</string>
+    <string name="ai_credits_plan_premium">Premium</string>
+    <string name="ai_credits_plan_archive">Premium Archive</string>
+    <string name="ai_credits_plan_pro">Premium Pro</string>
+    <string name="ai_credits_month_title">Deze maand</string>
+    <string name="ai_credits_month_subtitle">Classifiers in natuurlijke taal en X-feeds gebruiken evenveel credits.</string>
+    <plurals name="ai_credits_figure_plan">
+        <item quantity="one">%1$s van de %2$s credits van je abonnement gebruikt</item>
+        <item quantity="other">%1$s van de %2$s credits van je abonnement gebruikt</item>
     </plurals>
-    <plurals name="ai_credits_meter_past">
-        <item quantity="one">%1$s credits gebruikt, %2$s boven de %3$s van je abonnement</item>
-        <item quantity="other">%1$s credits gebruikt, %2$s boven de %3$s van je abonnement</item>
+    <plurals name="ai_credits_figure_month">
+        <item quantity="one">%1$s credit deze maand</item>
+        <item quantity="other">%1$s credits deze maand</item>
     </plurals>
     <string name="ai_credits_resets">Wordt opnieuw ingesteld op %1$s</string>
-    <string name="ai_credits_free">Classifiers in natuurlijke taal worden opgeslagen, maar draaien alleen op Premium. Premium bevat %1$s credits per maand, Archive %2$s en Pro %3$s.</string>
-    <string name="ai_credits_upgrade">Upgraden</string>
+    <string name="ai_credits_explain_billed">Berekend tegen %1$s¢ per stuk: %2$s.</string>
+    <plurals name="ai_credits_explain_within">
+        <item quantity="one">Alles valt binnen de %1$s die bij %2$s zijn inbegrepen. Tot nu toe is er niets gefactureerd.</item>
+        <item quantity="other">Alles valt binnen de %1$s die bij %2$s inbegrepen zijn. Er zijn nog geen kosten in rekening gebracht.</item>
+    </plurals>
+    <plurals name="ai_credits_explain_past">
+        <item quantity="one">%1$s is inbegrepen bij %2$s. De overige %3$s wordt gefactureerd tegen %4$s¢: %5$s.</item>
+        <item quantity="other">%1$s is inbegrepen bij %2$s. De overige %3$s worden gefactureerd tegen %4$s¢ per stuk: %5$s.</item>
+    </plurals>
+    <plurals name="ai_credits_meter_plan_all">
+        <item quantity="one">Abonnement: alle %1$s gebruikt</item>
+        <item quantity="other">Abonnement: alle %1$s gebruikt</item>
+    </plurals>
+    <string name="ai_credits_meter_plan_partial">Abonnement: %1$s van %2$s</string>
+    <string name="ai_credits_meter_none_left">Geen credits meer tot %1$s</string>
+    <plurals name="ai_credits_meter_left">
+        <item quantity="one">%1$s over tot %2$s</item>
+        <item quantity="other">%1$s over tot %2$s</item>
+    </plurals>
+    <string name="ai_credits_meter_of_limit">%1$s van je maandlimiet van %2$s</string>
+    <string name="ai_credits_meter_billed_pace">%1$s gefactureerd, met je huidige tempo ongeveer %2$s tegen %3$s</string>
+    <string name="ai_credits_meter_billed">%1$s gefactureerd</string>
+    <string name="ai_credits_paused_until">Je classifiers voor natuurlijke taal zijn gepauzeerd tot %1$s.</string>
+    <string name="ai_credits_paused_limit">Je hebt je maandlimiet van %1$s bereikt. Classifiers in natuurlijke taal en X-feeds zijn gepauzeerd tot %2$s.</string>
+    <string name="ai_credits_close_to_limit">Je zit dicht bij je maandlimiet van %1$s.</string>
+    <string name="ai_credits_runs_out">Bij dit tempo is je tegoed rond %1$s op.</string>
+    <plurals name="ai_credits_pace_month">
+        <item quantity="one">In dit tempo gebruik je deze maand ongeveer %1$s credit.</item>
+        <item quantity="other">In dit tempo gebruik je deze maand ongeveer %1$s credits.</item>
+    </plurals>
+    <string name="ai_credits_turn_on_billing">Betalen op basis van gebruik inschakelen</string>
+    <string name="ai_credits_turn_on_note">%1$s¢ per credit boven die van je abonnement.</string>
+    <string name="ai_credits_keep_running">Classifiers actief houden</string>
+    <string name="ai_credits_keep_running_note">Boven het aantal credits van je abonnement blijven classifiers werken tegen %1$s¢ per credit.</string>
+    <string name="ai_credits_billing_forecast">Bij dit tempo deze maand ongeveer %1$s.</string>
+    <string name="ai_credits_change_limit">Limiet wijzigen</string>
     <plurals name="ai_credits_upgrade_archive">
         <item quantity="one">Upgrade naar Premium Archive voor %1$s credit per maand.</item>
         <item quantity="other">Upgrade naar Premium Archive voor %1$s credits per maand.</item>
     </plurals>
+    <string name="ai_credits_open">Credits bekijken</string>
+    <string name="ai_credits_plan_only_premium">Classifiers voor natuurlijke taal worden opgeslagen, maar worden alleen uitgevoerd met Premium.</string>
+    <string name="ai_credits_plan_amounts">Premium bevat %1$s credits per maand, Premium Archive %2$s en Premium Pro %3$s.</string>
+    <string name="ai_credits_x_any_plan">X-feeds werken met elk abonnement, ook Free, zodra facturering op basis van gebruik is ingeschakeld.</string>
+    <string name="ai_credits_upgrade">Upgraden</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">Een tekstclassifier op deze site gebruikt ongeveer %1$s credit per maand</item>
-        <item quantity="other">Een tekstclassifier op deze site gebruikt ongeveer %1$s credits per maand</item>
+        <item quantity="one">Een tekstclassifier op deze site gebruikt ongeveer %1$s credit per maand.</item>
+        <item quantity="other">Een tekstclassifier op deze site gebruikt ongeveer %1$s credits per maand.</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credit per maand</item>
-        <item quantity="other">Een imageclassifier op deze site gebruikt ongeveer %1$s credits per maand</item>
+        <item quantity="one">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credit per maand.</item>
+        <item quantity="other">Een afbeeldingsclassifier op deze site gebruikt ongeveer %1$s credits per maand.</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Een tekstclassifier op deze site gebruikt minder dan één credit per maand</string>
-    <string name="ai_credits_image_estimate_under_one">Een afbeeldingsclassifier op deze site gebruikt minder dan één credit per maand</string>
-    <string name="ai_credits_runs_out">Bij dit tempo is je tegoed rond %1$s op.</string>
-    <plurals name="ai_credits_paused">
-        <item quantity="one">Je classifiers in natuurlijke taal zijn gepauzeerd tot %1$s. De %2$s credit van deze maand is gebruikt.</item>
-        <item quantity="other">Je classifiers voor natuurlijke taal zijn gepauzeerd tot %1$s. De %2$s credits van deze maand zijn op.</item>
-    </plurals>
-    <string name="ai_credits_paused_limit">Je classifiers in natuurlijke taal hebben je maandelijkse limiet van %1$s bereikt en zijn gepauzeerd tot %2$s.</string>
-    <plurals name="ai_credits_billing_on_rate">
-        <item quantity="one">Betalen naar gebruik is ingeschakeld. Credits boven je %1$s kosten 1¢ per %2$s: deze maand tot nu toe %3$s.</item>
-        <item quantity="other">Betalen naar gebruik is ingeschakeld. Credits boven je %1$s kosten 1¢ per %2$s: deze maand tot nu toe %3$s.</item>
-    </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Facturering op basis van gebruik is ingeschakeld. Credits kosten 1¢ per %1$s: tot nu toe deze maand %2$s.</string>
-    <string name="ai_credits_unbilled">Er staat %1$s klaar om in rekening te worden gebracht: aan het begin van volgende maand als het minstens %2$s is, of meteen bij %3$s.</string>
-    <string name="ai_credits_keep_running">Classifiers actief houden</string>
-    <string name="ai_credits_billing_rate">Boven je creditlimiet blijven classifiers actief voor 1¢ per %1$s credits.</string>
-    <string name="ai_credits_billing_forecast">Bij dit tempo deze maand ongeveer %1$s.</string>
-    <string name="ai_credits_turn_on_billing">Betalen op basis van gebruik inschakelen</string>
-    <string name="ai_credits_turn_on_rate">1¢ per %1$s credits boven je abonnementslimiet; deze maand ongeveer %2$s</string>
-    <string name="ai_credits_turn_on_rate_no_forecast">1¢ per %1$s tegoed boven je abonnement</string>
-    <string name="ai_credits_or_wait">of wacht tot %1$s</string>
-    <string name="ai_credits_manage_billing">Facturering beheren</string>
-    <string name="ai_credits_change_limit">Limiet wijzigen</string>
-    <string name="ai_credits_open">Credits bekijken</string>
-    <plurals name="ai_credits_plan_includes">
-        <item quantity="one">Je abonnement bevat %1$s credit per maand. Met één credit kun je ongeveer één artikel door een tekstclassifier halen; een afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel. Credits worden op de 1e van de maand gereset en ongebruikte credits worden niet meegenomen.</item>
-        <item quantity="other">Je abonnement bevat %1$s credits per maand. Eén credit is ongeveer genoeg voor één artikel via een tekstclassifier; een afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel. Credits worden op de 1e van de maand aangevuld en ongebruikte credits vervallen.</item>
-    </plurals>
-    <plurals name="ai_credits_forecast_month">
-        <item quantity="one">In dit tempo gebruik je deze maand ongeveer %1$s van je tegoed van %2$s.</item>
-        <item quantity="other">In dit tempo gebruik je deze maand ongeveer %1$s van je %2$s credits.</item>
-    </plurals>
-    <string name="ai_credits_unlimited">Deze server telt geen credits, dus classifiers voor natuurlijke taal zijn altijd actief.</string>
+    <string name="ai_credits_text_estimate_under_one">Een tekstclassifier op deze site gebruikt minder dan één credit per maand.</string>
+    <string name="ai_credits_image_estimate_under_one">Een afbeeldingsclassifier op deze site gebruikt minder dan één credit per maand.</string>
+    <string name="ai_credits_unlimited">Classifiers voor natuurlijke taal en X-feeds werken op deze server zonder credits.</string>
     <string name="ai_credits_load_failed">Je credits konden niet worden geladen. Trek omlaag om het opnieuw te proberen.</string>
+    <string name="ai_credits_breakdown_x">X-feeds</string>
+    <string name="ai_credits_breakdown_ai">Classifiers voor natuurlijke taal</string>
+    <plurals name="ai_credits_value_credits">
+        <item quantity="one">%1$s credit</item>
+        <item quantity="other">%1$s credits</item>
+    </plurals>
+    <string name="ai_credits_rates_title">Wat credits kosten</string>
+    <string name="ai_credits_rates_subtitle">De credits van je abonnement worden eerst gebruikt.</string>
+    <string name="ai_credits_rate_equals">1 credit = %1$s¢, dus %2$s credits = %3$s.</string>
+    <string name="ai_credits_rate_x_post_label">X-bericht</string>
+    <string name="ai_credits_rate_x_media_label">X-bericht met foto\'s of video</string>
+    <string name="ai_credits_rate_x_quoted_label">Geciteerd bericht</string>
+    <plurals name="ai_credits_rate_more">
+        <item quantity="one">%1$s extra credit</item>
+        <item quantity="other">%1$s extra credits</item>
+    </plurals>
+    <string name="ai_credits_rate_text_label">Tekstclassifier</string>
+    <string name="ai_credits_rate_image_label">Afbeeldingsclassifier</string>
+    <plurals name="ai_credits_rate_stories">
+        <item quantity="one">1 credit per %1$s artikel</item>
+        <item quantity="other">1 credit per %1$s artikelen</item>
+    </plurals>
+    <string name="ai_credits_rates_x_note">Voor X-feeds is op elk abonnement een gebruiksvergoeding van toepassing. Een account controleren waarop niets nieuws staat, is gratis. Reacties en retweets tellen niet mee.</string>
     <string name="usage_billing_title">Facturering op basis van verbruik</string>
-    <string name="usage_billing_terms">Je kaart wordt aan het begin van elke maand belast zodra het bedrag minstens %1$s is, of meteen zodra het %2$s bereikt. Kleinere bedragen worden meegenomen naar volgende maanden.</string>
+    <string name="usage_billing_on">Aan</string>
+    <string name="usage_billing_off">Uit</string>
+    <plurals name="usage_billing_on_rate">
+        <item quantity="one">Facturering op basis van gebruik is ingeschakeld. Credits boven de %1$s van je abonnement worden gefactureerd tegen %2$s¢ per stuk.</item>
+        <item quantity="other">Facturering op basis van gebruik is ingeschakeld. Credits boven de %1$s van je abonnement worden gefactureerd tegen %2$s¢ per stuk.</item>
+    </plurals>
+    <string name="usage_billing_on_rate_no_plan">Facturering op basis van gebruik is ingeschakeld. Credits worden gefactureerd tegen %1$s¢ per stuk.</string>
+    <string name="usage_billing_month_charge">%1$s is op %2$s van je kaart afgeschreven.</string>
+    <string name="usage_billing_waiting">%1$s wordt nog gefactureerd: direct zodra het %2$s bereikt, of aan het begin van de volgende maand als het ten minste %3$s bedraagt.</string>
+    <string name="usage_billing_cadence">Je kaart wordt belast zodra het totaal %1$s bereikt, of aan het einde van een maand waarin het %2$s bereikt. Kleinere bedragen blijven openstaan.</string>
+    <string name="usage_billing_pace">Met je huidige tempo komt het maandbedrag uit op ongeveer %1$s.</string>
     <string name="usage_billing_set_up">Betalen op basis van gebruik instellen</string>
+    <string name="usage_billing_offer">Volg X-accounts met elk abonnement en laat classifiers in natuurlijke taal ook draaien als je de credits van je abonnement hebt verbruikt, voor %1$s¢ per credit.</string>
+    <string name="usage_billing_only_past">Je betaalt alleen voor credits boven het aantal dat bij je abonnement is inbegrepen.</string>
+    <string name="usage_billing_limit_any_time">Stel een maandlimiet in of schakel facturering op basis van gebruik op elk gewenst moment uit.</string>
     <string name="usage_billing_manage">Kaart bijwerken op Stripe</string>
     <string name="usage_billing_cancel">Betalen op basis van gebruik uitschakelen</string>
-    <string name="usage_billing_cancel_confirm">Facturering op basis van gebruik uitschakelen? Credits die je al boven de limiet van je abonnement hebt gebruikt, worden nu in rekening gebracht als ze %1$s bedragen. Classifiers in natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn.</string>
+    <string name="usage_billing_off_note">Als je dit uitschakelt, worden X-feedupdates gepauzeerd en wordt een niet-gefactureerd saldo van ten minste %1$s alsnog in rekening gebracht.</string>
+    <string name="usage_billing_cancel_confirm">Gebruiksbetaling uitschakelen? X-feedupdates stoppen en classifiers voor natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn. Credits boven het inbegrepen aantal van je abonnement worden nu in rekening gebracht als ze samen minstens %1$s bedragen.</string>
+    <string name="usage_billing_cancel_confirm_plain">Gebruikskosten uitschakelen? Updates van X-feeds stoppen en classifiers in natuurlijke taal worden gepauzeerd zodra de credits van deze maand op zijn.</string>
     <string name="usage_billing_cancel_keep">Ingeschakeld laten</string>
     <string name="usage_billing_cancelled">Facturering op basis van verbruik is uitgeschakeld.</string>
     <string name="usage_billing_cancel_failed">Betalen op basis van gebruik uitschakelen is niet gelukt. Probeer het opnieuw.</string>
     <string name="usage_billing_limit_label">Maandlimiet</string>
     <string name="usage_billing_limit_hint">Geen limiet</string>
-    <string name="usage_billing_limit_help">Classifiers worden gepauzeerd zodra de facturering op basis van gebruik deze limiet bereikt. Laat leeg voor geen limiet.</string>
+    <string name="usage_billing_limit_help">Classifiers en X-feeds worden gepauzeerd zodra de gebruiksbetaling deze limiet bereikt. Laat leeg voor geen limiet.</string>
     <string name="usage_billing_limit_save">Limiet opslaan</string>
-    <string name="usage_billing_limit_saved">Maandlimiet opgeslagen</string>
-    <string name="usage_billing_limit_cleared">Maandlimiet verwijderd</string>
+    <string name="usage_billing_limit_saved_amount">Opgeslagen. Classifiers en X-feeds worden gepauzeerd bij %1$s per maand.</string>
+    <string name="usage_billing_limit_saved_none">Opgeslagen. Geen maandlimiet.</string>
     <string name="usage_billing_limit_failed">De maandlimiet kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="usage_billing_limit_invalid">Voer de limiet in dollars in, bijvoorbeeld %1$s.</string>
     <string name="usage_billing_limit_read_only">Maandlimiet: %1$s</string>
     <string name="usage_billing_no_limit">Geen maandlimiet</string>
-    <string name="usage_billing_history_title">Overzicht van gebruikskosten</string>
-    <string name="usage_billing_no_invoices">Nog geen facturen voor gebruik.</string>
+    <string name="usage_billing_history_title">Kosten voor gebruik</string>
+    <string name="usage_billing_no_invoices">Er zijn nog geen kosten voor gebruik in rekening gebracht.</string>
     <string name="usage_billing_upcoming">Aankomend</string>
     <string name="usage_billing_invoice">Factuur</string>
-    <plurals name="usage_billing_quantity">
-        <item quantity="one">%1$s credit</item>
-        <item quantity="other">%1$s credits</item>
-    </plurals>
     <string name="usage_billing_stripe_failed">Stripe is niet bereikbaar. Probeer het opnieuw.</string>
     <string name="usage_billing_already_active">Betalen op basis van gebruik is al ingesteld.</string>
     <string name="usage_billing_activating">Betalen op basis van gebruik inschakelen. Dit duurt een paar seconden zodra Stripe je betaalgegevens heeft bevestigd.</string>
     <string name="usage_billing_activating_slow">Stripe is je betaling nog aan het bevestigen. Trek over een moment omlaag om opnieuw te controleren.</string>
-    <string name="usage_billing_setup_complete">Facturering op basis van gebruik is ingeschakeld. Je classifiers in natuurlijke taal blijven draaien als je credits op zijn.</string>
+    <string name="usage_billing_setup_complete">Betalen naar gebruik is ingeschakeld. Je kunt X-feeds volgen en classifiers voor natuurlijke taal actief houden wanneer je credits op zijn.</string>
     <string name="usage_billing_no_browser">Installeer een webbrowser om facturering op basis van verbruik in te stellen.</string>
     <string name="listen_story_button">Luisteren</string>
     <string name="listen_resume">Hervatten</string>
@@ -1651,4 +1704,587 @@ om over de wereld te praten.</string>
         <item quantity="one">%d nieuw artikel</item>
         <item quantity="other">%d nieuwe artikelen</item>
     </plurals>
+    <string name="organize_sites_title">Sites ordenen</string>
+    <string name="organize_tab_ai">Opnieuw indelen met AI</string>
+    <string name="organize_tab_manual">Handmatig indelen</string>
+    <string name="organize_ai_checking">Je mapvergrendelingen en het nieuwste voorstel controleren…</string>
+    <string name="organize_ai_load_failed">Opnieuw indelen met AI kon niet worden geladen.</string>
+    <string name="organize_ai_try_again">Opnieuw proberen</string>
+    <string name="organize_ai_step_setup">Instellen</string>
+    <string name="organize_ai_step_review">Controleren</string>
+    <string name="organize_ai_step_apply">Toepassen</string>
+    <string name="organize_ai_propose">Wijzigingen voorstellen</string>
+    <string name="organize_ai_proposing">Voorstel maken…</string>
+    <string name="organize_ai_lock_title">Vergrendel de mappen die de AI met rust moet laten</string>
+    <string name="organize_ai_locked_folders">Vergrendelde mappen: %1$s</string>
+    <string name="organize_ai_how_much">Hoeveel aanpassen</string>
+    <string name="organize_ai_level_tidy">Netjes</string>
+    <string name="organize_ai_level_tidy_text">Deel sites in bij de mappen die je al hebt.</string>
+    <string name="organize_ai_level_reorganize">Opnieuw indelen</string>
+    <string name="organize_ai_level_reorganize_text">Ook mappen toevoegen, hernoemen, samenvoegen, nesten en verwijderen.</string>
+    <string name="organize_ai_level_fresh">Opnieuw beginnen</string>
+    <string name="organize_ai_level_fresh_text">Een nieuwe set mappen voorstellen. Vergrendelde mappen blijven staan.</string>
+    <string name="organize_ai_also_look_for">Zoek ook naar</string>
+    <string name="organize_ai_find_dead">Inactieve sites die gestopt zijn met publiceren of steeds fouten geven</string>
+    <string name="organize_ai_find_sites">Nieuwe sites voorstellen</string>
+    <string name="organize_ai_amount_none">Geen</string>
+    <string name="organize_ai_amount_few">Een paar</string>
+    <string name="organize_ai_amount_some">Enkele</string>
+    <string name="organize_ai_amount_many">Veel</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">%1$s per map</item>
+        <item quantity="other">%1$s per map</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Wat moet de AI weten?</string>
+    <string name="organize_ai_instructions_hint">Houd persoonlijke blogs bij elkaar. Verdeel Tech over kleinere mappen.</string>
+    <string name="organize_ai_folder_size">Mapgrootte</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">Splits mappen met meer dan %1$s site</item>
+        <item quantity="other">Mappen splitsen bij meer dan %1$s sites</item>
+    </plurals>
+    <string name="organize_ai_no_split">Splits mappen niet op basis van hun grootte</string>
+    <string name="organize_ai_largest_folder">Je grootste map is %1$s.</string>
+    <string name="organize_ai_none_over">Geen van je mappen bevat nu meer dan %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">De map %1$s staat nu onder %2$s:</item>
+        <item quantity="other">%1$s mappen zitten nu boven %2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="one">%1$s meer</item>
+        <item quantity="other">%1$s meer</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">De namen, adressen en recente koppen van %1$s site worden naar het AI-model gestuurd. Er verandert niets totdat je het goedkeurt.</item>
+        <item quantity="other">De namen, adressen en recente koppen van %1$s sites worden naar het AI-model gestuurd. Er verandert niets totdat je het goedkeurt.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Als je opnieuw een voorstel doet, vervang je het voorstel dat je nu bekijkt.</string>
+    <string name="organize_ai_propose_ends_undo">Als je opnieuw een voorstel doet, kun je je laatste herindeling niet meer ongedaan maken.</string>
+    <string name="organize_ai_loading">Laden…</string>
+    <string name="organize_ai_month_used_date">Je hebt het voorstel van deze maand al gekregen. Het volgende is beschikbaar op %1$s.</string>
+    <string name="organize_ai_month_used">Je voorstel voor deze maand is al gebruikt.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">Je hebt de afgelopen dag %1$s voorstel gedaan. Het volgende is beschikbaar op %2$s.</item>
+        <item quantity="other">Je hebt de afgelopen dag %1$s voorstellen gedaan. Het volgende voorstel is beschikbaar op %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">Je hebt de afgelopen dag %1$s voorstel gedaan.</item>
+        <item quantity="other">Je hebt de afgelopen dag %1$s voorstellen gedaan.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Elke site staat in een map die je hebt weggelaten. Open een map zodat de AI sites kan bekijken.</string>
+    <string name="organize_ai_one_a_month">Je krijgt één voorstel per maand. Om een voorstel toe te passen, heb je Premium Archive nodig.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">Je krijgt %1$s voorstel per maand. Om er een toe te passen, heb je Premium Archive nodig.</item>
+        <item quantity="other">Je krijgt %1$s voorstellen per maand. Voor het toepassen ervan heb je Premium Archive nodig.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Vergrendeld met bovenliggende map</string>
+    <string name="organize_ai_locked">Vergrendeld</string>
+    <string name="organize_ai_locked_hint">De AI laat deze map en de sites erin ongemoeid.</string>
+    <string name="organize_ai_lock_this">Vergrendel deze map</string>
+    <string name="organize_ai_revising_title">AI herziet het voorstel</string>
+    <string name="organize_ai_working_title">AI bekijkt je sites</string>
+    <string name="organize_ai_progress">Voortgang</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">Site %1$s lezen</item>
+        <item quantity="other">Sites lezen: %1$s</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Wijziging wordt doorgevoerd</string>
+    <string name="organize_ai_step_sketching">Mappen schetsen</string>
+    <string name="organize_ai_step_sorting">Sites in mappen sorteren</string>
+    <string name="organize_ai_step_dead">Controleren op inactieve sites</string>
+    <string name="organize_ai_step_finding_sites">Sites zoeken om toe te voegen</string>
+    <string name="organize_ai_step_choosing_sites">Sites kiezen voor elke map</string>
+    <string name="organize_ai_step_icons">Mappictogrammen kiezen</string>
+    <string name="organize_ai_step_assembling">Het voorstel wordt samengesteld</string>
+    <string name="organize_ai_top_level">Hoofdniveau</string>
+    <string name="organize_ai_a_folder">een map</string>
+    <string name="organize_ai_view_folders">Per map</string>
+    <string name="organize_ai_view_list">Alle verplaatsingen</string>
+    <string name="organize_ai_view_preview">Eindvoorbeeld</string>
+    <string name="organize_ai_filter_all">Alles</string>
+    <string name="organize_ai_filter_open">Nog te bepalen</string>
+    <string name="organize_ai_filter_no">Afgewezen</string>
+    <string name="organize_ai_filter_both">In twee mappen</string>
+    <string name="organize_ai_filter_suggested">Voorgesteld</string>
+    <string name="organize_ai_icon_new">Nieuw pictogram</string>
+    <string name="organize_ai_icon_skipped">Pictogram overgeslagen</string>
+    <string name="organize_ai_stale">Inactief %1$s</string>
+    <string name="organize_ai_no_stories">Geen artikelen</string>
+    <string name="organize_ai_dead_intro">Voor elke site wordt een keuze voorgesteld.</string>
+    <string name="organize_ai_dead_sites">Inactieve sites</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s abonnee</item>
+        <item quantity="other">%1$s abonnees</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">%1$s artikel per maand</item>
+        <item quantity="other">%1$s artikelen per maand</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Kan niet ophalen</string>
+    <string name="organize_ai_group_quiet">Geen nieuwe artikelen</string>
+    <string name="organize_ai_keep">Behouden</string>
+    <string name="organize_ai_mute">Dempen</string>
+    <string name="organize_ai_unsubscribe">Abonnement opzeggen</string>
+    <string name="organize_ai_no_stories_since">Geen artikelen sinds %1$s.</string>
+    <string name="organize_ai_never_story">Er is nooit een artikel gepubliceerd.</string>
+    <string name="organize_ai_moves_legend">Deze sites blijven in hun oude map en worden ook aan een nieuwe map aangeboden. Kies waar elke site thuishoort.</string>
+    <string name="organize_ai_route_move">Verplaatsen</string>
+    <string name="organize_ai_route_both">Beide</string>
+    <string name="organize_ai_route_stay">Blijven staan</string>
+    <string name="organize_ai_new_folder">Nieuwe map</string>
+    <string name="organize_ai_rename_detail">‘%1$s’ wordt ‘%2$s’</string>
+    <string name="organize_ai_renamed">Hernoemd</string>
+    <string name="organize_ai_skip_icon">Dit pictogram overslaan</string>
+    <string name="organize_ai_no_longer_in">Niet langer in %1$s</string>
+    <string name="organize_ai_muted">Gedempt</string>
+    <string name="organize_ai_suggested_mark">Voorgesteld</string>
+    <string name="organize_ai_turn_down">Deze wijziging afwijzen</string>
+    <string name="organize_ai_declined_add">Overgeslagen</string>
+    <string name="organize_ai_declined_dead">Behouden</string>
+    <string name="organize_ai_declined_move">Blijft staan</string>
+    <string name="organize_ai_copy_from">Kopiëren van %1$s</string>
+    <string name="organize_ai_from">Van %1$s</string>
+    <string name="organize_ai_tally_approved">goedgekeurd</string>
+    <string name="organize_ai_tally_rejected">afgewezen</string>
+    <string name="organize_ai_tally_open">te beslissen</string>
+    <string name="organize_ai_revise_hint">Houd de fotoblogs bij elkaar. Splits het nieuws per land.</string>
+    <string name="organize_ai_revise">Voorstel aanpassen</string>
+    <string name="organize_ai_revising">Wordt herzien…</string>
+    <string name="organize_ai_your_decisions">Jouw keuzes</string>
+    <string name="organize_ai_filter">Filteren</string>
+    <string name="organize_ai_suggested_sites">Voorgestelde sites</string>
+    <string name="organize_ai_folders_after">Mappen hierna</string>
+    <string name="organize_ai_ask_revise">Vraag AI om een herziening</string>
+    <string name="organize_ai_overview">Overzicht</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">Voorgesteld: %1$s</item>
+        <item quantity="other">Voorgesteld: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s gemarkeerd</item>
+        <item quantity="other">%1$s gemarkeerd</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Niets komt overeen met dit filter.</string>
+    <string name="organize_ai_nothing_found">De AI heeft niets gevonden om te wijzigen.</string>
+    <string name="organize_ai_pill_chosen">Jouw keuze</string>
+    <string name="organize_ai_show_move_in">Deze verplaatsing weergeven in %1$s</string>
+    <string name="organize_ai_pill_both">In beide mappen</string>
+    <string name="organize_ai_do_not_put">Zet dit hier niet neer</string>
+    <string name="organize_ai_copy_offered_to">Kopie aangeboden aan %1$s</string>
+    <string name="organize_ai_to">Naar %1$s</string>
+    <string name="organize_ai_choose_another">Kies een andere map</string>
+    <string name="organize_ai_choose_folder_for">Kies een map voor %1$s</string>
+    <string name="organize_ai_proposed">Voorgesteld</string>
+    <string name="organize_ai_also_in">Ook in %1$s</string>
+    <string name="organize_ai_copy_undecided">Onbesliste items kopiëren</string>
+    <string name="organize_ai_no_copy">Niet kopiëren</string>
+    <string name="organize_ai_keep_here">Hier laten</string>
+    <string name="organize_ai_merge_reason">Wordt verplaatst met %1$s tijdens het samenvoegen.</string>
+    <string name="organize_ai_locked_keep">De map is vergrendeld om de sites erin te houden.</string>
+    <string name="organize_ai_remove_reason">Na de overige wijzigingen blijft er niets over in deze map.</string>
+    <string name="organize_ai_op_rename">Hernoemen</string>
+    <string name="organize_ai_op_nest">Nesten</string>
+    <string name="organize_ai_op_merge">Samenvoegen</string>
+    <string name="organize_ai_op_remove">Verwijderen</string>
+    <string name="organize_ai_reject">Afwijzen</string>
+    <string name="organize_ai_inside">In %1$s</string>
+    <string name="organize_ai_goes_inside">Komt in %1$s</string>
+    <string name="organize_ai_merge_into">Naar %1$s, daarna verwijderd</string>
+    <string name="organize_ai_blocked_child">Blijft staan, omdat een map erin blijft staan.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">Blijft staan, omdat er %1$s site in zit.</item>
+        <item quantity="other">Blijft staan, omdat %1$s sites erin blijven.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Er komt niets in deze map, dus deze wordt niet aangemaakt.</string>
+    <string name="organize_ai_blocked_name">Een andere map heeft die naam al.</string>
+    <string name="organize_ai_blocked_rejected">Hiervoor is een nieuwe map nodig die je hebt afgewezen.</string>
+    <string name="organize_ai_blocked_other">Deze wijziging past niet bij je andere keuzes.</string>
+    <string name="organize_ai_skip_site">Deze site overslaan</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">Kan %1$s niet ophalen</item>
+        <item quantity="other">Kan %1$s niet ophalen</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">Geen nieuwe artikelen %1$s</item>
+        <item quantity="other">Geen nieuwe artikelen %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s ingesteld om te behouden</item>
+        <item quantity="other">%1$s set om te behouden</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s ingesteld op dempen</item>
+        <item quantity="other">%1$s instellen op dempen</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s ingesteld op abonnement opzeggen</item>
+        <item quantity="other">%1$s ingesteld op abonnement opzeggen</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">%1$s set toevoegen</item>
+        <item quantity="other">%1$s set om toe te voegen</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s ingesteld op overslaan</item>
+        <item quantity="other">%1$s instellen om over te slaan</item>
+    </plurals>
+    <string name="organize_ai_no_room">Je abonnement biedt geen ruimte voor meer sites, dus deze worden niet toegevoegd.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">Je abonnement biedt ruimte voor nog %1$s site.</item>
+        <item quantity="other">Je abonnement biedt ruimte voor nog %1$s sites.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">De voorgestelde site %1$s wordt weggelaten.</item>
+        <item quantity="other">%1$s voorgestelde sites worden weggelaten.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Weggelaten. Er verandert niets in deze map.</string>
+    <string name="organize_ai_note_keep_locked">Er wordt niets uit deze map verplaatst.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">%1$s andere site hier maakt geen deel uit van wijzigingen.</item>
+        <item quantity="other">%1$s andere sites hier maken geen deel uit van een wijziging.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">%1$s site hier, geen enkele betrokken bij een wijziging.</item>
+        <item quantity="other">%1$s sites hier; geen ervan maakt deel uit van wijzigingen.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s site</item>
+        <item quantity="other">%1$s → %2$s sites</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">Komt eraan: %1$s</item>
+        <item quantity="other">%1$s binnenkomend</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">%1$s wordt achtergelaten</item>
+        <item quantity="other">%1$s verlaten</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">Elders aangeboden als kopie %1$s</item>
+        <item quantity="other">Elders aangeboden als kopieën van %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">Deze %1$s site verplaatsen</item>
+        <item quantity="other">Deze %1$s sites verplaatsen</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">Deze %1$s site toevoegen</item>
+        <item quantity="other">Deze %1$s sites toevoegen</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">Deze site overslaan: %1$s</item>
+        <item quantity="other">Deze %1$s sites overslaan</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Alles accepteren</string>
+    <string name="organize_ai_bulk_reject">Alles afwijzen</string>
+    <string name="organize_ai_bulk_keep">Alles hier behouden</string>
+    <string name="organize_ai_bulk_decline">Wijs alle kopieën af</string>
+    <string name="organize_ai_no_changes">Geen wijzigingen</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Aangepast zoals je vroeg: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">Er zijn nog %1$s om te beslissen. Alles waarover niet wordt beslist, blijft zoals het is.</item>
+        <item quantity="other">Nog %1$s te beslissen. Alles wat onbeslist blijft, blijft zoals het is.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Voor het toepassen van wijzigingen heb je Premium Archive nodig. Je keuzes zijn opgeslagen en staan hier nadat je upgradet.</string>
+    <string name="organize_ai_upgrade">Upgraden naar Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">%1$s wijziging toepassen</item>
+        <item quantity="other">%1$s wijzigingen toepassen</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">Je hebt de afgelopen dag %1$s wijziging aangebracht. De volgende is beschikbaar op %2$s.</item>
+        <item quantity="other">Je hebt de afgelopen dag %1$s revisies gemaakt. De volgende is beschikbaar op %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">Je hebt de afgelopen dag %1$s revisie gemaakt.</item>
+        <item quantity="other">Je hebt de afgelopen dag %1$s revisies aangebracht.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">Wijziging %1$s toepassen?</item>
+        <item quantity="other">%1$s wijzigingen toepassen?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">%1$s site heeft nog geen keuze en blijft zoals die is.</item>
+        <item quantity="other">Voor %1$s sites is nog geen beslissing genomen; ze blijven zoals ze zijn.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">Je huidige mappen worden eerst opgeslagen, zodat je dit nog %1$s dag ongedaan kunt maken.</item>
+        <item quantity="other">Je huidige mappen worden eerst opgeslagen, zodat je dit %1$s dagen ongedaan kunt maken.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s site wordt naar een andere map verplaatst</item>
+        <item quantity="other">%1$s sites worden naar een andere map verplaatst</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">%1$s site wordt aan een tweede map toegevoegd</item>
+        <item quantity="other">%1$s sites worden toegevoegd aan een tweede map</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">%1$s map wordt toegevoegd</item>
+        <item quantity="other">%1$s mappen worden toegevoegd</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">%1$s map krijgt een nieuwe naam</item>
+        <item quantity="other">%1$s mappen worden hernoemd</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s map wordt in een andere map geplaatst</item>
+        <item quantity="other">%1$s mappen worden in andere mappen geplaatst</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s map wordt samengevoegd met een andere</item>
+        <item quantity="other">%1$s mappen worden samengevoegd met andere mappen</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">%1$s lege map wordt verwijderd</item>
+        <item quantity="other">%1$s lege mappen worden verwijderd</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s inactieve site wordt gedempt</item>
+        <item quantity="other">%1$s inactieve sites worden gedempt</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">Je zegt je abonnement op bij %1$s inactieve site</item>
+        <item quantity="other">Je zegt je abonnement op %1$s inactieve sites op</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">Je abonneert je op %1$s nieuwe site</item>
+        <item quantity="other">Je abonneert je op %1$s nieuwe sites</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">De map %1$s krijgt een nieuw pictogram</item>
+        <item quantity="other">%1$s mappen krijgen een nieuw pictogram</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Er verandert niets.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">Je kunt het opzeggen van je abonnement op %1$s inactieve site niet ongedaan maken. Met ongedaan maken worden je mappen teruggezet, maar je wordt niet opnieuw geabonneerd.</item>
+        <item quantity="other">Je kunt het afmelden van %1$s inactieve sites niet ongedaan maken. Met ‘Ongedaan maken’ worden je mappen teruggezet, maar word je niet opnieuw geabonneerd op de sites.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Terug naar beoordelen</string>
+    <string name="organize_ai_applying">Wordt toegepast…</string>
+    <string name="organize_ai_apply_changes">Wijzigingen toepassen</string>
+    <string name="organize_ai_applied_on">Toegepast op %1$s.</string>
+    <string name="organize_ai_stopped_on">Het toepassen op %1$s is halverwege gestopt. Daardoor zijn sommige mappen misschien gewijzigd.</string>
+    <string name="organize_ai_stopped">Het toepassen is halverwege gestopt. Sommige mappen zijn mogelijk gewijzigd.</string>
+    <string name="organize_ai_folders_updated">Mappen bijgewerkt</string>
+    <string name="organize_ai_didnt_finish">Deze herindeling is niet voltooid</string>
+    <string name="organize_ai_undo_puts_back">Met Ongedaan maken zet je mappen terug naar hoe ze waren voordat dit begon.</string>
+    <string name="organize_ai_nothing_changed">Er is niets gewijzigd.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s site verplaatst naar een andere map</item>
+        <item quantity="other">%1$s sites verplaatst naar een andere map</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">%1$s site aan een tweede map toegevoegd</item>
+        <item quantity="other">%1$s sites aan een tweede map toegevoegd</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">%1$s map toegevoegd</item>
+        <item quantity="other">%1$s mappen toegevoegd</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">Map %1$s hernoemd of verplaatst</item>
+        <item quantity="other">%1$s mappen hernoemd of verplaatst</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">Map %1$s samengevoegd met een andere map</item>
+        <item quantity="other">%1$s mappen samengevoegd met andere mappen</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">Lege map %1$s verwijderd</item>
+        <item quantity="other">%1$s lege mappen verwijderd</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">%1$s inactieve site gedempt</item>
+        <item quantity="other">%1$s inactieve sites gedempt</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">Abonnement op %1$s inactieve site opgezegd</item>
+        <item quantity="other">Abonnement op %1$s inactieve sites opgezegd</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">Geabonneerd op %1$s nieuwe site</item>
+        <item quantity="other">Geabonneerd op %1$s nieuwe sites</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">De map %1$s heeft een nieuw pictogram gekregen</item>
+        <item quantity="other">%1$s mappen hebben een nieuw pictogram gekregen</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">%1$s voorgestelde site is niet toegevoegd omdat je abonnement geen ruimte heeft voor meer sites.</item>
+        <item quantity="other">%1$s voorgestelde sites zijn niet toegevoegd omdat je abonnement geen ruimte heeft voor meer sites.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">%1$s voorgestelde site is niet toegevoegd, omdat je deze al volgt.</item>
+        <item quantity="other">%1$s voorgestelde sites zijn niet toegevoegd omdat je ze al volgt.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">%1$s voorgestelde site is niet toegevoegd omdat je je er niet meer op kunt abonneren.</item>
+        <item quantity="other">%1$s voorgestelde sites zijn niet toegevoegd omdat je je er niet meer op kunt abonneren.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s voorgestelde site is niet toegevoegd omdat de map vergrendeld is.</item>
+        <item quantity="other">%1$s voorgestelde sites zijn niet toegevoegd omdat hun mappen vergrendeld zijn.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">De voorgestelde site %1$s is niet toegevoegd omdat de map niet meer bestaat.</item>
+        <item quantity="other">%1$s voorgestelde sites zijn niet toegevoegd omdat hun mappen niet meer bestaan.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">%1$s wijziging kon niet worden doorgevoerd.</item>
+        <item quantity="other">%1$s wijzigingen konden niet worden doorgevoerd.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Toon ze</string>
+    <string name="organize_ai_hide_them">Verbergen</string>
+    <string name="organize_ai_skipped_move">Verplaats %1$s naar %2$s</string>
+    <string name="organize_ai_skipped_create">De map %1$s toevoegen</string>
+    <string name="organize_ai_skipped_rename">Hernoem “%1$s” naar “%2$s”</string>
+    <string name="organize_ai_skipped_nest">Plaats %1$s in %2$s</string>
+    <string name="organize_ai_skipped_merge">Voeg %1$s samen met %2$s</string>
+    <string name="organize_ai_skipped_remove">De map %1$s verwijderen</string>
+    <string name="organize_ai_skipped_unsubscribe">Uitschrijven van %1$s</string>
+    <string name="organize_ai_skipped_mute">Dempen %1$s</string>
+    <string name="organize_ai_skipped_add">Voeg %1$s toe aan %2$s</string>
+    <string name="organize_ai_skipped_other">Een van de voorgestelde wijzigingen</string>
+    <string name="organize_ai_gone_site">een site die je niet meer volgt</string>
+    <string name="organize_ai_reason_invalid">Het voorstel was zo beschreven dat het niet kon worden toegepast.</string>
+    <string name="organize_ai_reason_folder_changed">Een benodigde map is hernoemd, verplaatst of verwijderd nadat het voorstel was gemaakt.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">De site stond niet meer op de plek die het voorstel verwachtte.</string>
+    <string name="organize_ai_reason_locked">Het voorstel heeft betrekking op een map die je hebt vergrendeld.</string>
+    <string name="organize_ai_reason_name_taken">Er bestaat daar al een andere map met deze naam.</string>
+    <string name="organize_ai_reason_would_cycle">Hierdoor zou een map in zichzelf terechtkomen.</string>
+    <string name="organize_ai_reason_not_empty">Er stonden nog sites of mappen in de map, dus die is behouden.</string>
+    <string name="organize_ai_reason_folder_rejected">Er is een nieuwe map nodig die je hebt afgewezen.</string>
+    <string name="organize_ai_reason_already_subscribed">Je volgt deze site al.</string>
+    <string name="organize_ai_reason_other">Deze wijziging kon niet worden doorgevoerd.</string>
+    <string name="organize_ai_undo_until">Je kunt dit ongedaan maken tot %1$s.</string>
+    <string name="organize_ai_cannot_undo">Deze reorganisatie kan niet meer ongedaan worden gemaakt.</string>
+    <string name="organize_ai_undo_start">Deze herindeling ongedaan maken</string>
+    <string name="organize_ai_reorganize_again">Opnieuw indelen</string>
+    <string name="organize_ai_done">Klaar</string>
+    <string name="organize_ai_undo_title">Deze herindeling ongedaan maken?</string>
+    <string name="organize_ai_undo_folders_back">Je mappen worden teruggezet naar de staat van vóór deze reorganisatie.</string>
+    <string name="organize_ai_undo_new_sites_stay">Sites waarop je je sindsdien hebt geabonneerd, blijven staan.</string>
+    <string name="organize_ai_undo_unmuted">De gedempte inactieve sites zijn niet langer gedempt.</string>
+    <string name="organize_ai_undo_not_back">Sites waarvan je abonnement is opgezegd, worden niet teruggezet.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">De %1$s inactieve site waarop je abonnement is opgezegd, wordt niet hersteld.</item>
+        <item quantity="other">De %1$s inactieve sites waarop je je abonnement hebt opgezegd, worden niet teruggezet.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">De nieuwe mappen behouden</string>
+    <string name="organize_ai_undo">Ongedaan maken</string>
+    <string name="organize_ai_undoing">Ongedaan maken…</string>
+    <string name="organize_ai_restored">Je mappen zijn teruggezet naar de staat van vóór de reorganisatie.</string>
+    <string name="organize_ai_error_archive_required">Wijzigingen toepassen vereist Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Dit voorstel is nog niet klaar om toe te passen.</string>
+    <string name="organize_ai_error_apply_failed">De wijzigingen konden niet worden toegepast. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_not_applied">Deze herindeling is niet toegepast, dus er is niets om ongedaan te maken.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">Er is meer dan %1$s dag verstreken, dus deze herindeling kan niet meer ongedaan worden gemaakt.</item>
+        <item quantity="other">Er zijn meer dan %1$s dagen verstreken, dus deze herindeling kan niet meer ongedaan worden gemaakt.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Er is een latere herindeling toegepast, dus deze kan niet meer ongedaan worden gemaakt.</string>
+    <string name="organize_ai_error_undo_failed">De herindeling kon niet ongedaan worden gemaakt. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_no_api_key">De AI is momenteel niet beschikbaar. Probeer het later opnieuw.</string>
+    <string name="organize_ai_error_nothing_to_organize">De AI had niets om in te delen. Open meer mappen of kies ‘Opnieuw indelen’ om mappen toe te voegen.</string>
+    <string name="organize_ai_error_model_declined">De AI kon geen voorstel voor je sites afmaken. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_model_failed">De AI kon geen antwoord geven. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_run_failed">Er is iets misgegaan bij het maken van het voorstel. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_unchanged">Dat heeft het voorstel niet veranderd. Probeer het anders te formuleren.</string>
+    <string name="organize_ai_error_stalled">Het voorstel duurde te lang en is gestopt. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_already_applied">Dit voorstel is al toegepast.</string>
+    <string name="organize_ai_error_already_running">Er wordt al een voorstel gemaakt.</string>
+    <string name="organize_ai_error_daily_cap">Je hebt de limiet voor voorstellen van vandaag bereikt.</string>
+    <string name="organize_ai_error_unknown_level">Kies hoeveel je wilt wijzigen en probeer het opnieuw.</string>
+    <string name="organize_ai_error_unknown_site_amount">Kies hoeveel nieuwe sites je wilt zoeken en probeer het opnieuw.</string>
+    <string name="organize_ai_error_unknown_folder_size">Kies hoeveel sites er in een map passen en probeer het opnieuw.</string>
+    <string name="organize_ai_error_locks_failed">Je vergrendelde mappen konden niet worden opgeslagen. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_decisions_failed">Je laatste keuze kon niet worden opgeslagen. Dit zijn de keuzes die wel zijn opgeslagen. Probeer het opnieuw.</string>
+    <string name="organize_ai_error_replaced">Dit voorstel is vervangen door een nieuwer voorstel.</string>
+    <string name="organize_ai_error_not_ready">Dit voorstel kan nu niet worden gewijzigd.</string>
+    <string name="organize_ai_error_not_found">Dit voorstel kon niet worden gevonden.</string>
+    <string name="organize_ai_error_empty_request">Geef aan wat de AI moet wijzigen en probeer het opnieuw.</string>
+    <string name="organize_ai_error_generic">Er is iets misgegaan. Probeer het opnieuw.</string>
+    <string name="organize_prompt_title">Laat NewsBlur je sites organiseren</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">Bekijk een voorgestelde set mappen voor je %1$s site en keur elke wijziging goed of af.</item>
+        <item quantity="other">Vraag een voorgestelde set mappen aan voor je %1$s sites en keur daarna elke wijziging goed of wijs die af.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Een voorstel bekijken</string>
+    <string name="organize_prompt_later">Misschien later</string>
+    <string name="organize_prompt_close">Sluiten</string>
+    <string name="organize_manual_sort">Sorteren</string>
+    <string name="organize_manual_sort_name">Naam</string>
+    <string name="organize_manual_sort_subscribers">Abonnees</string>
+    <string name="organize_manual_sort_frequency">Frequentie</string>
+    <string name="organize_manual_sort_recency">Recentheid</string>
+    <string name="organize_manual_sort_opens">Openingen</string>
+    <string name="organize_manual_select">Selecteren</string>
+    <string name="organize_manual_select_all">Alles</string>
+    <string name="organize_manual_select_none">Geen</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s geselecteerd</item>
+        <item quantity="other">%s geselecteerd</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Mappen tonen</string>
+    <string name="organize_manual_nested">Genest</string>
+    <string name="organize_manual_flat">Plat</string>
+    <string name="organize_manual_top_level">Hoofdniveau</string>
+    <string name="organize_manual_move_to_folder">Verplaatsen naar map</string>
+    <string name="organize_manual_add_folder">Map toevoegen</string>
+    <string name="organize_manual_new_folder_hint">Nieuwe mapnaam…</string>
+    <string name="organize_manual_move">Verplaatsen</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">Verplaats %s site</item>
+        <item quantity="other">%s sites verplaatsen</item>
+    </plurals>
+    <string name="organize_manual_moving">Wordt verplaatst…</string>
+    <string name="organize_manual_moved">Verplaatst!</string>
+    <string name="organize_manual_move_error">Er is iets misgegaan bij het verplaatsen van de feeds.</string>
+    <string name="organize_manual_delete_sites">Sites verwijderen</string>
+    <string name="organize_manual_delete">Verwijderen</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">Site %s verwijderen</item>
+        <item quantity="other">%s sites verwijderen</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">%s site verwijderen?</item>
+        <item quantity="other">%s sites verwijderen?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Verwijderen…</string>
+    <string name="organize_manual_deleted">Verwijderd!</string>
+    <string name="organize_manual_delete_error">Sorry, er is een probleem opgetreden bij het verwijderen van feeds.</string>
+    <string name="organize_manual_jump_to_folder">Naar map gaan</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s abonnee</item>
+        <item quantity="other">%s abonnees</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s artikel/maand</item>
+        <item quantity="other">%s artikelen/maand</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s geopend</item>
+        <item quantity="other">%s keer geopend</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">%s minuut geleden</item>
+        <item quantity="other">%s minuten geleden</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">%s uur geleden</item>
+        <item quantity="other">%s uur geleden</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">%s dag geleden</item>
+        <item quantity="other">%s dagen geleden</item>
+    </plurals>
+    <string name="organize_manual_never">Nooit</string>
 </resources>

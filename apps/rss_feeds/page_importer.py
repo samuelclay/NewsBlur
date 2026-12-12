@@ -24,6 +24,7 @@ from apps.rss_feeds.text_importer import is_blocked_response, redact_proxy_error
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
 from utils.feed_functions import TimeoutError, timelimit
+from utils.twitter_fetcher import is_x_host
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
 # from utils.feed_functions import mail_feed_error_to_admin
@@ -94,7 +95,7 @@ class PageImporter(object):
             if any(feed_link.startswith(s) for s in BROKEN_PAGES):
                 self.save_no_page(reason="Broken page")
                 return
-            elif any(s in feed_link.lower() for s in BROKEN_PAGE_URLS):
+            elif any(s in feed_link.lower() for s in BROKEN_PAGE_URLS) or is_x_host(feed_link):
                 self.save_no_page(reason="Banned")
                 return
             elif feed_link.startswith("http"):
@@ -223,7 +224,7 @@ class PageImporter(object):
             return
         if any(story_permalink.startswith(s) for s in BROKEN_PAGES):
             return
-        if any(s in story_permalink.lower() for s in BROKEN_PAGE_URLS):
+        if any(s in story_permalink.lower() for s in BROKEN_PAGE_URLS) or is_x_host(story_permalink):
             return
         if not story_permalink.startswith("http"):
             return
