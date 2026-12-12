@@ -183,7 +183,7 @@ ORGANIC_SEARCH_HOSTS = (
 ORGANIC_SEARCH_HOST_RES = (
     re.compile(r"^(?:www\.)?google\.[a-z]{2,}(?:\.[a-z]{2})?$"),
     re.compile(r"^(?:[a-z]{2}\.)?search\.yahoo\.com$"),
-    re.compile(r"^(?:www\.)?yandex\.[a-z]{2,}$"),
+    re.compile(r"^(?:www\.)?yandex\.[a-z]{2,}(?:\.[a-z]{2})?$"),
 )
 
 SOCIAL_HOSTS = (

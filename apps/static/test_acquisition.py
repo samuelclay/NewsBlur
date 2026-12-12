@@ -126,6 +126,7 @@ class Test_SeoAcquisitionFunnel(TestCase):
         self.assertEqual(classify_referrer("mail.yahoo.com"), "referral")
         self.assertEqual(classify_referrer("google.co.uk"), "organic_search")
         self.assertEqual(classify_referrer("search.yahoo.com"), "organic_search")
+        self.assertEqual(classify_referrer("yandex.com.tr"), "organic_search")
 
         # Tampered cookie is rejected and replaced with a fresh signed first-touch cookie.
         tampered_client = self.client_class()
