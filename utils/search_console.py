@@ -671,6 +671,34 @@ def cmd_pages(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_collect(args: argparse.Namespace) -> int:
+    """Pull a rolling GSC snapshot and store it in MongoDB (MGscSnapshot) for /monitor/seo-funnel."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "newsblur_web.settings")
+    with contextlib.redirect_stdout(io.StringIO()):
+        import django
+
+        django.setup()
+    from apps.static.acquisition import collect_gsc_snapshot
+
+    snapshot = collect_gsc_snapshot(window_days=args.days, site_url=args.site)
+    if not snapshot:
+        raise SearchConsoleError("Could not collect GSC snapshot; check credentials configuration.")
+    payload = {
+        "snapshot_date": snapshot.snapshot_date,
+        "site_url": snapshot.site_url,
+        "start_date": snapshot.start_date,
+        "end_date": snapshot.end_date,
+        "totals": snapshot.totals,
+        "by_host": snapshot.by_host,
+        "questions": snapshot.questions,
+        "newsletters_indexed": snapshot.newsletters_indexed,
+    }
+    emit_output(json.dumps(payload, indent=2), args.output)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Read-only Google Search Console CLI for NewsBlur SEO and question discovery."
@@ -748,6 +776,15 @@ def build_parser() -> argparse.ArgumentParser:
     pages_parser.add_argument("--format", choices=("table", "json"), default="table")
     pages_parser.add_argument("--output", help="Write output to a file path instead of stdout.")
     pages_parser.set_defaults(func=cmd_pages)
+
+    collect_parser = subparsers.add_parser(
+        "collect",
+        help="Pull a rolling GSC snapshot into MongoDB (MGscSnapshot) for Grafana/Prometheus.",
+    )
+    collect_parser.add_argument("--site", help="Search Console property URL.")
+    collect_parser.add_argument("--days", type=int, default=28, help="Rolling window in days (default: 28).")
+    collect_parser.add_argument("--output", help="Write saved snapshot summary JSON to a file path.")
+    collect_parser.set_defaults(func=cmd_collect)
 
     return parser
 

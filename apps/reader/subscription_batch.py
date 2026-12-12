@@ -139,6 +139,10 @@ def queue_maintenance(user, changed, feed_ids):
     is new or newly active, and `feed_ids` every feed added."""
     # subscription_batch.py queues maintenance only after the outermost transaction commits.
     transaction.on_commit(lambda: MaintainFeedSubscriptions.delay(user.pk, changed, feed_ids))
+    if any(created for _, created in changed):
+        from apps.static.acquisition import MUserAcquisition
+
+        transaction.on_commit(lambda uid=user.pk: MUserAcquisition.record_activation(uid, method="add_feed"))
 
 
 def add_feed_ids(

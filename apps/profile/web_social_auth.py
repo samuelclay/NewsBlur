@@ -81,6 +81,7 @@ def start(request):
         next=safe_next(request, request.POST.get("next", "")),
         referrer=request.COOKIES.get("nb_referrer") or request.POST.get("referrer", "")[:255],
         gift_code=request.COOKIES.get("nb_gift_code") or request.POST.get("gift_code", "")[:255],
+        acq=request.COOKIES.get("nb_acq", "")[:1024],
     )
     if connecting:
         context.update(
@@ -213,6 +214,14 @@ def finish_signup(request, context):
                 MReferral.create_referral(referrer.pk, request.user.pk, request.user.username)
         except User.DoesNotExist:
             pass
+    from apps.static.acquisition import MUserAcquisition
+
+    MUserAcquisition.record_signup(
+        request.user.pk,
+        request=request,
+        cookie_value=context.get("acq") or None,
+        signup_method="web_%s" % context.get("provider", "social"),
+    )
     gift_code = context.get("gift_code")
     if gift_code:
         gift = MGiftCode.objects.filter(gift_code__iexact=gift_code).first()
@@ -258,8 +267,11 @@ def continue_signin(request):
             samesite="Lax",
         )
         if result.get("created"):
+            from apps.static.acquisition import clear_acquisition_cookie
+
             response.delete_cookie("nb_referrer")
             response.delete_cookie("nb_gift_code")
+            clear_acquisition_cookie(response)
         return response
     step = "link" if result.get("link_required") else "username" if result.get("username_required") else None
     username = (
