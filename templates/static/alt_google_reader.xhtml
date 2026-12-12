@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-compare NB-static-alt-google-reader{% endblock %}
-{% block title %}{% trans "Google Reader Alternative - NewsBlur Has Been the Answer Since 2009" %}{% endblock %}
+{% block title %}{% trans "Best Google Reader Alternative (2026): Independent & Open Source Since 2009 — NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Google Reader Alternative" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Looking for a Google Reader alternative? NewsBlur has been the top Google Reader replacement since 2009. Open source, with folder organization, keyboard shortcuts, intelligence training, and OPML import.">
-    <meta property="og:title" content="Google Reader Alternative - NewsBlur Has Been the Answer Since 2009">
-    <meta property="og:description" content="NewsBlur launched in 2009, years before Google Reader shut down. It kept everything readers loved and added intelligence training, AI features, and open source transparency.">
+    <meta name="description" content="Looking for the best Google Reader alternative in 2026? NewsBlur has been running independently for over 17 years since 2009 — MIT open source with keyboard shortcuts, folders, intelligence training, Listen, Ask AI, and native iOS, Mac &amp; Android apps.">
+    <meta property="og:title" content="Best Google Reader Alternative (2026): Independent &amp; Open Source Since 2009 — NewsBlur">
+    <meta property="og:description" content="NewsBlur launched in 2009, years before Google Reader shut down. Over 17 years later, it pairs everything readers loved with intelligence training, Listen, multi-model AI, and open-source transparency.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Google Reader Alternative - NewsBlur Has Been the Answer Since 2009">
-    <meta name="twitter:description" content="NewsBlur launched in 2009, years before Google Reader shut down. The best Google Reader replacement with folders, keyboard shortcuts, and intelligence training.">
+    <meta name="twitter:title" content="Best Google Reader Alternative (2026): Independent &amp; Open Source Since 2009 — NewsBlur">
+    <meta name="twitter:description" content="Independent and MIT open source for over 17 years: folders, keyboard shortcuts, intelligence training, Listen, Ask AI, and native iOS, Mac &amp; Android apps.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is the closest Google Reader replacement still actively developed in 2026?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur launched in 2009 — four years before Google Reader shut down — and has been independently developed for over 17 years. It keeps Google Reader's chronological River of News, folder hierarchy, fast keyboard shortcuts (j/k, n/p, s), and shared-item social stream (Blurblogs), while adding intelligence training, Listen audio & podcasts, multi-model Ask AI, Daily Briefing, Web Feeds, Story Clustering, and native iOS, iPad, macOS, and Android apps."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I still import an old Google Reader Takeout OPML file?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) in NewsBlur and upload your subscriptions.xml or .opml file. NewsBlur imports your folders and feeds automatically and skips dead sites gracefully."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Why won't NewsBlur disappear like Google Reader did?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur is an independent, reader-funded business running continuously since 2009 and is 100% open source under the MIT license. You can export your OPML anytime via Account -> Download OPML or self-host your own instance with Docker Compose."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is NewsBlur free like Google Reader?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur has a permanent free tier for up to 64 sites (plus a free 30-day Premium trial) and sustainable reader-funded plans starting at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites)."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,57 +64,74 @@
 
     <div class="NB-static-compare-hero">
         <h1 class="NB-static-compare-title">{% trans "The Google Reader Alternative That's Been Here All Along" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "NewsBlur launched in 2009 as an independent RSS reader. When Google Reader shut down in 2013, hundreds of thousands of readers found their new home. Over a decade later, NewsBlur is still going strong." %}</p>
+        <p class="NB-static-compare-subtitle">{% trans "NewsBlur launched in 2009 as an independent RSS reader. When Google Reader shut down in 2013, hundreds of thousands of readers moved here. Over 17 years later, NewsBlur is still independent, open source, and evolving faster than ever." %}</p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Built before Google Reader died, built to last after it" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur was founded in 2009 as an independent, one-person project with a simple goal: build a better RSS reader. At the time, Google Reader dominated the market. But NewsBlur offered something Google never did. It let you train your feeds with intelligence classifiers so you could focus on the stories that matter and hide the ones that don't." %}
+            {% trans "NewsBlur was founded in 2009 as an independent project with a simple goal: build a better RSS reader. Even while Google Reader dominated the market, NewsBlur offered something Google never did — intelligence classifiers so you could focus on stories that matter and hide the ones that don't." %}
         </p>
         <p class="NB-compare-section-text">
-            {% trans "When Google announced the shutdown of Google Reader in March 2013, millions of people scrambled for an alternative. NewsBlur was one of the top destinations for that migration. The servers were overwhelmed for weeks as new users flooded in. That moment proved something important: people care deeply about RSS, and they need a reader they can count on." %}
+            {% trans "When Google announced the shutdown of Google Reader in March 2013, hundreds of thousands of readers migrated to NewsBlur. That moment proved people care deeply about RSS, and that they need a reader funded by readers — never an ad company's side project." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Everything you loved about Google Reader, and more" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Everything you loved about Google Reader, plus 2026 capabilities" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "If you used Google Reader, you'll feel at home in NewsBlur. Folder-based organization, keyboard shortcuts for navigating and managing stories, a clean reading interface, and full OPML import and export are all here. NewsBlur preserved the core reading experience that made Google Reader great." %}
+            {% trans "If you used Google Reader, you'll feel at home immediately: nested folders, chronological River of News, Google Reader-style keyboard shortcuts (j/k, n/p, s), Blurblog sharing with friends (or a Disable Social toggle if you prefer quiet reading), 5 layouts (Full, Split, List, Grid, Magazine), 4 web themes, and 21 UI languages." %}
         </p>
         <p class="NB-compare-section-text">
-            {% trans "But NewsBlur goes further. Intelligence training lets you highlight stories by author, tag, title keyword, or full text. You can filter by URL patterns and even use regex classifiers on the Pro plan. Stories are color-coded green for focus and red for hidden, so you always know why a story is surfaced or suppressed. Ask AI lets you query your stories using Claude, GPT, Gemini, or Grok. Web Feeds let you follow any website, even ones without RSS. And email newsletters can be forwarded directly into your reading queue." %}
+            {% blocktrans trimmed %}NewsBlur also brings modern capabilities Google Reader never imagined: visual <a href="/features/intelligence-training">intelligence training</a> (including Hide classifiers, plain-language text &amp; image AI classifiers, and regex on titles, authors, text, and URLs on Pro), <a href="/features/ask-ai">Ask AI</a> (Claude, GPT, Gemini, Grok), <a href="/features/daily-briefing">Daily Briefing</a>, <a href="/features/listen">Listen</a> (natural-voice TTS &amp; podcasts with voice rotation and listen over music), <a href="/features/story-clustering">Story Clustering</a>, <a href="/features/discover">Describe Feeds</a>, <a href="/features/reorganize">Reorganize with AI</a>, <a href="/features/web-feeds">Web Feeds</a> for sites without RSS, <a href="/features/newsletters">email newsletters</a>, <a href="/features/reddit-and-x">Reddit &amp; X feeds</a>, and a hosted <a href="/features/mcp">MCP Server</a> &amp; <a href="/features/cli">CLI</a>.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Open source means it can never be killed by a corporate decision" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "The lesson of Google Reader was clear: if your reading tool is owned by a corporation that doesn't value it, it can disappear overnight. Google shut down Reader not because it was unpopular, but because it didn't align with their business priorities." %}
+            {% trans "Google shut down Reader not because it was unpopular, but because it didn't align with their ad-business priorities. NewsBlur is funded directly by subscribers and is 100% open source under the MIT license." %}
         </p>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur is fully open source under the MIT license. The entire codebase, including the web app, iOS app, Android app, and all backend services, is available on GitHub. You can inspect it, contribute to it, or run your own self-hosted instance with Docker. Even if NewsBlur the service were to stop operating, the software would live on. Your reading workflow is never at the mercy of a single company's quarterly earnings call." %}
+            {% blocktrans trimmed %}The entire codebase &mdash; Web, Mobile Web, native iOS, iPad, macOS, and Android apps, and every backend service &mdash; is public on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>. You can audit the code, contribute, or self-host with Docker Compose. Your reading workflow is never at the mercy of a tech giant's quarterly priorities.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Migrating is easy with OPML import" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "Whether you're coming from Google Reader's old OPML export, another RSS reader, or starting fresh, NewsBlur makes it simple to get set up. Import your OPML file and all your feeds and folders appear instantly. NewsBlur also supports exporting your subscriptions at any time, so you're never locked in." %}
+            {% blocktrans trimmed %}Whether you're importing a Google Reader Takeout OPML archive, moving from another RSS reader, or starting fresh, open <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) to bring every feed and folder in at once. You can also export your subscriptions anytime via <strong>Account &rarr; Download OPML</strong>.{% endblocktrans %}
         </p>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur works with popular third-party apps like Reeder, ReadKit, and Unread through its open API. You can read on the web, on the native iOS and Android apps, or through the client of your choice. There's also a free plan with up to 64 sites, so you can try it without commitment." %}
+            {% trans "Read on Web, Mobile Web, native iPhone, iPad, Mac, and Android apps, or connect third-party clients like Reeder, ReadKit, Unread, and NetNewsWire through NewsBlur's open API. Start free with up to 64 sites and a 30-day Premium trial." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "An RSS reader built for the long haul" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur has been running continuously since 2009. That's over fifteen years of uptime, development, and community trust. It survived the Google Reader shutdown, the rise and fall of social media as a news source, and the ongoing consolidation of the web. Through all of it, NewsBlur has stayed independent, open source, and focused on one thing: giving you the best way to read the news." %}
+            {% trans "NewsBlur has been running continuously since 2009 — over 17 years of uptime, continuous development, and community trust. It outlasted Google Reader, algorithmic social feeds, and countless VC-funded reader startups by staying independent, open source, and focused on giving you the best way to read the web." %}
         </p>
-        <p class="NB-compare-section-text">
-            {% trans "If you've been searching for a Google Reader replacement, you've found it. NewsBlur isn't just an alternative. It's the reader that Google Reader users chose, and the one that's still here." %}
-        </p>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What is the closest Google Reader replacement still actively developed in 2026?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur launched in 2009 — four years before Google Reader shut down — and has been independently developed for over 17 years. It keeps Google Reader's chronological River of News, folder hierarchy, fast keyboard shortcuts (j/k, n/p, s), and shared-item social stream (Blurblogs), while adding intelligence training, Listen audio & podcasts, multi-model Ask AI, Daily Briefing, Web Feeds, Story Clustering, and native iOS, iPad, macOS, and Android apps." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I still import an old Google Reader Takeout OPML file?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) in NewsBlur and upload your subscriptions.xml or .opml file. NewsBlur imports your folders and feeds automatically and skips dead sites gracefully.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Why won't NewsBlur disappear like Google Reader did?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}NewsBlur is an independent, reader-funded business running continuously since 2009 and is 100% open source under the MIT license. You can export your OPML anytime via Account &rarr; Download OPML or self-host your own instance with Docker Compose.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Is NewsBlur free like Google Reader?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur has a permanent free tier for up to 64 sites (plus a free 30-day Premium trial) and sustainable reader-funded plans starting at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites)." %}</p>
+        </div>
     </div>
 
     {% include "static/_compare_links.xhtml" %}

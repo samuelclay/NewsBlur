@@ -177,6 +177,106 @@ final class Test_ListenNarratorHandoff: XCTestCase {
         XCTAssertEqual(activations, 2, "Resuming after a pause must reacquire the audio session")
     }
 
+    /// Half a second of a 220 Hz tone peaking near 0.05, as a 16 kbps mono MP3.
+    private static let quietToneMP3 =
+        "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" +
+        "VxwTUmJupnZnGATmdBVRngkmNw4YSP/7EMQ/gkSEGwYO/2AAdgLk9Y7gBgKom6rud21+n9wxfL4xAjMwJtofMG4DVTG+oCNYybDI" +
+        "yDARKxPNs1H/7P//sVoocAboCamMUVmrIXg5DE38jdJYzM30+n3/pmANwcX7BzenOIRm//sSxEgDxKwZBA5/gACGA2DBz/AAAgAF" +
+        "vEQ2TAMLxoV1Zg6ZtOMRN+wDyCDyLSAHknEGPZ5rxkhJmRkcdBxR2N0Dbszx8WIGLEITy3ywKvVbnvYaSAPCeTiqgEpeYwHyV5a4" +
+        "ubPWnlvr//sQxE6CRFgbBg7/YABsAuU1juAGaPQutezckEoksWUUVJsJdzbYGZHKAVIKILHCwIpAMk71iUqKTKIU4OYWxZRZh927" +
+        "TDVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xLEWQNFeC8kLPWAiQyLpIXNMGFVVVVVVVVVVVVVVVVVVVVVVVVV" +
+        "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDES4PEMDja" +
+        "DDzFCAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV" +
+        "VVVVVVVVVVVVVVVVVVVVVVVVVQ=="
+
+    /// ListenPlayerTests.swift: on a device, audio taps on queued segments silenced every other paragraph while the
+    /// player kept advancing, so a boosted voice must reach the queue as plain files with the boost already in them.
+    func test_a_boosted_voice_plays_rendered_files_with_no_audio_tap_in_the_queue() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let queue = NarrationQueue()
+        let player = ListenPlayer(player: queue) { _ in }
+        let server = Server()
+        // ListenPlayerTests.swift: segments arrive as MP3, so the boost is rendered from a real one.
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        try XCTUnwrap(Data(base64Encoded: Self.quietToneMP3)).write(to: url)
+        server.segmentFile = url
+        let oldManager = app.networkManager
+        app.networkManager = server
+        let defaults = UserDefaults.standard
+        let oldMix = defaults.object(forKey: ListenAudioMix.playOverOtherAudioKey)
+        let oldVolume = defaults.object(forKey: ListenAudioMix.voiceVolumeKey)
+        ListenAudioMix.playsOverOtherAudio = true
+        ListenAudioMix.voiceVolume = 4
+        defer {
+            player.stop(saving: false)
+            app.networkManager = oldManager
+            defaults.set(oldMix, forKey: ListenAudioMix.playOverOtherAudioKey)
+            defaults.set(oldVolume, forKey: ListenAudioMix.voiceVolumeKey)
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        func waitUntil(_ description: String, _ condition: @escaping () -> Bool) throws {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+            let result = XCTWaiter.wait(for: [ready], timeout: SimulatorTestTiming.realWorkTimeout)
+            guard result == .completed else {
+                let message = "\(description). Segment \(player.segmentIndex), status \(player.status)"
+                throw NSError(domain: "ListenPlayerTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+        }
+        func queuedFiles() -> [URL] {
+            queue.items().compactMap { ($0.asset as? AVURLAsset)?.url }
+        }
+        func peak(of file: URL) throws -> Float {
+            let audio = try AVAudioFile(forReading: file)
+            let samples = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: audio.processingFormat,
+                                                         frameCapacity: AVAudioFrameCount(audio.length)))
+            try audio.read(into: samples)
+            let channel = try XCTUnwrap(samples.floatChannelData)[0]
+            return UnsafeBufferPointer(start: channel, count: Int(samples.frameLength)).map(abs).max() ?? 0
+        }
+
+        player.start(story: ["story_hash": "1:listen-boost", "story_feed_id": 1])
+        try waitUntil("The first segment should start with the second queued behind it") {
+            queue.playbackRequests > 0 && queue.items().count == 2
+        }
+        if ListenAudioMix.isAvailable {
+            for file in queuedFiles() {
+                XCTAssertEqual(try peak(of: file), 0.19, accuracy: 0.03, "The voice at 400% plays four times as loud")
+            }
+        }
+        XCTAssertTrue(queue.items().allSatisfy { $0.audioMix == nil }, "No queued segment may carry an audio tap")
+
+        // ListenPlayerTests.swift: back at 100%, the segment playing is swapped for the download itself.
+        ListenAudioMix.voiceVolume = 1
+        try waitUntil("The segments should play unboosted once the balance rests at 100%") {
+            let files = queuedFiles()
+            return files.count == 2 && files.allSatisfy { ((try? peak(of: $0)) ?? 1) < 0.07 }
+        }
+        XCTAssertEqual(player.segmentIndex, 0, "Changing the boost must not move the story")
+        XCTAssertTrue(queue.items().allSatisfy { $0.audioMix == nil })
+    }
+
     func test_podcast_handoff_continues_the_rotation_and_closing_either_player_restarts_it() throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
         let previousManager = app.networkManager

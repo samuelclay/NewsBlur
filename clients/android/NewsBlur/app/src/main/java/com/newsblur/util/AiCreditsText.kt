@@ -381,28 +381,19 @@ class AiCreditsText(
     private fun bold(value: String) = Arg(value, StyleSpan(Typeface.BOLD))
 
     /**
-     * Formats a string with a private-use marker in place of each argument, then puts each
-     * argument in its marker's place with its spans, so a translation can put the number anywhere.
+     * Formats a string with a marker in place of each argument, then puts each argument in its
+     * marker's place with its spans (AiCreditsFormat.place), so a translation can put the number anywhere.
      */
     private fun compose(
         args: List<Arg>,
         format: (Array<String>) -> String,
     ): CharSequence {
-        val markers = args.indices.map { (MARKER + it).toChar().toString() }
-        val out = SpannableStringBuilder(format(markers.toTypedArray()))
+        val placed = AiCreditsFormat.place(format(AiCreditsFormat.markers(args.size)), args.map { it.value })
+        val out = SpannableStringBuilder(placed.text)
         args.forEachIndexed { index, arg ->
-            val at = out.indexOf(markers[index])
-            if (at < 0) return@forEachIndexed
-            out.replace(at, at + 1, arg.value)
-            arg.spans.forEach { out.setSpan(it, at, at + arg.value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            val range = placed.ranges[index] ?: return@forEachIndexed
+            arg.spans.forEach { out.setSpan(it, range.start, range.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         }
         return out
-    }
-
-    private fun CharSequence.indexOf(marker: String): Int = toString().indexOf(marker)
-
-    private companion object {
-        // AiCreditsText.kt: the Unicode private use area, which no translation contains.
-        const val MARKER = 0xE000
     }
 }

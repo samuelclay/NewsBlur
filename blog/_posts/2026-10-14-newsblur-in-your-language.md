@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "NewsBlur in your language: native language support on the web, iOS, and Android"
+description: "NewsBlur's interface now speaks 21 languages on web, iOS, and Android, matching your browser or phone automatically while leaving your stories untouched."
 tags: ["web", "ios", "android"]
 image: /assets/native-language-reader-ja.jpg
 mobile_release: true

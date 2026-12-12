@@ -37,3 +37,9 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/postgres_dashboard.json
       foldersFromFilesStructure: true
+  - name: SEO & Conversion Funnel
+    allowUiUpdates: true
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards/seo_funnel_dashboard.json
+      foldersFromFilesStructure: true

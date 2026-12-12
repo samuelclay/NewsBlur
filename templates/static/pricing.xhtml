@@ -2,20 +2,92 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-pricing{% endblock %}
-{% block title %}{% trans "NewsBlur Pricing - Plans for Every Reader" %}{% endblock %}
+{% block title %}{% trans "NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive & Pro Plans" %}{% endblock %}
 {% block nav_title %}{% trans "Pricing" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="NewsBlur pricing and plans. Free, Premium ($36/year), Premium Archive ($99/year), and Premium Pro ($29/month). Start with a free 30-day premium trial.">
-    <meta property="og:title" content="NewsBlur Pricing - Plans for Every Reader">
-    <meta property="og:description" content="Choose your plan. From free RSS reading to AI-powered professional news intelligence. 30-day free trial, no credit card required.">
+    <meta name="description" content="Compare NewsBlur plans (2026): Free (64 sites), Premium ($36/year, 1,024 sites), Premium Archive ($99/year with Ask AI, Listen, Describe &amp; Web Feeds), and Pro ($29/mo, 10,000 sites). 30-day free trial.">
+    <meta property="og:title" content="NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive &amp; Pro Plans">
+    <meta property="og:description" content="Compare NewsBlur plans: Free (64 sites), Premium ($36/year), Premium Archive ($99/year), and Pro ($29/mo). 30-day free trial, no credit card required.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Pricing - Plans for Every Reader">
-    <meta name="twitter:description" content="From free RSS reading to professional news intelligence. Premium from $36/year. 30-day free trial, no credit card required.">
+    <meta name="twitter:title" content="NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive &amp; Pro Plans">
+    <meta name="twitter:description" content="Free (64 sites), Premium ($36/year), Premium Archive ($99/year), and Pro ($29/mo). 30-day free trial, no credit card required.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Is NewsBlur free? What are the free tier limits?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur's free tier includes up to 64 sites, real-time RSS updates, per-feed intelligence training (including Hide classifiers), email newsletters, Reddit and X feeds, podcast playback and 60-second Listen previews, blurblog sharing, 21 UI languages, and Web, Mobile Web, and native iOS, iPad, macOS, and Android apps. Every new account also starts with a free 30-day trial of NewsBlur Premium."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I try premium features before paying?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Every new account starts with a free 30-day premium trial with no credit card required. You get full access to Premium features during the trial."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I switch between plans?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Absolutely. You can upgrade or downgrade at any time. When upgrading, your subscription is prorated so you only pay the difference. Heavy Listen users on Archive can also choose Premium Archive Extra ($159/year) for 10 hours/month of Listen."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What happens to my data if I downgrade?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade. If you exceed the site limit of a lower tier, you'll be asked to mute excess feeds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What payment methods do you accept?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "We accept all major credit cards via Stripe (Visa, Mastercard, American Express, Discover), PayPal, Apple App Store in-app purchases, and Google Play."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I import my feeds from another reader?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur supports OPML import via Manage -> Import or upload sites (or Add Site (+) -> Import feeds), so you can bring your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives, or any other RSS reader in seconds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is there a self-hosted option?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur is fully open source under the MIT license and can be self-hosted with Docker Compose (make or docker compose up). Visit the GitHub repository for instructions."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What makes Premium Pro worth $29/month?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Pro is built for professionals and power users who depend on staying ahead. Every feed in your account (up to 10,000 sites) is fetched every 5-15 minutes, you get 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, story text, and URLs, Self-Serve OAuth application registration, and priority support."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -68,16 +140,18 @@
                 <li class="NB-2"><div class="NB-pricing-bullet"></div>{% trans "Web Feeds from any website, even without RSS" %}</li>
                 <li class="NB-3"><div class="NB-pricing-bullet"></div>{% trans "Cluster duplicate stories across all your feeds" %}</li>
                 <li class="NB-4"><div class="NB-pricing-bullet"></div>{% trans "Daily briefing with your top stories and keywords" %}</li>
-                <li class="NB-5"><div class="NB-pricing-bullet"></div>{% trans "Choose when stories are marked as read" %}</li>
-                <li class="NB-6"><div class="NB-pricing-bullet"></div>{% trans "Customize auto-read by site or folder" %}</li>
+                <li class="NB-5"><div class="NB-pricing-bullet"></div>{% trans "Set auto-mark-read timers (1–365 days or Never)" %}</li>
+                <li class="NB-6"><div class="NB-pricing-bullet"></div>{% trans "Customize auto-read timers by site or folder" %}</li>
                 <li class="NB-7"><div class="NB-pricing-bullet"></div>{% trans "Every story archived and searchable forever" %}</li>
                 <li class="NB-8"><div class="NB-pricing-bullet"></div>{% trans "Feeds back-filled for complete archive" %}</li>
                 <li class="NB-9"><div class="NB-pricing-bullet"></div>{% trans "Train stories on full text content" %}</li>
                 <li class="NB-10"><div class="NB-pricing-bullet"></div>{% trans "Notifications on trained intelligence classifiers" %}</li>
                 <li class="NB-11"><div class="NB-pricing-bullet"></div>{% trans "Discover related stories across your archive" %}</li>
+                <li class="NB-11"><div class="NB-pricing-bullet"></div>{% trans "Describe Feeds: find new sites by written description" %}</li>
+                <li class="NB-16"><div class="NB-pricing-bullet"></div>{% trans "Reorganize folders with AI (with 30-day undo)" %}</li>
                 <li class="NB-12"><div class="NB-pricing-bullet"></div>{% trans "Export trained stories from folders" %}</li>
                 <li class="NB-13"><div class="NB-pricing-bullet"></div>{% trans "Stories can stay unread forever" %}</li>
-                <li class="NB-14"><div class="NB-pricing-bullet"></div>{% trans "Ask AI questions about stories" %}</li>
+                <li class="NB-14"><div class="NB-pricing-bullet"></div>{% trans "Ask AI up to 100 questions a day about stories" %}</li>
                 <li class="NB-20"><div class="NB-pricing-bullet"></div>{% trans "100 credits a month for natural language classifiers" %}</li>
                 <li class="NB-19"><div class="NB-pricing-bullet"></div>{% trans "Listen to 1 hour of stories read aloud a month" %}</li>
                 <li class="NB-15"><div class="NB-pricing-bullet"></div>{% trans "Filter stories by date range" %}</li>
@@ -121,11 +195,11 @@
             </div>
             <ul class="NB-pricing-tier-features">
                 <li><div class="NB-pricing-bullet"></div><span>{% trans "Follow up to 64 sites" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Real-time RSS updates" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Train stories by author, tag, title" %}</span></li>
+                <li><div class="NB-pricing-bullet"></div><span>{% trans "Real-time RSS, Reddit, X & newsletters" %}</span></li>
+                <li><div class="NB-pricing-bullet"></div><span>{% trans "Train by author, tag, title & Hide" %}</span></li>
                 <li><div class="NB-pricing-bullet"></div><span>{% trans "Public blurblog sharing" %}</span></li>
                 <li><div class="NB-pricing-bullet"></div><span>{% trans "Save stories for later" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "iOS & Android apps" %}</span></li>
+                <li><div class="NB-pricing-bullet"></div><span>{% trans "Web, Mobile Web, iOS, Mac & Android" %}</span></li>
             </ul>
             <div class="NB-pricing-tier-actions">
                 <a href="{% url "index" %}" class="NB-pricing-cta NB-pricing-cta-free">{% trans "Get Started Free" %}</a>
@@ -159,38 +233,43 @@
         <h2 class="NB-pricing-faq-title">{% trans "Frequently Asked Questions" %}</h2>
 
         <div class="NB-pricing-faq-item">
+            <h3 class="NB-pricing-faq-question">{% trans "Is NewsBlur free? What are the free tier limits?" %}</h3>
+            <p class="NB-pricing-faq-answer">{% trans "Yes. NewsBlur's free tier includes up to 64 sites, real-time RSS updates, per-feed intelligence training (including Hide classifiers), email newsletters, Reddit and X feeds, podcast playback and 60-second Listen previews, blurblog sharing, 21 UI languages, and Web, Mobile Web, and native iOS, iPad, macOS, and Android apps. Every new account also starts with a free 30-day trial of NewsBlur Premium." %}</p>
+        </div>
+
+        <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "Can I try premium features before paying?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Yes. Every new account starts with a free 30-day premium trial. No credit card required. You get full access to all premium features during the trial." %}</p>
+            <p class="NB-pricing-faq-answer">{% trans "Yes. Every new account starts with a free 30-day premium trial with no credit card required. You get full access to Premium features during the trial." %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "Can I switch between plans?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Absolutely. You can upgrade or downgrade at any time. When upgrading, your subscription is prorated so you only pay the difference." %}</p>
+            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Absolutely. You can upgrade or downgrade at any time. When upgrading, your subscription is prorated so you only pay the difference. Heavy Listen users on Archive can also choose <a href="/pricing/archive" class="NB-splash-link">Premium Archive Extra ($159/year)</a> for 10 hours/month of Listen.{% endblocktrans %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "What happens to my data if I downgrade?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Your feeds and saved stories are never deleted. If you downgrade from Archive, older stories will no longer appear in search results but will be available again if you re-upgrade. If you exceed the feed limit of a lower tier, you'll be asked to mute some feeds." %}</p>
+            <p class="NB-pricing-faq-answer">{% trans "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade. If you exceed the site limit of a lower tier, you'll be asked to mute excess feeds." %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "What payment methods do you accept?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "We accept all major credit cards via Stripe (Visa, Mastercard, American Express, Discover) and PayPal." %}</p>
+            <p class="NB-pricing-faq-answer">{% trans "We accept all major credit cards via Stripe (Visa, Mastercard, American Express, Discover), PayPal, Apple App Store in-app purchases, and Google Play." %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "Can I import my feeds from another reader?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Yes. NewsBlur supports OPML import, so you can bring your feeds from Google Reader, Feedly, Inoreader, or any other RSS reader." %}</p>
+            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Yes. NewsBlur supports OPML import via Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds), so you can bring your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives, or any other RSS reader in seconds.{% endblocktrans %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "Is there a self-hosted option?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Yes. NewsBlur is fully open source and can be self-hosted with a single Docker command. Visit the <a href="https://github.com/samuelclay/NewsBlur" class="NB-splash-link">GitHub repository</a> for instructions.{% endblocktrans %}</p>
+            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Yes. NewsBlur is fully open source under the MIT license and can be self-hosted with Docker Compose (<code>make</code> or <code>docker compose up</code>). Visit the <a href="https://github.com/samuelclay/NewsBlur" class="NB-splash-link">GitHub repository</a> for instructions.{% endblocktrans %}</p>
         </div>
 
         <div class="NB-pricing-faq-item">
             <h3 class="NB-pricing-faq-question">{% trans "What makes Premium Pro worth $29/month?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Pro is built for professionals who depend on staying informed. Every feed in your account is fetched every 5-15 minutes, meaning you see breaking news and updates as they happen. Regex classifiers let you build precise filters that match patterns across titles, story text, and URLs. If your work depends on being the first to know, Pro pays for itself." %}</p>
+            <p class="NB-pricing-faq-answer">{% trans "Pro is built for professionals and power users who depend on staying ahead. Every feed in your account (up to 10,000 sites) is fetched every 5-15 minutes, you get 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, story text, and URLs, Self-Serve OAuth application registration, and priority support." %}</p>
         </div>
     </div>
 
@@ -199,6 +278,8 @@
     </div>
 
     {% include "static/_compare_links.xhtml" %}
+
+    {% include "static/_feature_crosslinks.xhtml" %}
 
 </div>
 

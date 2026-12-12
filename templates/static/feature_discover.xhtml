@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-features NB-static-feature-discover{% endblock %}
+{% block title %}{% trans "Discover & Describe Feeds: Find New Sites & RSS Feeds — NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "Discover & Describe" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Find new RSS feeds across 63,000+ curated blogs, YouTube channels, subreddits, newsletters, and podcasts—or describe what you want to read in plain English with AI Describe Feeds on NewsBlur.">
+    <meta property="og:title" content="Discover & Describe Feeds: Find New Sites & RSS Feeds — NewsBlur">
+    <meta property="og:description" content="Browse 63,000+ curated feeds across 8 tabs with instant Try previews, or describe what you want to read in plain English and let NewsBlur find matching RSS feeds.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/describe-tab.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="Discover & Describe Feeds: Find New Sites & RSS Feeds — NewsBlur">
+    <meta name="twitter:description" content="Browse 63,000+ curated feeds across 8 tabs, or describe what you want to read in plain English with AI Describe Feeds.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/describe-tab.jpg">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "How many feeds are in NewsBlur's Add + Discover Sites catalog?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Add + Discover Sites includes over 63,000 verified, categorized feeds across eight tabs—Search, Web Feed, Popular, YouTube, Reddit, Newsletters, Podcasts, and Google News—spanning more than 14,000 RSS sites, 32,000 podcasts, 7,300 newsletters, 6,600 subreddits, and 2,000 YouTube channels."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does Describe Feeds work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Type a plain-English sentence describing what you want to read in the Describe tab or directly in the Add Site box. NewsBlur runs a four-step AI search: expanding your description into search phrases, searching NewsBlur's feed index, judging each candidate and its recent headlines with an explanation, and searching the open web for sites NewsBlur hasn't seen yet."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I preview a site before subscribing?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Every feed card in Add + Discover Sites, Describe Feeds, and Related Sites has a Try button that loads the feed's actual stories right away so you can browse before subscribing."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What are Widely Read Stories, Long Reads, Good Reads, and Global Shared Stories?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "They are four community feeds in your sidebar ranked by what real NewsBlur readers read and share rather than clickbait: Widely Read Stories tracks articles holding attention across readers, Long Reads surfaces deeper pieces by average time read, Good Reads highlights stories readers finished and then saved, shared, or trained up (tilted toward smaller sites), and Global Shared Stories curates reader shares with commentary."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need for Discover and Describe Feeds?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Add + Discover Sites, Related Sites, and all four community feeds are available on every NewsBlur plan including Free, across web, iPhone, iPad, Mac, and Android. AI Describe Feeds is included with Premium Archive ($99/year) and Premium Pro ($29/month)."
+                }
+            }
+        ]
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-feature-detail-container">
+
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free + Archive" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "Discover & Describe Feeds" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "Explore 63,000+ curated RSS feeds, YouTube channels, subreddits, podcasts, and newsletters—or describe what you want to read in plain English and let NewsBlur find the feeds." %}</p>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/describe-tab.jpg" alt="{% trans "Describe tab in Add + Discover Sites showing plain-English feed search results with match scores and recent stories" %}">
+            <div class="NB-feature-detail-caption">{% trans "Describe Feeds: write what you want to read in plain English and get ranked feed matches" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Add + Discover Sites: 63,000+ verified feeds across 8 tabs" %}</h2>
+        <p class="NB-compare-section-text">
+            {% trans "Open Add + Discover Sites on the web, iPhone, iPad, Mac, or Android to browse over 63,000 real, verified feeds organized into categories and subcategories—including more than 14,000 RSS sites, 32,000 podcasts, 7,300 newsletters, 6,600 subreddits, and 2,000 YouTube channels. Switch between Grid and List views, search across every source with Elasticsearch fuzzy matching, and click Try on any card to read actual stories before subscribing." %}
+        </p>
+    </div>
+
+    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/add-site-discover.png" alt="{% trans "Add + Discover Sites page showing the eight discovery tabs, category filters, feed cards, and Try buttons" %}">
+            <div class="NB-feature-detail-caption">{% trans "Eight tabs in Add + Discover Sites with categories, freshness indicators, and instant Try previews" %}</div>
+        </div>
+    </div>
+
+    <table class="NB-compare-table">
+        <thead>
+            <tr>
+                <th>{% trans "Discovery Tab" %}</th>
+                <th>{% trans "What You Can Find" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{% trans "Search" %}</td>
+                <td>{% trans "Paste any URL, search across all feed types with Elasticsearch fuzzy matching, or browse trending feeds ranked by subscription velocity and reading engagement" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Web Feed" %}</td>
+                <td>{% blocktrans trimmed %}Create a live RSS feed from any website that does not publish one using <a href="/features/web-feeds">Web Feeds</a>{% endblocktrans %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Popular" %}</td>
+                <td>{% trans "Over 14,000 curated RSS feeds organized into categories and subcategories across Technology, Science, News, Business, and more" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "YouTube" %}</td>
+                <td>{% trans "Over 2,000 verified YouTube channels converted into clean RSS feeds so you can watch and track uploads without the algorithm" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Reddit" %}</td>
+                <td>{% blocktrans trimmed %}Over 6,600 active subreddits across 47 categories, powered by <a href="/features/reddit-and-x">NewsBlur's Reddit feed support</a>{% endblocktrans %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Newsletters" %}</td>
+                <td>{% trans "Over 7,300 newsletters from Substack, Ghost, Medium, Beehiiv, and other publishing platforms with provider filters" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Podcasts" %}</td>
+                <td>{% trans "Over 32,000 podcasts organized by genre that you can play right inside NewsBlur's shared Listen player" %}</td>
+            </tr>
+            <tr>
+                <td>{% trans "Google News" %}</td>
+                <td>{% trans "One-click preset topic feeds covering World, Business, Technology, Sports, and more" %}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="NB-feature-detail-how">
+        <h2>{% trans "How AI Describe Feeds works" %}</h2>
+        <ol class="NB-feature-detail-steps">
+            <li class="NB-feature-detail-step"><strong>{% trans "1. Reading" %}</strong> &mdash; {% trans "Write a sentence describing what you want to read (in the Describe tab or right inside the + Add Site box). NewsBlur expands your description into targeted search phrases and shows how it understood you." %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "2. Searching feeds" %}</strong> &mdash; {% trans "Those search phrases run against NewsBlur's index of feeds across blogs, publications, newsletters, and podcasts." %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "3. Judging" %}</strong> &mdash; {% trans "An AI model checks each candidate and its recent headlines against your description, labeling each Strong match, Good match, or Weak match with a sentence explaining why." %}</li>
+            <li class="NB-feature-detail-step"><strong>{% trans "4. Searching the web" %}</strong> &mdash; {% trans "NewsBlur hunts across the open web for independent blogs and sites it hasn't indexed yet, streaming results live so you can Try and subscribe on the spot." %}</li>
+        </ol>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Discover Related Stories & Sites" %}</h2>
+        <p class="NB-compare-section-text">
+            {% trans "Already love a site or article? Open Related Sites from any feed header or Related Stories beside an article to branch outward into similar publications and perspectives. NewsBlur filters out sites you already subscribe to and shows recent stories with one-click Try previews." %}
+        </p>
+    </div>
+
+    <div class="NB-about-section">
+        <h2 class="NB-about-section-title">{% trans "Four community feeds ranked by real reading" %}</h2>
+        <div class="NB-about-cards">
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/blaze.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Widely Read Stories" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Stories that multiple NewsBlur readers spent real reading time with over the past week, refreshed hourly—built on reading time, not clicks." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/moon.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Long Reads" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Ranked by average reading time per reader, naturally surfacing essays, profiles, and deep reporting worth an afternoon." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/star.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Good Reads" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Stories readers read closely and then saved, shared, or trained up—weighted toward smaller independent sites so great writing from quiet blogs shines." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/global-shares.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Global Shared Stories" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Stories readers deliberately chose to share with commentary across NewsBlur, curated hourly with per-person caps so thoughtful picks stand out." %}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently asked questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How many feeds are in NewsBlur's Add + Discover Sites catalog?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Add + Discover Sites includes over 63,000 verified, categorized feeds across eight tabs—Search, Web Feed, Popular, YouTube, Reddit, Newsletters, Podcasts, and Google News—spanning more than 14,000 RSS sites, 32,000 podcasts, 7,300 newsletters, 6,600 subreddits, and 2,000 YouTube channels." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does Describe Feeds work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Type a plain-English sentence describing what you want to read in the Describe tab or directly in the Add Site box. NewsBlur runs a four-step AI search: expanding your description into search phrases, searching NewsBlur's feed index, judging each candidate and its recent headlines with an explanation, and searching the open web for sites NewsBlur hasn't seen yet." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I preview a site before subscribing?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Every feed card in Add + Discover Sites, Describe Feeds, and Related Sites has a Try button that loads the feed's actual stories right away so you can browse before subscribing." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What are Widely Read Stories, Long Reads, Good Reads, and Global Shared Stories?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "They are four community feeds in your sidebar ranked by what real NewsBlur readers read and share rather than clickbait: Widely Read Stories tracks articles holding attention across readers, Long Reads surfaces deeper pieces by average time read, Good Reads highlights stories readers finished and then saved, shared, or trained up (tilted toward smaller sites), and Global Shared Stories curates reader shares with commentary." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need for Discover and Describe Feeds?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Add + Discover Sites, Related Sites, and all four community feeds are available on every NewsBlur plan including Free, across web, iPhone, iPad, Mac, and Android. AI Describe Feeds is included with <a href="/pricing/archive">Premium Archive ($99/year)</a> and <a href="/pricing/pro">Premium Pro ($29/month)</a>.{% endblocktrans %}</p>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "features" %}
+{% endblock footer %}

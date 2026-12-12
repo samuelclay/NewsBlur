@@ -19,6 +19,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
@@ -405,6 +406,11 @@ class AiCreditsActivity : NbActivity() {
 
     private fun render() {
         val credits = credits
+        // AiCreditsActivity.kt: a server that runs without credits has no month to describe, so the card is
+        // titled "Usage credits" with no subtitle, like the web tab and iOS.
+        val unlimited = credits?.isUnlimited == true
+        binding.creditsTitle.setText(if (unlimited) R.string.ai_credits_title else R.string.ai_credits_month_title)
+        binding.creditsSubtitle.isVisible = !unlimited
         if (credits == null || credits.isUnlimited) {
             binding.creditsMonth.isVisible = false
             binding.creditsPlanLine.isVisible = false
@@ -671,12 +677,23 @@ class AiCreditsActivity : NbActivity() {
         val color = if (indented) colors.textSecondary else colors.textPrimary
         row.addView(
             textView(label, color, size).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+                // AiCreditsActivity.kt: a feed title stays on one line, but a rate or category name wraps rather than
+                // losing its end at a large font size or in a longer language.
+                if (indented) {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
             },
             fillParams(),
         )
-        row.addView(textView(value, color, size, bold = !indented, tabular = true), trailingParams())
+        row.addView(
+            textView(value, color, size, bold = !indented, tabular = true).apply {
+                // At most half the screen, so a long amount such as "1 credit per 50 stories" wraps before it squeezes its label.
+                maxWidth = resources.displayMetrics.widthPixels / 2
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            },
+            trailingParams(),
+        )
         parent.addView(row)
     }
 
@@ -698,12 +715,17 @@ class AiCreditsActivity : NbActivity() {
         sizeSp: Float,
         bold: Boolean = false,
         tabular: Boolean = false,
-    ) = TextView(this).apply {
-        text = value
-        setTextColor(color)
-        textSize = sizeSp
-        if (bold) typeface = medium ?: Typeface.DEFAULT_BOLD
-        if (tabular) fontFeatureSettings = "tnum"
+    ): TextView {
+        // AiCreditsActivity.kt: AppCompatTextView, since only it reads the theme's fontFamily, so rows built here match the layout's text.
+        val view = AppCompatTextView(this)
+        // A feed title in Latin letters would otherwise align by its own direction, away from its amount in Arabic or Hebrew.
+        view.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        view.text = value
+        view.setTextColor(color)
+        view.textSize = sizeSp
+        if (bold) view.typeface = medium ?: Typeface.DEFAULT_BOLD
+        if (tabular) view.fontFeatureSettings = "tnum"
+        return view
     }
 
     private fun styleViews() {
@@ -712,7 +734,7 @@ class AiCreditsActivity : NbActivity() {
         listOf(binding.creditsCard, binding.ratesCard, binding.billingCard, binding.historyCard).forEach {
             it.background = rounded(colors.cardBackground, colors.cardBorder, radiusDp = 10)
         }
-        listOf(binding.creditsTitle, binding.ratesTitle, binding.billingTitle, binding.historyTitle).forEach {
+        listOf(binding.creditsTitle, binding.ratesTitle, binding.billingTitle, binding.historyTitle, binding.ratesEquals).forEach {
             it.setTextColor(colors.textPrimary)
             it.typeface = medium
         }

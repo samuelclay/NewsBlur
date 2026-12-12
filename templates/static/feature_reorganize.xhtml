@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-features NB-static-feature-reorganize{% endblock %}
+{% block title %}{% trans "Reorganize Your Sites with AI: Folder & Feed Cleanup — NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "Reorganize with AI" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Organize hundreds of RSS feeds and folders in minutes with AI. Lock folders you want untouched, flag dead or stale feeds, review every move in 3 views, revise with plain English, and undo for 30 days.">
+    <meta property="og:title" content="Reorganize Your Sites with AI: Folder & Feed Cleanup — NewsBlur">
+    <meta property="og:description" content="Clean up sprawling RSS folders and dead feeds with AI. Lock folders, review every proposed move, revise in plain English, and undo for 30 days.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/features/reorganize-review.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="Reorganize Your Sites with AI: Folder & Feed Cleanup — NewsBlur">
+    <meta name="twitter:description" content="Organize RSS folders and clean up dead feeds with AI—with folder locks, 3 review views, OPML backup, and 30-day one-click Undo.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/reorganize-review.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Does Reorganize with AI change my folders automatically?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Nothing changes until you review the proposal and press Apply. You can inspect every move in By folder, All moves, or Final preview, move any individual site to another folder, reject changes you disagree with, or use Ask AI to revise."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What happens to folders I lock?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Locked folders are completely untouched—and for privacy, neither the locked folder's name nor any site that belongs exclusively to locked folders is ever sent to the AI model."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does dead and stale feed cleanup work?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur automatically identifies feeds that are failing to fetch with no stories in six months (defaulting to Unsubscribe) and feeds with no new stories in two years (defaulting to Mute). You can switch either group—or any single site—between Keep, Mute, or Unsubscribe before applying."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I undo a reorganization after applying it?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Applying emails you a full OPML backup of your previous subscriptions and gives you a one-click Undo button for 30 days. Undo restores your folders, brings back muted sites, and drops any suggested sites you added (while your backup email lists any sites you chose to unsubscribe from)."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What plan do I need to use Reorganize with AI?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Anyone on a Free or Premium account can generate and review one proposal per month. Applying a reorganization requires Premium Archive ($99/year) or Premium Pro ($29/month), and applied changes sync immediately across web, iPhone, iPad, Mac, and Android."
+                }
+            }
+        ]
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-feature-detail-container">
+
+    <div class="NB-feature-detail-hero">
+        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
+        <h1 class="NB-feature-detail-title">{% trans "Reorganize Your Sites with AI" %}</h1>
+        <p class="NB-feature-detail-subtitle">{% trans "Clean up years of overgrown folders and quiet feeds in minutes—approve every move yourself, backed by an emailed OPML snapshot and 30-day one-click Undo." %}</p>
+    </div>
+
+    <div class="NB-feature-detail-screenshots">
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/reorganize-setup.png" alt="{% trans "Reorganize with AI setup screen showing folder locks, Tidy, Reorganize, and Start fresh modes, folder-size slider, and instructions" %}">
+            <div class="NB-feature-detail-caption">{% trans "Lock folders, choose a mode, and add custom instructions" %}</div>
+        </div>
+        <div class="NB-feature-detail-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/reorganize-review.png" alt="{% trans "Reorganize with AI review screen showing proposed moves, dead site switches, suggested sites, and Ask AI to revise" %}">
+            <div class="NB-feature-detail-caption">{% trans "Review every move, adjust dead and suggested sites, or ask AI to revise" %}</div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-how">
+        <h2>{% trans "How it works" %}</h2>
+        <ol class="NB-feature-detail-steps">
+            <li class="NB-feature-detail-step">{% trans "Open Organize Sites from the Manage menu—it opens directly on Reorganize with AI right beside Manually Organize" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Lock any folders you want left alone (locked folder names and sites only in locked folders are never sent to the AI)" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Choose Tidy, Reorganize, or Start fresh, set a max folder size slider, toggle dead-site cleanup and suggested sites, and add optional instructions" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Inspect the proposal in By folder, All moves, or Final preview—override any site's folder or refine it in seconds with Ask AI to revise" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Press Apply to update your folders across web, iPhone, iPad, Mac, and Android at once, with an emailed OPML backup and 30-day one-click Undo" %}</li>
+        </ol>
+    </div>
+
+    <div class="NB-about-section">
+        <h2 class="NB-about-section-title">{% trans "Full control from setup to undo" %}</h2>
+        <div class="NB-about-cards">
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-organize.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Three reorganization modes" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Choose Tidy for light cleanup, Reorganize for a balanced overhaul, or Start fresh to design a clean folder tree from scratch—plus a slider that splits oversized folders automatically." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/lock.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Private locked folders" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Lock any folder before requesting a proposal. Locked folder names and sites that live only in locked folders are never sent to the AI model and stay exactly where they are." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/eye-slash.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Dead & stale feed detection" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Flags feeds failing to fetch with no stories in 6 months (default: Unsubscribe) and feeds quiet for 2 years (default: Mute). Flip either group or any individual site between Keep, Mute, or Unsubscribe." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "3 review views & Ask AI to revise" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Switch between By folder, All moves, and Final preview. Need a change like splitting out one topic? Type it into Ask AI to revise and update just that part in about ten seconds while keeping your other decisions." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "Suggested sites & folder icons" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Optionally discover matching new sites from NewsBlur's catalog for each folder (none, a few, some, or many), plus suggested icons and colors for folders without one. Existing icons and saved searches carry over." %}</p>
+            </div>
+            <div class="NB-about-card">
+                <div class="NB-about-card-header">
+                    <img src="{{ MEDIA_URL }}embed/icons/nouns/boomerang.svg" class="NB-about-card-icon" alt="">
+                    <h3 class="NB-about-card-title">{% trans "OPML backup & 30-day Undo" %}</h3>
+                </div>
+                <p class="NB-about-card-text">{% trans "Every applied reorganization emails a pre-change OPML backup and keeps a one-click Undo button available for 30 days. Changes sync immediately across web, iPhone, iPad, Mac, and Android." %}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently asked questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Does Reorganize with AI change my folders automatically?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "No. Nothing changes until you review the proposal and press Apply. You can inspect every move in By folder, All moves, or Final preview, move any individual site to another folder, reject changes you disagree with, or use Ask AI to revise." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What happens to folders I lock?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Locked folders are completely untouched—and for privacy, neither the locked folder's name nor any site that belongs exclusively to locked folders is ever sent to the AI model." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does dead and stale feed cleanup work?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur automatically identifies feeds that are failing to fetch with no stories in six months (defaulting to Unsubscribe) and feeds with no new stories in two years (defaulting to Mute). You can switch either group—or any single site—between Keep, Mute, or Unsubscribe before applying." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I undo a reorganization after applying it?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "Yes. Applying emails you a full OPML backup of your previous subscriptions and gives you a one-click Undo button for 30 days. Undo restores your folders, brings back muted sites, and drops any suggested sites you added (while your backup email lists any sites you chose to unsubscribe from)." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need to use Reorganize with AI?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Anyone on a Free or Premium account can generate and review one proposal per month. Applying a reorganization requires <a href="/pricing/archive">Premium Archive ($99/year)</a> or <a href="/pricing/pro">Premium Pro ($29/month)</a>, and applied changes sync immediately across web, iPhone, iPad, Mac, and Android.{% endblocktrans %}</p>
+        </div>
+    </div>
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "features" %}
+{% endblock footer %}
