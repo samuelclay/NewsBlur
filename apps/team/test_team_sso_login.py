@@ -11,6 +11,8 @@ Ways this can fail, listed before the code:
   domain nobody added, one added and not verified, one verified by a Premium Team, by a team whose plan ended, or by a
   team with no provider saved; or it names a team, or echoes anything but the domain typed;
 - a domain two teams added, one of them verified, sends the person to the other team's connection;
+- an email no team signs in at, longer than a username, is cut short on its way back to the password form, or the
+  form won't hold it or sign its account in with it;
 - the login hint changes who signs in or is taken as their email, or reaches the provider unbounded or with a line
   break in it;
 - find's redirect carries the work email, a part of it, or either percent encoded, in an address of this site; the
@@ -45,7 +47,7 @@ import re
 import secrets
 import time
 from unittest.mock import patch
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -303,6 +305,26 @@ class Test_TeamSSOFindByEmail(SSOLoginMixin, TestCase):
             self.assertFalse(page.has_header("Location"))
             status, answer = self.app_start(email=typed)
             self.assertEqual((status, answer["reason"]), (400, "bad_email"), typed)
+
+    def test_an_email_no_team_signs_in_at_reaches_the_password_form_whole_and_signs_in_there(self):
+        # apps/team/test_team_sso_login.py: longer than a username can be (apps/reader/forms.py SignupForm), on a
+        # domain nobody added.
+        email = "marguerite.featherstonehaugh@nowhere-dispatch.example"
+        holder = self.holder("harborlongemail", email=email)
+        browser = self.client_for(None)
+        found = browser.post("/sso/find", {"email": email})
+        self.assertEqual((found.status_code, self.page_reason(found)), (200, "no_team"))
+        way_back = urlsplit(self.raw_href(found, "NB-sso-find-login"))
+        self.assertEqual(unquote(way_back.fragment), "email=%s" % email)
+        # The password form's field holds all of it (templates/accounts/login.html takes it from the address), and
+        # posting it with the account's password signs the account in.
+        form = browser.get(way_back.path).content.decode("utf-8")
+        field = re.search(r'<input[^>]*name="username"[^>]*>', form).group(0)
+        held = re.search(r'maxlength="(\d+)"', field)
+        self.assertTrue(held is None or int(held.group(1)) >= len(email), field)
+        signed_in = browser.post(way_back.path, {"username": email, "password": PASSWORD, "next": ""})
+        self.assertEqual(signed_in.status_code, 302, signed_in.content[:400])
+        self.assertEqual(self.signed_in_as(browser), holder.pk)
 
 
 @people_settings()

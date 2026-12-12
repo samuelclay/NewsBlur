@@ -36,6 +36,12 @@ APP_USER_AGENT = "NewsBlur iPhone App v13.1"
 WEB_USER_AGENT = "Mozilla/5.0"
 
 
+def email_of_length(length):
+    """apps/profile/test_session_index.py: an email of exactly length characters, all in lower case."""
+    domain = "@example.com"
+    return "reader" + "x" * (length - len("reader") - len(domain)) + domain
+
+
 class SessionListMixin:
     """apps/profile/test_session_index.py: accounts in this file's block of ids, browsers and apps that sign in through
     the real doors, and the removal of every session and list they leave on the session server."""
@@ -200,6 +206,64 @@ class Test_SessionListDoors(SessionListMixin, TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.listed(self.reader), {self.cookie_key(client): "password"})
+
+    def test_the_web_logins_take_an_email_as_long_as_an_account_can_hold(self):
+        # apps/profile/test_session_index.py: one field takes a username or an email (apps/reader/forms.py
+        # LoginForm), so an email longer than a username signs in, typed in any case, up to User.email's length.
+        longest = User._meta.get_field("email").max_length
+        long_email = "Marguerite.Featherstonehaugh@harbor-dispatch.example"
+        full_email = email_of_length(longest)
+        for user, typed in (
+            (User.objects.create_user("lettercarrier", long_email, PASSWORD), long_email.upper()),
+            (User.objects.create_user("fullletter", full_email, PASSWORD), full_email),
+        ):
+            with self.subTest(length=len(typed)):
+                client = self.browser()
+                response = client.post("/reader/login", {"login-username": typed, "login-password": PASSWORD})
+                self.assertEqual(
+                    response.status_code, 302, response.context and response.context["login_form"].errors
+                )
+                self.assertEqual(self.listed(user), {self.cookie_key(client): "password"})
+        # Past what an email can hold, the password form comes back with the refusal, as for any account it can't
+        # find.
+        page = self.browser().post(
+            "/account/login", {"username": email_of_length(longest + 1), "password": PASSWORD, "next": "/"}
+        )
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("username", page.context["form"].errors)
+
+    def test_the_apps_login_takes_an_email_as_long_as_an_account_can_hold(self):
+        longest = User._meta.get_field("email").max_length
+        full_email = email_of_length(longest)
+        user = User.objects.create_user("fullletter", full_email, PASSWORD)
+        api = self.app()
+        answer = api.post("/api/login", {"username": full_email, "password": PASSWORD}).json()
+        self.assertEqual(answer["code"], 1, answer)
+        self.assertEqual(self.listed(user), {self.cookie_key(api): "password"})
+        # A username longer than a username can be finds no account, not even the one whose whole username it begins
+        # with; an email longer than an email can be is refused. Neither is an error.
+        thirty = User.objects.create_user("t" * 30, "thirty@example.com", PASSWORD)
+        for typed in ("t" * 31, email_of_length(longest + 1)):
+            with self.subTest(length=len(typed)):
+                response = self.app().post("/api/login", {"username": typed, "password": PASSWORD})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["code"], -1, response.json())
+        self.assertEqual(self.listed(thirty), {})
+
+    def test_the_signup_forms_username_stays_within_thirty_characters(self):
+        # apps/profile/test_session_index.py: the login field takes an email's length, but a new account's username
+        # is at most thirty characters (apps/reader/forms.py SignupForm), as single sign-on's made ones are
+        # (apps/team/sso_people.py MAX_USERNAME_LENGTH).
+        answer = (
+            self.app()
+            .post(
+                "/api/signup", {"username": "s" * 31, "password": PASSWORD, "email": "longname@example.com"}
+            )
+            .json()
+        )
+        self.assertEqual(answer["code"], -1, answer)
+        self.assertIn("username", answer["errors"])
+        self.assertFalse(User.objects.filter(username="s" * 31).exists())
 
     def test_each_signup_that_makes_an_account_lists_it_as_signup(self):
         for index, (path, prefix) in enumerate(

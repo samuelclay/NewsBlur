@@ -36,7 +36,9 @@ def _closed_account(candidates, password):
 class LoginForm(forms.Form):
     username = forms.CharField(
         label=_("Username or Email"),
-        max_length=30,
+        # forms.py: the one field for a username or an email takes as much as an account's email holds (User.email),
+        # read from the model so the two stay alike; a username past SignupForm's thirty characters finds no account.
+        max_length=User._meta.get_field("email").max_length,
         widget=forms.TextInput(
             attrs={"tabindex": 1, "class": "NB-input", "placeholder": _("Username or email")}
         ),
