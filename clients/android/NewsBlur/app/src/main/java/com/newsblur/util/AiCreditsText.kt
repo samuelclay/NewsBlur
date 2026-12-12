@@ -9,6 +9,7 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.team.TeamPlanViewer
 import java.text.NumberFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
@@ -76,15 +77,6 @@ class AiCreditsText(
         return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
     }
 
-    fun planName(plan: AiCreditsPlan): String =
-        context.getString(
-            when (plan) {
-                AiCreditsPlan.PREMIUM -> R.string.ai_credits_plan_premium
-                AiCreditsPlan.ARCHIVE -> R.string.ai_credits_plan_archive
-                AiCreditsPlan.PRO -> R.string.ai_credits_plan_pro
-            },
-        )
-
     // The month figure
 
     /**
@@ -110,15 +102,19 @@ class AiCreditsText(
     /** "Resets Dec 1". */
     fun resets(credits: AiCredits): String = context.getString(R.string.ai_credits_resets, shortDate(credits.resetsOn))
 
-    /** Who pays for the month's credits, with usage billing, or null without it. */
+    /**
+     * Who pays for the month's credits, with usage billing, or null without it. [viewer] is the profile's team fields,
+     * which say whether these are a team owner's credits (AiCreditsStatus.isTeamCredits).
+     */
     fun explain(
         credits: AiCredits,
         isPro: Boolean,
         isArchive: Boolean,
+        viewer: TeamPlanViewer,
     ): String? {
         val explain = AiCreditsStatus.explain(credits) ?: return null
         val cost = dollars(credits.usd(credits.billedCredits))
-        val plan = AiCreditsStatus.planName(credits, isPro, isArchive)?.let(::planName).orEmpty()
+        val plan = AiCreditsStatus.explainPlan(credits, isPro, isArchive, viewer)?.let(context::getString).orEmpty()
         return when (explain) {
             AiCreditsExplain.BILLED_ONLY -> context.getString(R.string.ai_credits_explain_billed, creditCents(credits), cost)
             AiCreditsExplain.WITHIN_PLAN ->
@@ -130,7 +126,7 @@ class AiCreditsText(
                 )
             AiCreditsExplain.PAST_PLAN ->
                 resources.getQuantityString(
-                    R.plurals.ai_credits_explain_past,
+                    AiCreditsStatus.pastPlanSentence(credits),
                     AiCreditsFormat.pluralCount(credits.billedCredits),
                     credits(credits.included),
                     plan,

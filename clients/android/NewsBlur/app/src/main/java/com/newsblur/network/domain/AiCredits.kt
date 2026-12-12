@@ -155,6 +155,20 @@ data class XFeedsPayload(
     // Only from the endpoints that list each X feed (apps/profile/views.py include_x_feeds).
     @SerializedName("feeds")
     val feeds: List<XFeedPayload>? = null,
+    // The same endpoints, to the owner of an active team only, once a teammate's share exists (apps/team/x_feeds.py
+    // x_teammate_shares): what each teammate's own X feeds cost the team this month, most first, never with a feed.
+    @SerializedName("teammates")
+    val teammates: List<XTeammateSharePayload?>? = null,
+)
+
+/** One teammate's share of x_feeds.teammates. A deleted account's username is null. */
+data class XTeammateSharePayload(
+    @SerializedName("username")
+    val username: String? = null,
+    @SerializedName("posts")
+    val posts: Int? = null,
+    @SerializedName("credits")
+    val credits: Double? = null,
 )
 
 data class XFeedPayload(
@@ -221,6 +235,14 @@ data class XFeedUsage(
     val credits: Double = 0.0,
 )
 
+/** One teammate's share of what the team's X feeds cost this month, as the team's owner is sent it. */
+data class XTeammateShare(
+    // Null for a deleted account.
+    val username: String?,
+    val posts: Int = 0,
+    val credits: Double = 0.0,
+)
+
 /** X feeds this month: whether the server has them, whether the reader can follow them, and what they spent. */
 data class XFeedsUsage(
     val enabled: Boolean = false,
@@ -231,6 +253,9 @@ data class XFeedsUsage(
     val mediaPosts: Int = 0,
     val quotedPosts: Int = 0,
     val feeds: List<XFeedUsage> = emptyList(),
+    // AiCredits.kt: a team's owner's teammates' shares, in the server's order (most first), or empty: from usage_credits
+    // alone (fromUsageCredits), and only to the owner once a share exists.
+    val teammates: List<XTeammateShare> = emptyList(),
 )
 
 /** A month of usage credits, every amount in credits worth [creditUsd] each. */
@@ -298,13 +323,15 @@ data class AiCredits(
             val prices = prices(payload.prices)
             // A server that counts no credits never shows a dollar amount, so it needs no credit price.
             val creditUsd = positive(payload.creditUsd) ?: prices?.creditUsd ?: if (unlimited) 0.0 else return null
-            // AiCredits.kt: classifier_used and relevance_used are read here and not in month(), which ai_credits shares, so
-            // the older payload alone never shows Sort by relevance.
-            return month(payload, scale = 1.0, creditUsd = creditUsd).copy(
+            // AiCredits.kt: classifier_used, relevance_used and x_feeds.teammates are read here and not in month(), which
+            // ai_credits shares, so the older payload alone never shows Sort by relevance or a teammate's share.
+            val month = month(payload, scale = 1.0, creditUsd = creditUsd)
+            return month.copy(
                 prices = prices,
                 planCredits = planCredits(payload.planCredits),
                 classifierUsed = payload.classifierUsed,
                 relevanceUsed = payload.relevanceUsed,
+                xFeeds = month.xFeeds.copy(teammates = teammates(payload.xFeeds)),
             )
         }
 
@@ -413,6 +440,16 @@ data class AiCredits(
                     },
             )
         }
+
+        /** usage_credits.x_feeds.teammates as sent, in its order; a missing or null list is none, and a blank username none. */
+        private fun teammates(json: XFeedsPayload?): List<XTeammateShare> =
+            json?.teammates.orEmpty().filterNotNull().map { share ->
+                XTeammateShare(
+                    username = share.username?.takeIf { it.isNotBlank() },
+                    posts = share.posts ?: 0,
+                    credits = amount(share.credits, scale = 1.0) ?: 0.0,
+                )
+            }
 
         /** usage_credits.prices, or the prices /reader/add_url sends alone as usage_credits_prices. */
         @JvmStatic

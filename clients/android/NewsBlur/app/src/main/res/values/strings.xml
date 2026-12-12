@@ -1592,6 +1592,8 @@ people together to talk about the world.</string>
     <string name="ai_credits_plan_premium">Premium</string>
     <string name="ai_credits_plan_archive">Premium Archive</string>
     <string name="ai_credits_plan_pro">Premium Pro</string>
+    <!-- AiCreditsStatus.kt explainPlan: in place of the plan's name for a teammate and a team's owner, whose credits are the team's. -->
+    <string name="ai_credits_plan_team">your team\'s plan</string>
     <!-- activity/AiCreditsActivity.kt: the first section, the month's credits. -->
     <string name="ai_credits_month_title">This month</string>
     <string name="ai_credits_month_subtitle">Natural language classifiers and X feeds spend the same credits.</string>
@@ -1620,6 +1622,12 @@ people together to talk about the world.</string>
     <plurals name="ai_credits_explain_past">
         <item quantity="one">%1$s came with %2$s. The other %3$s is billed at %4$s¢ each: %5$s.</item>
         <item quantity="other">%1$s came with %2$s. The other %3$s are billed at %4$s¢ each: %5$s.</item>
+    </plurals>
+    <!-- AiCreditsStatus.kt pastPlanSentence: ai_credits_explain_past for a teammate, whose credits past the team's are billed to
+         the team's owner. %2$s is ai_credits_plan_team. The plural follows %3$s. -->
+    <plurals name="ai_credits_explain_past_team_owner">
+        <item quantity="one">%1$s came with %2$s. The other %3$s is billed to your team\'s owner at %4$s¢ each: %5$s.</item>
+        <item quantity="other">%1$s came with %2$s. The other %3$s are billed to your team\'s owner at %4$s¢ each: %5$s.</item>
     </plurals>
     <!-- AiCreditsText.kt: under the meter with usage billing, the plan's part of it. %1$s is the plan's credits, such as 100. The plural follows %1$s. -->
     <plurals name="ai_credits_meter_plan_all">
@@ -1694,6 +1702,11 @@ people together to talk about the world.</string>
     <!-- AiCreditsActivity.kt: what the month's credits went to: X feeds, each X feed, then natural language classifiers. -->
     <string name="ai_credits_breakdown_x">X feeds</string>
     <string name="ai_credits_breakdown_ai">Natural language classifiers</string>
+    <!-- AiCreditsActivity.kt: a team's owner only, under the X feeds group's sites, over a row for each teammate whose own X
+         feeds cost the team credits this month. -->
+    <string name="ai_credits_x_teammates">Your teammates\' own X feeds</string>
+    <!-- AiCreditsStatus.kt xTeammateRows: the name of such a row when the teammate's account was deleted. -->
+    <string name="ai_credits_x_former_teammate">A former teammate</string>
     <!-- AiCreditsActivity.kt: Sort by relevance's AI matching, a row of the month's breakdown and of the rate card
          (with ai_credits_rate_stories). -->
     <string name="ai_credits_sort_by_relevance">Sort by relevance</string>
@@ -1723,6 +1736,9 @@ people together to talk about the world.</string>
         <item quantity="other">1 credit per %1$s stories</item>
     </plurals>
     <string name="ai_credits_rates_x_note">X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.</string>
+    <!-- AiCreditsStatus.kt ratesXNote: after ai_credits_rates_x_note for a teammate and a team's owner, whose team is charged
+         once for a feed. -->
+    <string name="ai_credits_rates_x_note_team">Your team pays once for each X feed\'s posts, however many teammates follow it.</string>
     <!-- AiCreditsStatus.kt relevanceHelp: under the rate card while it prices Sort by relevance. The _team lines are for a teammate
          and a team's owner, whose credits are the team's. In the _pauses lines %1$s is a share of those credits written as a
          percent, such as 80%, and "them" is the credits. -->

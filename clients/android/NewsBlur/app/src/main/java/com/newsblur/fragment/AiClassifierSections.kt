@@ -510,6 +510,7 @@ class AiClassifierSections(
                 description = AiCreditsStatus.describe(credits),
                 isPro = prefsRepo.getIsPro(),
                 isArchive = prefsRepo.getIsArchive(),
+                teamViewer = prefsRepo.getTeamPlanViewer(),
             ),
         )
     }

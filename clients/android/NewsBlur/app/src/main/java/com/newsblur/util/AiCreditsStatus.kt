@@ -1,5 +1,6 @@
 package com.newsblur.util
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
@@ -115,6 +116,17 @@ data class AiCreditsBreakdownRow(
     val credits: Double,
 )
 
+/**
+ * A row of the X feeds group in the month's breakdown, a site or a teammate's share, both drawn alike as
+ * make_x_usage_row in reader_ai_credits.js draws them: a name and the credits as the server sent them. [name] is shown
+ * as sent; when it is null, [unnamed] is the words in its place.
+ */
+data class AiCreditsXUsageRow(
+    val name: String?,
+    @StringRes val unnamed: Int? = null,
+    val credits: Double,
+)
+
 /** The line under the rate card while it prices Sort by relevance: one of four whole sentences. */
 data class AiCreditsRelevanceHelp(
     @StringRes val text: Int,
@@ -214,6 +226,50 @@ object AiCreditsStatus {
             else -> AiCreditsPlan.PREMIUM
         }
     }
+
+    /**
+     * Whether these are a team's credits, for a teammate (isManagedByTeamOwner) or for the team's owner, whom only the
+     * profile names ([viewer]), as reader_ai_credits.js is_team_x_billing reads NEWSBLUR.Globals.team_role. The one rule
+     * that picks the team's words on the credits screen, in the trainer and on the Premium screen: "your team's plan",
+     * the X note's "Your team pays once", and Sort by relevance's help line. An account on no team is neither.
+     */
+    @JvmStatic
+    fun isTeamCredits(
+        credits: AiCredits,
+        viewer: TeamPlanViewer,
+    ): Boolean = credits.isManagedByTeamOwner || (viewer.onTeam && viewer.owner)
+
+    /**
+     * The plan the sentence under the month's figure names ("100 came with Premium Archive"), as a string resource, or
+     * null for a plan without credits. On a team's credits it is "your team's plan", sized for the team's people, for
+     * its owner and a teammate alike, as plan_name in reader_ai_credits.js says it.
+     */
+    @JvmStatic
+    @StringRes
+    fun explainPlan(
+        credits: AiCredits,
+        isPro: Boolean,
+        isArchive: Boolean,
+        viewer: TeamPlanViewer,
+    ): Int? {
+        val plan = planName(credits, isPro, isArchive) ?: return null
+        if (isTeamCredits(credits, viewer)) return R.string.ai_credits_plan_team
+        return when (plan) {
+            AiCreditsPlan.PREMIUM -> R.string.ai_credits_plan_premium
+            AiCreditsPlan.ARCHIVE -> R.string.ai_credits_plan_archive
+            AiCreditsPlan.PRO -> R.string.ai_credits_plan_pro
+        }
+    }
+
+    /**
+     * The sentence for credits past the plan's (AiCreditsExplain.PAST_PLAN). A teammate's are billed to the team's owner,
+     * never to them (figure_explain_text in reader_ai_credits.js); everyone else's, the team's owner's included, are
+     * billed at a credit's price.
+     */
+    @JvmStatic
+    @PluralsRes
+    fun pastPlanSentence(credits: AiCredits): Int =
+        if (credits.isManagedByTeamOwner) R.plurals.ai_credits_explain_past_team_owner else R.plurals.ai_credits_explain_past
 
     /** A plan's monthly credits as the server sent them, or null so the plan list names no number. */
     @JvmStatic
@@ -321,6 +377,23 @@ object AiCreditsStatus {
     }
 
     /**
+     * The note under the rate card's X rows while the server has X feeds, as whole sentences, or none without X feeds.
+     * On a team's credits (isTeamCredits) it goes on to say the team pays once for a feed's posts, however many
+     * teammates follow it (utils/twitter_fetcher.py charge_x_feed_subscribers), as make_rates_preference in
+     * reader_ai_credits.js says it.
+     */
+    @JvmStatic
+    fun ratesXNote(
+        credits: AiCredits,
+        viewer: TeamPlanViewer,
+    ): List<Int> =
+        when {
+            !credits.xFeeds.enabled -> emptyList()
+            isTeamCredits(credits, viewer) -> listOf(R.string.ai_credits_rates_x_note, R.string.ai_credits_rates_x_note_team)
+            else -> listOf(R.string.ai_credits_rates_x_note)
+        }
+
+    /**
      * The line under the rate card while it has Sort by relevance's row, or null: matching spends only the credits the
      * plan includes and is never billed (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES), and pauses for the month
      * once the share of them the server sends is used, a sentence left out when it sends none. On a team they are the
@@ -333,7 +406,7 @@ object AiCreditsStatus {
         viewer: TeamPlanViewer,
     ): AiCreditsRelevanceHelp? {
         if (rates(credits).none { it.kind == AiCreditsRateKind.SORT_BY_RELEVANCE }) return null
-        val team = credits.isManagedByTeamOwner || (viewer.onTeam && viewer.owner)
+        val team = isTeamCredits(credits, viewer)
         val percent = credits.prices?.relevanceIncludedPercent
         val text =
             when {
@@ -357,6 +430,25 @@ object AiCreditsStatus {
             AiCreditsBreakdownRow(R.string.ai_credits_breakdown_ai, credits.classifierUsed ?: credits.aiUsed),
             credits.relevanceUsed?.let { AiCreditsBreakdownRow(R.string.ai_credits_sort_by_relevance, it) },
         )
+
+    /** The X feeds group's sites, as the answer lists them, each with its title and credits. */
+    @JvmStatic
+    fun xFeedRows(credits: AiCredits): List<AiCreditsXUsageRow> =
+        credits.xFeeds.feeds.map { AiCreditsXUsageRow(name = it.feedTitle.orEmpty(), credits = it.credits) }
+
+    /**
+     * The rows under "Your teammates' own X feeds": what each teammate's own X feeds cost the team this month, in the
+     * server's order (most first), without the feeds, which aren't named to the owner. A deleted account reads "A former
+     * teammate". Empty, so neither the heading nor a row is drawn, for a teammate (who is sent no list) and while there is
+     * no share, as make_x_teammates in reader_ai_credits.js.
+     */
+    @JvmStatic
+    fun xTeammateRows(credits: AiCredits): List<AiCreditsXUsageRow> {
+        if (credits.isManagedByTeamOwner) return emptyList()
+        return credits.xFeeds.teammates.map {
+            AiCreditsXUsageRow(name = it.username, unnamed = R.string.ai_credits_x_former_teammate, credits = it.credits)
+        }
+    }
 
     /**
      * The month card's subtitle: Sort by relevance is named among what spends the credits while its rows show

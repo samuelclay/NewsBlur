@@ -512,6 +512,7 @@ class SubscriptionActivity : NbActivity() {
                 showsUpgrade = false,
                 isPro = prefsRepo.getIsPro(),
                 isArchive = prefsRepo.getIsArchive(),
+                teamViewer = prefsRepo.getTeamPlanViewer(),
             ),
         )
         binding.buttonAiCredits.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.positive))

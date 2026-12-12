@@ -36,10 +36,12 @@ import com.newsblur.network.domain.UsageBillingHistoryResponse
 import com.newsblur.network.domain.UsageBillingSessionResponse
 import com.newsblur.network.domain.UsageInvoice
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
+import com.newsblur.team.TeamPlanViewer
 import com.newsblur.util.AiCreditsAction
 import com.newsblur.util.AiCreditsStage
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
+import com.newsblur.util.AiCreditsXUsageRow
 import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.UIUtils
 import com.newsblur.util.UsageBilling
@@ -430,13 +432,18 @@ class AiCreditsActivity : NbActivity() {
             return
         }
         binding.creditsMessage.isVisible = false
-        renderMonth(credits)
-        renderRates(credits)
+        // AiCreditsActivity.kt: the payload names a teammate but never a team's owner, so the profile's team fields do.
+        val viewer = prefsRepo.getTeamPlanViewer()
+        renderMonth(credits, viewer)
+        renderRates(credits, viewer)
         renderBilling(credits)
         renderHistory(credits)
     }
 
-    private fun renderMonth(credits: AiCredits) {
+    private fun renderMonth(
+        credits: AiCredits,
+        viewer: TeamPlanViewer,
+    ) {
         binding.creditsMonth.isVisible = true
         binding.creditsMonth.bind(
             credits,
@@ -448,6 +455,7 @@ class AiCreditsActivity : NbActivity() {
                 onCreditsScreen = true,
                 isPro = prefsRepo.getIsPro(),
                 isArchive = prefsRepo.getIsArchive(),
+                teamViewer = viewer,
             ),
         )
         renderBreakdown(credits)
@@ -460,7 +468,10 @@ class AiCreditsActivity : NbActivity() {
         binding.creditsUpgrade.isVisible = free
     }
 
-    /** X feeds, each X feed, then natural language classifiers and Sort by relevance (AiCreditsStatus.breakdown), in credits. */
+    /**
+     * X feeds, each X feed, a team's owner's teammates' shares, then natural language classifiers and Sort by relevance
+     * (AiCreditsStatus.breakdown), in credits.
+     */
     private fun renderBreakdown(credits: AiCredits) {
         val extra = binding.creditsMonth.binding.monthExtra
         extra.removeAllViews()
@@ -471,8 +482,14 @@ class AiCreditsActivity : NbActivity() {
         val x = credits.xFeeds
         if (x.used > 0 || credits.isUsageBilling) {
             addRow(extra, getString(R.string.ai_credits_breakdown_x), text.creditsCount(x.used), topMarginDp = 10)
-            for (feed in x.feeds) {
-                addRow(extra, feed.feedTitle.orEmpty(), text.credits(feed.credits), topMarginDp = 4, indented = true)
+            AiCreditsStatus.xFeedRows(credits).forEach { addXUsageRow(extra, it) }
+            // AiCreditsActivity.kt: the team's owner reads each teammate's share under the sites, with a heading of its own.
+            val shares = AiCreditsStatus.xTeammateRows(credits)
+            if (shares.isNotEmpty()) {
+                val heading = textView(getString(R.string.ai_credits_x_teammates), colors.textSecondary, 13f, bold = true)
+                heading.layoutParams = rowParams(topMarginDp = 10).apply { marginStart = dp(12) }
+                extra.addView(heading)
+                shares.forEach { addXUsageRow(extra, it) }
             }
         }
         for (row in AiCreditsStatus.breakdown(credits)) {
@@ -480,7 +497,10 @@ class AiCreditsActivity : NbActivity() {
         }
     }
 
-    private fun renderRates(credits: AiCredits) {
+    private fun renderRates(
+        credits: AiCredits,
+        viewer: TeamPlanViewer,
+    ) {
         val rates = AiCreditsStatus.rates(credits)
         val equals = text.rateEquals(credits)
         binding.ratesCard.isVisible = equals != null || rates.isNotEmpty()
@@ -491,8 +511,10 @@ class AiCreditsActivity : NbActivity() {
             if (index > 0) addDivider(binding.ratesList, topMarginDp = 8)
             addRow(binding.ratesList, text.rateLabel(rate.kind), text.rateValue(rate), topMarginDp = 8)
         }
-        binding.ratesNote.isVisible = credits.xFeeds.enabled
-        val relevanceHelp = AiCreditsStatus.relevanceHelp(credits, prefsRepo.getTeamPlanViewer())
+        val xNote = AiCreditsStatus.ratesXNote(credits, viewer)
+        binding.ratesNote.isVisible = xNote.isNotEmpty()
+        binding.ratesNote.text = xNote.joinToString(" ") { getString(it) }
+        val relevanceHelp = AiCreditsStatus.relevanceHelp(credits, viewer)
         binding.ratesRelevanceNote.isVisible = relevanceHelp != null
         binding.ratesRelevanceNote.text = relevanceHelp?.let(text::relevanceHelp)
     }
@@ -501,10 +523,16 @@ class AiCreditsActivity : NbActivity() {
         binding.billingCard.isVisible = UsageBillingFeature.showsBillingSection(credits)
         if (!binding.billingCard.isVisible) return
         val teammate = UsageBillingFeature.managedByTeamOwner(credits)
-        binding.billingStatus.isVisible = !teammate
+        val on = credits.isUsageBilling
+        // AiCreditsActivity.kt: whether usage billing is on, for everyone. A teammate's is the team's, read only beside
+        // the owner's line, as iOS shows it.
+        binding.billingStatus.isVisible = true
+        binding.billingStatus.setText(if (on) R.string.usage_billing_on else R.string.usage_billing_off)
+        binding.billingStatus.setTextColor(if (on) colors.accentText else colors.textSecondary)
+        binding.billingStatus.background = rounded(if (on) colors.meterOk else colors.meterTrack, radiusDp = 10)
         if (teammate) {
             // AiCreditsActivity.kt: on a team the credits are the owner's, and only the owner manages usage billing,
-            // so a teammate reads that in place of its status, charges, buttons and limit.
+            // so a teammate reads that in place of its charges, buttons and limit.
             binding.billingLines.removeAllViews()
             addLine(text.teamOwnerManages())
             listOf(
@@ -520,11 +548,7 @@ class AiCreditsActivity : NbActivity() {
         }
 
         val action = UsageBillingFeature.action(credits)
-        val on = credits.isUsageBilling
         val settled = activation == Activation.NONE
-        binding.billingStatus.setText(if (on) R.string.usage_billing_on else R.string.usage_billing_off)
-        binding.billingStatus.setTextColor(if (on) colors.accentText else colors.textSecondary)
-        binding.billingStatus.background = rounded(if (on) colors.meterOk else colors.meterTrack, radiusDp = 10)
 
         binding.billingActivation.isVisible = !settled
         binding.billingActivation.text =
@@ -719,6 +743,15 @@ class AiCreditsActivity : NbActivity() {
             trailingParams(),
         )
         parent.addView(row)
+    }
+
+    /** A site or a teammate's share in the X feeds group, both read alike (util/AiCreditsStatus.kt AiCreditsXUsageRow). */
+    private fun addXUsageRow(
+        parent: LinearLayout,
+        row: AiCreditsXUsageRow,
+    ) {
+        val name = row.name ?: row.unnamed?.let(::getString).orEmpty()
+        addRow(parent, name, text.credits(row.credits), topMarginDp = 4, indented = true)
     }
 
     private fun rowParams(topMarginDp: Int) =
