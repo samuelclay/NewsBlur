@@ -5170,6 +5170,198 @@
 			<string>Your plan has room for %@ more sites.</string>
 		</dict>
 	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until it's approved.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_sends_sites@</string>
+		<key>reorganize_team_sends_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Sends the names, addresses and recent headlines of %@ site to the AI model. Nothing changes until it's approved.</string>
+			<key>other</key>
+			<string>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until it's approved.</string>
+		</dict>
+	</dict>
+	<key>%3$@ has room for %2$@ more sites. Some suggested sites may be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_room_for_more@</string>
+		<key>reorganize_team_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%3$@ has room for %2$@ more site. Some suggested sites may be left out.</string>
+			<key>other</key>
+			<string>%3$@ has room for %2$@ more sites. Some suggested sites may be left out.</string>
+		</dict>
+	</dict>
+	<key>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_changes_apply_for_everyone@</string>
+		<key>reorganize_team_changes_apply_for_everyone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ day.</string>
+			<key>other</key>
+			<string>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ days.</string>
+		</dict>
+	</dict>
+	<key>The team stops following %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_stops_following@</string>
+		<key>reorganize_team_stops_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team stops following %@ dead site</string>
+			<key>other</key>
+			<string>The team stops following %@ dead sites</string>
+		</dict>
+	</dict>
+	<key>The team starts following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_starts_following@</string>
+		<key>reorganize_team_starts_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team starts following %@ new site</string>
+			<key>other</key>
+			<string>The team starts following %@ new sites</string>
+		</dict>
+	</dict>
+	<key>The team started following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_started_following@</string>
+		<key>reorganize_team_started_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team started following %@ new site</string>
+			<key>other</key>
+			<string>The team started following %@ new sites</string>
+		</dict>
+	</dict>
+	<key>%2$@ suggested sites weren't added because %3$@ has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_suggested_no_room@</string>
+		<key>reorganize_team_suggested_no_room</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ suggested site wasn't added because %3$@ has no room for more sites.</string>
+			<key>other</key>
+			<string>%2$@ suggested sites weren't added because %3$@ has no room for more sites.</string>
+		</dict>
+	</dict>
+	<key>%@ suggested sites weren't added because they're already in the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_suggested_already_in@</string>
+		<key>reorganize_team_suggested_already_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ suggested site wasn't added because it's already in one of the team's folders.</string>
+			<key>other</key>
+			<string>%@ suggested sites weren't added because they're already in the team's folders.</string>
+		</dict>
+	</dict>
+	<key>This proposal expired after %@ days without being applied. Start a new one.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_proposal_expired@</string>
+		<key>reorganize_team_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>This proposal expired after %@ day without being applied. Start a new one.</string>
+			<key>other</key>
+			<string>This proposal expired after %@ days without being applied. Start a new one.</string>
+		</dict>
+	</dict>
+	<key>%3$@'s proposal from %4$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_their_proposal_expired@</string>
+		<key>reorganize_team_their_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%3$@'s proposal from %4$@ expired after %2$@ day without being applied.</string>
+			<key>other</key>
+			<string>%3$@'s proposal from %4$@ expired after %2$@ days without being applied.</string>
+		</dict>
+	</dict>
+	<key>Your proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_your_proposal_expired@</string>
+		<key>reorganize_team_your_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Your proposal from %3$@ expired after %2$@ day without being applied.</string>
+			<key>other</key>
+			<string>Your proposal from %3$@ expired after %2$@ days without being applied.</string>
+		</dict>
+	</dict>
+	<key>The proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_the_proposal_expired@</string>
+		<key>reorganize_team_the_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The proposal from %3$@ expired after %2$@ day without being applied.</string>
+			<key>other</key>
+			<string>The proposal from %3$@ expired after %2$@ days without being applied.</string>
+		</dict>
+	</dict>
 	<key>A team can add up to %@ domains.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

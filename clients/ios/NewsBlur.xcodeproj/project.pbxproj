@@ -13,6 +13,10 @@
 		1C301D96BDD284312B7F0382 /* ReorganizeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFEFEA8078E8E1C7E616343 /* ReorganizeModels.swift */; };
 		56676D0C243A9969BBC737D0 /* ReorganizeWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ACC9F11A14579EFCDD98AC4 /* ReorganizeWords.swift */; };
 		290C7BA79A3488D893772833 /* ReorganizeWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ACC9F11A14579EFCDD98AC4 /* ReorganizeWords.swift */; };
+		BF8E157D1BEA1DE4CB1C135D /* ReorganizeTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E418A7BBF916695C6A400 /* ReorganizeTeam.swift */; };
+		3A72BA1F3F2D40D2CE575C62 /* ReorganizeTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274E418A7BBF916695C6A400 /* ReorganizeTeam.swift */; };
+		44FFA17FF58E12E668631CE0 /* ReorganizeTeamFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBD8A1C32E3E1233899D690 /* ReorganizeTeamFixtures.swift */; };
+		448E767F2ED4168503146537 /* ReorganizeTeamFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBD8A1C32E3E1233899D690 /* ReorganizeTeamFixtures.swift */; };
 		BD4AE54F630883C7D319305A /* ReorganizeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9227EE4CC8C5D420DFB43D74 /* ReorganizeViewModel.swift */; };
 		FDFC23163146E2049CA5B484 /* ReorganizeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9227EE4CC8C5D420DFB43D74 /* ReorganizeViewModel.swift */; };
 		D0BBD9EE99D58E4BC8E64EE5 /* ReorganizeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4507761D27619076E96A8A /* ReorganizeTheme.swift */; };
@@ -2023,6 +2027,8 @@
 		2E2AA3958F37F70BD4C96B34 /* ReorganizeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeTests.swift; sourceTree = "<group>"; };
 		FEFEFEA8078E8E1C7E616343 /* ReorganizeModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeModels.swift; sourceTree = "<group>"; };
 		6ACC9F11A14579EFCDD98AC4 /* ReorganizeWords.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeWords.swift; sourceTree = "<group>"; };
+		274E418A7BBF916695C6A400 /* ReorganizeTeam.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeTeam.swift; sourceTree = "<group>"; };
+		DDBD8A1C32E3E1233899D690 /* ReorganizeTeamFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeTeamFixtures.swift; sourceTree = "<group>"; };
 		9227EE4CC8C5D420DFB43D74 /* ReorganizeViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeViewModel.swift; sourceTree = "<group>"; };
 		0E4507761D27619076E96A8A /* ReorganizeTheme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeTheme.swift; sourceTree = "<group>"; };
 		3EBFF366E3C5B96D23AD7701 /* ReorganizeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReorganizeComponents.swift; sourceTree = "<group>"; };
@@ -3350,6 +3356,8 @@
 			children = (
 				FEFEFEA8078E8E1C7E616343 /* ReorganizeModels.swift */,
 				6ACC9F11A14579EFCDD98AC4 /* ReorganizeWords.swift */,
+				274E418A7BBF916695C6A400 /* ReorganizeTeam.swift */,
+				DDBD8A1C32E3E1233899D690 /* ReorganizeTeamFixtures.swift */,
 				9227EE4CC8C5D420DFB43D74 /* ReorganizeViewModel.swift */,
 				0E4507761D27619076E96A8A /* ReorganizeTheme.swift */,
 				3EBFF366E3C5B96D23AD7701 /* ReorganizeComponents.swift */,
@@ -6481,6 +6489,8 @@
 				985ED3A76521CAA131559C09 /* TeamReadStatus.swift in Sources */,
 				1C301D96BDD284312B7F0382 /* ReorganizeModels.swift in Sources */,
 				290C7BA79A3488D893772833 /* ReorganizeWords.swift in Sources */,
+				BF8E157D1BEA1DE4CB1C135D /* ReorganizeTeam.swift in Sources */,
+				44FFA17FF58E12E668631CE0 /* ReorganizeTeamFixtures.swift in Sources */,
 				FDFC23163146E2049CA5B484 /* ReorganizeViewModel.swift in Sources */,
 				8584980A8C7FB80340E4F586 /* ReorganizeTheme.swift in Sources */,
 				D12FFFA9C16EF4E5C8B40345 /* ReorganizeComponents.swift in Sources */,
@@ -6856,6 +6866,8 @@
 				9E9173A3C799CC2053004F94 /* TeamReadStatus.swift in Sources */,
 				95DBC1D58B66813FC2C505D0 /* ReorganizeModels.swift in Sources */,
 				56676D0C243A9969BBC737D0 /* ReorganizeWords.swift in Sources */,
+				3A72BA1F3F2D40D2CE575C62 /* ReorganizeTeam.swift in Sources */,
+				448E767F2ED4168503146537 /* ReorganizeTeamFixtures.swift in Sources */,
 				BD4AE54F630883C7D319305A /* ReorganizeViewModel.swift in Sources */,
 				D0BBD9EE99D58E4BC8E64EE5 /* ReorganizeTheme.swift in Sources */,
 				FB08DB83DF6F94C8041961F2 /* ReorganizeComponents.swift in Sources */,

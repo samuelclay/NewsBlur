@@ -27,6 +27,13 @@ struct ReorganizeView: View {
                     .background(ReorganizeColors.surface)
                     .overlay(alignment: .bottom) { Rectangle().fill(ReorganizeColors.border.opacity(0.6)).frame(height: 1) }
             }
+            // My folders and Team folders, for an owner or manager of an active team only (team_run), above every
+            // screen, its own loading screen included (ReorganizeTeam.swift).
+            if let teamRun = viewModel.teamRun {
+                ReorganizeScopeSwitch(viewModel: viewModel, teamName: teamRun.teamName)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+            }
             if let notice = viewModel.notice {
                 Group {
                     if notice.isError {
@@ -56,7 +63,7 @@ struct ReorganizeView: View {
     @ViewBuilder private func screen(regular: Bool) -> some View {
         switch viewModel.screen {
         case .loading:
-            ReorganizeLoadingView()
+            ReorganizeLoadingView(team: viewModel.isTeamRun)
         case .loadFailed:
             ReorganizeLoadFailedView { viewModel.retryLoad() }
         case .setup:
@@ -69,6 +76,8 @@ struct ReorganizeView: View {
             ReorganizeConfirmScreen(viewModel: viewModel, onUpgrade: onUpgrade)
         case .applied:
             ReorganizeAppliedScreen(viewModel: viewModel, onDone: onDone)
+        case .undone:
+            ReorganizeUndoneScreen(viewModel: viewModel, onDone: onDone)
         }
     }
 }

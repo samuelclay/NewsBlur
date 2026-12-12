@@ -380,3 +380,355 @@ final class Test_ReorganizePrompt: XCTestCase {
         XCTAssertEqual(ReorganizePrompt.siteCount(in: results), 3)
     }
 }
+
+/// Payloads shaped like apps/reorganize/views.py's answers on a team (the team's status, its summaries), cut down to
+/// what each test reads (ReorganizeTeam.swift).
+enum ReorganizeTeamFixturesForTests {
+    static let teamName = "Harbor Dispatch"
+    static let devon: [String: Any] = ["user_id": 8, "username": "devon"]
+    static let me: [String: Any] = ["user_id": 7, "username": "maya"]
+
+    static func limits(sitesLeft: Int = 9_986) -> [String: Any] {
+        ["can_apply": true, "limit": 10, "remaining": 9, "sites_left": sitesLeft, "team_name": teamName]
+    }
+
+    /// A person's own status for an owner or manager (team_run set), or for a member (team_run null).
+    static func ownStatus(manager: Bool, proposal: Any = NSNull(), teamFolder: Bool = true) -> [String: Any] {
+        var setup = ReorganizeFixtures.setup(own: [], unlocked: [["Tech"]])
+        if teamFolder { setup["team_folder"] = ["name": teamName, "sites": 12] }
+        return ["code": 1, "user_id": 7, "limits": limits(), "locks": ["keep": [], "skip": []], "setup": setup, "proposal": proposal,
+                "team_run": manager ? ["team_id": 1, "team_name": teamName] as Any : NSNull()]
+    }
+
+    /// The team's status: Archive is under the team's own "keep" lock, Ledger is read personally and left out of
+    /// every run, Metro is open.
+    static func teamStatus(proposal: Any = NSNull(), sitesLeft: Int = 9_986) -> [String: Any] {
+        let rows: [[String: Any]] = [
+            ["path": ["Archive"], "name": "Archive", "depth": 0, "sites": 1, "lock": "own"],
+            ["path": ["Ledger"], "name": "Ledger", "depth": 0, "sites": 2, "lock": "own"],
+            ["path": ["Metro"], "name": "Metro", "depth": 0, "sites": 5, "lock": NSNull()],
+        ]
+        return ["code": 1, "scope": "team", "user_id": 7, "team_run": ["team_id": 1, "team_name": teamName],
+                "limits": limits(sitesLeft: sitesLeft),
+                "tree": [["path": [], "feed_ids": [], "left_out": NSNull()], ["path": ["Archive"], "feed_ids": [3], "left_out": NSNull()],
+                         ["path": ["Ledger"], "feed_ids": [1, 2], "left_out": "read_mode"],
+                         ["path": ["Metro"], "feed_ids": [4, 5, 6, 7, 8], "left_out": NSNull()]],
+                "pinned_feed_ids": [1, 2], "locks": ["keep": [["Archive"]], "skip": []],
+                "setup": ["folders": rows, "sites_sent": 5, "total_sites": 8], "proposal": proposal, "superseded_undo": NSNull()]
+    }
+
+    static func teamProposal(_ id: String = "t1", status: String = "ready", version: Int = 3, decidedBy: [String: Any]? = nil,
+                             review: [String: Any]? = ReorganizeFixtures.review(m1: false, m2: false)) -> [String: Any] {
+        var proposal: [String: Any] = ["id": id, "status": status, "scope": "team", "team_id": 1, "level": "reorganize",
+                                       "made_by": devon, "decisions_version": version, "decided_by": decidedBy ?? NSNull()]
+        if let review, status == "ready" { proposal["review"] = review }
+        if status == "applied" {
+            proposal["can_undo"] = true
+            proposal["applied_by"] = devon
+        }
+        return proposal
+    }
+}
+
+@MainActor
+final class Test_ReorganizeTeamRun: XCTestCase {
+    private var transport: ReorganizeFakeTransport!
+    private var viewModel: ReorganizeViewModel!
+    private var previousLanguage: Any?
+    private typealias Team = ReorganizeTeamFixturesForTests
+
+    override func setUp() {
+        super.setUp()
+        previousLanguage = UserDefaults.standard.object(forKey: NBLocalization.preferenceKey)
+        UserDefaults.standard.set("en", forKey: NBLocalization.preferenceKey)
+        transport = ReorganizeFakeTransport()
+        viewModel = ReorganizeViewModel(transport: transport, subscribesToSocket: false)
+        viewModel.start()
+    }
+
+    override func tearDown() {
+        viewModel.close()
+        viewModel = nil
+        transport = nil
+        UserDefaults.standard.set(previousLanguage, forKey: NBLocalization.preferenceKey)
+        super.tearDown()
+    }
+
+    private func lastRequest(_ path: String) -> ReorganizeFakeTransport.Request? {
+        transport.sent(path).last
+    }
+
+    /// Opens Team folders for a manager: their own status, the switch, and the team's status with `proposal`.
+    private func openTeamFolders(proposal: Any = NSNull(), sitesLeft: Int = 9_986) {
+        transport.answer(transport.sent("/reorganize/status")[0], Team.ownStatus(manager: true))
+        viewModel.switchScope(.team)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: proposal, sitesLeft: sitesLeft))
+    }
+
+    // Rule: a teammate's own Set up shows the team's folder as its first, locked row, which is no lock the app saves,
+    // and a lock save's answer, which carries no team folder, keeps it; a status without it drops it. Taking a lock
+    // save's setup as it is drops the band at the first toggle.
+    func test_aTeammatesOwnSetUpKeepsTheTeamFolderBandOutOfItsLocksAndThroughALockSave() {
+        transport.answer(transport.sent("/reorganize/status")[0], Team.ownStatus(manager: false))
+        XCTAssertEqual(viewModel.setup?.teamFolder?.name, Team.teamName)
+        XCTAssertEqual(viewModel.setup?.teamFolder?.sites, 12)
+        XCTAssertEqual(viewModel.sitesSent, 40, "the team's sites are never among the sites sent")
+
+        viewModel.toggleLock(["Tech"])
+        let save = transport.sent("/reorganize/locks")[0]
+        XCTAssertEqual(ReorganizeFixtures.paths(save.parameters["skip"]), [["Tech"]], "the band is never a lock")
+        XCTAssertEqual(save.parameters["keep"], "[]")
+        XCTAssertEqual(viewModel.lockedFolderCount, 1)
+        transport.answer(save, ["code": 1, "setup": ReorganizeFixtures.setup(own: [["Tech"]], unlocked: []), "review": NSNull()])
+        XCTAssertEqual(viewModel.setup?.teamFolder?.name, Team.teamName, "a lock save's answer has no band, and the band stays")
+        XCTAssertEqual(viewModel.setup?.ownLockPaths, [["Tech"]])
+
+        viewModel.loadStatus()
+        transport.answer(transport.sent("/reorganize/status").last!, Team.ownStatus(manager: false, teamFolder: false))
+        XCTAssertNil(viewModel.setup?.teamFolder, "a status without the team's folder, as after leaving the team, drops it")
+    }
+
+    // Rule: only an owner or manager (team_run set) gets My folders and Team folders; a member, an account on no team
+    // and an answer from an older server without the team's keys get nothing new and send nothing team shaped.
+    func test_onlyAnOwnerOrManagerGetsTheSwitchAndAnAnswerWithoutTeamKeysChangesNothing() {
+        transport.answer(transport.sent("/reorganize/status")[0], Team.ownStatus(manager: false))
+        XCTAssertNil(viewModel.teamRun, "a member has no switch")
+        viewModel.switchScope(.team)
+        XCTAssertEqual(viewModel.scope, .personal)
+        XCTAssertTrue(transport.requests.allSatisfy { !$0.path.contains("scope=team") && $0.parameters["scope"] == nil })
+
+        let older = ReorganizeFixtures.status(review: nil)
+        viewModel.loadStatus()
+        transport.answer(transport.sent("/reorganize/status").last!, older)
+        XCTAssertNil(viewModel.teamRun)
+        XCTAssertNil(viewModel.setup?.teamFolder)
+        XCTAssertNil(viewModel.limits?.teamName)
+        XCTAssertNil(viewModel.proposeRefusal, "an older answer's Set up reads as today")
+        viewModel.toggleLock(["Tech"])
+        XCTAssertNil(transport.sent("/reorganize/locks")[0].parameters["scope"])
+        XCTAssertTrue(transport.requests.allSatisfy { !$0.path.contains("scope=team") && $0.parameters["scope"] == nil })
+
+        transport.answer(transport.sent("/reorganize/locks")[0], ["code": 1, "setup": ReorganizeFixtures.setup(own: [["Tech"]], unlocked: []), "review": NSNull()])
+        viewModel.loadStatus()
+        transport.answer(transport.sent("/reorganize/status").last!, Team.ownStatus(manager: true))
+        XCTAssertEqual(viewModel.teamRun?.teamName, Team.teamName, "an owner or manager gets the switch")
+    }
+
+    // Rule: on Team folders every request carries scope=team, the team's "keep" locks still locked go back as "keep",
+    // a folder no run covers takes no lock, and the apply sends the version of the choices on screen; on My folders no
+    // request carries it. A request without it acts on the reader's own folders.
+    func test_everyRequestOnTeamFoldersCarriesScopeTeamAndNoneOnMyFolders() {
+        let personal: [String: Any] = ["id": "p1", "status": "ready", "level": "reorganize", "review": ReorganizeFixtures.review(m1: false, m2: false)]
+        transport.answer(transport.sent("/reorganize/status")[0], Team.ownStatus(manager: true, proposal: personal))
+        viewModel.decide(.toggleMove(id: "m1"))
+        XCTAssertNil(lastRequest("/reorganize/decisions")?.parameters["scope"])
+        transport.answer(lastRequest("/reorganize/decisions")!, ReorganizeFixtures.saved(ReorganizeFixtures.review(m1: true, m2: false)))
+
+        viewModel.switchScope(.team)
+        XCTAssertEqual(transport.sent("/reorganize/status?scope=team").count, 1)
+        transport.answer(transport.sent("/reorganize/status?scope=team")[0], Team.teamStatus(proposal: Team.teamProposal()))
+        XCTAssertEqual(viewModel.proposal?.id, "t1")
+
+        viewModel.decide(.toggleMove(id: "m2"))
+        XCTAssertEqual(lastRequest("/reorganize/decisions")?.parameters["scope"], "team")
+        transport.answer(lastRequest("/reorganize/decisions")!, ["code": 1, "decisions": [:], "decisions_version": 4,
+                                                                  "review": ReorganizeFixtures.review(m1: false, m2: true)])
+
+        XCTAssertNil(viewModel.leftOutReason(["Metro"]))
+        XCTAssertEqual(viewModel.leftOutReason(["Ledger"]), "read_mode")
+        viewModel.toggleLock(["Ledger"])
+        XCTAssertTrue(transport.sent("/reorganize/locks").isEmpty, "a folder no run covers takes no lock")
+        viewModel.toggleLock(["Metro"])
+        let save = lastRequest("/reorganize/locks")!
+        XCTAssertEqual(save.parameters["scope"], "team")
+        XCTAssertEqual(ReorganizeFixtures.paths(save.parameters["keep"]), [["Archive"]], "the team's keep lock stays keep")
+        XCTAssertEqual(ReorganizeFixtures.paths(save.parameters["skip"]), [["Metro"]])
+        transport.answer(save, ["code": 1, "locks": ["keep": [["Archive"]], "skip": [["Metro"]]], "review": NSNull()])
+
+        viewModel.apply()
+        let apply = lastRequest("/reorganize/apply")!
+        XCTAssertEqual(apply.parameters["scope"], "team")
+        XCTAssertEqual(apply.parameters["decisions_version"], "4", "the apply sends the version of the choices on screen")
+    }
+
+    // Rule: switching between My folders and Team folders never mixes one run into the other: an answer to a request
+    // sent for the scope the reader left is dropped, and each scope's status brings its own proposal back.
+    func test_switchingScopesNeverMixesOneRunIntoTheOther() {
+        let personal: [String: Any] = ["id": "p1", "status": "ready", "level": "reorganize", "review": ReorganizeFixtures.review(m1: false, m2: false)]
+        transport.answer(transport.sent("/reorganize/status")[0], Team.ownStatus(manager: true, proposal: personal))
+        viewModel.decide(.toggleMove(id: "m1"))
+        let ownSave = lastRequest("/reorganize/decisions")!
+        viewModel.loadStatus(quiet: true)
+        let ownStatus = transport.sent("/reorganize/status").last!
+
+        viewModel.switchScope(.team)
+        XCTAssertNil(viewModel.proposal)
+        XCTAssertNil(viewModel.review)
+        transport.answer(ownSave, ReorganizeFixtures.saved(ReorganizeFixtures.review(m1: true, m2: true)))
+        XCTAssertNil(viewModel.review, "the personal save's answer, landing after the switch, shows nothing")
+        XCTAssertEqual(viewModel.screen, .loading)
+
+        transport.answer(transport.sent("/reorganize/status?scope=team")[0], Team.teamStatus(proposal: Team.teamProposal()))
+        XCTAssertEqual(viewModel.proposal?.id, "t1")
+        transport.answer(ownStatus, Team.ownStatus(manager: true, proposal: personal))
+        XCTAssertEqual(viewModel.proposal?.id, "t1", "My folders' status, landing after the switch, shows nothing")
+        XCTAssertEqual(viewModel.review?.tally["rejected"], 0, "the team's review is the team's")
+        XCTAssertEqual(viewModel.leftOutReason(["Ledger"]), "read_mode")
+
+        viewModel.switchScope(.personal)
+        XCTAssertNil(viewModel.teamStatus)
+        transport.answer(transport.sent("/reorganize/status").last!, Team.ownStatus(manager: true, proposal: personal))
+        XCTAssertEqual(viewModel.proposal?.id, "p1", "My folders comes back as it was left")
+        XCTAssertNil(viewModel.leftOutReason(["Ledger"]))
+    }
+
+    // Rule: the version of the team proposal's choices is only ever the one of the review on screen: an older status
+    // answering after a save is left out, and an apply refused because a teammate changed the choices draws the review
+    // again from the refusal's proposal, says who, and applies that version next.
+    func test_aSecondManagersApplySendsTheVersionOnScreenAndRedrawsWhenATeammateChangedTheChoices() {
+        openTeamFolders(proposal: Team.teamProposal(version: 3))
+        viewModel.loadStatus(quiet: true)
+        let olderStatus = transport.sent("/reorganize/status?scope=team").last!
+        viewModel.decide(.toggleMove(id: "m1"))
+        transport.answer(lastRequest("/reorganize/decisions")!, ["code": 1, "decisions": [:], "decisions_version": 5,
+                                                                  "review": ReorganizeFixtures.review(m1: true, m2: false)])
+        transport.answer(olderStatus, Team.teamStatus(proposal: Team.teamProposal(version: 4)))
+        XCTAssertEqual(viewModel.review?.tally["rejected"], 1, "a status older than the save shows nothing of its review")
+
+        viewModel.askToApply()
+        XCTAssertEqual(viewModel.screen, .confirm)
+        viewModel.apply()
+        XCTAssertEqual(lastRequest("/reorganize/apply")?.parameters["decisions_version"], "5")
+        let changed = Team.teamProposal(version: 6, decidedBy: Team.devon, review: ReorganizeFixtures.review(m1: true, m2: true))
+        transport.answer(lastRequest("/reorganize/apply")!, ["code": -1, "reason": "decisions_changed", "proposal": changed, "limits": Team.limits()])
+        XCTAssertEqual(viewModel.screen, .review)
+        XCTAssertEqual(viewModel.review?.tally["rejected"], 2, "the review is drawn again from the refusal's proposal")
+        XCTAssertEqual(viewModel.notice?.text, "devon changed some choices since you looked. Check them and apply again.")
+
+        viewModel.apply()
+        XCTAssertEqual(lastRequest("/reorganize/apply")?.parameters["decisions_version"], "6")
+    }
+
+    // Rule: a refusal of a team request is shown with the server's sentence when it sends one, else the team's own,
+    // never the raw code or a person's own sentence; one that says the reader no longer runs the team's
+    // reorganization takes them to My folders.
+    func test_aTeamRefusalSaysTheTeamsSentenceAndLeavingTheTeamGoesBackToMyFolders() {
+        openTeamFolders(proposal: Team.teamProposal(status: "applied"))
+        XCTAssertEqual(viewModel.screen, .applied)
+        viewModel.undo()
+        transport.answer(lastRequest("/reorganize/undo")!, ["code": -1, "reason": "superseded", "message": "A later change stands."])
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal(status: "applied")))
+        XCTAssertEqual(viewModel.notice?.text, "A later change stands.", "the team undo's own sentence, as the server sent it")
+
+        viewModel.undo()
+        transport.answer(lastRequest("/reorganize/undo")!, ["code": -1, "reason": "handed_over"])
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal(status: "applied")))
+        XCTAssertEqual(viewModel.notice?.text, "The team has had a new owner since this was applied, so it can no longer be undone.")
+
+        viewModel.undo()
+        transport.answer(lastRequest("/reorganize/undo")!, ["code": -1, "reason": "not_allowed"])
+        XCTAssertEqual(viewModel.scope, .personal)
+        XCTAssertNil(viewModel.teamRun)
+        XCTAssertEqual(viewModel.notice?.text, "Only the team's owner and managers can reorganize the team's folders.")
+        XCTAssertEqual(transport.requests.last?.path, "/reorganize/status", "My folders loads the reader's own status")
+    }
+
+    // Rule: the team's undo opens the undone screen with what it put back, from its answer when the summary carries
+    // no outcome, and never says a person's "Your folders are back".
+    func test_theTeamsUndoShowsWhatItPutBackOnTheUndoneScreen() {
+        openTeamFolders(proposal: Team.teamProposal(status: "applied"))
+        viewModel.undo()
+        var undone = Team.teamProposal(status: "undone")
+        undone["can_undo"] = false
+        transport.answer(lastRequest("/reorganize/undo")!, ["code": 1, "proposal": undone, "folders": [], "put_back": 4, "replaced": 1,
+                                                            "left": 1, "left_items": [["kind": "site", "feed_id": 3, "reason": "left_team"]],
+                                                            "renamed": []])
+        XCTAssertEqual(viewModel.screen, .undone)
+        XCTAssertNil(viewModel.notice)
+        let lines = TeamReorganize.undoLines(viewModel.undoOutcome ?? [:]).map(\.text)
+        XCTAssertEqual(lines.first, "4 folders and sites went back to how they were")
+        XCTAssertEqual(lines.count, 3)
+    }
+
+    // Rule: on a team a new start asks before the team's ready proposal is set aside, and names it in set_aside only
+    // once the reader says so. Sending set_aside on its own throws away the choices teammates made on it.
+    func test_aNewStartOnTheTeamAsksBeforeSettingAsideTheReadyProposal() {
+        openTeamFolders(proposal: Team.teamProposal())
+        viewModel.visit(.setup)
+        viewModel.propose()
+        XCTAssertTrue(transport.sent("/reorganize/propose").isEmpty)
+        guard let offer = viewModel.setAsideOffer else { return XCTFail("the reader is asked about the ready proposal first") }
+        XCTAssertEqual(offer.id, "t1")
+        XCTAssertEqual(ReorganizeTeamWords.setAsideQuestion(offer, userId: viewModel.userId),
+                       "Start a new proposal? The one devon made, with the choices made on it, will be set aside.")
+
+        viewModel.confirmSetAside()
+        let propose = transport.sent("/reorganize/propose")
+        XCTAssertEqual(propose.count, 1)
+        XCTAssertEqual(propose[0].parameters["set_aside"], "t1")
+        XCTAssertEqual(propose[0].parameters["scope"], "team")
+    }
+
+    // Rule: the team's room for suggested sites is the limits' sites_left, the team's, plus what the apply frees; an
+    // older answer's `room` without `frees` is read as it is; and the line says what may happen, naming the team.
+    func test_theTeamsRoomAddsWhatTheApplyFreesAndReadsAnOlderRoomAsItIs() {
+        func suggest(_ raw: [String: Any]) -> ReorganizeSuggest { ReorganizeSuggest(ReorganizeFields(raw)) }
+        let limits = ReorganizeLimits(ReorganizeFields(Team.limits(sitesLeft: 1)))
+        XCTAssertEqual(ReorganizeTeamWords.room(suggest(["room": NSNull(), "frees": 2]), limits: limits), 3)
+        XCTAssertEqual(ReorganizeTeamWords.room(suggest(["room": 4]), limits: limits), 4)
+        var cannotApply = limits
+        cannotApply.canApply = false
+        XCTAssertNil(ReorganizeTeamWords.room(suggest(["room": NSNull(), "frees": 2]), limits: cannotApply))
+
+        XCTAssertEqual(ReorganizeTeamWords.roomSentence(room: 3, adding: 5, team: Team.teamName),
+                       "Harbor Dispatch has room for 3 more sites. Some suggested sites may be left out.")
+        XCTAssertEqual(ReorganizeTeamWords.roomSentence(room: 1, adding: 2, team: Team.teamName),
+                       "Harbor Dispatch has room for 1 more site. Some suggested sites may be left out.")
+        XCTAssertEqual(ReorganizeTeamWords.roomSentence(room: 0, adding: 2, team: Team.teamName),
+                       "Harbor Dispatch has no room for more sites, so suggested sites may not be added.")
+        XCTAssertNil(ReorganizeTeamWords.roomSentence(room: 3, adding: 3, team: Team.teamName))
+
+        openTeamFolders(proposal: Team.teamProposal(review: {
+            var review = ReorganizeFixtures.review(m1: false, m2: false)
+            review["suggest"] = ["shown": 1, "total": 2, "counts": [:], "level": "some", "room": NSNull(), "adding": 2, "frees": 1]
+            return review
+        }()), sitesLeft: 0)
+        XCTAssertEqual(reorganizeRoomSentence(viewModel, suggest: viewModel.review?.suggest, adding: 2),
+                       "Harbor Dispatch has room for 1 more site. Some suggested sites may be left out.")
+    }
+
+    // Rule: the team's screens say who and when, and the team's confirm and applied lines speak of the team, never of
+    // the reader's own folders and subscriptions.
+    func test_theTeamsSentencesSayWhoAndWhenAndSpeakOfTheTeam() {
+        // Noon UTC, so the revision an hour before falls on the same day in every time zone a test machine uses.
+        let now = ReorganizeWords.parseDate("2026-12-11T12:00:00Z")!
+        var revision = Team.teamProposal()
+        revision["revises"] = "t0"
+        revision["made_date"] = "2026-12-01T15:00:00Z"
+        revision["revised_by"] = Team.me
+        revision["revised_date"] = "2026-12-11T11:00:00Z"
+        let made = ReorganizeWords.date("2026-12-01T15:00:00Z", withTime: false)!
+        let time = ReorganizeTeamWords.time("2026-12-11T11:00:00Z")!
+        XCTAssertEqual(ReorganizeTeamWords.madeBy(ReorganizeSummary(ReorganizeFields(revision)), now: now),
+                       "Made by devon on \(made), revised by maya at \(time).")
+        revision["made_date"] = NSNull()
+        XCTAssertEqual(ReorganizeTeamWords.madeBy(ReorganizeSummary(ReorganizeFields(revision)), now: now),
+                       "Made by devon, revised by maya at \(time).", "a revision kept before made_date leaves the date out")
+
+        let superseded = ReorganizeSupersededUndo(ReorganizeFields(["applied_by": Team.me, "date": "2026-12-05T20:57:35Z"]))
+        let day = ReorganizeWords.date("2026-12-05T20:57:35Z", withTime: false)!
+        XCTAssertEqual(ReorganizeTeamWords.confirmLines(team: Team.teamName, superseded: superseded, userId: "7"), [
+            "These changes apply for everyone on Harbor Dispatch. You or any manager can undo them from the team's Activity for 7 days.",
+            "Once this is applied, your reorganization from \(day) can no longer be undone.",
+        ])
+        XCTAssertEqual(ReorganizeTeamWords.confirmLines(team: Team.teamName, superseded: superseded, userId: "8").last,
+                       "Once this is applied, maya's reorganization from \(day) can no longer be undone.")
+
+        let tally = ReorganizeTally(ReorganizeFields(["added": 2, "unsubscribed": 1]))
+        XCTAssertEqual(ReorganizeWords.confirmLines(tally, team: true).map(\.text),
+                       ["The team stops following 1 dead site", "The team starts following 2 new sites"])
+        let applied = ReorganizeApplied(ReorganizeFields(["lines": ["added": 1], "skipped_adds": ["site_limit": 2]]))
+        XCTAssertEqual(ReorganizeWords.appliedLines(applied, team: Team.teamName).map(\.text),
+                       ["The team started following 1 new site", "2 suggested sites weren't added because Harbor Dispatch has no room for more sites."])
+    }
+}
