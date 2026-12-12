@@ -56,6 +56,7 @@ from apps.team.read_rows import (
     settle_read_rows_on_commit,
 )
 from apps.team.sites import RECOUNT_BATCH_SIZE, TeamSites, _own_folder_feed_ids
+from apps.team.story_state import release_teammate
 from utils import json_functions as json
 from utils import log as logging
 
@@ -108,13 +109,15 @@ def clear_team_from_account(team_id, user_id, root_title):
     committed (ClearTeamFromAccount): the team's stories leave their Read stories list, unless they read the story on
     their own account as well, and the names of the team's folders, under root_title, the title the team's top level
     folder had in their feed list, leave their collapsed folders and view settings, wherever no folder of their own
-    has that name. Nothing is cleared for someone who holds a seat on the team again. Returns how many stories and
-    settings went."""
+    has that name. The stories they claimed for the team are free again, and those assigned to them nobody's
+    (apps/team/story_state.py release_teammate). Nothing is cleared for someone who holds a seat on the team again.
+    Returns how many stories and settings went."""
     if TeamMember.objects.filter(team_id=team_id, user_id=user_id, status=TeamMember.STATUS_ACTIVE).exists():
         return 0, 0
     team = Team.objects.filter(pk=team_id).first()
     if not team:
         return 0, 0
+    release_teammate(team_id, user_id)
     sites = set(TeamFeed.objects.filter(team_id=team_id).values_list("feed_id", flat=True))
     stories = _clear_team_reads(user_id, sites)
     settings_cleared = _clear_team_folder_settings(team, user_id, root_title)
@@ -398,9 +401,13 @@ def end_team_with_owner(user):
     Profile.delete_user): the team goes with it, read again under its row lock so a join that committed since keeps
     the account, returning the refusal then. Its folders, seats, invites and join link, activity, settings and undo
     records are deleted with the team row, and once that commits so is what Redis keeps for it, the last read of each
-    site (apps/team/reads.py), and the marker rows of its notification rules (apps/team/notify_rules.py). An invite or
-    join link anyone kept then answers that it isn't valid, as an unknown one does (apps/team/views.py
-    invite_preview). Returns None once nothing of a team is left."""
+    site (apps/team/reads.py), and the marker rows of its notification rules (apps/team/notify_rules.py), and a task
+    deletes every story's state the team kept (apps/team/story_state.py). An invite or join link anyone kept then
+    answers that it isn't valid, as an unknown one does (apps/team/views.py invite_preview). Returns None once nothing
+    of a team is left."""
+    # lifecycle.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
+    from apps.team.tasks import DeleteTeamStoryState
+
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(owner=user).first()
         if not team:
@@ -413,6 +420,7 @@ def end_team_with_owner(user):
         logging.user(user, "~FRDeleting team %s with its owner's account" % team_id)
         team.delete()
         transaction.on_commit(lambda: _delete_team_keys(team_id))
+        transaction.on_commit(lambda: DeleteTeamStoryState.delay(team_id=team_id))
         # lifecycle.py: its rules go with the team row, and once that commits so do its markers, which a sync of a team
         # that is gone removes (apps/team/notify_rules.py).
         if had_rules:
@@ -428,7 +436,12 @@ def end_seat_with_account(user):
     that deletes the account. The teams are those they hold a seat on, a lapsed one too, which has no open stint, and
     each is locked before any stint is closed, as every change to who holds a seat is made: a revival waits for the
     deletion to commit and then finds no seat to open a stint for, or committed first and its stint is closed here.
+    Once the deletion commits, a task frees the stories they claimed for each team and clears those assigned to them,
+    as leaving does (apps/team/story_state.py release_teammate).
     """
+    # lifecycle.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
+    from apps.team.tasks import ReleaseTeamStoryState
+
     team_ids = sorted(
         set(
             TeamMember.objects.filter(user=user, status=TeamMember.STATUS_ACTIVE).values_list(
@@ -440,6 +453,11 @@ def end_seat_with_account(user):
         Team.objects.select_for_update().filter(pk=team_id).first()
     for team_id in team_ids:
         TeamSeatStint.close_seats(team_id, user_id=user.pk)
+    user_id = user.pk
+    for team_id in team_ids:
+        transaction.on_commit(
+            lambda team_id=team_id: ReleaseTeamStoryState.delay(team_id=team_id, user_id=user_id)
+        )
 
 
 def _delete_team_keys(team_id):

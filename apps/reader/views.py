@@ -1779,6 +1779,9 @@ def load_single_feed(request, feed_id):
     # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
     # the names of those readers who have left the team, whom the feed list no longer names.
     former_readers = accounts.attach_team_reads(stories)
+    # views.py: the team's state of each story of a team site the person sees, its claim, assignment, status, must
+    # read and reactions (apps/team/story_state.py), and the names of anyone in it who has left the team.
+    former_readers = accounts.attach_team_stories(stories, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
@@ -2200,6 +2203,11 @@ def load_starred_stories(request):
             logging.user(request, "~FCCan't find feed for starred story: ~SB%s" % (story["story_hash"]))
             continue
 
+    # views.py: the team's state of each saved story of a team site the person sees (apps/team/story_state.py), read
+    # once a merged site's saves name the site they were merged into, and the names of anyone in it who has left the
+    # team, as the other story lists give them.
+    former_readers = accounts.attach_team_stories(stories, {})
+
     shared_story_hashes = MSharedStory.check_shared_story_hashes(user.pk, story_hashes)
     shared_stories = []
     if shared_story_hashes:
@@ -2257,12 +2265,15 @@ def load_starred_stories(request):
     search_log = "~SN~FG(~SB%s~SN)" % query if query else ""
     logging.user(request, "~FCLoading starred stories: ~SB%s stories %s" % (len(stories), search_log))
 
-    return {
+    data = {
         "stories": stories,
         "user_profiles": user_profiles,
         "feeds": list(unsub_feeds.values()) if version == 2 else unsub_feeds,
         "message": message,
     }
+    if former_readers:
+        data["team_former_readers"] = former_readers
+    return data
 
 
 @json.json_view
@@ -3318,6 +3329,9 @@ def load_river_stories__redis(request):
     # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
     # the names of those readers who have left the team, whom the feed list no longer names.
     former_readers = accounts.attach_team_reads(stories)
+    # views.py: the team's state of each story of a team site the person sees, its claim, assignment, status, must
+    # read and reactions (apps/team/story_state.py), and the names of anyone in it who has left the team.
+    former_readers = accounts.attach_team_stories(stories, former_readers)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
     # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).

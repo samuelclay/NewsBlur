@@ -1,7 +1,8 @@
 """Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
 upkeep of teammates' Premium Pro (apps/team/grants.py), the month's bill for a team's teammates
 (apps/team/month_bill.py), the work a change to the team's folders leaves for after its commit, a teammate's visit
-counted as the owner's, and the marker rows of the team's notification rules (apps/team/notify_rules.py)."""
+counted as the owner's, the marker rows of the team's notification rules (apps/team/notify_rules.py), and the team's
+story state when a teammate's account or the team itself goes (apps/team/story_state.py)."""
 
 import datetime
 
@@ -43,6 +44,7 @@ from apps.team.sso_domains import recheck_team_domains, send_domain_email
 from apps.team.sso_recovery import send_closed_sites
 from apps.team.sso_sessions import end_long_sessions, sign_out_removed
 from apps.team.state_move import finish_left_state_moves, run_state_move
+from apps.team.story_state import delete_team_story_state, release_teammate
 from newsblur_web.celeryapp import app
 from utils import log as logging
 
@@ -374,6 +376,30 @@ def BillTeamMonth(subscription_id, invoice_id=None):
 )
 def ClearTeamFromAccount(team_id, user_id, root_title):
     clear_team_from_account(team_id, user_id, root_title)
+
+
+# tasks.py: queued once a teammate's account deletion commits (apps/team/lifecycle.py end_seat_with_account). A claim
+# or an assignment already gone is found no more, so a retry repeats it.
+@app.task(
+    name="team-release-story-state",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def ReleaseTeamStoryState(team_id, user_id):
+    release_teammate(team_id, user_id)
+
+
+# tasks.py: queued once a team's deletion with its owner's account commits (apps/team/lifecycle.py
+# end_team_with_owner). Deleting again what is gone finds nothing, so a retry repeats it.
+@app.task(
+    name="team-delete-story-state",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def DeleteTeamStoryState(team_id):
+    delete_team_story_state(team_id)
 
 
 # tasks.py: queued once a lapse or a revival commits (apps/team/lifecycle.py), and by the hourly TeamProGrants for one

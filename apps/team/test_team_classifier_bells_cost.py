@@ -31,7 +31,9 @@ from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_team_extras_cost import ExtrasRecordingMixin, in_any_order
 
 # apps/team/test_team_classifier_bells_cost.py: what each fetch ran on the commit before bells rang on team sites.
-# Written by running Test_ClassifierBellCostOnSitesNoTeamHolds with RECORD_TEAM_BELL_COMMANDS=1 on that commit.
+# Written by running Test_ClassifierBellCostOnSitesNoTeamHolds with RECORD_TEAM_BELL_COMMANDS=1 on that commit. A
+# column later work adds to the team's row is added by hand to the query that reads the whole row, such as
+# Team.story_state_since (apps/team/story_state.py).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_classifier_bells_commands.json")
 # apps/team/test_team_classifier_bells_cost.py: what each bell request ran on that commit. Written by running
 # Test_ClassifierBellCostOnSitesNoTeamHolds with RECORD_TEAM_BELL_SAVE_COMMANDS=1 on it.

@@ -6665,6 +6665,7 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     from apps.reader.models import MCustomFeedIcon, UserSubscription
     from apps.social.models import MSharedStory
     from apps.team.models import TeamFeed
+    from apps.team.story_state import MTeamStory
 
     if original_feed_id == duplicate_feed_id:
         logging.info(" ***> Merging the same feed. Ignoring...")
@@ -6757,6 +6758,10 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
 
     # Switch the sites in team folders to the new feed, before deleting the duplicate would take them along
     TeamFeed.switch_feed(original_feed.pk, duplicate_feed.pk)
+
+    # Switch each team's state of the duplicate's stories, claims, statuses, must reads and reactions, to the same
+    # stories on the new feed (apps/team/story_state.py)
+    MTeamStory.switch_feed(original_feed.pk, duplicate_feed.pk)
 
     def delete_story_feed(model, feed_field="feed_id"):
         duplicate_stories = model.objects(**{feed_field: duplicate_feed.pk})

@@ -151,6 +151,10 @@ class Team(models.Model):
     # until the team's first rule, or until a marker sync first finds a teammate with a bell of their own
     # (apps/team/bells.py), so a team with neither queues no marker sync on a folder change (bump_folders_version).
     notifications_version = models.PositiveIntegerField(null=True, blank=True)
+    # models.py: when the team first claimed, assigned, flagged, reacted to or otherwise acted on a story
+    # (apps/team/story_state.py start_story_state). Empty until then, so a story list of a team that never did reads
+    # no story state at all (apps/team/accounts.py attach_team_stories) from the row its seat lookup loads.
+    story_state_since = models.DateTimeField(null=True, blank=True)
     # models.py: the owner's limits on what the team's notification rules send, each empty for NewsBlur's default
     # (apps/team/notify_rules.py LIMITS): team notifications per teammate an hour, stories from one site per check per
     # teammate, posts per channel an hour, posts per channel per check, and stories one rule sends at once an hour.

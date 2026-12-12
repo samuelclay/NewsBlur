@@ -43,7 +43,7 @@ from apps.reader.models import (
     unread_filter,
 )
 from apps.rss_feeds.models import MStory
-from apps.team import months
+from apps.team import months, story_state
 from apps.team.credits import forget_readers
 from apps.team.folders import (
     OWNER_PROFILE_DEFERRED,
@@ -359,6 +359,15 @@ class SiteAccounts:
         of the readers on the page who are no longer on the team, for the story list to name them, in one query and
         only when there are any: an account since deleted has no name and is left out."""
         return {}
+
+    def attach_team_stories(self, stories, former_names):
+        """Give each story payload of a team site the person sees team_story, the team's state of the story: who
+        claimed it, its assignment, status, must read, reactions and how many comments it has (apps/team/story_state.py
+        attach), in one query for the page once the team has acted on any story. Returns former_names, the names
+        attach_team_reads returned, with anyone the page's team_story names who has left the team added, for the
+        story list's team_former_readers. Nothing, and no query or Redis command, for an account on no team.
+        """
+        return former_names
 
     def announce_state(self, feed_ids, message):
         """Tell the open clients of everyone who sees these sites (state_channels) that their mute, title, icon,
@@ -943,6 +952,9 @@ class TeamAccounts(SiteAccounts):
         if not former_ids:
             return {}
         return dict(User.objects.filter(pk__in=sorted(former_ids)).values_list("pk", "username"))
+
+    def attach_team_stories(self, stories, former_names):
+        return story_state.attach(self, stories, former_names)
 
     def root_title(self, resolved_folders=None):
         """The title of the team's top level folder in the person's feed list: as their folders, when the request
