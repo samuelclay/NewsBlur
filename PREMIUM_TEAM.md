@@ -1243,6 +1243,9 @@ Core:
   - [x] Web: the reorganization and its undo in the team dialog's Activity, with Undo
   - [x] iOS and macOS: the reorganization and its undo in Activity, with Undo
   - [x] Android: the reorganization and its undo in Activity, with Undo
+  - [x] iOS and macOS: the team's run in the app's Reorganize screens (the choice beside "My folders", the team's Set up and locks, the review, the second manager's screens, confirm with the team's room, applied and Undo), and the team's folder shown locked in a teammate's own Set up
+  - [x] Android: the same, built and unit tested on both flavours
+  - [ ] A look at the team's run on an Android device, and at the iPad and the Mac app
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
   - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
@@ -1327,8 +1330,18 @@ Core:
   - [ ] The two screenshots of section 7, once the demo team has training to show
   - [ ] A natural language classifier's setter by name, in the release after this one (its document gains the field in this one)
 - [ ] 14. Single sign-on: domains, SAML, OIDC, account linking, require SSO, sessions
-- [ ] 15. SCIM provisioning
+  - [x] Server: the Premium Team Enterprise gate and verified domains, the list of sessions, OpenID Connect with the owner's test sign in, who the person is with their account, seat and proofs, sign in by work email with the apps' handoff, Require single sign-on, the session length and signing out at a removal, closed accounts, and the personal email
+  - [x] Server: SAML 2.0, with encrypted assertions
+  - [ ] The owner puts the SAML key pair in the secrets (the SAML piece's report names the setting)
+- [x] 15. SCIM provisioning
+  - [x] Server: a team's identity provider adds and removes teammates through SCIM
 - [ ] 16. The Security tab and the SSO login flow (web, iOS, Android)
+  - [x] W1 to W3. Web: the sign in pages and the button on the login forms, the Security tab (domains, the provider, the test sign in, joining, Require single sign-on, sessions and SCIM), the personal email card and Account row, and the Leave and Remove questions
+  - [x] I1 to I4. iOS and macOS: the sign in, the Security tab, and outside it the Activity sentences, the Remove and Leave questions, the personal email in the Members tab and in Preferences, and the line a member reads
+  - [x] A1 to A4. Android: the same four, built and unit tested on both flavours
+  - [ ] A look at A1 to A4 on an Android device
+  - [ ] A look at I2 to I4 on the iPad and in the Mac app
+  - [ ] A sign in and the Security tab against a team with a real identity provider (every Premium Team Enterprise state is drawn from sample answers so far)
 
 Extensions, in the order of the sections above, each on all three platforms where it has a screen:
 
