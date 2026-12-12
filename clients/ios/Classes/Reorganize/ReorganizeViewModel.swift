@@ -525,6 +525,12 @@ final class ReorganizeViewModel: ObservableObject {
                 errorCode = nil
             }
         }
+        // The "Start a new proposal?" question names the team's ready proposal it asked about. Once that is no longer
+        // the ready one (a teammate applied, replaced or revised it, or it expired), the question goes, so Propose works
+        // again and asks afresh about whatever is ready then.
+        if let offer = setAsideOffer, incoming?.id != offer.id || incoming?.status != "ready" {
+            setAsideOffer = nil
+        }
         proposal = incoming
         progress = incoming?.status == "working" ? Self.newerProgress(changed ? nil : progress, incoming?.progress) : nil
         adoptReview(from: incoming)
@@ -829,8 +835,11 @@ final class ReorganizeViewModel: ObservableObject {
         if scope == .team, let setAside { parameters["set_aside"] = setAside }
         let count = scopeCount
         post("/reorganize/propose", parameters: parameters) { [weak self] answer in
-            guard let self, !self.closed, count == self.scopeCount else { return }
+            guard let self, !self.closed else { return }
+            // The start has answered whichever scope the screen is on now, so the switch and Propose are free again;
+            // an answer about the scope the reader has left changes nothing else.
             self.proposing = false
+            guard count == self.scopeCount else { return }
             if let answer, answer.isSuccess {
                 self.update(answer)
                 return
@@ -1232,8 +1241,10 @@ final class ReorganizeViewModel: ObservableObject {
         afterSaves({ [weak self] in
             guard let self else { return }
             self.post("/reorganize/revise", parameters: self.scoped(["proposal_id": proposal.id, "request": request])) { [weak self] answer in
-                guard let self, !self.closed, count == self.scopeCount else { return }
+                guard let self, !self.closed else { return }
+                // As for a start: the revision has answered, so the switch is free again, whatever the scope now.
                 self.revising = false
+                guard count == self.scopeCount else { return }
                 if let answer, answer.isSuccess {
                     self.update(answer)
                     return
@@ -1290,19 +1301,22 @@ final class ReorganizeViewModel: ObservableObject {
             var parameters = self.scoped(["proposal_id": proposal.id])
             // The team's proposal is applied only with the choices of the version the screen shows.
             if proposal.isTeam, let version = self.decisionsVersion { parameters["decisions_version"] = String(version) }
+            // The switch holds during an apply, but leaving the team's run does not (leaveTeamRun): an answer about the
+            // scope the reader has left tells the feed list and changes nothing on screen.
+            let count = self.scopeCount
             self.post("/reorganize/apply", parameters: parameters) { [weak self] answer in
                 guard let self else { return }
                 self.applying = false
                 let reason = answer?.reason
                 if let answer, answer.isSuccess {
                     self.onFoldersChanged?()
-                    guard !self.closed else { return }
+                    guard !self.closed, count == self.scopeCount else { return }
                     self.update(answer)
                     return
                 }
                 // A failed request may have applied some or all of it; already_applied may be another client's.
                 if reason == nil || reason == "already_applied" { self.onFoldersChanged?() }
-                guard !self.closed else { return }
+                guard !self.closed, count == self.scopeCount else { return }
                 if let limits = answer?.limits { self.limits = limits }
                 if reason == "archive_required" { return }
                 if self.scope == .team {
@@ -1378,13 +1392,16 @@ final class ReorganizeViewModel: ObservableObject {
         undoing = true
         notice = nil
         let isTeam = proposal.isTeam
+        // As for the apply: an answer about the scope the reader has left tells the feed list and changes nothing on
+        // screen.
+        let count = scopeCount
         post("/reorganize/undo", parameters: scoped(["proposal_id": proposal.id])) { [weak self] answer in
             guard let self else { return }
             let reason = answer?.reason
             self.undoing = false
             if let answer, answer.isSuccess {
                 self.onFoldersChanged?()
-                guard !self.closed else { return }
+                guard !self.closed, count == self.scopeCount else { return }
                 if isTeam {
                     // The undone screen says what the team's undo put back and what it left.
                     self.undoAnswer = (proposal.id, ReorganizeRawObject(answer.fields.raw))
@@ -1397,7 +1414,7 @@ final class ReorganizeViewModel: ObservableObject {
             // A refusal changed nothing, except not_applied, where another client may have undone it, and on a team
             // already_undone, where another manager may have been first.
             if reason == nil || reason == "not_applied" || (isTeam && reason == "already_undone") { self.onFoldersChanged?() }
-            guard !self.closed else { return }
+            guard !self.closed, count == self.scopeCount else { return }
             self.askingUndo = false
             let message = isTeam ? answer?.fields.string("message") : nil
             // A team's undo refused for the reader's seat says so and leaves the team's run. Any other refusal of

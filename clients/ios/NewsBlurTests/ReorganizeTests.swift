@@ -731,4 +731,127 @@ final class Test_ReorganizeTeamRun: XCTestCase {
         XCTAssertEqual(ReorganizeWords.appliedLines(applied, team: Team.teamName).map(\.text),
                        ["The team started following 1 new site", "2 suggested sites weren't added because Harbor Dispatch has no room for more sites."])
     }
+
+    /// A quiet load of the team's status answering that the reader no longer runs the team's reorganization, which
+    /// takes them to My folders (leaveTeamRun), then My folders' status.
+    private func leaveForMyFolders() {
+        viewModel.loadStatus(quiet: true)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, ["code": -1, "reason": "not_allowed"])
+        XCTAssertEqual(viewModel.scope, .personal)
+        transport.answer(transport.sent("/reorganize/status").last!, Team.ownStatus(manager: true))
+    }
+
+    private var statusRequests: Int { transport.requests.filter { $0.path.hasPrefix("/reorganize/status") }.count }
+
+    private let leftSentence = "Only the team's owner and managers can reorganize the team's folders."
+
+    // Rule: the "Start a new proposal?" question names the team's ready proposal it asked about, and goes once that
+    // is no longer the ready one, so Propose works again and asks afresh. Kept, it holds Propose off and sends a
+    // set_aside the server refuses.
+    func test_theSetAsideQuestionGoesOnceTheProposalItNamesIsNoLongerTheReadyOne() {
+        openTeamFolders(proposal: Team.teamProposal())
+        viewModel.visit(.setup)
+        viewModel.propose()
+        XCTAssertEqual(viewModel.setAsideOffer?.id, "t1")
+
+        viewModel.loadStatus(quiet: true)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal()))
+        XCTAssertEqual(viewModel.setAsideOffer?.id, "t1", "the same ready proposal keeps the question")
+
+        viewModel.loadStatus(quiet: true)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal(status: "applied")))
+        XCTAssertNil(viewModel.setAsideOffer, "a teammate applied it")
+        viewModel.propose()
+        let start = transport.sent("/reorganize/propose")
+        XCTAssertEqual(start.count, 1, "Propose works again")
+        XCTAssertNil(start.first?.parameters["set_aside"])
+        transport.answer(start[0], ["code": -1, "reason": "run_failed", "limits": Team.limits()])
+
+        viewModel.loadStatus(quiet: true)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal()))
+        viewModel.visit(.setup)
+        viewModel.propose()
+        XCTAssertEqual(viewModel.setAsideOffer?.id, "t1")
+        viewModel.loadStatus(quiet: true)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal("t2")))
+        XCTAssertNil(viewModel.setAsideOffer, "a teammate's new run replaced it")
+        viewModel.visit(.setup)
+        viewModel.propose()
+        XCTAssertEqual(viewModel.setAsideOffer?.id, "t2", "the next press asks about what is ready now")
+        XCTAssertEqual(transport.sent("/reorganize/propose").count, 1)
+    }
+
+    // Rule: a team apply answered after the run left for My folders tells the feed list and draws nothing of the
+    // team's there, nor asks My folders' status about the team's proposal. The switch holds during an apply, but
+    // leaving the team's run does not.
+    func test_aTeamApplyAnsweredAfterTheRunLeftForMyFoldersDrawsNothingOfTheTeams() {
+        var feedLoads = 0
+        viewModel.onFoldersChanged = { feedLoads += 1 }
+        openTeamFolders(proposal: Team.teamProposal())
+        viewModel.apply()
+        let apply = transport.sent("/reorganize/apply").last!
+        leaveForMyFolders()
+        transport.answer(apply, ["code": 1, "proposal": Team.teamProposal(status: "applied"), "folders": [], "limits": Team.limits()])
+        XCTAssertEqual(feedLoads, 1, "the feed list still loads what the apply changed")
+        XCTAssertNil(viewModel.proposal, "My folders shows nothing of the team's applied proposal")
+        XCTAssertEqual(viewModel.screen, .setup)
+        XCTAssertFalse(viewModel.applying)
+
+        viewModel.switchScope(.team)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal()))
+        viewModel.apply()
+        let refused = transport.sent("/reorganize/apply").last!
+        leaveForMyFolders()
+        let asked = statusRequests
+        transport.answer(refused, ["code": -1, "reason": "already_applied", "limits": Team.limits()])
+        XCTAssertEqual(feedLoads, 2, "already_applied may be a teammate's, so the feed list loads")
+        XCTAssertEqual(statusRequests, asked, "nothing is asked about the team's proposal from My folders")
+        XCTAssertEqual(viewModel.notice?.text, leftSentence)
+    }
+
+    // Rule: the same for a team undo answered after the run left for My folders.
+    func test_aTeamUndoAnsweredAfterTheRunLeftForMyFoldersDrawsNothingOfTheTeams() {
+        var feedLoads = 0
+        viewModel.onFoldersChanged = { feedLoads += 1 }
+        openTeamFolders(proposal: Team.teamProposal(status: "applied"))
+        viewModel.undo()
+        let undo = transport.sent("/reorganize/undo").last!
+        leaveForMyFolders()
+        var undone = Team.teamProposal(status: "undone")
+        undone["can_undo"] = false
+        transport.answer(undo, ["code": 1, "proposal": undone, "folders": [], "put_back": 4, "replaced": 0, "left": 0,
+                                "left_items": [], "renamed": []])
+        XCTAssertEqual(feedLoads, 1, "the feed list still loads what the undo put back")
+        XCTAssertNil(viewModel.proposal, "My folders shows nothing of the team's undone proposal")
+        XCTAssertNil(viewModel.undoOutcome)
+        XCTAssertEqual(viewModel.screen, .setup)
+        XCTAssertFalse(viewModel.undoing)
+
+        viewModel.switchScope(.team)
+        transport.answer(transport.sent("/reorganize/status?scope=team").last!, Team.teamStatus(proposal: Team.teamProposal(status: "applied")))
+        viewModel.undo()
+        let refused = transport.sent("/reorganize/undo").last!
+        leaveForMyFolders()
+        let asked = statusRequests
+        transport.answer(refused, ["code": -1, "reason": "already_undone", "message": "That change was already undone."])
+        XCTAssertEqual(feedLoads, 2, "another manager may have undone it first, so the feed list loads")
+        XCTAssertEqual(statusRequests, asked, "nothing is asked about the team's proposal from My folders")
+        XCTAssertEqual(viewModel.notice?.text, leftSentence)
+    }
+
+    // Rule: a team revision answered after the run left for My folders frees the switch and draws nothing of the
+    // team's. Leaving it marked as revising holds the switch and the revise box until the screen closes.
+    func test_aTeamRevisionAnsweredAfterTheRunLeftForMyFoldersFreesTheSwitch() {
+        openTeamFolders(proposal: Team.teamProposal())
+        viewModel.reviseText = "Put the harbor with the city."
+        viewModel.revise()
+        let revise = transport.sent("/reorganize/revise").last!
+        XCTAssertTrue(viewModel.scopeLocked)
+        leaveForMyFolders()
+        transport.answer(revise, ["code": 1, "limits": Team.limits(),
+                                  "proposal": ["id": "t2", "status": "working", "scope": "team", "revises": "t1", "made_by": Team.devon]])
+        XCTAssertFalse(viewModel.revising)
+        XCTAssertFalse(viewModel.scopeLocked, "the switch is free again")
+        XCTAssertNil(viewModel.proposal, "My folders shows nothing of the team's revision")
+    }
 }
