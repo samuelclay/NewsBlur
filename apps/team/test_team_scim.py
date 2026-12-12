@@ -296,9 +296,9 @@ class Test_ScimToken(ScimMixin, TestCase):
             json.dumps(TeamSSOConnection.objects.filter(team=self.team).values().first(), default=str),
         )
         made = list(
-            TeamActivity.objects.filter(team=self.team, action="scim_token_made").values_list(
-                "details", flat=True
-            )
+            TeamActivity.objects.filter(team=self.team, action="scim_token_made")
+            .order_by("pk")
+            .values_list("details", flat=True)
         )
         self.assertEqual(made, [{"replaced": False}, {"replaced": True}])
 
