@@ -309,6 +309,25 @@ class Test_TeamCommentsWriting(TeamCommentsMixin, TestCase):
             self.thread(self.tomas, self.fair, before=written[0]["id"]), {"code": 1, "comment_thread": []}
         )
 
+    def test_a_page_with_two_commented_stories_gives_each_its_own_newest_20_oldest_first(self):
+        # apps/team/test_story_comments.py: the two threads are written turn about, so a thread read across stories
+        # would mix them.
+        fair, vote = [], []
+        for number in range(1, 24):
+            fair.append(self.written(self.rosa, self.fair, "Fair %s" % number))
+            if number <= 3:
+                vote.append(self.written(self.tomas, self.vote, "Vote %s" % number))
+
+        shown = self.shown(
+            self.marta, "river_stories", feeds=[self.harbor.pk, self.city.pk], read_filter="all"
+        )[0]
+
+        self.assertEqual(
+            shown["Harbor fair"], {"comments": 23, "comment_thread": fair[3:], "comment_thread_more": True}
+        )
+        self.assertEqual(shown["Council vote"], {"comments": 3, "comment_thread": vote})
+        self.assertEqual(shown["Ferry delays"], None)
+
 
 class Test_TeamCommentsPrivacy(TeamCommentsMixin, TestCase):
     def test_a_teammate_who_does_not_see_a_folder_gets_nothing_of_its_threads(self):
@@ -488,10 +507,10 @@ class Test_TeamCommentsFeedMerge(TeamCommentsMixin, TestCase):
 
 
 class Test_TeamCommentsCost(StoryStateCostMixin, TestCase):
-    """Once a story on a page has comments, a teammate's story list pays one more Mongo command for the page, the
-    aggregation of the newest comments of the stories that have any, on the thread index, and every other command as
-    before. An account on no team, a team that never acted on a story and a page with no commented story run what
-    they ran before comments (apps/team/test_story_state.py Test_StoryStateCostBeforeUse and
+    """Once stories on a page have comments, a teammate's story list pays one more Mongo command for each of them, a
+    read of at most a thread page and one more of its newest comments on the thread index, however long its thread,
+    and every other command as before. An account on no team, a team that never acted on a story and a page with no
+    commented story run what they ran before comments (apps/team/test_story_state.py Test_StoryStateCostBeforeUse and
     Test_StoryStateCostOnceUsed)."""
 
     first_ids = COMMENT_COST_IDS
@@ -502,6 +521,91 @@ class Test_TeamCommentsCost(StoryStateCostMixin, TestCase):
         self.addCleanup(lambda: MTeamComment.objects(team_id=self.team.pk).delete())
         # apps/team/test_story_comments.py: a comment is told to the teammates' open clients, which no test reaches.
         self.patch(redis.Redis, "publish")
+
+    def commented(self, story, text):
+        answer = self.post(self.rosa, "stories/comment", story_hash=story.story_hash, text=text)
+        self.assertEqual(answer["code"], 1, answer)
+
+    def thread_read(self, story):
+        """The read of a story's newest comments, written as the recording writes a command
+        (StoryStateCostMixin.mongo_value): a thread page and one more of them, newest first, on the thread index.
+        """
+        return [
+            "find",
+            self.mongo_value(
+                {
+                    "find": "team_comments",
+                    "filter": {"story_hash": story.story_hash, "team_id": self.team.pk},
+                    "projection": dict.fromkeys(story_comments.COMMENT_FIELDS, 1),
+                    "sort": {"created_date": -1, "_id": -1},
+                    "limit": story_comments.THREAD_PAGE + 1,
+                    "hint": story_comments.THREAD_INDEX,
+                },
+                self.ids(),
+            ),
+        ]
+
+    def assert_only_added(self, before, after, added_reads):
+        """Each step of after ran the SQL queries, Redis commands and Mongo commands it ran in before, with the same
+        response keys, and the Mongo commands added_reads names for it more, in any order."""
+        self.maxDiff = None
+        for step, (sql, commands, mongo_commands, keys) in after.items():
+            before_sql, before_commands, before_mongo, before_keys = before[step]
+            with self.subTest(step=step):
+                self.assertEqual(in_any_order(sql), in_any_order(before_sql))
+                self.assertEqual(sorted(commands), sorted(before_commands))
+                self.assertEqual(keys, before_keys)
+                added = list(mongo_commands)
+                for command in before_mongo:
+                    added.remove(command)
+                self.assertEqual(
+                    sorted(added),
+                    sorted(stdlib_json.dumps(read, sort_keys=True) for read in added_reads[step]),
+                )
+
+    def test_a_page_reads_at_most_a_thread_page_and_one_of_each_commented_storys_comments(self):
+        harbor_fair, council_vote = self.team_stories
+        self.team_story(
+            harbor_fair, status="in_review", status_by=self.rosa.pk, status_date=datetime.datetime.now()
+        )
+        before = self.recordings("teammate")
+        for number in range(1, 26):
+            self.commented(harbor_fair, "Fair %s" % number)
+        for number in range(1, 3):
+            self.commented(council_vote, "Vote %s" % number)
+        after = self.recordings("teammate")
+
+        # apps/team/test_story_comments.py: the read the recording shows each page asks of a 25 comment thread examines
+        # no more of it than it returns, its order coming from the thread index.
+        examined = (
+            MTeamComment._get_collection()
+            .find(
+                {"team_id": self.team.pk, "story_hash": harbor_fair.story_hash},
+                dict.fromkeys(story_comments.COMMENT_FIELDS, 1),
+            )
+            .sort([("created_date", -1), ("_id", -1)])
+            .limit(story_comments.THREAD_PAGE + 1)
+            .hint(story_comments.THREAD_INDEX)
+            .explain()["executionStats"]
+        )
+        self.assertEqual(
+            (examined["nReturned"], examined["totalDocsExamined"]),
+            (story_comments.THREAD_PAGE + 1, story_comments.THREAD_PAGE + 1),
+        )
+        both = [self.thread_read(harbor_fair), self.thread_read(council_vote)]
+        harbor_only = [self.thread_read(harbor_fair)]
+        self.assert_only_added(
+            before,
+            after,
+            {
+                "own site": [],
+                "river": both,
+                "hash sync": both,
+                "saved stories": harbor_only,
+                "saved stories by hash": harbor_only,
+                "team site": harbor_only,
+            },
+        )
 
     def test_a_page_with_a_commented_story_pays_one_query_for_its_threads(self):
         harbor_fair = self.team_stories[0]
@@ -514,40 +618,18 @@ class Test_TeamCommentsCost(StoryStateCostMixin, TestCase):
         )
         self.assertEqual(answer["code"], 1, answer)
         after = self.recordings("teammate")
-        # apps/team/test_story_comments.py: written as the recording writes a command (StoryStateCostMixin.mongo_value):
-        # the newest comments of the page's one commented story, on the thread index.
-        thread_read = [
-            "aggregate",
-            self.mongo_value(
-                {
-                    "aggregate": "team_comments",
-                    "hint": story_comments.THREAD_INDEX,
-                    "pipeline": [
-                        {
-                            "$match": {
-                                "story_hash": {"$in": [harbor_fair.story_hash]},
-                                "team_id": self.team.pk,
-                            }
-                        },
-                        {"$sort": {"story_hash": -1, "created_date": -1, "_id": -1}},
-                        {"$project": dict.fromkeys(story_comments.COMMENT_FIELDS + ("story_hash",), 1)},
-                        {"$group": {"_id": "$story_hash", "comments": {"$push": "$$ROOT"}}},
-                        {"$project": {"comments": {"$slice": ["$comments", story_comments.THREAD_PAGE + 1]}}},
-                    ],
-                },
-                self.ids(),
-            ),
-        ]
 
-        self.maxDiff = None
-        for step, (sql, commands, mongo_commands, keys) in after.items():
-            before_sql, before_commands, before_mongo, before_keys = before[step]
-            with self.subTest(step=step):
-                self.assertEqual(in_any_order(sql), in_any_order(before_sql))
-                self.assertEqual(sorted(commands), sorted(before_commands))
-                self.assertEqual(keys, before_keys)
-                added = list(mongo_commands)
-                for command in before_mongo:
-                    added.remove(command)
-                added = [stdlib_json.loads(command) for command in added]
-                self.assertEqual(added, [] if step == "own site" else [thread_read])
+        # apps/team/test_story_comments.py: the newest comments of the page's one commented story.
+        thread_read = [self.thread_read(harbor_fair)]
+        self.assert_only_added(
+            before,
+            after,
+            {
+                "own site": [],
+                "river": thread_read,
+                "hash sync": thread_read,
+                "saved stories": thread_read,
+                "saved stories by hash": thread_read,
+                "team site": thread_read,
+            },
+        )

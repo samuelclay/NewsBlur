@@ -77,8 +77,9 @@ class MTeamComment(mongo.Document):
     meta = {
         "collection": "team_comments",
         "indexes": [
-            # story_comments.py: a story's thread (attach_threads, thread_page), and the comments of a merged site.
-            {"fields": ["team_id", "story_hash", "created_date"], "name": THREAD_INDEX},
+            # story_comments.py: a story's thread (attach_threads, thread_page), and the comments of a merged site. Its
+            # id last, so the index gives a thread newest first in the order every read of one takes (_newest).
+            {"fields": ["team_id", "story_hash", "created_date", "id"], "name": THREAD_INDEX},
             # story_comments.py: the comments that mention a teammate.
             {"fields": ["team_id", "mentions", "-created_date"], "name": "team_mentions"},
             # story_comments.py: the team's comments, newest first.
@@ -294,28 +295,20 @@ def announce_comment(accounts, story_hash, comment, team_story):
 def attach_threads(team_id, stories):
     """Give each story payload, of a story of a team site the person sees whose team_story counts comments, its newest
     THREAD_PAGE comments, oldest first, as team_story's comment_thread, and comment_thread_more when it has older ones,
-    removed comments in their places. One query for the page, on the thread index. Returns the user ids of the
+    removed comments in their places. One query for each such story on the page, each reading at most a thread page
+    and one more of its comments on the thread index (_newest), however long the thread. Returns the user ids of the
     comments' writers, for naming those who have left the team."""
-    story_hashes = list(dict.fromkeys(story["story_hash"] for story in stories))
-    pipeline = [
-        {"$match": {"team_id": team_id, "story_hash": {"$in": story_hashes}}},
-        {"$sort": {"story_hash": -1, "created_date": -1, "_id": -1}},
-        {"$project": dict.fromkeys(COMMENT_FIELDS + ("story_hash",), 1)},
-        {"$group": {"_id": "$story_hash", "comments": {"$push": "$$ROOT"}}},
-        {"$project": {"comments": {"$slice": ["$comments", THREAD_PAGE + 1]}}},
-    ]
-    threads = {
-        row["_id"]: row["comments"]
-        for row in MTeamComment._get_collection().aggregate(pipeline, hint=THREAD_INDEX)
-    }
+    threads = {}
     writers = set()
     for story in stories:
-        newest = threads.get(story["story_hash"])
-        if not newest:
+        story_hash = story["story_hash"]
+        if story_hash not in threads:
+            threads[story_hash] = _oldest_first(_newest(team_id, story_hash))
+        thread, more = threads[story_hash]
+        if not thread:
             continue
-        thread = [comment_payload(document) for document in reversed(newest[:THREAD_PAGE])]
         story["team_story"]["comment_thread"] = thread
-        if len(newest) > THREAD_PAGE:
+        if more:
             story["team_story"]["comment_thread_more"] = True
         writers.update(comment["user_id"] for comment in thread)
     return writers
@@ -324,23 +317,38 @@ def attach_threads(team_id, stories):
 def thread_page(accounts, story_hash, before=None):
     """(up to THREAD_PAGE comments of the team's thread of a story, oldest first, whether it has older ones) written
     before the comment before names, or its newest without before, in the order story lists give them
-    (attach_threads), removed comments in their places. None when before names no comment of that thread. Whether the
-    person sees the story's site is the caller's to decide."""
-    query = {"team_id": accounts.team_id, "story_hash": story_hash}
+    (attach_threads), removed comments in their places, in one query (_newest). None when before names no comment of
+    that thread. Whether the person sees the story's site is the caller's to decide."""
+    anchor = None
     if before:
         anchor = seen_comment(accounts, before)
         if not anchor or anchor["story_hash"] != story_hash:
             return None
+    return _oldest_first(_newest(accounts.team_id, story_hash, anchor))
+
+
+def _newest(team_id, story_hash, anchor=None):
+    """Up to THREAD_PAGE and one more comments of the team's thread of a story, newest first, those written before
+    anchor, a comment of the thread as stored, when one is given. One query on the thread index, which holds a thread
+    in this order, so it reads no more of a thread however long it is."""
+    query = {"team_id": team_id, "story_hash": story_hash}
+    if anchor:
         query["$or"] = [
             {"created_date": {"$lt": anchor["created_date"]}},
             {"created_date": anchor["created_date"], "_id": {"$lt": anchor["_id"]}},
         ]
-    newest = list(
+    return list(
         MTeamComment._get_collection()
         .find(query, dict.fromkeys(COMMENT_FIELDS, 1))
         .sort([("created_date", -1), ("_id", -1)])
         .limit(THREAD_PAGE + 1)
+        .hint(THREAD_INDEX)
     )
+
+
+def _oldest_first(newest):
+    """(the comments as clients draw them, oldest first, up to THREAD_PAGE of them, whether the thread has older ones)
+    of what _newest read."""
     thread = [comment_payload(document) for document in reversed(newest[:THREAD_PAGE])]
     return thread, len(newest) > THREAD_PAGE
 

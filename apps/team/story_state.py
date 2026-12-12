@@ -6,8 +6,9 @@ first act on a story, so a story nobody acted on has none.
 
 A story list reads the documents of its page in one query (attach), and gives each story of a team site the person
 sees (apps/team/accounts.py team_feed_ids) its team_story, in every read mode, since these are acts, not reading, with
-the newest comments of a story that has any in one more (apps/team/story_comments.py). A team that never acted on a
-story reads nothing (Team.story_state_since). Each change is told to everyone who sees the site (announce_story_state).
+the newest comments of each story that has any in one more query for each (apps/team/story_comments.py). A team that
+never acted on a story reads nothing (Team.story_state_since). Each change is told to everyone who sees the site
+(announce_story_state).
 
 What happens to them:
 - A teammate who leaves, is removed or deletes their account: the stories they claimed are free and those assigned to
@@ -205,11 +206,11 @@ def attach(accounts, stories, former_names):
     {user id: username}. accounts is the person's TeamAccounts. Nothing is read for a team that never acted on a
     story, which the team row the seat lookup loaded says, nor for a page with no story of a team site the person
     sees. Otherwise one query for the page, on the team and story index with a projection; the team's site map, which
-    the request's cache keeps, only when a story on the page is a must read; one more query, only when a story on the
-    page has comments, for the newest of each such story's (apps/team/story_comments.py attach_threads); and one query
-    for names, only when a team_story or a comment names someone who has left. A story is seen only when the site its
-    payload names and the site of its hash are both team sites the person sees, so no hash reaches a folder they don't
-    see."""
+    the request's cache keeps, only when a story on the page is a must read; one more query for each story on the page
+    that has comments, reading at most a thread page of its newest (apps/team/story_comments.py attach_threads); and
+    one query for names, only when a team_story or a comment names someone who has left. A story is seen only when the
+    site its payload names and the site of its hash are both team sites the person sees, so no hash reaches a folder
+    they don't see."""
     if accounts.team.story_state_since is None:
         return former_names
     seen = [
@@ -236,8 +237,8 @@ def attach(accounts, stories, former_names):
         if team_story:
             story["team_story"] = team_story
             named.update(_people(team_story))
-    # story_state.py: the newest comments of each story that has any, in one more query for the page, and none for a
-    # page where no story has (apps/team/story_comments.py imports this module).
+    # story_state.py: the newest comments of each story that has any, in one bounded query for each such story, and
+    # none for a page where no story has (apps/team/story_comments.py imports this module).
     commented = [story for story in seen if story.get("team_story", {}).get("comments")]
     if commented:
         from apps.team.story_comments import attach_threads
