@@ -95,7 +95,7 @@ class TrainerHiddenTextSection(
     private val pattern: String
         get() = textField.text.toString().trim()
 
-    fun bind() {
+    fun bind(draft: String?) {
         if (!canHideText) {
             card.addView(
                 badge(context.getString(R.string.ai_scope_requires_archive), Badge.NO_MATCH),
@@ -114,6 +114,10 @@ class TrainerHiddenTextSection(
         card.addView(matching, matchWidth(topMargin = dp(10)))
         card.addView(others, matchWidth(topMargin = dp(8)))
         addInput()
+        if (canHideText && draft != null) {
+            textField.setText(draft)
+            textField.setSelection(textField.length())
+        }
         renderCapsules()
         renderInput()
         loadStoryLines()

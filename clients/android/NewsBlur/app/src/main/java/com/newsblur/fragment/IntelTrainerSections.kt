@@ -91,27 +91,16 @@ class IntelTrainerSections(
     private lateinit var aiSections: AiClassifierSections
     private lateinit var hiddenTextSection: TrainerHiddenTextSection
 
-    fun bind() {
+    @JvmOverloads
+    fun bind(hiddenText: String? = null) {
+        // ReadingItemFragment.kt opens the trainer at the selected passage. Keep
+        // the familiar section order for a normal story or site training session.
+        if (hiddenText != null) addHiddenTextSection(hiddenText)
         addPhraseSection(TrainerPhraseKind.TITLE)
         addPhraseSection(TrainerPhraseKind.AUTHOR)
         addTagSection()
         addPhraseSection(TrainerPhraseKind.TEXT)
-        // reader_classifier.js puts Hide Text right after Story Text.
-        hiddenTextSection =
-            TrainerHiddenTextSection(
-                fragment,
-                addSection(context.getString(R.string.trainer_section_hide_text)),
-                classifier,
-                original,
-                story,
-                colors,
-                scopePicker,
-                canHideText = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
-                regexApplies = prefsRepo.getIsPro(),
-                storyApi = storyApi,
-                dbHelper = dbHelper,
-            )
-        hiddenTextSection.bind()
+        if (hiddenText == null) addHiddenTextSection(null)
         addPhraseSection(TrainerPhraseKind.URL)
         val aiContainer = LinearLayout(context)
         aiContainer.orientation = LinearLayout.VERTICAL
@@ -146,6 +135,24 @@ class IntelTrainerSections(
     }
 
     // Sections
+
+    private fun addHiddenTextSection(draft: String?) {
+        hiddenTextSection =
+            TrainerHiddenTextSection(
+                fragment,
+                addSection(context.getString(R.string.trainer_section_hide_text)),
+                classifier,
+                original,
+                story,
+                colors,
+                scopePicker,
+                canHideText = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
+                regexApplies = prefsRepo.getIsPro(),
+                storyApi = storyApi,
+                dbHelper = dbHelper,
+            )
+        hiddenTextSection.bind(draft)
+    }
 
     private fun addPhraseSection(kind: TrainerPhraseKind) {
         val card = addSection(context.getString(sectionTitle(kind)))

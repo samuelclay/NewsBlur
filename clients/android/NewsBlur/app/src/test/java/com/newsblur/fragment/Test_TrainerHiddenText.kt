@@ -1,6 +1,7 @@
 package com.newsblur.fragment
 
 import com.newsblur.fragment.TrainerHiddenText.Preview
+import com.newsblur.web.decodeWebviewSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,6 +25,13 @@ class Test_TrainerHiddenText {
         // TimedOut; test_runaway_regex_gives_up_instead_of_hanging_the_trainer gives its own short budget.
         val preview = TrainerHiddenText.preview(pattern, isRegex, TrainerHiddenText.lines(html), budgetMillis = 10_000)
         return (preview as Preview.Matches).passages
+    }
+
+    @Test
+    fun test_selected_title_with_quotes_previews_the_original_footer() {
+        val selection = decodeWebviewSelection(""""This article, \"News\", first appeared on Example"""")
+        val html = "<p>This article, &quot;<a href='/story'>News</a>&quot;, first appeared on Example</p>"
+        assertEquals(listOf("This article, \"News\", first appeared on Example"), passages(html, selection))
     }
 
     @Test

@@ -926,6 +926,8 @@ class ReadingItemFragment :
         intelFrag.show(requireActivity().supportFragmentManager, StoryIntelTrainerFragment::class.java.name)
     }
 
+    fun canHideSelectedText(): Boolean = isArchiveUser() && (story?.feedId?.toLongOrNull() ?: 0L) > 0
+
     /**
      * StoryButtons.kt places the manual read action before the actions enabled in Settings.
      * Training needs a feed, so feedless stories never show Train.
@@ -2562,6 +2564,13 @@ class ReadingItemFragment :
                 story?.let {
                     viewModel.updateHighlights(selectedText, it.storyHash, storyHighlights)
                 }
+            }
+
+            WebviewActionType.HIDE_TEXT -> {
+                if (!isResumed || !canHideSelectedText() || parentFragmentManager.isStateSaved) return
+                val draft = selectedText.trim().replace(Regex("\\s+"), " ").take(TrainerHiddenText.MAX_PATTERN_LENGTH)
+                StoryIntelTrainerFragment.newInstance(story, fs, draft)
+                    .show(parentFragmentManager, StoryIntelTrainerFragment::class.java.name)
             }
         }
     }
