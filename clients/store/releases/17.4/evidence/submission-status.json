@@ -1,0 +1,70 @@
+{
+  "checked_at": "2026-12-14T04:00:57.492Z",
+  "release_version": "17.4",
+  "release_commit": "994a0f8f214d4038b00c131290d5839151fcb412",
+  "requested_release_mode": "Automatic Apple release after approval and 100% Google Play production rollout",
+  "ios": {
+    "build": "362",
+    "version_id": "7ebd6f8f-aa93-4a25-ae40-5b26bfcc342e",
+    "build_id": "fdf2a04d-7549-4af8-82eb-fb39571e3966",
+    "submission_id": "addb4c5a-73ba-4220-a32a-241b21a698eb",
+    "submitted_at": "2026-12-14T03:42:24.984Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "submission_items": [
+      "iOS App 17.4 (362)"
+    ],
+    "localized_fields_verified": "All 21 descriptions, keywords, promotional texts and release notes matched the exported copy.",
+    "review_notes_verified": true
+  },
+  "macos": {
+    "build": "362",
+    "version_id": "c26fcd06-e160-4fc6-8699-5887c8d561cc",
+    "build_id": "1ba111fe-3087-4572-aeb4-ea4e66d60a3b",
+    "submission_id": "1957740a-f612-4f43-a95d-97718ff44c2a",
+    "submitted_at": "2026-12-14T03:39:05.898Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "submission_items": [
+      "macOS App 17.4 (362)"
+    ],
+    "localized_fields_verified": "All 21 descriptions, keywords, promotional texts and release notes matched the exported copy.",
+    "review_notes_verified": true
+  },
+  "android": {
+    "version_code": 307,
+    "version_name": "17.4",
+    "signed_bundle_built": true,
+    "bundle_sha256": "9aab6d4cac23836125bce1c8ad488889ee2d4f32f6db64eb172759e1a9aebd8e",
+    "release_tag": "Android_17.4",
+    "release_name": "307 (17.4)",
+    "track": "production",
+    "rollout_percentage": 100,
+    "managed_publishing": false,
+    "state": "Changes in review",
+    "localized_release_notes": 21,
+    "release_notes_verified_in_preview": true,
+    "listing_changes_in_same_review": null,
+    "quick_checks": "passed"
+  },
+  "submission_method": "Built and signed on one Mac. Uploaded Apple archives through Xcode and submitted through App Store Connect. Uploaded and submitted the signed Android bundle through Google Play Console.",
+  "tested_pull_request": {
+    "number": 2246,
+    "head": "53f361dfe435e25a6c65ac76bc72144d26940f29",
+    "merge": "d951446ed5fb4660128d4d9944d82674452b5460",
+    "ios_tests": "https://github.com/samuelclay/NewsBlur/actions/runs/49200979221",
+    "ios_app_hosted": {
+      "total": 1282,
+      "skipped": 49,
+      "failures": 0
+    },
+    "ios_ui_smoke": {
+      "total": 3,
+      "failures": 0
+    }
+  }
+}
