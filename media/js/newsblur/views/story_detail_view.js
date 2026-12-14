@@ -81,6 +81,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
         this.model.bind('change:story_content', this.render_story_content, this);
+        this.model.bind('refresh:hidden_text', this.refresh_hidden_text, this);
         if (this.collection) {
             this.collection.bind('render:intelligence', this.render_intelligence, this);
         }
@@ -2057,19 +2058,32 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         }, this.model.get('showing_hidden_text'));
     },
 
+    refresh_hidden_text: function (changed) {
+        if (this.options.text_view) {
+            if (this.el.isConnected) this.load_hidden_original_text(false);
+        } else if (changed) {
+            this.render_story_content();
+            this.render_header();
+        }
+    },
+
+    load_hidden_original_text: function (show) {
+        NEWSBLUR.assets.fetch_original_text(this.model.get('story_hash'), _.bind(function (data) {
+            if (data.original_text == null) return;
+            this.$('.NB-feed-story-content').html(this.model.original_text());
+            this.render_header();
+            this.attach_handlers();
+        }, this), function () {
+            console.log(['Failed to fetch hidden text']);
+        }, { show_hidden_text: show });
+    },
+
     // story_detail_view.js: Text removed by the reader's Hide Text patterns comes back
     // marked like a story change (apps/analyzer/hidden_text.py), and goes away again on
     // the next click. The Text view refetches the article text instead of the story.
     toggle_hidden_text: function () {
         if (this.options.text_view) {
-            var show_original = !this.model.get('showing_hidden_original_text');
-            NEWSBLUR.assets.fetch_original_text(this.model.get('story_hash'), _.bind(function () {
-                this.$('.NB-feed-story-content').html(this.model.original_text());
-                this.render_header();
-                this.attach_handlers();
-            }, this), function () {
-                console.log(['Failed to fetch hidden text']);
-            }, { show_hidden_text: show_original });
+            this.load_hidden_original_text(!this.model.get('showing_hidden_original_text'));
             return;
         }
 

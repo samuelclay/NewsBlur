@@ -4311,7 +4311,7 @@ var classifier_prototype = {
         var finish_save = function () {
             pending_saves -= 1;
             if (!pending_saves && hidden_text_changed) {
-                NEWSBLUR.assets.refresh_hidden_text();
+                NEWSBLUR.assets.refresh_hidden_text(self.story);
             }
         };
 

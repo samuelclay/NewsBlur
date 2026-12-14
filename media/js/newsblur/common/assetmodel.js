@@ -1811,8 +1811,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // assetmodel.js: The server removes Hide Text matches (apps/analyzer/hidden_text.py),
     // so after the trainer changes a pattern the loaded stories are fetched again to
     // show their text with the current patterns.
-    refresh_hidden_text: function () {
-        var story_hashes = _.first(_.compact(this.stories.pluck('story_hash')), 100);
+    refresh_hidden_text: function (trained_story) {
+        // apps/reader/views.py takes 100 hashes. Keep the trainer's story in that batch even
+        // after a long scroll, as HiddenTextTraining.swift and ReadingAction.kt do.
+        var hashes = _.first(_.compact(this.stories.pluck('story_hash')), 100);
+        if (trained_story) hashes.unshift(trained_story.get('story_hash'));
+        var story_hashes = _.first(_.uniq(hashes), 100);
         if (!story_hashes.length) return;
         this.make_request('/reader/river_stories', {
             h: story_hashes,
@@ -1820,17 +1824,21 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, _.bind(function (data) {
             _.each((data && data.stories) || [], _.bind(function (fresh_story) {
                 var story = this.get_story(fresh_story.story_hash);
-                if (!story || story.get('story_content') == fresh_story.story_content) return;
+                if (!story || typeof fresh_story.story_content !== 'string') return;
+                var changed = story.get('showing_diff') || story.get('showing_hidden_text') ||
+                    story.get('story_content') !== fresh_story.story_content ||
+                    !!story.get('has_hidden_text') !== !!fresh_story.has_hidden_text;
+                // story_detail_view.js must refresh an open Text view even if the pattern
+                // only matched the full article. Never paint the excerpt over that article.
                 story.set({
+                    story_content: fresh_story.story_content,
                     has_hidden_text: !!fresh_story.has_hidden_text,
-                    showing_hidden_text: false
+                    showing_hidden_text: false,
+                    showing_diff: false
                 }, { silent: true });
-                story.set('story_content', fresh_story.story_content);
-                if (story.latest_story_detail_view) {
-                    story.latest_story_detail_view.render_header();
-                }
+                story.trigger('refresh:hidden_text', changed);
             }, this));
-        }, this), null, { ajax_group: 'statistics' });
+        }, this));
     },
 
     save_classifier: function (data, callback, error_callback) {
@@ -3074,7 +3082,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             // assetmodel.js: Read by the Text view header's "Show hidden text" link in
             // media/js/newsblur/views/story_detail_view.js.
             story.set('original_text_has_hidden_text', !!data.has_hidden_text);
-            story.set('showing_hidden_original_text', !!options.show_hidden_text);
+            story.set('showing_hidden_original_text', !!options.show_hidden_text && !!data.has_hidden_text);
             story.set('original_text', data.original_text);
             story.set('image_urls', data.image_urls);
             story.set('secure_image_urls', data.secure_image_urls);
