@@ -53,7 +53,10 @@ class MReorganizeProposal(mongo.Document):
     `site_amount`, the reader's level, says how many of each folder's best the review offers and an
     apply adds (in_play()).
     `max_folder_sites` is one of FOLDER_SIZES; a proposal made before there was a choice has none,
-    which means DEFAULT_FOLDER_SIZE (folder_size()).
+    which means DEFAULT_FOLDER_SIZE (folder_size()). `hand_kept` holds {id: True} for each dead site
+    the reader kept with a control of their own rather than their group's Keep, which the review in
+    apps/reorganize/review.py shows apart (dead_kept_by_hand()); the intents in
+    apps/reorganize/intents.py set and clear it, one id at a time (change_decisions()).
 
     A revision is a proposal made again from an earlier one at the user's request: `revises` is the
     earlier proposal's id, `revision_request` what the user asked to change, and `revisions` how
@@ -76,6 +79,7 @@ class MReorganizeProposal(mongo.Document):
     answer = mongo.DictField()
     stats = mongo.DictField()
     decisions = mongo.DictField()
+    hand_kept = mongo.DictField()
     revisions = mongo.IntField(default=0)
     revises = mongo.ObjectIdField()
     revision_request = mongo.StringField()
@@ -137,25 +141,47 @@ class MReorganizeProposal(mongo.Document):
         """The most sites the reader wants in one folder, NO_FOLDER_LIMIT for no limit."""
         return DEFAULT_FOLDER_SIZE if self.max_folder_sites is None else self.max_folder_sites
 
+    def plain(self, name):
+        """The DictField `name`, `proposal` or `decisions`, as plain dicts and lists, copied once
+        while the document holds the same value, and never to be changed in place.
+
+        mongoengine hands a DictField out as a BaseDict, walks all of it for references on every
+        read, and wraps each nested value as it is reached, which for a few thousand moves costs more
+        than working out their review (ReviewInputs in apps/reorganize/views.py). A reload or an
+        assignment stores a new value, which is copied afresh."""
+        stored = self._data.get(name)
+        copies = self.__dict__.setdefault("_plain_copies", {})
+        if name not in copies or copies[name][0] is not stored:
+            copies[name] = (stored, _plain_copy(stored))
+        return copies[name][1]
+
+    def kept_by_hand(self):
+        """The ids in `hand_kept`, sorted."""
+        return sorted(self.hand_kept or {})
+
     def in_play(self):
         """The proposal with only the suggested sites its level offers (adds_in_play())."""
         return adds_in_play(self.proposal, self.site_amount)
 
     @classmethod
-    def change_decisions(cls, proposal_id, before, after, site_amount=None):
-        """Save the decisions `after` over `before`, and the reader's level of suggested sites
-        `site_amount` (one of SITE_AMOUNTS) when it is given, on a ready proposal, in one update, so
-        an apply or a revision claiming the proposal sees both or neither. Returns whether it was
+    def change_decisions(cls, proposal_id, before, after, site_amount=None, kept_before=(), kept_after=None):
+        """Save the decisions `after` over `before`, the reader's level of suggested sites
+        `site_amount` (one of SITE_AMOUNTS) when it is given, and the dead ids the reader kept by hand,
+        `kept_after` over `kept_before`, when it is given, on a ready proposal, in one update, so an
+        apply or a revision claiming the proposal sees all or none of them. Returns whether it was
         ready.
 
-        Each choice is its own field in the update, so two requests that change different choices at
-        once both keep theirs.
+        Each choice is its own field in the update, and so is each dead id kept by hand, so two
+        requests that change different choices at once both keep theirs.
         """
         before_fields, after_fields = _decision_fields(before), _decision_fields(after)
+        kept_before = set(kept_before or ())
+        kept_after = kept_before if kept_after is None else set(kept_after)
         update = {
             "$set": {
                 "updated_date": datetime.datetime.now(),
                 **({"site_amount": site_amount} if site_amount is not None else {}),
+                **{"hand_kept.%s" % dead_id: True for dead_id in kept_after - kept_before},
                 **{
                     name: value
                     for name, value in after_fields.items()
@@ -164,9 +190,20 @@ class MReorganizeProposal(mongo.Document):
             }
         }
         removed = {name: "" for name in before_fields if name not in after_fields}
+        removed.update({"hand_kept.%s" % dead_id: "" for dead_id in kept_before - kept_after})
         if removed:
             update["$unset"] = removed
         return cls.objects(id=proposal_id, status=READY).update_one(__raw__=update) == 1
+
+
+def _plain_copy(value):
+    """`value` with every dict and list in it, mongoengine's BaseDict and BaseList included, copied
+    as a plain one (MReorganizeProposal.plain())."""
+    if isinstance(value, dict):
+        return {key: _plain_copy(item) for key, item in dict.items(value)}
+    if isinstance(value, list):
+        return [_plain_copy(item) for item in list.__iter__(value)]
+    return value
 
 
 def adds_in_play(proposal, site_amount):

@@ -86,6 +86,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     private boolean hasSeenActiveSyncStatus = false;
     private boolean isShowingDoneSyncStatus = false;
     @Inject com.newsblur.onboarding.SetupQueue setupQueue;
+    @Inject com.newsblur.organize.ai.ReorganizeApi reorganizeApi;
 
     private boolean isShowingLoadingSyncPlaceholder = true;
     private Runnable hideSyncStatusRunnable;
@@ -419,6 +420,8 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         if (folderFeedList.firstCursorSeenYet) com.newsblur.compose.LanguageChooserGate.feedListLoaded(this);
         // DeviceNotifications.kt asks once to turn notifications on when feeds were set to notify Android elsewhere.
         if (folderFeedList.firstCursorSeenYet) com.newsblur.util.DeviceNotifications.feedListLoaded(this);
+        // OrganizePrompt.kt invites a reader to have their sites organized, when the server says it is due.
+        if (folderFeedList.firstCursorSeenYet) com.newsblur.organize.OrganizePromptGate.feedListLoaded(this, reorganizeApi, setupQueue.isPending());
         if (folderFeedList.firstCursorSeenYet && isShowingLoadingSyncPlaceholder && !syncServiceState.isSyncRunning()) {
             updateStatusIndicators();
         }

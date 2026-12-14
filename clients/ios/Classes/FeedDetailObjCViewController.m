@@ -6063,10 +6063,15 @@ finish_height_measurement:
     if (!story) return;
 
     // FeedDetailObjCViewController.m updates the selected title before article preparation or paging can delay its read artwork.
-    if (self.isLegacyTable) [self changeFeedDetailRowAtLocation:location];
-    if (self.markReadAfterInterval > 0 || self.isMarkReadManually) return;
-    [self markStoryReadIfNeeded:story isScrolling:NO];
-    [self refreshVisibleReadStateForStoryLocations:[NSIndexSet indexSetWithIndex:(NSUInteger)location]];
+    NSIndexPath *revealIndexPath = self.isLegacyTable ? [self selectFeedDetailRowAtLocation:location] : nil;
+    if (!(self.markReadAfterInterval > 0 || self.isMarkReadManually)) {
+        [self markStoryReadIfNeeded:story isScrolling:NO];
+        [self refreshVisibleReadStateForStoryLocations:[NSIndexSet indexSetWithIndex:(NSUInteger)location]];
+    }
+    // FeedDetailObjCViewController.m starts the title reveal only after the read work above. UIScrollView times an
+    // animated scroll from the moment it's asked for, so on a slow main thread marking the story read and redrawing
+    // its row would otherwise use up the start of the reveal before its first frame.
+    [self revealFeedDetailRowAtIndexPath:revealIndexPath];
 }
 
 - (BOOL)isMarkReadOnScroll {
@@ -7600,10 +7605,16 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)changeFeedDetailRowAtLocation:(NSInteger)rowIndex {
+    [self revealFeedDetailRowAtIndexPath:[self selectFeedDetailRowAtLocation:rowIndex]];
+}
+
+// FeedDetailObjCViewController.m selects the title at rowIndex and returns the row to scroll to the top when that
+// title isn't completely visible, or nil. prepareStorySelectionAtLocation: starts that scroll after its read work.
+- (NSIndexPath *)selectFeedDetailRowAtLocation:(NSInteger)rowIndex {
     NSInteger offset = 1;
     NSIndexPath *indexPath = [self indexPathForStoryLocation:rowIndex];
     if (!indexPath) {
-        return;
+        return nil;
     }
 
     if ([[self.storyTitlesTable visibleCells] count] <= 4) {
@@ -7616,7 +7627,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     
     if (indexPath.row >= [self.storyTitlesTable numberOfRowsInSection:0]) {
         NSLog(@"⚠️ Tried to access row %@ when there are only %@ currently", @(indexPath.row), @([self.storyTitlesTable numberOfRowsInSection:0]));  // log
-        return;
+        return nil;
     }
     
     if (![indexPath isEqual:oldIndexPath]) {
@@ -7631,10 +7642,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     
     BOOL completelyVisible = CGRectContainsRect(storyTitlesTable.frame, cellRect);
     if (!completelyVisible && ![indexPath isEqual:oldIndexPath] && [storyTitlesTable numberOfRowsInSection:0] > 0) {
-        [storyTitlesTable scrollToRowAtIndexPath:offsetIndexPath 
-                                atScrollPosition:UITableViewScrollPositionTop 
-                                        animated:YES];
+        return offsetIndexPath;
     }
+    return nil;
+}
+
+- (void)revealFeedDetailRowAtIndexPath:(NSIndexPath *)indexPath {
+    // FeedDetailObjCViewController.m skips a reveal whose row went away while the caller worked.
+    if (!indexPath || indexPath.section >= storyTitlesTable.numberOfSections ||
+        indexPath.row >= [storyTitlesTable numberOfRowsInSection:indexPath.section]) return;
+    [storyTitlesTable scrollToRowAtIndexPath:indexPath
+                            atScrollPosition:UITableViewScrollPositionTop
+                                    animated:YES];
 }
 
 - (void)updateTheme {

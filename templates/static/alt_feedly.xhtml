@@ -2,20 +2,60 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-compare NB-static-alt-feedly{% endblock %}
-{% block title %}{% trans "Feedly Alternative — Switch to NewsBlur for Less" %}{% endblock %}
+{% block title %}{% trans "Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur" %}{% endblock %}
 {% block nav_title %}{% trans "Feedly Alternative" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="Looking for a Feedly alternative? NewsBlur offers intelligence training, AI features, and open source transparency at half the price. Import your feeds in seconds.">
-    <meta property="og:title" content="Feedly Alternative — Switch to NewsBlur">
-    <meta property="og:description" content="NewsBlur: intelligence training, AI features, open source, and half the price of Feedly. Import your OPML and switch in seconds.">
+    <meta name="description" content="Looking for the best Feedly alternative in 2026? NewsBlur is MIT open source, costs half as much ($36/yr vs $72/yr), adds Listen, Ask AI, Describe Feeds, AI Reorganize &amp; native iOS/Mac/Android apps, and imports your Feedly OPML in 60 seconds.">
+    <meta property="og:title" content="Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur">
+    <meta property="og:description" content="NewsBlur is open source, costs half as much as Feedly ($36/yr vs $72/yr), and imports your Feedly OPML in seconds. Free 30-day trial.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Feedly Alternative — Switch to NewsBlur">
-    <meta name="twitter:description" content="Intelligence training, AI features, open source, and half the price of Feedly. Import your feeds in seconds.">
+    <meta name="twitter:title" content="Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur">
+    <meta name="twitter:description" content="Open source, half the price of Feedly ($36/yr vs $72/yr), visual intelligence training, Listen, Ask AI, native Mac/iOS/Android apps, and 60-second OPML import.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What is the best Feedly alternative?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "If you want full user-controlled filtering, native iOS, iPad, macOS, and Android apps plus Mobile Web, Listen audio & podcasts, multi-model AI, and MIT open-source transparency at half the price ($36/year vs $72/year), NewsBlur is the strongest Feedly alternative. See our full NewsBlur vs Feedly comparison for a feature-by-feature breakdown."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I export my OPML file from Feedly and import it into NewsBlur?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "In Feedly, open Settings -> Organize Sources and click Export OPML to download your .opml file. In NewsBlur, open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) and upload that file. Every feed and folder transfers in seconds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How does NewsBlur pricing compare to Feedly?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "NewsBlur starts free (64 sites + 30-day Premium trial). NewsBlur Premium is $36/year (half Feedly Pro at $72/year), Premium Archive is $99/year (less than Feedly Pro+ at $144/year, with forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, and MCP/CLI), and Premium Pro is $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Is Feedly open source?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "No. Feedly is proprietary and closed source. NewsBlur is 100% open source under the MIT license and can be used hosted at newsblur.com or self-hosted with Docker Compose."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -24,42 +64,62 @@
 
     <div class="NB-static-compare-hero">
         <h1 class="NB-static-compare-title">{% trans "Looking for a Feedly alternative?" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "NewsBlur gives you more control over your reading, costs less, and is fully open source. Switching takes less than a minute." %}</p>
+        <p class="NB-static-compare-subtitle">{% trans "NewsBlur gives you more control over your reading, costs half as much, runs natively on Mac, iOS, Android, and Mobile Web, and is fully open source. Switching takes under a minute." %}</p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Switch in under a minute" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Switch from Feedly in under a minute" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Export your OPML file from Feedly (Settings &rarr; Organize Sources &rarr; Export OPML), then import it into NewsBlur. All your feeds, folders, and organization come over instantly. Every new account starts with a free 30-day premium trial, so you can evaluate the full experience before committing.{% endblocktrans %}
+            {% blocktrans trimmed %}Export your OPML file from Feedly (<strong>Settings &rarr; Organize Sources &rarr; Export OPML</strong>), then open NewsBlur and go to <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>). All your feeds and folders come over instantly. Every new account starts with a free 30-day Premium trial, so you can evaluate the full experience before committing.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "You train the reader, not the other way around" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "Feedly uses AI to decide what's important for you. NewsBlur's intelligence training puts you in control. Thumbs up on an author, tag, or keyword to highlight stories you care about. Thumbs down to hide what you don't. Stories are color-coded green (focus), yellow (neutral), and red (hidden) so you always know why you're seeing something. No black box, no algorithmic surprises." %}
+            {% trans "Feedly uses an algorithm to decide what's important for you. NewsBlur's intelligence training puts you in control. Thumbs up on an author, tag, title, URL, or full-text keyword to highlight stories green (focus); thumbs down to fade them red; or use Hide classifiers to suppress clutter completely. Need plain-language rules? Natural language text and image classifiers (Jev 1.14) and regex classifiers across titles, authors, text, and URLs (Pro) keep you in charge with zero black-box surprises." %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Half the price, more features" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Half the price, more power at every tier" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "NewsBlur Premium costs $36/year for up to 1,024 sites. Feedly Pro starts at $72/year. For that lower price, NewsBlur includes full-text search, river of news, saved story tags, privacy options, text view, and all the intelligence training features. The Archive plan at $99/year adds permanent story archiving, Ask AI with Claude/GPT/Gemini/Grok, daily AI briefings, web feeds, and date-range filtering." %}
+            {% blocktrans trimmed %}NewsBlur Premium costs $36/year for up to 1,024 sites &mdash; half the price of Feedly Pro ($72/year) &mdash; and already includes Elasticsearch full-text search, River of News, saved story tags with RSS feeds, Text view, Discover related sites, and 10 monthly usage credits. <a href="/pricing/archive">Premium Archive</a> at $99/year undercuts Feedly Pro+ ($144/year) while adding 4,096 sites, forever story archiving with backfill, Ask AI (100/day across Claude, GPT, Gemini, and Grok), Daily Briefing, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI (with 30-day undo), Story Clustering, MCP Server &amp; CLI, and 100 monthly credits. And <a href="/pricing/pro">Premium Pro</a> ($29/month) scales to 10,000 sites fetched every 5&ndash;15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth apps.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source means no lock-in" %}</h2>
+        <h2 class="NB-compare-section-title">{% trans "Open source, native Mac & mobile apps, and no lock-in" %}</h2>
         <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur is fully open source under the MIT license. The entire codebase, including web, iOS, Android, and all backend services, is on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>. You can self-host your own instance with Docker, contribute features, or simply audit the code. If you ever want to leave, OPML export takes your feeds anywhere. Your reading data is never held hostage.{% endblocktrans %}
+            {% blocktrans trimmed %}NewsBlur is 100% open source under the MIT license &mdash; Web, Mobile Web, native iOS, iPad, macOS, and Android apps, plus all backend services on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> &mdash; in 21 UI languages with 4 web themes. You can self-host with Docker Compose or export your OPML anytime via <strong>Account &rarr; Download OPML</strong>. Feedly is proprietary with no native Mac app and no self-hosted option.{% endblocktrans %}
         </p>
     </div>
 
     <div class="NB-compare-section">
         <h2 class="NB-compare-section-title">{% trans "Features Feedly doesn't have" %}</h2>
         <p class="NB-compare-section-text">
-            {% trans "Beyond intelligence training, NewsBlur offers several features you won't find in Feedly: Track Changes shows how stories evolve after publication. Web Feeds let you follow any website, even without RSS. Story clustering groups related stories across your feeds. The original site view renders stories exactly as they appear on the publisher's website. And the entire platform works with third-party apps like Reeder, ReadKit, Unread, and NetNewsWire." %}
+            {% blocktrans trimmed %}Beyond visual intelligence training, NewsBlur offers <a href="/features/listen">Listen</a> (read stories aloud in 21 languages, built-in podcast playback, voice rotation, and listen over music), <a href="/features/discover">Describe Feeds</a> (find feeds from a plain-English description), <a href="/features/reorganize">Reorganize with AI</a> (clean up cluttered folders with 30-day undo), <a href="/features/web-feeds">Web Feeds</a> for sites without RSS, Track Changes diffs, <a href="/features/mcp">MCP Server</a> (28 tools) &amp; <a href="/features/cli">CLI</a>, unique <code>@newsletters.newsblur.com</code> email addresses on all plans, native Reddit &amp; X feeds, Original Site view, and full sync with Reeder, ReadKit, Unread, and NetNewsWire.{% endblocktrans %}
         </p>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What is the best Feedly alternative?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}If you want full user-controlled filtering, native iOS, iPad, macOS, and Android apps plus Mobile Web, Listen audio &amp; podcasts, multi-model AI, and MIT open-source transparency at half the price ($36/year vs $72/year), NewsBlur is the strongest Feedly alternative. See our full <a href="/compare/feedly">NewsBlur vs Feedly comparison</a> for a feature-by-feature breakdown.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do I export my OPML file from Feedly and import it into NewsBlur?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}In Feedly, open Settings &rarr; Organize Sources and click Export OPML to download your .opml file. In NewsBlur, open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) and upload that file. Every feed and folder transfers in seconds.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How does NewsBlur pricing compare to Feedly?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur starts free (64 sites + 30-day Premium trial). NewsBlur Premium is $36/year (half Feedly Pro at $72/year), Premium Archive is $99/year (less than Feedly Pro+ at $144/year, with forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, and MCP/CLI), and Premium Pro is $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)." %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Is Feedly open source?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% trans "No. Feedly is proprietary and closed source. NewsBlur is 100% open source under the MIT license and can be used hosted at newsblur.com or self-hosted with Docker Compose." %}</p>
+        </div>
     </div>
 
     {% include "static/_compare_links.xhtml" %}

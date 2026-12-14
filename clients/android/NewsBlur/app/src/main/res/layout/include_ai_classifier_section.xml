@@ -157,7 +157,7 @@
             android:layout_marginTop="8dp"
             android:visibility="gone" />
 
-        <!-- What a filter of the selected kind uses on this site. -->
+        <!-- What a classifier of the selected kind uses on this site. -->
         <TextView
             android:id="@+id/ai_credits_estimate"
             android:layout_width="match_parent"
@@ -167,7 +167,7 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
-        <!-- A free account with an AI filter: which plans run it, in place of the estimate. -->
+        <!-- A free account with a natural language classifier: which plans run it, in place of the estimate. -->
         <LinearLayout
             android:id="@+id/ai_upgrade_notice"
             android:layout_width="match_parent"
@@ -208,86 +208,15 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
-        <!-- The account's AI credits this month (util/AiCreditsStatus.kt): one line that opens activity/AiCreditsActivity.kt,
-             the bar, and at most one state line. -->
-        <LinearLayout
-            android:id="@+id/ai_credits_row"
+        <!-- The account's usage credits this month, compact (view/AiCreditsMonthView.kt): the figure opens
+             activity/AiCreditsActivity.kt, then the meter, any pause or warning with its one action, and the upgrade line. -->
+        <com.newsblur.view.AiCreditsMonthView
+            android:id="@+id/ai_credits_month"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/ai_credits_meter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:minHeight="36dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/ai_credits_used"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:saveEnabled="false"
-                    android:textSize="13sp" />
-
-                <ImageView
-                    android:id="@+id/ai_credits_chevron"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginStart="8dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron_right" />
-
-            </LinearLayout>
-
-            <com.newsblur.view.AiCreditsBarView
-                android:id="@+id/ai_credits_bar"
-                android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="2dp"
-                android:saveEnabled="false" />
-
-            <TextView
-                android:id="@+id/ai_credits_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:saveEnabled="false"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/ai_credits_action"
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:layout_marginTop="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:letterSpacing="0"
-                android:paddingHorizontal="12dp"
-                android:saveEnabled="false"
-                android:textAllCaps="false"
-                android:textSize="12sp"
-                android:visibility="gone"
-                app:cornerRadius="6dp" />
-
-            <!-- Premium alone: a line offering Premium Archive's credits that opens the upgrade screen (util/AiCreditsText.kt upgrade). -->
-            <TextView
-                android:id="@+id/ai_credits_upgrade_line"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:background="?attr/selectableItemBackground"
-                android:paddingVertical="6dp"
-                android:saveEnabled="false"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-        </LinearLayout>
+            android:saveEnabled="false"
+            android:visibility="gone" />
 
     </LinearLayout>
 

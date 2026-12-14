@@ -23,7 +23,7 @@
             android:paddingTop="20dp"
             android:paddingBottom="32dp">
 
-            <!-- SubscriptionActivity.kt (play): this month's AI credits for an account whose plan includes them, opening
+            <!-- SubscriptionActivity.kt (play): this month's usage credits (view/AiCreditsMonthView.kt), opening
                  activity/AiCreditsActivity.kt. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/container_ai_credits"
@@ -49,42 +49,11 @@
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
+                    <com.newsblur.view.AiCreditsMonthView
+                        android:id="@+id/month_ai_credits"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="bottom"
-                        android:orientation="horizontal">
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/text_ai_credits_used"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:textSize="14sp" />
-
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:id="@+id/text_ai_credits_resets"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:textSize="13sp" />
-
-                    </LinearLayout>
-
-                    <com.newsblur.view.AiCreditsBarView
-                        android:id="@+id/bar_ai_credits"
-                        android:layout_width="match_parent"
-                        android:layout_height="8dp"
-                        android:layout_marginTop="8dp" />
-
-                    <androidx.appcompat.widget.AppCompatTextView
-                        android:id="@+id/text_ai_credits_notice"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        android:layout_marginTop="10dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/button_ai_credits"

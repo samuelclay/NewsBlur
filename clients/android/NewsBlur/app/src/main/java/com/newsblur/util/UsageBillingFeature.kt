@@ -7,13 +7,13 @@ import com.newsblur.network.domain.AiCredits
  *
  * Held for this release. Usage billing runs through Stripe, and Google Play's and the App Store's
  * rules on payment outside their own billing differ outside the US, so the app names no purchase
- * path until that's settled. The monthly AI credits themselves are part of each Play plan and
+ * path until that's settled. The monthly usage credits themselves are part of each Play plan and
  * always show. While [ENABLED] is false:
- * - activity/AiCreditsActivity.kt shows the credit meter and forecast, but no Set up, Update card
- *   or Turn off button, and a reader who turned usage billing on elsewhere sees it on, with this month's
- *   charges and the monthly limit as read-only text and invoices without links,
- * - the trainer's AI filter card (fragment/AiClassifierSections.kt) shows every credit state's
- *   statement, with no action that leads to Stripe and no cost of usage billing,
+ * - activity/AiCreditsActivity.kt shows the month, its meter and the rate card, but no Set up,
+ *   Update card or Turn off button, and a reader who turned usage billing on elsewhere sees it on,
+ *   with this month's charges and the monthly limit as read-only text and invoices without links,
+ * - the trainer's natural language classifier card (fragment/AiClassifierSections.kt) shows every
+ *   credit state's pause or warning, with no action that leads to Stripe and no offer of usage billing,
  * - AiCreditsActivity.kt never starts a Stripe session, from a button, the trainer or its
  *   <socialCallbackScheme>://usage-billing deep link.
  *
@@ -23,7 +23,7 @@ import com.newsblur.network.domain.AiCredits
 object UsageBillingFeature {
     const val ENABLED = false
 
-    /** The usage billing button on the AI credits screen, or NONE for no button. */
+    /** The usage billing button on the usage credits screen, or NONE for no button. */
     @JvmStatic
     fun action(
         credits: AiCredits?,
@@ -34,14 +34,18 @@ object UsageBillingFeature {
     @JvmStatic
     fun startsStripe(enabled: Boolean = ENABLED): Boolean = enabled
 
-    /** Whether the monthly limit is a field the reader can save, rather than read-only text. */
+    /**
+     * Whether the monthly limit is a field the reader can save, rather than read-only text: while
+     * usage billing is on, and before it's set up, so a limit typed first caps the very first
+     * month, as media/js/newsblur/reader/reader_ai_credits.js setup_usage_billing does.
+     */
     @JvmStatic
     fun editsLimit(
         credits: AiCredits?,
         enabled: Boolean = ENABLED,
-    ): Boolean = action(credits, enabled) == UsageBillingAction.MANAGE
+    ): Boolean = action(credits, enabled) != UsageBillingAction.NONE
 
-    /** Whether the AI credits screen offers to turn usage billing off. */
+    /** Whether the usage credits screen offers to turn usage billing off. */
     @JvmStatic
     fun cancels(
         credits: AiCredits?,
@@ -53,7 +57,7 @@ object UsageBillingFeature {
     fun linksInvoices(enabled: Boolean = ENABLED): Boolean = enabled
 
     /**
-     * Whether the AI credits screen has a usage billing section: to offer it while purchases are
+     * Whether the usage credits screen has a usage billing section: to offer it while purchases are
      * on, and to show a reader who already has it what it's charging either way.
      */
     @JvmStatic

@@ -1569,6 +1569,8 @@ static BOOL NBBoolPreferenceValue(id value) {
             // offline cache, and only after the feed list is rebuilt for the reload that a language change triggers.
             [NBLocalization syncProfile:results[@"user_profile"]];
             if (requestGeneration == self.feedListRequestGeneration) [[OnboardingFeedLoading shared] refreshDidFinish];
+            // FeedsObjCViewController.m offers Reorganize with AI (ReorganizeViewController.swift) when the server says it's due.
+            [ReorganizePrompt considerShowingWithResults:results appDelegate:self.appDelegate];
         });
     });
 
@@ -2108,7 +2110,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     // FeedsObjCViewController.m lists the month's AI credits (AICreditsView.swift) beside the subscription for plans
     // that include them and for readers with usage billing.
     if ([AICreditsViewController showsMenuItemWithUserProfile:self.appDelegate.dictUserProfile]) {
-        [viewController addFeedListTitle:[NBLocalization text:@"Credits"] iconName:@"icons8-prompt-100" selectionShouldDismiss:YES handler:^{
+        [viewController addFeedListTitle:[NBLocalization text:@"Usage credits"] iconName:@"icons8-prompt-100" selectionShouldDismiss:YES handler:^{
             [self.appDelegate showAICreditsDialogStartingSetup:NO];
         }];
     }

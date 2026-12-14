@@ -143,6 +143,10 @@ msgid "%(account)s disconnected."
 msgstr "החיבור אל %(account)s נותק."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(amount)s חויבו בכרטיס שלך בתאריך %(date)s."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s התאמה אישית של ימי הפריטים שלא נקראו"
 
@@ -159,8 +163,24 @@ msgstr[0] "%(before)s → %(count)s אתר"
 msgstr[1] "%(before)s → %(count)s אתרים"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s חויבו"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr "חיוב של %(billed)s, בערך %(forecast)s בקצב שלך עד %(date)s"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "%(billed)s מתוך המכסה החודשית שלך, שהיא %(limit)s"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "נושאים בקטגוריה %(category)s"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "%(cents)s¢ לכל זיכוי מעבר למכסה שבתוכנית שלך."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -201,6 +221,18 @@ msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s תגובה"
 msgstr[1] "%(count)s תגובות"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s זיכוי"
+msgstr[1] "%(count)s זיכויים"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "%(count)s קרדיט בחודש למסווגי שפה טבעית"
+msgstr[1] "%(count)s קרדיטים בחודש למסווגי שפה טבעית"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -362,6 +394,12 @@ msgstr[0] "לפני %(count)s שעה"
 msgstr[1] "לפני %(count)s שעות"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "נותר %(count)s עד %(date)s"
+msgstr[1] "נותרו %(count)s עד %(date)s"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s סימון אהבתי"
@@ -409,6 +447,12 @@ msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "עוד %(count)s"
 msgstr[1] "עוד %(count)s"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "עוד %(count)s קרדיט"
+msgstr[1] "עוד %(count)s קרדיטים"
 
 #, python-format
 msgid "%(count)s new story"
@@ -783,6 +827,12 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s הן כתבות שאהבת"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] "%(included)s נכללו ב־%(plan)s. על %(over)s הנותרים יחויב %(cents)s¢ לכל זיכוי: %(cost)s."
+msgstr[1] "%(included)s נכללו ב־%(plan)s. על %(over)s הנותרים יחויב %(cents)s¢ לכל זיכוי: %(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "%(indexed)s מתוך %(count)s אתר אונדקס"
@@ -896,24 +946,16 @@ msgstr[0] "%(turned_on)s מתוך %(total)s אתר הופעל"
 msgstr[1] "%(turned_on)s מתוך %(total)s אתרים הופעלו"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"%(unbilled)s ממתין לחיוב: בתחילת החודש הבא אם הסכום הוא לפחות %(minimum)s, או מיד כשהוא יגיע "
-"ל־%(immediate)s."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "%(used)s קרדיט החודש"
+msgstr[1] "%(used)s קרדיטים החודש"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "נעשה שימוש ב־%(used)s קרדיט, חריגה של %(over)s מהמכסה %(included)s בתוכנית שלך"
-msgstr[1] "נעשה שימוש ב־%(used)s קרדיטים, חריגה של %(over)s מהמכסה %(included)s בתוכנית שלך"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיט"
-msgstr[1] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיטים"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיט הכלולים בתוכנית שלך"
+msgstr[1] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיטים הכלולים בתוכנית שלך"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -934,6 +976,12 @@ msgstr "לפני %(value_1)s"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s: תכונת Premium"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr "%(waiting)s ממתין לחיוב: מיד כשיגיע ל־%(immediate)s, או בתחילת החודש הבא אם הסכום הוא לפחות %(minimum)s."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1244,6 +1292,16 @@ msgstr "לחודש"
 msgid "/year"
 msgstr "/שנה"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "זיכוי אחד = %(cents)s¢, לכן %(credits)s זיכויים = %(dollar)s."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "קרדיט אחד לכל %(count)s כתבה"
+msgstr[1] "קרדיט אחד לכל %(count)s כתבות"
+
 msgid "1 hour"
 msgstr "שעה אחת"
 
@@ -1256,21 +1314,8 @@ msgstr "שנה אחת"
 msgid "10 hours"
 msgstr "10 שעות"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10,000 קרדיטים בחודש למסווגים בשפה טבעית"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100,000 קרדיטים בחודש למסווגים לשפה טבעית"
-
 msgid "12-hour"
 msgstr "12 שעות"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "1¢ לכל 1,000 קרדיטים מעבר למכסה בתוכנית שלך, בערך %(cost)s החודש."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "1¢ לכל 1,000 קרדיטים מעבר למכסה בתוכנית שלך."
 
 msgid "24-hour"
 msgstr "24 שעות"
@@ -1324,9 +1369,6 @@ msgstr "בלוג שיתופים של כתבות"
 
 msgid "A clearer, closer sound"
 msgstr "צליל ברור וקרוב יותר"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr "קרדיט אחד מספיק בערך לניתוח כתבה אחת במסווג טקסט. מסווג תמונות משתמש בכ־10 קרדיטים לכתבה."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1649,6 +1691,12 @@ msgid ""
 msgstr ""
 "כל המשתמשים רואים כתבות מקובצות בפידים פופולריים. Premium Archive מעניק שליטה מלאה: אפשרויות הפעלה וכיבוי, "
 "סגנונות תצוגה וסימון אוטומטי כנקרא."
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "הכול במסגרת %(included)s שכלולים ב־%(plan)s. עדיין לא חויבת."
+msgstr[1] "הכול במסגרת %(included)s שכלולים ב־%(plan)s. עדיין לא חויבת."
 
 msgid "Allowed Domains"
 msgstr "דומיינים מותרים"
@@ -2062,6 +2110,10 @@ msgstr "לצד הכתבה"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "יומני מסעות רכיבה על אופניים למרחקים ארוכים"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "חיוב של %(cents)s¢ לכל אחד: %(cost)s."
+
 msgid "Bio"
 msgstr "ביוגרפיה"
 
@@ -2307,6 +2359,9 @@ msgstr "שינוי תיקיות"
 msgid "Change limit"
 msgstr "שינוי המגבלה"
 
+msgid "Change limit in Usage credits"
+msgstr "שינוי המגבלה בקרדיטים לפי שימוש"
+
 msgid "Change password"
 msgstr "שינוי סיסמה"
 
@@ -2321,9 +2376,6 @@ msgstr "החלפת כרטיס האשראי שלך"
 
 msgid "Change your profile above"
 msgstr "שנה את הפרופיל שלך למעלה"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "החיוב מתבצע בסוף החודש, כשהסכום מגיע ל־$1. סכומים נמוכים יותר ימתינו לחודש הבא."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "כדאי לבדוק שוב בהמשך אילו אתרים פופולריים הוסיפו משתמשי NewsBlur."
@@ -2435,8 +2487,8 @@ msgstr "הגדרת תחום המסווג דורשת %(tier_link)s"
 msgid "Classifier type"
 msgstr "סוג המסווג"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "המסווגים יושהו כשהחיוב לפי שימוש יגיע למגבלה הזו. השארת השדה ריק פירושה ללא הגבלה."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr "המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה הזו. השאירו ריק ללא מגבלה."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic),‏ GPT (OpenAI),‏ Gemini (Google) ו־Grok (SpaceXSI). אפשר לעבור ביניהם בכל עת."
@@ -2753,9 +2805,6 @@ msgstr "יצירתי"
 
 msgid "Credit"
 msgstr "קרדיט"
-
-msgid "Credits"
-msgstr "קרדיטים"
 
 msgid "Current plan"
 msgstr "המינוי הנוכחי"
@@ -3785,6 +3834,14 @@ msgstr "עקוב"
 msgid "Follow %(value_1)s"
 msgstr "לעקוב אחרי %(value_1)s"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"עקבו אחר חשבונות X בכל תוכנית והמשיכו להפעיל מסווגי שפה טבעית גם לאחר ניצול הקרדיטים שבתוכנית, בעלות של "
+"%(cents)s¢ לקרדיט."
+
 msgid "Follow along"
 msgstr "לעקוב יחד"
 
@@ -4318,9 +4375,6 @@ msgstr "הסמל דולג"
 msgid "Identify key people and relationships"
 msgstr "זיהוי אנשים מרכזיים והקשרים ביניהם"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "אם הסכום יגיע ל־$10 במהלך חודש, החיוב יתבצע מיד."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "אם לא נמצא פיד RSS, NewsBlur מציע ליצור פיד אינטרנט"
 
@@ -4345,6 +4399,9 @@ msgstr "מסווג תמונות"
 
 msgid "Image Preview"
 msgstr "תצוגה מקדימה של תמונה"
+
+msgid "Image classifier"
+msgstr "מסווג תמונות"
 
 msgid "Image must be smaller than 5MB"
 msgstr "התמונה חייבת להיות קטנה מ-5MB"
@@ -4691,6 +4748,9 @@ msgstr "שמאל"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "הושארו בחוץ. שום דבר בתיקייה הזו לא ישתנה."
+
+msgid "Less than 1"
+msgstr "פחות מ־1"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "תנו ל־NewsBlur לארגן את האתרים שלך"
@@ -5106,6 +5166,9 @@ msgstr "עוד"
 msgid "More Features"
 msgstr "תכונות נוספות"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "עוד קרדיטים בחודש למסווגים לעיבוד שפה טבעית"
+
 msgid "More from Reddit"
 msgstr "עוד מ-Reddit"
 
@@ -5239,25 +5302,33 @@ msgstr "טבעי"
 msgid "Natural Language Classifier"
 msgstr "מסווג שפה טבעית"
 
+msgid "Natural language classifiers"
+msgstr "מסווגים בשפה טבעית"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "המסווגים בשפה טבעית ופידי X פועלים בשרת הזה ללא שימוש בקרדיטים."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "המסווגים לעיבוד שפה טבעית ופידי X משתמשים באותם קרדיטים."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "המסווגים לשפה טבעית נשמרים, אך פועלים רק ב־%(tier_link)s."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"מסווגים בשפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 "
-"ו־Pro כולל 100,000."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "מסווגי שפה טבעית פועלים בשרת הזה ללא שימוש בקרדיטים."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "המסווגים בשפה טבעית נשמרים, אך פועלים רק עם Premium."
 
 msgid "Natural language text and image classifier"
 msgstr "מסווג טקסט בשפה טבעית ותמונות"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש"
+msgid "Natural language text and image classifiers"
+msgstr "מסווגי טקסט ותמונות בשפה טבעית"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "מסווגי טקסט ותמונות בשפה טבעית, עם %(count)s קרדיט בחודש"
+msgstr[1] "מסווגי טקסט ותמונות בשפה טבעית, עם %(count)s קרדיטים בחודש"
 
 msgid "Nature"
 msgstr "טבע"
@@ -5663,6 +5734,10 @@ msgid "None"
 msgstr "ללא"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "לא נותרו עד %(date)s"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "אף אחת מהתיקיות שלך אינה גדולה מ־%(size)s כרגע."
@@ -5929,6 +6004,9 @@ msgstr "פתיחת הכול"
 msgid "Open Site"
 msgstr "פתיחת האתר"
 
+msgid "Open Usage credits"
+msgstr "פתיחת קרדיטי השימוש"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "פתחו כותרת של תיקייה כדי לקרוא את כל הפידים שבה בבת אחת. ״כל כתבות האתרים״ הוא זרם כל התוכן."
 
@@ -6086,15 +6164,9 @@ msgstr "מנתח..."
 msgid "Part of a story URL"
 msgstr "חלק מכתובת ה-URL של הכתבה"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "לאחר ניצול הקרדיטים, המסווגים ממשיכים לפעול בעלות של 1¢ לכל 1,000 קרדיטים."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
-msgstr ""
-"לאחר ניצול הקרדיטים הכלולים במינוי שלך, המסווגים יושהו עד ל-1 בחודש. חיוב לפי שימוש מאפשר להמשיך להפעיל "
-"אותם בעלות של 1¢ לכל 1,000 קרדיטים."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
+msgstr "לאחר ניצול הקרדיטים שבתוכנית שלך, המסווגים ממשיכים לפעול בעלות של %(cents)s¢ לקרדיט."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "הדביקו כתובת URL כלשהי ו־NewsBlur ייצור מהעמוד פיד, גם ללא RSS."
@@ -6183,6 +6255,16 @@ msgstr "תוכנית: %(tier)s. %(used)s מתוך %(limit)s דקות של שמע
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr "תוכנית: %(tier)s. %(used)s מתוך %(limit)s דקות של שמע חדש השבוע; האיפוס %(resets)s."
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "תוכנית: %(used)s מתוך %(included)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "תוכנית: נעשה שימוש בכל %(included)s"
+msgstr[1] "תוכנית: נעשה שימוש בכל %(included)s"
 
 msgid "Platform"
 msgstr "פלטפורמה"
@@ -6318,8 +6400,11 @@ msgstr "פרטי Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "גופני Premium דורשים %(link_start)sחשבון Premium%(link_end)s"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr ""
+"תוכנית Premium כוללת %(premium)s קרדיטים בחודש, תוכנית Premium Archive כוללת %(archive)s ותוכנית Premium "
+"Pro כוללת %(pro)s."
 
 msgid "Premium renewal"
 msgstr "חידוש Premium"
@@ -6492,6 +6577,9 @@ msgstr "חריגה מהמכסה"
 
 msgid "Quote"
 msgstr "ציטוט"
+
+msgid "Quoted post"
+msgstr "פוסט מצוטט"
 
 msgid "RSS Feed"
 msgstr "פיד RSS"
@@ -7027,8 +7115,8 @@ msgid "Saved!"
 msgstr "נשמר!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "נשמר. המסווגים מושהים לאחר %(limit)s בחודש."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "נשמר. המסווגים ופידי X נעצרים ב־%(limit)s לחודש."
 
 msgid "Saved. No monthly limit."
 msgstr "נשמר. אין מכסה חודשית."
@@ -8278,6 +8366,9 @@ msgstr "ביטוי רגולרי בטקסט"
 msgid "Text View"
 msgstr "תצוגת טקסט"
 
+msgid "Text classifier"
+msgstr "מסווג טקסט"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "מסווגי טקסט דורשים %(tier_link)s"
@@ -8586,12 +8677,6 @@ msgstr "ההתאמה כוללת את כל הכותרת ותתאים רק לכת�
 
 msgid "This month"
 msgstr "החודש"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "נוצל קרדיט אחד מתוך %(count)s החודש."
-msgstr[1] "נוצלו %(count)s קרדיטים החודש."
 
 msgid "This proposal can't be changed right now."
 msgstr "אי אפשר לשנות את ההצעה הזאת כרגע."
@@ -8929,11 +9014,18 @@ msgstr[1] "יש להפעיל את %(count)s האתרים האלה"
 msgid "Turn on usage billing"
 msgstr "הפעלת חיוב לפי שימוש"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "הפעילו חיוב לפי שימוש ב״חשבון״ > ״קרדיטי שימוש״ כדי לעקוב אחר חשבונות X."
+
 msgid "Turning any page into a feed"
 msgstr "הפיכת כל עמוד לפיד"
 
 msgid "Turning off..."
 msgstr "מכבה..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr "כיבוי האפשרות הזו עוצר את עדכוני פידי X ומחייב כל יתרה שטרם חויבה בסך %(minimum)s לפחות."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9234,10 +9326,17 @@ msgid "Usage billing charges"
 msgstr "חיובים לפי שימוש"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgstr[0] "חיוב לפי שימוש מופעל. נקודות זכות מעבר ל־%(count)s עולות 1¢ לכל 1,000: %(cost)s עד כה החודש."
-msgstr[1] "חיוב לפי שימוש מופעל. נקודות זכות מעבר ל־%(count)s עולות 1¢ לכל 1,000: %(cost)s עד כה החודש."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "חיוב לפי שימוש מופעל. כל קרדיט מחויב בסך %(cents)s¢."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgstr[0] "חיוב לפי שימוש מופעל. על זיכויים מעבר ל־%(included)s שכלולים בתוכנית שלך תחויב/י %(cents)s¢ לכל זיכוי."
+msgstr[1] "חיוב לפי שימוש מופעל. על זיכויים מעבר ל־%(included)s שכלולים בתוכנית שלך תחויב/י %(cents)s¢ לכל זיכוי."
+
+msgid "Usage credits"
+msgstr "זיכויים לשימוש"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9421,6 +9520,9 @@ msgstr "מה עושים אהבתי, לא אהבתי והסתרה"
 msgid "What are the main arguments?"
 msgstr "מהם הטיעונים העיקריים?"
 
+msgid "What credits cost"
+msgstr "עלות הזיכויים"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "מה %(like)s ומה %(dislike)s באתר הזה?"
@@ -9538,6 +9640,33 @@ msgstr "עובד עם פרופילים ברשתות חברתיות, לוחות �
 
 msgid "Writing style"
 msgstr "סגנון כתיבה"
+
+msgid "X feeds"
+msgstr "פידי X"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"פידי X דורשים הפעלת חיוב לפי שימוש בכל תוכנית. בדיקת חשבון שאין בו דבר חדש היא בחינם, ותשובות וציוצים מחדש "
+"אינם נכללים."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"השימוש בפידי X צורך קרדיטים לפי שימוש: %(post)s¢ לפוסט, %(media)s¢ לפוסט עם תמונות או וידאו, ועוד "
+"%(quoted)s¢ לפוסט מצוטט. בדיקות שלא מוצאות שום דבר חדש הן בחינם."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "פידי X פועלים בכל תוכנית, כולל Free, לאחר הפעלת חיוב לפי שימוש."
+
+msgid "X post"
+msgstr "פוסט ב־X"
+
+msgid "X post with photos or video"
+msgstr "פוסט X עם תמונות או סרטון"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "תבניות XPath מזהות מקטעי כתבות, כותרות, קישורים ותמונות."
@@ -9744,8 +9873,14 @@ msgstr "כדי להשיב לתגובה צריך להתחבר."
 msgid "You need to be logged in to share a story."
 msgstr "צריך להתחבר כדי לשתף כתבה."
 
-msgid "You only pay for credits past your plan's."
-msgstr "משלמים רק על קרדיטים מעבר למכסה שבתוכנית שלך."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "מחויבים רק על זיכויים מעבר לאלה שכלולים בתוכנית שלך."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr "ניצלת את המכסה החודשית שלך, שהיא %(limit)s. המסווגים בשפה טבעית ופידי X הושהו עד %(date)s."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9827,12 +9962,6 @@ msgstr "הגעת למגבלת ההצעות להיום."
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "הגעת למגבלה של %(value_1)s אתרים. השתק כמה אתרים או שדרג את החשבון כדי להוסיף עוד."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "השתמשת ב־%(used)s מתוך %(included)s הקרדיט שלך החודש."
-msgstr[1] "השתמשת ב־%(used)s מתוך %(included)s הקרדיטים שלך החודש."
-
 msgid "You:"
 msgstr "את/ה:"
 
@@ -9873,6 +10002,14 @@ msgstr "היישומים שלך מושהים עד שיהיה לחשבון שלך
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "הכתבות שבארכיון יישארו נגישות, אך על כתבות חדשות תחול מדיניות השמירה הרגילה."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"החיוב בכרטיס מתבצע כשהסכום מגיע ל־%(immediate)s, או בסוף חודש שבו הוא מגיע ל־%(minimum)s. סכומים נמוכים "
+"יותר ממתינים."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -9929,10 +10066,6 @@ msgstr "השם שלך"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "מסווגי השפה הטבעית שלך מושהים עד %(date)s."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "המסווגים שלך בשפה טבעית הגיעו למכסה החודשית של %(limit)s ויושהו עד %(date)s."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "אין בתוכנית שלך מקום לאתרים נוספים, ולכן הם לא יתווספו."
 
@@ -9941,6 +10074,9 @@ msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "יש מקום בתוכנית שלך לעוד %(count)s אתר."
 msgstr[1] "יש מקום בתוכנית שלך לעוד %(count)s אתרים."
+
+msgid "Your plan's credits are used first."
+msgstr "תחילה נעשה שימוש בקרדיטים הכלולים בתוכנית שלך."
 
 msgid "Your premium account is paid until:"
 msgstr "חשבון ה־Premium שלך שולם עד:"
@@ -10109,6 +10245,9 @@ msgstr "הרגע"
 
 msgid "labor unions"
 msgstr "איגודי עובדים"
+
+msgid "less than 1"
+msgstr "פחות מ־1"
 
 msgid "like"
 msgstr "אהבת"
