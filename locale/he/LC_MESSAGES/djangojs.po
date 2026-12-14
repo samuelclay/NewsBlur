@@ -5708,6 +5708,9 @@ msgstr "עדיין אין כתבות"
 msgid "No story patterns found on this page."
 msgstr "לא נמצאו דפוסי כתבות בעמוד הזה."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "אין כרגע אתרים במגמת עלייה"
 

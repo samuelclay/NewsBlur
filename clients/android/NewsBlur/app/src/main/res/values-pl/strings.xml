@@ -2452,7 +2452,6 @@
         <item quantity="other">Wyświetl proponowany zestaw folderów dla swoich %1$s witryn, a następnie zaakceptuj lub odrzuć każdą zmianę.</item>
     </plurals>
     <string name="organize_prompt_cta">Zobacz propozycję</string>
-    <string name="organize_prompt_later">Może później</string>
     <string name="organize_prompt_close">Zamknij</string>
     <string name="organize_manual_sort">Sortuj</string>
     <string name="organize_manual_sort_name">Nazwa</string>

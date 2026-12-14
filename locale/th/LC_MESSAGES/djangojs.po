@@ -5553,6 +5553,9 @@ msgstr "ยังไม่มีบทความ"
 msgid "No story patterns found on this page."
 msgstr "ไม่พบรูปแบบบทความในหน้านี้"
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "ไม่มีเว็บไซต์ที่กำลังเป็นกระแส"
 

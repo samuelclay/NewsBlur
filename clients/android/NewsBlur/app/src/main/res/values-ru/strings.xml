@@ -2452,7 +2452,6 @@
         <item quantity="other">Получите предложенный набор папок для ваших сайтов: %1$s, а затем подтвердите или отклоните каждое изменение.</item>
     </plurals>
     <string name="organize_prompt_cta">Посмотреть предложение</string>
-    <string name="organize_prompt_later">Может быть, позже</string>
     <string name="organize_prompt_close">Закрыть</string>
     <string name="organize_manual_sort">Сортировать</string>
     <string name="organize_manual_sort_name">Название</string>

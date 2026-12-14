@@ -5580,6 +5580,9 @@ msgstr "Chưa có bài viết nào"
 msgid "No story patterns found on this page."
 msgstr "Không tìm thấy mẫu bài viết nào trên trang này."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Không có trang thịnh hành nào"
 

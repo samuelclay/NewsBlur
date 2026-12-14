@@ -5597,6 +5597,9 @@ msgstr "Henüz haber yok"
 msgid "No story patterns found on this page."
 msgstr "Bu sayfada haber kalıbı bulunamadı."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Şu anda popüler site yok"
 

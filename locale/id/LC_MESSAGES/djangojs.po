@@ -5751,6 +5751,9 @@ msgstr "Belum ada artikel"
 msgid "No story patterns found on this page."
 msgstr "Tidak ditemukan pola artikel di halaman ini."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Tidak ada situs yang sedang tren"
 
