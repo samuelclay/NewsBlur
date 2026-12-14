@@ -1489,10 +1489,11 @@ def get_classifiers_for_user(
             params["social_user_id"] = 0
         classifier_feeds = list(MClassifierFeed.objects(**params))
     if classifier_hidden_texts is None:
-        # Like the story views (HiddenTextFilters.for_user), only Premium Archive gets them.
+        # apps/social/views.py asks for a blurblog without a feed. Hide Text has no
+        # blurblog scope, so don't send the account's entire pattern list to that trainer.
         classifier_hidden_texts = (
             hidden_text_classifiers_for_feed(user.pk, feed_id, folder_feed_ids)
-            if user.profile.is_archive
+            if user.profile.is_archive and (feed_id or not social_user_id)
             else []
         )
 

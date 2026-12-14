@@ -404,6 +404,24 @@ class Test_HiddenTextStories(TransactionTestCase):
         self.assertNotIn("appeared first on", stories[1]["story_content"])
         self.assertNotIn("appeared first on", stories[2]["story_content"])
 
+    def test_blurblog_trainer_excludes_site_patterns(self):
+        self.train("The post * appeared first on *")
+        response = self.client.get(reverse("social-feed-trainer"), {"user_id": self.user.pk})
+        self.assertEqual(json.decode(response.content)[0]["classifiers"]["hidden_texts"], {})
+
+    def test_score_refresh_does_not_filter_or_report_hidden_passages(self):
+        self.train("The post * appeared first on *")
+        params = {"include_story_content": "false", "include_hidden": "true", "read_filter": "all"}
+        single = self.client.get(reverse("load-single-feed", kwargs={"feed_id": 1}), params)
+        river = self.client.post(reverse("load-river-stories"), dict(params, h=[self.story_hashes[1]]))
+        for response in (single, river):
+            with self.subTest(path=response.request["PATH_INFO"]):
+                stories = json.decode(response.content)["stories"]
+                story = next(s for s in stories if s["story_hash"] == self.story_hashes[1])
+                self.assertIn("intelligence", story)
+                self.assertNotIn("story_content", story)
+                self.assertNotIn("has_hidden_text", story)
+
     def test_folder_pattern_hides_text_only_in_that_folder(self):
         UserSubscriptionFolders.objects.update_or_create(
             user=self.user, defaults={"folders": json.encode([{"WordPress": [2]}, 1])}

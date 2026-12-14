@@ -1574,9 +1574,9 @@ def load_single_feed(request, feed_id):
 
         # Hide Text patterns run after scoring, so text classifiers still read the whole
         # story (apps/analyzer/hidden_text.py).
-        hidden_text_filters.apply_to_stories([story])
-
-        if not include_story_content:
+        if include_story_content:
+            hidden_text_filters.apply_to_stories([story])
+        else:
             del story["story_content"]
         story_date = localtime_for_timezone(story["story_date"], user.profile.timezone)
         nowtz = localtime_for_timezone(now, user.profile.timezone)
@@ -3223,7 +3223,8 @@ def load_river_stories__redis(request):
 
         # Hide Text patterns run after scoring, so text classifiers still read the whole
         # story (apps/analyzer/hidden_text.py).
-        hidden_text_filters.apply_to_stories([story])
+        if include_story_content:
+            hidden_text_filters.apply_to_stories([story])
 
     if include_feeds:
         feeds = Feed.objects.filter(pk__in=set([story["story_feed_id"] for story in stories]))
