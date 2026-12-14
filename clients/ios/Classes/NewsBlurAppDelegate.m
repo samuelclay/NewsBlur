@@ -1766,10 +1766,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)openTrainStory:(id)sender {
+    [self openTrainStory:sender hiddenText:nil];
+}
+
+- (void)openTrainStory:(id)sender hiddenText:(NSString *)text {
     UINavigationController *navController = self.feedsNavigationController;
-    trainerViewController.isStoryTrainer = YES;
-    trainerViewController.isFeedLoaded = YES;
-    [trainerViewController reload];
+    [trainerViewController beginStoryTrainingWithHiddenText:text];
 
     BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
     if (!usesCompactPhonePresentation) {
