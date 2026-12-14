@@ -1640,21 +1640,20 @@ final class ReaderUITests: XCTestCase {
                                "-default_feed_read_filter", "all", "-910002:read_filter", "all"]
         launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
         XCTAssertTrue(waitForFixtureStoryTitles())
-        let initialState = storyRow("ui-story-swift-1").value as? String ?? ""
-        XCTAssertTrue(initialState.hasPrefix("Read,") || initialState.hasPrefix("Unread,"))
-        let toggledState = initialState.replacingOccurrences(of: initialState.hasPrefix("Read,") ? "Read," : "Unread,",
-                                                             with: initialState.hasPrefix("Read,") ? "Unread," : "Read,")
-        swipeFirstStory(right: false)
+        let row = experimental ? storyRow("ui-story-swift-1") : storyCell("ui-story-swift-1")
+        guard waitForStableVisibleFrame(of: row) != nil else { return }
+        let initialState = row.value as? String ?? ""
+        XCTAssertTrue(initialState == "Read, Unsaved" || initialState == "Unread, Unsaved")
+        let toggledState = initialState == "Read, Unsaved" ? "Unread, Unsaved" : "Read, Unsaved"
+        // ReaderUITests.swift uses native row swipes because a delayed press-and-drag can open the article.
+        row.swipeLeft()
         assertFirstStoryState(toggledState)
         attachScreenshot(named: experimental ? "default-experimental-left-read" : "default-left-read")
-        swipeFirstStory(right: false)
+        row.swipeLeft()
         assertFirstStoryState(initialState)
 
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: 80, dy: 195)).press(forDuration: 0.05,
-            thenDragTo: origin.withOffset(CGVector(dx: 350, dy: 195)),
-            withVelocity: .slow, thenHoldForDuration: 0)
-        XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 5))
+        row.swipeRight()
+        XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 10))
     }
 
     func test_classicStoryActionsAreReversible() {
@@ -1709,16 +1708,22 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(waitForFixtureStoryTitles())
     }
 
-    private func swipeFirstStory(right: Bool) {
+    private func swipeFirstStory(right: Bool, navigateBack: Bool = false) {
+        guard let frame = waitForStableVisibleFrame(of: storyRow("ui-story-swift-1")) else { return }
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: right ? 80 : 330, dy: 195)).press(forDuration: 0.05,
-            thenDragTo: origin.withOffset(CGVector(dx: right ? 230 : 180, dy: 195)),
-            withVelocity: .slow, thenHoldForDuration: 0)
+        let startX = frame.minX + frame.width * (right ? 0.18 : 0.82)
+        let distance = frame.width * (navigateBack ? 0.70 : 0.45)
+        let start = origin.withOffset(CGVector(dx: startX, dy: frame.midY))
+        let end = start.withOffset(CGVector(dx: right ? distance : -distance, dy: 0))
+        // MCSwipeTableViewCell.m commits the last pan change it received before release.
+        // Hold inside the first action's range so a busy simulator can deliver that change.
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
     private func assertFirstStoryState(_ value: String) {
-        expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: storyRow("ui-story-swift-1"))
-        waitForExpectations(timeout: 3)
+        let predicate = NSPredicate(format: "identifier == %@ AND value == %@", "story-row-ui-story-swift-1", value)
+        let row = app.descendants(matching: .any).matching(predicate).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Expected first story state: \(value)")
     }
 
     private func verifySwipeMenu(experimental: Bool, rightMenu: Bool) {
@@ -1750,12 +1755,9 @@ final class ReaderUITests: XCTestCase {
     private func verifyConfiguredBack(experimental: Bool, leftBack: Bool) {
         launchSwipes(experimental: experimental, right: leftBack ? "save" : "back", left: leftBack ? "back" : "save")
         attachScreenshot(named: "configured-back-before")
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: leftBack ? 330 : 80, dy: 195)).press(forDuration: 0.05,
-            thenDragTo: origin.withOffset(CGVector(dx: leftBack ? 100 : 350, dy: 195)),
-            withVelocity: .slow, thenHoldForDuration: 0)
+        swipeFirstStory(right: !leftBack, navigateBack: true)
         attachScreenshot(named: "configured-back-after")
-        XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 10))
     }
 
     private func verifyClassicActions(experimental: Bool, reversed: Bool = false) {

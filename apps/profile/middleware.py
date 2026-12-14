@@ -85,6 +85,9 @@ class DBProfilerMiddleware:
         if (
             # request.path.startswith('/reader/feed') or
             request.path.startswith("/reader/feed/")
+            # A sampled request leaves ORIGINAL_DEBUG on the global settings, which would leak into
+            # every later test, so the test settings (TEST_DEBUG) never sample.
+            and not getattr(settings, "TEST_DEBUG", False)
         ) and random.random() < 0.05:
             request.activated_segments.append("db_profiler")
             connection.use_debug_cursor = True

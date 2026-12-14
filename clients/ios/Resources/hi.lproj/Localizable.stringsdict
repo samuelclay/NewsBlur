@@ -1586,6 +1586,22 @@
 			<string>अपनी %@ साइटों के लिए प्रस्तावित फ़ोल्डर व्यवस्था पाएँ, फिर हर बदलाव को मंज़ूर या अस्वीकार करें।</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>इस लेख में %@ अंश छिपाता है</string>
+			<key>other</key>
+			<string>इस लेख में %@ अंश छिपाता है</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

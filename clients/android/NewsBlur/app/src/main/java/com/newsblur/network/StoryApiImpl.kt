@@ -141,11 +141,13 @@ class StoryApiImpl(
     override suspend fun getStoryText(
         feedId: String?,
         storyId: String,
+        showHiddenText: kotlin.Boolean,
     ): StoryTextResponse? {
         val values =
             ContentValues().apply {
                 put(APIConstants.PARAMETER_FEEDID, feedId)
                 put(APIConstants.PARAMETER_STORYID, storyId)
+                if (showHiddenText) put(APIConstants.PARAMETER_SHOW_HIDDEN_TEXT, APIConstants.VALUE_TRUE)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_STORY_TEXT)
         val response: APIResponse = networkClient.get(urlString, values)
@@ -159,11 +161,13 @@ class StoryApiImpl(
     override suspend fun getStoryChanges(
         storyHash: String?,
         showChanges: kotlin.Boolean,
+        showHiddenText: kotlin.Boolean,
     ): StoryChangesResponse? {
         val values =
             ContentValues().apply {
                 put(APIConstants.PARAMETER_STORY_HASH, storyHash)
                 put(APIConstants.PARAMETER_SHOW_CHANGES, if (showChanges) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
+                put(APIConstants.PARAMETER_SHOW_HIDDEN_TEXT, if (showHiddenText) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_STORY_CHANGES)
         val response: APIResponse = networkClient.get(urlString, values)

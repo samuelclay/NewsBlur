@@ -363,6 +363,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)openStatisticsWithFeed:(NSString *)feedId sender:(id)sender;
 - (void)openTrainSiteWithFeedLoaded:(BOOL)feedLoaded from:(id)sender;
 - (void)openTrainStory:(id)sender;
+- (void)openTrainStory:(id)sender hiddenText:(NSString *)text;
 - (void)openAskAIDialog:(NSDictionary *)story;
 - (void)openAskAIDialog:(NSDictionary *)story sourceRect:(NSValue *)sourceRectValue;
 - (void)openDiscoverFeedsDialog:(NSString *)feedId;
@@ -598,7 +599,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)flushQueuedReadStories:(BOOL)forceCheck withCallback:(void(^)(void))callback;
 - (void)syncQueuedReadStories:(FMDatabase *)db withStories:(NSDictionary *)hashes withCallback:(void(^)(void))callback;
 - (void)queueSavedStory:(NSDictionary *)story;
-- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache withCallback:(void(^)(NSString *))callback;
+- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback;
 - (void)prepareActiveCachedImages:(FMDatabase *)db;
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash;
 - (void)prefetchCachedStoryImageForStoryHash:(NSString *)storyHash operation:(NSOperation *)operation;

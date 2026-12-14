@@ -15,7 +15,9 @@
     // Classifier types a reader can type in. Feed (publisher) classifiers have
     // nothing to type, and AI prompts have their own sections in the trainer.
     var TYPES = ['title', 'author', 'tag', 'text', 'url'];
-    var REGEX_TYPES = ['title', 'author', 'text', 'url'];
+    // Hide Text patterns (apps/analyzer/hidden_text.py) are only edited in the trainer and
+    // Manage Training, never added from the add row, but their saves keep the regex suffix.
+    var REGEX_TYPES = ['title', 'author', 'text', 'url', 'hidden_text'];
 
     function supports_regex(type) {
         return REGEX_TYPES.indexOf(type) !== -1;

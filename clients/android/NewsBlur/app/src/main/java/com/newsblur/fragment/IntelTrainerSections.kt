@@ -32,6 +32,7 @@ import com.newsblur.domain.Classifier
 import com.newsblur.domain.Story
 import com.newsblur.fragment.TrainerScores.TapStyle
 import com.newsblur.network.ClassifierApi
+import com.newsblur.network.StoryApi
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
@@ -64,6 +65,8 @@ class IntelTrainerSections(
     private val prefsRepo: PrefsRepo,
     private val dbHelper: BlurDatabaseHelper,
     private val classifierApi: ClassifierApi,
+    // TrainerHiddenTextSection.kt fetches the story with its hidden text marked.
+    private val storyApi: StoryApi,
     private val thumbnailLoader: ImageLoader,
     private val iconLoader: ImageLoader,
 ) {
@@ -86,12 +89,18 @@ class IntelTrainerSections(
             folderPath = TrainerScopePicker.folderPathOfFeed(dbHelper.getFolders(), feedId),
         )
     private lateinit var aiSections: AiClassifierSections
+    private lateinit var hiddenTextSection: TrainerHiddenTextSection
 
-    fun bind() {
+    @JvmOverloads
+    fun bind(hiddenText: String? = null) {
+        // ReadingItemFragment.kt opens the trainer at the selected passage. Keep
+        // the familiar section order for a normal story or site training session.
+        if (hiddenText != null) addHiddenTextSection(hiddenText)
         addPhraseSection(TrainerPhraseKind.TITLE)
         addPhraseSection(TrainerPhraseKind.AUTHOR)
         addTagSection()
         addPhraseSection(TrainerPhraseKind.TEXT)
+        if (hiddenText == null) addHiddenTextSection(null)
         addPhraseSection(TrainerPhraseKind.URL)
         val aiContainer = LinearLayout(context)
         aiContainer.orientation = LinearLayout.VERTICAL
@@ -116,15 +125,34 @@ class IntelTrainerSections(
     }
 
     /**
-     * Adds a typed but unadded AI prompt, then records every classifier that changed since the
-     * trainer opened, the only ones FeedApiImpl.kt sends.
+     * Adds a typed but unadded AI prompt and Hide Text pattern, then records every classifier that
+     * changed since the trainer opened, the only ones FeedApiImpl.kt sends.
      */
     fun commit() {
         aiSections.commit()
+        hiddenTextSection.commit()
         classifier.recordChanges(original)
     }
 
     // Sections
+
+    private fun addHiddenTextSection(draft: String?) {
+        hiddenTextSection =
+            TrainerHiddenTextSection(
+                fragment,
+                addSection(context.getString(R.string.trainer_section_hide_text)),
+                classifier,
+                original,
+                story,
+                colors,
+                scopePicker,
+                canHideText = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
+                regexApplies = prefsRepo.getIsPro(),
+                storyApi = storyApi,
+                dbHelper = dbHelper,
+            )
+        hiddenTextSection.bind(draft)
+    }
 
     private fun addPhraseSection(kind: TrainerPhraseKind) {
         val card = addSection(context.getString(sectionTitle(kind)))

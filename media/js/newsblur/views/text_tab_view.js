@@ -49,7 +49,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
             collection: this.story.collection,
             show_feed_title: true,
             skip_content: true,
-            text_view: true,
+            text_view: this,
             tagName: 'div',
             inline_story_title: this.options.inline_story_title
         }).render();
@@ -57,9 +57,17 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
         this.$el.scrollTop(0);
         this.story_detail.attach_handlers();
         this.show_loading();
-        NEWSBLUR.assets.fetch_original_text(story.get('story_hash'), this.render, this.error);
+        this.load_original_text(false);
 
         return this;
+    },
+
+    // assetmodel.js cancels the previous article request. A Hide Text save can replace
+    // the initial load, so every response must finish the same loading and error handling.
+    load_original_text: function (show_hidden_text) {
+        NEWSBLUR.assets.fetch_original_text(this.story.get('story_hash'), this.render, this.error, {
+            show_hidden_text: show_hidden_text
+        });
     },
 
     render: function (data) {
@@ -73,10 +81,13 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
         this.hide_loading();
         var $content = this.$('.NB-feed-story-content');
 
-        if (!this.story.get('original_text')) {
+        // apps/rss_feeds/views.py can return an empty article with a working reveal link.
+        if (!this.story.get('original_text') && !this.story.get('original_text_has_hidden_text')) {
             this.error();
         } else {
             $content.html(this.story.original_text());
+            // story_detail_view.js adds or removes the reveal link when a rule changes.
+            this.story_detail.render_header();
             this.story_detail.attach_handlers();
             this.resize_starred_tags();
         }
@@ -109,6 +120,7 @@ NEWSBLUR.Views.TextTabView = Backbone.View.extend({
     },
 
     error: function () {
+        if (!this.story) return;
         this.hide_loading();
         NEWSBLUR.app.taskbar_info.show_stories_error({}, gettext("Sorry, the story\'s text<br />could not be extracted."));
 

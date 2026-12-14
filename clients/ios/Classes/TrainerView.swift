@@ -39,6 +39,7 @@ struct TrainerView: View {
             .padding()
 
             List {
+                if cache.startsWithHiddenText { hiddenTextCard }
                 Section(content: {
                     VStack(alignment: .leading) {
                         if interaction.isStoryTrainer {
@@ -211,6 +212,8 @@ struct TrainerView: View {
                     header(story: "Story Text", feed: "Text & Phrases")
                 })
 
+                if !cache.startsWithHiddenText { hiddenTextCard }
+
                 Section(content: {
                     VStack(alignment: .leading) {
                         if !urls.isEmpty {
@@ -285,6 +288,15 @@ struct TrainerView: View {
         .background(listBackground)
         .onAppear {
             reload()
+        }
+    }
+
+    private var hiddenTextCard: some View {
+        Section {
+            hiddenTextSection.listRowBackground(rowBackground)
+        } header: {
+            TrainerHiddenTextHeader(font: font(named: "WhitneySSm-Medium", size: 16), color: textColor,
+                                    isPremiumArchive: isArchive, isPremiumPro: cache.appDelegate.isPremiumPro)
         }
     }
 
