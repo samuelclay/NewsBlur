@@ -136,6 +136,8 @@ adb -s emulator-5554 exec-out screencap -p > /tmp/newsblur-launch-02.png
 - `make assets-pull` downloads them, `make assets-push` uploads new or changed files and rewrites the manifests (commit those), `make assets-status` shows what differs. Never commit those media files to git.
 
 ## Build & Test Commands
+
+**Check the local machine's load before starting heavy tests.** If the machine is under heavy load, skip heavy local runs and let CI run them. Keep local checks focused and lightweight, and verify the CI results on the latest commit.
 - `make` - Smart default: starts/updates NewsBlur, applies migrations (safe to run after git pull)
 - `make rebuild` - Full rebuild with all images (for Docker config changes)
 - `make nb` - Fast startup without rebuild (legacy, use `make` instead)
