@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Remove repeated text from your feeds without hiding the stories. Select a line like “View this email in your browser” and choose “Hide this text”. Edit the pattern and preview what it removes before you save. Use * for the part that changes. Choose “Show hidden text” to see the original again. Available with Premium Archive and Premium Pro.\n\nReorganize with AI suggests where to file your sites. Anyone can review one proposal a month. With Premium Archive or Premium Pro, you can accept or reject individual moves and apply the rest.\n\nThe Usage credits screen now shows how much of your monthly budget you’ve spent, including credits used by X feeds and natural language classifiers."
+  },
+  "macos": {
+    "whats_new": "Remove repeated text from your feeds without hiding the stories. Select a line like “View this email in your browser” and choose “Hide this text”. Edit the pattern and preview what it removes before you save. Use * for the part that changes. Choose “Show hidden text” to see the original again. Available with Premium Archive and Premium Pro.\n\nReorganize with AI suggests where to file your sites. Anyone can review one proposal a month. With Premium Archive or Premium Pro, you can accept or reject individual moves and apply the rest.\n\nThe Usage credits screen now shows how much of your monthly budget you’ve spent, including credits used by X feeds and natural language classifiers."
+  },
+  "android": {
+    "release_notes": "Select a repeated line in a story and choose “Hide this text”. Preview and edit the pattern before saving. The story stays in your feed. With Premium Archive or Premium Pro, you can hide text and apply folder changes suggested by Reorganize with AI. Anyone can review one proposal a month. The Usage credits screen now shows spending against your monthly budget."
+  }
+}

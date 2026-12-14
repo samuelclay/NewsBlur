@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-13T19:23:36-05:00</updated>
+  <updated>2026-12-13T23:40:25-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,62 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Remove repeated text from your feeds without hiding the stories</title>
+    <link href="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/" rel="alternate" type="text/html" title="Remove repeated text from your feeds without hiding the stories" />
+    <published>2026-12-13T12:00:00-05:00</published>
+    <updated>2026-12-13T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/13/remove-repeated-text-from-your-feeds-without-hiding-the-stories/">
+      <![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
+
+<p>Select “Discuss this article in our forums” right in the story and choose <strong>Hide this text</strong>. The trainer opens with those words filled in. You can edit the pattern and see what it removes before you save.</p>
+
+<p><img src="/assets/hide-text-selection.webp" alt="The MacRumors footer selected in the web reader with Hide this text next to Highlight and Train" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>You can also type a pattern directly into the trainer. For the line that includes the story title, replace the title with <code class="language-plaintext highlighter-rouge">*</code> so the same pattern works on every story. The wildcard stops at the end of the paragraph or a line break.</p>
+
+<p><img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Like other classifiers, a pattern can apply to one site, a folder, or every site. A few worth setting up:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">This article, "*" first appeared on MacRumors.com</code> and <code class="language-plaintext highlighter-rouge">Discuss this article in our forums</code> on MacRumors.</li>
+  <li><code class="language-plaintext highlighter-rouge">The post * appeared first on *</code> on all your sites, since WordPress adds it to thousands of blogs.</li>
+  <li><code class="language-plaintext highlighter-rouge">View this email in your browser</code> on your newsletters folder.</li>
+  <li><code class="language-plaintext highlighter-rouge">^Sponsored by .*$</code> as a regex, which removes a paragraph only when it starts with “Sponsored by”. Regex patterns need Premium Pro.</li>
+</ul>
+
+<p>Hide Text never hides a story or changes its score. When a story has text hidden, a “Show hidden text” link sits next to the date, and clicking it brings the text back in pink.</p>
+
+<p><img src="/assets/hide-text-story-hidden.webp" alt="The top and end of a MacRumors story about the Disney+ app, with Show hidden text next to the date and the story ending at Related Forum: iPhone" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<p>Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive and Premium Pro. Set up a pattern on the web and it works on your iPhone, iPad, Mac, and Android devices the next time they fetch stories. The next app updates add “Hide this text” to the selection menu, the trainer section, and the “Show hidden text” link.</p>
+
+<p>Thanks to AvocadoToast for the idea. If there’s boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    <category term="macos" />
+    
+    
+    <summary type="html">
+      <![CDATA[Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum asked for a way to hide that text without hiding the stories, so the Intelligence Trainer now has a Hide Text section.
+]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Restyle everything: feeds, story titles, and stories</title>
@@ -2043,60 +2099,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[Some of you don’t just read the news. You monitor it. You’re tracking competitors, watching for security disclosures, following regulatory changes, or covering a beat where being 30 minutes late means you missed the story. NewsBlur has always been a great reader, but for people who need it to be...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Widely Read Stories and Long Reads: surfacing stories worth your time</title>
-    <link href="https://blog.newsblur.com/2026/04/05/widely-read-stories-and-long-reads/" rel="alternate" type="text/html" title="Widely Read Stories and Long Reads: surfacing stories worth your time" />
-    <published>2026-04-05T00:00:00-04:00</published>
-    <updated>2026-04-05T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/05/widely-read-stories-and-long-reads</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/05/widely-read-stories-and-long-reads/">
-      <![CDATA[<p>There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?</p>
-
-<p>Two new feeds in the sidebar answer those questions: <strong>Widely Read Stories</strong> and <strong>Long Reads</strong>. Both are ranked by actual reading time rather than clicks or social shares.</p>
-
-<h3 id="widely-read-stories">Widely Read Stories</h3>
-
-<p>This feed collects stories that three or more NewsBlur readers have spent meaningful time with over the past week. “Meaningful time” means at least 3 seconds of actual reading, so quick scrolls and accidental opens don’t count. The list is refreshed every hour and stories are sorted by publish date, so you see the latest widely read articles first.</p>
-
-<p><img src="/assets/widely-read-stories.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Think of it as a window into what the NewsBlur community is reading right now. It’s not an algorithm trying to maximize engagement. It’s just the stories that real people are spending their time on.</p>
-
-<h3 id="long-reads">Long Reads</h3>
-
-<p>The Long Reads feed takes a different angle. Instead of counting readers, it ranks stories by average time spent per reader. A story that five people each read for four minutes ranks higher than a story that fifty people glanced at for thirty seconds. This naturally surfaces longer, deeper articles that reward sustained attention.</p>
-
-<p><img src="/assets/long-reads.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="your-classifiers-apply-here-too">Your classifiers apply here too</h3>
-
-<p>These aren’t just raw lists of stories. When you open Widely Read Stories or Long Reads, your trained classifiers run against every story. Tags, authors, titles, and text classifiers all apply, so stories from feeds you’ve trained show up with the same green and red intelligence scoring you see everywhere else in NewsBlur. If you’ve trained a tag as interesting or an author as disliked, those scores carry through into the trending feeds.</p>
-
-<p><img src="/assets/widely-read-classifiers.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="dashboard-support">Dashboard support</h3>
-
-<p>Both feeds are available as dashboard river options. Open your dashboard settings, pick “Widely Read Stories” or “Long Reads” from the river dropdown, and the feed appears as a panel alongside your other dashboard rivers.</p>
-
-<p><img src="/assets/widely-read-dashboard.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Widely Read Stories and Long Reads are available now on the web. Look for them in the sidebar below Global Shared Stories. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?...]]>
     </summary>
     
   </entry>

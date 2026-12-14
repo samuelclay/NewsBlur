@@ -65,6 +65,7 @@ import SwiftUI
     @objc func resetForAccountChange() {
         retainedStoryContext = nil
         retainedStoryCache?.reloadForTraining(story: nil)
+        retainedStoryCache = nil
         // TrainerAIPromptSection.swift's drafts, prompt tests and scope choices belong to the account that made them.
         aiPrompts.resetForAccountChange()
     }
@@ -104,6 +105,18 @@ import SwiftUI
 //        changedLayout()
     }
     
+    /// NewsBlurAppDelegate.m starts a new session once. reload() also runs on appearance and after saves.
+    @objc(beginStoryTrainingWithHiddenText:)
+    func beginStoryTraining(hiddenText: String?) {
+        isStoryTrainer = true
+        isFeedLoaded = true
+        let draft = (hiddenText ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        storyCache.hiddenTextPattern = String(draft.prefix(HiddenTextMatcher.maximumPatternLength))
+        storyCache.hiddenTextIsRegex = false
+        storyCache.startsWithHiddenText = !draft.isEmpty
+        reload()
+    }
+
     func reloadTrainerContext() {
         if isStoryTrainer {
             restoreRetainedStoryClassifiers()

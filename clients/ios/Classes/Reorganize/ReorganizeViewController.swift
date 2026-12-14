@@ -405,7 +405,7 @@ struct ReorganizePromptView: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 8) {
                 ReorganizeButton(title: NBLocalization.text("See a proposal"), action: onSee)
-                ReorganizeButton(title: NBLocalization.text("Maybe later"), kind: .grey, action: onLater)
+                ReorganizeButton(title: NBLocalization.text("No thanks"), kind: .grey, action: onLater)
             }
         }
         .padding(.horizontal, 24)

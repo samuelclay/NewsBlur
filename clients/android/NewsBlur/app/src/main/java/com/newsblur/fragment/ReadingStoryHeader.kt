@@ -188,7 +188,7 @@ class ReadingStoryHeader(
 
         // Margin's column borrows the site and the byline; they go back above and below the title.
         place(b.readingItemPreface, b.readingItemMain, before = b.readingItemTitleRow)
-        place(b.readingItemByline, b.readingItemMain, before = b.readingStoryChanges)
+        place(b.readingItemByline, b.readingItemMain, before = b.readingStoryHeaderLinks)
         b.readingItemSide.visibility = View.GONE
         b.readingItemSide.background = null
         b.readingItemSide.setPadding(0, 0, 0, 0)
@@ -237,7 +237,7 @@ class ReadingStoryHeader(
         b.readingItemTags.setPadding(0, 0, 0, 0)
         b.readingItemTags.updateLayoutParams<LinearLayout.LayoutParams> { topMargin = dp(8) }
 
-        listOf(b.readingStoryChanges, b.readingItemSavedTimestamp).forEach { it.setTextColor(ReaderTextStyle.originalColor(it)) }
+        listOf(b.readingStoryChanges, b.readingHiddenText, b.readingItemSavedTimestamp).forEach { it.setTextColor(ReaderTextStyle.originalColor(it)) }
     }
 
     /** Puts [view] into [parent] just before [before], or at its end. A view already there is left alone. */
@@ -616,7 +616,7 @@ class ReadingStoryHeader(
         if (layout.isOnDark) {
             b.readingItemTitle.setTextColor(StoryHeaderPalette.ON_DARK_TITLE)
             // The lines under the tags are on the dark ground too.
-            listOf(b.readingStoryChanges, b.readingItemSavedTimestamp).forEach { it.setTextColor(StoryHeaderPalette.ON_DARK_META) }
+            listOf(b.readingStoryChanges, b.readingHiddenText, b.readingItemSavedTimestamp).forEach { it.setTextColor(StoryHeaderPalette.ON_DARK_META) }
         }
         when (layout) {
             StoryHeaderLayout.READER -> top = 30

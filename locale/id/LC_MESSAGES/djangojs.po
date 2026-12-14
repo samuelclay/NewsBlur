@@ -1582,6 +1582,9 @@ msgstr "Tambahkan situs"
 msgid "Add site/folder"
 msgstr "Tambahkan situs/folder"
 
+msgid "Add some text besides *"
+msgstr "Tambahkan teks selain *"
+
 msgid "Add story list"
 msgstr "Tambahkan daftar artikel"
 
@@ -4538,6 +4541,9 @@ msgstr "Sembunyikan"
 msgid "Hide "
 msgstr "Sembunyikan "
 
+msgid "Hide Text"
+msgstr "Sembunyikan Teks"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Sembunyikan semua fitur berbagi, komentar, dan blurblog"
 
@@ -4562,8 +4568,14 @@ msgstr "Sembunyikan situs yang sudah Anda ikuti"
 msgid "Hide story changes"
 msgstr "Sembunyikan perubahan artikel"
 
+msgid "Hide text again"
+msgstr "Sembunyikan teks lagi"
+
 msgid "Hide them"
 msgstr "Sembunyikan"
+
+msgid "Hide this text"
+msgstr "Sembunyikan teks ini"
 
 msgid "Highlight"
 msgstr "Sorot"
@@ -6041,6 +6053,9 @@ msgstr "Belum ada artikel"
 msgid "No story patterns found on this page."
 msgstr "Tidak ditemukan pola artikel di halaman ini."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Tidak ada situs yang sedang tren"
 
@@ -7189,6 +7204,9 @@ msgstr "Buat Ulang Ringkasan"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Pola regex hanya berlaku dengan Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex memerlukan %(tier_link)s"
@@ -7242,6 +7260,11 @@ msgstr "Hapus dari Berikutnya"
 
 msgid "Remove from history"
 msgstr "Hapus dari riwayat"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Hapus teks berulang dari isi artikel tanpa menyembunyikan artikel. Gunakan * untuk mencocokkan teks apa pun"
+" dalam paragraf."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -8011,6 +8034,9 @@ msgstr "Tampilkan setiap artikel satu per satu tanpa pengelompokan"
 
 msgid "Show from both friends and the public"
 msgstr "Tampilkan dari teman maupun publik"
+
+msgid "Show hidden text"
+msgstr "Tampilkan teks tersembunyi"
 
 msgid "Show highlighter when selecting text"
 msgstr "Tampilkan penyorot saat memilih teks"
@@ -10812,6 +10838,9 @@ msgstr "mis., %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "misalnya, %(first)s atau %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "misalnya, Postingan * pertama kali muncul di *"
+
 msgid "edit"
 msgstr "edit"
 
@@ -11019,6 +11048,12 @@ msgstr[1] "✓ %(count)s dari %(total)s gambar cocok dengan pengklasifikasi ini"
 
 msgid "✓ Found in story"
 msgstr "✓ Ditemukan dalam artikel"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Menyembunyikan %(count)s bagian dalam artikel ini"
+msgstr[1] "✓ Menyembunyikan %(count)s bagian dalam artikel ini"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ Gambar cocok dengan pengklasifikasi ini"

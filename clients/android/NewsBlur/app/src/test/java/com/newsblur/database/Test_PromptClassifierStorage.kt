@@ -160,8 +160,11 @@ class Test_PromptClassifierStorage {
     @Test
     fun test_version_six_chains_every_step_and_new_columns() = verifyUpgrade(6)
 
+    @Test
+    fun test_version_thirteen_adds_hidden_text_columns_and_keeps_offline_state() = verifyUpgrade(13)
+
     private fun verifyUpgrade(previousVersion: Int) {
-        restoreVersionElevenStoryAndFeedTables()
+        restoreStoryAndFeedTables(previousVersion)
         if (previousVersion < 11) database.execSQL("DROP TABLE custom_icons")
         if (previousVersion < 10) ClusterReadStore.dropTables(database)
         database.execSQL("INSERT INTO stories (story_hash, title) VALUES ('1:cached', 'Offline article')")
@@ -178,18 +181,32 @@ class Test_PromptClassifierStorage {
         database.execSQL("UPDATE feeds SET stories_last_month = 42 WHERE _id = 7")
         assertEquals("AI", PromptClassifierMatch.fromJson(value("SELECT prompt_classifiers FROM stories WHERE story_hash = '1:cached'"))[0].prompt)
         assertEquals("42", value("SELECT stories_last_month FROM feeds WHERE _id = 7"))
+        // Version 14: Story.java and the cached Text view keep has_hidden_text for the reading header.
+        database.execSQL("UPDATE stories SET has_hidden_text = 1 WHERE story_hash = '1:cached'")
+        database.execSQL("INSERT INTO storytext (story_hash, story_text, has_hidden_text) VALUES ('1:cached', 'Article text', 1)")
+        assertEquals("1", value("SELECT has_hidden_text FROM stories WHERE story_hash = '1:cached'"))
+        assertEquals("1", value("SELECT has_hidden_text FROM storytext WHERE story_hash = '1:cached'"))
     }
 
-    private fun restoreVersionElevenStoryAndFeedTables() {
-        // Test_PromptClassifierStorage.kt rebuilds the tables as version 11 shipped them, before the new columns.
-        val storySql = DatabaseConstants.STORY_SQL.replace(", prompt_classifiers TEXT", "")
-        val feedSql = DatabaseConstants.FEED_SQL.replace(", stories_last_month INTEGER", "")
+    private fun restoreStoryAndFeedTables(previousVersion: Int) {
+        // Test_PromptClassifierStorage.kt rebuilds the tables as previousVersion shipped them, before
+        // version 12's prompt_classifiers and stories_last_month and version 14's has_hidden_text.
+        var storySql = DatabaseConstants.STORY_SQL.replace(", has_hidden_text INTEGER", "")
+        var feedSql = DatabaseConstants.FEED_SQL
+        if (previousVersion < 12) {
+            storySql = storySql.replace(", prompt_classifiers TEXT", "")
+            feedSql = feedSql.replace(", stories_last_month INTEGER", "")
+            assertNotEquals(DatabaseConstants.FEED_SQL, feedSql)
+        }
+        val storyTextSql = DatabaseConstants.STORY_TEXT_SQL.replace(", has_hidden_text INTEGER", "")
         assertNotEquals(DatabaseConstants.STORY_SQL, storySql)
-        assertNotEquals(DatabaseConstants.FEED_SQL, feedSql)
+        assertNotEquals(DatabaseConstants.STORY_TEXT_SQL, storyTextSql)
         database.execSQL("DROP TABLE stories")
         database.execSQL("DROP TABLE feeds")
+        database.execSQL("DROP TABLE storytext")
         database.execSQL(storySql)
         database.execSQL(feedSql)
+        database.execSQL(storyTextSql)
     }
 
     private fun readStory(storyHash: String): Story {

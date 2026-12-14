@@ -37,7 +37,10 @@ class Test_ClassifierScopes {
           "authors_scope": {"Daring Fireball Department of Commerce": {"scope": "folder", "folder_name": "Tech"}},
           "tags_scope": {"tech": {"scope": "global", "folder_name": ""}},
           "texts_scope": {"WorkOS": {"scope": "folder", "folder_name": "Tech"}},
-          "urls_scope": {}
+          "urls_scope": {},
+          "hidden_texts": {"The post * appeared first on *": 1, "Sponsored by *": 1},
+          "hidden_text_regex": {"^Advertisement:.*": 1},
+          "hidden_texts_scope": {"Sponsored by *": {"scope": "folder", "folder_name": "Tech"}}
         }
         """.trimIndent()
 
@@ -245,5 +248,35 @@ class Test_ClassifierScopes {
         assertEquals(classifier.title, restored.title)
         assertEquals(classifier.titleRegex, restored.titleRegex)
         assertEquals(classifier.authors, restored.authors)
+        // The trainer's Hide Text section (fragment/TrainerHiddenTextSection.kt) reads these back.
+        assertEquals(classifier.hiddenTexts, restored.hiddenTexts)
+        assertEquals(classifier.hiddenTextRegex, restored.hiddenTextRegex)
+        assertEquals(classifier.hiddenTextsScope, restored.hiddenTextsScope)
+    }
+
+    // apps/analyzer/views.py HIDDEN_TEXT_KEYS: a Hide Text pattern is on or off, saved at its scope
+    // with like_hidden_text and removed with remove_like_hidden_text, and ReadingAction.kt refetches
+    // the loaded stories only after a change to one.
+    @Test
+    fun test_hide_text_patterns_turn_on_and_off_at_their_scope() {
+        val classifier = classifier()
+        val original = classifier.snapshot()
+        classifier.recordChanges(original)
+        assertTrue("An untouched trainer changes no Hide Text", !classifier.changesHiddenText())
+
+        classifier.hiddenTexts["A lil somethin somethin:"] = Classifier.LIKE
+        classifier.hiddenTexts["Sponsored by *"] = Classifier.CLEAR_LIKE
+        classifier.hiddenTextRegex["^Advertisement:.*"] = Classifier.CLEAR_LIKE
+        classifier.recordChanges(original)
+
+        assertEquals(
+            "like_hidden_text=A+lil+somethin+somethin%3A&remove_like_hidden_text_regex=%5EAdvertisement%3A.*",
+            form(classifier.getAPITuples()),
+        )
+        assertEquals(
+            "remove_like_hidden_text=Sponsored+by+*",
+            form(classifier.getScopedRequests().single { it.scope == ClassifierScope.folder("Tech") }.values),
+        )
+        assertTrue(classifier.changesHiddenText())
     }
 }
