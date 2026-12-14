@@ -2655,6 +2655,30 @@ class Test_Tasks(BriefingTestCase):
         mock_summary.assert_called_once()
         mock_create.assert_called_once()
 
+    def test_focus_briefing_ignores_likes_for_unsubscribed_feeds(self):
+        from apps.briefing.models import GLOBAL_SECTION_KEYS
+        from apps.briefing.tasks import GenerateUserBriefing
+        from apps.reader.models import UserSubscriptionFolders
+
+        UserSubscriptionFolders.objects.update_or_create(
+            user=self.user, defaults={"folders": stdlib_json.dumps([{"News": [self.feed.pk]}, self.feed2.pk])}
+        )
+        former_feed = Feed.objects.create(feed_address="https://former.example.org/rss")
+        MClassifierFeed(user_id=self.user.pk, feed_id=former_feed.pk, social_user_id=0, score=1).save()
+        self.make_prefs(
+            read_filter="focus",
+            story_sources="folder:News",
+            sections={key: False for key in GLOBAL_SECTION_KEYS},
+        )
+
+        with patch("apps.briefing.summary.generate_briefing_summary", return_value=("<p>Summary</p>", {})):
+            GenerateUserBriefing(self.user.pk, on_demand=True)
+
+        briefing = MBriefing.objects(user_id=self.user.pk, status="complete").first()
+        self.assertIsNotNone(briefing)
+        self.addCleanup(MStory.objects(story_hash=briefing.summary_story_hash).delete)
+        self.assertCountEqual(briefing.curated_story_hashes, [story.story_hash for story in self.stories[:3]])
+
     @patch("apps.briefing.scoring.select_briefing_stories")
     @patch("apps.briefing.models.ensure_briefing_feed")
     @patch("redis.Redis")

@@ -86,8 +86,10 @@ def select_briefing_stories(
         positive_feed_ids = set(
             cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
         )
-        if positive_feed_ids:
-            feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
+        # scoring.py: Likes can outlive subscriptions. Only narrow Focus when an active feed matches.
+        focused_feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
+        if focused_feed_ids:
+            feed_ids = focused_feed_ids
             logging.debug(
                 " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
             )
