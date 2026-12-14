@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-13T19:13:48-05:00</updated>
+  <updated>2026-12-13T19:15:01-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -30,7 +30,7 @@ A new sound of an old instrument.
     <content type="html" xml:base="https://blog.newsblur.com/2026/12/14/hide-the-boilerplate-in-your-stories/">
       <![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
 
-<p>Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.</p>
+<p>Open the trainer on a story and type the text you want gone. Use <code class="language-plaintext highlighter-rouge">*</code> for the part that changes, like the story title. It stops at the end of the paragraph or a line break. Before you save, the trainer highlights what the pattern takes out.</p>
 
 <p><img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
@@ -49,7 +49,9 @@ A new sound of an old instrument.
 
 <p><img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
 
-<p>Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive. The iOS and Android apps show cleaned stories now, and their next updates add the trainer section and link. Thanks to AvocadoToast for the idea. If there’s boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+<p>Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive and Premium Pro. Set up a pattern on the web and it works on your iPhone, iPad, Mac, and Android devices the next time they fetch stories. The next app updates add the trainer section and the “Show hidden text” link.</p>
+
+<p>Thanks to AvocadoToast for the idea. If there’s boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 ]]>
     </content>
     
@@ -60,6 +62,8 @@ A new sound of an old instrument.
     <category term="ios" />
     
     <category term="android" />
+    
+    <category term="macos" />
     
     
     <summary type="html">

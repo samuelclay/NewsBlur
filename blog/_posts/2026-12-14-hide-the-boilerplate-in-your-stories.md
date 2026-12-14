@@ -1,13 +1,15 @@
 ---
 layout: post
 title: "Hide the boilerplate that feeds tack onto every story"
+description: "Use Hide Text in NewsBlur’s Intelligence Trainer to remove repeated footers, newsletter links, and other boilerplate without hiding the stories."
 date: 2026-12-14 09:00:00 -0800
-tags: ["web", "ios", "android"]
+tags: ["web", "ios", "android", "macos"]
+image: /assets/hide-text-trainer.webp
 ---
 
 Every MacRumors story ends the same way: "This article, [title] first appeared on MacRumors.com" and a link to discuss it in their forums. Someone on the forum [asked for a way to hide that text](https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982) without hiding the stories, so the Intelligence Trainer now has a Hide Text section.
 
-Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.
+Open the trainer on a story and type the text you want gone. Use `*` for the part that changes, like the story title. It stops at the end of the paragraph or a line break. Before you save, the trainer highlights what the pattern takes out.
 
 <img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
@@ -24,4 +26,6 @@ Hide Text never hides a story or changes its score. When a story has text hidden
 
 <img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;">
 
-Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive. The iOS and Android apps show cleaned stories now, and their next updates add the trainer section and link. Thanks to AvocadoToast for the idea. If there's boilerplate a pattern can't catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.
+Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive and Premium Pro. Set up a pattern on the web and it works on your iPhone, iPad, Mac, and Android devices the next time they fetch stories. The next app updates add the trainer section and the "Show hidden text" link.
+
+Thanks to AvocadoToast for the idea. If there's boilerplate a pattern can't catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.
