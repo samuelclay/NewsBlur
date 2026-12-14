@@ -169,6 +169,7 @@ MIDDLEWARE = (
     "django.middleware.common.CommonMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.static.acquisition.AcquisitionMiddleware",
     "apps.profile.middleware.AttackBanMiddleware",
     "apps.profile.middleware.TimingMiddleware",
     "apps.profile.middleware.LastSeenMiddleware",
@@ -411,6 +412,20 @@ REDLISTEN_REQUESTS_PER_MINUTE = 100
 # Every key on the account draws on the production quota, so development servers only
 # make one-off fetches unless this is turned on.
 REDLISTEN_BACKGROUND_IN_DEBUG = False
+
+# Individual X user feeds run on the X API v2 pay-per-use credit model
+# (utils/x_api.py, utils/twitter_fetcher.py) billed through usage credits (apps/analyzer/ai_credits.py).
+# Leave X_API_BEARER_TOKEN unset until configured in secrets.
+X_API_BEARER_TOKEN = None
+X_API_MONTHLY_BUDGET_CENTS = 50000  # $500/month soft budget (emails admins at each $500 milestone)
+X_API_HARD_BUDGET_CAP = False  # Soft cap by default because readers pay for X posts through usage billing
+X_API_BACKGROUND_SHARE = 0.90  # Reserve 10% for reader-requested adds/refreshes when hard cap is on
+X_API_REQUESTS_PER_MINUTE = 60
+X_API_BACKGROUND_IN_DEBUG = False
+# Keep dormant legacy twitter.com/x.com feeds paused in the background until a reader
+# with usage billing adds or manually refreshes them, unless flipped on explicitly.
+X_API_FETCH_LEGACY_FEEDS = False
+X_API_EXCLUDE_REPLIES_RETWEETS = True
 
 ROOT_URLCONF = "newsblur_web.urls"
 INTERNAL_IPS = ("127.0.0.1",)
@@ -705,6 +720,13 @@ CELERY_BEAT_SCHEDULE = {
     "collect-feedback": {
         "task": "collect-feedback",
         "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Pulls a read-only 28-day Google Search Console snapshot for /monitor/seo-funnel
+    # and the SEO & Conversion Funnel Grafana dashboard (apps/statistics/tasks.py).
+    "collect-gsc-metrics": {
+        "task": "collect-gsc-metrics",
+        "schedule": datetime.timedelta(hours=12),
         "options": {"queue": "cron_queue"},
     },
     "share-popular-stories": {

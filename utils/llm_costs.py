@@ -278,11 +278,13 @@ class LLMCostTracker:
         except Exception as e:
             logging.error(f"Failed to record LLM cost to Redis: {e}")
 
-        # AI filter requests spend the reader's monthly AI credits (apps/analyzer/ai_credits.py).
+        # llm_costs.py: Natural language classifier requests spend the reader's usage credits at a
+        # flat price for each story they read, whatever cost_usd came to; cost_usd is kept above
+        # for /monitor (apps/analyzer/ai_credits.py spend).
         try:
             from apps.analyzer import ai_credits
 
-            ai_credits.spend(user_id, feature, cost_usd)
+            ai_credits.spend(user_id, feature, story_count=(metadata or {}).get("story_count", 1))
         except Exception as e:
             logging.error(f"Failed to spend AI credits: {e}")
 

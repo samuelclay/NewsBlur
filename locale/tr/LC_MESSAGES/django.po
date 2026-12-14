@@ -351,23 +351,23 @@ msgstr "/ay"
 msgid "/year"
 msgstr "/yıl"
 
+msgid "1,000 credits a month for natural language classifiers"
+msgstr "Doğal dil sınıflandırıcıları için ayda 1.000 kredi"
+
 msgid "1,024 sites, full-text search, River of News, saved story tags, and text view"
 msgstr "1.024 site, tam metin arama, Haber Akışı, kaydedilmiş haber etiketleri ve metin görünümü"
 
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1.024 site, arama, metin görünümü, haber akışı"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "Doğal dil sınıflandırıcıları için ayda 10.000 kredi"
+msgid "100 credits a month for natural language classifiers"
+msgstr "Doğal dil sınıflandırıcıları için ayda 100 kredi"
 
 msgid "100 feeds"
 msgstr "100 akış"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 kaynak, 3 akış"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "Doğal dil sınıflandırıcıları için ayda 100.000 kredi"
 
 msgid "12 sites"
 msgstr "12 site"
@@ -1043,30 +1043,31 @@ msgstr "Topluluğa danışın veya NewsBlur'ı kendiniz deneyin."
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"Bu hızla devam ederlerse bu ay yaklaşık %(credits_text)s kredi kullanılır. Kullanım ücretlendirmesinde, "
-"planınızı aşan her 1.000 kredi 1 sente mal olur; bu ayki tutar yaklaşık $%(forecast_overage)s olur. "
-"İstediğinizden fazla ücret ödememek için aylık bir sınır belirleyebilirsiniz."
+"Kullanım bu hızla devam ederse bu ay yaklaşık %(credits_text)s kredi harcanır. Kullanım "
+"faturalandırmasıyla, plan ücretinizi aşan her kredi 1 sente mal olur; bu ayki tutar yaklaşık "
+"$%(forecast_overage)s olur. İstediğinizden fazla ücret alınmaması için aylık bir sınır belirleyebilirsiniz."
 
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"Bu hızla devam ederlerse bu ay yaklaşık %(credits_text)s kredi kullanılır. Kullanım ücretlendirmesinde, "
-"planınızı aşan her 1.000 kredi 1 sente mal olur; bu ayki tutar yaklaşık <b>$%(forecast_overage)s</b> olur. "
-"İstediğinizden fazla ücret ödememek için aylık bir sınır belirleyebilirsiniz."
+"Şu ana kadarki kullanım hızına göre bu ay yaklaşık %(credits_text)s kredi kullanılır. Kullanım "
+"ücretlendirmesinde, planınıza dahil olan kredileri aşan her kredi 1 senttir; bu ayki tutar yaklaşık "
+"<b>$%(forecast_overage)s</b> olur. İstediğinizden fazla ücret ödememek için aylık bir sınır "
+"belirleyebilirsiniz."
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "Kimlik doğrulaması OAuth 2.0 kullanır &mdash; istemciniz bu akışı otomatik olarak yönetir."
@@ -1753,15 +1754,14 @@ msgstr "Sil"
 
 msgid ""
 "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
-"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
-"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
-" your credits at 1 cent per 1,000 credits."
+"classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories "
+"through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers "
+"running past your credits at 1 cent a credit."
 msgstr ""
-"Bir haberin metninde veya görsellerinde neye odaklanılacağını ya da neyin gizleneceğini doğal bir dille "
-"açıklayın. Doğal dil sınıflandırıcıları haberleri Zekâ Eğitmeni gibi puanlar. Bir kredi, bir haberin metin "
-"sınıflandırıcısından geçirilmesine yeter; görsel sınıflandırıcısıysa bir haber için yaklaşık 10 kredi "
-"kullanır. Kullanıma dayalı faturalandırma, filtrelerin kredileriniz tükendikten sonra da çalışmasını "
-"sağlar; ücret 1.000 kredi başına 1 senttir."
+"Bir haberin metninde veya görsellerinde neye odaklanılacağını ya da nelerin gizleneceğini günlük dille "
+"açıklayın. Doğal dil sınıflandırıcıları, haberleri Zekâ Eğitmeni gibi puanlar. Bir kredi 1 senttir; metin "
+"sınıflandırıcısıyla 50 haberi, görsel sınıflandırıcısıyla 10 haberi kapsar. Kullanım faturalandırması, "
+"kredileriniz bittikten sonra da sınıflandırıcılarınızı kredi başına 1 sent ücretle çalıştırır."
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "Okumak istediklerinizi birkaç kelimeyle tarif edin."
@@ -3669,8 +3669,8 @@ msgstr "Android'de yerel uygulama"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Bu sunucuda doğal dil sınıflandırıcıları kullanılamıyor"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "Ayda 100 krediyle doğal dil metin ve görsel sınıflandırıcıları"
+msgid "Natural language text and image classifiers, with 10 credits a month"
+msgstr "Ayda 10 krediyle doğal dil metin ve görsel sınıflandırıcıları"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Fareye dokunmadan her yerde gezinin"
@@ -4423,6 +4423,9 @@ msgid ""
 msgstr ""
 "Widgetsmith kullanıcılarının yalnızca %%1,9’u Ekran Yakınlaştırma’yı kullanıyor &mdash; beklenenden çok "
 "daha az. Bu, şeffaf widget arka planlarını desteklememeye karar vermesine yardımcı oldu."
+
+msgid "Only individual X user profiles (x.com/username) are supported."
+msgstr "Yalnızca bireysel X kullanıcı profilleri (x.com/kullanıcıadı) desteklenir."
 
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "Aynı siteden günde birden fazla haber yalnızca premium kullanıcılar paylaşabilir."
@@ -6474,6 +6477,24 @@ msgstr "NewsBlur'ı deneyin"
 msgid "Turn on usage billing"
 msgstr "Kullanıma dayalı faturalandırmayı etkinleştir"
 
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, "
+"or %(media_post_cents)s¢ with photos or video."
+msgstr ""
+"X hesaplarını takip etmek için Hesap > Kullanım kredileri bölümünden kullanıma dayalı faturalandırmayı "
+"açın. X gönderilerinin her biri %(post_cents)s¢, fotoğraf veya video içerenler ise %(media_post_cents)s¢ "
+"tutarındadır."
+
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or "
+"%(media_post_cents)s¢ with photos or video."
+msgstr ""
+"X akışlarını yenilemek için Hesap > Kullanım kredileri bölümünden kullanıma dayalı faturalandırmayı açın. X"
+" gönderilerinin her biri %(post_cents)s¢, fotoğraf veya video içerenler ise %(media_post_cents)s¢ "
+"tutarındadır."
+
 msgid "Turn on usage billing:"
 msgstr "Kullanıma dayalı faturalandırmayı etkinleştir:"
 
@@ -6592,6 +6613,9 @@ msgstr "E-posta yoluyla günde birden fazla haber göndermek için Premium abone
 
 msgid "Upgrade to premium archive"
 msgstr "Premium Archive'a yükselt"
+
+msgid "Usage billing isn't currently available for X feeds."
+msgstr "X akışları için kullanıma dayalı faturalandırma şu anda kullanılamıyor."
 
 msgid "Usage-based billing isn't available right now."
 msgstr "Kullanıma dayalı faturalandırma şu anda kullanılamıyor."
@@ -7001,6 +7025,9 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Yazar"
+
+msgid "X feeds are not currently available."
+msgstr "X akışları şu anda kullanılamıyor."
 
 msgid "XL"
 msgstr "XL"
@@ -7732,24 +7759,6 @@ msgstr "Hediye kodunuz 12 karakter uzunluğunda olmalıdır."
 msgid "Your inbox stays clean"
 msgstr "Gelen kutunuz düzenli kalır"
 
-#, python-format
-msgid ""
-"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
-"so they've stopped scoring new stories. They start again on %(date)s."
-msgstr ""
-"Doğal dil sınıflandırıcılarınız, kullanım faturalandırması için belirlediğiniz aylık $%(monthly_limit)s "
-"sınırına ulaştı; bu nedenle yeni haberleri puanlamayı durdurdular. %(date)s tarihinde yeniden çalışmaya "
-"başlarlar."
-
-#, python-format
-msgid ""
-"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
-"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr ""
-"Doğal dil sınıflandırıcılarınız, kullanım faturalandırması için belirlediğiniz aylık "
-"<b>$%(monthly_limit)s</b> sınırına ulaştı; bu nedenle yeni haberleri puanlamayı durdurdular. "
-"<b>%(date)s</b> tarihinde yeniden çalışmaya başlarlar."
-
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "Doğal dil sınıflandırıcılarınız aylık sınırınıza ulaştı"
 
@@ -7823,6 +7832,34 @@ msgstr "Aboneliğiniz, NewsBlur'ın daha da geliştirilmesine büyük katkı sa�
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "Aboneliğiniz, arşivinizi depolayan ve işleyen makinelerin masraflarını karşılamaya yardımcı olur."
+
+#, python-format
+msgid ""
+"Your usage credits reached the $%(monthly_limit)s monthly limit you set for usage billing, so your natural "
+"language classifiers and X feeds are paused until %(date)s."
+msgstr ""
+"Kullanım kredileriniz, kullanım faturalandırması için belirlediğiniz aylık $%(monthly_limit)s sınıra "
+"ulaştı. Bu nedenle doğal dil sınıflandırıcılarınız ve X akışlarınız %(date)s tarihine kadar duraklatıldı."
+
+#, python-format
+msgid ""
+"Your usage credits reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so your "
+"natural language classifiers and X feeds are paused until <b>%(date)s</b>."
+msgstr ""
+"Kullanım kredileriniz, kullanıma dayalı faturalandırma için belirlediğiniz aylık <b>$%(monthly_limit)s</b> "
+"sınırına ulaştı. Bu nedenle doğal dil sınıflandırıcılarınız ve X akışlarınız <b>%(date)s</b> tarihine kadar"
+" duraklatıldı."
+
+#, python-format
+msgid ""
+"Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X "
+"feeds updating."
+msgstr ""
+"Kullanım kredileriniz $%(limit)s aylık sınırınıza ulaştı. X akışlarının güncellenmeye devam etmesi için "
+"sınırı Kullanım kredileri bölümünden artırın veya kaldırın."
+
+msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
+msgstr "Kullanım kredileriniz aylık sınıra ulaştı. Kullanım kredileri bölümünden sınırı artırın veya kaldırın."
 
 msgctxt "joins the comment count and the share count"
 msgid "and"

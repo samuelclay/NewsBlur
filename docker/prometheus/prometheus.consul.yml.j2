@@ -231,6 +231,16 @@ scrape_configs:
       relabel_configs:
         - target_label: instance
           replacement: '{{ monitor_server }}:443'
+    # X API v2 budget, events, active feeds & usage billing (apps/monitor/views/newsblur_x_api.py).
+    - job_name: 'x_api'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/x-api
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
     - job_name: 'db_times'
       static_configs:
         - targets: ['{{ monitor_server }}']
@@ -349,6 +359,16 @@ scrape_configs:
       static_configs:
         - targets: ['{{ monitor_server }}']
       metrics_path: /monitor/languages
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
+    - job_name: 'seo_funnel'
+      scrape_interval: 5m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/seo-funnel
       scheme: https
       relabel_configs:
         - target_label: instance

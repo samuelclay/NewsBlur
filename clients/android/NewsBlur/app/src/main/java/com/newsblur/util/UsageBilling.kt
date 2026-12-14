@@ -11,7 +11,7 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
-/** What the AI credits screen's usage billing button does, following media/js/newsblur/reader/reader_account.js. */
+/** What the usage credits screen's usage billing button does, following media/js/newsblur/reader/reader_ai_credits.js. */
 enum class UsageBillingAction {
     SET_UP,
     MANAGE,
@@ -28,9 +28,10 @@ enum class UsageBillingReturn(
 }
 
 /**
- * Usage billing keeps AI filters running past the plan's monthly AI credits, at 1 cent per 1,000
- * credits, charged by Stripe (apps/analyzer/ai_credits.py). Setting it up and managing it open Stripe in a
- * Custom Tab that returns to activity/AiCreditsActivity.kt.
+ * Usage billing keeps natural language classifiers running past the plan's monthly credits, and
+ * pays for X feeds, at the price the server sends (apps/analyzer/ai_credits.py), charged by Stripe.
+ * Setting it up and managing it open Stripe in a Custom Tab that returns to
+ * activity/AiCreditsActivity.kt.
  */
 object UsageBilling {
     const val CALLBACK_HOST = "usage-billing"
@@ -105,6 +106,19 @@ object UsageBilling {
         format.currency = Currency.getInstance("USD")
         format.minimumFractionDigits = 2
         format.maximumFractionDigits = 2
+        return format.format(amount)
+    }
+
+    /** A whole number of US dollars without cents, such as $1 for "100 credits = $1". */
+    @JvmStatic
+    fun formatWholeDollars(
+        amount: Double,
+        locale: Locale,
+    ): String {
+        val format = NumberFormat.getCurrencyInstance(locale)
+        format.currency = Currency.getInstance("USD")
+        format.minimumFractionDigits = 0
+        format.maximumFractionDigits = 0
         return format.format(amount)
     }
 

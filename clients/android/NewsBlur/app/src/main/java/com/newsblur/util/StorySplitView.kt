@@ -55,6 +55,7 @@ import com.newsblur.activity.LongReadsItemsList
 import com.newsblur.activity.LongReadsReading
 import com.newsblur.activity.MuteConfig
 import com.newsblur.activity.NotificationsActivity
+import com.newsblur.activity.OrganizeSitesActivity
 import com.newsblur.activity.Profile
 import com.newsblur.activity.ReadStoriesItemsList
 import com.newsblur.activity.ReadStoriesReading
@@ -136,6 +137,7 @@ object StorySplitView {
             ImportExportActivity::class.java,
             MuteConfig::class.java,
             NotificationsActivity::class.java,
+            OrganizeSitesActivity::class.java,
             Profile::class.java,
             Settings::class.java,
             SubscriptionActivity::class.java,

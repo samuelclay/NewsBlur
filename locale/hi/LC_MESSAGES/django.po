@@ -368,23 +368,23 @@ msgstr "/महीना"
 msgid "/year"
 msgstr "/वर्ष"
 
+msgid "1,000 credits a month for natural language classifiers"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने 1,000 क्रेडिट"
+
 msgid "1,024 sites, full-text search, River of News, saved story tags, and text view"
 msgstr "1,024 साइटें, पूर्ण-पाठ खोज, समाचारों की धारा, सहेजे गए लेख टैग और टेक्स्ट दृश्य"
 
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1,024 साइटें, खोज, टेक्स्ट दृश्य, समाचारों की धारा"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "प्राकृतिक भाषा वाले क्लासिफ़ायर के लिए हर महीने 10,000 क्रेडिट"
+msgid "100 credits a month for natural language classifiers"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने 100 क्रेडिट"
 
 msgid "100 feeds"
 msgstr "100 फ़ीड"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 स्रोत, 3 फ़ीड"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने 100,000 क्रेडिट"
 
 msgid "12 sites"
 msgstr "12 साइटें"
@@ -1063,38 +1063,40 @@ msgstr "समुदाय से पूछें या खुद NewsBlur आ�
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"इसी रफ़्तार से इस्तेमाल जारी रहने पर, इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
-"बिलिंग में, आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1 सेंट लगता है, यानी इस महीने"
-" लगभग $%(forecast_overage)s। आप मासिक सीमा तय कर सकते हैं, ताकि खर्च आपकी इच्छित राशि से अधिक न हो।"
+"जिस रफ़्तार से वे क्रेडिट इस्तेमाल कर रहे हैं, उसके हिसाब से इस महीने लगभग %(credits_text)s क्रेडिट "
+"इस्तेमाल होंगे। उपयोग के आधार पर बिलिंग में, आपके प्लान की कीमत से अधिक क्रेडिट पर प्रति क्रेडिट 1 सेंट "
+"शुल्क लगता है; इस महीने यह लगभग $%(forecast_overage)s होगा। आप मासिक सीमा तय कर सकते हैं, ताकि आपकी इच्छित "
+"राशि से ज़्यादा खर्च न हो।"
 msgstr[1] ""
-"इसी रफ़्तार से इस्तेमाल जारी रहने पर, इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
-"बिलिंग में, आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1 सेंट लगता है, यानी इस महीने"
-" लगभग $%(forecast_overage)s। आप मासिक सीमा तय कर सकते हैं, ताकि खर्च आपकी इच्छित राशि से अधिक न हो।"
+"जिस रफ़्तार से वे क्रेडिट इस्तेमाल कर रहे हैं, उसके हिसाब से इस महीने लगभग %(credits_text)s क्रेडिट "
+"इस्तेमाल होंगे। उपयोग के आधार पर बिलिंग में, आपके प्लान की कीमत से अधिक क्रेडिट पर प्रति क्रेडिट 1 सेंट "
+"शुल्क लगता है; इस महीने यह लगभग $%(forecast_overage)s होगा। आप मासिक सीमा तय कर सकते हैं, ताकि आपकी इच्छित "
+"राशि से ज़्यादा खर्च न हो।"
 
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"इसी रफ़्तार से इस्तेमाल जारी रहने पर, इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
-"बिलिंग में, आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1 सेंट लगता है, यानी इस महीने"
-" लगभग <b>$%(forecast_overage)s</b>। आप मासिक सीमा तय कर सकते हैं, ताकि खर्च आपकी इच्छित राशि से अधिक न हो।"
+"जिस गति से उनका उपयोग हो रहा है, उससे इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
+"बिलिंग में, आपके प्लान की लागत से अधिक क्रेडिट के लिए प्रति क्रेडिट 1 सेंट लिया जाता है; इस महीने यह लगभग "
+"<b>$%(forecast_overage)s</b> होगा। आप मासिक सीमा तय कर सकते हैं, ताकि लागत आपकी तय सीमा से अधिक न हो।"
 msgstr[1] ""
-"इसी रफ़्तार से इस्तेमाल जारी रहने पर, इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
-"बिलिंग में, आपकी योजना के क्रेडिट से अधिक इस्तेमाल पर हर 1,000 क्रेडिट के लिए 1 सेंट लगता है, यानी इस महीने"
-" लगभग <b>$%(forecast_overage)s</b>। आप मासिक सीमा तय कर सकते हैं, ताकि खर्च आपकी इच्छित राशि से अधिक न हो।"
+"जिस गति से उनका उपयोग हो रहा है, उससे इस महीने लगभग %(credits_text)s क्रेडिट खर्च होंगे। उपयोग-आधारित "
+"बिलिंग में, आपके प्लान की लागत से अधिक क्रेडिट के लिए प्रति क्रेडिट 1 सेंट लिया जाता है; इस महीने यह लगभग "
+"<b>$%(forecast_overage)s</b> होगा। आप मासिक सीमा तय कर सकते हैं, ताकि लागत आपकी तय सीमा से अधिक न हो।"
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "प्रमाणीकरण OAuth 2.0 का उपयोग करता है &mdash; आपका क्लाइंट यह प्रक्रिया अपने आप संभालेगा।"
@@ -1772,15 +1774,14 @@ msgstr "हटाएँ"
 
 msgid ""
 "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
-"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
-"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
-" your credits at 1 cent per 1,000 credits."
+"classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories "
+"through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers "
+"running past your credits at 1 cent a credit."
 msgstr ""
-"साधारण भाषा में बताएँ कि लेख के टेक्स्ट या उसकी छवियों में किस चीज़ पर फ़ोकस करना है या क्या छिपाना है। "
-"प्राकृतिक भाषा क्लासिफ़ायर लेखों को इंटेलिजेंस ट्रेनर की तरह स्कोर करते हैं। टेक्स्ट क्लासिफ़ायर से एक लेख "
-"को प्रोसेस करने में लगभग एक क्रेडिट लगता है, और इमेज क्लासिफ़ायर से एक लेख को प्रोसेस करने में लगभग 10 "
-"क्रेडिट लगते हैं। उपयोग के आधार पर बिलिंग से आपके क्रेडिट खत्म होने के बाद भी फ़िल्टर चलते रहते हैं; हर "
-"1,000 क्रेडिट पर 1 सेंट का शुल्क लगता है।"
+"लेख के टेक्स्ट या उसकी छवियों में किन चीज़ों पर फ़ोकस करना है या क्या छिपाना है, यह सामान्य भाषा में बताएँ।"
+" प्राकृतिक भाषा क्लासिफ़ायर, इंटेलिजेंस ट्रेनर की तरह ही लेखों को स्कोर करते हैं। एक क्रेडिट 1 सेंट का होता"
+" है और टेक्स्ट क्लासिफ़ायर से 50 लेखों या इमेज क्लासिफ़ायर से 10 लेखों को कवर करता है। उपयोग बिलिंग आपके "
+"क्रेडिट खत्म होने के बाद भी क्लासिफ़ायर चलाती रहती है, हर क्रेडिट के लिए 1 सेंट पर।"
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "कुछ शब्दों में बताएँ कि आप क्या पढ़ना चाहते हैं।"
@@ -3684,8 +3685,8 @@ msgstr "Android पर नेटिव"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर उपलब्ध नहीं हैं"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ"
+msgid "Natural language text and image classifiers, with 10 credits a month"
+msgstr "प्राकृतिक भाषा के टेक्स्ट और इमेज क्लासिफ़ायर, हर महीने 10 क्रेडिट के साथ"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "माउस छुए बिना हर जगह नेविगेट करें"
@@ -4433,6 +4434,9 @@ msgid ""
 msgstr ""
 "Widgetsmith के केवल 1.9%% उपयोगकर्ता Display Zoom का इस्तेमाल करते हैं &mdash; उम्मीद से बहुत कम। इससे "
 "उन्हें पारदर्शी विजेट पृष्ठभूमि के लिए इसका समर्थन न करने का निर्णय लेने में मदद मिली।"
+
+msgid "Only individual X user profiles (x.com/username) are supported."
+msgstr "केवल व्यक्तिगत X उपयोगकर्ता प्रोफ़ाइलें (x.com/username) समर्थित हैं।"
 
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "केवल प्रीमियम उपयोगकर्ता ही एक ही साइट से प्रतिदिन कई लेख शेयर कर सकते हैं।"
@@ -6483,6 +6487,22 @@ msgstr "NewsBlur आज़माएँ"
 msgid "Turn on usage billing"
 msgstr "उपयोग के अनुसार बिलिंग चालू करें"
 
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, "
+"or %(media_post_cents)s¢ with photos or video."
+msgstr ""
+"X खाते फ़ॉलो करने के लिए खाता > उपयोग क्रेडिट में उपयोग के अनुसार बिलिंग चालू करें। X पोस्ट की लागत हर एक "
+"के लिए %(post_cents)s¢ है, या फ़ोटो या वीडियो के साथ %(media_post_cents)s¢।"
+
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or "
+"%(media_post_cents)s¢ with photos or video."
+msgstr ""
+"X फ़ीड रीफ़्रेश करने के लिए खाता > उपयोग क्रेडिट में उपयोग के अनुसार बिलिंग चालू करें। X पोस्ट की लागत हर "
+"एक के लिए %(post_cents)s¢ है, या फ़ोटो या वीडियो के साथ %(media_post_cents)s¢।"
+
 msgid "Turn on usage billing:"
 msgstr "उपयोग के अनुसार बिलिंग चालू करें:"
 
@@ -6600,6 +6620,9 @@ msgstr "ईमेल से हर दिन एक से ज़्यादा
 
 msgid "Upgrade to premium archive"
 msgstr "Premium Archive में अपग्रेड करें"
+
+msgid "Usage billing isn't currently available for X feeds."
+msgstr "X फ़ीड के लिए उपयोग के अनुसार बिलिंग अभी उपलब्ध नहीं है।"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "उपयोग-आधारित बिलिंग अभी उपलब्ध नहीं है।"
@@ -6998,6 +7021,9 @@ msgstr ""
 
 msgid "Writer"
 msgstr "लेखक"
+
+msgid "X feeds are not currently available."
+msgstr "X फ़ीड अभी उपलब्ध नहीं हैं।"
 
 msgid "XL"
 msgstr "XL"
@@ -7730,23 +7756,6 @@ msgstr "आपका उपहार कोड 12 अक्षरों का �
 msgid "Your inbox stays clean"
 msgstr "आपका इनबॉक्स व्यवस्थित रहता है"
 
-#, python-format
-msgid ""
-"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
-"so they've stopped scoring new stories. They start again on %(date)s."
-msgstr ""
-"आपके प्राकृतिक भाषा वाले क्लासिफ़ायर उपयोग बिलिंग के लिए तय की गई $%(monthly_limit)s की मासिक सीमा तक पहुँच"
-" गए हैं, इसलिए उन्होंने नए लेखों को स्कोर करना रोक दिया है। वे %(date)s को फिर से शुरू होंगे।"
-
-#, python-format
-msgid ""
-"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
-"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr ""
-"आपके प्राकृतिक भाषा क्लासिफ़ायर उपयोग-आधारित बिलिंग के लिए आपके द्वारा तय की गई <b>$%(monthly_limit)s</b> "
-"की मासिक सीमा तक पहुँच गए हैं, इसलिए उन्होंने नए लेखों का स्कोर करना रोक दिया है। वे <b>%(date)s</b> को फिर"
-" से शुरू होंगे।"
-
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "आपके प्राकृतिक भाषा वाले क्लासिफ़ायर आपकी मासिक सीमा तक पहुँच गए हैं"
 
@@ -7828,6 +7837,33 @@ msgstr "आपकी सदस्यता से NewsBlur के आगे क�
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "आपकी सदस्यता उन मशीनों के खर्च में मदद करती है जो आपके संग्रह को संग्रहीत और संसाधित करती हैं।"
+
+#, python-format
+msgid ""
+"Your usage credits reached the $%(monthly_limit)s monthly limit you set for usage billing, so your natural "
+"language classifiers and X feeds are paused until %(date)s."
+msgstr ""
+"आपके उपयोग क्रेडिट, उपयोग बिलिंग के लिए आपके द्वारा तय की गई $%(monthly_limit)s मासिक सीमा तक पहुँच गए हैं,"
+" इसलिए आपके प्राकृतिक भाषा क्लासिफ़ायर और X फ़ीड %(date)s तक रुके रहेंगे।"
+
+#, python-format
+msgid ""
+"Your usage credits reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so your "
+"natural language classifiers and X feeds are paused until <b>%(date)s</b>."
+msgstr ""
+"उपयोग के अनुसार बिलिंग के लिए आपने जो मासिक सीमा तय की है, वह <b>$%(monthly_limit)s</b> तक पहुँच गई है। "
+"इसलिए प्राकृतिक भाषा के क्लासिफ़ायर और X फ़ीड <b>%(date)s</b> तक रुके रहेंगे।"
+
+#, python-format
+msgid ""
+"Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X "
+"feeds updating."
+msgstr ""
+"आपके उपयोग क्रेडिट की $%(limit)s मासिक सीमा पूरी हो गई है। X फ़ीड अपडेट होते रहने के लिए, उपयोग क्रेडिट में"
+" सीमा बढ़ाएँ या हटाएँ।"
+
+msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
+msgstr "आपके उपयोग क्रेडिट की मासिक सीमा पहुँच गई है। उपयोग क्रेडिट में इसे बढ़ाएँ या हटाएँ।"
 
 msgctxt "joins the comment count and the share count"
 msgid "and"

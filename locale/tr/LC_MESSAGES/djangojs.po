@@ -142,6 +142,10 @@ msgid "%(account)s disconnected."
 msgstr "%(account)s bağlantısı kesildi."
 
 #, python-format
+msgid "%(amount)s was charged to your card on %(date)s."
+msgstr "%(amount)s, %(date)s tarihinde kartınızdan tahsil edildi."
+
+#, python-format
 msgid "%(badge)s Customize days of unreads"
 msgstr "%(badge)s okunmamış gün sayısını özelleştir"
 
@@ -156,8 +160,26 @@ msgid_plural "%(before)s → %(count)s sites"
 msgstr[0] "%(before)s → %(count)s site"
 
 #, python-format
+msgid "%(billed)s billed"
+msgstr "%(billed)s faturalandırıldı"
+
+#, python-format
+msgid "%(billed)s billed, about %(forecast)s by %(date)s at your pace"
+msgstr ""
+"Kullanım hızınıza göre %(billed)s tutarı %(date)s tarihine kadar yaklaşık %(forecast)s olarak "
+"faturalandırılacak"
+
+#, python-format
+msgid "%(billed)s of your %(limit)s monthly limit"
+msgstr "Aylık %(limit)s sınırınızın %(billed)s kadarı"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "%(category)s konuları"
+
+#, python-format
+msgid "%(cents)s¢ a credit past your plan's."
+msgstr "Planınıza dahil olan kredileri aşan her kredi %(cents)s¢."
 
 #, python-format
 msgid "%(comments)s and %(replies)s"
@@ -192,6 +214,16 @@ msgstr[0] "%(count)s sınıflandırıcı silinecek"
 msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s yorum"
+
+#, python-format
+msgid "%(count)s credit"
+msgid_plural "%(count)s credits"
+msgstr[0] "%(count)s kredi"
+
+#, python-format
+msgid "%(count)s credit a month for natural language classifiers"
+msgid_plural "%(count)s credits a month for natural language classifiers"
+msgstr[0] "Doğal dil sınıflandırıcıları için ayda %(count)s kredi"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -327,6 +359,11 @@ msgid_plural "%(count)s hours ago"
 msgstr[0] "%(count)s saat önce"
 
 #, python-format
+msgid "%(count)s left until %(date)s"
+msgid_plural "%(count)s left until %(date)s"
+msgstr[0] "%(date)s tarihine kadar %(count)s kaldı"
+
+#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s beğeni"
@@ -366,6 +403,11 @@ msgctxt "the last item of a list of folders, after the folders it names: how man
 msgid "%(count)s more"
 msgid_plural "%(count)s more"
 msgstr[0] "%(count)s tane daha"
+
+#, python-format
+msgid "%(count)s more credit"
+msgid_plural "%(count)s more credits"
+msgstr[0] "%(count)s ek kredi"
 
 #, python-format
 msgid "%(count)s new story"
@@ -686,6 +728,13 @@ msgid "%(icon)s are stories you like"
 msgstr "%(icon)s, beğendiğiniz haberlerdir"
 
 #, python-format
+msgid "%(included)s came with %(plan)s. The other %(over)s is billed at %(cents)s¢ each: %(cost)s."
+msgid_plural "%(included)s came with %(plan)s. The other %(over)s are billed at %(cents)s¢ each: %(cost)s."
+msgstr[0] ""
+"%(included)s %(plan)s ile birlikte verildi. Diğer %(over)s için kredi başına %(cents)s¢ ücret alınır: "
+"%(cost)s."
+
+#, python-format
 msgid "%(indexed)s of %(count)s site indexed"
 msgid_plural "%(indexed)s of %(count)s sites indexed"
 msgstr[0] "%(indexed)s / %(count)s site indekslendi"
@@ -796,22 +845,14 @@ msgid_plural "%(turned_on)s of %(total)s sites turned on"
 msgstr[0] "%(total)s sitenin %(turned_on)s tanesi açık"
 
 #, python-format
-msgid ""
-"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
-"away at %(immediate)s."
-msgstr ""
-"%(unbilled)s için ücret bekleniyor: gelecek ayın başında, tutar en az %(minimum)s olursa; ya da tutar "
-"%(immediate)s olduğunda hemen."
+msgid "%(used)s credit this month"
+msgid_plural "%(used)s credits this month"
+msgstr[0] "Bu ay %(used)s kredi"
 
 #, python-format
-msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s kredi kullanıldı, planınızdaki %(included)s sınırını %(over)s aşıyor"
-
-#, python-format
-msgid "%(used)s of %(included)s credit used"
-msgid_plural "%(used)s of %(included)s credits used"
-msgstr[0] "%(used)s / %(included)s kredi kullanıldı"
+msgid "%(used)s of your plan's %(included)s credit used"
+msgid_plural "%(used)s of your plan's %(included)s credits used"
+msgstr[0] "Planınızdaki %(included)s kredinin %(used)s kadarı kullanıldı"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -832,6 +873,14 @@ msgstr "%(value_1)s önce"
 #, python-format
 msgid "%(value_1)s is Premium"
 msgstr "%(value_1)s bir Premium özelliğidir"
+
+#, python-format
+msgid ""
+"%(waiting)s is waiting to be charged: right away once it reaches %(immediate)s, or at the start of next "
+"month if it's at least %(minimum)s."
+msgstr ""
+"%(waiting)s tutarı tahsil edilmeyi bekliyor: %(immediate)s tutarına ulaştığında hemen veya en az "
+"%(minimum)s ise gelecek ayın başında."
 
 #, python-format
 msgid "%(weekday)s, %(date)s %(time)s"
@@ -1140,6 +1189,15 @@ msgstr "/ay"
 msgid "/year"
 msgstr "/yıl"
 
+#, python-format
+msgid "1 credit = %(cents)s¢, so %(credits)s credits = %(dollar)s."
+msgstr "1 kredi = %(cents)s¢, yani %(credits)s kredi = %(dollar)s."
+
+#, python-format
+msgid "1 credit per %(count)s story"
+msgid_plural "1 credit per %(count)s stories"
+msgstr[0] "%(count)s haber başına 1 kredi"
+
 msgid "1 hour"
 msgstr "1 saat"
 
@@ -1152,21 +1210,8 @@ msgstr "1 yıl"
 msgid "10 hours"
 msgstr "10 saat"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "Doğal dil sınıflandırıcıları için ayda 10.000 kredi"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "Doğal dil sınıflandırıcıları için ayda 100.000 kredi"
-
 msgid "12-hour"
 msgstr "12 saat"
-
-#, python-format
-msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
-msgstr "Planınızdaki kredileri aştıktan sonra her 1.000 kredi için 1¢; bu ay yaklaşık %(cost)s."
-
-msgid "1¢ per 1,000 credits past your plan's."
-msgstr "Planınızdaki kredileri aştıktan sonra her 1.000 kredi için 1¢."
 
 msgid "24-hour"
 msgstr "24 saatlik"
@@ -1217,11 +1262,6 @@ msgstr "Paylaşılan haberlerden oluşan bir blurblog"
 
 msgid "A clearer, closer sound"
 msgstr "Daha net ve yakın bir ses"
-
-msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
-msgstr ""
-"Bir kredi, bir haberin metin sınıflandırıcısından geçirilmesine yeter. Görsel sınıflandırıcısı bir haber "
-"için yaklaşık 10 kredi kullanır."
 
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
@@ -1541,6 +1581,11 @@ msgid ""
 msgstr ""
 "Popüler akışlarda tüm kullanıcılar gruplandırılmış haberleri görür. Premium Archive; açma kapama "
 "seçenekleri, görüntüleme stilleri ve otomatik okundu işaretleme üzerinde tam kontrol sağlar."
+
+#, python-format
+msgid "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgid_plural "All within the %(included)s that come with %(plan)s. Nothing billed so far."
+msgstr[0] "%(plan)s ile gelen %(included)s sınırı içinde. Şimdiye kadar ücret alınmadı."
 
 msgid "Allowed Domains"
 msgstr "İzin Verilen Alan Adları"
@@ -1947,6 +1992,10 @@ msgstr "Haberin yanında"
 msgid "Bike touring and long-distance cycling trip reports"
 msgstr "Bisiklet turları ve uzun mesafeli bisiklet gezisi yazıları"
 
+#, python-format
+msgid "Billed at %(cents)s¢ each: %(cost)s."
+msgstr "Her biri %(cents)s¢ üzerinden faturalandırılır: %(cost)s."
+
 msgid "Bio"
 msgstr "Hakkında"
 
@@ -2193,6 +2242,9 @@ msgstr "Klasörleri değiştir"
 msgid "Change limit"
 msgstr "Sınırı değiştir"
 
+msgid "Change limit in Usage credits"
+msgstr "Sınırı Kullanım kredileri bölümünden değiştirin"
+
 msgid "Change password"
 msgstr "Şifreyi değiştir"
 
@@ -2207,9 +2259,6 @@ msgstr "Kredi kartınızı değiştirin"
 
 msgid "Change your profile above"
 msgstr "Profilinizi yukarıdan değiştirin"
-
-msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
-msgstr "Tutar 1 $'a ulaştığında ay sonunda tahsil edilir. Daha düşük tutarlar sonraki aya aktarılır."
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "NewsBlur kullanıcılarının eklediği popüler siteleri görmek için daha sonra tekrar kontrol edin."
@@ -2319,8 +2368,10 @@ msgstr "Sınıflandırıcı kapsamı %(tier_link)s gerektirir"
 msgid "Classifier type"
 msgstr "Sınıflandırıcı türü"
 
-msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
-msgstr "Kullanım ücretleri bu sınıra ulaştığında sınıflandırıcılar duraklatılır. Sınır olmaması için boş bırakın."
+msgid "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"Kullanıma dayalı faturalandırma sınırına ulaştığında sınıflandırıcılar ve X akışları duraklatılır. Sınırsız"
+" kullanım için boş bırakın."
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
@@ -2644,9 +2695,6 @@ msgstr "Yaratıcı"
 
 msgid "Credit"
 msgstr "Kredi"
-
-msgid "Credits"
-msgstr "Krediler"
 
 msgid "Current plan"
 msgstr "Geçerli plan"
@@ -3691,6 +3739,14 @@ msgstr "Takip et"
 msgid "Follow %(value_1)s"
 msgstr "%(value_1)s kullanıcısını takip et"
 
+#, python-format
+msgid ""
+"Follow X accounts on any plan, and keep natural language classifiers running past your plan's credits, at "
+"%(cents)s¢ a credit."
+msgstr ""
+"Herhangi bir planda X hesaplarını takip edin ve doğal dil sınıflandırıcılarını plan kredilerinizi aştıktan "
+"sonra da kredi başına %(cents)s¢ karşılığında çalıştırmaya devam edin."
+
 msgid "Follow along"
 msgstr "Eşlik et"
 
@@ -4221,9 +4277,6 @@ msgstr "Simge atlandı"
 msgid "Identify key people and relationships"
 msgstr "Önemli kişileri ve ilişkileri belirle"
 
-msgid "If it reaches $10 within a month, it's charged right away."
-msgstr "Bir ay içinde 10 $'a ulaşırsa ücret hemen tahsil edilir."
-
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "RSS akışı bulunamazsa NewsBlur bir web akışı oluşturmayı önerir"
 
@@ -4248,6 +4301,9 @@ msgstr "Görsel sınıflandırıcı"
 
 msgid "Image Preview"
 msgstr "Görsel Önizleme"
+
+msgid "Image classifier"
+msgstr "Görsel sınıflandırıcı"
 
 msgid "Image must be smaller than 5MB"
 msgstr "Görsel 5 MB'tan küçük olmalıdır"
@@ -4591,6 +4647,9 @@ msgstr "Sol"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
+
+msgid "Less than 1"
+msgstr "1'den az"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Sitelerinizi NewsBlur düzenlesin"
@@ -5002,6 +5061,9 @@ msgstr "Daha fazla"
 msgid "More Features"
 msgstr "Daha Fazla Özellik"
 
+msgid "More credits a month for natural language classifiers"
+msgstr "Doğal dil sınıflandırıcıları için ayda daha fazla kredi"
+
 msgid "More from Reddit"
 msgstr "Reddit'ten daha fazlası"
 
@@ -5132,25 +5194,32 @@ msgstr "Doğal"
 msgid "Natural Language Classifier"
 msgstr "Doğal Dil Sınıflandırıcısı"
 
+msgid "Natural language classifiers"
+msgstr "Doğal dil sınıflandırıcıları"
+
+msgid "Natural language classifiers and X feeds run without credits on this server."
+msgstr "Bu sunucuda doğal dil sınıflandırıcıları ve X akışları kredi harcamadan çalışır."
+
+msgid "Natural language classifiers and X feeds spend the same credits."
+msgstr "Doğal dil sınıflandırıcıları ve X akışları aynı kredileri kullanır."
+
 #, python-format
 msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Doğal dil sınıflandırıcıları kaydedildi ancak yalnızca %(tier_link)s tarihinde çalışır."
 
-msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
-"Archive 10,000 and Pro 100,000."
-msgstr ""
-"Doğal dil sınıflandırıcıları kaydedilir, ancak yalnızca Premium'da çalışır. Premium ayda 100, Archive "
-"10.000, Pro ise 100.000 kredi içerir."
-
-msgid "Natural language classifiers run without credits on this server."
-msgstr "Bu sunucudaki doğal dil sınıflandırıcıları kredi kullanmadan çalışır."
+msgid "Natural language classifiers are saved but only run on Premium."
+msgstr "Doğal dil sınıflandırıcıları kaydedilir, ancak yalnızca Premium'da çalışır."
 
 msgid "Natural language text and image classifier"
 msgstr "Doğal dil metin ve görüntü sınıflandırıcısı"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "Ayda 100 krediyle doğal dil metin ve görsel sınıflandırıcıları"
+msgid "Natural language text and image classifiers"
+msgstr "Doğal dil metin ve görsel sınıflandırıcıları"
+
+#, python-format
+msgid "Natural language text and image classifiers, with %(count)s credit a month"
+msgid_plural "Natural language text and image classifiers, with %(count)s credits a month"
+msgstr[0] "Doğal dil metin ve görsel sınıflandırıcıları; ayda %(count)s krediyle"
 
 msgid "Nature"
 msgstr "Doğa"
@@ -5554,6 +5623,10 @@ msgid "None"
 msgstr "Hiç"
 
 #, python-format
+msgid "None left until %(date)s"
+msgstr "%(date)s tarihine kadar kalan yok"
+
+#, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "Klasörlerinizin hiçbiri şu anda %(size)s sınırını aşmıyor."
@@ -5816,6 +5889,9 @@ msgstr "Tüm Sitelerin Haberlerini Aç"
 msgid "Open Site"
 msgstr "Siteyi Aç"
 
+msgid "Open Usage credits"
+msgstr "Kullanım kredilerini aç"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr ""
 "Tüm akışlarını bir kerede okumak için herhangi bir klasör başlığını açın. Tüm Sitelerin Haberleri, her "
@@ -5977,15 +6053,11 @@ msgstr "Ayrıştırılıyor..."
 msgid "Part of a story URL"
 msgstr "Haber URL'sinin bir bölümü"
 
-msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
-msgstr "Kredileriniz bittiğinde sınıflandırıcılar 1.000 kredi başına 1¢ ücretle çalışmaya devam eder."
-
-msgid ""
-"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
-" credits."
+#, python-format
+msgid "Past your plan's credits, classifiers keep running at %(cents)s¢ a credit."
 msgstr ""
-"Planınızın kredi limitini aştığınızda sınıflandırıcılar ayın 1'ine kadar duraklatılır. Kullanım "
-"faturalandırması, her 1.000 kredi için 1¢ karşılığında çalışmaya devam etmelerini sağlar."
+"Planınızın kredi miktarını aştığınızda sınıflandırıcılar kredi başına %(cents)s¢ karşılığında çalışmaya "
+"devam eder."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Herhangi bir URL yapıştırın; RSS olmasa bile NewsBlur sayfadan bir akış oluşturur."
@@ -6078,6 +6150,15 @@ msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, res
 msgstr ""
 "Plan: %(tier)s. Bu hafta %(limit)s dakikalık yeni ses içeriğinin %(used)s dakikası kullanıldı; %(resets)s "
 "tarihinde sıfırlanır."
+
+#, python-format
+msgid "Plan: %(used)s of %(included)s"
+msgstr "Plan: %(included)s içinden %(used)s"
+
+#, python-format
+msgid "Plan: all %(included)s used"
+msgid_plural "Plan: all %(included)s used"
+msgstr[0] "Plan: %(included)s kredisinin tamamı kullanıldı"
 
 msgid "Platform"
 msgstr "Platform"
@@ -6214,8 +6295,9 @@ msgstr "Premium ayrıntıları"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premium yazı tipleri için %(link_start)spremium hesap%(link_end)s gerekir"
 
-msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium ayda 100, Archive 10.000, Pro ise 100.000 kredi içerir."
+#, python-format
+msgid "Premium includes %(premium)s credits a month, Premium Archive %(archive)s and Premium Pro %(pro)s."
+msgstr "Premium ayda %(premium)s kredi, Premium Archive %(archive)s ve Premium Pro %(pro)s içerir."
 
 msgid "Premium renewal"
 msgstr "Premium yenileme"
@@ -6387,6 +6469,9 @@ msgstr "Kota aşıldı"
 
 msgid "Quote"
 msgstr "Alıntı"
+
+msgid "Quoted post"
+msgstr "Alıntılanan gönderi"
 
 msgid "RSS Feed"
 msgstr "RSS Akışı"
@@ -6918,8 +7003,8 @@ msgid "Saved!"
 msgstr "Kaydedildi!"
 
 #, python-format
-msgid "Saved. Classifiers pause at %(limit)s a month."
-msgstr "Kaydedildi. Sınıflandırıcılar ayda %(limit)s olduğunda duraklatılır."
+msgid "Saved. Classifiers and X feeds pause at %(limit)s a month."
+msgstr "Kaydedildi. Sınıflandırıcılar ve X akışları ayda %(limit)s tutarında duraklatılır."
 
 msgid "Saved. No monthly limit."
 msgstr "Kaydedildi. Aylık sınır yok."
@@ -8169,6 +8254,9 @@ msgstr "Metin Regex'i"
 msgid "Text View"
 msgstr "Metin görünümü"
 
+msgid "Text classifier"
+msgstr "Metin sınıflandırıcısı"
+
 #, python-format
 msgid "Text classifiers require %(tier_link)s"
 msgstr "Metin sınıflandırıcıları %(tier_link)s gerektirir"
@@ -8491,11 +8579,6 @@ msgstr "Bu, başlığın tamamıyla eşleşir ve yalnızca bu haberle eşleşir.
 
 msgid "This month"
 msgstr "Bu ay"
-
-#, python-format
-msgid "This month's %(count)s credit is used."
-msgid_plural "This month's %(count)s credits are used."
-msgstr[0] "Bu ayın %(count)s kredisi kullanıldı."
 
 msgid "This proposal can't be changed right now."
 msgstr "Bu öneri şu anda değiştirilemiyor."
@@ -8837,11 +8920,20 @@ msgstr[0] "Lütfen bu %(count)s siteyi etkinleştirin"
 msgid "Turn on usage billing"
 msgstr "Kullanım ücretlendirmesini aç"
 
+msgid "Turn on usage billing in Account > Usage credits to follow X accounts."
+msgstr "X hesaplarını takip etmek için Hesap > Kullanım kredileri bölümünden kullanım faturalandırmasını açın."
+
 msgid "Turning any page into a feed"
 msgstr "Herhangi bir sayfayı akışa dönüştürme"
 
 msgid "Turning off..."
 msgstr "Kapatılıyor..."
+
+#, python-format
+msgid "Turning this off pauses X feed updates and charges any unbilled balance of at least %(minimum)s."
+msgstr ""
+"Bunu kapatmak X akışı güncellemelerini duraklatır ve en az %(minimum)s tutarındaki tahsil edilmemiş "
+"bakiyeyi tahsil eder."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -9137,9 +9229,18 @@ msgid "Usage billing charges"
 msgstr "Kullanım ücretlendirmesi"
 
 #, python-format
-msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
-msgstr[0] "Kullanım ücretlendirmesi açık. %(count)s sınırını aşan her 1.000 kredi 1¢: bu ay şimdiye kadar %(cost)s."
+msgid "Usage billing is on. Credits are billed at %(cents)s¢ each."
+msgstr "Kullanım ücretlendirmesi açık. Krediler tanesi %(cents)s¢ üzerinden ücretlendirilir."
+
+#, python-format
+msgid "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgid_plural "Usage billing is on. Credits past your plan's %(included)s are billed at %(cents)s¢ each."
+msgstr[0] ""
+"Kullanıma dayalı faturalandırma açık. Planınızın %(included)s kredi sınırını aşan krediler, her biri "
+"%(cents)s¢ üzerinden faturalandırılır."
+
+msgid "Usage credits"
+msgstr "Kullanım kredileri"
 
 #, python-format
 msgid "Use %(language)s"
@@ -9323,6 +9424,9 @@ msgstr "Beğen, Beğenme ve Gizle ne işe yarar?"
 msgid "What are the main arguments?"
 msgstr "Başlıca savlar nelerdir?"
 
+msgid "What credits cost"
+msgstr "Kredi ücretleri"
+
 #, python-format
 msgid "What do you %(like)s and %(dislike)s about this site?"
 msgstr "Bu sitede neyi %(like)s, neyi %(dislike)s?"
@@ -9444,6 +9548,33 @@ msgstr "Sosyal medya profilleri, iş ilanı siteleri, ürün sayfaları ve daha 
 
 msgid "Writing style"
 msgstr "Yazım tarzı"
+
+msgid "X feeds"
+msgstr "X akışları"
+
+msgid ""
+"X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and "
+"retweets are left out."
+msgstr ""
+"X akışları, hangi planı kullanırsanız kullanın, kullanım faturalandırmasının açık olmasını gerektirir. Yeni"
+" bir şey olmayan bir hesabı kontrol etmek ücretsizdir; yanıtlar ve yeniden paylaşımlar hesaba katılmaz."
+
+#, python-format
+msgid ""
+"X feeds use usage credits: %(post)s¢ a post, %(media)s¢ with photos or video, and %(quoted)s¢ more for a "
+"quoted post. Checks that find nothing new are free."
+msgstr ""
+"X akışları kullanım kredisi harcar: gönderi başına %(post)s¢, fotoğraf veya videoyla %(media)s¢ ve "
+"alıntılanan gönderi için ek %(quoted)s¢. Yeni bir şey bulmayan kontroller ücretsizdir."
+
+msgid "X feeds work on any plan, including Free, once usage billing is turned on."
+msgstr "Kullanım faturalandırması açıldığında X akışları, Ücretsiz dahil tüm planlarda çalışır."
+
+msgid "X post"
+msgstr "X gönderisi"
+
+msgid "X post with photos or video"
+msgstr "Fotoğraf veya video içeren X gönderisi"
 
 msgid "XPath patterns identify story blocks, headlines, links, and images."
 msgstr "XPath desenleri haber bloklarını, başlıkları, bağlantıları ve görselleri belirler."
@@ -9652,8 +9783,16 @@ msgstr "Bir yoruma yanıt vermek için giriş yapmalısınız."
 msgid "You need to be logged in to share a story."
 msgstr "Bir haberi paylaşmak için giriş yapmalısınız."
 
-msgid "You only pay for credits past your plan's."
-msgstr "Yalnızca planınızdaki kredi sınırını aşan krediler için ödeme yaparsınız."
+msgid "You only pay for credits past the ones that come with your plan."
+msgstr "Yalnızca planınıza dahil olan kredileri aşan kullanımlar için ödeme yaparsınız."
+
+#, python-format
+msgid ""
+"You reached your %(limit)s monthly limit. Natural language classifiers and X feeds are paused until "
+"%(date)s."
+msgstr ""
+"%(limit)s aylık sınırınıza ulaştınız. Doğal dil sınıflandırıcıları ve X akışları %(date)s tarihine kadar "
+"duraklatıldı."
 
 #, python-format
 msgid "You subscribe to %(count)s new site"
@@ -9731,11 +9870,6 @@ msgstr ""
 "%(value_1)s site sınırınıza ulaştınız. Daha fazla site eklemek için bazılarını sessize alın veya hesabınızı"
 " yükseltin."
 
-#, python-format
-msgid "You've used %(used)s of your %(included)s credit this month."
-msgid_plural "You've used %(used)s of your %(included)s credits this month."
-msgstr[0] "Bu ay %(included)s kredinizin %(used)s kadarını kullandınız."
-
 msgid "You:"
 msgstr "Siz:"
 
@@ -9776,6 +9910,14 @@ msgstr "Hesabınızda etkin bir Premium Pro olana kadar uygulamalarınız durakl
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Arşivlediğiniz haberlere erişmeye devam edebilirsiniz; yeni haberler standart saklama politikasına tabidir."
+
+#, python-format
+msgid ""
+"Your card is charged when the total reaches %(immediate)s, or at the end of a month that reaches "
+"%(minimum)s. Smaller amounts wait."
+msgstr ""
+"Toplam %(immediate)s tutarına ulaştığında veya ay sonunda %(minimum)s tutarına ulaşıldığında kartınızdan "
+"ücret alınır. Daha küçük tutarlar bekletilir."
 
 msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
 msgid "Your choice"
@@ -9831,10 +9973,6 @@ msgstr "Adınız"
 msgid "Your natural language classifiers are paused until %(date)s."
 msgstr "Doğal dil sınıflandırıcılarınız %(date)s tarihine kadar duraklatıldı."
 
-#, python-format
-msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "Doğal dil sınıflandırıcılarınız %(limit)s aylık sınırınıza ulaştı ve %(date)s tarihine kadar duraklatıldı."
-
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "Planınızda daha fazla site için yer yok, bu nedenle bunlar eklenmeyecek."
 
@@ -9842,6 +9980,9 @@ msgstr "Planınızda daha fazla site için yer yok, bu nedenle bunlar eklenmeyec
 msgid "Your plan has room for %(count)s more site."
 msgid_plural "Your plan has room for %(count)s more sites."
 msgstr[0] "Planınızda %(count)s site daha için yer var."
+
+msgid "Your plan's credits are used first."
+msgstr "Önce planınızdaki krediler kullanılır."
 
 msgid "Your premium account is paid until:"
 msgstr "Premium hesabınız şu tarihe kadar ödenmiştir:"
@@ -10009,6 +10150,9 @@ msgstr "az önce"
 
 msgid "labor unions"
 msgstr "işçi sendikaları"
+
+msgid "less than 1"
+msgstr "1'den az"
 
 msgid "like"
 msgstr "beğeniyorsunuz"

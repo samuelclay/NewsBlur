@@ -16,6 +16,46 @@
     <meta name="twitter:title" content="Full-Text Search - NewsBlur">
     <meta name="twitter:description" content="Search across all your subscriptions with Elasticsearch-powered full-text search.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/search.jpg">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "What plan do I need for search?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Full-text search requires Premium ($36/year) or higher."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I search saved stories?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, saved stories and their tags are fully searchable."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How far back does search go?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "On Premium ($36/year), search covers your recent stories. On Premium Archive ($99/year) and Premium Pro ($29/month), every story ever archived is searchable with date-range filters."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I save a search as a feed?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes, save any search as a feed to get ongoing results."
+                }
+            }
+        ]
+    }
+    </script>
 {% endblock %}
 
 {% block content %}
@@ -40,7 +80,7 @@
         <ol class="NB-feature-detail-steps">
             <li class="NB-feature-detail-step">{% trans "Press the search icon or use the keyboard shortcut" %}</li>
             <li class="NB-feature-detail-step">{% trans "Type keywords, phrases, or combinations" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Search within a single feed, a folder, or across everything" %}</li>
+            <li class="NB-feature-detail-step">{% trans "Search within a single feed, a folder, saved stories, or across everything" %}</li>
             <li class="NB-feature-detail-step">{% trans "Results show matching stories with highlighted terms" %}</li>
             <li class="NB-feature-detail-step">{% trans "Save searches as feeds for ongoing monitoring" %}</li>
         </ol>
@@ -57,7 +97,7 @@
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "How far back does search go?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "On Premium, search covers your recent stories. On Premium Archive, every story ever archived is searchable." %}</p>
+            <p class="NB-feature-detail-faq-a">{% trans "On Premium ($36/year), search covers your recent stories. On Premium Archive ($99/year) and Premium Pro ($29/month), every story ever archived is searchable with date-range filters." %}</p>
         </div>
         <div class="NB-feature-detail-faq-item">
             <h3 class="NB-feature-detail-faq-q">{% trans "Can I save a search as a feed?" %}</h3>

@@ -442,3 +442,22 @@ When load times are elevated but the site isn't down, read `SLOW_LOAD_TIMES.md` 
 - Translate complete messages with named/positional placeholders and native plurals. Never localize identifiers, FormData keys, DOM attribute names, preference values, URLs, usernames, feed titles or story content.
 - After adding or changing UI text, run `localization/manage.py translate`, `check`, and `compile` inside the worktree Docker container. Commit translation memory and generated catalogs with the UI change. The Localization workflow also creates incremental translation update PRs.
 - Verify language detection, the login and preferences overrides, English fallback, layout expansion, and Arabic/Hebrew direction. Android language controls must work in light, dark and black themes.
+
+## Review guidelines
+Automated pull request reviewers (including the ChatGPT Codex GitHub App and `claude-pr-review.yml`) should focus on these areas in order:
+
+- **High-severity impact**: Bugs in feed fetching, story deduplication, unread counts, payments, or anything that could leak user data affect every subscriber at once. Treat those as high severity.
+- **Correctness and data safety**:
+  - Flag Django ORM and mongoengine queries that scan large tables (`feeds`, `stories`, `subscriptions`) without an index, N+1 loops, or writes inside fetch paths that run millions of times a day.
+  - Flag race conditions in Celery tasks, Redis pipelines, and story hashing, and inspect any change to `story_hash`, `feed_address`, or unread count logic.
+  - Flag unhandled `None`, encoding errors on real-world feed data, and missing timeouts on outbound HTTP (feed fetching must never hang a worker).
+  - Verify new behavior has `Test_*` classes with `test_*` methods, and mocks patch the module under test.
+  - Verify Django migrations stay backward compatible with the release already running in production (see Database Migrations above).
+- **Security**:
+  - Flag SSRF risks on outbound fetches: user-supplied URLs must go through `validate_public_url` and `safe_requests_get` in `utils/url_safety.py`.
+  - Flag XSS in story content rendering, template autoescape bypasses, and unsafe HTML scrubbing changes.
+  - Flag secrets or user email addresses in logs, PR text, or fixtures, and missing auth checks on views touching another user's data.
+- **Conventions and tone**:
+  - Follow Code Style above (Black at 110 columns, explicit exceptions, comments naming the file, no TODOs or placeholders, JavaScript `snake_case`, new iOS files in Swift, Android UI changes covering light, dark, and black themes).
+  - User-facing copy is plain and human; do not review drafted forum replies in PR bodies for tone.
+  - Write review comments in plain language: most important point first, short sentences, active voice, and a concrete next step for the author. For high-severity issues, include user impact and a specific fix suggestion.

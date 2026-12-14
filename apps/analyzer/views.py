@@ -388,7 +388,10 @@ def test_prompt_classifier(request):
     if not story_hash:
         return {"code": -1, "message": gettext("Missing story_hash")}
     if not jev.is_configured():
-        return {"code": -1, "message": gettext("Natural language classifiers aren't available on this server")}
+        return {
+            "code": -1,
+            "message": gettext("Natural language classifiers aren't available on this server"),
+        }
 
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
@@ -735,31 +738,40 @@ def popularity_query(request):
 @ajax_login_required
 @json.json_view
 def get_ai_classifier_usage(request):
-    """This month's AI credits, and about how many a month AI filters on a site spend.
+    """This month's usage credits, and about how many a month classifiers on a site spend.
 
-    views.py: The trainer shows the estimate next to each AI filter section. avg_cost_per_text,
-    avg_cost_per_image, current_cycle_spend, usage_billing_limit and is_limit_reached are
-    for iOS and Android builds from before AI credits, which still read them.
+    views.py: The trainer shows the estimate next to each classifier section. usage_credits and
+    the *_usage_credits_per_month estimates are in credits (cents). ai_credits and the
+    *_credits_per_month estimates are in millicents for iOS and Android builds that count 1,000
+    credits to the cent. avg_cost_per_text, avg_cost_per_image, current_cycle_spend,
+    usage_billing_limit and is_limit_reached are for builds from before credits, which still
+    read them (apps/analyzer/ai_credits.py).
     """
     from apps.analyzer import ai_credits
 
     profile = request.user.profile
-    credits = ai_credits.state(profile)
+    credit_payloads = ai_credits.payloads(profile)
+    credits = credit_payloads["usage_credits"]
     feed_id = int(request.GET.get("feed_id", 0) or request.POST.get("feed_id", 0) or 0)
     stories_per_month = 0
     if feed_id:
         feed = Feed.get_by_id(feed_id)
         stories_per_month = (feed and feed.stories_last_month) or 0
+    text_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, False)
+    image_micro = ai_credits.estimate_monthly_microdollars(stories_per_month, True)
 
     return {
         "code": 0,
         "can_use_ai": profile.can_use_ai_classifiers,
-        "ai_credits": credits,
+        "usage_credits": credits,
+        "ai_credits": credit_payloads["ai_credits"],
         "stories_per_month": stories_per_month,
-        "text_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, False),
-        "image_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, True),
-        "avg_cost_per_text": ai_credits.TEXT_STORY_CREDITS * ai_credits.CREDIT_USD,
-        "avg_cost_per_image": ai_credits.IMAGE_STORY_CREDITS * ai_credits.CREDIT_USD,
+        "text_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, False),
+        "image_usage_credits_per_month": ai_credits.estimate_monthly_credits(stories_per_month, True),
+        "text_credits_per_month": text_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "image_credits_per_month": image_micro // ai_credits.MICRODOLLARS_PER_MILLICENT,
+        "avg_cost_per_text": ai_credits.TEXT_STORY_MICRODOLLARS / 1_000_000,
+        "avg_cost_per_image": ai_credits.IMAGE_STORY_MICRODOLLARS / 1_000_000,
         "current_cycle_spend": credits["overage_usd"],
         "usage_billing_limit": credits["monthly_limit"],
         "is_limit_reached": credits["pause_reason"] == "limit",

@@ -366,23 +366,23 @@ msgstr "לחודש"
 msgid "/year"
 msgstr "/שנה"
 
+msgid "1,000 credits a month for natural language classifiers"
+msgstr "1,000 קרדיטים בחודש למסווגים לעיבוד שפה טבעית"
+
 msgid "1,024 sites, full-text search, River of News, saved story tags, and text view"
 msgstr "1,024 אתרים, חיפוש בטקסט מלא, זרם החדשות, תגיות לכתבות שמורות ותצוגת טקסט"
 
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1,024 אתרים, חיפוש, תצוגת טקסט, זרם חדשות"
 
-msgid "10,000 credits a month for natural language classifiers"
-msgstr "10,000 קרדיטים בחודש למסווגי שפה טבעית"
+msgid "100 credits a month for natural language classifiers"
+msgstr "100 קרדיטים בחודש למסווגים לעיבוד שפה טבעית"
 
 msgid "100 feeds"
 msgstr "100 פידים"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 מקורות, 3 פידים"
-
-msgid "100,000 credits a month for natural language classifiers"
-msgstr "100,000 קרדיטים בחודש למסווגי שפה טבעית"
 
 msgid "12 sites"
 msgstr "12 אתרים"
@@ -1038,38 +1038,38 @@ msgstr "שאלו את הקהילה או נסו את NewsBlur בעצמכם."
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
-"can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about $%(forecast_overage)s this month. You can "
+"set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"בקצב הפעולה הנוכחי, המסננים ישתמשו החודש בכ־%(credits_text)s קרדיט. בחיוב לפי שימוש, כל 1,000 קרדיטים מעבר "
-"למכסה שבמינוי שלך עולים סנט אחד, כך שהעלות החודש תהיה כ־$%(forecast_overage)s. אפשר להגדיר מגבלה חודשית כדי"
+"בקצב השימוש הנוכחי, החודש צפוי להסתכם בכ־%(credits_text)s קרדיט. בחיוב לפי שימוש, כל קרדיט מעבר למכסה "
+"בתוכנית שלך עולה סנט אחד, כך שהעלות החודש צפויה להיות כ־$%(forecast_overage)s. אפשר להגדיר מגבלה חודשית כדי"
 " שהעלות לא תעלה על הסכום הרצוי."
 msgstr[1] ""
-"בקצב הפעולה הנוכחי, המסננים ישתמשו החודש בכ־%(credits_text)s קרדיטים. בחיוב לפי שימוש, כל 1,000 קרדיטים "
-"מעבר למכסה שבמינוי שלך עולים סנט אחד, כך שהעלות החודש תהיה כ־$%(forecast_overage)s. אפשר להגדיר מגבלה "
-"חודשית כדי שהעלות לא תעלה על הסכום הרצוי."
+"בקצב השימוש הנוכחי, החודש צפוי להסתכם בכ־%(credits_text)s קרדיטים. בחיוב לפי שימוש, כל קרדיט מעבר למכסה "
+"בתוכנית שלך עולה סנט אחד, כך שהעלות החודש צפויה להיות כ־$%(forecast_overage)s. אפשר להגדיר מגבלה חודשית כדי"
+" שהעלות לא תעלה על הסכום הרצוי."
 
 #, python-format
 msgid ""
 "At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgid_plural ""
 "At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
-"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
-"month. You can set a monthly limit so it never costs more than you want."
+"credits past your plan's cost 1 cent each, which comes to about <b>$%(forecast_overage)s</b> this month. "
+"You can set a monthly limit so it never costs more than you want."
 msgstr[0] ""
-"בקצב הפעולה הנוכחי, המסננים ישתמשו החודש בכ־%(credits_text)s קרדיט. בחיוב לפי שימוש, כל 1,000 קרדיטים מעבר "
-"למכסה שבמינוי שלך עולים סנט אחד, כך שהעלות החודש תהיה כ־<b>$%(forecast_overage)s</b>. אפשר להגדיר מגבלה "
-"חודשית כדי שהעלות לא תעלה על הסכום הרצוי."
+"בקצב השימוש הנוכחי, החודש צפוי להסתכם בכ־%(credits_text)s זיכוי. בחיוב לפי שימוש, כל זיכוי מעבר לעלות "
+"התוכנית שלך עולה סנט אחד, כלומר כ־<b>$%(forecast_overage)s</b> החודש. אפשר להגדיר תקרה חודשית כדי שהעלות לא"
+" תחרוג מהסכום הרצוי."
 msgstr[1] ""
-"בקצב הפעולה הנוכחי, המסננים ישתמשו החודש בכ־%(credits_text)s קרדיטים. בחיוב לפי שימוש, כל 1,000 קרדיטים "
-"מעבר למכסה שבמינוי שלך עולים סנט אחד, כך שהעלות החודש תהיה כ־<b>$%(forecast_overage)s</b>. אפשר להגדיר "
-"מגבלה חודשית כדי שהעלות לא תעלה על הסכום הרצוי."
+"בקצב השימוש הנוכחי, החודש צפוי להסתכם בכ־%(credits_text)s זיכויים. בחיוב לפי שימוש, כל זיכוי מעבר לעלות "
+"התוכנית שלך עולה סנט אחד, כלומר כ־<b>$%(forecast_overage)s</b> החודש. אפשר להגדיר תקרה חודשית כדי שהעלות לא"
+" תחרוג מהסכום הרצוי."
 
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "האימות משתמש ב-OAuth 2.0 &mdash; והלקוח שלך יטפל בתהליך באופן אוטומטי."
@@ -1732,13 +1732,13 @@ msgstr "מחיקה"
 
 msgid ""
 "Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
-"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
-"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
-" your credits at 1 cent per 1,000 credits."
+"classifiers score stories just like the intelligence trainer. A credit is 1 cent, and it covers 50 stories "
+"through a text classifier or 10 stories through an image classifier. Usage billing keeps your classifiers "
+"running past your credits at 1 cent a credit."
 msgstr ""
-"תארו בשפה פשוטה במה להתמקד או מה להסתיר בטקסט של כתבה או בתמונות שלה. מסווגים לעיבוד שפה טבעית מדרגים כתבות"
-" בדומה למאמן הבינה. קרדיט אחד מספיק בערך לניתוח כתבה אחת במסווג טקסט, ומסווג תמונות משתמש בכ־10 קרדיטים "
-"לכתבה. חיוב לפי שימוש מאפשר למסננים להמשיך לפעול לאחר ניצול הקרדיטים, בעלות של סנט אחד לכל 1,000 קרדיטים."
+"תארו בשפה פשוטה במה להתמקד או מה להסתיר בטקסט של כתבה או בתמונות שלה. מסווגים בשפה טבעית מדרגים כתבות כמו "
+"מאמן הבינה. קרדיט אחד שווה סנט, והוא מכסה 50 כתבות במסווג טקסט או 10 כתבות במסווג תמונות. חיוב לפי שימוש "
+"מאפשר למסווגים להמשיך לפעול לאחר ניצול הקרדיטים, בתעריף של סנט לקרדיט."
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "תארו בכמה מילים מה תרצו לקרוא."
@@ -3592,8 +3592,8 @@ msgstr "אפליקציה מקורית ל-Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "מסווגי שפה טבעית אינם זמינים בשרת הזה"
 
-msgid "Natural language text and image classifiers, with 100 credits a month"
-msgstr "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש"
+msgid "Natural language text and image classifiers, with 10 credits a month"
+msgstr "מסווגים בשפה טבעית לטקסט ולתמונות, עם 10 זיכויים בחודש"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "נווט בכל מקום בלי לגעת בעכבר"
@@ -4305,6 +4305,9 @@ msgid ""
 msgstr ""
 "רק 1.9%% ממשתמשי Widgetsmith משתמשים בהגדלת התצוגה &mdash; הרבה פחות מהצפוי. זה עזר לו להחליט שלא לתמוך בכך"
 " כדי לשמור על רקעים שקופים לווידג'טים."
+
+msgid "Only individual X user profiles (x.com/username) are supported."
+msgstr "נתמכים רק פרופילים אישיים של משתמשים ב־X (x.com/username)."
 
 msgid "Only premium users can share multiple stories per day from the same site."
 msgstr "רק משתמשי Premium יכולים לשתף כמה כתבות ביום מאותו אתר."
@@ -6307,6 +6310,22 @@ msgstr "נסו את NewsBlur"
 msgid "Turn on usage billing"
 msgstr "הפעלת חיוב לפי שימוש"
 
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to follow X accounts. X posts cost %(post_cents)s¢ each, "
+"or %(media_post_cents)s¢ with photos or video."
+msgstr ""
+"הפעילו חיוב לפי שימוש דרך חשבון > קרדיטי שימוש כדי לעקוב אחר חשבונות X. פוסטים ב־X עולים %(post_cents)s¢ כל"
+" אחד, או %(media_post_cents)s¢ עם תמונות או וידאו."
+
+#, python-format
+msgid ""
+"Turn on usage billing in Account > Usage credits to refresh X feeds. X posts cost %(post_cents)s¢ each, or "
+"%(media_post_cents)s¢ with photos or video."
+msgstr ""
+"הפעילו חיוב לפי שימוש דרך חשבון > קרדיטי שימוש כדי לרענן פידי X. פוסטים ב־X עולים %(post_cents)s¢ כל אחד, "
+"או %(media_post_cents)s¢ עם תמונות או וידאו."
+
 msgid "Turn on usage billing:"
 msgstr "הפעלת חיוב לפי שימוש:"
 
@@ -6421,6 +6440,9 @@ msgstr "שדרגו למינוי Premium כדי לשלוח יותר מכתבה א
 
 msgid "Upgrade to premium archive"
 msgstr "שדרגו ל־Premium Archive"
+
+msgid "Usage billing isn't currently available for X feeds."
+msgstr "חיוב לפי שימוש עבור פידי X אינו זמין כרגע."
 
 msgid "Usage-based billing isn't available right now."
 msgstr "חיוב לפי שימוש אינו זמין כרגע."
@@ -6803,6 +6825,9 @@ msgstr "כתבו תבניות regex שיתאימו לכותרות, לגוף הט
 
 msgid "Writer"
 msgstr "כותב"
+
+msgid "X feeds are not currently available."
+msgstr "פידי X אינם זמינים כרגע."
 
 msgid "XL"
 msgstr "XL"
@@ -7502,22 +7527,6 @@ msgstr "קוד המתנה צריך להיות באורך 12 תווים."
 msgid "Your inbox stays clean"
 msgstr "תיבת הדואר הנכנס שלך נשארת מסודרת"
 
-#, python-format
-msgid ""
-"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
-"so they've stopped scoring new stories. They start again on %(date)s."
-msgstr ""
-"מסווגי השפה הטבעית שלך הגיעו למגבלה החודשית של $%(monthly_limit)s שהגדרת לחיוב לפי שימוש, ולכן הפסיקו לדרג "
-"כתבות חדשות. הם יופעלו שוב ב־%(date)s."
-
-#, python-format
-msgid ""
-"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
-"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr ""
-"המסווגים שלך בשפה טבעית הגיעו למכסה החודשית של <b>$%(monthly_limit)s</b> שהגדרת לחיוב לפי שימוש, ולכן "
-"הפסיקו לדרג כתבות חדשות. הם יופעלו שוב ב-<b>%(date)s</b>."
-
 msgid "Your natural language classifiers reached your monthly limit"
 msgstr "מסווגי השפה הטבעית שלך הגיעו למגבלה החודשית"
 
@@ -7597,6 +7606,33 @@ msgstr "המינוי שלך תורם רבות למימון המשך הפיתוח
 
 msgid "Your subscription helps pay for the machines which store and process your archive."
 msgstr "המינוי שלך עוזר לממן את השרתים ששומרים ומעבדים את הארכיון שלך."
+
+#, python-format
+msgid ""
+"Your usage credits reached the $%(monthly_limit)s monthly limit you set for usage billing, so your natural "
+"language classifiers and X feeds are paused until %(date)s."
+msgstr ""
+"קרדיטי השימוש שלך הגיעו למגבלה החודשית של $%(monthly_limit)s שהגדרת לחיוב לפי שימוש, ולכן המסווגים בשפה "
+"טבעית ופידי X שלך מושהים עד %(date)s."
+
+#, python-format
+msgid ""
+"Your usage credits reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so your "
+"natural language classifiers and X feeds are paused until <b>%(date)s</b>."
+msgstr ""
+"ניצלת את המגבלה החודשית של <b>$%(monthly_limit)s</b> שהגדרת לחיוב לפי שימוש, ולכן מסווגי השפה הטבעית ופידי "
+"X מושהים עד <b>%(date)s</b>."
+
+#, python-format
+msgid ""
+"Your usage credits reached your $%(limit)s monthly limit. Raise or remove it in Usage credits to keep X "
+"feeds updating."
+msgstr ""
+"ניצלת את המכסה החודשית של $%(limit)s זיכויי השימוש שלך. כדי שפידי X ימשיכו להתעדכן, אפשר להגדיל או להסיר את"
+" המכסה תחת ״זיכויים לשימוש״."
+
+msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
+msgstr "ניצלת את מגבלת קרדיטי השימוש החודשית שלך. אפשר להגדיל אותה או להסיר אותה בקרדיטי שימוש."
 
 msgctxt "joins the comment count and the share count"
 msgid "and"

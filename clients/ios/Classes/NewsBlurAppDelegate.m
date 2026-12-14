@@ -1326,8 +1326,35 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self showFeedChooserForOperation:FeedChooserOperationMuteSites dashboardRiverId:nil];
 }
 
+// NewsBlurAppDelegate.m opens Organize Sites on ReorganizeViewController.swift, whose "Reorganize with AI |
+// Manually Organize" switch shows the AI tab first and FeedChooserViewController.m's organize mode as the other.
 - (void)showOrganizeSites {
-    [self showFeedChooserForOperation:FeedChooserOperationOrganizeSites dashboardRiverId:nil];
+    [self hidePopover];
+
+    FeedChooserViewController *manualViewController = [FeedChooserViewController new];
+    manualViewController.operation = FeedChooserOperationOrganizeSites;
+    self.feedChooserViewController = manualViewController;
+
+    ReorganizeViewController *reorganizeViewController = [ReorganizeViewController new];
+    reorganizeViewController.manualViewController = manualViewController;
+
+    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:reorganizeViewController];
+    self.modalNavigationController = nav;
+    self.modalNavigationController.navigationBar.translucent = NO;
+
+    nav.modalPresentationStyle = UIModalPresentationPageSheet;
+    if (nav.sheetPresentationController) {
+        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
+        nav.sheetPresentationController.prefersGrabberVisible = YES;
+        nav.sheetPresentationController.preferredCornerRadius = 12.0;
+        // The review puts its list and sidebar side by side, so on iPad and Mac the sheet takes the window's width.
+        if (!self.isPhone) {
+            nav.sheetPresentationController.prefersPageSizing = NO;
+        }
+    }
+    nav.preferredContentSize = CGSizeMake(1100, 820);
+
+    [self.splitViewController presentViewController:modalNavigationController animated:YES completion:nil];
 }
 
 - (void)showWidgetSites {
