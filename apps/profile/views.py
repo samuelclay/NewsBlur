@@ -236,9 +236,12 @@ def signup(request):
                 if gift and not gift.redeemed_date:
                     MRedeemedCode.redeem(user=new_user, gift_code=gift_code)
 
+            from apps.static.acquisition import clear_acquisition_cookie
+
             response = HttpResponseRedirect(request.POST["next"] or reverse("index"))
             response.delete_cookie("nb_referrer")
             response.delete_cookie("nb_gift_code")
+            clear_acquisition_cookie(response)
             return response
 
     referrer = request.COOKIES.get("nb_referrer") or request.GET.get("ref", "")

@@ -2,19 +2,19 @@
 {% load i18n %}
 {% load utils_tags %}
 {% block bodyclass %}NB-static NB-static-features{% endblock %}
-{% block title %}{% trans "NewsBlur Features - Intelligence Training, AI, Search & More" %}{% endblock %}
+{% block title %}{% trans "NewsBlur Features - Intelligence Training, AI, Listen, Search & More" %}{% endblock %}
 {% block nav_title %}{% trans "Features" %}{% endblock %}
 {% block head %}
-    <meta name="description" content="NewsBlur features: intelligence training, Ask AI, full-text search, regex classifiers, real-time feed fetching, dark mode, email newsletters, web feeds, and more. The most powerful RSS reader.">
+    <meta name="description" content="NewsBlur features: intelligence training, natural language classifiers, Ask AI, Daily Briefing, Listen and podcasts, Describe Feeds, Web Feeds, Reddit and X feeds, full-text search, regex classifiers, MCP, CLI, and native iOS, Mac, and Android apps.">
     <meta property="og:title" content="NewsBlur Features - Every Feature, Explained">
-    <meta property="og:description" content="Discover everything NewsBlur can do. From AI-powered story analysis to regex classifiers, from real-time feed monitoring to email newsletters. The most feature-rich RSS reader.">
+    <meta property="og:description" content="Discover everything NewsBlur can do: intelligence training with Hide, natural language text and image classifiers, Ask AI, Daily Briefing, Listen with podcasts, Describe Feeds, Web Feeds, and more.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/features/training.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="NewsBlur Features - Every Feature, Explained">
-    <meta name="twitter:description" content="Discover everything NewsBlur can do. Intelligence training, AI, full-text search, regex classifiers, real-time feeds, dark mode, and more.">
+    <meta name="twitter:description" content="Discover everything NewsBlur can do: intelligence training, natural language classifiers, Ask AI, Daily Briefing, Listen, Describe Feeds, Web Feeds, and native apps.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/training.png">
 {% endblock %}
 
@@ -30,10 +30,10 @@
     <!-- 1. Intelligence Training -->
     <div class="NB-feature-section" id="training">
         <div class="NB-feature-section-text">
-            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Intelligence Training" %}</h2>
             <p class="NB-feature-section-description">
-                {% blocktrans trimmed %}Train NewsBlur to show you what you want and hide what you don't. Thumbs up an author, tag, or title keyword to highlight matching stories in green. Thumbs down to fade them away. The more you train, the smarter your feeds become. No algorithm decides for you &mdash; you're in control.{% endblocktrans %}
+                {% blocktrans trimmed %}Train NewsBlur to show you what you want and hide what you don't. Like an author, tag, title keyword, or site to highlight matching stories in green, Dislike to fade them away, or Hide to override any number of likes. Type classifiers directly in Manage Training, inspect Matching Stories, and expand to URLs (Premium) or folder and global scopes (Archive). No algorithm decides for you &mdash; you're in control.{% endblocktrans %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2026/01/22/intelligence-trainer-overhaul/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
@@ -41,35 +41,56 @@
             </div>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/training.png" alt="{% trans 'Intelligence training dialog showing thumbs up and thumbs down on authors, tags, and titles' %}">
+            <img src="{{ MEDIA_URL }}img/features/training.png" alt="{% trans 'Intelligence training dialog explaining Like, Dislike, and Hide classifiers' %}">
         </div>
     </div>
 
-    <!-- 2. Full-Text Training -->
+    <!-- 2. Natural Language Text & Image Classifiers -->
+    <div class="NB-feature-section" id="nl-classifiers">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium & up" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Natural Language Text & Image Classifiers" %}</h2>
+            <p class="NB-feature-section-description">
+                {% blocktrans trimmed %}Describe what you want to highlight or hide in plain English &mdash; both in story text and inside story images &mdash; powered by Jev 1.14. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. Plans include 10 monthly credits on Premium, 100/month on Archive, and 1,000/month on Pro, and usage billing keeps your classifiers running past your credits at 1 cent a credit.{% endblocktrans %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-intelligence-training" %}" class="NB-feature-section-cta">{% trans "See Intelligence Training" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/nl-classifiers.png" alt="{% trans 'Natural language text and image classifiers in the intelligence trainer' %}">
+        </div>
+    </div>
+
+    <!-- 3. Full-Text Training -->
     <div class="NB-feature-section" id="text-training">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Full-Text Training" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Go beyond titles and tags. Train on the actual content of stories, so you can filter based on what's being said, not just the metadata. Perfect for catching topics that span multiple authors and feeds." %}
+                {% trans "Go beyond titles and tags. Train on the full body text of stories and apply rules across an entire folder or globally across every subscription, so you catch topics that span multiple authors and sites." %}
             </p>
-            <a href="https://blog.newsblur.com/2025/11/03/text-based-intelligence-classifiers/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2025/11/03/text-based-intelligence-classifiers/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-intelligence-training" %}" class="NB-feature-section-cta">{% trans "See Intelligence Training" %}</a>
+            </div>
         </div>
         <div class="NB-feature-section-screenshot">
             <img src="{{ MEDIA_URL }}img/features/text-training.png" alt="{% trans 'Full-text training dialog showing content-based classifiers' %}">
         </div>
     </div>
 
-    <!-- 3. Regex Classifiers -->
+    <!-- 4. Regex Classifiers -->
     <div class="NB-feature-section" id="regex">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-pro">{% trans "Pro" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Regex Classifiers" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "For power users who need precision. Write regular expressions that match against story titles, body text, and URLs. Build complex filters that catch exactly what you're looking for, from CVE numbers to stock ticker patterns to specific phrase combinations." %}
+                {% trans "For power users who need precision. Write regular expressions that match against story titles, authors, body text, and URLs. Build exact filters that catch CVE numbers, stock ticker patterns, or complex phrase combinations." %}
             </p>
             <div class="NB-feature-section-links">
-                <a href="{% url "pricing" %}" class="NB-feature-section-cta">{% trans "Available on Premium Pro" %}</a>
+                <a href="{% url "pricing-pro" %}" class="NB-feature-section-cta">{% trans "Available on Premium Pro" %}</a>
                 <a href="https://blog.newsblur.com/2026/01/22/intelligence-trainer-overhaul/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
             </div>
         </div>
@@ -78,7 +99,7 @@
         </div>
     </div>
 
-    <!-- 4. Real-Time Feed Fetching -->
+    <!-- 5. Real-Time Feed Fetching -->
     <div class="NB-feature-section" id="speed">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
@@ -86,32 +107,51 @@
             <p class="NB-feature-section-description">
                 {% trans "Stories are pushed to you as they're published. Free users get real-time updates via PubSubHubbub. Premium users get feeds checked up to 5x more often. Pro users get every single feed in their account fetched every 5-15 minutes, making NewsBlur a monitoring-grade tool for professionals who need to be first to know." %}
             </p>
-            <a href="{% url "pricing" %}" class="NB-feature-section-cta">{% trans "Pro: every feed, every 5 minutes" %}</a>
+            <a href="{% url "pricing-pro" %}" class="NB-feature-section-cta">{% trans "Pro: every feed, every 5-15 minutes" %}</a>
         </div>
         <div class="NB-feature-section-screenshot">
             <img src="{{ MEDIA_URL }}img/features/speed.png" alt="{% trans 'Feed statistics showing update frequency and fetch schedule' %}">
         </div>
     </div>
 
-    <!-- Web Feeds -->
+    <!-- 6. Web Feeds -->
     <div class="NB-feature-section" id="web-feeds">
         <div class="NB-feature-section-text">
-            <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
+            <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive & Pro" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Web Feeds" %}</h2>
             <p class="NB-feature-section-description">
-                {% blocktrans trimmed %}Follow any website, even ones that don't publish an RSS feed. NewsBlur generates a custom feed for any web page by monitoring it for changes. Follow Twitter profiles, Reddit threads, GitHub repos, product pages, job boards &mdash; if it's on the web, you can follow it.{% endblocktrans %}
+                {% blocktrans trimmed %}Follow any website, even ones that don't publish an RSS feed. NewsBlur's AI analyzes a page's HTML and proposes 3&ndash;5 extracted feed variants, with optional custom story hints so you can follow blogs without RSS, release notes, GitHub repos, product pages, job boards, and local news sites. Looking for Reddit or X? NewsBlur includes native Reddit and X feeds on all plans.{% endblocktrans %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2026/03/13/web-feeds/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
                 <a href="{% url "feature-web-feeds" %}" class="NB-feature-section-cta">{% trans "See Web Feeds" %}</a>
+                <a href="{% url "feature-reddit-and-x" %}" class="NB-feature-section-cta">{% trans "Native Reddit & X Feeds" %}</a>
             </div>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/web-feeds.png" alt="{% trans 'Web feed creation showing a page being converted to a feed' %}">
+            <img src="{{ MEDIA_URL }}img/features/web-feeds.png" alt="{% trans 'Web feed creation showing AI-extracted feed variants for a website' %}">
         </div>
     </div>
 
-    <!-- River of News -->
+    <!-- 7. Reddit & X Feeds -->
+    <div class="NB-feature-section" id="reddit-and-x">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Reddit & X Feeds" %}</h2>
+            <p class="NB-feature-section-description">
+                {% blocktrans trimmed %}Follow subreddits, Reddit user feeds, and X accounts directly alongside your RSS subscriptions on all plans. Reddit feeds stay reliable via RedListen, while X feeds connect through the official X API with usage credits &mdash; complete with folders, intelligence training, full-text search, and story archives.{% endblocktrans %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/12/08/x-feeds-are-back/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-reddit-and-x" %}" class="NB-feature-section-cta">{% trans "See Reddit & X Feeds" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/x-feeds.png" alt="{% trans 'X and Reddit feeds appearing natively inside NewsBlur' %}">
+        </div>
+    </div>
+
+    <!-- 8. River of News -->
     <div class="NB-feature-section" id="river">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
@@ -125,7 +165,7 @@
         </div>
     </div>
 
-    <!-- 6. Full-Text Search -->
+    <!-- 9. Full-Text Search -->
     <div class="NB-feature-section" id="search">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
@@ -143,13 +183,13 @@
         </div>
     </div>
 
-    <!-- 7. Story Archive -->
+    <!-- 10. Story Archive -->
     <div class="NB-feature-section" id="archive">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Story Archive" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Every story archived and searchable forever. When you subscribe to a new feed, NewsBlur back-fills its entire history so you have the complete archive from day one. Stories never expire. Your reading history becomes a searchable personal knowledge base." %}
+                {% trans "Every story archived and searchable forever. When you subscribe to a new feed, NewsBlur back-fills its entire history so you have the complete archive from day one. Filter by date range, search across years of stories, and turn your reading history into a personal knowledge base." %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2022/07/01/premium-archive-subscription/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
@@ -161,13 +201,13 @@
         </div>
     </div>
 
-    <!-- 8. Ask AI -->
+    <!-- 11. Ask AI -->
     <div class="NB-feature-section" id="ask-ai">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Ask AI" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Ask questions about any story and get answers powered by your choice of AI model: Claude, GPT, Gemini, or Grok. Get summaries, key points, or ask follow-up questions in a conversation. Even transcribe audio and video content and ask questions about it." %}
+                {% trans "Ask questions about any story using Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, or your own OpenAI-compatible provider (Ollama, vLLM, LM Studio, OpenRouter). Speak questions with voice dictation, transcribe audio and video, and run follow-up conversations. Free and Premium include 1 question per week; Archive and Pro include 100 per day." %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2026/01/16/ask-ai/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
@@ -175,34 +215,74 @@
             </div>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ask-ai.png" alt="{% trans 'Ask AI dialog with model selector showing Claude, GPT, Gemini, and Grok' %}">
+            <img src="{{ MEDIA_URL }}img/features/ask-ai-models.png" alt="{% trans 'Ask AI model selector featuring Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash, Grok 4.7, and custom providers' %}">
         </div>
     </div>
 
-    <!-- 9. Daily Briefing -->
+    <!-- 12. Daily Briefing -->
     <div class="NB-feature-section" id="briefing">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Daily Briefing" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "An AI-generated summary of your top stories, customized to your interests and delivered right in NewsBlur. Get curated sections: top stories, long reads, stories from infrequent sites, widely covered topics, and custom AI-powered sections you define. Choose your delivery schedule and summary style." %}
+                {% trans "An AI-generated summary of your top stories, customized to your interests and delivered right in NewsBlur or by email. Get curated sections for top stories, long reads, infrequent sites, widely covered topics, and custom AI-powered sections you define on your own schedule." %}
             </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/03/25/daily-briefing/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-daily-briefing" %}" class="NB-feature-section-cta">{% trans "See Daily Briefing" %}</a>
+            </div>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/briefing.png" alt="{% trans 'Daily Briefing with AI-generated story summaries' %}">
+            <img src="{{ MEDIA_URL }}img/features/daily-briefing-summary.png" alt="{% trans 'Daily Briefing showing AI-generated story summaries and curated sections' %}">
         </div>
     </div>
 
-    <!-- Listen -->
+    <!-- 13. Describe Feeds -->
+    <div class="NB-feature-section" id="describe-feeds">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Describe Feeds" %}</h2>
+            <p class="NB-feature-section-description">
+                {% trans "Describe what you want to read in plain English and let NewsBlur discover matching blogs and RSS feeds across its directory and the open web. Preview real recent stories from each site before subscribing in one click." %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/12/01/describe-what-you-want-to-read/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-discover" %}" class="NB-feature-section-cta">{% trans "See Describe & Discover" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/describe-tab.jpg" alt="{% trans 'Describe Feeds tab finding RSS feeds from a written description' %}">
+        </div>
+    </div>
+
+    <!-- 14. Reorganize with AI -->
+    <div class="NB-feature-section" id="reorganize">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Reorganize with AI" %}</h2>
+            <p class="NB-feature-section-description">
+                {% blocktrans trimmed %}Untangle hundreds of subscriptions in seconds. Tell NewsBlur how you'd like your folders grouped, inspect a clear preview of every suggested move, and apply only the changes you approve &mdash; without hand-dragging feeds one by one.{% endblocktrans %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-reorganize" %}" class="NB-feature-section-cta">{% trans "See Reorganize with AI" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/reorganize-review.png" alt="{% trans 'Reorganize with AI review dialog showing proposed folder changes' %}">
+        </div>
+    </div>
+
+    <!-- 15. Listen -->
     <div class="NB-feature-section" id="listen">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Listen" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Have any story read aloud on the web, iPhone, iPad, Mac, and Android. Each paragraph is highlighted as it's read, stories queue up in Up Next, and when one ends the next unread story begins. Listen works out each story's language and reads it with your voice for that language, in any of NewsBlur's 21 languages." %}
+                {% trans "Have any story read aloud or queue podcasts in a unified Up Next queue across the web, iPhone, iPad, Mac, and Android with cross-device position sync. Follow along as each paragraph highlights, listen over your music with auto-ducking and a Music/Voice balance slider on mobile, rotate voices automatically, and pick from ElevenLabs voices across 21 languages." %}
             </p>
             <div class="NB-feature-section-links">
-                <a href="https://blog.newsblur.com/2026/10/30/listen-to-your-stories/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
                 <a href="{% url "feature-listen" %}" class="NB-feature-section-cta">{% trans "See Listen" %}</a>
             </div>
         </div>
@@ -211,13 +291,13 @@
         </div>
     </div>
 
-    <!-- Story Clustering -->
+    <!-- 16. Story Clustering -->
     <div class="NB-feature-section" id="clustering">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Story Clustering" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "When multiple feeds cover the same story, NewsBlur groups them together so you only see it once. Semantic duplicate detection uses fuzzy title matching to catch stories that are similar but not identical. Read the version you prefer and skip the rest." %}
+                {% blocktrans trimmed %}When multiple feeds cover the same story, NewsBlur groups them together so you only see it once. Choose between "Title only" matching or "Title + related" mode powered by Elasticsearch's semantic <code>more_like_this</code> matching. Free and Premium users see clusters on popular feeds; Archive and Pro unlock clustering across all feeds, preview styles, and auto-marking duplicates read.{% endblocktrans %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2026/03/18/story-clustering/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
@@ -229,7 +309,7 @@
         </div>
     </div>
 
-    <!-- Text View -->
+    <!-- 17. Text View -->
     <div class="NB-feature-section" id="text-view">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
@@ -244,7 +324,7 @@
         </div>
     </div>
 
-    <!-- 11. Original Site View -->
+    <!-- 18. Original Site View -->
     <div class="NB-feature-section" id="original">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -258,7 +338,7 @@
         </div>
     </div>
 
-    <!-- 12. Shared Stories & Blurblog -->
+    <!-- 19. Shared Stories & Blurblog -->
     <div class="NB-feature-section" id="blurblog">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -273,16 +353,16 @@
         </div>
     </div>
 
-    <!-- 13. Saved Stories & Tags -->
+    <!-- 20. Saved Stories & Tags -->
     <div class="NB-feature-section" id="saved">
         <div class="NB-feature-section-text">
-            <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free & up" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Saved Stories & Tags" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Save stories for later and organize them with custom tags. Tags are searchable, so you can quickly find saved stories by topic. Each tag gets its own RSS feed, so you can pipe your curated collections into other tools or share them." %}
+                {% blocktrans trimmed %}Save stories for later with highlights, private notes, Quote &amp; Share, and custom tags &mdash; a built-in read-it-later library and clean alternative to Pocket. On Premium and up, tags are searchable and each tag gets its own RSS feed so you can share curated collections or pipe them into other tools.{% endblocktrans %}
             </p>
             <div class="NB-feature-section-links">
-                <a href="https://blog.newsblur.com/2014/01/14/saved-story-tagging/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="https://blog.newsblur.com/2026/04/03/quote-and-share/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
                 <a href="{% url "feature-saved-stories" %}" class="NB-feature-section-cta">{% trans "See Saved Stories" %}</a>
             </div>
         </div>
@@ -291,13 +371,13 @@
         </div>
     </div>
 
-    <!-- 14. Email Newsletters -->
+    <!-- 21. Email Newsletters -->
     <div class="NB-feature-section" id="newsletters">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Email Newsletters" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Read your email newsletters where they belong: in a news reader. Forward newsletters to your unique NewsBlur email address and they appear as a feed. Train, tag, search, and organize newsletters just like any other feed. No more cluttered inbox." %}
+                {% blocktrans trimmed %}Read your email newsletters where they belong: in a news reader. Subscribe with your unique <code>@newsletters.newsblur.com</code> address from Substack, Beehiiv, Ghost, or Buttondown, or auto-forward from Gmail. Train, tag, search, and organize newsletters just like any RSS feed on all plans including Free.{% endblocktrans %}
             </p>
             <div class="NB-feature-section-links">
                 <a href="https://blog.newsblur.com/2016/07/01/newsletters-in-your-newsblur/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
@@ -309,22 +389,22 @@
         </div>
     </div>
 
-    <!-- 15. Notifications -->
+    <!-- 22. Notifications -->
     <div class="NB-feature-section" id="notifications">
         <div class="NB-feature-section-text">
-            <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
+            <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium & up" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Notifications" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Get notified the moment a feed publishes a new story. Set notifications per-feed on web (browser push), email, iOS, or Android. Apply your training filters so you only get notified about stories that match your focus. Never miss an important update." %}
+                {% trans "Get notified the moment a feed publishes a new story. Set alerts per-feed on web (browser push), email, iOS, Mac, or Android, and apply your training filters so you only hear about stories that matter. Archive and Pro also unlock per-classifier notifications." %}
             </p>
-            <a href="https://blog.newsblur.com/2017/06/14/launching-real-time-filterable-push-notifications/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+            <a href="https://blog.newsblur.com/2026/03/27/super-dislikes-and-classifier-notifications/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/notifications.png" alt="{% trans 'Notification settings per feed with web, email, iOS, and Android options' %}">
+            <img src="{{ MEDIA_URL }}img/features/notifications.png" alt="{% trans 'Notification settings per feed with web, email, iOS, Mac, and Android options' %}">
         </div>
     </div>
 
-    <!-- Track Changes -->
+    <!-- 23. Track Changes -->
     <div class="NB-feature-section" id="changes">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -339,22 +419,37 @@
         </div>
     </div>
 
-    <!-- 18. Dark Mode -->
+    <!-- 24. Themes & Customization -->
     <div class="NB-feature-section" id="themes">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Themes & Customization" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Make NewsBlur yours. Choose from light, dark, and auto themes across web, iOS, and Android. Customize your reading experience with multiple font choices, five text sizes, adjustable line spacing, compact or comfortable density, and image preview styles. Every setting can be different per-feed, so each site looks exactly the way you want it." %}
+                {% blocktrans trimmed %}Make NewsBlur yours. Choose from 4 themes &mdash; Light, Warm, Gray, and Dark &mdash; plus Auto to follow your system appearance across web, iOS, Mac, and Android. Customize fonts, text sizes, line spacing, compact or comfortable density, and image preview styles per feed.{% endblocktrans %}
             </p>
-            <a href="https://blog.newsblur.com/2020/06/24/turn-the-lights-down-dark-mode-has-come-to/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+            <a href="https://blog.newsblur.com/2026/11/25/warm-and-gray-themes-on-the-web/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/themes.png" alt="{% trans 'NewsBlur in dark mode showing the full interface' %}">
+            <img src="{{ MEDIA_URL }}img/features/themes-2026.jpg" alt="{% trans 'NewsBlur themes showing Light, Warm, Gray, and Dark modes' %}">
         </div>
     </div>
 
-    <!-- 19. Keyboard Shortcuts -->
+    <!-- 25. 21 Languages & RTL -->
+    <div class="NB-feature-section" id="languages">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "21 Languages & RTL" %}</h2>
+            <p class="NB-feature-section-description">
+                {% trans "Use NewsBlur in your own language on the web, iOS, Mac, and Android. The interface supports 21 languages with full right-to-left (RTL) layout support for Arabic and Hebrew, paired with automatic language detection in Listen." %}
+            </p>
+            <a href="https://blog.newsblur.com/2026/10/14/newsblur-in-your-language/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/languages.jpg" alt="{% trans 'NewsBlur translated across 21 languages including right-to-left layouts' %}">
+        </div>
+    </div>
+
+    <!-- 26. Keyboard Shortcuts -->
     <div class="NB-feature-section" id="shortcuts">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -369,13 +464,13 @@
         </div>
     </div>
 
-    <!-- 20. Multiple Layouts -->
+    <!-- 27. Multiple Layouts -->
     <div class="NB-feature-section" id="layouts">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Multiple Layouts" %}</h2>
             <p class="NB-feature-section-description">
-                {% blocktrans trimmed %}Every site can have its own layout. Choose from Split, List, Grid, and Magazine views. Set different layouts per-feed to match the content &mdash; grid for image-heavy sites, list for high-volume feeds, split for long-form reading. Customize column count, card height, and content density.{% endblocktrans %}
+                {% blocktrans trimmed %}Every site can have its own layout. Choose from 5 layouts: Split, Full, List, Grid, and Magazine views. Set different layouts per-feed to match the content &mdash; grid for image-heavy sites, list for high-volume feeds, full or split for long-form reading. Customize column count, card height, and content density.{% endblocktrans %}
             </p>
             <a href="https://blog.newsblur.com/2022/03/10/magazine-view/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
         </div>
@@ -384,54 +479,79 @@
         </div>
     </div>
 
-    <!-- 21. IFTTT & Zapier -->
+    <!-- 28. IFTTT & Zapier -->
     <div class="NB-feature-section" id="integrations">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
             <h2 class="NB-feature-section-name">{% trans "IFTTT & Zapier" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Connect NewsBlur to hundreds of other services. Automatically save stories to Pocket, Instapaper, Evernote, or Notion. Post shared stories to Slack, Twitter, or email. Trigger custom workflows when stories match your training filters. The full NewsBlur API is also available for custom integrations." %}
+                {% trans "Connect NewsBlur to hundreds of other services. Automatically send saved or tagged stories to Instapaper, Readwise, Notion, or Evernote, post shared stories to Slack, Discord, or email, and trigger custom workflows when stories match your training filters. The open NewsBlur API is also ready for custom integrations." %}
             </p>
-            <a href="https://blog.newsblur.com/2014/02/20/connect-newsblur-to-dozens-of-web-services-with/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2014/02/20/connect-newsblur-to-dozens-of-web-services-with/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "integrations" %}" class="NB-feature-section-cta">{% trans "See all integrations" %}</a>
+            </div>
         </div>
         <div class="NB-feature-section-screenshot">
             <img src="{{ MEDIA_URL }}img/features/integrations.png" alt="{% trans 'IFTTT integration showing NewsBlur blurblog recipes' %}">
         </div>
     </div>
 
-    <!-- 22. Third-Party Apps -->
+    <!-- 29. Third-Party Apps -->
     <div class="NB-feature-section" id="apps">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
             <h2 class="NB-feature-section-name">{% trans "Third-Party Apps" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Use NewsBlur with your favorite reading apps. Full sync support for Reeder, ReadKit, Unread, lire, Fiery Feeds, Newsify, and many more. Your read state, saved stories, and training all sync across every app. NewsBlur's open API powers dozens of third-party clients." %}
+                {% trans "Use NewsBlur with your favorite reading apps. Full sync support for NetNewsWire, Reeder, ReadKit, Unread, lire, Fiery Feeds, Newsify, and many more. Your read state, saved stories, and training all sync across every app. NewsBlur's open API powers dozens of third-party clients." %}
             </p>
+            <a href="{% url "integrations" %}" class="NB-feature-section-cta">{% trans "See all integrations" %}</a>
         </div>
         <div class="NB-feature-section-screenshot">
             <img src="{{ MEDIA_URL }}img/features/third-party-apps.png" alt="{% trans 'Third-party app icons: NetNewsWire, Reeder, ReadKit, and Unread' %}">
         </div>
     </div>
 
-    <!-- Native iOS & Android Apps -->
+    <!-- 30. Native iOS, Mac & Android Apps -->
     <div class="NB-feature-section" id="native-apps">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
-            <h2 class="NB-feature-section-name">{% trans "Native iOS & Android Apps" %}</h2>
+            <h2 class="NB-feature-section-name">{% trans "Native iOS, Mac & Android Apps" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "First-class native apps built for each platform, not web wrappers. The iOS app supports offline reading, background refresh, widgets, and all the same training, search, and sharing features as the web. The Android app matches feature-for-feature. Both apps are open source and actively developed." %}
+                {% trans "First-class native apps for iPhone, iPad, Mac, and Android (v17) — plus a rewritten Mobile Web reader. Get offline reading, widgets on iOS, Mac, and Android, Listen and podcasts, Ask AI, Daily Briefing, Describe Feeds, 24 custom app icons, live WebSocket updates, and Sign in with Apple and Google. All open source." %}
             </p>
             <div class="NB-feature-section-links">
-                <a href="https://blog.newsblur.com/2026/03/05/newsblur-v14-for-ios-and-mac/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
                 <a href="{% url "feature-native-apps" %}" class="NB-feature-section-cta">{% trans "See Native Apps" %}</a>
+                <a href="{% url "ios-static" %}" class="NB-feature-section-cta">{% trans "iOS" %}</a>
+                <a href="{% url "mac-static" %}" class="NB-feature-section-cta">{% trans "Mac" %}</a>
+                <a href="{% url "android-static" %}" class="NB-feature-section-cta">{% trans "Android" %}</a>
             </div>
         </div>
         <div class="NB-feature-section-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/native-apps.png" alt="{% trans 'NewsBlur iOS app on iPad showing the dashboard' %}">
+            <img src="{{ MEDIA_URL }}img/features/native-apps.png" alt="{% trans 'NewsBlur native app on iPad showing the reader dashboard' %}">
         </div>
     </div>
 
-    <!-- Infrequent Site Stories -->
+    <!-- 31. Mobile Web Reader -->
+    <div class="NB-feature-section" id="mobile-web">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Mobile Web Reader" %}</h2>
+            <p class="NB-feature-section-description">
+                {% blocktrans trimmed %}A completely rewritten mobile web reader built right into <code>newsblur.com</code> at 768px and narrower &mdash; no separate <code>/m/</code> site or app install required. Read, train, search, listen, and use Ask AI from any phone browser with a responsive touch interface.{% endblocktrans %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/11/20/mobile-web-version-of-newsblur/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-native-apps" %}" class="NB-feature-section-cta">{% trans "See Apps & Mobile" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/mobile-web.jpg" alt="{% trans 'Rewritten responsive NewsBlur mobile web reader on a smartphone' %}">
+        </div>
+    </div>
+
+    <!-- 32. Infrequent Site Stories -->
     <div class="NB-feature-section" id="infrequent">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -446,7 +566,7 @@
         </div>
     </div>
 
-    <!-- Feed Statistics -->
+    <!-- 33. Feed Statistics -->
     <div class="NB-feature-section" id="statistics">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -461,7 +581,7 @@
         </div>
     </div>
 
-    <!-- OPML Import/Export -->
+    <!-- 34. OPML Import/Export -->
     <div class="NB-feature-section" id="opml">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
@@ -475,31 +595,62 @@
         </div>
     </div>
 
-    <!-- MCP Server -->
+    <!-- 35. MCP Server -->
     <div class="NB-feature-section" id="mcp">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "MCP Server" %}</h2>
             <p class="NB-feature-section-description">
-                {% trans "Connect AI agents to your NewsBlur account via the Model Context Protocol. Read feeds, triage stories, train classifiers, and manage subscriptions from Claude Code, Codex, or any MCP-compatible tool. 28 tools available with pre-built prompt templates for common workflows like daily briefings and inbox triage." %}
+                {% blocktrans trimmed %}Connect AI agents to your NewsBlur account via the Model Context Protocol at <code>https://newsblur.com/mcp/</code>. Exposes 28 tools &mdash; including Reading Archive, shared and trending stories, notifications, and read history &mdash; with OAuth 2.0 login and pre-built prompt templates for Claude Code, Codex, Cursor, and Windsurf.{% endblocktrans %}
             </p>
-            <a href="{% url "feature-mcp" %}" class="NB-feature-section-cta">{% trans "Learn more" %}</a>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-mcp" %}" class="NB-feature-section-cta">{% trans "See MCP Server" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/mcp-stories.png" alt="{% trans 'AI agent reading and summarizing NewsBlur stories via the MCP server' %}">
         </div>
     </div>
 
-    <!-- CLI Tool -->
+    <!-- 36. CLI Tool -->
     <div class="NB-feature-section" id="cli">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Premium Archive" %}</div>
             <h2 class="NB-feature-section-name">{% trans "CLI Tool" %}</h2>
             <p class="NB-feature-section-description">
-                {% blocktrans trimmed %}Manage your NewsBlur from the terminal. Read feeds, search stories, manage subscriptions, and train classifiers. Pipe to jq, script your workflows, and automate with <code>--json</code> output. Works with self-hosted instances too.{% endblocktrans %}
+                {% blocktrans trimmed %}Manage your NewsBlur from the terminal with 25 commands. Read feeds, search stories, manage subscriptions, train classifiers, lock down writes with <code>newsblur auth readonly</code>, and pipe structured <code>--json</code> output to jq. Includes an AI agent skill and works with self-hosted instances.{% endblocktrans %}
             </p>
-            <a href="{% url "feature-cli" %}" class="NB-feature-section-cta">{% trans "Learn more" %}</a>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "feature-cli" %}" class="NB-feature-section-cta">{% trans "See CLI Tool" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/mcp-cli.png" alt="{% trans 'NewsBlur CLI running commands in a terminal' %}">
         </div>
     </div>
 
-    <!-- 23. Self-Hosted -->
+    <!-- 37. Self-Serve OAuth Applications -->
+    <div class="NB-feature-section" id="oauth">
+        <div class="NB-feature-section-text">
+            <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
+            <h2 class="NB-feature-section-name">{% trans "Self-Serve OAuth Applications" %}</h2>
+            <p class="NB-feature-section-description">
+                {% trans "Register your own OAuth 2.0 applications directly in NewsBlur with no manual approval queue. Build third-party RSS apps, browser extensions, or personal scripts on NewsBlur's open REST API with a standard browser consent screen." %}
+            </p>
+            <div class="NB-feature-section-links">
+                <a href="https://blog.newsblur.com/2026/11/25/connect-your-app-to-newsblur-with-self-serve-oauth/" class="NB-feature-section-blog" target="_blank"><img src="{{ MEDIA_URL }}img/favicon.png" class="NB-feature-blog-favicon"> {% trans "Read more on the NewsBlur Blog" %}</a>
+                <a href="{% url "api" %}" class="NB-feature-section-cta">{% trans "REST API" %}</a>
+                <a href="{% url "integrations" %}" class="NB-feature-section-cta">{% trans "Integrations" %}</a>
+            </div>
+        </div>
+        <div class="NB-feature-section-screenshot">
+            <img src="{{ MEDIA_URL }}img/features/oauth-consent.png" alt="{% trans 'NewsBlur self-serve OAuth 2.0 application consent screen' %}">
+        </div>
+    </div>
+
+    <!-- 38. Self-Hosted -->
     <div class="NB-feature-section" id="self-hosted">
         <div class="NB-feature-section-text">
             <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Open Source" %}</div>

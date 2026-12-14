@@ -1,7 +1,9 @@
 ---
 layout: post
 title: "A new first-time experience on iOS and Android: find your first feeds"
+description: "NewsBlur's new iOS and Android setup helps you find your first RSS feeds using interest bundles, recent story previews, folders, and OPML import."
 tags: ["ios", "android"]
+image: /assets/ios-ftux-interests.png
 mobile_release: true
 ---
 

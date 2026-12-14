@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Type a classifier straight into the trainer"
+description: "Add title, author, tag, text, or URL classifiers directly in NewsBlur's Intelligence Trainer with a searchable scope picker, regex mode, and Hide filters."
 date: 2026-11-05 00:00:00 -0800
 tags: ["web"]
 ---

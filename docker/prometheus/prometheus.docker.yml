@@ -274,6 +274,15 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    - job_name: 'seo_funnel'
+      scrape_interval: 5m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/seo-funnel
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'django'
       static_configs:
         - targets: ['haproxy']

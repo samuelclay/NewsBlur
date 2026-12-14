@@ -790,7 +790,7 @@ class Profile(models.Model):
 
         return True
 
-    def activate_premium(self, never_expire=False):
+    def activate_premium(self, never_expire=False, record_acquisition=True):
         from apps.profile.tasks import EmailNewPremium
 
         logging.user(
@@ -887,6 +887,11 @@ class Profile(models.Model):
                 self.user,
                 "~BY~SK~FW~SBNEW PREMIUM ACCOUNT! WOOHOO!!! ~FR%s subscriptions~SN!" % (subs.count()),
             )
+
+        if record_acquisition:
+            from apps.static.acquisition import MUserAcquisition
+
+            MUserAcquisition.record_conversion(self.user.pk, tier="premium")
 
         return True
 
@@ -1123,6 +1128,10 @@ class Profile(models.Model):
                 % (subs.count()),
             )
 
+        from apps.static.acquisition import MUserAcquisition
+
+        MUserAcquisition.record_conversion(self.user.pk, tier=tier)
+
         return True
 
     def activate_pro(self, never_expire=False):
@@ -1219,6 +1228,10 @@ class Profile(models.Model):
                 "~BY~SK~FW~SBNEW PREMIUM ~BGPRO~BY ACCOUNT! WOOHOO!!! ~FR%s subscriptions~SN!"
                 % (subs.count()),
             )
+
+        from apps.static.acquisition import MUserAcquisition
+
+        MUserAcquisition.record_conversion(self.user.pk, tier="pro")
 
         return True
 

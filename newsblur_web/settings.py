@@ -169,6 +169,7 @@ MIDDLEWARE = (
     "django.middleware.common.CommonMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.static.acquisition.AcquisitionMiddleware",
     "apps.profile.middleware.AttackBanMiddleware",
     "apps.profile.middleware.TimingMiddleware",
     "apps.profile.middleware.LastSeenMiddleware",
@@ -719,6 +720,13 @@ CELERY_BEAT_SCHEDULE = {
     "collect-feedback": {
         "task": "collect-feedback",
         "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Pulls a read-only 28-day Google Search Console snapshot for /monitor/seo-funnel
+    # and the SEO & Conversion Funnel Grafana dashboard (apps/statistics/tasks.py).
+    "collect-gsc-metrics": {
+        "task": "collect-gsc-metrics",
+        "schedule": datetime.timedelta(hours=12),
         "options": {"queue": "cron_queue"},
     },
     "share-popular-stories": {

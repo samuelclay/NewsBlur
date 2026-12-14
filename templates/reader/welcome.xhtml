@@ -13,14 +13,14 @@
 {% block head %}
     <meta name="description" content="NewsBlur is a personal news reader that brings people together to talk about the world. Follow RSS feeds, train stories with intelligence filters, and read smarter with AI.">
     <meta property="og:title" content="NewsBlur - A Personal News Reader">
-    <meta property="og:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, and Android. Open source.">
+    <meta property="og:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, Mac, and Android. Open source.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/welcome/welcome-mac.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
     <meta name="twitter:title" content="NewsBlur - A Personal News Reader">
-    <meta name="twitter:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, and Android. Open source.">
+    <meta name="twitter:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, Mac, and Android. Open source.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/welcome/welcome-mac.png">
     <script type="application/ld+json">
     {
@@ -28,11 +28,12 @@
         "@type": "SoftwareApplication",
         "name": "NewsBlur",
         "applicationCategory": "NewsApplication",
-        "operatingSystem": "Web, iOS, Android",
+        "operatingSystem": "Web, iOS, iPadOS, macOS, Android",
         "offers": [
             {"@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free"},
             {"@type": "Offer", "price": "36", "priceCurrency": "USD", "name": "Premium"},
-            {"@type": "Offer", "price": "99", "priceCurrency": "USD", "name": "Premium Archive"}
+            {"@type": "Offer", "price": "99", "priceCurrency": "USD", "name": "Premium Archive"},
+            {"@type": "Offer", "price": "29", "priceCurrency": "USD", "name": "Premium Pro (Monthly)"}
         ],
         "description": "Personal news reader with intelligence training, AI summaries, and social sharing. Open source.",
         "url": "https://www.newsblur.com"
@@ -40,7 +41,6 @@
     </script>
 {% endblock %}
 {% block extra_head_js %}
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
         $(document).ready(function() {
 
@@ -71,9 +71,9 @@
         <div class="NB-welcome-header-hero">
             <div class="NB-welcome-header-branding">
                 <div class="NB-welcome-header-logo">
-                    <a href="/"><img src="{{ MEDIA_URL }}img/logo_512.png" class="NB-module-logo-image" /></a>
+                    <a href="/"><img src="{{ MEDIA_URL }}img/logo_512.png" class="NB-module-logo-image" alt="NewsBlur" /></a>
                 </div>
-                <div class="NB-welcome-header-title">NewsBlur</div>
+                <h1 class="NB-welcome-header-title">NewsBlur</h1>
                 <div class="NB-welcome-header-tagline">{% trans "A personal news reader bringing people together to talk about the world" %}</div>
                 <div class="NB-welcome-header-actions">
                     <div class="NB-button NB-button-tryout">
@@ -160,12 +160,12 @@
         <div class="NB-welcome-platform NB-platform-web">
             <div class="NB-platform-inner">
                 <div class="NB-platform-text">
-                    <div class="NB-platform-badge">{% trans "Web" %}</div>
+                    <div class="NB-platform-badge">{% trans "Web & Mobile Web" %}</div>
                     <div class="NB-platform-title">{% blocktrans trimmed %}The full experience,<br>right in your browser{% endblocktrans %}</div>
-                    <div class="NB-platform-description">{% trans "Every layout, every theme, every keyboard shortcut. Train your feeds to surface what matters." %}</div>
+                    <div class="NB-platform-description">{% trans "Every layout, every theme, every keyboard shortcut — on desktop and rewritten mobile web. Train your feeds to surface what matters." %}</div>
                 </div>
                 <div class="NB-platform-screenshot">
-                    <img src="{{ MEDIA_URL }}img/welcome/welcome-mac.png">
+                    <img src="{{ MEDIA_URL }}img/welcome/welcome-mac.png" alt="{% trans "NewsBlur web reader on desktop and mobile web" %}">
                 </div>
             </div>
         </div>
@@ -173,12 +173,12 @@
         <div class="NB-welcome-platform NB-platform-ios NB-platform-reversed">
             <div class="NB-platform-inner">
                 <div class="NB-platform-text">
-                    <div class="NB-platform-badge">iPhone &amp; iPad</div>
-                    <div class="NB-platform-title">{% blocktrans trimmed %}Built for iOS<br>from the ground up{% endblocktrans %}</div>
-                    <div class="NB-platform-description">{% trans "Swipe through stories, train with a tap, read offline. A native app that feels right at home." %}</div>
+                    <div class="NB-platform-badge">iPhone, iPad &amp; Mac</div>
+                    <div class="NB-platform-title">{% blocktrans trimmed %}Built for iOS &amp; macOS<br>from the ground up{% endblocktrans %}</div>
+                    <div class="NB-platform-description">{% trans "Swipe through stories, train with a tap, read offline. Native apps for iPhone, iPad, and macOS that feel right at home." %}</div>
                 </div>
                 <div class="NB-platform-screenshot">
-                    <img src="{{ MEDIA_URL }}img/welcome/welcome-ios.png">
+                    <img src="{{ MEDIA_URL }}img/welcome/welcome-ios.png" alt="{% trans "NewsBlur native app for iPhone, iPad, and macOS" %}">
                 </div>
             </div>
         </div>
@@ -191,7 +191,7 @@
                     <div class="NB-platform-description">{% trans "Every feature from the web, built natively for Android. Free on the Play Store." %}</div>
                 </div>
                 <div class="NB-platform-screenshot">
-                    <img src="{{ MEDIA_URL }}img/welcome/welcome-android.png">
+                    <img src="{{ MEDIA_URL }}img/welcome/welcome-android.png" alt="{% trans "NewsBlur native Android app" %}">
                 </div>
             </div>
         </div>
@@ -212,56 +212,63 @@
                     <span class="NB-folder-caret"></span>
                     <svg class="NB-folder-icon" width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 3.5C1 2.7 1.7 2 2.5 2h4l1.5 2h7.5c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-13C1.7 14 1 13.3 1 12.5v-9z" fill="currentColor"/></svg>
                     <span class="NB-folder-name">{% trans "Read Your Way" %}</span>
-                    <span class="NB-folder-count">7</span>
+                    <span class="NB-folder-count">8</span>
                 </h3>
                 <div class="NB-feature-group-items">
                     <a href="{% url "features" %}#speed" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_1.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_1.png" alt="{% trans "Real-time RSS feed updates in NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Real-time RSS" %}</div>
                             <div class="NB-fgi-desc">{% trans "Stories are pushed directly to you, so you can read news as it comes in" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#original" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_2.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_2.png" alt="{% trans "Original website view inside NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Original Site" %}</div>
                             <div class="NB-fgi-desc">{% trans "Read the content in context, the way it was meant to be seen" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#text-view" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_3.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_3.png" alt="{% trans "Text view expanding truncated RSS stories" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Read the Full Story" %}</div>
                             <div class="NB-fgi-desc">{% trans "The original story from truncated RSS feeds is seamlessly expanded" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#layouts" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_8.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_8.png" alt="{% trans "Full, Split, List, Grid, and Magazine layouts" %}">
                         <div class="NB-fgi-text">
-                            <div class="NB-fgi-caption">{% trans "Grid, List, Split, Magazine" %}</div>
+                            <div class="NB-fgi-caption">{% trans "Full, Split, List, Grid & Magazine" %}</div>
                             <div class="NB-fgi-desc">{% trans "Every site has its own story layout, so you can mix and match" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#themes" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_9.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_9.png" alt="{% trans "NewsBlur Light, Warm, Gray, and Dark themes" %}">
                         <div class="NB-fgi-text">
-                            <div class="NB-fgi-caption">{% trans "Dark Mode" %}</div>
-                            <div class="NB-fgi-desc">{% trans "Easy on the eyes and built into the web, iOS, and Android" %}</div>
+                            <div class="NB-fgi-caption">{% trans "Dark Mode & Themes" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Light, Warm, Gray, and Dark themes with configurable Auto across web, iOS, Mac, and Android" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#river" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_16.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_16.png" alt="{% trans "River of News folder reading stream" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "River of News" %}</div>
                             <div class="NB-fgi-desc">{% trans "Read all your feeds by folder in one scrollable stream" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#shortcuts" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_15.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_15.png" alt="{% trans "Keyboard shortcuts for fast news reading" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Keyboard Shortcuts" %}</div>
                             <div class="NB-fgi-desc">{% trans "Navigate everything without touching the mouse" %}</div>
+                        </div>
+                    </a>
+                    <a href="{% url "feature-listen" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/listen.jpg" alt="{% trans "NewsBlur Listen audio reader and podcast player" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "Listen & Podcasts" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Have any story read aloud with natural voices or play podcasts inline" %}</div>
                         </div>
                     </a>
                 </div>
@@ -272,56 +279,63 @@
                     <span class="NB-folder-caret"></span>
                     <svg class="NB-folder-icon" width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 3.5C1 2.7 1.7 2 2.5 2h4l1.5 2h7.5c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-13C1.7 14 1 13.3 1 12.5v-9z" fill="currentColor"/></svg>
                     <span class="NB-folder-name">{% trans "Stay Smart" %}</span>
-                    <span class="NB-folder-count">7</span>
+                    <span class="NB-folder-count">8</span>
                 </h3>
                 <div class="NB-feature-group-items">
-                    <a href="{% url "features" %}#training" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_4.png">
+                    <a href="{% url "feature-intelligence-training" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_4.png" alt="{% trans "NewsBlur Intelligence Training filters" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Intelligence Training" %}</div>
                             <div class="NB-fgi-desc">{% trans "Hide the stories you don't like and highlight the stories you do" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#search" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_5.jpg">
+                    <a href="{% url "feature-search" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_5.jpg" alt="{% trans "Full-text search across subscriptions" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Full Text Search" %}</div>
                             <div class="NB-fgi-desc">{% trans "Quickly find stories across all of your subscriptions" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#search" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_1.png">
+                    <a href="{% url "feature-search" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_1.png" alt="{% trans "Saved searches as live feeds" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Saved Searches" %}</div>
                             <div class="NB-fgi-desc">{% trans "Regularly used searches are conveniently given their own feeds" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#ask-ai" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_12.png">
+                    <a href="{% url "feature-ask-ai" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_12.png" alt="{% trans "Ask AI story analysis in NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Ask AI" %}</div>
                             <div class="NB-fgi-desc">{% trans "Ask questions about any story and get answers powered by AI" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#briefing" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_13.png">
+                    <a href="{% url "feature-daily-briefing" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_13.png" alt="{% trans "NewsBlur Daily Briefing summary" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Daily Briefing" %}</div>
                             <div class="NB-fgi-desc">{% trans "A summary of your top stories, customizable and delivered every day" %}</div>
                         </div>
                     </a>
+                    <a href="{% url "feature-story-clustering" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/clustering.png" alt="{% trans "Story clustering grouping duplicate news coverage" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "Story Clustering" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Group duplicate stories covering the same news across your feeds" %}</div>
+                        </div>
+                    </a>
                     <a href="{% url "features" %}#changes" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_5.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_5.png" alt="{% trans "Track changes and edits in stories" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Track Changes" %}</div>
                             <div class="NB-fgi-desc">{% trans "See how a story evolved since it was first published" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#notifications" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_14.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_14.png" alt="{% trans "Instant feed notifications on web, iOS, Mac, and Android" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Notifications" %}</div>
-                            <div class="NB-fgi-desc">{% trans "Get alerted the moment a feed publishes, on web, iOS, or Android" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Get alerted the moment a feed publishes, on web, iOS, Mac, or Android" %}</div>
                         </div>
                     </a>
                 </div>
@@ -332,35 +346,49 @@
                     <span class="NB-folder-caret"></span>
                     <svg class="NB-folder-icon" width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 3.5C1 2.7 1.7 2 2.5 2h4l1.5 2h7.5c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-13C1.7 14 1 13.3 1 12.5v-9z" fill="currentColor"/></svg>
                     <span class="NB-folder-name">{% trans "Share & Organize" %}</span>
-                    <span class="NB-folder-count">4</span>
+                    <span class="NB-folder-count">6</span>
                 </h3>
                 <div class="NB-feature-group-items">
                     <a href="{% url "features" %}#blurblog" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_3.png">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_3.png" alt="{% trans "Shared stories on a NewsBlur blurblog" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Shared Stories" %}</div>
                             <div class="NB-fgi-desc">{% trans "Reading news is better with friends. Share stories on your public blurblog" %}</div>
                         </div>
                     </a>
                     <a href="{% url "features" %}#blurblog" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_7.jpg">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_7.jpg" alt="{% trans "Blurblog privacy controls" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Blurblog Privacy" %}</div>
                             <div class="NB-fgi-desc">{% trans "Share stories with the world or only with your friends" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#saved" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_6.png">
+                    <a href="{% url "feature-saved-stories" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_6.png" alt="{% trans "Saved stories organized with custom tags" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Story Tagging" %}</div>
                             <div class="NB-fgi-desc">{% trans "Save stories with custom tags for fast references" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#newsletters" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_7.png">
+                    <a href="{% url "feature-newsletters" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_7.png" alt="{% trans "Read email newsletters in NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Email Newsletters" %}</div>
                             <div class="NB-fgi-desc">{% trans "Read your email newsletters where they belong, in a news reader" %}</div>
+                        </div>
+                    </a>
+                    <a href="{% url "feature-discover" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/describe-tab.jpg" alt="{% trans "Discover related feeds and Describe Feeds search" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "Discover & Describe" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Find related sites or describe the feeds you want in plain English" %}</div>
+                        </div>
+                    </a>
+                    <a href="{% url "feature-reorganize" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/reorganize-review.png" alt="{% trans "Reorganize subscriptions into folders with AI" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "Reorganize with AI" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Automatically group messy subscriptions into clean folders" %}</div>
                         </div>
                     </a>
                 </div>
@@ -371,35 +399,49 @@
                     <span class="NB-folder-caret"></span>
                     <svg class="NB-folder-icon" width="18" height="15" viewBox="0 0 18 15" aria-hidden="true"><path d="M1 3.5C1 2.7 1.7 2 2.5 2h4l1.5 2h7.5c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-13C1.7 14 1 13.3 1 12.5v-9z" fill="currentColor"/></svg>
                     <span class="NB-folder-name">{% trans "Works Everywhere" %}</span>
-                    <span class="NB-folder-count">4</span>
+                    <span class="NB-folder-count">6</span>
                 </h3>
                 <div class="NB-feature-group-items">
-                    <a href="{% url "features" %}#apps" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/feature_8.jpg">
+                    <a href="{% url "integrations" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/feature_8.jpg" alt="{% trans "Third-party RSS apps syncing with NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Third-party Apps" %}</div>
                             <div class="NB-fgi-desc">{% trans "Supports Reeder, ReadKit, Unread, and loads more" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#integrations" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_6.png">
+                    <a href="{% url "integrations" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_6.png" alt="{% trans "IFTTT and Zapier integrations for NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "IFTTT & Zapier" %}</div>
                             <div class="NB-fgi-desc">{% trans "Hook NewsBlur up to nearly every service on the web" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#web-feeds" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_10.png">
+                    <a href="{% url "feature-web-feeds" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_10.png" alt="{% trans "Follow YouTube channels in NewsBlur" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">YouTube</div>
                             <div class="NB-fgi-desc">{% trans "Even sites that don't publish RSS feeds can be followed" %}</div>
                         </div>
                     </a>
-                    <a href="{% url "features" %}#web-feeds" class="NB-fgi">
-                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_11.png">
+                    <a href="{% url "feature-web-feeds" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/welcome/subfeature_11.png" alt="{% trans "NewsBlur Web Feeds for sites without RSS" %}">
                         <div class="NB-fgi-text">
                             <div class="NB-fgi-caption">{% trans "Web Feeds" %}</div>
                             <div class="NB-fgi-desc">{% trans "A creative feed for any website, even without RSS" %}</div>
+                        </div>
+                    </a>
+                    <a href="{% url "feature-reddit-and-x" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/x-feeds.png" alt="{% trans "Follow Reddit subreddits and X accounts in NewsBlur" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "Reddit & X Feeds" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Follow subreddits and X accounts alongside your RSS feeds" %}</div>
+                        </div>
+                    </a>
+                    <a href="{% url "feature-mcp" %}" class="NB-fgi">
+                        <img src="{{ MEDIA_URL }}img/features/mcp-cli.png" alt="{% trans "NewsBlur MCP server and CLI tool" %}">
+                        <div class="NB-fgi-text">
+                            <div class="NB-fgi-caption">{% trans "MCP Server & CLI" %}</div>
+                            <div class="NB-fgi-desc">{% trans "Connect Claude and AI agents via MCP or script from the terminal" %}</div>
                         </div>
                     </a>
 
@@ -419,7 +461,7 @@
     <div class="NB-welcome-pricing">
         <div class="NB-inner">
             <h2>{% trans "Pricing" %}</h2>
-            <p>{% trans "NewsBlur is free on the web, iPad, iPhone, and Android. By subscribing to a premium account, you support a growing service and unlock a few restrictions." %}</p>
+            <p>{% trans "NewsBlur is free on the web, iPhone, iPad, Mac, and Android. By subscribing to a premium account, you support a growing service and unlock a few restrictions." %}</p>
             <div class="NB-pricing-trial-callout">
                 {% blocktrans trimmed %}New accounts start with a <strong>30 day trial premium subscription</strong> &mdash; no credit card required.{% endblocktrans %}
             </div>
@@ -477,6 +519,8 @@
                         <li class="NB-12"><div class="NB-pricing-bullet"></div>{% trans "Export trained stories from folders" %}</li>
                         <li class="NB-13"><div class="NB-pricing-bullet"></div>{% trans "Stories can stay unread forever" %}</li>
                         <li class="NB-15"><div class="NB-pricing-bullet"></div>{% trans "Filter stories by date range" %}</li>
+                        <li><div class="NB-pricing-bullet" style="background-image: url('{{ MEDIA_URL }}embed/icons/nouns/discover.svg'); filter: invert(25%) sepia(85%) saturate(2500%) hue-rotate(280deg) brightness(85%) contrast(105%);"></div>{% trans "Describe Feeds — find new sites from a plain-English description" %}</li>
+                        <li><div class="NB-pricing-bullet" style="background-image: url('{{ MEDIA_URL }}embed/icons/nouns/dialog-organize.svg'); filter: invert(45%) sepia(70%) saturate(1200%) hue-rotate(10deg) brightness(95%) contrast(100%);"></div>{% trans "Reorganize subscriptions into folders with AI" %}</li>
                         <li class="NB-18"><div class="NB-pricing-bullet"></div>{% trans "Connect AI agents with MCP server and CLI" %}</li>
                     </ul>
                 </div>
@@ -513,7 +557,7 @@
                         <li><div class="NB-pricing-bullet"></div><span>{% trans "Train stories by author, tag, title" %}</span></li>
                         <li><div class="NB-pricing-bullet"></div><span>{% trans "Public blurblog sharing" %}</span></li>
                         <li><div class="NB-pricing-bullet"></div><span>{% trans "Save stories for later" %}</span></li>
-                        <li><div class="NB-pricing-bullet"></div><span>{% trans "iOS & Android apps" %}</span></li>
+                        <li><div class="NB-pricing-bullet"></div><span>{% trans "iOS, Mac & Android apps" %}</span></li>
                     </ul>
                 </div>
                 <div class="NB-pricing-tier NB-pricing-tier-selfhosted">
@@ -1692,7 +1736,8 @@
                 </div>
                 <div class="NB-welcome-faq-item">
                     <h3>{% trans "Do I need RSS feeds to follow a site?" %}</h3>
-                    <p>{% trans "No." context "negative answer to a question" %} {% blocktrans trimmed %}<a href="/features#web-feeds">Web Feeds</a> let you follow any website, even without RSS. NewsBlur monitors the page for changes and delivers new content to you automatically.{% endblocktrans %}</p>
+                    {% url "feature-web-feeds" as web_feeds_url %}
+                    <p>{% trans "No." context "negative answer to a question" %} {% blocktrans trimmed %}<a href="{{ web_feeds_url }}">Web Feeds</a> let you follow any website, even without RSS. NewsBlur monitors the page for changes and delivers new content to you automatically.{% endblocktrans %}</p>
                 </div>
                 <div class="NB-welcome-faq-item NB-welcome-faq-item-compare">
                     <h3>{% trans "How does NewsBlur compare to Feedly?" %}</h3>
@@ -1789,17 +1834,17 @@
     <footer class="NB-welcome-footer">
         <div class="NB-welcome-footer-content NB-inner">
             <div class="NB-footer-icons">
-                <a href="https://github.com/samuelclay" title="GitHub"><img src="{{ MEDIA_URL }}img/reader/github-mark.svg" style="width: 40px;height: auto;bottom: 0px;"></a>
-                <a href="https://x.com/newsblur" title="X/Twitter"><img src="{{ MEDIA_URL }}img/welcome/x_favicon.png"></a>
-                <a href="https://mastodon.social/@newsblur" title="Mastodon"><img src="{{ MEDIA_URL }}img/welcome/mastodon_logo.svg"></a>
+                <a href="https://github.com/samuelclay/NewsBlur" title="GitHub"><img src="{{ MEDIA_URL }}img/reader/github-mark.svg" alt="GitHub" style="width: 40px;height: auto;bottom: 0px;"></a>
+                <a href="https://x.com/newsblur" title="X/Twitter"><img src="{{ MEDIA_URL }}img/welcome/x_favicon.png" alt="X"></a>
+                <a href="https://mastodon.social/@newsblur" title="Mastodon"><img src="{{ MEDIA_URL }}img/welcome/mastodon_logo.svg" alt="Mastodon"></a>
             </div>
             {% comment %}welcome.xhtml: one message so translators can move the logo and the author link.{% endcomment %}
             {% url "index" as index_url %}
-            {% blocktrans trimmed with logo_url=MEDIA_URL|add:"/img/logo_newsblur_blur.png" avatar_url=MEDIA_URL|add:"img/static/Samuel%20Clay.jpg" %}
+            {% blocktrans trimmed with logo_url=MEDIA_URL|add:"img/logo_newsblur_blur.png" avatar_url=MEDIA_URL|add:"img/static/Samuel%20Clay.jpg" %}
                 <a href="{{ index_url }}"><img src="{{ logo_url }}" style="height: 32px;" class="NB-footer-logo" title="NewsBlur" alt="NewsBlur" /></a>
                 is built in San Francisco and Western Massachusetts by
-                <a href="http://x.com/samuelclay" class="NB-splash-link">
-                    <img src="{{ avatar_url }}" class="NB-twitter-avatar">
+                <a href="https://x.com/samuelclay" class="NB-splash-link">
+                    <img src="{{ avatar_url }}" class="NB-twitter-avatar" alt="Samuel Clay">
                     @samuelclay
                 </a>
             {% endblocktrans %}

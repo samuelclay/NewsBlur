@@ -421,6 +421,15 @@ Original plain newsletter body""",
 
                 self.assertIn(sample, story.story_content_str)
 
+    def test_newsletter_story_sets_noindex_header(self):
+        """Forwarded newsletter permalinks must emit X-Robots-Tag: noindex, nofollow so
+        private reader emails are not indexed in search engines (apps/newsletters/views.py)."""
+        story = self.receive("noindex-header")
+        url = reverse("newsletter-story", kwargs={"story_hash": story.story_hash})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
+
 
 class Test_EmailNewsletterMergeRace(NewsletterFixture, TransactionTestCase):
     """Real commits, so a foreign-key failure on a deleted feed surfaces the way it does in
