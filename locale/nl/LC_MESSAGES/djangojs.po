@@ -5752,6 +5752,9 @@ msgstr "Nog geen artikelen"
 msgid "No story patterns found on this page."
 msgstr "Geen artikelpatronen gevonden op deze pagina."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Geen trending sites beschikbaar"
 

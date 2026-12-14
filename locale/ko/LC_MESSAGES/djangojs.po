@@ -5516,6 +5516,9 @@ msgstr "아직 스토리가 없습니다"
 msgid "No story patterns found on this page."
 msgstr "이 페이지에서 스토리 패턴을 찾을 수 없습니다."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "현재 인기 급상승 사이트가 없습니다"
 

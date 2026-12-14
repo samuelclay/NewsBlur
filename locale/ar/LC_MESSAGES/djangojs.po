@@ -6370,6 +6370,9 @@ msgstr "لا توجد قصص بعد"
 msgid "No story patterns found on this page."
 msgstr "لم يتم العثور على أنماط قصص في هذه الصفحة."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "لا تتوفر مواقع رائجة"
 

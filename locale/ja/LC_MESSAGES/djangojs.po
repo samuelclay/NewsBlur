@@ -5508,6 +5508,9 @@ msgstr "記事はまだありません"
 msgid "No story patterns found on this page."
 msgstr "このページに記事のパターンは見つかりませんでした。"
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "トレンドサイトはありません"
 

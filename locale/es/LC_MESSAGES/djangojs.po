@@ -5771,6 +5771,9 @@ msgstr "Todavía no hay artículos"
 msgid "No story patterns found on this page."
 msgstr "No se encontraron patrones de artículos en esta página."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "No hay sitios en tendencia disponibles"
 

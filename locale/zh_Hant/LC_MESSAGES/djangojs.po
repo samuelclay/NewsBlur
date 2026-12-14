@@ -5508,6 +5508,9 @@ msgstr "尚無文章"
 msgid "No story patterns found on this page."
 msgstr "此頁面上找不到任何文章模式。"
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "目前沒有熱門網站"
 

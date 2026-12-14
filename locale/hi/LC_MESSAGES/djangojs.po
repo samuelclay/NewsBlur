@@ -5747,6 +5747,9 @@ msgstr "अभी कोई लेख नहीं"
 msgid "No story patterns found on this page."
 msgstr "इस पेज पर कोई लेख पैटर्न नहीं मिला।"
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "कोई ट्रेंडिंग साइट उपलब्ध नहीं है"
 

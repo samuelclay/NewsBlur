@@ -2568,7 +2568,7 @@ people together to talk about the world.</string>
         <item quantity="other">Get a proposed set of folders for your %1$s sites, then approve or reject each change.</item>
     </plurals>
     <string name="organize_prompt_cta">See a proposal</string>
-    <string name="organize_prompt_later">Maybe later</string>
+    <string name="organize_prompt_later">No thanks</string>
     <string name="organize_prompt_close">Close</string>
     <!-- ManualOrganizeTab.kt, ManualOrganizeControls.kt and ManualOrganizeList.kt: the Manually Organize tab of Organize Sites, worded as the web dialog's (reader_organizer.js). -->
     <string name="organize_manual_sort">Sort</string>

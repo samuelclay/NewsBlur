@@ -5926,6 +5926,9 @@ msgstr "Статей поки немає"
 msgid "No story patterns found on this page."
 msgstr "На цій сторінці не знайдено шаблонів статей."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Немає популярних сайтів"
 

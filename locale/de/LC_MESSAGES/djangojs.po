@@ -5796,6 +5796,9 @@ msgstr "Noch keine Artikel"
 msgid "No story patterns found on this page."
 msgstr "Auf dieser Seite wurden keine Artikelmuster gefunden."
 
+msgid "No thanks"
+msgstr ""
+
 msgid "No trending sites available"
 msgstr "Keine angesagten Websites verfügbar"
 
