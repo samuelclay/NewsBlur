@@ -214,12 +214,15 @@ class SignupForm(forms.Form):
 
         def finish_signup():
             # forms.py must not publish users that apps/api/social_auth.py may still roll back.
+            from apps.static.acquisition import MUserAcquisition
+
+            MUserAcquisition.record_signup(new_user.pk, request=request)
             MActivity.new_signup(user_id=new_user.pk)
             RNewUserQueue.add_user(new_user.pk)
             if new_user.email:
                 EmailNewUser.delay(user_id=new_user.pk)
             if getattr(settings, "AUTO_PREMIUM_NEW_USERS", False):
-                new_user.profile.activate_premium()
+                new_user.profile.activate_premium(record_acquisition=False)
             elif getattr(settings, "AUTO_ENABLE_NEW_USERS", False):
                 new_user.profile.activate_free()
 

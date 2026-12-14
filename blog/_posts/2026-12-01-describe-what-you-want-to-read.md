@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Describe what you want to read, and NewsBlur finds the feeds"
+description: "Describe what you want to read in a sentence and NewsBlur searches its feed index and the web for matching RSS feeds, explaining why each site was picked."
 date: 2026-12-01 09:00:00 -0800
 tags: ["web"]
 image: /assets/describe-tab.jpg

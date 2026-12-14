@@ -29,7 +29,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ war in %3$@ enthalten. Die übrigen %4$@ werden mit %5$@¢ pro Einheit abgerechnet: %6$@.</string>
+			<string>%2$@ waren in %3$@ enthalten. Die übrigen %4$@ werden mit %5$@¢ pro Einheit abgerechnet: %6$@.</string>
 			<key>other</key>
 			<string>%2$@ waren in %3$@ enthalten. Die übrigen %4$@ werden mit jeweils %5$@¢ berechnet: %6$@.</string>
 		</dict>

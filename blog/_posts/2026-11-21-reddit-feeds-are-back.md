@@ -1,13 +1,24 @@
 ---
 layout: post
-title: "Reddit feeds are back on NewsBlur"
+title: "Reddit RSS feeds are back on NewsBlur"
+description: "Reddit RSS feeds work again on NewsBlur after Reddit's network security blocks. Follow any subreddit, user, multireddit, comment thread, or search feed."
 date: 2026-11-21 11:18:05 -0800
 tags: ["web"]
+image: /assets/newsblur_logo_512.png
 ---
 
-In the middle of October, Reddit started refusing NewsBlur's requests for subreddit feeds, and by early November every Reddit feed in NewsBlur had stopped updating. It [came up on the forum](https://forum.newsblur.com/t/13890) right away. Reddit is also retiring its RSS feeds.
+In the middle of October, Reddit started refusing NewsBlur's requests for subreddit feeds with 403 and 429 errors and "You've been blocked by network security" responses. By early November, every Reddit RSS feed in NewsBlur had stopped updating. It [came up on the forum](https://forum.newsblur.com/t/13890) right away, alongside news that Reddit is retiring its public RSS feeds.
 
-Since November 10, NewsBlur gets Reddit posts from [RedListen](https://redlisten.com), a service that serves Reddit's own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and you don't need to change anything.
+Since November 10, Reddit feeds are working again on NewsBlur. NewsBlur now gets Reddit posts from [RedListen](https://redlisten.com), a service that serves Reddit's own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and existing subscribers don't need to change anything.
+
+### How to follow a subreddit in NewsBlur
+
+If you are looking for a way to keep reading Reddit in an RSS reader after Reddit's network security blocks and RSS shutdown, open **Add Site** (**+** at the bottom of the sidebar) on [NewsBlur](https://www.newsblur.com/) and paste any public Reddit URL:
+
+- A subreddit like `https://www.reddit.com/r/programming`
+- A user profile, multireddit, comment thread, or Reddit search URL
+
+NewsBlur turns it into a feed automatically, and it works on every NewsBlur plan including Free.
 
 ### What's different
 

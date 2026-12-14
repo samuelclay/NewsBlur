@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% block bodyclass %}NB-static NB-static-compare NB-static-what-is-rss{% endblock %}
+{% block title %}{% trans "What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur" %}{% endblock %}
+{% block nav_title %}{% trans "What Is RSS?" %}{% endblock %}
+{% block head %}
+    <meta name="description" content="Learn what an RSS feed is, how an RSS reader works, whether RSS feeds still exist in 2026, and how to find and subscribe to any site—even websites without RSS.">
+    <meta property="og:title" content="What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur">
+    <meta property="og:description" content="Plain-English guide to RSS feeds and RSS readers: how they work, how to find any site's feed URL, and how to follow websites without algorithms.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
+    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:site" content="@newsblur">
+    <meta name="twitter:title" content="What Is an RSS Feed? How RSS Readers Work (2026 Guide) — NewsBlur">
+    <meta name="twitter:description" content="What an RSS feed is, how RSS readers work, and how to follow blogs, news, newsletters, YouTube, podcasts, Reddit, and X in one place.">
+    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Are RSS feeds free?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. RSS is an open web standard and subscribing to feeds is free. NewsBlur's free tier lets you follow up to 64 sites (plus a free 30-day Premium trial), with optional Premium plans starting at $36/year for up to 1,024 sites, full-text search, and River of News."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Does every website have an RSS feed?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Most blogs, news publications, podcasts, Substacks, and YouTube channels publish RSS or Atom feeds, though some modern sites do not. On NewsBlur Premium Archive and Pro, Web Feeds uses AI to analyze any public website and extract 3-5 feed variants so you can follow it automatically."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "How do I find a website's RSS feed URL?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "You usually do not need to hunt for a raw XML link. Paste the regular website URL into NewsBlur's Add Site (+) dialog and NewsBlur discovers the RSS or Atom feed automatically — or browse 63,000+ sites with Discover and Describe Feeds."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "What is an RSS subscription or OPML file?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Subscribing to an RSS feed simply tells your reader to check that site for new posts. An OPML file is a portable backup list of all your RSS subscriptions and folders, so you can import via Manage -> Import or upload sites or export via Account -> Download OPML with zero lock-in. See our integrations & OPML guide."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac, and Android?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. NewsBlur keeps your feeds, unread counts, saved stories, and training synced in real time across web, mobile web, native iOS, iPad, macOS, and Android apps, and third-party clients like Reeder, NetNewsWire, Unread, and ReadKit."
+                }
+            },
+            {
+                "@type": "Question",
+                "name": "Can I read email newsletters alongside RSS feeds?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Yes. Every NewsBlur account (including Free) includes a unique @newsletters.newsblur.com address so email newsletters arrive right alongside your RSS feeds, keeping your inbox clean."
+                }
+            }
+        ]
+    }
+    </script>
+{% endblock %}
+
+{% block content %}
+
+<div class="NB-static-compare-container">
+
+    <div class="NB-static-compare-hero">
+        <h1 class="NB-static-compare-title">{% trans "What is an RSS feed? How RSS readers work" %}</h1>
+        <p class="NB-static-compare-subtitle">{% trans "An RSS feed is a lightweight file a website updates whenever it publishes something new. An RSS reader collects all of those updates into one clean, chronological inbox — with no algorithms, no tracking, and no missed posts." %}</p>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "What is an RSS feed?" %}</h2>
+        <p class="NB-compare-section-text">
+            {% trans "RSS stands for Really Simple Syndication (alongside its sibling format, Atom). When a blog, newspaper, podcast, or YouTube channel publishes a new post, it appends the headline, link, date, and article content to its feed file. Instead of checking dozens of bookmarks or hoping a social network shows you a post, your reader checks the feed for you and delivers every new story as soon as it goes live." %}
+        </p>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "What is an RSS reader (and why use one)?" %}</h2>
+        <p class="NB-compare-section-text">
+            {% blocktrans trimmed %}An RSS reader &mdash; also called a news reader or feed aggregator &mdash; subscribes to the sites you care about and syncs what you have read across web, mobile web, iOS, iPad, macOS, and Android. With <a href="/">NewsBlur</a>, you can organize feeds into folders, read everything in one chronological River of News, search your archive, listen to stories aloud, and use <a href="/features/intelligence-training">intelligence training</a> to highlight favorite authors and topics while hiding noise.{% endblocktrans %}
+        </p>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "Are RSS feeds still a thing in 2026?" %}</h2>
+        <p class="NB-compare-section-text">
+            {% blocktrans trimmed %}Yes &mdash; RSS is quietly powering more of the web than ever. Every major blog platform (WordPress, Ghost, Substack, Medium), every podcast, every YouTube channel, every GitHub repository, academic journals, and thousands of independent newsrooms publish RSS feeds. NewsBlur also supports <a href="/features/newsletters">email newsletters</a>, <a href="/features/reddit-and-x">Reddit subreddits and public X accounts</a> (with optional usage billing for X feeds), and <a href="/features/web-feeds">Web Feeds</a> for websites that don't publish RSS at all.{% endblocktrans %}
+        </p>
+    </div>
+
+    <div class="NB-feature-detail-how">
+        <h2>{% trans "How to use RSS feeds in 4 steps" %}</h2>
+        <ol class="NB-feature-detail-steps">
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Create a free <a href="/account/signup">NewsBlur account</a> (includes up to 64 free sites plus a 30-day Premium trial){% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Click <strong>+ (Add Site)</strong> and paste any website address &mdash; NewsBlur discovers the RSS feed URL automatically, or browse 63,000+ feeds in <a href="/features/discover">Discover</a>{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Already using Feedly, Inoreader, or Feedbin? Upload your OPML file under <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) to bring every feed and folder over in seconds{% endblocktrans %}</li>
+            <li class="NB-feature-detail-step">{% trans "Organize sites into folders, read across web, mobile web, iOS, iPad, macOS, and Android, and train stories thumbs-up, thumbs-down, or Hide to filter your reading" %}</li>
+        </ol>
+    </div>
+
+    <div class="NB-compare-section">
+        <h2 class="NB-compare-section-title">{% trans "How to find an RSS feed URL (and what if a site doesn't have one?)" %}</h2>
+        <p class="NB-compare-section-text">
+            {% blocktrans trimmed %}You rarely need to hunt for a raw <code>/feed</code> or <code>/rss.xml</code> link. Paste the regular homepage URL (like <code>example.com</code> or a YouTube channel link) into NewsBlur and it automatically inspects the page for RSS and Atom feeds. If a website truly doesn't publish an RSS feed, NewsBlur's <a href="/features/web-feeds">Web Feeds</a> feature (Archive &amp; Pro) uses AI to analyze the page and extract 3&ndash;5 feed variants so you can pick the exact section you want to follow.{% endblocktrans %}
+        </p>
+    </div>
+
+    <div class="NB-feature-detail-faq">
+        <h2>{% trans "Frequently Asked Questions" %}</h2>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Are RSS feeds free?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. RSS is an open web standard and subscribing to feeds is free. NewsBlur's free tier lets you follow up to 64 sites (plus a free 30-day Premium trial), with optional <a href="/pricing">Premium plans</a> starting at $36/year for up to 1,024 sites, full-text search, and River of News.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Does every website have an RSS feed?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Most blogs, news publications, podcasts, Substacks, and YouTube channels publish RSS or Atom feeds, though some modern sites do not. On NewsBlur Premium Archive and Pro, <a href="/features/web-feeds">Web Feeds</a> uses AI to analyze any public website and extract 3&ndash;5 feed variants so you can follow it automatically.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "How do I find a website's RSS feed URL?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}You usually do not need to hunt for a raw XML link. Paste the regular website URL into NewsBlur's Add Site (+) dialog and NewsBlur discovers the RSS or Atom feed automatically &mdash; or browse 63,000+ sites with <a href="/features/discover">Discover and Describe Feeds</a>.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "What is an RSS subscription or OPML file?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Subscribing to an RSS feed simply tells your reader to check that site for new posts. An OPML file is a portable backup list of all your RSS subscriptions and folders, so you can import via Manage &rarr; Import or upload sites or export via Account &rarr; Download OPML with zero lock-in. See our <a href="/integrations">integrations &amp; OPML guide</a>.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I sync RSS feeds across web, mobile web, iPhone, iPad, Mac, and Android?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. NewsBlur keeps your feeds, unread counts, saved stories, and training synced in real time across web, mobile web, <a href="/features/native-apps">native iOS, iPad, macOS, and Android apps</a>, and third-party clients like Reeder, NetNewsWire, Unread, and ReadKit.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-feature-detail-faq-item">
+            <h3 class="NB-feature-detail-faq-q">{% trans "Can I read email newsletters alongside RSS feeds?" %}</h3>
+            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Every NewsBlur account (including Free) includes a unique <code>@newsletters.newsblur.com</code> address so <a href="/features/newsletters">email newsletters</a> arrive right alongside your RSS feeds, keeping your inbox clean.{% endblocktrans %}</p>
+        </div>
+    </div>
+
+    {% include "static/_compare_links.xhtml" %}
+
+    {% include "static/_feature_crosslinks.xhtml" %}
+
+</div>
+
+{% endblock content %}
+{% block footer %}
+    {% render_footer "features" %}
+{% endblock footer %}
