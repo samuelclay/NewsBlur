@@ -4515,6 +4515,9 @@ msgstr "Скрыть текст снова"
 msgid "Hide them"
 msgstr "Скрыть их"
 
+msgid "Hide this text"
+msgstr "Скрыть этот текст"
+
 msgid "Highlight"
 msgstr "Выделить"
 

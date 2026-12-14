@@ -251,6 +251,7 @@ om over de wereld te praten.</string>
     <string name="menu_save_search">Zoekopdracht opslaan</string>
     <string name="menu_web_search">Zoeken op internet</string>
     <string name="menu_highlight">Markeren</string>
+    <string name="menu_hide_text">Deze tekst verbergen</string>
     <string name="list_style_list">Lijst</string>
     <string name="list_style_grid_f">Raster (fijn)</string>
     <string name="list_style_grid_m">Raster (middelgroot)</string>

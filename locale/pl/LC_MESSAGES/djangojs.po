@@ -4519,6 +4519,9 @@ msgstr "Ukryj tekst ponownie"
 msgid "Hide them"
 msgstr "Ukryj je"
 
+msgid "Hide this text"
+msgstr "Ukryj ten tekst"
+
 msgid "Highlight"
 msgstr "Podświetl"
 

@@ -4183,6 +4183,9 @@ msgstr "ซ่อนข้อความอีกครั้ง"
 msgid "Hide them"
 msgstr "ซ่อนรายการเหล่านี้"
 
+msgid "Hide this text"
+msgstr "ซ่อนข้อความนี้"
+
 msgid "Highlight"
 msgstr "ไฮไลต์"
 

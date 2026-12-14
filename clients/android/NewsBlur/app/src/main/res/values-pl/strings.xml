@@ -251,6 +251,7 @@
     <string name="menu_save_search">Zapisz wyszukiwanie</string>
     <string name="menu_web_search">Wyszukiwanie w internecie</string>
     <string name="menu_highlight">Podświetl</string>
+    <string name="menu_hide_text">Ukryj ten tekst</string>
     <string name="list_style_list">Lista</string>
     <string name="list_style_grid_f">Siatka (gęsta)</string>
     <string name="list_style_grid_m">Siatka (średnia)</string>

@@ -4360,6 +4360,9 @@ msgstr "Nascondi di nuovo il testo"
 msgid "Hide them"
 msgstr "Nascondili"
 
+msgid "Hide this text"
+msgstr "Nascondi questo testo"
+
 msgid "Highlight"
 msgstr "Evidenzia"
 

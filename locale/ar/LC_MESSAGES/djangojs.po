@@ -4914,6 +4914,9 @@ msgstr "إخفاء النص مجددًا"
 msgid "Hide them"
 msgstr "إخفاؤها"
 
+msgid "Hide this text"
+msgstr "إخفاء هذا النص"
+
 msgid "Highlight"
 msgstr "تمييز"
 

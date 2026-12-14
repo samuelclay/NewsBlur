@@ -4139,6 +4139,9 @@ msgstr "テキストを再び非表示にする"
 msgid "Hide them"
 msgstr "非表示にする"
 
+msgid "Hide this text"
+msgstr "このテキストを非表示"
+
 msgid "Highlight"
 msgstr "ハイライト"
 

@@ -251,6 +251,7 @@ as pessoas para conversar sobre o mundo.</string>
     <string name="menu_save_search">Salvar pesquisa</string>
     <string name="menu_web_search">Pesquisa na web</string>
     <string name="menu_highlight">Destacar</string>
+    <string name="menu_hide_text">Ocultar este texto</string>
     <string name="list_style_list">Lista</string>
     <string name="list_style_grid_f">Grade (compacta)</string>
     <string name="list_style_grid_m">Grade (média)</string>

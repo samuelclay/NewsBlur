@@ -251,6 +251,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="menu_save_search">Suche speichern</string>
     <string name="menu_web_search">Websuche</string>
     <string name="menu_highlight">Hervorheben</string>
+    <string name="menu_hide_text">Diesen Text ausblenden</string>
     <string name="list_style_list">Liste</string>
     <string name="list_style_grid_f">Raster (fein)</string>
     <string name="list_style_grid_m">Raster (mittel)</string>

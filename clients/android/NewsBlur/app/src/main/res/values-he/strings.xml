@@ -251,6 +251,7 @@
     <string name="menu_save_search">שמירת החיפוש</string>
     <string name="menu_web_search">חיפוש באינטרנט</string>
     <string name="menu_highlight">הדגשה</string>
+    <string name="menu_hide_text">הסתרת הטקסט הזה</string>
     <string name="list_style_list">רשימה</string>
     <string name="list_style_grid_f">רשת (צפופה)</string>
     <string name="list_style_grid_m">רשת (בינונית)</string>

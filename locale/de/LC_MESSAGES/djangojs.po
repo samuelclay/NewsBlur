@@ -4383,6 +4383,9 @@ msgstr "Text erneut ausblenden"
 msgid "Hide them"
 msgstr "Ausblenden"
 
+msgid "Hide this text"
+msgstr "Diesen Text ausblenden"
+
 msgid "Highlight"
 msgstr "Hervorheben"
 

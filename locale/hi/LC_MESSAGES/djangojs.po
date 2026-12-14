@@ -4347,6 +4347,9 @@ msgstr "पाठ फिर से छिपाएँ"
 msgid "Hide them"
 msgstr "उन्हें छिपाएँ"
 
+msgid "Hide this text"
+msgstr "यह टेक्स्ट छिपाएँ"
+
 msgid "Highlight"
 msgstr "हाइलाइट करें"
 

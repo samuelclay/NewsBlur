@@ -4200,6 +4200,9 @@ msgstr "Ẩn lại văn bản"
 msgid "Hide them"
 msgstr "Ẩn chúng"
 
+msgid "Hide this text"
+msgstr "Ẩn đoạn văn bản này"
+
 msgid "Highlight"
 msgstr "Tô sáng"
 

@@ -4317,6 +4317,9 @@ msgstr "הסתרת הטקסט שוב"
 msgid "Hide them"
 msgstr "הסתרה"
 
+msgid "Hide this text"
+msgstr "הסתרת הטקסט הזה"
+
 msgid "Highlight"
 msgstr "הדגש"
 

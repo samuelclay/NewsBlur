@@ -4361,6 +4361,9 @@ msgstr "Volver a ocultar texto"
 msgid "Hide them"
 msgstr "Ocultarlos"
 
+msgid "Hide this text"
+msgstr "Ocultar este texto"
+
 msgid "Highlight"
 msgstr "Resaltar"
 

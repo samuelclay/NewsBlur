@@ -251,6 +251,7 @@ a personas para hablar del mundo.</string>
     <string name="menu_save_search">Guardar búsqueda</string>
     <string name="menu_web_search">Búsqueda web</string>
     <string name="menu_highlight">Resaltar</string>
+    <string name="menu_hide_text">Ocultar este texto</string>
     <string name="list_style_list">Lista</string>
     <string name="list_style_grid_f">Cuadrícula (pequeña)</string>
     <string name="list_style_grid_m">Cuadrícula (mediana)</string>

@@ -251,6 +251,7 @@
     <string name="menu_save_search">儲存搜尋</string>
     <string name="menu_web_search">網路搜尋</string>
     <string name="menu_highlight">醒目標示</string>
+    <string name="menu_hide_text">隱藏這段文字</string>
     <string name="list_style_list">清單</string>
     <string name="list_style_grid_f">格狀（細）</string>
     <string name="list_style_grid_m">格狀（中）</string>

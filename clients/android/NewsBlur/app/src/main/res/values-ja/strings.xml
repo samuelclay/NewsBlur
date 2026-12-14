@@ -251,6 +251,7 @@
     <string name="menu_save_search">検索を保存</string>
     <string name="menu_web_search">ウェブ検索</string>
     <string name="menu_highlight">ハイライト</string>
+    <string name="menu_hide_text">このテキストを非表示</string>
     <string name="list_style_list">リスト</string>
     <string name="list_style_grid_f">グリッド（細かい）</string>
     <string name="list_style_grid_m">グリッド（中）</string>

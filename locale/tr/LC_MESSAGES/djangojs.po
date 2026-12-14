@@ -4219,6 +4219,9 @@ msgstr "Metni tekrar gizle"
 msgid "Hide them"
 msgstr "Onları gizle"
 
+msgid "Hide this text"
+msgstr "Bu metni gizle"
+
 msgid "Highlight"
 msgstr "Vurgula"
 

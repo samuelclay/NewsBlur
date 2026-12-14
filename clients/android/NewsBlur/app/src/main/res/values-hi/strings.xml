@@ -251,6 +251,7 @@
     <string name="menu_save_search">खोज सहेजें</string>
     <string name="menu_web_search">वेब खोज</string>
     <string name="menu_highlight">हाइलाइट</string>
+    <string name="menu_hide_text">यह टेक्स्ट छिपाएँ</string>
     <string name="list_style_list">सूची</string>
     <string name="list_style_grid_f">ग्रिड (सूक्ष्म)</string>
     <string name="list_style_grid_m">ग्रिड (मध्यम)</string>

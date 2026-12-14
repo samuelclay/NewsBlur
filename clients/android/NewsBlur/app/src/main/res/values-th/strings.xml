@@ -251,6 +251,7 @@
     <string name="menu_save_search">บันทึกการค้นหา</string>
     <string name="menu_web_search">ค้นหาเว็บ</string>
     <string name="menu_highlight">ไฮไลต์</string>
+    <string name="menu_hide_text">ซ่อนข้อความนี้</string>
     <string name="list_style_list">รายการ</string>
     <string name="list_style_grid_f">ตาราง (เล็ก)</string>
     <string name="list_style_grid_m">ตาราง (ขนาดกลาง)</string>

@@ -251,6 +251,7 @@ les gens pour parler du monde.</string>
     <string name="menu_save_search">Enregistrer la recherche</string>
     <string name="menu_web_search">Recherche Web</string>
     <string name="menu_highlight">Surligner</string>
+    <string name="menu_hide_text">Masquer ce texte</string>
     <string name="list_style_list">Liste</string>
     <string name="list_style_grid_f">Grille (fine)</string>
     <string name="list_style_grid_m">Grille (moyenne)</string>

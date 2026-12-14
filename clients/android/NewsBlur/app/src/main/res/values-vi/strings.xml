@@ -251,6 +251,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="menu_save_search">Lưu tìm kiếm</string>
     <string name="menu_web_search">Tìm kiếm trên web</string>
     <string name="menu_highlight">Tô sáng</string>
+    <string name="menu_hide_text">Ẩn đoạn văn bản này</string>
     <string name="list_style_list">Danh sách</string>
     <string name="list_style_grid_f">Dạng lưới (nhỏ)</string>
     <string name="list_style_grid_m">Dạng lưới (vừa)</string>

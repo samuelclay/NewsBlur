@@ -4376,6 +4376,9 @@ msgstr "Masquer à nouveau le texte"
 msgid "Hide them"
 msgstr "Les masquer"
 
+msgid "Hide this text"
+msgstr "Masquer ce texte"
+
 msgid "Highlight"
 msgstr "Surligner"
 

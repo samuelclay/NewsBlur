@@ -4348,6 +4348,9 @@ msgstr "Tekst opnieuw verbergen"
 msgid "Hide them"
 msgstr "Verbergen"
 
+msgid "Hide this text"
+msgstr "Deze tekst verbergen"
+
 msgid "Highlight"
 msgstr "Markeren"
 

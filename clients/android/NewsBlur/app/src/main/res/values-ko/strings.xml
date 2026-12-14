@@ -251,6 +251,7 @@
     <string name="menu_save_search">검색 저장</string>
     <string name="menu_web_search">웹 검색</string>
     <string name="menu_highlight">강조 표시</string>
+    <string name="menu_hide_text">이 텍스트 숨기기</string>
     <string name="list_style_list">목록</string>
     <string name="list_style_grid_f">그리드(촘촘하게)</string>
     <string name="list_style_grid_m">그리드(중간)</string>

@@ -4507,6 +4507,9 @@ msgstr "Знову приховати текст"
 msgid "Hide them"
 msgstr "Приховати їх"
 
+msgid "Hide this text"
+msgstr "Приховати цей текст"
+
 msgid "Highlight"
 msgstr "Виділити"
 

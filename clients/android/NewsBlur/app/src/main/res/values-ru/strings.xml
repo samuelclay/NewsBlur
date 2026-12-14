@@ -251,6 +251,7 @@
     <string name="menu_save_search">Сохранить поиск</string>
     <string name="menu_web_search">Поиск в интернете</string>
     <string name="menu_highlight">Подсветка</string>
+    <string name="menu_hide_text">Скрыть этот текст</string>
     <string name="list_style_list">Список</string>
     <string name="list_style_grid_f">Сетка (мелкая)</string>
     <string name="list_style_grid_m">Сетка (средняя)</string>

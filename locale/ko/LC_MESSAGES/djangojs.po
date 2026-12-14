@@ -4145,6 +4145,9 @@ msgstr "텍스트 다시 숨기기"
 msgid "Hide them"
 msgstr "숨기기"
 
+msgid "Hide this text"
+msgstr "이 텍스트 숨기기"
+
 msgid "Highlight"
 msgstr "강조 표시"
 

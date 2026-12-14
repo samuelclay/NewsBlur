@@ -251,6 +251,7 @@
     <string name="menu_save_search">Зберегти пошук</string>
     <string name="menu_web_search">Пошук в інтернеті</string>
     <string name="menu_highlight">Виділення</string>
+    <string name="menu_hide_text">Приховати цей текст</string>
     <string name="list_style_list">Список</string>
     <string name="list_style_grid_f">Сітка (дрібна)</string>
     <string name="list_style_grid_m">Сітка (середня)</string>

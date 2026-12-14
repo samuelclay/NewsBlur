@@ -251,6 +251,7 @@
     <string name="menu_save_search">حفظ البحث</string>
     <string name="menu_web_search">بحث الويب</string>
     <string name="menu_highlight">تمييز</string>
+    <string name="menu_hide_text">إخفاء هذا النص</string>
     <string name="list_style_list">قائمة</string>
     <string name="list_style_grid_f">شبكة (دقيقة)</string>
     <string name="list_style_grid_m">شبكة (متوسطة)</string>

@@ -4358,6 +4358,9 @@ msgstr "Sembunyikan teks lagi"
 msgid "Hide them"
 msgstr "Sembunyikan"
 
+msgid "Hide this text"
+msgstr "Sembunyikan teks ini"
+
 msgid "Highlight"
 msgstr "Sorot"
 

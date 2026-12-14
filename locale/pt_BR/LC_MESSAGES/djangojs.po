@@ -4349,6 +4349,9 @@ msgstr "Ocultar texto novamente"
 msgid "Hide them"
 msgstr "Ocultar"
 
+msgid "Hide this text"
+msgstr "Ocultar este texto"
+
 msgid "Highlight"
 msgstr "Destacar"
 

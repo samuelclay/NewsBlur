@@ -4139,6 +4139,9 @@ msgstr "再次隐藏文本"
 msgid "Hide them"
 msgstr "隐藏它们"
 
+msgid "Hide this text"
+msgstr "隐藏这段文本"
+
 msgid "Highlight"
 msgstr "高亮"
 
