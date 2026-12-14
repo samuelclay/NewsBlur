@@ -590,6 +590,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-highlight-selection:hover,
 :where(.NB-sepia) .NB-unhighlight-selection:hover,
 :where(.NB-sepia) .NB-train-selection:hover,
+:where(.NB-sepia) .NB-hide-text-selection:hover,
 :where(.NB-sepia) .NB-quote-selection:hover,
 :where(.NB-sepia) .NB-search-site-selection:hover,
 :where(.NB-sepia) .NB-search-folder-selection:hover {
@@ -599,6 +600,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-highlight-selection:active,
 :where(.NB-sepia) .NB-unhighlight-selection:active,
 :where(.NB-sepia) .NB-train-selection:active,
+:where(.NB-sepia) .NB-hide-text-selection:active,
 :where(.NB-sepia) .NB-quote-selection:active,
 :where(.NB-sepia) .NB-search-site-selection:active,
 :where(.NB-sepia) .NB-search-folder-selection:active {

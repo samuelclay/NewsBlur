@@ -52,6 +52,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-highlight-selection": "highlight_selected_text",
         "click .NB-unhighlight-selection": "unhighlight_selected_text",
         "click .NB-train-selection": "train_selected_text",
+        "click .NB-hide-text-selection": "train_selected_text",
         "click .NB-quote-selection": "quote_selected_text",
         "click .NB-classifier-highlight-positive": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-negative": "show_classifier_highlight_menu",
@@ -1533,13 +1534,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var menu_item = function (class_name, svg, label) {
             return "<span class='" + class_name + "'>" + svg + " " + _.escape(label) + "</span>";
         };
+        var can_hide = NEWSBLUR.Globals.is_archive && this.model.get('story_feed_id') > 0;
+        var hide_item = can_hide ? menu_item('NB-hide-text-selection',
+            "<span class='NB-hide-text-icon'></span>", gettext("Hide this text")) : '';
         var first_item = is_highlighted ?
             menu_item('NB-unhighlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM213.67,103,160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z'/></svg>", gettext("Unhighlight")) :
             menu_item('NB-highlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h9l3-3'/><path d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/></svg>", gettext("Highlight"));
         return first_item +
             menu_item('NB-train-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 150 150' fill='white'><path d='M59.1 60.5V121.2c3.6 2.7 6 4.9 11.2 4.9h42.9c8.5 0 14.2-6.8 12-13.7 4.2-4.4 5.3-9.4 2.7-14.7 3.9-5.5 4.4-11.3.2-16.8 6.3-10.1.5-21.9-13.5-21.9h-17.1c0-7.2-.4-18.9-3.4-25.5-5.9-13.5-24.6-11.9-24 .4-.5 9.7-3.3 19.3-11.1 26.6M17.6 59.2V126h34.7V59.2H17.6z'/></svg>", gettext("Train")) +
+            hide_item + (can_hide ? '<br>' : '') +
             menu_item('NB-quote-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M116,72v88a48.05,48.05,0,0,1-48,48,8,8,0,0,1,0-16,32,32,0,0,0,32-32v-8H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56h60A16,16,0,0,1,116,72ZM216,56H156a16,16,0,0,0-16,16v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,216,56Z'/></svg>", gettext("Quote")) +
-            "<br>" +
+            (can_hide ? '' : '<br>') +
             menu_item('NB-search-site-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/></svg>", gettext("Search site")) +
             menu_item('NB-search-folder-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1'/><path d='m21 21-1.9-1.9'/><circle cx='17' cy='17' r='3'/></svg>", gettext("Search folder"));
     },
@@ -1654,7 +1659,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return true;
     },
 
-    train_selected_text: function () {
+    train_selected_text: function (e) {
         var feed_id = this.model.get('story_feed_id');
         var options = {};
         if (NEWSBLUR.reader.flags['social_view']) {
@@ -1662,7 +1667,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             options['feed_loaded'] = true;
         }
         if (this.serialized_highlight) {
-            options['selected_text'] = this.serialized_highlight;
+            var hide_text = $(e.currentTarget).hasClass('NB-hide-text-selection');
+            options[hide_text ? 'selected_hidden_text' : 'selected_text'] = this.serialized_highlight;
         }
 
         if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {

@@ -6426,6 +6426,7 @@ body {
 .NB-highlight-selection,
 .NB-unhighlight-selection,
 .NB-train-selection,
+.NB-hide-text-selection,
 .NB-quote-selection,
 .NB-search-site-selection,
 .NB-search-folder-selection {
@@ -6440,6 +6441,7 @@ body {
 .NB-highlight-selection svg,
 .NB-unhighlight-selection svg,
 .NB-train-selection svg,
+.NB-hide-text-selection .NB-hide-text-icon,
 .NB-quote-selection svg,
 .NB-search-site-selection svg,
 .NB-search-folder-selection svg {
@@ -6447,9 +6449,19 @@ body {
     margin-right: 2px;
 }
 
+.NB-hide-text-selection .NB-hide-text-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    -webkit-mask: url('/media/img/icons/nouns/eye-slash.svg') center / contain no-repeat;
+    mask: url('/media/img/icons/nouns/eye-slash.svg') center / contain no-repeat;
+}
+
 .NB-highlight-selection:hover,
 .NB-unhighlight-selection:hover,
 .NB-train-selection:hover,
+.NB-hide-text-selection:hover,
 .NB-quote-selection:hover,
 .NB-search-site-selection:hover,
 .NB-search-folder-selection:hover {
@@ -6460,6 +6472,7 @@ body {
 .NB-highlight-selection:active,
 .NB-unhighlight-selection:active,
 .NB-train-selection:active,
+.NB-hide-text-selection:active,
 .NB-quote-selection:active,
 .NB-search-site-selection:active,
 .NB-search-folder-selection:active {

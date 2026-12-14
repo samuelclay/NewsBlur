@@ -342,6 +342,7 @@ var classifier_prototype = {
                 opacity: 1
             });
             this.matching_view_modal_ready();
+            this.prefill_hidden_text();
         }, this));
         this.restore_matching_view_tab();
         this.$modal.parent().bind('click.reader_classifer', $.rescope(this.handle_clicks, this));
@@ -417,6 +418,7 @@ var classifier_prototype = {
         this.reload_modal(_.bind(function () {
             this.load_prompt_classifiers();
             this.restore_matching_view_tab();
+            this.prefill_hidden_text();
             // After reload_modal finishes sizing the modal around the new content
             _.defer(_.bind(this.restore_matching_view_scroll, this));
         }, this));
@@ -3495,6 +3497,24 @@ var classifier_prototype = {
         this.handle_hidden_text_input();
     },
 
+    // story_detail_view.js passes a draft. A river loads its trainer asynchronously,
+    // so wait for the input and consume the selection only once.
+    prefill_hidden_text: function () {
+        if (!this.options.selected_hidden_text) return;
+        var $input = this.$modal.find('.NB-classifier-hidden_text-input:enabled');
+        if (!$input.length || !$input[0].isConnected) return;
+        // apps/analyzer/models.py limits a pattern to 255 characters.
+        var draft = this.options.selected_hidden_text.replace(/\s+/g, ' ');
+        $input.val(Array.from(draft).slice(0, 255).join('')).trigger('input');
+        delete this.options.selected_hidden_text;
+        delete this.open_options.selected_hidden_text;
+        _.defer(function () {
+            if (!$input[0].isConnected) return;
+            $input[0].scrollIntoView({ block: 'center' });
+            $input.focus();
+        });
+    },
+
     // reader_classifier.js: Typing in Hide Text fills the live pill, turns it on, and
     // previews the text it would remove from this story.
     handle_hidden_text_input: function () {
@@ -3586,12 +3606,14 @@ var classifier_prototype = {
                 if (!data || !data.story || self.story !== story) return;
                 story.set('story_content_with_hidden_text', data.story.story_content, { silent: true });
                 var typed = $input.val();
+                var focused = $input.is(':focus');
                 var was_regex = $section.hasClass('NB-classifier-section-regex-active');
                 var $rebuilt = self.make_hidden_text_section(story);
                 $section.replaceWith($rebuilt);
                 self.handle_hidden_text_input();
                 if (was_regex) $rebuilt.find('.NB-match-type-regex').trigger('click');
                 if (typed) $rebuilt.find('.NB-classifier-hidden_text-input').val(typed).trigger('input');
+                if (focused) $rebuilt.find('.NB-classifier-hidden_text-input').focus();
             }, function () {
                 console.log(['Failed to fetch hidden text for the trainer']);
             }, true);
