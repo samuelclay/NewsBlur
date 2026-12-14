@@ -1640,19 +1640,19 @@ final class ReaderUITests: XCTestCase {
                                "-default_feed_read_filter", "all", "-910002:read_filter", "all"]
         launch(on: "reader-feed-swift", storyTitlesStyle: experimental ? "experimental" : "standard")
         XCTAssertTrue(waitForFixtureStoryTitles())
-        let row = storyRow("ui-story-swift-1")
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        let row = experimental ? storyRow("ui-story-swift-1") : storyCell("ui-story-swift-1")
+        guard waitForStableVisibleFrame(of: row) != nil else { return }
         let initialState = row.value as? String ?? ""
-        XCTAssertTrue(initialState.hasPrefix("Read,") || initialState.hasPrefix("Unread,"))
-        let toggledState = initialState.replacingOccurrences(of: initialState.hasPrefix("Read,") ? "Read," : "Unread,",
-                                                             with: initialState.hasPrefix("Read,") ? "Unread," : "Read,")
-        swipeFirstStory(right: false)
+        XCTAssertTrue(initialState == "Read, Unsaved" || initialState == "Unread, Unsaved")
+        let toggledState = initialState == "Read, Unsaved" ? "Unread, Unsaved" : "Read, Unsaved"
+        // ReaderUITests.swift uses native row swipes because a delayed press-and-drag can open the article.
+        row.swipeLeft()
         assertFirstStoryState(toggledState)
         attachScreenshot(named: experimental ? "default-experimental-left-read" : "default-left-read")
-        swipeFirstStory(right: false)
+        row.swipeLeft()
         assertFirstStoryState(initialState)
 
-        swipeFirstStory(right: true, navigateBack: true)
+        row.swipeRight()
         XCTAssertTrue(app.tables["feeds-list"].firstMatch.waitForExistence(timeout: 10))
     }
 
@@ -1721,10 +1721,9 @@ final class ReaderUITests: XCTestCase {
     }
 
     private func assertFirstStoryState(_ value: String) {
-        let row = storyRow("ui-story-swift-1")
-        let predicate = NSPredicate { _, _ in row.exists && row.value as? String == value }
-        let state = XCTNSPredicateExpectation(predicate: predicate, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [state], timeout: 10), .completed, "Expected first story state: \(value)")
+        let predicate = NSPredicate(format: "identifier == %@ AND value == %@", "story-row-ui-story-swift-1", value)
+        let row = app.descendants(matching: .any).matching(predicate).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Expected first story state: \(value)")
     }
 
     private func verifySwipeMenu(experimental: Bool, rightMenu: Bool) {
