@@ -1,8 +1,8 @@
 ---
 layout: post
-title: "Remove the boilerplate that feeds tack onto every story"
+title: "Remove repeated text from your feeds without hiding the stories"
 description: "Use Hide Text in NewsBlur’s Intelligence Trainer to remove repeated footers, newsletter links, and other boilerplate without hiding the stories."
-date: 2026-12-14 09:00:00 -0800
+date: 2026-12-13 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/hide-text-trainer.webp
 ---
