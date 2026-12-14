@@ -1,0 +1,63 @@
+<en-US>
+Select a repeated line in a story and choose “Hide this text”. Preview and edit the pattern before saving. The story stays in your feed. With Premium Archive or Premium Pro, you can hide text and apply folder changes suggested by Reorganize with AI. Anyone can review one proposal a month. The Usage credits screen now shows spending against your monthly budget.
+</en-US>
+<es-ES>
+Selecciona una línea que se repite en un artículo y elige «Ocultar este texto». Revisa la vista previa y edita el patrón antes de guardar. El artículo sigue en tu feed. Con Premium Archive o Premium Pro, puedes ocultar texto y aplicar los cambios de carpeta que sugiere «Reorganizar con IA». Cualquiera puede revisar una propuesta al mes. «Créditos de uso» ahora muestra cuánto has gastado de tu presupuesto mensual.
+</es-ES>
+<fr-FR>
+Sélectionnez une ligne qui se répète dans un article et choisissez « Masquer ce texte ». Vérifiez l’aperçu et modifiez le motif avant d’enregistrer. L’article reste dans votre flux. Avec Premium Archive ou Premium Pro, vous pouvez masquer du texte et appliquer les changements de dossier suggérés par « Réorganiser avec l’IA ». Tout le monde peut examiner une proposition par mois. « Crédits d’utilisation » indique la part de votre budget mensuel déjà dépensée.
+</fr-FR>
+<de-DE>
+Markiere eine wiederkehrende Zeile in einem Artikel und wähle „Diesen Text ausblenden“. Prüfe die Vorschau und passe das Muster vor dem Speichern an. Der Artikel bleibt im Feed. Mit Premium Archive oder Premium Pro kannst du Text ausblenden und die von „Mit KI neu organisieren“ vorgeschlagenen Ordneränderungen übernehmen. Alle können einen Vorschlag pro Monat prüfen. „Nutzungsguthaben“ zeigt jetzt, wie viel von deinem Monatsbudget du verbraucht hast.
+</de-DE>
+<pt-BR>
+Selecione uma linha que se repete em um artigo e escolha “Ocultar este texto”. Confira a prévia e edite o padrão antes de salvar. O artigo continua no seu feed. Com o Premium Archive ou o Premium Pro, você pode ocultar texto e aplicar as mudanças de pasta sugeridas por “Reorganizar com IA”. Qualquer pessoa pode analisar uma proposta por mês. Em “Créditos de uso”, agora você vê quanto do seu orçamento mensal já gastou.
+</pt-BR>
+<it-IT>
+Seleziona una riga che si ripete in un articolo e scegli “Nascondi questo testo”. Controlla l’anteprima e modifica il pattern prima di salvare. L’articolo resta nel feed. Con Premium Archive o Premium Pro puoi nascondere il testo e applicare gli spostamenti tra cartelle suggeriti da “Riorganizza con l'IA”. Tutti possono esaminare una proposta al mese. “Crediti a consumo” ora mostra quanto hai speso del tuo budget mensile.
+</it-IT>
+<nl-NL>
+Selecteer een terugkerende regel in een artikel en kies ‘Deze tekst verbergen’. Bekijk het voorbeeld en pas het patroon aan voordat je het opslaat. Het artikel blijft in je feed staan. Met Premium Archive of Premium Pro kun je tekst verbergen en de mapindeling aanpassen zoals ‘Opnieuw indelen met AI’ voorstelt. Iedereen kan één voorstel per maand bekijken. Onder ‘Gebruikscredits’ zie je nu hoeveel van je maandbudget je al hebt besteed.
+</nl-NL>
+<pl-PL>
+Zaznacz w artykule powtarzający się wiersz i wybierz „Ukryj ten tekst”. Sprawdź podgląd i edytuj wzorzec przed zapisaniem. Artykuł pozostanie w kanale. W planie Premium Archive lub Premium Pro możesz ukrywać tekst i stosować zmiany folderów sugerowane przez funkcję „Zreorganizuj za pomocą AI”. Każdy może przejrzeć jedną propozycję miesięcznie. W sekcji „Kredyty za użycie” zobaczysz teraz, jaka część Twojego miesięcznego budżetu została już wykorzystana.
+</pl-PL>
+<tr-TR>
+Haberde tekrarlanan bir satırı seçip “Bu metni gizle” seçeneğini kullanın. Kaydetmeden önce kalıbı önizleyip düzenleyin. Haber akışınızda kalır. Premium Archive veya Premium Pro ile metinleri gizleyebilir ve “Yapay zekâyla yeniden düzenle” özelliğinin önerdiği klasör değişikliklerini uygulayabilirsiniz. Herkes ayda bir öneriyi inceleyebilir. Artık “Kullanım kredileri” ekranında aylık bütçenizin ne kadarını harcadığınızı görebilirsiniz.
+</tr-TR>
+<ru-RU>
+Выделите повторяющуюся строку в статье и выберите «Скрыть этот текст». Проверьте результат в окне предпросмотра и поправьте шаблон перед сохранением. Статья останется в ленте. С Premium Archive или Premium Pro можно скрывать текст и применять изменения в папках, которые предлагает функция «Реорганизовать с помощью ИИ». Каждый может просмотреть один вариант в месяц. В разделе «Кредиты за использование» теперь видно, сколько вы потратили из месячного бюджета.
+</ru-RU>
+<uk>
+Виділіть у статті рядок, що повторюється, й виберіть «Приховати цей текст». Перегляньте результат і за потреби змініть шаблон перед збереженням. Стаття залишиться у стрічці. З Premium Archive або Premium Pro можна приховувати текст і застосовувати зміни в папках, які пропонує функція «Реорганізувати за допомогою ШІ». Усі можуть переглянути одну пропозицію на місяць. У розділі «Кредити за використання» тепер видно, скільки ви витратили з місячного бюджету.
+</uk>
+<ar>
+حدّد سطرًا متكررًا في قصة واختر «إخفاء هذا النص». عاين النمط وعدّله قبل الحفظ. ستبقى القصة في خلاصتك. مع Premium Archive أو Premium Pro، يمكنك إخفاء النص وتطبيق التغييرات التي تقترحها ميزة «إعادة التنظيم بالذكاء الاصطناعي» على المجلدات. يمكن للجميع مراجعة اقتراح واحد شهريًا. تعرض شاشة «أرصدة الاستخدام» الآن ما أنفقته من ميزانيتك الشهرية.
+</ar>
+<iw-IL>
+סמנו שורה שחוזרת על עצמה בכתבה ובחרו ״הסתרת הטקסט הזה״. בדקו בתצוגה המקדימה מה יוסתר וערכו את התבנית לפני השמירה. הכתבה תישאר בפיד. עם Premium Archive או Premium Pro אפשר להסתיר טקסט ולהחיל את השינויים בתיקיות שמציע ״ארגון מחדש בעזרת AI״. כולם יכולים לעיין בהצעה אחת בחודש. במסך ״זיכויים לשימוש״ אפשר לראות עכשיו כמה מהתקציב החודשי כבר נוצל.
+</iw-IL>
+<hi-IN>
+लेख में बार-बार दिखने वाली पंक्ति चुनें और “यह टेक्स्ट छिपाएँ” पर टैप करें। सहेजने से पहले पैटर्न का प्रीव्यू देखें और उसे बदलें। लेख आपकी फ़ीड में रहेगा। Premium Archive या Premium Pro के साथ आप टेक्स्ट छिपा सकते हैं और “AI से पुनर्गठित करें” के सुझाए गए बदलाव फ़ोल्डर पर लागू कर सकते हैं। हर कोई महीने में एक प्रस्ताव देख सकता है। अब “उपयोग क्रेडिट” में देखें कि आपके मासिक बजट का कितना हिस्सा ख़र्च हुआ है।
+</hi-IN>
+<id>
+Pilih baris yang berulang dalam artikel, lalu pilih “Sembunyikan teks ini”. Tinjau dan edit pola sebelum menyimpan. Artikel tetap ada di feed. Dengan Premium Archive atau Premium Pro, Anda bisa menyembunyikan teks dan menerapkan perubahan folder yang disarankan oleh “Atur Ulang dengan AI”. Semua pengguna bisa meninjau satu usulan per bulan. “Kredit pemakaian” kini menampilkan berapa banyak anggaran bulanan yang sudah Anda gunakan.
+</id>
+<vi>
+Chọn một dòng lặp lại trong bài viết, rồi chọn “Ẩn đoạn văn bản này”. Bạn có thể xem trước và chỉnh sửa mẫu trước khi lưu. Bài viết vẫn nằm trong nguồn cấp. Với Premium Archive hoặc Premium Pro, bạn có thể ẩn văn bản và áp dụng các thay đổi về thư mục do “Sắp xếp lại bằng AI” gợi ý. Mỗi tháng, ai cũng có thể xem một đề xuất. Mục “Tín dụng sử dụng” nay cho biết bạn đã dùng bao nhiêu trong ngân sách hằng tháng.
+</vi>
+<th>
+เลือกบรรทัดที่ซ้ำกันในบทความ แล้วเลือก “ซ่อนข้อความนี้” ดูตัวอย่างและแก้ไขรูปแบบได้ก่อนบันทึก บทความยังอยู่ในฟีดเหมือนเดิม หากใช้ Premium Archive หรือ Premium Pro คุณซ่อนข้อความและปรับโฟลเดอร์ตามคำแนะนำของ “จัดระเบียบใหม่ด้วย AI” ได้ ทุกคนตรวจดูข้อเสนอได้เดือนละ 1 ชุด ตอนนี้หน้า “เครดิตการใช้งาน” แสดงให้เห็นว่าใช้งบประมาณรายเดือนไปเท่าไรแล้ว
+</th>
+<ja-JP>
+記事に毎回出てくる行を選択し、「このテキストを非表示」を選んでください。保存する前にパターンを編集して結果をプレビューできます。記事はフィードに残ります。Premium ArchiveまたはPremium Proなら、テキストを非表示にしたり、「AIで再編成」が提案するフォルダーの変更を適用したりできます。どなたでも月に1件の提案を確認できます。「利用クレジット」で、毎月の予算をどれだけ使ったかがわかるようになりました。
+</ja-JP>
+<ko-KR>
+스토리에서 반복되는 문구를 선택한 뒤 ‘이 텍스트 숨기기’를 선택하세요. 저장하기 전에 패턴을 수정하고 결과를 미리 볼 수 있습니다. 스토리는 피드에 그대로 남습니다. Premium Archive 또는 Premium Pro를 이용하면 텍스트를 숨기고 ‘AI로 재구성’이 제안하는 폴더 변경 사항을 적용할 수 있습니다. 누구나 한 달에 한 건의 제안을 검토할 수 있습니다. 이제 ‘사용 크레딧’에서 월 예산 중 얼마를 썼는지 확인할 수 있습니다.
+</ko-KR>
+<zh-CN>
+选中文章里反复出现的一行文字，选择“隐藏这段文本”。保存前可以编辑匹配模式并预览效果。文章仍会保留在订阅源里。Premium Archive 和 Premium Pro 用户可以隐藏文本，也可以应用“使用 AI 重新整理”建议的文件夹更改。所有人每月都能查看一份整理方案。现在，你还可以在“使用额度”中查看每月预算已用了多少。
+</zh-CN>
+<zh-TW>
+選取文章中反覆出現的一行文字，再選擇「隱藏這段文字」。儲存前可以編輯比對模式並預覽效果。文章仍會保留在訂閱來源中。Premium Archive 和 Premium Pro 使用者可以隱藏文字，也能套用「使用 AI 重新整理」建議的資料夾變更。每個人每月都能檢視一份整理提案。現在你也可以在「使用點數」中查看每月預算已用了多少。
+</zh-TW>
