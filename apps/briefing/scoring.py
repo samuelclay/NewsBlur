@@ -82,18 +82,6 @@ def select_briefing_stories(
         sub.feed_id: sub.feed.average_stories_per_month or 0 for sub in user_subs if sub.feed
     }
 
-    if read_filter == "focus":
-        positive_feed_ids = set(
-            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
-        )
-        # scoring.py: Likes can outlive subscriptions. Only narrow Focus when an active feed matches.
-        focused_feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
-        if focused_feed_ids:
-            feed_ids = focused_feed_ids
-            logging.debug(
-                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
-            )
-
     if story_sources and story_sources.startswith("folder:"):
         folder_name = story_sources[len("folder:") :]
         try:
@@ -128,6 +116,18 @@ def select_briefing_stories(
 
     if not feed_ids:
         return []
+
+    if read_filter == "focus":
+        positive_feed_ids = set(
+            cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
+        )
+        # scoring.py: Only narrow Focus when a liked site is active in the selected source.
+        focused_feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
+        if focused_feed_ids:
+            feed_ids = focused_feed_ids
+            logging.debug(
+                " ---> Briefing scoring: focus mode, %s feeds with positive classifiers" % len(feed_ids)
+            )
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     period_start_ts = time.mktime(period_start.timetuple())
